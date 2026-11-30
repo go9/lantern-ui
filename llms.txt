@@ -1,4 +1,4 @@
-# LanternUI 0.10.1 — llms.txt
+# LanternUI 0.11.0 — llms.txt
 
 > Native Phoenix LiveView UI components. Server-rendered HEEx/SVG, themed
 > via CSS variables. No React, no JS UI libraries.
@@ -1684,6 +1684,12 @@ From `README.md` (Command palette):
   <.command_empty :if={@results == []}>No matches for “{@query}”</.command_empty>
   <:footer>↑↓ to navigate · ⏎ to select</:footer>
 </.command>
+```
+
+From `README.md` (Money input):
+
+```heex
+<.input field={@form[:amount]} type="money" label="Amount" />
 ```
 
 ## Go deeper

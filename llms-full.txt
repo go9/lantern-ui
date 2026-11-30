@@ -1,4 +1,4 @@
-# LanternUI 0.10.1 — llms-full.txt
+# LanternUI 0.11.0 — llms-full.txt
 
 > Complete model reference. Start with the rules, then the per-module
 > component sections. No React, no JS UI libraries — server-rendered HEEx.
@@ -1116,6 +1116,9 @@ Slots:
 Form chrome — `label`, `error`, and a Fluxon-compatible `input`.
 
 - `class` (:any) — Extra classes merged onto the root element.
+- `currency` (:any) — `type="money"`: prefix shown before the amount (default `"$"`; `false` hides it).
+- `decimal_mark` (:string, default ".") — `type="money"`: decimal mark.
+- `decimals` (:integer, values: 0, 2, default 0) — `type="money"`: digits allowed after the decimal mark.
 - `description` (:string) — Helper text under the label stack.
 - `disabled` (:boolean, default false) — Render disabled and non-interactive.
 - `errors` (:list, default []) — Validation messages; derived from field when used.
@@ -1123,11 +1126,14 @@ Form chrome — `label`, `error`, and a Fluxon-compatible `input`.
 - `help_text` (:string) — Trailing help line under the field when no errors.
 - `id` (:any) — Element id; derived from field when omitted.
 - `label` (:string) — Primary label above the control.
+- `max_digits` (:integer) — `type="money"`: most whole-number digits the user can type.
 - `name` (:any) — Form input name; derived from field when omitted.
 - `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
+- `separator` (:string, default ",") — `type="money"`: grouping separator.
 - `size` (:string, values: xs, sm, md, lg, xl, default "md") — Control density / type scale.
 - `sublabel` (:string) — Secondary label line under the primary label.
-- `type` (:string, default "text") — HTML input type (text, email, hidden, …).
+- `submit` (:string, values: formatted, raw, default "formatted") — `type="money"`: `formatted` posts `"40,000"`; `raw` adds a hidden input so `name` posts `"40000"`.
+- `type` (:string, default "text") — HTML input type (text, email, hidden, …), or `money` for a grouped amount.
 - `value` (:any) — Current input value.
 Slots:
 - `:inner_prefix` — Affix inside the control, before the input.
@@ -4190,6 +4196,12 @@ From `README.md` (Command palette):
   <.command_empty :if={@results == []}>No matches for “{@query}”</.command_empty>
   <:footer>↑↓ to navigate · ⏎ to select</:footer>
 </.command>
+```
+
+From `README.md` (Money input):
+
+```heex
+<.input field={@form[:amount]} type="money" label="Amount" />
 ```
 
 ## Overlaps and deprecations

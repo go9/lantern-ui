@@ -393,6 +393,18 @@ grey roles are `text-foreground`, `text-foreground-soft`,
 `text-foreground-softer` is a deprecated alias of `-soft`. Full table and the
 consumer lint (`mix lantern.lint`) are in [docs/scale.md](docs/scale.md).
 
+## Money input
+
+```heex
+<.input field={@form[:amount]} type="money" label="Amount" />
+```
+
+Groups the amount while typing (`400,000`) and keeps the caret in place; needs
+the `LanternMoney` hook. The field posts the visible string (`"400,000"`), so
+parse it with `LanternUI.Money.parse/2` (`"400000"`), or pass `submit="raw"` to
+post the plain number. Attrs: `currency` (`"$"`, `false` hides it), `decimals`
+(0 or 2), `separator`, `decimal_mark`, `max_digits`.
+
 ## Value formatting
 
 `area_chart` and `bar_chart` accept `value_format`: `:number` (default),
