@@ -32,6 +32,7 @@ Code.require_file("cite_chip_live.ex", __DIR__)
 Code.require_file("host_badge_live.ex", __DIR__)
 Code.require_file("shadcn_preset_live.ex", __DIR__)
 Code.require_file("recipe_pages_live.ex", __DIR__)
+Code.require_file("money_live.ex", __DIR__)
 
 defmodule LanternUI.QA.Layouts do
   use Phoenix.Component
@@ -106,6 +107,7 @@ defmodule LanternUI.QA.Router do
     live("/funnel", LanternUI.QA.FunnelLive)
     live("/shadcn_preset", LanternUI.QA.ShadcnPresetLive)
     live("/recipe_pages", LanternUI.QA.RecipePagesLive)
+    live("/money", LanternUI.QA.MoneyLive)
   end
 end
 

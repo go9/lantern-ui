@@ -6,7 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-11-30
+
 ### Added
+- `<.input type="money">`: a text input that groups the amount as the user types (`4,000` → `40,000` → `400,000`), with a `$` prefix (`currency`, `false` hides it), `decimals` (0 or 2), `separator` / `decimal_mark`, `max_digits`, and a caret that stays put through mid-string typing, backspace over a separator, select-all and paste (`$4,000,000.00`). Posts the formatted string by default; `submit="raw"` adds a hidden input so the field posts the plain number. New `LanternMoney` hook (rebuild/import the hooks bundle) and `LanternUI.Money.format/2` / `parse/2`.
 - `agent_rail` `total`: the toggle's number when given (e.g. what needs the person), else the agent count.
 - Epic loop pieces: `status_trail`, `step_glyph`, `evidence_badge`, `decision_row` (form and pointer variants), `passage`, `agent_rail`; `data_table` expandable rows (`row_toggle`, `row_expanded`, `:row_detail`); `message` `:quote` slot.
 - Page recipes (`docs/page-recipes.md`): `page_container`, `page_heading`, `page_section`, `index_toolbar`, `detail_layout`, `settings_page layout="stacked"` with `:nav` and `settings_form` (one dirty-aware Save per form), `form_group`, `form_actions`, and `empty_state kind=` (`first_use`, `no_match`, `error`, `restricted`). Gate: `test/qa/recipe_pages.mjs`.
