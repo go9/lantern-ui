@@ -65,11 +65,24 @@ defmodule LanternUI.Charts do
         "empty periods either side and reads as activity that never happened."
   )
 
+  attr(:gap_after_days, :integer,
+    default: nil,
+    doc: "Break the line across larger unobserved date gaps."
+  )
+
+  attr(:zero_baseline, :boolean, default: true, doc: "Include zero in the y-axis domain.")
+
   def area_chart(assigns) do
     assigns =
       assigns.series
       |> normalize_dated()
-      |> area_geometry(assigns.height, assigns.value_format, assigns.smooth)
+      |> area_geometry(
+        assigns.height,
+        assigns.value_format,
+        assigns.smooth,
+        assigns.gap_after_days,
+        assigns.zero_baseline
+      )
       |> then(&assign(assigns, &1))
 
     ~H"""
@@ -285,9 +298,10 @@ defmodule LanternUI.Charts do
 
   # ── geometry assembly ───────────────────────────────────────────────────────
 
-  defp area_geometry([], _height, _fmt, _smooth), do: %{has_data: false, fg_muted: @fg_muted}
+  defp area_geometry([], _height, _fmt, _smooth, _gap_days, _zero),
+    do: %{has_data: false, fg_muted: @fg_muted}
 
-  defp area_geometry(points, height, fmt, smooth) do
+  defp area_geometry(points, height, fmt, smooth, gap_days, zero_baseline) do
     plot_left = @margin.left
     plot_right = @vb_w - @margin.right
     plot_top = @margin.top
@@ -300,32 +314,41 @@ defmodule LanternUI.Charts do
 
     values = Enum.map(points, fn {_d, v} -> v end)
     {vmin, vmax} = Enum.min_max(values)
-    # An area is read as an amount measured up from its baseline, so the
-    # baseline is zero unless the data goes below it; whole-number series (counts)
-    # get whole-number ticks.
+    # Area charts default to zero; prices can opt into a data-fitting domain.
     ticks =
-      Geometry.nice_ticks(min(vmin, 0), vmax, 5, integer: Enum.all?(values, &is_integer/1))
+      Geometry.nice_ticks(if(zero_baseline, do: min(vmin, 0), else: vmin), vmax, 5,
+        integer: Enum.all?(values, &is_integer/1)
+      )
 
     ymin = hd(ticks)
     ymax = List.last(ticks)
     yf = fn v -> Geometry.scale(ymin, ymax, plot_bottom, plot_top, v) end
 
-    px = Enum.map(points, fn {d, v} -> {xf.(d), yf.(v)} end)
-    smooth? = smooth and length(px) <= @smooth_max
+    smooth? = smooth and length(points) <= @smooth_max
 
     y_ticks = Enum.map(ticks, fn t -> {format_value(t, fmt), Geometry.round1(yf.(t))} end)
 
-    count = length(points)
     label_fun = if span <= 95, do: &short_label/1, else: &long_label/1
 
-    x_ticks =
+    tick_dates =
       0..4
-      |> Enum.map(&round(&1 / 4 * (count - 1)))
+      |> Enum.map(&Date.add(d0, round(&1 / 4 * span)))
       |> Enum.uniq()
-      |> Enum.map(fn i ->
-        {d, _} = Enum.at(points, i)
-        {label_fun.(d), Geometry.round1(xf.(d)), tick_anchor(i, count)}
+      |> Enum.reduce([], fn d, acc ->
+        x = Geometry.round1(xf.(d))
+        if acc == [] or x - elem(hd(acc), 1) >= 120, do: [{label_fun.(d), x} | acc], else: acc
       end)
+      |> Enum.reverse()
+
+    x_ticks =
+      tick_dates
+      |> Enum.with_index()
+      |> Enum.map(fn {{label, x}, i} -> {label, x, tick_anchor(i, length(tick_dates))} end)
+
+    segments = split_dated_points(points, gap_days)
+
+    paths =
+      Enum.map(segments, fn segment -> Enum.map(segment, fn {d, v} -> {xf.(d), yf.(v)} end) end)
 
     points_json =
       points
@@ -346,8 +369,8 @@ defmodule LanternUI.Charts do
       plot_right: plot_right,
       plot_top: plot_top,
       plot_bottom: plot_bottom,
-      line_d: Geometry.line_path(px, smooth?),
-      area_d: Geometry.area_path(px, plot_bottom, smooth?),
+      line_d: Enum.map_join(paths, " ", &Geometry.line_path(&1, smooth?)),
+      area_d: Enum.map_join(paths, " ", &Geometry.area_path(&1, plot_bottom, smooth?)),
       y_ticks: y_ticks,
       x_ticks: x_ticks,
       points_json: points_json,
@@ -355,6 +378,21 @@ defmodule LanternUI.Charts do
       fg: @fg,
       fg_muted: @fg_muted
     }
+  end
+
+  defp split_dated_points(points, nil), do: [points]
+
+  defp split_dated_points(points, days) when is_integer(days) and days > 0 do
+    {segments, current} =
+      Enum.reduce(points, {[], []}, fn {date, _} = point, {segments, current} ->
+        if current != [] and Date.diff(date, elem(hd(current), 0)) > days do
+          {[Enum.reverse(current) | segments], [point]}
+        else
+          {segments, [point | current]}
+        end
+      end)
+
+    Enum.reverse([Enum.reverse(current) | segments])
   end
 
   # The first and last labels sit on the plot edges, so centring them pushes half

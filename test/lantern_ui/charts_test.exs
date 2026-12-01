@@ -78,6 +78,46 @@ defmodule LanternUI.ChartsTest do
 
       assert html =~ "$"
     end
+
+    test "daily prices break across missing dates, use straight segments and a fitted axis" do
+      html =
+        area(
+          [
+            %{date: "2026-08-12", value: 43.62},
+            %{date: "2026-08-13", value: 43.62},
+            %{date: "2026-11-02", value: 40.0},
+            %{date: "2026-11-03", value: 43.4}
+          ],
+          smooth: false,
+          gap_after_days: 7,
+          zero_baseline: false
+        )
+
+      [line] = Regex.run(~r/<path\s+d="([^"]+)"\s+fill="none"/, html, capture: :all_but_first)
+      assert length(Regex.scan(~r/M\d/, line)) == 2
+      refute line =~ "C"
+      assert hd(y_labels(html)) != "0"
+    end
+
+    test "date ticks use the whole range even when observations cluster at its ends" do
+      html =
+        area([
+          %{date: "2026-08-13", value: 42},
+          %{date: "2026-11-02", value: 40},
+          %{date: "2026-11-03", value: 43},
+          %{date: "2026-11-04", value: 43},
+          %{date: "2026-11-05", value: 43}
+        ])
+
+      labels =
+        html
+        |> Floki.parse_fragment!()
+        |> Floki.find("text")
+        |> Enum.map(&(Floki.text(&1) |> String.trim()))
+        |> Enum.filter(&Regex.match?(~r/^[A-Z][a-z]{2} /, &1))
+      assert length(labels) == length(Enum.uniq(labels))
+      assert length(labels) >= 2
+    end
   end
 
   describe "sparkline/1" do
