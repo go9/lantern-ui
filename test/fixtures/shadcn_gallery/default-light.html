@@ -1001,6 +1001,17 @@
 .lui-appbar-header { display: flex; align-items: center; gap: 0.4rem; min-width: 0;
   color: var(--lantern-fg-muted); font-size: 0.8125rem; }
 .lui-appbar-actions { margin-left: auto; display: flex; align-items: center; gap: 0.5rem; }
+/* Compact bar: the breadcrumb shares the one row with the actions, so it gives way
+   first. It clips instead of running under them, the current page truncates, and
+   below 40rem only home and the current page stay. */
+.lui-app[data-compact] .lui-appbar-header { flex: 1 1 auto; }
+.lui-app[data-compact] .lui-appbar-header .lui-breadcrumb { overflow: hidden; }
+.lui-app[data-compact] .lui-appbar-header .lui-breadcrumb-item:last-child { min-width: 0; }
+.lui-app[data-compact] .lui-appbar-header .lui-breadcrumb-current {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 40rem) {
+  .lui-app[data-compact] .lui-appbar-header .lui-breadcrumb-item:not(:last-child):not(.lui-breadcrumb-item-home) { display: none; }
+}
 
 /* top_shell: top-navigation shell (no sidebar). Bar → optional sticky
    subheader → centred content column capped by data-width. */
@@ -1813,7 +1824,9 @@
    table that fits has no timeline and no fade. Dropdown menus render in the
    top layer and are unaffected by the mask. Browsers without scroll timelines
    keep the plain scroll. */
-.lui-table-wrap { container-type: inline-size; }
+/* Positioned, so absolutely placed descendants (sr-only cell labels) are clipped by
+   the scroller instead of widening the page when the table scrolls sideways. */
+.lui-table-wrap { container-type: inline-size; position: relative; }
 @property --lui-fade-start { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @property --lui-fade-end { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @keyframes lui-table-scroll-fade {
@@ -6849,7 +6862,9 @@ a.lui-matrix-state:focus-visible, a.lui-matrix-name:focus-visible {
 
     <div class="lui-input-wrap">
       
+      
       <input type="text" id="g-name" name="name" class="lui-input" placeholder="Ada Lovelace">
+      
       
     </div>
 
@@ -6872,7 +6887,9 @@ a.lui-matrix-state:focus-visible, a.lui-matrix-name:focus-visible {
 
     <div class="lui-input-wrap">
       
+      
       <input type="text" id="g-name-sm" name="name_sm" class="lui-input" placeholder="h-8">
+      
       
     </div>
 
@@ -6895,7 +6912,9 @@ a.lui-matrix-state:focus-visible, a.lui-matrix-name:focus-visible {
 
     <div class="lui-input-wrap" data-disabled>
       
+      
       <input type="text" id="g-name-off" name="name_off" value="read only" disabled class="lui-input">
+      
       
     </div>
 
@@ -7115,7 +7134,7 @@ a.lui-matrix-state:focus-visible, a.lui-matrix-name:focus-visible {
   <section data-gallery="alert">
     <h2>Alert</h2>
     <div style="display: flex; flex-direction: column; gap: 0.75rem;">
-      <div id="lui-alert-4642" role="alert" class="lui-alert" data-color="info" data-tone="info">
+      <div id="lui-alert-770" role="alert" class="lui-alert" data-color="info" data-tone="info">
   <div class="lui-alert-icon">
     
       <svg class="lui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -7132,7 +7151,7 @@ a.lui-matrix-state:focus-visible, a.lui-matrix-name:focus-visible {
 
   
 </div>
-      <div id="lui-alert-4674" role="alert" class="lui-alert" data-color="success" data-tone="success">
+      <div id="lui-alert-834" role="alert" class="lui-alert" data-color="success" data-tone="success">
   <div class="lui-alert-icon">
     
       <svg class="lui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -7149,7 +7168,7 @@ a.lui-matrix-state:focus-visible, a.lui-matrix-name:focus-visible {
 
   
 </div>
-      <div id="lui-alert-4706" role="alert" class="lui-alert" data-color="warning" data-tone="warning">
+      <div id="lui-alert-898" role="alert" class="lui-alert" data-color="warning" data-tone="warning">
   <div class="lui-alert-icon">
     
       <svg class="lui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -7166,7 +7185,7 @@ a.lui-matrix-state:focus-visible, a.lui-matrix-name:focus-visible {
 
   
 </div>
-      <div id="lui-alert-4738" role="alert" class="lui-alert" data-color="danger" data-tone="danger">
+      <div id="lui-alert-962" role="alert" class="lui-alert" data-color="danger" data-tone="danger">
   <div class="lui-alert-icon">
     
       <svg class="lui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

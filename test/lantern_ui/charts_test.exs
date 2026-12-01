@@ -115,6 +115,7 @@ defmodule LanternUI.ChartsTest do
         |> Floki.find("text")
         |> Enum.map(&(Floki.text(&1) |> String.trim()))
         |> Enum.filter(&Regex.match?(~r/^[A-Z][a-z]{2} /, &1))
+
       assert length(labels) == length(Enum.uniq(labels))
       assert length(labels) >= 2
     end
