@@ -43,11 +43,13 @@ A time-series area + line chart.
 - `aria_label` (:string, default "Area chart") — Accessible name for the SVG.
 - `class` (:string) — Extra classes merged onto the root element.
 - `empty_message` (:string, default "No data") — Copy shown when series is empty.
+- `gap_after_days` (:integer) — Break the line across larger unobserved date gaps.
 - `height` (:integer, default 250) — SVG viewBox height in CSS pixels.
 - `id` (:string, required) — Stable DOM id for the chart root and hover hook.
 - `series` (:list, default []) — Dated points: %{date: ISO|Date, value: number}.
 - `smooth` (:boolean, default true) — Curve the line between points.
 - `value_format` (:any, default :number) — `:number` | `:currency` | a 1-arity function `(number -> String.t())`
+- `zero_baseline` (:boolean, default true) — Include zero in the y-axis domain.
 
 #### `bar_chart/1`
 
