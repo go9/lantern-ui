@@ -7,7 +7,9 @@ defmodule Rubric.Check do
   @max_function_lines 150
 
   def run(only) do
-    files = Path.wildcard("lib/lantern_ui/components/*.ex") ++ ["lib/lantern_ui/charts.ex"]
+    files =
+      Path.wildcard("lib/lantern_ui/{components,agent}/*.ex") ++ ["lib/lantern_ui/charts.ex"]
+
     functions = Map.new(files, &{&1, functions(&1)})
     duplicates = duplicates(functions)
 
@@ -30,7 +32,7 @@ defmodule Rubric.Check do
     do: IO.puts("  #{title} (#{length(found)}): #{Enum.join(found, joiner)}")
 
   defp module(file) do
-    LanternUI.__components__()
+    LanternUI.__all__()
     |> Map.values()
     |> Enum.find(&String.ends_with?(to_string(&1.module_info(:compile)[:source]), file))
   end

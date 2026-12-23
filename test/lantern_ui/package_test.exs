@@ -21,7 +21,9 @@ defmodule LanternUI.PackageTest do
           "Floating UI contributors",
           "Daishi Kato",
           "Netoum.com",
-          "Tailwind Labs"
+          "Tailwind Labs",
+          "Shane Levine",
+          "Florian Kiem"
         ],
         do: assert(notices =~ holder)
   end

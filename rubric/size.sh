@@ -10,4 +10,6 @@ check() {
 }
 check 28000 lantern_ui_hooks.js
 check 59000 lantern_ui.css lantern_ui_theme.css
+check 12000 lantern_ui_agent.js
+check 30000 lantern_ui_agent.css
 exit $status

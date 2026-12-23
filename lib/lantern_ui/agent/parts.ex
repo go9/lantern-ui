@@ -1,0 +1,175 @@
+defmodule LanternUI.Agent.Parts do
+  @moduledoc false
+  # What several agent components are made of. `assets/agent/README.md` says when to use which.
+  use Phoenix.Component
+
+  alias LanternUI.Class
+  alias LanternUI.Components.Tabs
+  alias Phoenix.LiveView.JS
+
+  @doc """
+  A running clock. The browser counts, so a patch does not move it. `ms` is where it starts,
+  see `since/1`. A clock that has stopped is `clock/2`, as text. Screen readers skip a running
+  one: when the time matters, the component says it in words.
+  """
+  attr(:id, :string, required: true)
+  attr(:ms, :integer, default: 0)
+  attr(:down, :boolean, default: false, doc: "Count down to zero.")
+  attr(:format, :string, default: "tenths", values: ~w(tenths clock), doc: "`3.4s` or `1:05`.")
+  attr(:class, :any, default: nil)
+
+  def timer(assigns) do
+    ~H"""
+    <span
+      id={@id}
+      class={Class.merge(["lui-agent-timer", @class])}
+      aria-hidden="true"
+      phx-hook="LanternAgentTimer"
+      phx-update="ignore"
+      data-ms={@ms}
+      data-down={@down}
+      data-format={@format}
+    >{clock(@ms, @format)}</span>
+    """
+  end
+
+  @doc "Milliseconds since `time`, or 0 without one."
+  def since(nil), do: 0
+  def since(time), do: max(DateTime.diff(DateTime.utc_now(), time, :millisecond), 0)
+
+  @doc "Milliseconds as `timer/1` writes them."
+  def clock(ms, "clock") do
+    seconds = div(ms, 1000)
+    "#{div(seconds, 60)}:#{seconds |> rem(60) |> to_string() |> String.pad_leading(2, "0")}"
+  end
+
+  def clock(ms, "tenths") do
+    tenths = div(ms, 100)
+    seconds = "#{tenths |> rem(600) |> div(10)}.#{rem(tenths, 10)}s"
+    if tenths < 600, do: seconds, else: "#{div(tenths, 600)}m #{seconds}"
+  end
+
+  @doc """
+  Content that folds open and shut, and whose height glides when the content changes. A
+  closed one is out of the tab order. Its button has `aria-expanded`, `aria-controls` with the
+  same `id`, and `phx-click={toggle(id)}`. CSS sets `--lui-agent-fold` for another duration and
+  reads the height of the content from `--lui-agent-height`.
+  """
+  attr(:id, :string, required: true)
+
+  attr(:open, :boolean,
+    required: true,
+    doc: "Until the person uses the button. Then they decide."
+  )
+
+  attr(:class, :any, default: nil)
+  slot(:inner_block, required: true)
+
+  def reveal(assigns) do
+    ~H"""
+    <div
+      id={@id}
+      class={Class.merge(["lui-agent-reveal", @class])}
+      data-open={to_string(@open)}
+      phx-hook="LanternAgentHeight"
+      phx-mounted={JS.ignore_attributes("style")}
+    >
+      <div>{render_slot(@inner_block)}</div>
+    </div>
+    """
+  end
+
+  @doc "Opens and closes a `reveal/1` from its button. LiveView keeps the choice across patches."
+  def toggle(id) do
+    JS.toggle_attribute({"aria-expanded", "true", "false"})
+    |> JS.toggle_attribute({"data-open", "true", "false"}, to: "##{id}")
+  end
+
+  @doc """
+  Text that types itself out as it grows. `text` is all there is so far. It announces nothing:
+  the component says once, in a `role="status"`, that the answer is there.
+  """
+  attr(:id, :string, required: true)
+  attr(:text, :string, required: true)
+
+  attr(:streaming, :boolean,
+    required: true,
+    doc: "More may come. Text that is complete from the start is just shown."
+  )
+
+  attr(:class, :any, default: nil)
+
+  def stream_text(assigns) do
+    ~H"""
+    <span
+      id={@id}
+      class={Class.merge(["lui-agent-stream", @class])}
+      phx-hook="LanternAgentStream"
+      phx-update="ignore"
+      data-text={@text}
+      data-streaming={@streaming}
+    >{@text}</span>
+    """
+  end
+
+  @doc """
+  A list whose highlight glides to the row under the pointer or the focus. Each row has
+  `data-glide-row`. A row with `data-active` gets it while nothing is hovered.
+  """
+  attr(:id, :string, required: true)
+  attr(:class, :any, default: nil)
+  attr(:rest, :global)
+  slot(:inner_block, required: true)
+
+  def glide(assigns) do
+    ~H"""
+    <div
+      id={@id}
+      class={Class.merge(["lui-agent-glide", @class])}
+      phx-hook="LanternAgentGlide"
+      {@rest}
+    >
+      <span
+        class="lui-agent-glide-mark"
+        aria-hidden="true"
+        phx-mounted={JS.ignore_attributes("style")}
+      />
+      {render_slot(@inner_block)}
+    </div>
+    """
+  end
+
+  @doc """
+  A few choices in one pill, with a thumb that slides to the chosen one. `on_change` gets the
+  value as `%{"tab" => value}`.
+  """
+  attr(:id, :string, required: true)
+  attr(:label, :string, required: true)
+  attr(:options, :list, required: true, doc: "`{label, value}` pairs.")
+  attr(:value, :string, required: true)
+  attr(:on_change, :string, required: true)
+  attr(:class, :any, default: nil)
+
+  def segments(assigns) do
+    ~H"""
+    <Tabs.tabs_list
+      id={@id}
+      class={["lui-agent-segments", @class]}
+      role="radiogroup"
+      aria-label={@label}
+      active_tab={@value}
+      style={"--n: #{length(@options)}; --i: #{Enum.find_index(@options, &(elem(&1, 1) == @value)) || 0}"}
+    >
+      <:tab
+        :for={{label, value} <- @options}
+        name={value}
+        phx-click={@on_change}
+        phx-value-tab={value}
+      >
+        {label}
+      </:tab>
+      <span class="lui-agent-segments-thumb" aria-hidden="true"></span>
+    </Tabs.tabs_list>
+    """
+  end
+end

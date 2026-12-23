@@ -63,7 +63,7 @@ Every hook root needs stable `id`. Child IDs derive from root: `#{@id}-panel`, `
 ## CSS and tokens
 
 - Use `lui-*` classes.
-- Put styles in `priv/static/lantern_ui.css`.
+- Put styles in `assets/css/lantern_ui.css` and run `npm run build`.
 - Use `--lantern-*` variables for every visual value.
 - Use `data-variant`, `data-size`, `data-color`, `data-state`, and similar attrs for variants.
 - No Tailwind dependency. No hardcoded product colors.

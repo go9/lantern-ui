@@ -175,14 +175,14 @@ defmodule LanternUI.ComponentsTest do
     end
 
     test "solid text tokens newer than an app's own theme fall back to white" do
-      css = File.read!("priv/static/lantern_ui.css")
+      css = File.read!("assets/css/lantern_ui.css")
       uses = Regex.scan(~r/var\(--lantern-(?:success|warning)-fg[^)]*\)/, css) |> List.flatten()
       assert length(uses) == 5
       assert Enum.reject(uses, &(&1 =~ "-fg, #ffffff)")) == []
     end
 
     test "panel fades and scales from the trigger over the duration token" do
-      css = File.read!("priv/static/lantern_ui.css")
+      css = File.read!("assets/css/lantern_ui.css")
 
       assert css =~ "lui-popover-in"
       assert css =~ "lui-popover-out"

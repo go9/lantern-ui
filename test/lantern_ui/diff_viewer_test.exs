@@ -68,7 +68,7 @@ defmodule LanternUI.DiffViewerTest do
 
     assert html =~ "toggle_attr"
 
-    css = File.read!("priv/static/lantern_ui.css")
+    css = File.read!("assets/css/lantern_ui.css")
 
     assert css =~
              ~s|.lui-diff-gap:has([aria-expanded="false"]\) ~ .lui-diff-row { display: none; }|

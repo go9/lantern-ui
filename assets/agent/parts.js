@@ -1,0 +1,144 @@
+// What several agent components do in the browser. README.md says when to use which.
+
+export const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
+
+// Runs `fn` now and every `ms`, but not while the tab is hidden. Returns a function that stops it.
+// `fn` works out where it is from the clock, not from how often it ran.
+export const every = (ms, fn) => {
+  let timer
+  const run = () => {
+    clearInterval(timer)
+    if (document.hidden) return
+    timer = setInterval(fn, ms)
+    fn()
+  }
+  document.addEventListener("visibilitychange", run)
+  run()
+  return () => {
+    clearInterval(timer)
+    document.removeEventListener("visibilitychange", run)
+  }
+}
+
+// Keeps the height of `content` in `--lui-agent-height` on `el`, so that CSS can animate to it.
+// Returns a function that stops it.
+export const trackHeight = (el, content) => {
+  const measure = () => el.style.setProperty("--lui-agent-height", `${content.offsetHeight}px`)
+  const observer = new ResizeObserver(measure)
+  observer.observe(content)
+  measure()
+  return () => observer.disconnect()
+}
+
+// Moves the highlight `mark` over `row`, or fades it out where it is. Both share a positioned parent.
+export const moveMark = (mark, row) => {
+  if (row) {
+    mark.style.top = `${row.offsetTop}px`
+    mark.style.height = `${row.offsetHeight}px`
+  }
+  mark.style.opacity = row ? 1 : 0
+}
+
+// `3.4s` and `1m 2.3s`, or `1:05`. LanternUI.Agent.Parts.clock/2 writes the same.
+export const clock = (ms, format) => {
+  if (format === "clock") {
+    const seconds = Math.floor(ms / 1000)
+    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`
+  }
+  const tenths = Math.floor(ms / 100)
+  const seconds = `${((tenths % 600) / 10).toFixed(1)}s`
+  return tenths < 600 ? seconds : `${Math.floor(tenths / 600)}m ${seconds}`
+}
+
+export const LanternAgentTimer = {
+  mounted() {
+    this.start()
+  },
+  // Every patch of the page comes by here. Only a new time from the server moves the clock.
+  updated() {
+    if (this.ms !== this.el.dataset.ms) this.start()
+  },
+  start() {
+    const { ms, down, format } = this.el.dataset
+    const begin = performance.now()
+    this.ms = ms
+    this.stop?.()
+    this.stop = every(100, () => {
+      const passed = performance.now() - begin
+      const text = clock(down === undefined ? Number(ms) + passed : Math.max(ms - passed, 0), format)
+      if (this.el.textContent !== text) this.el.textContent = text
+    })
+  },
+  destroyed() {
+    this.stop?.()
+  },
+}
+
+export const LanternAgentHeight = {
+  mounted() {
+    this.stop = trackHeight(this.el, this.el.firstElementChild)
+  },
+  destroyed() {
+    this.stop?.()
+  },
+}
+
+export const LanternAgentGlide = {
+  mounted() {
+    this.show = ({ target }) => {
+      const row = target.closest("[data-glide-row]")
+      if (row) moveMark(this.el.firstElementChild, row)
+    }
+    this.rest = () => moveMark(this.el.firstElementChild, this.el.querySelector("[data-glide-row][data-active]"))
+    this.leave = ({ relatedTarget }) => this.el.contains(relatedTarget) || this.rest()
+    this.el.addEventListener("pointerover", this.show)
+    this.el.addEventListener("focusin", this.show)
+    this.el.addEventListener("pointerleave", this.rest)
+    this.el.addEventListener("focusout", this.leave)
+    this.rest()
+  },
+  updated() {
+    if (!this.el.matches(":hover, :focus-within")) this.rest()
+  },
+}
+
+const TAIL = 6 // characters that are still soft at the end
+
+export const LanternAgentStream = {
+  mounted() {
+    this.shown = this.el.dataset.streaming === undefined ? this.el.dataset.text : ""
+    this.tail = Object.assign(document.createElement("span"), { className: "lui-agent-stream-tail" })
+    this.caret = Object.assign(document.createElement("span"), { className: "lui-agent-stream-caret" })
+    this.updated()
+  },
+  updated() {
+    const { text } = this.el.dataset
+    if (!text.startsWith(this.shown)) this.shown = ""
+    if (calm()) this.shown = text
+    this.paint()
+    if (this.shown !== text) this.stop ||= every(9, () => this.type())
+  },
+  type() {
+    const { text } = this.el.dataset
+    let end = this.shown.length + 2
+    if (/[\uD800-\uDBFF]/.test(text[end - 1])) end++ // never half an emoji
+    this.shown = text.slice(0, end)
+    this.paint()
+    if (this.shown === text) this.halt()
+  },
+  paint() {
+    const { text, streaming } = this.el.dataset
+    const typing = this.shown !== text
+    const split = typing ? Math.max(this.shown.length - TAIL, 0) : this.shown.length
+    this.tail.textContent = this.shown.slice(split)
+    this.caret.toggleAttribute("data-busy", typing || streaming !== undefined)
+    this.el.replaceChildren(this.shown.slice(0, split), this.tail, this.caret)
+  },
+  halt() {
+    this.stop?.()
+    this.stop = null
+  },
+  destroyed() {
+    this.halt()
+  },
+}
