@@ -40,7 +40,6 @@ defmodule LanternUI.DiffViewerTest do
     assert Floki.text(Floki.find(del, ".lui-diff-no")) == "5"
     [add] = Floki.find(root, "tr[data-kind=add]")
     assert Floki.text(Floki.find(add, ".lui-diff-sign .lui-sr-only")) == "Added"
-    assert Floki.find(root, "caption.lui-sr-only") != []
     assert Floki.find(root, "th[scope=col]") != []
     assert LanternUI.ARIAConformance.audit(html) == []
   end
@@ -61,7 +60,7 @@ defmodule LanternUI.DiffViewerTest do
   end
 
   test "split mode pairs removed and added lines and leaves the missing side empty" do
-    html = render("a\nb\nc", "a\nB\nB2\nc", mode: :split)
+    html = render("a\nb\nc", "a\nB\nB2\nc", mode: "split")
     doc = Floki.parse_fragment!(html)
     assert Floki.attribute(Floki.find(doc, ".lui-diff"), "data-mode") == ["split"]
     rows = Floki.find(doc, "tr.lui-diff-row")
@@ -90,5 +89,29 @@ defmodule LanternUI.DiffViewerTest do
   test "empty old text is all additions" do
     doc = Floki.parse_fragment!(render("", "one\ntwo"))
     assert Floki.attribute(Floki.find(doc, "tr.lui-diff-row"), "data-kind") == ~w(add add)
+  end
+
+  test "nil options keep the defaults, and nil text is an empty text" do
+    html = render(nil, "one\n", context: nil, mode: nil, old_label: nil, new_label: nil)
+    doc = Floki.parse_fragment!(html)
+    assert Floki.attribute(Floki.find(doc, ".lui-diff"), "data-mode") == ["unified"]
+    assert html =~ "Changes from Before to After: 1 line added, 0 lines removed"
+  end
+
+  test "a newline that ends both texts adds no blank row; adding one is a change" do
+    rows = fn old, new ->
+      render(old, new)
+      |> Floki.parse_fragment!()
+      |> Floki.find("tr.lui-diff-row")
+      |> Floki.attribute("data-kind")
+    end
+
+    assert rows.("a\nb\n", "a\nc\n") == ~w(eq del add)
+    assert rows.("a", "a\n") == ~w(eq add)
+  end
+
+  test "the old atom mode still splits" do
+    html = render("a", "b", mode: :split)
+    assert html =~ ~s(data-mode="split")
   end
 end

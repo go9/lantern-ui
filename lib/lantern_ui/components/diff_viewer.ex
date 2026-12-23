@@ -2,14 +2,6 @@ defmodule LanternUI.Components.DiffViewer do
   @moduledoc """
   Line diff of two texts, unified or side by side. Pure server render; no JS.
 
-      <.diff_viewer
-        id="contract-diff"
-        old={@server_contract}
-        new={@draft_contract}
-        old_label="Server"
-        new_label="Draft"
-      />
-
   The component diffs `old` against `new` by line, so the caller passes text,
   not hunks. Unchanged runs longer than `context` lines on each side collapse
   to one "N unchanged lines" row. Equal texts render a single "No differences"
@@ -28,18 +20,22 @@ defmodule LanternUI.Components.DiffViewer do
   """
   use Phoenix.Component
 
-  alias LanternUI.Class
+  alias LanternUI.{Class, Deprecated}
 
+  @doc """
+  Renders the changes from `old` to `new`.
+
+      <.diff_viewer old={@saved} new={@draft} old_label="Saved" new_label="Draft" />
+  """
   attr(:old, :string, required: true, doc: "Previous text.")
   attr(:new, :string, required: true, doc: "Proposed text.")
   attr(:old_label, :string, default: "Before", doc: "Name of the old side, used in labels.")
   attr(:new_label, :string, default: "After", doc: "Name of the new side, used in labels.")
 
-  attr(:mode, :atom,
-    default: :unified,
-    values: [:unified, :split],
-    doc:
-      "`:split` shows old and new side by side; below the `sm` breakpoint it stays readable by scrolling."
+  attr(:mode, :string,
+    default: "unified",
+    values: ~w(unified split),
+    doc: "`split` shows old and new side by side. Long lines wrap in both."
   )
 
   attr(:context, :integer,
@@ -51,13 +47,16 @@ defmodule LanternUI.Components.DiffViewer do
   attr(:rest, :global, doc: "HTML/`phx-*` attrs, e.g. `id`.")
 
   def diff_viewer(assigns) do
-    rows = rows(assigns.old, assigns.new, max(assigns.context, 0))
+    rows = rows(assigns.old, assigns.new, max(assigns.context || 3, 0))
+    old_label = assigns.old_label || "Before"
+    new_label = assigns.new_label || "After"
 
     assigns =
       assigns
-      |> assign(:rows, rows)
+      |> assign(old_label: old_label, new_label: new_label, rows: rows)
+      |> assign(:mode, Deprecated.string(assigns.mode, "diff_viewer mode") || "unified")
       |> assign(:changed?, Enum.any?(rows, &(&1.kind in [:add, :del])))
-      |> assign(:summary, summary(rows, assigns.old_label, assigns.new_label))
+      |> assign(:summary, summary(rows, old_label, new_label))
 
     ~H"""
     <div
@@ -70,22 +69,21 @@ defmodule LanternUI.Components.DiffViewer do
     >
       <p :if={!@changed?} class="lui-diff-empty">No differences</p>
       <table :if={@changed?} class="lui-diff-table">
-        <caption class="lui-sr-only">{@summary}</caption>
         <thead class="lui-sr-only">
-          <tr :if={@mode == :unified}>
+          <tr :if={@mode == "unified"}>
             <th scope="col">{@old_label} line</th>
             <th scope="col">{@new_label} line</th>
             <th scope="col">Change</th>
             <th scope="col">Text</th>
           </tr>
-          <tr :if={@mode == :split}>
+          <tr :if={@mode == "split"}>
             <th scope="col">{@old_label} line</th>
             <th scope="col">{@old_label}</th>
             <th scope="col">{@new_label} line</th>
             <th scope="col">{@new_label}</th>
           </tr>
         </thead>
-        <tbody :if={@mode == :unified}>
+        <tbody :if={@mode == "unified"}>
           <%= for row <- @rows do %>
             <tr :if={row.kind == :gap} class="lui-diff-gap">
               <td colspan="4">{unchanged(row.count)}</td>
@@ -102,7 +100,7 @@ defmodule LanternUI.Components.DiffViewer do
             </tr>
           <% end %>
         </tbody>
-        <tbody :if={@mode == :split}>
+        <tbody :if={@mode == "split"}>
           <%= for row <- split(@rows) do %>
             <tr :if={row.kind == :gap} class="lui-diff-gap">
               <td colspan="4">{unchanged(row.count)}</td>
@@ -159,10 +157,11 @@ defmodule LanternUI.Components.DiffViewer do
 
   # Unified rows with line numbers; long equal runs collapse to a gap row.
   defp rows(old, new, context) do
+    {old, new} = drop_final_newline(lines(old), lines(new))
+
     {_, _, rows} =
       old
-      |> lines()
-      |> List.myers_difference(lines(new))
+      |> List.myers_difference(new)
       |> Enum.reduce({1, 1, []}, fn
         {:eq, ls}, {o, n, acc} ->
           eq =
@@ -200,8 +199,15 @@ defmodule LanternUI.Components.DiffViewer do
     end)
   end
 
-  defp lines(""), do: []
+  defp lines(text) when text in [nil, ""], do: []
   defp lines(text), do: String.split(text, ~r/\r?\n/)
+
+  # A newline that ends both texts is not an empty last line.
+  defp drop_final_newline(old, new) do
+    if List.last(old) in [nil, ""] and List.last(new) in [nil, ""],
+      do: {Enum.drop(old, -1), Enum.drop(new, -1)},
+      else: {old, new}
+  end
 
   defp collapse(ls, context, first?, last?) do
     head = if first?, do: 0, else: context

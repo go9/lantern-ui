@@ -5924,7 +5924,7 @@ a.lui-waterfall-lane-inner:focus-visible {
 .lui-diff-sign {
   width: 1%;
   padding: 0 var(--lantern-space-sm);
-  color: var(--lantern-fg-subtle);
+  color: var(--lantern-fg-muted);
   text-align: right;
   white-space: nowrap;
   user-select: none;
@@ -5938,13 +5938,11 @@ a.lui-waterfall-lane-inner:focus-visible {
 .lui-diff[data-mode="split"] .lui-diff-text { width: 50%; }
 .lui-diff[data-mode="split"] .lui-diff-no + .lui-diff-text + .lui-diff-no { border-left: 1px solid var(--lantern-border); }
 .lui-diff-row[data-kind="add"],
-.lui-diff-text[data-kind="add"],
-.lui-diff-row[data-kind="add"] > :is(.lui-diff-no, .lui-diff-sign) {
+.lui-diff-text[data-kind="add"] {
   background: color-mix(in srgb, var(--lantern-success) 14%, transparent);
 }
 .lui-diff-row[data-kind="del"],
-.lui-diff-text[data-kind="del"],
-.lui-diff-row[data-kind="del"] > :is(.lui-diff-no, .lui-diff-sign) {
+.lui-diff-text[data-kind="del"] {
   background: color-mix(in srgb, var(--lantern-danger) 14%, transparent);
 }
 .lui-diff-gap td {
