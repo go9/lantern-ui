@@ -109,10 +109,12 @@ defmodule LanternUI.Components.Calendar do
         />
         <%!-- The browser adds the other months and years. --%>
         <span class="lui-cal-title">
-          <select data-part="month" aria-label={Dates.translate("month")}><option>
+          <span><select data-part="month" aria-label={Dates.translate("month")}><option>
             {Dates.month(@shown)}
-          </option></select>
-          <select data-part="year" aria-label={Dates.translate("year")}><option>{@shown.year}</option></select>
+          </option></select></span><span><select
+            data-part="year"
+            aria-label={Dates.translate("year")}
+          ><option>{@shown.year}</option></select></span>
         </span>
         <span class="lui-sr-only" aria-live="polite">{@title}</span>
         <button

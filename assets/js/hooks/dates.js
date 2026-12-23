@@ -222,8 +222,8 @@ export const LanternCalendar = {
         node(
           "span",
           { class: "lui-cal-title" },
-          node("select", { "data-part": "month", "aria-label": this.word(30) }),
-          node("select", { "data-part": "year", "aria-label": this.word(31) })
+          node("span", {}, node("select", { "data-part": "month", "aria-label": this.word(30) })),
+          node("span", {}, node("select", { "data-part": "year", "aria-label": this.word(31) }))
         ),
         range ? node("span", { class: "lui-cal-title" }) : "",
         node("span", { class: "lui-sr-only", "aria-live": "polite" }),
