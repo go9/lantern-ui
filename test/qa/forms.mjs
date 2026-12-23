@@ -8,8 +8,10 @@ import puppeteer from "puppeteer-core"
 const BASE = process.env.BASE || "http://127.0.0.1:4013"
 assert.equal((await fetch(`${BASE}/forms`)).status, 200)
 // Until LiveView has the answer to every event, so a slow machine compares the same moments.
+// It sends the change of a reset one frame later.
 const settle = async (page) => {
   const pause = () => new Promise((resolve) => setTimeout(resolve, 50))
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
   await pause()
   await page.waitForFunction(() => !document.querySelector("[data-phx-ref-src]"), { polling: 20 })
   await pause()

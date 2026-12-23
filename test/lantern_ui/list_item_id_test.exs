@@ -89,6 +89,10 @@ defmodule LanternUI.ListItemIdTest do
     assert ids == Enum.uniq(ids)
   end
 
+  # The client of LiveViewTest crashed on an item that moves (phoenix_live_view#3963). Browsers do not.
+  if Version.match?(to_string(Application.spec(:phoenix_live_view, :vsn)), "< 1.1.9"),
+    do: @tag(skip: "needs LiveViewTest 1.1.9")
+
   test "an id never moves to another line", %{view: view, before: before} do
     now = view |> render_click("prepend") |> ids()
 
