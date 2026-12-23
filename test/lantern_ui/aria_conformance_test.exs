@@ -44,7 +44,6 @@ defmodule LanternUI.ARIAConformanceTest do
   alias LanternUI.Components.Popover
   alias LanternUI.Components.Progress
   alias LanternUI.Components.Radio
-  alias LanternUI.Components.ScrollArea
   alias LanternUI.Components.Select
   alias LanternUI.Components.Separator
   alias LanternUI.Components.Settings
@@ -435,15 +434,6 @@ defmodule LanternUI.ARIAConformanceTest do
         """
       end)
       |> assert_conformant(hook_owned: @hook_owned)
-    end
-
-    test "scroll_area: labeled region carries its accessible name, no hook-owned attrs" do
-      render(fn assigns ->
-        ~H"""
-        <ScrollArea.scroll_area label="Recent activity">Feed</ScrollArea.scroll_area>
-        """
-      end)
-      |> assert_conformant()
     end
 
     test "message_scroller: named region and log expose their required relationships" do

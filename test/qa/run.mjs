@@ -22,7 +22,7 @@ const CHROME = process.env.CHROME_PATH || "/Applications/Google Chrome.app/Conte
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const arg = (n) => process.argv.find((a) => a.startsWith(`--${n}=`))?.split("=")[1]?.split(",")
 
-const CTXS = arg("ctx") || "plain card card_transform scroll table modal sheet side_panel scroll_area data_table edge_br edge_bl sticky tall patch nested".split(" ")
+const CTXS = arg("ctx") || "plain card card_transform scroll table modal sheet side_panel data_table edge_br edge_bl sticky tall patch nested".split(" ")
 const CMPS = arg("cmp") || "select select_search dropdown menu popover tooltip autocomplete date_picker command user_menu".split(" ")
 const VWS = (arg("vw") || ["1440", "390"]).map(Number)
 const WIDE_TABLE_ONLY = process.argv.includes("--page-shell-wide-table")

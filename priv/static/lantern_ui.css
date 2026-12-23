@@ -3042,37 +3042,6 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
   }
 }
 
-/* ── ScrollArea ──
- * Native overflow scrolling with a themed scrollbar. `scrollbar-width` /
- * `scrollbar-color` where supported; `::-webkit-scrollbar` for WebKit. The
- * browser still owns wheel/touch/momentum and hides the bar when nothing
- * overflows. */
-.lui-scroll-area {
-  --lui-sb-thumb: var(--lantern-scrollbar-thumb, var(--lantern-border-strong, var(--lantern-border)));
-  --lui-sb-track: var(--lantern-scrollbar-track, transparent);
-  --lui-sb-size: var(--lantern-scrollbar-size, 0.5rem);
-  overflow: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--lui-sb-thumb) var(--lui-sb-track);
-}
-.lui-scroll-area[data-orientation="vertical"]   { overflow: hidden auto; }
-.lui-scroll-area[data-orientation="horizontal"] { overflow: auto hidden; }
-
-.lui-scroll-area:focus-visible {
-  outline: none;
-  box-shadow: inset 0 0 0 2px var(--lantern-ring-soft);
-}
-
-.lui-scroll-area::-webkit-scrollbar {
-  width: var(--lui-sb-size);
-  height: var(--lui-sb-size);
-}
-.lui-scroll-area::-webkit-scrollbar-track { background: var(--lui-sb-track); }
-.lui-scroll-area::-webkit-scrollbar-thumb {
-  background: var(--lui-sb-thumb);
-  border-radius: 9999px;
-}
-
 /* ── Timeline ──
  * A rail of markers on the left. Color is on the marker only; the label says the state. */
 .lui-timeline {
@@ -4203,14 +4172,6 @@ a.lui-waterfall-lane-inner:focus-visible {
 .lui-side-panel[hidden] {
   display: none;
 }
-.lui-cockpit-dock { width: 24rem; max-width: 100%; overflow: hidden; }
-.lui-cockpit-dock-header {
-  display: flex; align-items: center; gap: var(--lantern-space-sm, var(--lui-gap-4));
-  padding: var(--lantern-space-sm, var(--lui-gap-4)) var(--lantern-space-md, var(--lui-gap-4));
-  border-bottom: 1px solid var(--lantern-border); flex: 0 0 auto;
-}
-.lui-cockpit-dock-body { display: flex; flex-direction: column; flex: 1 1 0; min-block-size: 0; overflow-y: auto; }
-.lui-cockpit-dock-body[hidden] { display: none; }
 
 /* ── data_table row links ──
    `row_navigate` / `row_patch` render one empty anchor stretched over the row
@@ -5159,35 +5120,7 @@ a.lui-matrix-state:focus-visible, a.lui-matrix-name:focus-visible {
 .lui-th-toggle, .lui-td-toggle { width: 1%; white-space: nowrap; }
 .lui-td-detail { background: var(--lantern-surface-raised); }
 
-.lui-decision-row { display: flex; flex-direction: column; gap: var(--lantern-space-xs); padding: var(--lantern-space-sm) var(--lantern-space-md); border-bottom: 1px solid var(--lantern-border); }
-.lui-decision-question { margin: 0; font-weight: 600; color: var(--lantern-fg); }
-.lui-decision-decides, .lui-decision-answer { margin: 0; color: var(--lantern-fg-muted); }
-.lui-decision-form { display: flex; flex-wrap: wrap; align-items: center; gap: var(--lantern-space-sm); }
-.lui-decision-options { display: flex; flex-wrap: wrap; gap: var(--lantern-space-sm); margin: 0; padding: 0; border: 0; }
-.lui-decision-option { display: inline-flex; align-items: center; gap: var(--lantern-space-xs); }
-.lui-decision-link { color: var(--lantern-primary); text-decoration: underline; }
-
-.lui-passage { position: relative; display: flex; align-items: flex-start; gap: var(--lantern-space-sm); padding: var(--lantern-space-xs) var(--lantern-space-sm); border-radius: var(--lantern-radius-sm); }
-.lui-passage:hover { background: color-mix(in srgb, var(--lantern-fg) 4%, transparent); }
-.lui-passage-body { flex: 1 1 auto; min-width: 0; }
-.lui-passage-comment { flex-shrink: 0; background: transparent; border: 0; color: var(--lantern-fg-muted); cursor: pointer; font-size: var(--lantern-text-sm, 0.8125rem); }
-.lui-passage-comment:hover { color: var(--lantern-fg); }
-.lui-passage-count { margin-left: var(--lantern-space-xs); color: var(--lantern-accent); }
-
 .lui-message-quote { margin: 0 0 var(--lantern-space-xs); padding-left: var(--lantern-space-sm); border-left: 2px solid; opacity: 0.85; font-size: var(--lantern-text-sm, 0.8125rem); }
-
-.lui-agent-rail { display: flex; flex-direction: column; align-items: center; gap: var(--lantern-space-sm); padding: var(--lantern-space-sm); }
-.lui-agent-rail[data-variant="top_bar"] { flex-direction: row; padding: 0; }
-.lui-agent-rail-toggle, .lui-agent-rail-more, .lui-agent-rail-ask { background: transparent; border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius); color: var(--lantern-fg); cursor: pointer; padding: var(--lantern-space-xs) var(--lantern-space-sm); font-size: var(--lantern-text-sm, 0.8125rem); }
-.lui-agent-rail-total { margin-left: var(--lantern-space-xs); color: var(--lantern-fg-muted); }
-.lui-agent-rail-list { display: flex; flex-direction: column; align-items: center; gap: var(--lantern-space-sm); }
-.lui-agent-rail-group { display: flex; flex-direction: column; align-items: center; gap: var(--lantern-space-xs); }
-.lui-agent-bubble { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; border-radius: 9999px; border: 1px solid var(--lantern-border); background: var(--lantern-surface-raised); color: var(--lantern-fg); cursor: pointer; font-size: var(--lantern-text-sm, 0.8125rem); }
-.lui-agent-bubble[data-size="sm"] { width: 1.5rem; height: 1.5rem; font-size: 0.625rem; }
-.lui-agent-bubble-dot { position: absolute; right: 0; bottom: 0; width: 0.5rem; height: 0.5rem; border-radius: 9999px; background: color-mix(in srgb, var(--lantern-fg) 30%, transparent); border: 1px solid var(--lantern-surface-raised); }
-.lui-agent-bubble[data-status="working"] .lui-agent-bubble-dot { background: var(--lantern-success); }
-.lui-agent-bubble[data-status="waiting"] .lui-agent-bubble-dot { background: var(--lantern-accent); }
-.lui-agent-bubble-count { position: absolute; top: -0.25rem; right: -0.25rem; min-width: 1rem; padding: 0 0.25rem; border-radius: 9999px; background: var(--lantern-accent); color: var(--lantern-primary-fg); font-size: 0.625rem; line-height: 1rem; text-align: center; }
 
 /* no iOS zoom on focus */
 @media (pointer: coarse) {

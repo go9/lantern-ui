@@ -17,7 +17,7 @@ defmodule EvalChecks do
     description_list layout tabs pagination list_row status_glyph priority_glyph
     progress state_glyph icon avatar loading skeleton
     sheet side_panel inspector navlist tooltip accordion autocomplete
-    color_input log_view message message_scroller meter scroll_area slider
+    color_input log_view message message_scroller meter slider
     timeline waterfall stat_card stat_grid time_series_chart sparkline
   )
 

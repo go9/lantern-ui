@@ -5,7 +5,7 @@
         <.icon name="funnel" />
       </.button>
     </:actions>
-    <.scroll_area label="Inbox" data-lantern-list-nav>
+    <div data-lantern-list-nav>
       <.list_row
         :for={item <- @inbox_items}
         identifier={item.identifier}
@@ -19,7 +19,7 @@
           <.badge size="sm">{item.kind}</.badge>
         </:meta>
       </.list_row>
-    </.scroll_area>
+    </div>
   </.card>
   <.card title={@selected.title} description={@selected.meta}>
     {@selected.body}

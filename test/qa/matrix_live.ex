@@ -7,7 +7,7 @@ defmodule LanternUI.QA.MatrixLive do
   use LanternUI
 
   @cmps ~w(select select_search dropdown menu popover tooltip autocomplete date_picker command user_menu)
-  @ctxs ~w(plain card card_transform scroll table modal sheet side_panel scroll_area data_table data_table_selection page_shell action_bar app_page_shell app_page_shell_compact page_shell_strip page_shell_strip_compact sidebar_header sidebar_header_collapsed edge_br edge_bl sticky tall patch nested)
+  @ctxs ~w(plain card card_transform scroll table modal sheet side_panel data_table data_table_selection page_shell action_bar app_page_shell app_page_shell_compact page_shell_strip page_shell_strip_compact sidebar_header sidebar_header_collapsed edge_br edge_bl sticky tall patch nested)
   def cmps, do: @cmps
   def ctxs, do: @ctxs
 
@@ -131,16 +131,6 @@ defmodule LanternUI.QA.MatrixLive do
         </.table_body>
       </.table>
     </div>
-    """
-  end
-
-  defp ctx(%{name: "scroll_area"} = assigns) do
-    ~H"""
-    <.scroll_area label="Scrolled" orientation="both" style="width:340px;max-height:150px">
-      <div style="height:80px">above</div>
-      <div style="width:520px;padding:0 8px"><.sub cmp={@cmp} n={@n} /></div>
-      <div style="height:240px">below</div>
-    </.scroll_area>
     """
   end
 

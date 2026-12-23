@@ -1,6 +1,6 @@
 <.card_grid>
   <.card flush title="Inbox">
-    <.scroll_area label="Threads" data-lantern-list-nav style="max-height: 24rem;">
+    <div data-lantern-list-nav style="max-height: 24rem; overflow-y: auto;">
       <.list_row
         :for={thread <- @threads}
         identifier={thread.identifier}
@@ -16,7 +16,7 @@
         </:meta>
         <:trailing>{thread.date}</:trailing>
       </.list_row>
-    </.scroll_area>
+    </div>
   </.card>
   <.card title={@thread.title} description={@thread.meta}>
     <.message_scroller

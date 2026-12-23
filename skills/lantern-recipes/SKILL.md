@@ -187,7 +187,7 @@ Whole pages that look finished — copy one block from the recipe index at the t
         <.icon name="funnel" />
       </.button>
     </:actions>
-    <.scroll_area label="Inbox" data-lantern-list-nav>
+    <div data-lantern-list-nav>
       <.list_row
         :for={item <- @inbox_items}
         identifier={item.identifier}
@@ -201,7 +201,7 @@ Whole pages that look finished — copy one block from the recipe index at the t
           <.badge size="sm">{item.kind}</.badge>
         </:meta>
       </.list_row>
-    </.scroll_area>
+    </div>
   </.card>
   <.card title={@selected.title} description={@selected.meta}>
     {@selected.body}
@@ -306,7 +306,7 @@ Whole pages that look finished — copy one block from the recipe index at the t
 ```heex
 <.card_grid>
   <.card flush title="Inbox">
-    <.scroll_area label="Threads" data-lantern-list-nav style="max-height: 24rem;">
+    <div data-lantern-list-nav style="max-height: 24rem; overflow-y: auto;">
       <.list_row
         :for={thread <- @threads}
         identifier={thread.identifier}
@@ -322,7 +322,7 @@ Whole pages that look finished — copy one block from the recipe index at the t
         </:meta>
         <:trailing>{thread.date}</:trailing>
       </.list_row>
-    </.scroll_area>
+    </div>
   </.card>
   <.card title={@thread.title} description={@thread.meta}>
     <.message_scroller

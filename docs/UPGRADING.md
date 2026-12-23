@@ -23,6 +23,11 @@ smaller library to learn and to download.
 | `<.stage_strip stages={…}>` | `<.badge>` with the name of the current stage; `<.progress value={3} max={6} label="Decided">` for how far it is; `<.timeline>` for every step |
 | `<.status_trail status="in_progress" step="Test">` | `<.timeline>` with one `timeline_item` per step |
 | `<.step_glyph step="review" state="done">` | `<.status_glyph status="done" /> Review` |
+| `<.agent_rail agents={…}>` | `<.avatar>` with `<.badge>` or `<.status_glyph>` next to it, in your own layout |
+| `<.decision_row>` | `<.card>` with a form: `<.input type="radio">` for the options and a `<.button>` |
+| `<.passage>` | your own element around the text, with a `<.button size="xs">` for the comments |
+| `<.cockpit_dock>` | `<.side_panel>` with `<.tabs>` or a `<.list_row>` list in it |
+| `<.scroll_area label="Log">` | `<div role="region" aria-label="Log" tabindex="0" style="overflow: auto">`; leave the first three out when the content itself takes the focus |
 
 ### Badges, alerts, cards and the other basics
 

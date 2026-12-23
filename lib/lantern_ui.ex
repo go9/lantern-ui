@@ -110,7 +110,6 @@ defmodule LanternUI do
     sortable: LanternUI.Components.Sortable,
     progress_ring: LanternUI.Components.ProgressRing,
     side_panel: LanternUI.Components.SidePanel,
-    cockpit_dock: LanternUI.Components.CockpitDock,
     split_pane: LanternUI.Components.SplitPane,
     progress: LanternUI.Components.Progress,
     diff_viewer: LanternUI.Components.DiffViewer,
@@ -120,17 +119,13 @@ defmodule LanternUI do
     price_grid: LanternUI.Components.PriceGrid,
     accordion: LanternUI.Components.Accordion,
     skeleton: LanternUI.Components.Skeleton,
-    scroll_area: LanternUI.Components.ScrollArea,
     avatar: LanternUI.Components.Avatar,
     message: LanternUI.Components.Message,
     message_scroller: LanternUI.Components.MessageScroller,
     message_scroller_item: LanternUI.Components.MessageScroller,
     kbd: LanternUI.Components.Kbd,
     topology_svg: LanternUI.Components.TopologySvg,
-    tree: LanternUI.Components.Tree,
-    decision_row: LanternUI.Components.DecisionRow,
-    passage: LanternUI.Components.Passage,
-    agent_rail: LanternUI.Components.AgentRail
+    tree: LanternUI.Components.Tree
   }
 
   @doc false
