@@ -2791,6 +2791,26 @@ const LanternMediaTile = {
 // of clobbering both. Update via window "lantern:set-theme" CustomEvent or the
 // server push_event of the same name ({reset: true} clears). Persisted per
 // data-storage-key in localStorage.
+// Overrides live in a constructed stylesheet: a strict CSP allows it, and
+// setProperty drops a value that tries to leave its declaration.
+let themeSheet = null
+function setThemeOverrides(light, dark) {
+  if (!document.adoptedStyleSheets) return
+  const others = [...document.adoptedStyleSheets].filter((sheet) => sheet !== themeSheet)
+  themeSheet = light ? new CSSStyleSheet() : null
+  document.adoptedStyleSheets = themeSheet ? [...others, themeSheet] : others
+  const rule = (css, values, i) => {
+    themeSheet.insertRule(css, i)
+    const added = themeSheet.cssRules[i]
+    const { style } = added.cssRules?.[0] || added
+    for (const [k, v] of Object.entries(values)) style.setProperty(`--lantern-${k.replace(/_/g, "-")}`, v)
+  }
+  if (!themeSheet) return
+  rule(":root, .light {}", light, 0)
+  rule(".dark {}", dark, 1)
+  rule("@media (prefers-color-scheme: dark) { :root:not(.light) {} }", dark, 2)
+}
+
 const LanternTheme = {
   mounted() {
     this.key = this.el.dataset.storageKey || "lui-theme"
@@ -2822,37 +2842,13 @@ const LanternTheme = {
     this.apply()
   },
 
-  vars(map) {
-    return Object.entries(map || {})
-      .map(([k, v]) => `--lantern-${k.replace(/_/g, "-")}: ${v};`)
-      .join(" ")
-  },
-
   apply() {
-    let styleEl = document.getElementById("lantern-theme-overrides")
     const html = document.documentElement
-    if (!this.config) {
-      styleEl?.remove()
-      html.removeAttribute("data-lantern-density")
-      return
-    }
-    if (!styleEl) {
-      styleEl = document.createElement("style")
-      styleEl.id = "lantern-theme-overrides"
-      document.head.appendChild(styleEl)
-    }
-    const light = { ...(this.config.light || {}) }
-    if (this.config.radius) light.radius = this.config.radius
-    const dark = { ...(this.config.dark || {}) }
-    if (this.config.radius) dark.radius = this.config.radius
+    const { light, dark, radius, density } = this.config || {}
+    const map = (values) => ({ ...values, ...(radius && { radius }) })
+    setThemeOverrides(this.config && map(light), map(dark))
 
-    styleEl.textContent = [
-      `:root, .light { ${this.vars(light)} }`,
-      `.dark { ${this.vars(dark)} }`,
-      `@media (prefers-color-scheme: dark) { :root:not(.light) { ${this.vars(dark)} } }`,
-    ].join("\n")
-
-    if (this.config.density) html.setAttribute("data-lantern-density", this.config.density)
+    if (density) html.setAttribute("data-lantern-density", density)
     else html.removeAttribute("data-lantern-density")
   },
 
@@ -2875,7 +2871,7 @@ const LanternTheme = {
   },
 
   destroyed() {
-    this.cleanup?.forEach((fn) => fn())
+    window.removeEventListener("lantern:set-theme", this.onSet)
   },
 }
 
