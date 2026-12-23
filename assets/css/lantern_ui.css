@@ -16,6 +16,10 @@
  * `class=` attribute merges on top via LanternUI.Class.
  */
 
+/* In a layer below Tailwind's utilities, so that a class of the app wins. Without Tailwind the
+ * names and their order are the same. */
+@layer theme, base, components, utilities;
+@layer components {
 :root {
   --lui-topline-h: 2.25rem;
   --lui-actionbar-h: 2.75rem;
@@ -694,6 +698,7 @@
   font-family: inherit; color: var(--lantern-fg); border-radius: var(--lantern-radius-sm);
   cursor: pointer; }
 /* Set by the hook, for the mouse and the arrow keys: never two at a time. */
+.lui-dropdown-item[hidden] { display: none; }
 .lui-dropdown-item[data-highlighted] { background: var(--lui-hover, var(--lantern-surface-sunken)); }
 .lui-dropdown-item:is([disabled], [data-disabled]) { opacity: 0.5; pointer-events: none; }
 .lui-dropdown-item[data-danger] { color: var(--lantern-danger); }
@@ -1276,6 +1281,9 @@ a.lui-settings-nav-item:hover { background: var(--lui-nav-fill, var(--lantern-su
 .lui-action-bar[data-promoted="3"] .lui-action-bar-inline > :nth-child(n + 4) { display: none; }
 .lui-action-bar[data-promoted="2"] .lui-action-bar-inline > :nth-child(n + 3) { display: none; }
 .lui-action-bar[data-promoted="1"] .lui-action-bar-inline > :nth-child(n + 2) { display: none; }
+/* Every action has its button. */
+.lui-action-bar:is([data-promoted="3"], :not([data-promoted])) .lui-action-bar-menu:is([data-fits="2"], [data-fits="3"]),
+.lui-action-bar[data-promoted="2"] .lui-action-bar-menu[data-fits="2"] { display: none; }
 .lui-action-bar-label { white-space: nowrap; }
 .lui-action-bar-menu { display: inline-flex; flex: none; pointer-events: auto; }
 .lui-action-bar-menu-item { display: flex; align-items: flex-start; gap: 0.5rem; }
@@ -1285,9 +1293,11 @@ a.lui-settings-nav-item:hover { background: var(--lui-nav-fill, var(--lantern-su
 
 @container lui-action-bar (max-width: 1100px) {
   .lui-action-bar:not([data-promoted]) .lui-action-bar-inline > :nth-child(n + 3) { display: none; }
+  .lui-action-bar:not([data-promoted]) .lui-action-bar-menu[data-fits="3"] { display: inline-flex; }
 }
 @container lui-action-bar (max-width: 739.999px) {
   .lui-action-bar:not([data-promoted]) .lui-action-bar-inline > :nth-child(n + 2) { display: none; }
+  .lui-action-bar:not([data-promoted]) .lui-action-bar-menu[data-fits="2"] { display: inline-flex; }
   .lui-action-bar-action[data-has-icon="true"] .lui-action-bar-label { display: none; }
   .lui-action-bar-notice { width: auto; min-width: 0; max-width: min(55%, 16rem); padding: 0.25rem 0.45rem; }
   .lui-action-bar-notice .lui-alert-title { flex: 1 1 auto; }
@@ -1605,18 +1615,18 @@ a.lui-settings-nav-item:hover { background: var(--lui-nav-fill, var(--lantern-su
 .lui-table-wrap { border: var(--lui-panel-border-width, 1px) solid var(--lantern-border); border-radius: var(--lui-table-radius, var(--lantern-radius));
   overflow-x: auto; overflow-y: clip; background: var(--lui-table-bg, var(--lantern-surface-raised));
   box-shadow: var(--lui-table-shadow, none); container-type: inline-size; position: relative; }
-/* The edge that hides more columns fades out. A table that fits has no fade. */
+/* The edge that hides more columns or tabs fades out. What fits has no fade. */
 @property --lui-fade-start { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @property --lui-fade-end { syntax: "<length>"; inherits: false; initial-value: 0px; }
-@keyframes lui-table-scroll-fade {
+@keyframes lui-scroll-fade {
   0% { --lui-fade-start: 0rem; --lui-fade-end: 2.5rem; }
   8% { --lui-fade-start: 2.5rem; }
   92% { --lui-fade-end: 2.5rem; }
   100% { --lui-fade-start: 2.5rem; --lui-fade-end: 0rem; }
 }
 @supports (animation-timeline: scroll()) {
-  .lui-table-wrap {
-    animation: lui-table-scroll-fade linear both;
+  .lui-table-wrap, .lui-tabs-list {
+    animation: lui-scroll-fade linear both;
     animation-timeline: scroll(self inline);
     mask-image: linear-gradient(to right, transparent, #000 var(--lui-fade-start),
       #000 calc(100% - var(--lui-fade-end)), transparent);
@@ -1659,6 +1669,11 @@ a.lui-settings-nav-item:hover { background: var(--lui-nav-fill, var(--lantern-su
 }
 .lui-placeholder-action:hover { color: var(--lantern-fg); background: var(--lantern-surface-hover); }
 .lui-placeholder-action .lui-icon { color: var(--lantern-fg-muted); }
+
+/* ── A link in text, for `<.link class="lui-link">` ── */
+.lui-link { color: inherit; text-decoration: underline; text-decoration-color: color-mix(in oklab, currentColor 40%, transparent); text-underline-offset: 0.2em; }
+.lui-link:hover { text-decoration-color: currentColor; }
+.lui-link:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: 2px; border-radius: 2px; }
 
 /* ── Tabs ── */
 .lui-tabs-list { display: inline-flex; align-items: center; max-width: 100%; overflow-x: auto;
@@ -4266,18 +4281,6 @@ a.lui-waterfall-lane-inner:focus-visible {
 /* Printed tables use document flow: shell chrome and interactive controls leave,
    while rows, headers, titles, and counts remain available to the print stream. */
 @media print {
-  :root,
-  html.dark:not(.light) {
-    color-scheme: light;
-    --lantern-surface: Canvas;
-    --lantern-surface-raised: Canvas;
-    --lantern-surface-sunken: color-mix(in srgb, CanvasText 5%, Canvas);
-    --lantern-surface-hover: color-mix(in srgb, CanvasText 5%, Canvas);
-    --lantern-fg: CanvasText;
-    --lantern-fg-muted: color-mix(in srgb, CanvasText 65%, Canvas);
-    --lantern-border: color-mix(in srgb, CanvasText 18%, Canvas);
-    --lantern-border-strong: color-mix(in srgb, CanvasText 35%, Canvas);
-  }
   .lui-app { min-height: 0; height: auto; overflow: visible; background: var(--lantern-surface); color: var(--lantern-fg); }
   .lui-appbar,
   .lui-app-sidebar,
@@ -5369,4 +5372,21 @@ a.lui-matrix-state:focus-visible, a.lui-matrix-name:focus-visible {
 /* no iOS zoom on focus */
 @media (pointer: coarse) {
   :is(input, textarea, select)[class*="lui-"], input[data-part*="search"] { font-size: 16px !important; }
+}
+}
+
+/* Tokens are not in a layer: they have to be as strong as those of the app. */
+@media print {
+  :root,
+  html.dark:not(.light) {
+    color-scheme: light;
+    --lantern-surface: Canvas;
+    --lantern-surface-raised: Canvas;
+    --lantern-surface-sunken: color-mix(in srgb, CanvasText 5%, Canvas);
+    --lantern-surface-hover: color-mix(in srgb, CanvasText 5%, Canvas);
+    --lantern-fg: CanvasText;
+    --lantern-fg-muted: color-mix(in srgb, CanvasText 65%, Canvas);
+    --lantern-border: color-mix(in srgb, CanvasText 18%, Canvas);
+    --lantern-border-strong: color-mix(in srgb, CanvasText 35%, Canvas);
+  }
 }

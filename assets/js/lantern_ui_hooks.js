@@ -12,6 +12,7 @@
 
 import { computePosition, flip, offset, shift, size, autoUpdate } from "@floating-ui/dom"
 import { claimEscape, enterLayer, isComposing, leaveLayer, raiseToasts, topLayer, FLOATING } from "./layer.js"
+import { showOpenTab } from "./show_open_tab.js"
 import { installBehaviours } from "./behaviours.js"
 import { lazyHook } from "./lazy.js"
 
@@ -1798,6 +1799,20 @@ const LanternToast = {
     this.syncTimers()
   },
 
+  // LiveView calls these. A page that people leave disconnects too, hence the second.
+  disconnected() {
+    if (this.offline || !this.el.dataset.offline) return
+    this.offline = this.setTimer(() => {
+      this.offlineToast = this.add({ kind: "error", message: this.el.dataset.offline, duration: 0 })
+    }, 1000)
+  },
+
+  reconnected() {
+    this.clearTimer(this.offline)
+    this.remove(this.offlineToast)
+    this.offline = this.offlineToast = null
+  },
+
   add({ kind = "info", message = "", title = null, duration = 4000, action = null } = {}) {
     const toast = document.createElement("div")
     toast.className = "lui-toast lui-toast-in"
@@ -1841,6 +1856,7 @@ const LanternToast = {
     this.initializeToast(toast, duration)
     this.enforceLimit()
     this.syncTimers()
+    return toast
   },
 
   closeButton() {
@@ -2004,6 +2020,12 @@ const LanternActionBar = {
       // Keep these CSS-pixel cutoffs aligned with the action-bar container queries.
       const promoted = width > 1100 ? 3 : width >= 740 ? 2 : 1
       this.el.setAttribute("data-promoted", String(promoted))
+      // The menu has what is not beside it. On a phone a button with an icon has no words, so
+      // the menu says them. The arrow keys skip an item with `data-disabled`.
+      for (const item of this.el.querySelectorAll('[role="menuitem"][data-promoted-index]:not([data-promoted-index="0"])')) {
+        item.hidden = Number(item.dataset.promotedIndex) <= promoted && !(promoted === 1 && item.dataset.hasIcon)
+        item.toggleAttribute("data-disabled", item.hidden)
+      }
     }
 
     this._syncNoticeDismissal = () => {
@@ -2645,6 +2667,13 @@ const LanternTabsLegacy = {
   mounted() {
     this.onKey = (event) => this.onKeydown(event)
     this.el.addEventListener("keydown", this.onKey)
+    this.updated()
+  },
+
+  updated() {
+    if (this.shown === this.el.dataset.activeTab) return
+    this.shown = this.el.dataset.activeTab
+    showOpenTab(this.el)
   },
 
   destroyed() {

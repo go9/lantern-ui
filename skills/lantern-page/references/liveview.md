@@ -10,7 +10,18 @@ def handle_params(params, _uri, socket) do
 end
 ```
 
-`data_table` writes the address itself: `filters[0][field]`, `filters[0][op]`, `filters[0][value]`, `order_by[]`, `order_directions[]`, `page` and `page_size`. That is the format of [Flop](https://hexdocs.pm/flop), so `Flop.validate_and_run(Order, params, for: Order)` gives the rows and the `meta`. Without Flop, read them in the context and pass `meta` as a map: `params`, `current_page`, `total_pages`, `page_size` and `total_count`.
+`data_table` writes the address itself: `filters[0][field]`, `filters[0][op]`, `filters[0][value]`, `order_by[]`, `order_directions[]`, `page` and `page_size`. That is the format of [Flop](https://hexdocs.pm/flop), so `Flop.validate_and_run(Order, params, for: Order)` gives the rows and the `meta`. Without Flop, read them in the context and pass `meta` as a map with the same keys:
+
+```elixir
+%{
+  flop: %{page_size: 10, order_by: [:name], order_directions: [:asc]},
+  params: params,
+  current_page: 1,
+  total_pages: 6,
+  page_size: 10,
+  total_count: 60
+}
+```
 
 Treat them as input from a stranger: allow the fields you know, and never `String.to_atom/1`.
 

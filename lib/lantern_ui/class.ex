@@ -9,8 +9,8 @@ defmodule LanternUI.Class do
       LanternUI.Class.merge(["lui-btn", @wide && "lui-btn-wide", @class])
 
   No Tailwind-conflict engine is needed by design: LanternUI's own classes are
-  namespaced semantic classes (`lui-*`), never Tailwind utilities, so a
-  consumer's `class=` override cannot conflict with a component base. (We
+  namespaced semantic classes (`lui-*`) in the CSS layer `components`, which is
+  below Tailwind's `utilities`. So a consumer's `class=` always wins. (We
   evaluated twix/tails/tailwind_merge; twix crashes on non-Tailwind class
   names via `binary_to_existing_atom`, and none is needed for this model —
   dropping the dependency also keeps the package fully self-contained.)

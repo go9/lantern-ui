@@ -255,7 +255,7 @@ describe("choosing", () => {
   test("on_change tells the server, on_change_client the page", async () => {
     const ctx = await start({ root: 'data-on-change="picked" data-on-change-client="select-picked"' })
     await pick(ctx.el, "archived")
-    const payload = { id: "status-select", value: ["archived"] }
+    const payload = { id: "status", value: ["archived"] }
     assert.deepEqual(ctx.pushEvent, [{ event: "picked", payload }])
     assert.deepEqual(ctx.clientEvents.map((e) => e.detail), [payload])
   })
@@ -494,7 +494,7 @@ describe("the server", () => {
     test(`controlled from ${JSON.stringify(value)}: a pick waits for the server`, async () => {
       const ctx = await start({ value, root: 'data-controlled data-on-change="picked"' }, inForm)
       await pick(ctx.el, "archived")
-      assert.deepEqual(ctx.pushEvent, [{ event: "picked", payload: { id: "status-select", value: ["archived"] } }])
+      assert.deepEqual(ctx.pushEvent, [{ event: "picked", payload: { id: "status", value: ["archived"] } }])
       assert.deepEqual(chosen(ctx.el), value)
 
       ctx.patch(setValue(["archived"]))
@@ -526,7 +526,9 @@ describe("the server", () => {
     await sleep()
     assert.deepEqual(chosen(ctx.el), ["active"])
 
-    ctx.serverPush("lantern:select:set-value", { id: "status-select", value: ["archived"] })
+    // The id of the select, or of the hook's element.
+    ctx.serverPush("lantern:select:set-value", { id: "status-select", value: [] })
+    ctx.serverPush("lantern:select:set-value", { id: "status", value: ["archived"] })
     ctx.el.dispatchEvent(new ctx.window.CustomEvent("lantern:select:set-open", { detail: { open: true } }))
     await sleep()
     assert.equal(text(ctx.el), "Archived")

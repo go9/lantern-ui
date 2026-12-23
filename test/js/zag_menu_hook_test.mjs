@@ -250,3 +250,14 @@ test("dropdown: Home, End, the arrows, a letter and Enter", async () => {
   await waitFor(() => ctx.component().api.open === false)
   assert.equal(clicks, 1)
 })
+
+test("dropdown: the arrows skip an item that is hidden", async () => {
+  const html = dropdownFixture().replace('tabindex="-1">Download', 'tabindex="-1" hidden>Download')
+  const ctx = mountDropdown(html)
+  await sleep()
+  openMenu(ctx.el)
+  await waitFor(() => ctx.component().api.open)
+  press(ctx, "ArrowDown")
+  await waitFor(() => ctx.el.querySelector("[data-highlighted]"))
+  assert.equal(ctx.el.querySelector("[data-highlighted]").textContent, "Preview")
+})

@@ -17,8 +17,8 @@ In a Phoenix 1.8 app called `my_app`:
 ```
 
 ```css
-/* assets/css/app.css, below the tailwindcss import */
-@import "../../deps/lantern_ui/priv/static/lantern_ui_theme.css";
+/* assets/css/app.css, below the tailwindcss import. Without Tailwind, the first is lantern_ui_theme.css. */
+@import "../../deps/lantern_ui/priv/static/lantern_ui_tailwind.css";
 @import "../../deps/lantern_ui/priv/static/lantern_ui.css";
 ```
 

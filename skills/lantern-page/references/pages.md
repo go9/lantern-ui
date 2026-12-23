@@ -25,7 +25,7 @@ Every page is `<Layouts.app>` around one `<.page_shell>`, which has the title, t
 | the title, the way back, page actions | `page_shell` | a heading in the body, `breadcrumb`, a "Back" button |
 | rows to sort, filter or page through | `data_table` | `table` with your own controls |
 | a few rows inside a page | `table`, or `list_row` when a row is one line | `data_table` |
-| the status filter of a list, up to five values | `:tab` of `data_table` with `count` | `:filter` for the same field as well |
+| the status filter of a list, up to five values beside "All" | `:tab` of `data_table` with `count`; on a phone the row scrolls sideways | `:filter` for the same field as well, or CSS that wraps the row |
 | other filters | `:filter` of `data_table` | your own selects above the table |
 | a side panel with the facts of one record | `:rail` of `detail_layout`, with a `description_list` | `side_panel`, a `card` per fact, a table |
 | a part of a page | `page_section` | `card` |
@@ -34,7 +34,7 @@ Every page is `<Layouts.app>` around one `<.page_shell>`, which has the title, t
 | the areas of large settings | `:nav` of `settings_page` | tabs |
 | a period or a layout to choose | `tabs_list variant="segmented" role="radiogroup"` in `index_toolbar` | a row of buttons |
 | a choice from a short list | `select` | `autocomplete`, which is for long or remote lists |
-| on or off, saved with a form | `switch` | `checkbox`, which is for choosing several and for "I agree" |
+| on or off, saved with a form or at once | `switch` | `checkbox`, which is for choosing several and for "I agree" |
 | one setting that saves at once | `setting` in a `settings_section` | a Save button beside one field |
 | several of a few choices, all in view | `toggle_group` | `select multiple`, which is for long lists |
 | words that people make up, such as labels | `tags_input` | an `input` with commas in it |

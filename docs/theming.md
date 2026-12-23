@@ -15,9 +15,18 @@ Three stylesheets ship in `priv/static`, built without comments from `assets/css
 
 ```css
 /* assets/css/app.css */
-@import "../../deps/lantern_ui/priv/static/lantern_ui_theme.css";
+@import "tailwindcss";
+@import "../../deps/lantern_ui/priv/static/lantern_ui_tailwind.css";
 @import "../../deps/lantern_ui/priv/static/lantern_ui.css";
 ```
+
+Without Tailwind, import `lantern_ui_theme.css` in place of the first two.
+
+## Your CSS wins
+
+Lantern's rules are in the layer `components`, so a Tailwind class on a component wins, and so does
+each rule of yours that is in no layer, also a broad one such as `button { padding: 0 }`. Put a reset
+in the layer `base`: `@import "./reset.css" layer(base);`. Tokens are in no layer.
 
 The theme reads these variables of your app first, if they exist:
 

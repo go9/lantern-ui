@@ -20,6 +20,8 @@ defmodule LanternUI.Components.Toast do
         action: %{label: "Undo", event: "undo"}
       )
 
+  When the connection to the server is lost, a toast says so until it is back.
+
   Hovering or focusing the stack opens it and stops the timers.
 
   Toasts show above every Lantern dialog and can be used there. Above a `dialog` element that
@@ -68,6 +70,7 @@ defmodule LanternUI.Components.Toast do
       data-placement={@placement}
       data-max={@max}
       data-close={Shared.translate("Close notification")}
+      data-offline={Shared.translate("Connection lost. Trying again…")}
       aria-live="polite"
       {@rest}
     >

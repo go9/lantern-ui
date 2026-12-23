@@ -2,8 +2,8 @@ defmodule LanternUI.Components.ActionBar do
   @moduledoc """
   Floating page actions with inline promotion and a complete overflow menu.
 
-  Actions are rendered both inline and in the More menu. CSS controls which
-  inline copies are visible at each container width; no DOM nodes are moved.
+  Actions are rendered both inline and in the More menu. The width of the bar decides which
+  copy is visible; no DOM nodes are moved.
   """
   use Phoenix.Component
 
@@ -39,7 +39,7 @@ defmodule LanternUI.Components.ActionBar do
   attr(:rest, :global, doc: "Arbitrary HTML and LiveView attributes passed through.")
 
   @doc """
-  Renders each action inline and in the Zag `More actions` menu. Inline promotion
+  Shows the first actions as buttons and the others in a `More actions` menu. Inline promotion
   is ordered by descending `priority`; disabled and `promotable: false` actions
   remain in the menu only. The observed bar width sets a CSS-pixel promotion tier
   (`> 1100`: 3, `740–1100`: 2, `< 740`: 1), also exposed as `data-promoted`.
@@ -47,8 +47,8 @@ defmodule LanternUI.Components.ActionBar do
   `label`, `icon`, `priority`,
   `enabled`, `disabled` (an alias that disables when true), `disabled_reason`,
   `promotable`, `destructive`, `navigate`, `patch`, `href`, `phx-click`,
-  `phx-target`, and `phx-value-*` keys. All actions remain available in the menu
-  at every width; one action on its own is always inline and has no menu.
+  `phx-target`, and `phx-value-*` keys. When every action has a button there is no menu.
+  Below 740 a button with an `icon` shows only that, and the menu repeats it with its words.
 
   An optional notice map accepts `id`, `tone`, `title`, and `body`. The dismiss
   button sends `on_dismiss` with the notice id through the LiveView event. Notice
@@ -57,12 +57,15 @@ defmodule LanternUI.Components.ActionBar do
   """
   def action_bar(assigns) do
     {actions, menu_actions} = prepare_actions(assigns.actions)
+    # With this many buttons in sight, nothing is left for the menu.
+    fits = if Enum.all?(actions, &(&1.promoted_index > 0)), do: length(actions)
     notice = normalize_notice(assigns.notice)
 
     assigns =
       assigns
       |> assign(:inline_actions, actions)
       |> assign(:menu_actions, menu_actions)
+      |> assign(:fits, fits)
       |> assign(:notice_data, notice)
       |> assign(:notice_accessible_label, notice && notice.accessible_label)
       |> assign(:dismiss_command, dismiss_command(assigns.on_dismiss, notice))
@@ -125,10 +128,7 @@ defmodule LanternUI.Components.ActionBar do
         </div>
 
         <%!-- One action that is always inline needs no menu that repeats it. --%>
-        <div
-          :if={not match?([%{promoted_index: 1}], @inline_actions)}
-          class="lui-action-bar-menu"
-        >
+        <div :if={@fits != 1} class="lui-action-bar-menu" data-fits={@fits}>
           <Dropdown.dropdown id={@menu_id} placement="bottom-end">
             <:toggle>
               <Button.button
@@ -148,6 +148,8 @@ defmodule LanternUI.Components.ActionBar do
               href={action.href}
               {action.rest_attrs}
               data-action-id={action.id}
+              data-promoted-index={action.promoted_index}
+              data-has-icon={action.icon && "true"}
               color={if(action.destructive, do: "danger", else: "neutral")}
             >
               <span class="lui-action-bar-menu-item">
@@ -196,7 +198,7 @@ defmodule LanternUI.Components.ActionBar do
       end)
 
     menu_actions =
-      normalized
+      inline_actions
       |> Enum.sort_by(fn action -> {action.destructive, action.source_index} end)
 
     {inline_actions, menu_actions}

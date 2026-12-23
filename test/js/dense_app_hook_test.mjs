@@ -84,3 +84,21 @@ test("LanternSegmented arrow keys move and click the next segment", () => {
 test("LanternTabs is the same hook as LanternSegmented and also reads data-part=tab", () => {
   assert.equal(hooks.LanternTabs, LanternSegmented)
 })
+
+test("LanternTabs scrolls a radio group to the open tab, once", () => {
+  const { el, hook, unmount } = mountHook(
+    hooks.LanternTabs,
+    `<div id="t" role="radiogroup" data-active-tab="a"><a data-part="segment" data-value="a"></a><a data-part="segment" data-value="b"></a></div>`,
+    { rootId: "t" },
+  )
+  Object.defineProperties(el, { clientWidth: { value: 200 }, scrollWidth: { value: 400 } })
+  el.getBoundingClientRect = () => ({ left: 0, right: 200, width: 200 })
+  el.lastElementChild.getBoundingClientRect = () => ({ left: 200, right: 400, width: 200 })
+  el.dataset.activeTab = "b"
+  hook.updated()
+  assert.equal(el.scrollLeft, 200)
+  el.scrollLeft = 0
+  hook.updated()
+  assert.equal(el.scrollLeft, 0)
+  unmount()
+})

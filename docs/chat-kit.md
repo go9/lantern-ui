@@ -143,12 +143,7 @@ disclosures keep their open state across patches after mount.
 
 ## Theming and imports
 
-Import both `lantern_ui_theme.css` and `lantern_ui.css` for the default theme:
-
-```css
-@import "../../deps/lantern_ui/priv/static/lantern_ui_theme.css";
-@import "../../deps/lantern_ui/priv/static/lantern_ui.css";
-```
+The two stylesheets of the README are all it needs.
 
 The Chat Kit-specific tokens are:
 
@@ -177,5 +172,5 @@ Chat Kit also consumes these shared tokens:
 - `--lantern-duration`
 - `--lantern-ease`
 
-Importing `lantern_ui_theme.css` supplies all of these tokens. A host theme
+The first of them supplies all of these tokens. A host theme
 that imports only `lantern_ui.css` must define every token listed above.

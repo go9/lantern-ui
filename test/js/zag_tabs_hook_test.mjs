@@ -237,3 +237,25 @@ test("a patch that moves active_tab never clicks a link tab", async () => {
 
   assert.equal(clicks, 0)
 })
+
+test("the open tab is in sight in a row that scrolls", async () => {
+  const lay = (el, scrolled = 0) => {
+    Object.defineProperties(el, { clientWidth: { value: 100 }, scrollWidth: { value: 300 } })
+    el.getBoundingClientRect = () => ({ left: 0, right: 100, width: 100 })
+    ;[...el.children].forEach((tab, i) => {
+      tab.getBoundingClientRect = () => ({ left: i * 100 - el.scrollLeft, right: i * 100 + 100 - el.scrollLeft, width: 100 })
+    })
+    el.scrollLeft = scrolled
+  }
+  const ctx = mount(fixture({ activeTab: "all" }), "scope")
+  await sleep()
+  lay(ctx.el)
+  ctx.patch((root) => root.setAttribute("data-active-tab", "backlog"))
+  await sleep()
+  assert.equal(ctx.el.scrollLeft, 200)
+  // A patch that opens no other tab leaves the row where people put it.
+  ctx.el.scrollLeft = 0
+  ctx.patch(() => {})
+  await sleep()
+  assert.equal(ctx.el.scrollLeft, 0)
+})

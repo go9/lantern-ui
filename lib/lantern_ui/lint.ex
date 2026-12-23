@@ -688,7 +688,7 @@ defmodule LanternUI.Lint do
   end
 
   defp hint(:solid_buttons, _match) do
-    "a view has one solid button, its main action; leave variant out on the others"
+    "each form and each dialog has one solid button, and so has the rest of the page; leave variant out on the others"
   end
 
   defp hint(:form_without_id, _match) do

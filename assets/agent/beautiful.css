@@ -126,6 +126,11 @@
   letter-spacing: -0.01em;
   -webkit-font-smoothing: antialiased;
 }
+@media (prefers-reduced-motion: reduce) { [data-lantern-theme="beautiful"] { --lui-press: none; } }
+/* No shadows are drawn here, so the edge has to be a border. */
+@media (forced-colors: active) { [data-lantern-theme="beautiful"] { --lui-panel-border-width: 1px; } }
+
+@layer components {
 /* Soft badges and alerts take the tone backgrounds from above. */
 [data-lantern-theme="beautiful"] {
   .lui-badge[data-color="info"] { --lui-badge-c-soft: var(--lantern-tone-info-bg); }
@@ -134,9 +139,6 @@
   .lui-badge[data-color="danger"] { --lui-badge-c-soft: var(--lantern-tone-danger-bg); }
   .lui-alert { --lui-alert-bg: var(--lui-slot); }
 }
-@media (prefers-reduced-motion: reduce) { [data-lantern-theme="beautiful"] { --lui-press: none; } }
-/* No shadows are drawn here, so the edge has to be a border. */
-@media (forced-colors: active) { [data-lantern-theme="beautiful"] { --lui-panel-border-width: 1px; } }
 
 /* The sidebar goes up to the top of the window, with the brand in it, and the bar starts beside it. */
 .lui-app:is([data-lantern-theme="beautiful"], [data-lantern-theme="beautiful"] *) {
@@ -151,6 +153,7 @@
     background: var(--lui-sidebar-bg); border-right: 1px solid var(--lantern-border);
   }
 }
+}
 
 /* Fingers: 44px controls, and 16px in fields so that a phone does not zoom in. */
 @media (max-width: 40rem) {
@@ -162,5 +165,7 @@
     --lui-control-h-md: 2.75rem;
     --lui-control-h-lg: 2.75rem;
   }
-  [data-lantern-theme="beautiful"] :is(input, select, textarea, .lui-select-toggle) { font-size: 1rem; }
+  @layer components {
+    [data-lantern-theme="beautiful"] :is(input, select, textarea, .lui-select-toggle) { font-size: 1rem; }
+  }
 }

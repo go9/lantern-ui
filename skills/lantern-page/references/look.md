@@ -21,7 +21,11 @@ With `lantern_ui_tailwind.css` these are classes. Without it, use the variable i
 | 11px, dense rows | `text-meta`, `text-mono-meta` for ids | `--lantern-text-meta` |
 | good, needs attention, wrong | `text-success`, `text-warning`, `text-danger` | `--lantern-success` and so on |
 
-The accent is for the main action, links and the open menu item. Do not add a second one.
+The accent is for the main action and the open menu item. Do not add a second one.
+
+A link in text or in a table cell is `<.link navigate={~p"/customers/7"} class="lui-link">`: the color of the text, underlined. A link that is an action is a `button` with `navigate`.
+
+A Tailwind class on a component wins over Lantern's own style, so `class="mt-4"` or `class="max-w-60"` works. Use it for place and width. For another size or color the component has an attribute.
 
 ## Words
 

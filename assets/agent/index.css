@@ -1,28 +1,28 @@
 /* LanternUI.Agent, built into priv/static/lantern_ui_agent.css by `npm run build`. */
 @import "./base.css";
-@import "./parts.css";
-@import "./text.css";
-/* One line per component, in alphabetical order. */
-@import "./agent_ask.css";
-@import "./agent_avatar.css";
-@import "./agent_screen.css";
-@import "./approval_card.css";
-@import "./approval_expired.css";
-@import "./code_block.css";
-@import "./context_cards.css";
-@import "./credential_setup.css";
-@import "./data_colors.css";
-@import "./diff_table.css";
-@import "./filter_table.css";
-@import "./insight_cards.css";
-@import "./loading_state.css";
-@import "./recommendation_card.css";
-@import "./records_table.css";
-@import "./selection_actions.css";
-@import "./streaming_text.css";
-@import "./task_plan.css";
-@import "./task_rows.css";
-@import "./thinking.css";
-@import "./tool_chips.css";
+@import "./parts.css" layer(components);
+@import "./text.css" layer(components);
+/* One line per component, in alphabetical order. The layer lets a class of the app win. */
+@import "./agent_ask.css" layer(components);
+@import "./agent_avatar.css" layer(components);
+@import "./agent_screen.css" layer(components);
+@import "./approval_card.css" layer(components);
+@import "./approval_expired.css" layer(components);
+@import "./code_block.css" layer(components);
+@import "./context_cards.css" layer(components);
+@import "./credential_setup.css" layer(components);
+@import "./data_colors.css" layer(components);
+@import "./diff_table.css" layer(components);
+@import "./filter_table.css" layer(components);
+@import "./insight_cards.css" layer(components);
+@import "./loading_state.css" layer(components);
+@import "./recommendation_card.css" layer(components);
+@import "./records_table.css" layer(components);
+@import "./selection_actions.css" layer(components);
+@import "./streaming_text.css" layer(components);
+@import "./task_plan.css" layer(components);
+@import "./task_rows.css" layer(components);
+@import "./thinking.css" layer(components);
+@import "./tool_chips.css" layer(components);
 /* Last: it overrides the tokens above. */
 @import "./beautiful.css";

@@ -813,7 +813,7 @@ Floating page actions with inline promotion and a complete overflow menu.
 
 #### `action_bar/1`
 
-Renders each action inline and in the Zag `More actions` menu.
+Shows the first actions as buttons and the others in a `More actions` menu.
 
 - `actions` (:list, default []) — Page actions as descriptor maps.
 - `class` (:any) — Extra classes merged onto the root element.
@@ -3241,7 +3241,7 @@ One labelled workflow step (Plan, Implement, Test, Review, Release) with a state
 
 ### LanternUI.Components.Switch
 
-A switch for a setting that acts at once.
+A switch for a setting that is on or off, saved at once or with the form around it.
 
 #### `switch/1`
 

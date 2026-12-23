@@ -1,6 +1,7 @@
 defmodule LanternUI.Components.Switch do
   @moduledoc """
-  A switch for a setting that acts at once. Where there is a Save button, use `checkbox/1`.
+  A switch for a setting that is on or off, saved at once or with the form around it. To choose
+  several from a list, or for "I agree", use `checkbox/1`.
 
   A hidden input sends `unchecked_value` when the switch is off, so the server always gets
   the field.

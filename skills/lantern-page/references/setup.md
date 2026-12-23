@@ -1,6 +1,10 @@
 # The first page of an app
 
-The README of `lantern_ui` has the dependency, the two stylesheets and the hooks. Check all three in `assets/css/app.css` and `assets/js/app.js`. An app with Tailwind, as every new Phoenix app is, imports `lantern_ui_tailwind.css` in place of `lantern_ui_theme.css`: the tokens are then classes too, such as `text-foreground-soft`.
+The README of `lantern_ui` has the dependency, the two stylesheets and the hooks. Check all three in `assets/css/app.css` and `assets/js/app.js`.
+
+## daisyUI
+
+A new Phoenix 1.8 app comes with daisyUI. Lantern does not use it, and it gives the page a background of its own. In a new app, take it out: the `@plugin` blocks with `daisyui` in `app.css`, and `:daisyui` in `mix.exs`. In an app whose pages still use its classes (`btn`, `card`, `alert`, also through `core_components.ex`) it stays until they are gone; the names do not clash.
 
 ## The text
 
@@ -39,7 +43,7 @@ end
 
 The menu lists pages, about seven at most, settings last. More than that goes in `nav_group`s with a `label`. An `icon` is a name from `mix lantern.inventory icon`, or a heroicon as `hero-users`.
 
-In a new app, point `/` at your first page and delete the logo, the links and the width limit in `app/1`, then `PageController`, its HTML and its test. `flash_group/1` and `theme_toggle/1` have no caller then: delete them too.
+In a new app, point `/` at your first page and delete the logo, the links and the width limit in `app/1`, then `PageController`, its HTML and its test. `flash_group/1` and `theme_toggle/1` have no caller then: delete them too. `toast_group` shows the flashes, and says when the connection is lost.
 
 ## Dark mode
 

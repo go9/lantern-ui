@@ -136,3 +136,25 @@ test("server-owned dismissal is not replaced by local hook state", () => {
     else globalThis.localStorage = previousStorage
   }
 })
+
+test("the menu has only the actions that are not there as a button with words", () => {
+  const item = (id, index, icon = "") => `<button role="menuitem" data-action-id="${id}" data-promoted-index="${index}" ${icon}>${id}</button>`
+  const mounted = mountHook(
+    hooks.LanternActionBar,
+    `<div id="bar"><div role="menu">${item("send", 1, 'data-has-icon="true"')}${item("refund", 2)}${item("back", 3)}${item("locked", 0)}</div></div>`,
+    { rootId: "bar" },
+  )
+  const listed = (width) => {
+    mounted.el.getBoundingClientRect = () => ({ width })
+    mounted.hook.updated()
+    const items = [...mounted.el.querySelectorAll("[role=menuitem]")]
+    // The arrow keys skip what has `data-disabled`.
+    for (const node of items) assert.equal(node.hasAttribute("data-disabled"), node.hidden)
+    return items.filter((node) => !node.hidden).map((node) => node.dataset.actionId)
+  }
+  assert.deepEqual(listed(1440), ["locked"])
+  assert.deepEqual(listed(800), ["back", "locked"])
+  // On a phone the first one is an icon alone, so its words are in the menu.
+  assert.deepEqual(listed(390), ["send", "refund", "back", "locked"])
+  mounted.unmount()
+})

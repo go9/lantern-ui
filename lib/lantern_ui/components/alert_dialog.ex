@@ -113,7 +113,7 @@ defmodule LanternUI.Components.AlertDialog do
         id={"#{@id}-answer"}
         class="lui-alert-dialog-answer"
         phx-hook={@confirm && "LanternConfirm"}
-        data-confirm={@confirm}
+        data-answer={@confirm}
       >
         <%!-- Cancel is a submit button too, as in HTML, so the buttons stay out of the form. --%>
         <form :if={@confirm} id={"#{@id}-form"} phx-submit={@on_confirm}>

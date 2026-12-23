@@ -23,6 +23,11 @@ An optional attribute that is `nil` has its default. The words that Lantern writ
 | `title` of `settings_page` | optional. Leave it out when `page_shell` has the same title |
 | a `:tab` of `data_table` replaces every filter | it replaces the filters on the fields that the tabs use. The others stay, and the open tab has no chip that repeats it |
 | an `action_bar` or `page_shell` with one action has a "…" menu | it has none; the action is always there |
+| Lantern's CSS in no layer: a Tailwind class on a component often did nothing | it is in the layer `components`, and the class wins. So does every rule of yours that is in no layer, also `h1 { … }` or `button { … }`: put those in `@layer base`. Look for classes that did nothing until now |
+| `on_change` of `select` sends `"id" => "role-select"` | it sends the id that you gave: `"role"`. `lantern:select:set-value` takes that one too |
+| the "…" menu of an `action_bar` or `page_shell` repeats every action | it has only those without a button beside it, and it is gone when all have one |
+| `<Layouts.flash_group>` for the notice about a lost connection | `toast_group` has it. Keep only one of the two |
+| `data-confirm` inside `alert_dialog confirm=` | `data-answer`. The old name opened the browser's own question on every click |
 | `mix lantern.lint` | it also finds a title that is there twice, a card in a card, two solid buttons, a form without an `id`, and a click that only shows or hides something. `allow_rules` in `.lantern-lint.json` turns a rule off for a file |
 
 ### Badges, alerts, cards and the other basics
@@ -223,7 +228,7 @@ What works differently:
 
 - A `value` that changes on the server always wins; until then the pick stays. To take a pick back
   while your `value` stays the same, push the old one:
-  `push_event(socket, "lantern:select:set-value", %{id: "role-select", value: ["member"]})`.
+  `push_event(socket, "lantern:select:set-value", %{id: "role", value: ["member"]})`.
 - An id is never made from `name`. Without an `id` or a `field` it is a generated one. Give an `id`
   where code, a test or `lantern:select:set-value` names the element: the button is `<id>`, the
   hook's element `<id>-select`.
