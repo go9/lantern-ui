@@ -45,7 +45,26 @@ CSS and tests of an app that reach inside a chart have to follow.
 | a `y` that is not a number, or an unknown `type`, is ignored | it raises and says which one. A `y` of nil is still a gap, and a point whose `x` is nil is still skipped |
 | a missing `x` breaks the line | a `y` of nil does |
 | an area is green when it rises and red when it falls | it has the color of its series, like the legend. Give the series `color: "var(--lantern-danger)"` for a loss |
-| hooks `ChartHover`, `LineHover` | removed: `ChartInteraction` is the only one. It loads from `zag/charts.js` when a page has a chart |
+| hooks `ChartHover`, `LineHover` | removed: `ChartInteraction` is the only one. It loads from `hooks/charts.js` when a page has a chart |
+
+### Dates
+
+| Before | Now |
+|---|---|
+| `display_format` on `date_picker`, `date_time_picker` and `date_range_picker` | `format="dd.mm.yyyy"`, or `config :lantern_ui, date_format: "dd.mm.yyyy 24h"` for the whole app |
+| `time_format` on `date_time_picker` | `format="24h"` |
+| `nullable` on `datetime_field` | Nothing. A field can always be cleared; `required` refuses an empty one |
+| `navigation` on `date_range_picker` | Nothing. The calendar has lists of months and years |
+| `placeholder` on `date_range_picker` | Nothing. The fields show their format |
+| Slots `inner_prefix` and `inner_suffix` on the pickers | `datetime_field` with its `suffix` slot, or text in `label` or `help_text` |
+| Slots `outer_prefix` and `outer_suffix` on the pickers | Your own markup before and after the picker |
+
+`date_range_picker` has one calendar for both days, and one button. Without an `id` its root gets
+one made from the start field.
+
+`date_range_popover` uses `button`, `icon` and `error`, so its classes
+`lui-date-range-popover__calendar-icon`, `__trigger-text`, `__chevron`, `__error` and
+`__label` are gone. Style the button through `lui-date-range-popover__trigger`.
 
 ## 0.9.x to 0.10.x
 

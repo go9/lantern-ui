@@ -1,490 +1,420 @@
 defmodule LanternUI.Components.DatePicker do
   @moduledoc """
-  Date/time pickers composed from LanternUI primitives.
+  Form fields for a date, a time, both, or two dates that make a period.
 
-      <.date_picker field={@form[:due]} label="Due date" />
-      <.date_time_picker field={@form[:starts_at]} precision={:millisecond} />
-      <.time_picker name="alarm" value="08:45:00.000" />
-      <.date_range_picker start_field={@form[:from]} end_field={@form[:to]} />
+  People type into the field or open the calendar: with its button, or with Alt and the down
+  arrow. `datetime_field/1` describes the keys and the values that the form gets.
 
-  The public picker functions are `date_picker/1` for a date,
-  `date_time_picker/1` for a date and time, `time_picker/1` for a time-only
-  field, and `date_range_picker/1` for two date fields. `canonical/2` is a
-  support helper used to normalize picker values before rendering; it is not a
-  component API.
+  ## For the whole app
 
-  The trigger is a segmented, directly-editable `datetime_field` (keyboard-first:
-  type straight into the segments); the calendar popover is for mouse users and
-  APG-grid keyboard navigation. `time_picker` is segments-only (no popover).
+      config :lantern_ui,
+        date_format: "dd.mm.yyyy 24h",
+        translate: {MyAppWeb.CoreComponents, :translate_text}
 
-  ## Value contract
+  `date_format` is the order of day (`dd`), month (`mm`) and year (`yyyy`) with what stands
+  between them, and a clock of 12 or 24 hours. The default is `mm/dd/yyyy 12h`. The `format` of a
+  component changes one or both halves for that field. The form gets the same value either way.
 
-  The hidden input submits the canonical string (`YYYY-MM-DD`,
-  `HH:MM:SS.mmm`, `YYYY-MM-DDTHH:MM:SS.mmm`); empty = null. `value` accepts
-  that string or a `Date` / `Time` / `NaiveDateTime` / `DateTime` struct.
+  `translate` names a function that gets an English text and returns it in the language of the
+  page, here with Gettext:
 
-  ## Shared attrs
+      def translate_text(text), do: Gettext.gettext(MyAppWeb.Gettext, text)
 
-  All pickers take `field`/`name`/`value`, `label`, `sublabel`,
-  `description`, `help_text`, `errors`, `size`, `disabled`, `min`/`max`,
-  `week_start`, and the `inner/outer_prefix/suffix` slots. `display_format` /
-  `time_format` are accepted but not yet honored —
-  v1 renders the fixed segmented US format (`m/d/yyyy, h:mm AM`).
+  `mix gettext.extract` cannot see these texts, so add them yourself: the months `January` to
+  `December`, the days `Sunday` to `Saturday` and `Su` to `Sa`, `%B %Y` and `%A, %B %-d, %Y` (how
+  a month and a day are written: name, name of the month, day, year), `month`, `day`, `year`,
+  `hour`, `minute`, `second`, `millisecond`, `empty`, `Date`, `Time`, `Date and time`, `Clear`,
+  `Today`, `Open calendar`, `Choose a date`, `Previous month`, `Next month`, and `Fill in every
+  part, or clear the field.` For a period also `to`, `First day`, `Last day` and `Choose the first
+  and the last day`.
   """
 
   use Phoenix.Component
 
   alias LanternUI.Class
-  alias LanternUI.Components.Calendar
   alias LanternUI.Components.DatetimeField
   alias LanternUI.Components.Form
   alias LanternUI.Components.Icon
+  alias LanternUI.Dates
   alias LanternUI.Shared
-  alias Phoenix.LiveView.JS
+  alias Phoenix.HTML.FormField
 
-  @doc "Date-only picker (`YYYY-MM-DD`)."
-  attr(:id, :any, default: nil, doc: "Element id; derived from field when omitted.")
-  attr(:label, :string, default: nil, doc: "Primary label above the control.")
-  attr(:sublabel, :string, default: nil, doc: "Secondary label line under the primary label.")
-  attr(:description, :string, default: nil, doc: "Helper text under the label stack.")
+  @sizes ~w(xs sm md lg xl)
 
-  attr(:help_text, :string,
+  @doc """
+  A date. The form gets `2026-12-24`, or `""` when it is empty.
+
+      <.date_picker field={@form[:due_on]} label="Due date" />
+      <.date_picker name="day" value={~D[2026-12-24]} min={~D[2026-12-01]} week_start={1} />
+
+  `phx-change` fires on the form, or on the field itself:
+
+      <.date_picker name="day" label="Day" phx-change="show_day" />
+  """
+  attr(:id, :any, default: nil, doc: "Id of the input. Taken from `field` when there is one.")
+  attr(:field, FormField, default: nil, doc: "Gives the id, name, value and errors.")
+  attr(:name, :any, default: nil, doc: "Name of the value in the form.")
+  attr(:value, :any, default: nil, doc: "A `Date`, or text such as `2026-12-24`.")
+  attr(:label, :string, default: nil, doc: "Text above the field.")
+  attr(:sublabel, :string, default: nil, doc: "Quieter text next to the label.")
+  attr(:description, :string, default: nil, doc: "A line under the label.")
+  attr(:help_text, :string, default: nil, doc: "A line under the field, until there is an error.")
+  attr(:errors, :list, default: [], doc: "Error messages.")
+
+  attr(:min, :any,
     default: nil,
-    doc: "Trailing help line under the field when no errors."
+    doc: "First day the calendar offers, a `Date` or its text. People can still type another day."
   )
 
-  attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
-
-  attr(:size, :string,
-    default: "md",
-    values: ~w(xs sm md lg xl),
-    doc: "Control density / type scale."
-  )
-
-  attr(:disabled, :boolean, default: false, doc: "Render disabled and non-interactive.")
-
-  attr(:field, Phoenix.HTML.FormField,
-    default: nil,
-    doc: "Form field; derives id, name, value, and errors."
-  )
-
-  attr(:value, :any, default: nil, doc: "Canonical date string or Date struct.")
-  attr(:name, :any, default: nil, doc: "Form input name; derived from field when omitted.")
-  attr(:errors, :list, default: [], doc: "Validation messages; derived from field when used.")
-  attr(:min, :string, default: nil, doc: "ISO min date; earlier calendar days are disabled.")
-  attr(:max, :string, default: nil, doc: "ISO max date; later calendar days are disabled.")
+  attr(:max, :any, default: nil, doc: "Last day the calendar offers.")
 
   attr(:week_start, :integer,
     default: 0,
     values: 0..6,
-    doc: "First weekday column; 0 is Sunday, 1 is Monday."
+    doc: "First day of the week: 0 is Sunday, 1 is Monday."
   )
 
-  attr(:display_format, :string, default: nil, doc: "Accepted; has no effect yet.")
-
-  attr(:form, :string,
+  attr(:format, :string,
     default: nil,
+    doc: "Order of the date, such as `dd.mm.yyyy`. Without it: the format of the app."
+  )
+
+  attr(:size, :string, default: "md", values: @sizes, doc: "Height of the field.")
+
+  attr(:disabled, :boolean,
+    default: false,
+    doc: "Dims it, blocks it and leaves it out of the form."
+  )
+
+  attr(:class, :any, default: nil, doc: "Extra classes.")
+
+  attr(:rest, :global,
+    include: ~w(form required),
     doc:
-      "HTML form attribute forwarded to the hidden value input (for editors outside the form element)"
+      "Attributes of the input, such as `phx-change`. `aria-label` names a field without a label."
   )
 
-  attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
-  slot(:inner_prefix, doc: "Affix inside the control, before the segments.")
-  slot(:outer_prefix, doc: "Affix outside the control, before the wrap.")
-  slot(:inner_suffix, doc: "Affix inside the control, after the segments.")
-  slot(:outer_suffix, doc: "Affix outside the control, after the wrap.")
+  def date_picker(assigns), do: picker(assigns, "date")
 
-  def date_picker(assigns), do: picker(assign(assigns, :mode, :date))
+  @doc """
+  A date and a time. The form gets `2026-12-24T08:45:00.000`, without a time zone.
 
-  @doc "Date + time picker (`YYYY-MM-DDTHH:MM:SS.mmm`)."
-  attr(:id, :any, default: nil, doc: "Element id; derived from field when omitted.")
-  attr(:label, :string, default: nil, doc: "Primary label above the control.")
-  attr(:sublabel, :string, default: nil, doc: "Secondary label line under the primary label.")
-  attr(:description, :string, default: nil, doc: "Helper text under the label stack.")
+      <.date_time_picker field={@form[:starts_at]} label="Starts at" />
+  """
+  attr(:id, :any, default: nil, doc: "Id of the input. Taken from `field` when there is one.")
+  attr(:field, FormField, default: nil, doc: "Gives the id, name, value and errors.")
+  attr(:name, :any, default: nil, doc: "Name of the value in the form.")
+  attr(:value, :any, default: nil, doc: "A `NaiveDateTime` or `DateTime`, or its ISO 8601 text.")
+  attr(:label, :string, default: nil, doc: "Text above the field.")
+  attr(:sublabel, :string, default: nil, doc: "Quieter text next to the label.")
+  attr(:description, :string, default: nil, doc: "A line under the label.")
+  attr(:help_text, :string, default: nil, doc: "A line under the field, until there is an error.")
+  attr(:errors, :list, default: [], doc: "Error messages.")
 
-  attr(:help_text, :string,
+  attr(:min, :any,
     default: nil,
-    doc: "Trailing help line under the field when no errors."
+    doc: "First day the calendar offers, a `Date` or its text. People can still type another day."
   )
 
-  attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
-
-  attr(:size, :string,
-    default: "md",
-    values: ~w(xs sm md lg xl),
-    doc: "Control density / type scale."
-  )
-
-  attr(:disabled, :boolean, default: false, doc: "Render disabled and non-interactive.")
-
-  attr(:field, Phoenix.HTML.FormField,
-    default: nil,
-    doc: "Form field; derives id, name, value, and errors."
-  )
-
-  attr(:value, :any, default: nil, doc: "Canonical datetime string or DateTime/NaiveDateTime.")
-  attr(:name, :any, default: nil, doc: "Form input name; derived from field when omitted.")
-  attr(:errors, :list, default: [], doc: "Validation messages; derived from field when used.")
-  attr(:min, :string, default: nil, doc: "ISO min date; earlier calendar days are disabled.")
-  attr(:max, :string, default: nil, doc: "ISO max date; later calendar days are disabled.")
+  attr(:max, :any, default: nil, doc: "Last day the calendar offers.")
 
   attr(:week_start, :integer,
     default: 0,
     values: 0..6,
-    doc: "First weekday column; 0 is Sunday, 1 is Monday."
+    doc: "First day of the week: 0 is Sunday, 1 is Monday."
   )
 
-  attr(:precision, :atom,
-    default: :minute,
-    values: [:minute, :second, :millisecond],
-    doc: "Finest time segment shown in the field."
+  attr(:precision, :string,
+    default: "minute",
+    values: ~w(minute second millisecond),
+    doc: "The smallest part of the time that is shown."
   )
 
-  attr(:display_format, :string, default: nil, doc: "Accepted; has no effect yet.")
-  attr(:time_format, :string, default: nil, doc: "Accepted; has no effect yet.")
-
-  attr(:form, :string,
+  attr(:format, :string,
     default: nil,
     doc:
-      "HTML form attribute forwarded to the hidden value input (for editors outside the form element)"
+      "Order of the date and the clock, such as `dd.mm.yyyy 24h`. Without it: the format of the app."
   )
 
-  attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
-  slot(:inner_prefix, doc: "Affix inside the control, before the segments.")
-  slot(:outer_prefix, doc: "Affix outside the control, before the wrap.")
-  slot(:inner_suffix, doc: "Affix inside the control, after the segments.")
-  slot(:outer_suffix, doc: "Affix outside the control, after the wrap.")
+  attr(:size, :string, default: "md", values: @sizes, doc: "Height of the field.")
 
-  def date_time_picker(assigns), do: picker(assign(assigns, :mode, :datetime))
-
-  @doc "Time-only picker (`HH:MM:SS.mmm`, segments only — no popover)."
-  attr(:id, :any, default: nil, doc: "Element id; derived from field when omitted.")
-  attr(:label, :string, default: nil, doc: "Primary label above the control.")
-  attr(:sublabel, :string, default: nil, doc: "Secondary label line under the primary label.")
-  attr(:description, :string, default: nil, doc: "Helper text under the label stack.")
-
-  attr(:help_text, :string,
-    default: nil,
-    doc: "Trailing help line under the field when no errors."
+  attr(:disabled, :boolean,
+    default: false,
+    doc: "Dims it, blocks it and leaves it out of the form."
   )
 
-  attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
+  attr(:class, :any, default: nil, doc: "Extra classes.")
 
-  attr(:size, :string,
-    default: "md",
-    values: ~w(xs sm md lg xl),
-    doc: "Control density / type scale."
-  )
-
-  attr(:disabled, :boolean, default: false, doc: "Render disabled and non-interactive.")
-
-  attr(:field, Phoenix.HTML.FormField,
-    default: nil,
-    doc: "Form field; derives id, name, value, and errors."
-  )
-
-  attr(:value, :any, default: nil, doc: "Canonical time string or Time struct.")
-  attr(:name, :any, default: nil, doc: "Form input name; derived from field when omitted.")
-  attr(:errors, :list, default: [], doc: "Validation messages; derived from field when used.")
-
-  attr(:precision, :atom,
-    default: :minute,
-    values: [:minute, :second, :millisecond],
-    doc: "Finest time segment shown in the field."
-  )
-
-  attr(:form, :string,
-    default: nil,
+  attr(:rest, :global,
+    include: ~w(form required),
     doc:
-      "HTML form attribute forwarded to the hidden value input (for editors outside the form element)"
+      "Attributes of the input, such as `phx-change`. `aria-label` names a field without a label."
   )
 
-  attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
-  slot(:inner_prefix, doc: "Affix inside the control, before the segments.")
-  slot(:outer_prefix, doc: "Affix outside the control, before the wrap.")
-  slot(:inner_suffix, doc: "Affix inside the control, after the segments.")
-  slot(:outer_suffix, doc: "Affix outside the control, after the wrap.")
+  def date_time_picker(assigns), do: picker(assigns, "datetime")
 
-  def time_picker(assigns), do: picker(assign(assigns, :mode, :time))
+  @doc """
+  A time of day, without a calendar. The form gets `08:45:00.000`.
 
-  # ── Shared implementation ─────────────────────────────────────────────────
+      <.time_picker field={@form[:opens_at]} label="Opens at" />
+  """
+  attr(:id, :any, default: nil, doc: "Id of the input. Taken from `field` when there is one.")
+  attr(:field, FormField, default: nil, doc: "Gives the id, name, value and errors.")
+  attr(:name, :any, default: nil, doc: "Name of the value in the form.")
+  attr(:value, :any, default: nil, doc: "A `Time`, or text such as `08:45`.")
+  attr(:label, :string, default: nil, doc: "Text above the field.")
+  attr(:sublabel, :string, default: nil, doc: "Quieter text next to the label.")
+  attr(:description, :string, default: nil, doc: "A line under the label.")
+  attr(:help_text, :string, default: nil, doc: "A line under the field, until there is an error.")
+  attr(:errors, :list, default: [], doc: "Error messages.")
 
-  defp picker(%{field: %Phoenix.HTML.FormField{}} = assigns),
-    do: assigns |> Shared.assign_field() |> picker()
+  attr(:precision, :string,
+    default: "minute",
+    values: ~w(minute second millisecond),
+    doc: "The smallest part of the time that is shown."
+  )
 
-  defp picker(assigns) do
+  attr(:format, :string,
+    default: nil,
+    doc: "The clock, `12h` or `24h`. Without it: the clock of the app."
+  )
+
+  attr(:size, :string, default: "md", values: @sizes, doc: "Height of the field.")
+
+  attr(:disabled, :boolean,
+    default: false,
+    doc: "Dims it, blocks it and leaves it out of the form."
+  )
+
+  attr(:class, :any, default: nil, doc: "Extra classes.")
+
+  attr(:rest, :global,
+    include: ~w(form required),
+    doc:
+      "Attributes of the input, such as `phx-change`. `aria-label` names a field without a label."
+  )
+
+  def time_picker(assigns), do: picker(assigns, "time")
+
+  defp picker(%{field: %FormField{}} = assigns, mode),
+    do: assigns |> Shared.assign_field() |> picker(mode)
+
+  defp picker(assigns, mode) do
     assigns =
       assigns
-      |> assign(:canonical, canonical(assigns.value, assigns.mode))
-      |> assign(:precision, Map.get(assigns, :precision, :minute))
-      |> assign_new(:form, fn -> nil end)
-      |> assign_new(:min, fn -> nil end)
-      |> assign_new(:max, fn -> nil end)
-      |> assign_new(:week_start, fn -> 0 end)
-      |> assign(:invalid?, assigns.errors != [])
+      |> Shared.put_id(assigns.id, "date-picker")
+      |> assign(
+        mode: mode,
+        errors: assigns.errors || [],
+        precision: assigns[:precision],
+        calendar?: mode != "time",
+        rest: Map.put_new(assigns.rest, :"aria-label", assigns.label)
+      )
 
     ~H"""
-    <div class={Class.merge(["lui-field", @class])} data-size={@size}>
+    <div
+      id={"#{@id}-picker"}
+      class={Class.merge(["lui-field", @class])}
+      data-size={@size || "md"}
+      phx-hook="LanternPicker"
+    >
       <Form.label :if={@label} for={@id} sublabel={@sublabel}>{@label}</Form.label>
       <p :if={@description} class="lui-description">{@description}</p>
-
-      <div class="lui-input-row">
-        <span :for={slot <- @outer_prefix} class="lui-outer-affix">{render_slot(slot)}</span>
-
-        <div
-          id={"#{@id}-picker"}
-          class="lui-picker"
-          phx-hook="LanternPicker"
-          data-mode={@mode}
-          data-invalid={@invalid? || nil}
-        >
-          <DatetimeField.datetime_field
-            id={"#{@id}-fieldset"}
-            name={@name}
-            form={@form}
-            mode={@mode}
-            precision={@precision}
-            value={@canonical}
-            disabled={@disabled}
-            class="lui-picker-trigger"
-            data-part="trigger"
-            aria-describedby={@invalid? && "#{@id}-error"}
-            {@rest}
-          >
-            <:suffix>
-              <span :for={slot <- @inner_prefix} class="lui-inner-affix">{render_slot(slot)}</span>
-              <button
-                :if={@mode != :time}
-                type="button"
-                class="lui-picker-toggle"
-                data-part="toggle"
-                disabled={@disabled}
-                aria-haspopup="dialog"
-                aria-expanded="false"
-                phx-mounted={JS.ignore_attributes("aria-expanded")}
-                aria-label="Open calendar"
-              >
-                <Icon.icon name="calendar-days" />
-              </button>
-              <span :for={slot <- @inner_suffix} class="lui-inner-affix">{render_slot(slot)}</span>
-            </:suffix>
-          </DatetimeField.datetime_field>
-
-          <div
-            :if={@mode != :time}
-            data-part="panel"
-            popover="manual"
-            hidden
-            phx-mounted={JS.ignore_attributes(["hidden", "style"])}
-            role="dialog"
-            aria-label={if @mode == :datetime, do: "Choose date and time", else: "Choose date"}
-            class="lui-picker-panel"
-          >
-            <Calendar.calendar
-              id={"#{@id}-calendar"}
-              selected={selected_date(@canonical, @mode)}
-              week_start={@week_start}
-              min={@min}
-              max={@max}
-              class="lui-picker-cal"
-            />
-            <%!-- Time pane: an unnamed (non-submitting) time field the picker
-                 hook keeps in two-way sync with the trigger's time segments. --%>
-            <div :if={@mode == :datetime} class="lui-picker-time">
-              <span class="lui-picker-time-label">Time</span>
-              <DatetimeField.datetime_field
-                id={"#{@id}-panel-time"}
-                mode={:time}
-                precision={@precision}
-                value={panel_time(@canonical)}
-                aria-label="Time"
-                data-part="panel-time"
-                class="lui-picker-time-field"
-              />
-            </div>
-            <div class="lui-picker-foot">
-              <button
-                type="button"
-                class="lui-btn"
-                data-variant="ghost"
-                data-color="primary"
-                data-size="sm"
-                data-part="today"
-              >
-                {if @mode == :datetime, do: "Now", else: "Today"}
-              </button>
-              <button
-                type="button"
-                class="lui-btn"
-                data-variant="ghost"
-                data-color="primary"
-                data-size="sm"
-                data-part="clear-panel"
-              >
-                Clear
-              </button>
-              <span class="lui-picker-foot-space"></span>
-              <button
-                type="button"
-                class="lui-btn"
-                data-variant="solid"
-                data-color="primary"
-                data-size="sm"
-                data-part="done"
-              >
-                Done
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <span :for={slot <- @outer_suffix} class="lui-outer-affix">{render_slot(slot)}</span>
-      </div>
-
-      <p :if={@help_text && !@invalid?} class="lui-help">{@help_text}</p>
-      <Form.error :for={msg <- @errors} id={@id && "#{@id}-error"}>{msg}</Form.error>
+      <.control
+        id={@id}
+        name={@name}
+        mode={@mode}
+        precision={@precision}
+        format={@format}
+        value={@value}
+        disabled={@disabled}
+        errors={@errors}
+        toggle?={@calendar?}
+        rest={@rest}
+      />
+      <.panel
+        :if={@calendar?}
+        id={@id}
+        label="Choose a date"
+        week_start={@week_start}
+        min={@min}
+        max={@max}
+      />
+      <p :if={@help_text && @errors == []} class="lui-help">{@help_text}</p>
+      <.errors id={@id} errors={@errors} />
     </div>
     """
   end
 
-  # The time slice of a canonical datetime, for seeding the panel's time pane.
-  defp panel_time(nil), do: nil
+  # The field, with the button of the calendar in it.
+  defp control(assigns) do
+    invalid =
+      if assigns.errors == [],
+        do: %{},
+        else: %{"aria-invalid": "true", "aria-describedby": "#{assigns.id}-error"}
 
-  defp panel_time(canonical) do
-    case String.split(canonical, "T") do
-      [_date, time] -> time
-      _ -> nil
-    end
+    assigns = assign(assigns, :rest, Map.merge(assigns.rest, invalid))
+
+    ~H"""
+    <DatetimeField.field
+      id={@id}
+      name={@name}
+      mode={@mode}
+      precision={@precision}
+      format={@format}
+      value={@value}
+      disabled={@disabled}
+      class={nil}
+      rest={@rest}
+    >
+      <:suffix :if={@toggle?}>
+        <button
+          type="button"
+          class="lui-dtf-btn"
+          data-part="toggle"
+          aria-label={Dates.translate("Open calendar")}
+          aria-haspopup="dialog"
+          disabled={@disabled}
+        ><Icon.icon name="calendar" /></button>
+      </:suffix>
+    </DatetimeField.field>
+    """
   end
 
-  # ── Value normalization ───────────────────────────────────────────────────
+  # The browser draws the calendar when it opens.
+  defp panel(assigns) do
+    assigns = assign_new(assigns, :range, fn -> false end)
 
-  @doc false
-  def canonical(nil, _mode), do: nil
-  def canonical("", _mode), do: nil
-
-  def canonical(%Date{} = d, :date), do: Date.to_iso8601(d)
-  def canonical(%Date{} = d, :datetime), do: Date.to_iso8601(d) <> "T00:00:00.000"
-
-  def canonical(%Time{} = t, :time), do: fmt_time(t)
-
-  def canonical(%NaiveDateTime{} = ndt, :datetime),
-    do: Date.to_iso8601(NaiveDateTime.to_date(ndt)) <> "T" <> fmt_time(NaiveDateTime.to_time(ndt))
-
-  def canonical(%NaiveDateTime{} = ndt, :date), do: Date.to_iso8601(NaiveDateTime.to_date(ndt))
-  def canonical(%NaiveDateTime{} = ndt, :time), do: fmt_time(NaiveDateTime.to_time(ndt))
-
-  def canonical(%DateTime{} = dt, mode), do: canonical(DateTime.to_naive(dt), mode)
-
-  def canonical(value, _mode) when is_binary(value), do: value
-
-  defp fmt_time(%Time{} = t) do
-    {us, _} = t.microsecond
-    ms = div(us, 1000)
-
-    :io_lib.format("~2..0B:~2..0B:~2..0B.~3..0B", [t.hour, t.minute, t.second, ms])
-    |> IO.iodata_to_binary()
+    ~H"""
+    <div
+      id={"#{@id}-calendar"}
+      class="lui-cal lui-picker-panel"
+      phx-update="ignore"
+      popover="manual"
+      hidden
+      role="dialog"
+      aria-label={Dates.translate(@label)}
+      data-part="panel"
+      data-range={@range}
+      data-week-start={@week_start != 0 && @week_start}
+      data-min={Dates.to_date(@min)}
+      data-max={Dates.to_date(@max)}
+      data-words={Dates.words(:calendar)}
+    >
+    </div>
+    """
   end
 
-  defp selected_date(nil, _mode), do: nil
-
-  defp selected_date(canonical, :date) do
-    case Date.from_iso8601(canonical) do
-      {:ok, d} -> d
-      _ -> nil
-    end
-  end
-
-  defp selected_date(canonical, :datetime) do
-    canonical |> String.split("T") |> hd() |> selected_date(:date)
+  defp errors(assigns) do
+    ~H"""
+    <div :if={@errors != []} id={"#{@id}-error"}>
+      <Form.error :for={error <- @errors}>{error}</Form.error>
+    </div>
+    """
   end
 
   @doc """
-  Start/end date range, bound to two form fields.
+  The first and the last day of a period, each in its own form field.
 
-      <.date_range_picker start_field={f[:from]} end_field={f[:to]} max={Date.utc_today()} />
+      <.date_range_picker label="Period" start_field={@form[:from]} end_field={@form[:to]} />
 
-  Each end submits its own canonical `YYYY-MM-DD` value, so the range lives in
-  two ordinary form fields rather than one parsed string.
-
-  ## How it is built
-
-  Two `date_picker`s side by side, not one input with a dual-month calendar. Same field contract and same attrs
-  (`start_field`/`end_field`, `min`/`max`, `label`, `size`, `disabled`), so it
-  is a drop-in at the call site, but the panel is per-field rather than a linked
-  range calendar — picking a start does not constrain the end. `navigation`,
-  `placeholder`, and `display_format` are accepted and ignored.
+  One calendar picks both, two months wide when there is room: the first click is the start, the
+  second the end. Two days in the wrong order change places, also when they are typed.
   """
-  attr(:id, :any, default: nil, doc: "Element id prefix; derived from the start field when nil.")
-  attr(:label, :string, default: nil, doc: "Primary label above the pair.")
-  attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
+  attr(:id, :any, default: nil, doc: "Id of the group. Made from the start field without it.")
+  attr(:start_field, FormField, required: true, doc: "Form field of the first day.")
+  attr(:end_field, FormField, required: true, doc: "Form field of the last day.")
+  attr(:label, :string, default: nil, doc: "Text above the two fields.")
+  attr(:separator, :string, default: nil, doc: "Text between the two fields. Without it: `to`.")
 
-  attr(:size, :string,
-    default: "md",
-    values: ~w(xs sm md lg xl),
-    doc: "Control density / type scale."
+  attr(:min, :any,
+    default: nil,
+    doc: "First day the calendar offers, a `Date` or its text. People can still type another day."
   )
 
-  attr(:disabled, :boolean, default: false, doc: "Render disabled and non-interactive.")
-
-  attr(:start_field, Phoenix.HTML.FormField,
-    required: true,
-    doc: "Form field for the range start."
-  )
-
-  attr(:end_field, Phoenix.HTML.FormField, required: true, doc: "Form field for the range end.")
-
-  attr(:min, :any, default: nil, doc: "ISO string or Date; earlier days are disabled.")
-  attr(:max, :any, default: nil, doc: "ISO string or Date; later days are disabled.")
+  attr(:max, :any, default: nil, doc: "Last day the calendar offers.")
 
   attr(:week_start, :integer,
     default: 0,
     values: 0..6,
-    doc: "First weekday column; 0 is Sunday, 1 is Monday."
+    doc: "First day of the week: 0 is Sunday, 1 is Monday."
   )
 
-  attr(:separator, :string, default: "to", doc: "Text rendered between the two controls.")
-  attr(:navigation, :string, default: nil, doc: "Accepted; has no effect.")
-  attr(:placeholder, :string, default: nil, doc: "Accepted; has no effect.")
-  attr(:display_format, :string, default: nil, doc: "Accepted; has no effect.")
-  attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
+  attr(:format, :string,
+    default: nil,
+    doc: "Order of the date, such as `dd.mm.yyyy`. Without it: the format of the app."
+  )
+
+  attr(:size, :string, default: "md", values: @sizes, doc: "Height of the fields.")
+
+  attr(:disabled, :boolean,
+    default: false,
+    doc: "Dims it, blocks it and leaves it out of the form."
+  )
+
+  attr(:class, :any, default: nil, doc: "Extra classes.")
+  attr(:rest, :global, doc: "Attributes of the group.")
 
   def date_range_picker(assigns) do
+    [first, last] =
+      for {field, label} <- [{assigns.start_field, "First day"}, {assigns.end_field, "Last day"}] do
+        %{__changed__: nil, field: field, id: nil, name: nil, value: nil}
+        |> Shared.assign_field()
+        |> Map.put(:rest, %{"aria-label": Dates.translate(label)})
+      end
+
     assigns =
-      assigns
-      |> assign(:min, iso_bound(assigns.min))
-      |> assign(:max, iso_bound(assigns.max))
+      assign(assigns, first: first, last: last, id: assigns.id || "#{first.id}-period")
 
     ~H"""
-    <div class={Class.merge(["lui-date-range", @class])} {@rest}>
-      <Form.label :if={@label}>{@label}</Form.label>
+    <div
+      id={@id}
+      class={Class.merge(["lui-field", @class])}
+      data-size={@size || "md"}
+      phx-hook="LanternPicker"
+      role="group"
+      aria-label={@label}
+      {@rest}
+    >
+      <Form.label :if={@label} for={@first.id}>{@label}</Form.label>
       <div class="lui-date-range-row">
-        <.date_picker
-          field={@start_field}
-          min={@min}
-          max={@max}
-          size={@size}
+        <.control
+          id={@first.id}
+          name={@first.name}
+          value={@first.value}
+          errors={@first.errors}
+          rest={@first.rest}
+          mode="date"
+          precision={nil}
+          format={@format}
           disabled={@disabled}
-          week_start={@week_start}
+          toggle?={false}
         />
-        <span :if={@separator} class="lui-date-range-sep">{@separator}</span>
-        <.date_picker
-          field={@end_field}
-          min={@min}
-          max={@max}
-          size={@size}
+        <span class="lui-date-range-sep">{@separator || Dates.translate("to")}</span>
+        <.control
+          id={@last.id}
+          name={@last.name}
+          value={@last.value}
+          errors={@last.errors}
+          rest={@last.rest}
+          mode="date"
+          precision={nil}
+          format={@format}
           disabled={@disabled}
-          week_start={@week_start}
+          toggle?
         />
       </div>
+      <.panel
+        range
+        id={@id}
+        label="Choose the first and the last day"
+        week_start={@week_start}
+        min={@min}
+        max={@max}
+      />
+      <.errors id={@first.id} errors={@first.errors} />
+      <.errors id={@last.id} errors={@last.errors} />
     </div>
     """
   end
-
-  # date_picker takes ISO strings; callers routinely pass Date structs
-  # (e.g. `max={Date.utc_today()}`), so normalize both.
-  defp iso_bound(nil), do: nil
-  defp iso_bound(%Date{} = d), do: Date.to_iso8601(d)
-  defp iso_bound(bound) when is_binary(bound), do: bound
-  defp iso_bound(other), do: to_string(other)
 end

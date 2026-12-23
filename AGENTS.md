@@ -8,7 +8,7 @@ library.
 ## Layout
 
 - `lib/lantern_ui/components/*.ex` — one module per component. `lib/lantern_ui.ex` is the registry (`use LanternUI`).
-- `assets/js/lantern_ui_hooks.js` and `assets/js/zag/*` — hooks. `priv/static/` holds the **committed** bundles; rebuild with `npm run build` and commit them.
+- `assets/js/lantern_ui_hooks.js` — hooks. `assets/js/zag/*` and `assets/js/hooks/*` load when a page first needs them. `priv/static/` holds the **committed** bundles; rebuild with `npm run build` and commit them.
 - `priv/static/lantern_ui.css`, `lantern_ui_theme.css` — all styling (`lui-*` classes, `--lantern-*` tokens).
 - `docs/` — recipes, behaviours, scale. `skills/` — agent skills for consumers. `eval/` — the AI-reliability eval harness.
 - `test/` — ExUnit; `test/js/` — jsdom hook tests (`npm test`).
@@ -37,7 +37,7 @@ BASE=http://127.0.0.1:4013 CHROME_PATH="/Applications/Brave Browser.app/Contents
 
 ## Rules
 
-- Public attrs are API. Before 1.0 you may remove one without a deprecation step: Phoenix warns at compile time about an unknown attr or slot. Each removal and rename needs a line in `docs/UPGRADING.md` that says what to write instead, and one in `CHANGELOG.md`.
+- Public attrs and slots are API. Before 1.0 they may go without a deprecation step: Phoenix warns about an unknown one at compile time. Each removal and rename needs a line in `docs/UPGRADING.md` that says what to write instead, and one in `CHANGELOG.md`.
 - Style with `lui-*` classes and `--lantern-*` tokens. No hardcoded colours, no arbitrary pixel values.
 - Grouped lists / group headers are banned. Lists are flat: a status column on each row, filter chips with counts.
 - Hooks must be safe to destroy at any time (`destroyed()` runs on every LiveView redirect, even if `mounted()` returned early).

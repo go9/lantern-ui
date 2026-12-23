@@ -9,7 +9,7 @@ defmodule Rubric.Measure do
 
   @base %{n: "one", on: false, v: "a", errors: [], date: ~D[2026-12-01], page: 1, type: :line}
 
-  # {file stem, repeated items, [what changes: new assigns], more first assigns}
+  # {file stem and maybe one of its components, repeated items, [what changes: new assigns], more first assigns}
   defp scenarios do
     options = for i <- 1..50, do: {"Country #{i}", "c#{i}"}
     rows = for i <- 1..50, do: %{id: i, name: "Row #{i}", qty: i, status: "ok"}
@@ -40,6 +40,10 @@ defmodule Rubric.Measure do
       {"slider", 0, value: %{page: 2}},
       {"calendar", 42, selected: %{date: ~D[2026-12-02]}},
       {"date_picker", 0, value: %{date: ~D[2026-12-02]}},
+      {"date_picker date_time_picker", 0, value: %{date: ~D[2026-12-02]}},
+      {"date_picker time_picker", 0, disabled: %{on: true}},
+      # Two fields that share a calendar.
+      {"date_picker date_range_picker", 2, value: %{date: ~D[2026-12-02]}},
       {"datetime_field", 0, value: %{date: ~D[2026-12-02]}},
       {"data_table", 50,
        [
@@ -121,6 +125,18 @@ defmodule Rubric.Measure do
 
   defp html("date_picker", assigns),
     do: ~H|<.date_picker id="dp" name="d" label="Date" value={@date} />|
+
+  defp html("date_picker date_time_picker", assigns),
+    do: ~H|<.date_time_picker id="dp" name="d" label="Date" value={@date} />|
+
+  defp html("date_picker time_picker", assigns),
+    do: ~H|<.time_picker id="dp" name="d" label="Time" value="08:45" disabled={@on} />|
+
+  defp html("date_picker date_range_picker", assigns) do
+    form = to_form(%{"from" => assigns.date, "to" => "2026-12-24"}, as: :period)
+    assigns = assign(assigns, :form, form)
+    ~H|<.date_range_picker label="Period" start_field={@form[:from]} end_field={@form[:to]} />|
+  end
 
   defp html("kbd", assigns), do: ~H|<.kbd keys={["⌘", @n]} />|
   defp html("stat", assigns), do: ~H|<.stat_card id="st" label="Revenue" value={@n} />|
@@ -350,14 +366,16 @@ defmodule Rubric.Measure do
   end
 
   def run(only) do
-    for scenario <- scenarios(), stem = elem(scenario, 0), only == [] or stem in only do
-      {stem, items, changes, extra} =
+    for scenario <- scenarios(),
+        [stem | _] = String.split(elem(scenario, 0)),
+        only == [] or stem in only do
+      {name, items, changes, extra} =
         case scenario do
-          {stem, items, changes} -> {stem, items, changes, %{}}
+          {name, items, changes} -> {name, items, changes, %{}}
           full -> full
         end
 
-      measure(stem, items, changes, Map.merge(@base, extra))
+      measure(name, items, changes, Map.merge(@base, extra))
       stem
     end
     |> then(&(only -- &1))

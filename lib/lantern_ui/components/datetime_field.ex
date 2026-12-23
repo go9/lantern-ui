@@ -1,235 +1,211 @@
 defmodule LanternUI.Components.DatetimeField do
   @moduledoc """
-  A segmented, directly-editable date/time field — the trigger primitive the
-  date pickers compose (HeroUI-style: `2 / 3 / 2026, 8:45 AM`).
-
-      <.datetime_field id="due" name="due" mode={:date} value="2026-02-03" />
-      <.datetime_field id="at" name="at" mode={:datetime} precision={:millisecond} value={nil} />
-
-  Each segment (month/day/year/hour/minute/…) is individually editable: type
-  digits, step with ↑/↓ (wrapping), move with ←/→, clear with Backspace —
-  driven by the `LanternDatetimeField` hook, DOM-local.
-
-  ## Value contract (critical — lantern's Coercion depends on it)
-
-  A **hidden `<input name>`** carries the canonical value; the segments are
-  display sugar. Canonical strings per mode:
-
-    * `:date` → `YYYY-MM-DD`
-    * `:time` → `HH:MM:SS.mmm` (24h)
-    * `:datetime` → `YYYY-MM-DDTHH:MM:SS.mmm`
-
-  An empty hidden value means null (SQL `NULL` for lantern). Display shows a
-  12-hour clock with AM/PM; the canonical value is always 24h.
-
-  `precision` controls which time segments are shown/edited: `:minute`
-  (default), `:second`, or `:millisecond`. Unshown parts are carried as zeros
-  in the canonical value, so ms precision survives even at `:minute` display.
+  `datetime_field/1` edits a date, a time or both, one part at a time. `date_picker/1` adds a
+  label, errors and a calendar to it.
   """
 
   use Phoenix.Component
 
   alias LanternUI.Class
-  alias LanternUI.Components.Icon
+  alias LanternUI.Dates
+  alias LanternUI.Shared
 
-  attr(:id, :string, required: true, doc: "Stable DOM id for the datetime field hook.")
+  @placeholders %{month: "mm", day: "dd", year: "yyyy", millisecond: "---"}
+  @precisions ~w(minute second millisecond)
 
-  attr(:name, :string,
+  @doc """
+  A field with one box for each part of a date or time.
+
+      <.datetime_field name="start" value={@start} aria-label="First day" />
+      <.datetime_field name="ran_at" mode="time" precision="second" value={~T[08:45:30]} />
+      <.datetime_field name="due" format="dd.mm.yyyy" aria-label="Due" />
+
+  People type the digits and the next part gets the focus, or paste a date. Up and down change a
+  part, Home and End go to its ends, left and right move between parts. The whole field is one
+  tab stop.
+
+  The form gets one value, always with a 24-hour clock, and `""` while a part is missing:
+
+    * `date`: `2026-12-24`
+    * `time`: `08:45:00.000`
+    * `datetime`: `2026-12-24T08:45:00.000`
+
+  Every finished change fires `phx-change`, on the form or on the field itself:
+
+      <.datetime_field name="at" mode="datetime" phx-change="moved" aria-label="Starts at" />
+  """
+  attr(:id, :string, default: nil, doc: "Id of the input that holds the value.")
+  attr(:name, :string, default: nil, doc: "Name of the value in the form.")
+
+  attr(:value, :any,
     default: nil,
-    doc: "omit for a non-submitting field (no name on the hidden input)"
+    doc: "A `Date`, `Time`, `NaiveDateTime` or `DateTime`, or its ISO 8601 text."
   )
 
-  attr(:mode, :atom,
-    default: :date,
-    values: [:date, :time, :datetime],
-    doc: "Which segment set to show: date, time, or both."
+  attr(:mode, :string,
+    default: "date",
+    values: ~w(date time datetime),
+    doc: "What it edits."
   )
 
-  attr(:precision, :atom,
-    default: :minute,
-    values: [:minute, :second, :millisecond],
-    doc: "Finest time segment shown; coarser parts stay zeroed."
+  attr(:precision, :string,
+    default: "minute",
+    values: @precisions,
+    doc: "The smallest part of a time that is shown."
   )
 
-  attr(:value, :any, default: nil, doc: "canonical string (see value contract) or nil")
-  attr(:nullable, :boolean, default: true, doc: "Allow clearing all segments to empty/null.")
-  attr(:disabled, :boolean, default: false, doc: "Render disabled and non-interactive.")
-  attr(:form, :string, default: nil, doc: "the form attribute forwarded to the hidden input")
-  attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
-  attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
-  slot(:suffix, doc: "trailing affix inside the field (e.g. the picker's toggle button)")
+  attr(:format, :string,
+    default: nil,
+    doc:
+      "Order of the date and the clock, such as `dd.mm.yyyy 24h`, or one of the two. " <>
+        "`date_picker/1` tells how to set it for the whole app."
+  )
 
-  def datetime_field(assigns) do
-    parts = parse(assigns.value, assigns.mode)
+  attr(:disabled, :boolean,
+    default: false,
+    doc: "Dims it, blocks it and leaves it out of the form."
+  )
+
+  attr(:class, :any, default: nil, doc: "Extra classes.")
+
+  attr(:rest, :global,
+    include: ~w(form required),
+    doc: "`aria-*` goes to the group of parts, the rest, such as `phx-change`, to the input."
+  )
+
+  slot(:suffix, doc: "Something at the end of the field, such as a button.")
+
+  def datetime_field(assigns), do: field(assigns)
+
+  @doc false
+  # Without declared attributes, so that date_picker/1 may pass its `rest` whole. `{@rest}` would
+  # turn change tracking off, and a patch would then replace the generated id.
+  def field(assigns) do
+    # Atoms were the documented values before 0.13.
+    mode = to_string(assigns.mode || "date")
+    text = canonical(assigns.value, mode)
+    value = parse(text, mode)
+
+    {aria, rest} =
+      Enum.split_with(assigns.rest, fn {name, _} -> String.starts_with?("#{name}", "aria-") end)
 
     assigns =
       assigns
-      |> assign(:segments, segments(assigns.mode, assigns.precision, parts))
-      |> assign(:canonical, assigns.value || "")
+      |> Shared.put_id(assigns.id, "date")
+      |> assign(:mode, mode)
+      |> assign(:text, value && text)
+      |> assign(:parts, parts(mode, assigns, value))
+      |> assign(:aria, Keyword.put(aria, :"aria-label", aria[:"aria-label"] || label(mode)))
+      |> assign(:rest, rest)
 
     ~H"""
     <div
-      id={@id}
-      class={Class.merge(["lui-dtf", @class])}
+      id={"#{@id}-fieldset"}
+      class={Class.merge(["lui-input-wrap lui-dtf", @class])}
       phx-hook="LanternDatetimeField"
-      phx-update="ignore"
       role="group"
-      aria-label={aria_label(@mode)}
       data-mode={@mode}
-      data-precision={@precision}
-      data-nullable={@nullable && "true"}
-      data-disabled={@disabled && "true"}
-      {@rest}
+      data-words={Dates.words(:field)}
+      data-disabled={@disabled}
+      data-invalid={@aria[:"aria-invalid"]}
+      {@aria}
     >
-      <input type="hidden" name={@name} value={@canonical} form={@form} data-part="value" />
-      <span class="lui-dtf-segs" data-part="segments">
-        <%= for seg <- @segments do %>
-          <span :if={seg.sep} class="lui-dtf-sep">{seg.sep}</span>
-          <span
-            :if={!seg.sep}
-            class="lui-dtf-seg"
-            data-seg={seg.key}
-            data-placeholder={seg.placeholder}
-            data-set={seg.text && "true"}
-            role="spinbutton"
-            aria-label={seg.key}
-            tabindex={if(@disabled, do: "-1", else: "0")}
-          >{seg.text || seg.placeholder}</span>
-        <% end %>
-      </span>
-      <button
-        :if={@nullable && !@disabled}
-        type="button"
-        class="lui-dtf-clear"
-        data-part="clear"
-        aria-label="Clear value"
+      <input
+        id={@id}
+        name={@name}
+        value={@text}
+        disabled={@disabled}
+        class="lui-sr-only"
         tabindex="-1"
-      ><Icon.icon name="x-mark" /></button>
-      <span :for={suffix <- @suffix} class="lui-dtf-suffix">{render_slot(suffix)}</span>
+        aria-hidden="true"
+        {@rest}
+      />
+      <span class="lui-input lui-dtf-parts" phx-no-format><%= for part <- @parts do %>{part.before}<input
+        data-key={part.key}
+        role="spinbutton"
+        aria-label={part.label}
+        aria-valuenow={part.number}
+        aria-valuetext={part.spoken}
+        value={part.text}
+        placeholder={part.placeholder}
+        disabled={@disabled}
+      /><% end %></span>
+      <button
+        :if={!@disabled}
+        type="button"
+        class="lui-dtf-btn"
+        data-part="clear"
+        aria-label={Dates.translate("Clear")}
+        tabindex="-1"
+      >×</button>
+      {render_slot(@suffix)}
     </div>
     """
   end
 
-  # ── Segment layout ────────────────────────────────────────────────────────
+  defp label("date"), do: Dates.translate("Date")
+  defp label("time"), do: Dates.translate("Time")
+  defp label("datetime"), do: Dates.translate("Date and time")
 
-  defp segments(mode, precision, p) do
-    date = [
-      seg("month", "mm", p[:month]),
-      sep("/"),
-      seg("day", "dd", p[:day]),
-      sep("/"),
-      seg("year", "yyyy", p[:year], 4)
-    ]
+  defp parts(mode, assigns, value) do
+    %{date: date, clock: clock} = Dates.format(assigns.format)
+    smallest = Enum.find_index(@precisions, &(&1 == to_string(assigns.precision || "minute")))
 
     time =
-      [
-        seg("hour", "--", p[:hour12]),
-        sep(":"),
-        seg("minute", "--", p[:minute])
-      ] ++
-        if(precision in [:second, :millisecond],
-          do: [sep(":"), seg("second", "--", p[:second])],
-          else: []
-        ) ++
-        if(precision == :millisecond,
-          do: [sep("."), seg("millisecond", "---", p[:millisecond], 3)],
-          else: []
-        ) ++
-        [sep(" "), seg("meridiem", "--", p[:meridiem])]
+      [hour: if(mode == "datetime", do: ", ", else: ""), minute: ":"] ++
+        Enum.take([second: ":", millisecond: "."], smallest) ++
+        if(clock == 12, do: [meridiem: " "], else: [])
 
-    case mode do
-      :date -> date
-      :time -> time
-      :datetime -> date ++ [sep(",")] ++ time
+    parts = %{"date" => date, "time" => time, "datetime" => date ++ time}[mode]
+
+    for {key, before} <- parts do
+      placeholder = @placeholders[key] || "--"
+      number = value && number(key, value, clock)
+      text = number && text(key, number, placeholder)
+
+      %{
+        key: key,
+        label: if(key == :meridiem, do: "AM/PM", else: Dates.translate("#{key}")),
+        before: before,
+        placeholder: placeholder,
+        number: number,
+        text: text,
+        spoken: if(key == :meridiem or text == nil, do: text || Dates.translate("empty"))
+      }
     end
   end
 
-  defp seg(key, placeholder, value, pad \\ 2)
+  defp number(:hour, value, 12), do: rem(value.hour + 11, 12) + 1
+  defp number(:meridiem, value, _), do: div(value.hour, 12)
+  defp number(:millisecond, value, _), do: value.microsecond |> elem(0) |> div(1000)
+  defp number(key, value, _), do: Map.fetch!(value, key)
 
-  defp seg(key, placeholder, nil, _pad),
-    do: %{key: key, placeholder: placeholder, text: nil, sep: nil}
+  defp text(:meridiem, number, _), do: Enum.at(~w(AM PM), number)
 
-  defp seg("meridiem", placeholder, value, _pad),
-    do: %{key: "meridiem", placeholder: placeholder, text: value, sep: nil}
+  defp text(_, number, placeholder),
+    do: number |> to_string() |> String.pad_leading(byte_size(placeholder), "0")
 
-  defp seg(key, placeholder, value, pad),
-    do: %{
-      key: key,
-      placeholder: placeholder,
-      text: String.pad_leading(to_string(value), pad, "0"),
-      sep: nil
-    }
+  defp canonical(nil, _mode), do: ""
+  defp canonical(text, _mode) when is_binary(text), do: text
+  defp canonical(%Date{} = date, "datetime"), do: "#{date}T00:00:00.000"
+  defp canonical(value, "date"), do: Date.to_iso8601(value)
 
-  defp sep(s), do: %{sep: s}
-
-  defp aria_label(:date), do: "Date"
-  defp aria_label(:time), do: "Time"
-  defp aria_label(:datetime), do: "Date and time"
-
-  # ── Canonical-value parsing (server side, for SSR of the segments) ───────
-
-  defp parse(nil, _mode), do: %{}
-  defp parse("", _mode), do: %{}
-
-  defp parse(value, :date) do
-    case Date.from_iso8601(value) do
-      {:ok, d} -> %{year: d.year, month: d.month, day: d.day}
-      _ -> %{}
-    end
+  defp canonical(%{microsecond: {us, _}} = value, mode) do
+    value = %{value | microsecond: {div(us, 1000) * 1000, 3}}
+    if mode == "time", do: Time.to_iso8601(value), else: NaiveDateTime.to_iso8601(value)
   end
 
-  defp parse(value, :time) do
-    case Time.from_iso8601(pad_time(value)) do
-      {:ok, t} -> time_parts(t)
-      _ -> %{}
-    end
-  end
+  # Text that is no date or time gives nil, and shows as empty.
+  defp parse(text, mode) do
+    text = if text =~ ~r/(^|[T ])\d\d:\d\d$/, do: text <> ":00", else: text
 
-  defp parse(value, :datetime) do
-    case NaiveDateTime.from_iso8601(pad_datetime(value)) do
-      {:ok, ndt} ->
-        Map.merge(
-          %{year: ndt.year, month: ndt.month, day: ndt.day},
-          time_parts(NaiveDateTime.to_time(ndt))
-        )
-
-      _ ->
-        %{}
-    end
-  end
-
-  defp time_parts(t) do
-    {h12, meridiem} =
-      cond do
-        t.hour == 0 -> {12, "AM"}
-        t.hour < 12 -> {t.hour, "AM"}
-        t.hour == 12 -> {12, "PM"}
-        true -> {t.hour - 12, "PM"}
+    result =
+      case mode do
+        "date" -> Date.from_iso8601(text)
+        "time" -> Time.from_iso8601(text)
+        "datetime" -> NaiveDateTime.from_iso8601(text)
       end
 
-    {us, _} = t.microsecond
-
-    %{
-      hour12: h12,
-      minute: t.minute,
-      second: t.second,
-      millisecond: div(us, 1000),
-      meridiem: meridiem
-    }
-  end
-
-  # Accept second/ms-less canonical strings ("14:30", "2026-02-03T14:30").
-  defp pad_time(v) do
-    case String.split(v, ":") do
-      [_h, _m] -> v <> ":00"
-      _ -> v
-    end
-  end
-
-  defp pad_datetime(v) do
-    case String.split(v, ":") do
-      [_datepart_h, _m] -> v <> ":00"
-      _ -> v
-    end
+    with {:error, _} <- result, do: nil, else: ({:ok, value} -> value)
   end
 end

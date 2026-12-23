@@ -29,7 +29,7 @@ const chart = ({ horizontal = false, attrs = "", plot = "", marks = () => "", to
 </div>`
 
 const events = 'data-on-select="pick" data-on-hover="look"'
-const { ChartInteraction } = await import("../../assets/js/zag/charts.js")
+const { ChartInteraction } = await import("../../assets/js/hooks/charts.js")
 const { claimEscape, leaveLayer } = await import("../../assets/js/layer.js")
 
 function mount(options) {

@@ -1,173 +1,219 @@
 defmodule LanternUI.DatePickerTest do
   use ExUnit.Case, async: true
 
-  import Phoenix.Component
-  import Phoenix.LiveViewTest, only: [rendered_to_string: 1]
-
+  use Phoenix.Component
+  import LanternUI.Components.DatePicker
+  import Phoenix.LiveViewTest
   alias LanternUI.Components.DatePicker
 
-  defp render(fun, assigns \\ %{}) do
-    fun.(Map.put(assigns, :__changed__, nil)) |> rendered_to_string()
+  @endpoint LanternUI.TestEndpoint
+
+  defp parse(component \\ &date_picker/1, assigns),
+    do: component |> render_component(assigns) |> Floki.parse_fragment!()
+
+  defp field(params, name, opts), do: to_form(params, [as: :trip] ++ opts)[name]
+
+  test "each picker edits its own kind of value" do
+    for {picker, value, text, keys, calendars} <- [
+          {&date_picker/1, ~D[2026-02-03], "2026-02-03", 3, 1},
+          {&date_time_picker/1, ~N[2026-02-03 14:30:00], "2026-02-03T14:30:00.000", 6, 1},
+          {&time_picker/1, ~T[08:45:00], "08:45:00.000", 3, 0}
+        ] do
+      doc = parse(picker, id: "at", name: "at", value: value)
+
+      assert Floki.attribute(doc, "input[name=at]", "value") == [text]
+      assert length(Floki.find(doc, "[role=spinbutton]")) == keys
+      assert length(Floki.find(doc, "#at-calendar[role=dialog]")) == calendars
+      assert length(Floki.find(doc, "[data-part=toggle][aria-haspopup=dialog]")) == calendars
+    end
   end
 
-  describe "date_picker/1" do
-    test "composes field + toggle + calendar panel behind one component" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <DatePicker.date_picker id="due" name="due" value="2026-02-03" label="Due date" />
-          """
-        end)
+  test "precision reaches the parts of the time" do
+    for picker <- [&date_time_picker/1, &time_picker/1] do
+      doc = parse(picker, precision: "millisecond")
+      assert Floki.find(doc, "[data-key=millisecond]") != []
+    end
+  end
 
-      assert html =~ ~s(phx-hook="LanternPicker")
-      assert html =~ ~s(phx-hook="LanternDatetimeField")
-      assert html =~ ~s(phx-hook="LanternCalendar")
-      assert html =~ "Due date"
-      # hidden canonical input
-      assert html =~ ~s(name="due")
-      assert html =~ ~s(value="2026-02-03")
-      # toggle + dialog panel
-      assert html =~ ~s(aria-haspopup="dialog")
-      assert html =~ ~s(role="dialog")
-      assert html =~ "Today"
-      assert html =~ "Done"
-      # calendar selected on the value's month
-      assert html =~ ~s(data-month="2026-02-01")
+  test "the label belongs to the input and names the group" do
+    doc = parse(id: "due", label: "Due date", sublabel: "Optional", description: "In Rome")
+
+    assert Floki.attribute(doc, "label", "for") == ["due"]
+    assert Floki.attribute(doc, "[role=group]", "aria-label") == ["Due date"]
+    assert Floki.text(doc) =~ "Optional"
+    assert Floki.text(doc) =~ "In Rome"
+  end
+
+  test "field gives id, name, value and errors" do
+    errors = [due: {"is in the past", []}]
+    doc = parse(field: field(%{"due" => "2026-05-10"}, :due, errors: errors))
+
+    assert Floki.attribute(doc, "#trip_due", "name") == ["trip[due]"]
+    assert Floki.attribute(doc, "#trip_due", "value") == ["2026-05-10"]
+    assert doc |> Floki.find("#trip_due-error") |> Floki.text() =~ "is in the past"
+
+    unused = %{"due" => "", "_unused_due" => ""}
+    refute parse(field: field(unused, :due, errors: errors)) |> Floki.text() =~ "is in the past"
+  end
+
+  test "an error turns the field red, is announced with it and takes the place of the help" do
+    doc = parse(id: "due", help_text: "Any day", errors: ["is closed", "is late"])
+
+    assert Floki.attribute(doc, "[role=group]", "aria-invalid") == ["true"]
+    assert Floki.attribute(doc, "[role=group]", "aria-describedby") == ["due-error"]
+    assert Floki.find(doc, ".lui-input-wrap[data-invalid]") != []
+    assert length(Floki.find(doc, "#due-error .lui-error")) == 2
+    refute Floki.text(doc) =~ "Any day"
+
+    doc = parse(id: "due", help_text: "Any day")
+    assert Floki.text(doc) =~ "Any day"
+    assert Floki.find(doc, "[aria-invalid], [aria-describedby], [data-invalid]") == []
+  end
+
+  test "the calendar gets its limits, as dates or as text" do
+    for {min, max} <- [{"2026-01-01", "2026-12-31"}, {~D[2026-01-01], ~D[2026-12-31]}] do
+      doc = parse(min: min, max: max, week_start: 1)
+      assert Floki.attribute(doc, "[role=dialog]", "data-min") == ["2026-01-01"]
+      assert Floki.attribute(doc, "[role=dialog]", "data-max") == ["2026-12-31"]
+      assert Floki.attribute(doc, "[role=dialog]", "data-week-start") == ["1"]
+    end
+  end
+
+  test "the button of the calendar is a tab stop" do
+    assert Floki.attribute(parse([]), "[data-part=toggle]", "tabindex") == []
+  end
+
+  test "disabled blocks the inputs and the button" do
+    assert Floki.find(parse(disabled: true), "input:not([disabled]), button:not([disabled])") ==
+             []
+
+    assert Floki.find(parse(disabled: false), "[disabled]") == []
+  end
+
+  test "size, class and other attributes" do
+    rest = %{form: "edit-row", "phx-change": "due", "aria-label": "Day"}
+    doc = parse(id: "due", size: "sm", class: "wide", rest: rest)
+
+    assert Floki.attribute(doc, "#due-picker", "data-size") == ["sm"]
+    assert Floki.attribute(doc, "#due-picker", "class") == ["lui-field wide"]
+    assert Floki.attribute(doc, "#due", "form") == ["edit-row"]
+    assert Floki.attribute(doc, "#due", "phx-change") == ["due"]
+    assert Floki.attribute(doc, "[role=group]", "aria-label") == ["Day"]
+  end
+
+  describe "date_range_picker/1" do
+    defp range(assigns) do
+      form = to_form(%{"from" => "2026-01-05", "to" => ~D[2026-01-09]}, as: :trip)
+      parse(&date_range_picker/1, [start_field: form[:from], end_field: form[:to]] ++ assigns)
     end
 
-    test "form attribute is forwarded to the hidden value input" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <DatePicker.date_picker id="d" name="row[d]" value="2026-02-03" form="edit-row-7" />
-          """
-        end)
-
-      assert html =~ ~s(type="hidden" name="row[d]" value="2026-02-03" form="edit-row-7")
-    end
-
-    test "FormField clause extracts id/name/value and errors" do
-      form = Phoenix.Component.to_form(%{"due" => "2026-05-10"}, as: :thing)
-
-      html =
-        render(
-          fn assigns ->
-            ~H"""
-            <DatePicker.date_picker field={@form[:due]} />
-            """
-          end,
-          %{form: form}
+    test "is a named group of two fields with one calendar" do
+      doc =
+        range(
+          id: "trip",
+          label: "Trip",
+          min: ~D[2026-01-01],
+          max: "2026-01-31",
+          week_start: 1,
+          size: "sm",
+          separator: "until",
+          format: "dd.mm.yyyy",
+          class: "wide"
         )
 
-      assert html =~ ~s(name="thing[due]")
-      assert html =~ ~s(value="2026-05-10")
+      assert Floki.attribute(doc, "input[name]", "name") == ["trip[from]", "trip[to]"]
+      assert Floki.attribute(doc, "input[name]", "value") == ["2026-01-05", "2026-01-09"]
+      assert Floki.attribute(doc, "#trip", "aria-label") == ["Trip"]
+      assert Floki.attribute(doc, "#trip", "phx-hook") == ["LanternPicker"]
+      assert Floki.attribute(doc, "#trip", "data-size") == ["sm"]
+      assert Floki.attribute(doc, "#trip", "class") == ["lui-field wide"]
+      assert Floki.attribute(doc, "label", "for") == ["trip_from"]
+      assert Floki.attribute(doc, ".lui-dtf", "aria-label") == ["First day", "Last day"]
+      assert length(Floki.find(doc, "[data-part=toggle]")) == 1
+      assert doc |> Floki.find("[role=spinbutton]") |> hd() |> Floki.attribute("value") == ["05"]
+      assert doc |> Floki.find(".lui-date-range-sep") |> Floki.text() == "until"
+
+      assert Floki.attribute(doc, "[role=dialog]", "id") == ["trip-calendar"]
+      assert Floki.attribute(doc, "[role=dialog]", "data-min") == ["2026-01-01"]
+      assert Floki.attribute(doc, "[role=dialog]", "data-max") == ["2026-01-31"]
+      assert Floki.attribute(doc, "[role=dialog]", "data-week-start") == ["1"]
+      assert Floki.find(doc, "[role=dialog][data-range]") != []
+      assert Floki.find(parse(id: "due"), "[data-range]") == []
     end
 
-    test "min/max/week_start forward to the calendar" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <DatePicker.date_picker
-            id="d"
-            name="d"
-            value={nil}
-            min="2026-01-01"
-            max="2026-12-31"
-            week_start={1}
-          />
-          """
-        end)
-
-      assert html =~ ~s(data-min="2026-01-01")
-      assert html =~ ~s(data-max="2026-12-31")
-      assert html =~ ~s(data-week-start="1")
-    end
-  end
-
-  describe "date_time_picker/1 panel time pane" do
-    test "datetime panel includes the time pane, wired but non-submitting" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <DatePicker.date_time_picker id="ts" name="ts" value="2026-02-03T14:30:00.500" />
-          """
-        end)
-
-      assert html =~ ~s(data-part="panel-time")
-      assert html =~ "Time"
-      assert html =~ ~s(aria-label="Choose date and time")
-      # panel time field is seeded from the value's time slice...
-      assert html =~ "14:30:00.500"
-      # ...but its hidden input has NO name, so it never submits
-      refute html =~ ~r/<input type="hidden" name="[^"]+" value="14:30:00\.500"/
+    test "without an id it takes one from the start field, and without a separator says to" do
+      doc = range([])
+      assert Floki.attribute(doc, "[phx-hook=LanternPicker]", "id") == ["trip_from-period"]
+      assert doc |> Floki.find(".lui-date-range-sep") |> Floki.text() == "to"
     end
 
-    test "date mode has no time pane" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <DatePicker.date_picker id="d" name="d" value="2026-02-03" />
-          """
-        end)
+    test "each field has its own errors" do
+      errors = [to: {"is before the start", []}]
+      form = to_form(%{"from" => "2026-01-05", "to" => "2026-01-01"}, as: :trip, errors: errors)
+      doc = parse(&date_range_picker/1, start_field: form[:from], end_field: form[:to])
 
-      refute html =~ ~s(data-part="panel-time")
-      assert html =~ ~s(aria-label="Choose date")
+      assert Floki.attribute(doc, "[aria-invalid]", "aria-label") == ["Last day"]
+      assert Floki.attribute(doc, "[aria-invalid]", "aria-describedby") == ["trip_to-error"]
+      assert doc |> Floki.find("#trip_to-error") |> Floki.text() =~ "is before the start"
+      assert Floki.find(doc, "#trip_from-error") == []
+    end
+
+    test "disabled reaches both and the calendar" do
+      doc = range(disabled: true)
+      assert Floki.find(doc, "input:not([disabled]), button:not([disabled])") == []
     end
   end
 
-  describe "date_time_picker/1" do
-    test "renders datetime segments and Now in the footer" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <DatePicker.date_time_picker
-            id="at"
-            name="at"
-            value="2026-02-03T14:30:00.000"
-            precision={:millisecond}
-          />
-          """
-        end)
+  for {name, %{attrs: attrs}} <- DatePicker.__components__(),
+      %{required: false, type: type, name: attr} <- attrs,
+      type != :global do
+    test "#{name} renders with #{attr}={nil}" do
+      form = to_form(%{}, as: :trip)
 
-      assert html =~ ~s(data-mode="datetime")
-      assert html =~ ~s(data-seg="millisecond")
-      assert html =~ "Now"
-      assert html =~ ~s(value="2026-02-03T14:30:00.000")
+      base =
+        if unquote(name) == :date_range_picker, do: [start_field: form[:a], end_field: form[:b]]
+
+      html =
+        render_component(&(DatePicker.unquote(name) / 1), [{unquote(attr), nil} | base || []])
+
+      assert html =~ "spinbutton"
     end
   end
 
-  describe "time_picker/1" do
-    test "segments only — no popover, no toggle" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <DatePicker.time_picker id="t" name="t" value="08:45:00.000" />
-          """
-        end)
+  defmodule Live do
+    use Phoenix.LiveView
+    use LanternUI
 
-      assert html =~ ~s(data-mode="time")
-      assert html =~ ~s(data-seg="hour")
-      refute html =~ ~s(role="dialog")
-      refute html =~ "lui-picker-toggle"
-      assert html =~ ~s(value="08:45:00.000")
+    def mount(_params, _session, socket), do: {:ok, assign(socket, disabled: false, day: nil)}
+    def handle_event("tick", _params, socket), do: {:noreply, assign(socket, disabled: true)}
+    def handle_event("save", params, socket), do: {:noreply, assign(socket, day: params["day"])}
+
+    def render(assigns) do
+      ~H"""
+      <button phx-click="tick">Tick</button>
+      <.date_picker disabled={@disabled} /><.date_picker disabled={@disabled} />
+      <.datetime_field disabled={@disabled} /><.datetime_field disabled={@disabled} />
+      <.calendar min={@disabled && "2026-01-01"} /><.calendar min={@disabled && "2026-01-01"} />
+      <form id="day-form" phx-change="save"><.date_picker name="day" value={@day} /></form>
+      <p>{@day}</p>
+      """
     end
   end
 
-  describe "canonical/2 value normalization" do
-    test "structs normalize to the canonical strings" do
-      assert DatePicker.canonical(~D[2026-02-03], :date) == "2026-02-03"
-      assert DatePicker.canonical(~T[08:45:00], :time) == "08:45:00.000"
-      assert DatePicker.canonical(~T[08:45:00.123456], :time) == "08:45:00.123"
+  test "without an id each gets its own, which survives a patch" do
+    {:ok, view, html} = live_isolated(Phoenix.ConnTest.build_conn(), Live)
+    ids = &(&1 |> Floki.parse_document!() |> Floki.attribute("[id^=lui-]", "id"))
+    before = ids.(html)
 
-      assert DatePicker.canonical(~N[2026-02-03 14:30:05.123], :datetime) ==
-               "2026-02-03T14:30:05.123"
+    assert length(before) == length(Enum.uniq(before))
+    assert length(before) > 12
+    assert view |> element("button", "Tick") |> render_click() |> ids.() == before
+  end
 
-      assert DatePicker.canonical(~U[2026-02-03 14:30:05.123Z], :datetime) ==
-               "2026-02-03T14:30:05.123"
-
-      assert DatePicker.canonical(nil, :date) == nil
-      assert DatePicker.canonical("", :date) == nil
-      assert DatePicker.canonical("2026-02-03", :date) == "2026-02-03"
-    end
+  test "the value takes part in the form of a LiveView" do
+    {:ok, view, _} = live_isolated(Phoenix.ConnTest.build_conn(), Live)
+    html = view |> element("form") |> render_change(%{day: "2026-12-24"})
+    assert html =~ "<p>2026-12-24</p>"
+    assert html =~ ~s(name="day" value="2026-12-24")
   end
 end

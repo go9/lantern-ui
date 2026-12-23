@@ -41,7 +41,7 @@ const SPEC = {
   popover: { trigger: '#qa-sub [data-part="trigger"] button', panel: '#qa-sub [data-part="content"]' },
   tooltip: { trigger: "#qa-sub button", panel: '#qa-sub [data-part="content"]', hover: true },
   autocomplete: { trigger: "#qa-sub", panel: "#qa-sub-listbox", type: "a" },
-  date_picker: { trigger: ".lui-picker-toggle", panel: ".lui-picker-panel" },
+  date_picker: { trigger: '[id$="-picker"] [data-part="toggle"]', panel: ".lui-picker-panel" },
   command: { trigger: "#qa-sub-trigger", panel: "#qa-sub .lui-command-panel", viewportAnchored: true },
 }
 
