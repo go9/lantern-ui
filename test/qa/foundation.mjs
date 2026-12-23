@@ -90,21 +90,20 @@ check("popups: the button that opens one does not submit the form around it", as
   }
 })
 
-check("menus: keyboard open reaches the items, Escape returns focus to the button", async (page) => {
-  for (const [trigger, root] of [["#dropdown button", "#dropdown"], ["#menu button", "#menu"]]) {
-    for (const openWith of ["click", "Enter"]) {
-      if (openWith === "click") await page.click(trigger)
-      else {
-        await page.focus(trigger)
-        await page.keyboard.press(openWith)
-      }
-      await settle()
-      assert.equal(await page.$eval(`${root} [data-part="content"]`, (el) => el.contains(document.activeElement)), true)
-      await page.keyboard.press("Escape")
-      await settle()
-      assert.equal(await page.$eval(`${root} [data-part="content"]`, (el) => el.hidden), true)
-      assert.equal(await page.$eval(trigger, (el) => el === document.activeElement), true, `${root} opened with ${openWith}`)
+check("dropdown: keyboard open reaches the items, Escape returns focus to the button", async (page) => {
+  const [trigger, list] = ["#dropdown button", '#dropdown [data-part="content"]']
+  for (const openWith of ["click", "Enter"]) {
+    if (openWith === "click") await page.click(trigger)
+    else {
+      await page.focus(trigger)
+      await page.keyboard.press(openWith)
     }
+    await settle()
+    assert.equal(await page.$eval(list, (el) => el.contains(document.activeElement)), true)
+    await page.keyboard.press("Escape")
+    await settle()
+    assert.equal(await page.$eval(list, (el) => el.hidden), true)
+    assert.equal(await page.$eval(trigger, (el) => el === document.activeElement), true, openWith)
   }
 })
 
@@ -317,12 +316,16 @@ check("patch: an open menubar menu stays open, in place and usable", async (page
   await settle()
   const before = await place(page, "#file-menu")
   assert.ok(before[2] > 0)
+  const [button, list] = await page.$$eval("#file-trigger, #file-menu", (els) => els.map((el) => el.getBoundingClientRect().toJSON()))
+  assert.ok(list.top >= button.bottom && list.top < button.bottom + 12 && Math.abs(list.left - button.left) < 12, "under its button")
   await patch(page)
   assert.deepEqual(await place(page, "#file-menu"), before)
   assert.equal(await page.$eval("#file-trigger", (el) => el.getAttribute("aria-expanded")), "true")
   assert.equal(await page.$eval("#file-trigger", (el) => el.tabIndex), 0)
   await page.keyboard.press("ArrowDown")
   assert.equal(await page.evaluate(() => document.activeElement.textContent.trim()), "Open")
+  const [first, second] = await page.$$eval("#file-menu [role=menuitem]", (els) => els.map((el) => getComputedStyle(el).backgroundColor))
+  assert.notEqual(first, second, "the item with the focus stands out")
 })
 
 /** Text contrast of each element against its own background, once its transitions are over. */

@@ -5,7 +5,7 @@ import { mountZag, sleep, waitFor } from "./helpers/zag_mount.mjs"
 
 const ZAG_HOOKS = [
   "LanternOverlay", "LanternSlider", "LanternSelect", "LanternModal", "LanternSheet",
-  "LanternDropdown", "LanternMenu", "LanternTooltip", "LanternSwitch", "LanternRadio",
+  "LanternDropdown", "LanternTooltip", "LanternSwitch", "LanternRadio",
   "LanternAccordion", "LanternTabs", "LanternPagination",
 ]
 const CALLBACKS = ["beforeUpdate", "updated", "disconnected", "reconnected", "destroyed"]

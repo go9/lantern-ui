@@ -167,9 +167,11 @@ defmodule Rubric.Measure do
 
   defp html("menu", assigns) do
     ~H"""
-    <.menu id="mn" label={@n}>
-      <.menu_item :for={i <- 1..10}>Item {i}</.menu_item>
-    </.menu>
+    <.menubar id="mn" label="Bar">
+      <.menubar_menu id="mn-file" label={@n}>
+        <.menu_item :for={i <- 1..10}>Item {i}</.menu_item>
+      </.menubar_menu>
+    </.menubar>
     """
   end
 

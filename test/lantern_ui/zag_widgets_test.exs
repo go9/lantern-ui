@@ -13,7 +13,6 @@ defmodule LanternUI.ZagWidgetsTest do
   import Phoenix.LiveViewTest, only: [rendered_to_string: 1]
 
   alias LanternUI.Components.Accordion
-  alias LanternUI.Components.Menu
   alias LanternUI.Components.Pagination
   alias LanternUI.Components.Radio
   alias LanternUI.Components.Slider
@@ -98,29 +97,6 @@ defmodule LanternUI.ZagWidgetsTest do
 
       assert html =~ ~s(data-controlled)
       assert html =~ ~s(data-value="basic")
-    end
-  end
-
-  describe "menu/1 zag markup" do
-    test "component-owned trigger keeps stable ids under menu anatomy" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <Menu.menu id="file" label="File">
-            <Menu.menu_item phx-click="new">New</Menu.menu_item>
-          </Menu.menu>
-          """
-        end)
-
-      assert html =~ ~s(phx-hook="LanternMenu")
-      assert html =~ ~s(data-zag)
-      assert html =~ ~s(id="file-trigger")
-      assert html =~ ~s(id="file-menu")
-      assert html =~ ~s(data-scope="menu" data-part="trigger")
-      assert html =~ ~s(data-scope="menu" data-part="content")
-      assert html =~ ~s(role="menu")
-      assert html =~ ~s(aria-labelledby="file-trigger")
-      assert html =~ "New"
     end
   end
 

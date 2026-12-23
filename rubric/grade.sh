@@ -7,10 +7,11 @@ stem="${1:?usage: rubric/grade.sh <file stem> [demo URL]}"
 demo="${2:-https://lantern-demo.flickercloud.com}"
 cd "$(dirname "$0")/.." || exit 1
 
-# The demo names a page after the component; three files are called something else.
+# The demo names a page after the component; four files are called something else.
 case "$stem" in
   form) slug=input ;;
   layout) slug=app-shell ;;
+  menu) slug=menubar ;;
   state_glyph) slug=status-glyph ;;
   *) slug="${stem//_/-}" ;;
 esac

@@ -10,6 +10,7 @@ defmodule LanternUI.Components.ActionBar do
   alias LanternUI.Class
   alias LanternUI.Components.Alert
   alias LanternUI.Components.Button
+  alias LanternUI.Components.Dropdown
   alias LanternUI.Components.Icon
   alias LanternUI.Components.Menu
   alias Phoenix.LiveView.JS
@@ -123,38 +124,40 @@ defmodule LanternUI.Components.ActionBar do
           </span>
         </div>
 
-        <Menu.menu
-          id={@menu_id}
-          placement="bottom-end"
-          container_class="lui-action-bar-menu"
-          trigger_class="lui-action-bar-more-trigger"
-        >
-          <:trigger>
-            <Icon.icon name="ellipsis-horizontal" />
-            <span class="lui-sr-only">{@more_actions_label}</span>
-          </:trigger>
-          <Menu.menu_item
-            :for={action <- @menu_actions}
-            id={"#{@id}-#{action.dom_id}-menu"}
-            disabled={!action.enabled}
-            navigate={action.navigate}
-            patch={action.patch}
-            href={action.href}
-            {action.rest_attrs}
-            data-action-id={action.id}
-            data-tone={action.destructive && "danger"}
-          >
-            <span class="lui-action-bar-menu-item">
-              <Icon.icon :if={action.icon} name={action.icon} />
-              <span class="lui-action-bar-menu-copy">
-                <span>{action.label}</span>
-                <small :if={!action.enabled && action.disabled_reason}>
-                  {action.disabled_reason}
-                </small>
+        <div class="lui-action-bar-menu">
+          <Dropdown.dropdown id={@menu_id} placement="bottom-end">
+            <:toggle>
+              <Button.button
+                size="icon-sm"
+                class="lui-action-bar-more-trigger"
+                aria-label={@more_actions_label}
+              >
+                <Icon.icon name="ellipsis-horizontal" />
+              </Button.button>
+            </:toggle>
+            <Menu.menu_item
+              :for={action <- @menu_actions}
+              id={"#{@id}-#{action.dom_id}-menu"}
+              disabled={!action.enabled}
+              navigate={action.navigate}
+              patch={action.patch}
+              href={action.href}
+              {action.rest_attrs}
+              data-action-id={action.id}
+              color={if(action.destructive, do: "danger", else: "neutral")}
+            >
+              <span class="lui-action-bar-menu-item">
+                <Icon.icon :if={action.icon} name={action.icon} />
+                <span class="lui-action-bar-menu-copy">
+                  <span>{action.label}</span>
+                  <small :if={!action.enabled && action.disabled_reason}>
+                    {action.disabled_reason}
+                  </small>
+                </span>
               </span>
-            </span>
-          </Menu.menu_item>
-        </Menu.menu>
+            </Menu.menu_item>
+          </Dropdown.dropdown>
+        </div>
       </div>
     </div>
     """

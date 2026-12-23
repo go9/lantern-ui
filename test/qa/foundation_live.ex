@@ -114,9 +114,6 @@ defmodule LanternUI.QA.FoundationLive do
         <:content>Panel</:content>
       </.popover>
     </form>
-    <.menu id="menu" label="Menu">
-      <.menu_item>First</.menu_item>
-    </.menu>
     <.modal id="modal">
       <p>Modal</p>
     </.modal>

@@ -760,7 +760,7 @@ defmodule LanternUI.LayoutTest do
       assert html =~ ~s(data-has-folded="false")
       # The menu (and its hook) always mount, since a narrow bar folds the quick
       # buttons into it; only its visibility is conditional.
-      assert html =~ ~s(phx-hook="LanternMenu")
+      assert html =~ ~s(phx-hook="LanternDropdown")
 
       # DOM order: trail before actions (tab order follows)
       trail_at = :binary.match(html, "lui-app-breadcrumb-trail") |> elem(0)
@@ -790,7 +790,7 @@ defmodule LanternUI.LayoutTest do
       assert html =~ "Import"
       assert html =~ "Export"
       assert html =~ "lui-app-breadcrumb-overflow"
-      assert html =~ ~s(phx-hook="LanternMenu")
+      assert html =~ ~s(phx-hook="LanternDropdown")
       assert html =~ ~s(id="bc-more")
       assert html =~ ~s(data-placement="bottom-end")
       assert html =~ "More actions"

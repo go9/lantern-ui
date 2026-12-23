@@ -55,9 +55,9 @@ defmodule LanternUI.ActionBarTest do
       assert Floki.find(doc, "#page-actions-action-ZXhwb3J0-inline") != []
       assert Floki.find(doc, "#page-actions-action-ZXhwb3J0-menu[href='/export']") != []
       assert Floki.find(doc, "#page-actions-action-ZGVsZXRl-inline") != []
-      assert Floki.find(doc, "#page-actions-action-ZGVsZXRl-menu[data-tone='danger']") != []
+      assert Floki.find(doc, "#page-actions-action-ZGVsZXRl-menu[data-danger]") != []
       assert Floki.find(doc, "[role='menu']") != []
-      assert Floki.text(Floki.find(doc, ".lui-sr-only")) =~ "More"
+      assert Floki.find(doc, "[data-part='trigger'] > button[aria-label='More']") != []
     end
 
     test "scopes duplicate action ids to their own bars" do

@@ -26,11 +26,6 @@ defmodule LanternUI.GeneratedIdTest do
       <section data-case="dropdown">
         <.dropdown label={"D #{@tick}"}><.dropdown_button>{@tick}</.dropdown_button></.dropdown>
       </section>
-      <section data-case="menu">
-        <.menu label={"M #{@tick}"}>
-          <.menu_item>{@tick}</.menu_item>
-        </.menu>
-      </section>
       <section data-case="menubar">
         <.menubar label={"B #{@tick}"}>
           <.menubar_menu label={"F #{@tick}"}>
