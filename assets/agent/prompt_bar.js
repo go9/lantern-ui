@@ -1,4 +1,5 @@
 import { enterLayer, isComposing, leaveLayer, onEscape } from "../js/layer.js"
+import { draftKey, readPersist, writePersist } from "../js/behaviours.js"
 import { Choices } from "./choices.js"
 import { calm } from "./parts.js"
 
@@ -46,6 +47,7 @@ export const LanternAgentPrompt = {
       this.place()
     })
     this.sizes.observe(el)
+    this.draft()
     this.sync()
   },
 
@@ -57,6 +59,7 @@ export const LanternAgentPrompt = {
     const { value } = this.box.dataset
     if (value !== this.value && document.activeElement !== this.field) this.field.value = value ?? ""
     this.value = value
+    this.draft()
     this.sync()
     // Stop, a file or the field itself had the focus, and is gone or was disabled.
     if (this.focused && document.activeElement === document.body) this.field.focus()
@@ -75,6 +78,18 @@ export const LanternAgentPrompt = {
     this.sizes.disconnect()
     window.removeEventListener("scroll", this.place, true)
     window.removeEventListener("resize", this.place)
+  },
+
+  // The page keeps what people type in a field with `data-lantern-draft`: see behaviours.js.
+  draft() {
+    const { field } = this
+    const { draft, value } = this.box.dataset
+    if (draft === field.dataset.lanternDraft) return
+    const first = !("lanternDraft" in field.dataset) && field.value !== field.defaultValue
+    if (draft === undefined) delete field.dataset.lanternDraft
+    else field.dataset.lanternDraft = draft
+    // What people typed before this script came stays.
+    if (!first) field.value = (draft !== undefined && readPersist(field, draftKey(field))) || (value ?? "")
   },
 
   part(name) {
@@ -304,6 +319,7 @@ export const LanternAgentPrompt = {
   pushed({ target, detail }) {
     if (target !== this.el || detail.eventType !== "submit") return
     this.sent = this.field.value
+    this.sentAs = this.field.dataset.lanternDraft
     this.sync()
     detail.loadingComplete.then(() => this.settle())
   },
@@ -316,7 +332,13 @@ export const LanternAgentPrompt = {
     if (this.el.dataset.error === undefined && !this.part("file")) {
       this.message = null
       // What was typed since then is the next message.
-      field.value = field.value.startsWith(sent) ? field.value.slice(sent.length) : field.value
+      if (field.dataset.lanternDraft === this.sentAs) {
+        field.value = field.value.startsWith(sent) ? field.value.slice(sent.length) : field.value
+      }
+      if (this.sentAs !== undefined) {
+        const same = field.dataset.lanternDraft === this.sentAs
+        writePersist(field, draftKey({ dataset: { lanternDraft: this.sentAs } }), same ? field.value : "")
+      }
     }
     this.sync()
   },

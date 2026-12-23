@@ -31,6 +31,26 @@ defmodule LanternUI.MessageScrollerTest do
     assert html =~ "Jump to latest"
   end
 
+  test "a button loads earlier messages, only when there are some" do
+    html =
+      render(fn assigns ->
+        ~H|<MessageScroller.message_scroller id="m" on_earlier="earlier">x</MessageScroller.message_scroller>|
+      end)
+
+    assert [button] =
+             Floki.find(Floki.parse_fragment!(html), "[role=log] button[data-part=earlier]")
+
+    assert Floki.attribute(button, "phx-click") == ["earlier"]
+    assert Floki.text(button) =~ "Earlier messages"
+
+    html =
+      render(fn assigns ->
+        ~H|<MessageScroller.message_scroller id="m" on_earlier={false}>x</MessageScroller.message_scroller>|
+      end)
+
+    assert Floki.find(Floki.parse_fragment!(html), "[data-part=earlier]") == []
+  end
+
   test "renders follow and peek data attributes" do
     html =
       render(fn assigns ->

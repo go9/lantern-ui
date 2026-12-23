@@ -30,6 +30,19 @@ defmodule LanternUI.RelativeTimeTest do
           {-4 * 86_400 - 10, "in 4 days"}
         ],
         do: assert(text(ago(seconds)) == words)
+
+    for {seconds, words} <- [
+          {50, "now"},
+          {220, "3m ago"},
+          {7200, "2h ago"},
+          {86_400, "1d ago"},
+          {90 * 86_400, "3mo ago"},
+          {800 * 86_400, "2y ago"},
+          {-130, "in 2m"}
+        ] do
+      html = html(ago(seconds), format: "short")
+      assert text_of(html) =~ ~r/^#{words}, /
+    end
   end
 
   test "a time element with the full date for hover and screen readers" do

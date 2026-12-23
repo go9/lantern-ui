@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { afterEach, test } from "node:test"
 import { mountHook, press } from "./helpers/dom.mjs"
-import { LanternFileUpload } from "../../assets/js/hooks/file_upload.js"
+import { LanternFileUpload, put } from "../../assets/js/hooks/file_upload.js"
 
 let ctx, input, added
 afterEach(() => ctx.unmount())
@@ -93,4 +93,59 @@ test("a picture pasted in a text field of another form is not uploaded", () => {
   assert.deepEqual(added, [])
   assert.ok(paste(form.firstChild, [file("shot.png")]).defaultPrevented)
   assert.deepEqual(added, ["shot.png"])
+})
+
+test("LanternPut sends the file to the signed address, and says when it failed or was cancelled", () => {
+  mount()
+  const sent = []
+  globalThis.XMLHttpRequest = class {
+    upload = {}
+    headers = {}
+    constructor() { sent.push(this) }
+    open(...to) { this.to = to }
+    setRequestHeader(name, value) { this.headers[name] = value }
+    send(file) { this.file = file }
+    abort() { this.aborted = true }
+  }
+  globalThis.location = ctx.window.location
+  const said = []
+  const { error } = console
+  console.error = (text) => said.push(text)
+
+  const log = []
+  let cancelled = false
+  const entry = {
+    file: file("a.txt"),
+    meta: { url: "https://files.example.com/a?signed", headers: { "content-type": "text/plain" } },
+    progress: (n) => log.push(n),
+    error: (reason) => log.push(reason),
+    isCancelled: () => cancelled,
+  }
+  let gone
+  put([entry], (callback) => (gone = callback))
+  const [request] = sent
+  assert.deepEqual(request.to, ["PUT", entry.meta.url])
+  assert.deepEqual(request.headers, entry.meta.headers)
+  assert.equal(request.file, entry.file)
+
+  request.upload.onprogress({ loaded: 1, total: 2 })
+  request.upload.onprogress({ loaded: 2, total: 2 })
+  request.status = 200
+  request.onload()
+  request.status = 403
+  request.onload()
+  request.onerror()
+  assert.deepEqual(log, [50, 99, 100, "refused", "blocked"])
+  assert.match(said[0], /a\.txt with status 403/)
+  assert.match(said[1], /files\.example\.com.*CORS/)
+
+  cancelled = true
+  request.upload.onprogress({ loaded: 1, total: 2 })
+  assert.ok(request.aborted)
+  request.aborted = false
+  gone()
+  assert.ok(request.aborted)
+  console.error = error
+  delete globalThis.XMLHttpRequest
+  delete globalThis.location
 })

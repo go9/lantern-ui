@@ -155,7 +155,7 @@ defmodule LanternUI.ProgressTest do
       assert Floki.attribute(doc, "[role=group]", "aria-label") == ["Import"]
       assert Floki.attribute(doc, ".lui-progress", "aria-hidden") == ["true"]
 
-      assert Floki.attribute(doc, ".lui-progress-fill", "style") == [
+      assert Floki.attribute(doc, ".lui-progress > div", "style") == [
                "width: 75.0%",
                "width: 25.0%"
              ]
@@ -166,6 +166,51 @@ defmodule LanternUI.ProgressTest do
                [["Imported", "75"], ["Failed", "25"], ["Waiting", "0"]]
 
       assert Floki.attribute(doc, "li a", "href") == ["/failed"]
+    end
+
+    test "each fill as far as they are done, and are buttons or links without a legend" do
+      doc =
+        render(fn assigns ->
+          ~H"""
+          <Progress.progress label="Folders" legend="none" size="sm">
+            <:part label="Photos" value={80} done={60} failed={4} on_click="open" />
+            <:part label="Notes" value={20} done={20} href="/notes" />
+            <:part label="Empty" value={0} />
+          </Progress.progress>
+          """
+        end)
+        |> Floki.parse_fragment!()
+
+      assert Floki.attribute(doc, "li", "title") == [
+               "Photos: 60 / 80, 4 failed",
+               "Notes: 20 / 20"
+             ]
+
+      assert Floki.attribute(doc, "li", "style") == ["width: 80.0%", "width: 20.0%"]
+      assert Floki.attribute(doc, "li:first-child i", "style") == ["width: 75.0%", "width: 5.0%"]
+      assert Floki.attribute(doc, "button", "phx-value-label") == ["Photos"]
+
+      assert doc |> Floki.find("button .lui-sr-only") |> Floki.text() =~
+               "Photos: 60 / 80, 4 failed"
+
+      assert Floki.attribute(doc, "li a", "href") == ["/notes"]
+    end
+
+    test "have a word under each" do
+      doc =
+        render(fn assigns ->
+          ~H"""
+          <Progress.progress label="Order" legend="below">
+            <:part label="Pick" value={1} color="success" />
+            <:part label="Pack" value={1} done={0} />
+          </Progress.progress>
+          """
+        end)
+        |> Floki.parse_fragment!()
+
+      assert Floki.attribute(doc, "li:last-child i", "style") == ["width: 0.0%", "width: 0.0%"]
+      assert Floki.attribute(doc, "li", "title") == []
+      assert doc |> Floki.find("li:first-child") |> Floki.text() |> String.trim() == "Pick"
     end
 
     test "leave room up to max, and take nil" do

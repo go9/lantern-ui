@@ -614,7 +614,7 @@
 .lui-gantt-map b { position: absolute; top: 0; bottom: 0; box-sizing: border-box; min-width: 0.375rem; border: 1px solid var(--lantern-accent);
   border-radius: 0.125rem; background: color-mix(in oklab, var(--lantern-accent) 15%, transparent); }
 .lui-gantt-axis { display: flex; flex: none; height: 1.625rem; overflow-y: hidden; scrollbar-gutter: stable;
-  border-bottom: 1px solid var(--lantern-border); color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm); }
+  border-bottom: 1px solid var(--lantern-border); color: var(--lantern-fg-muted); font-size: var(--lantern-text-caption); }
 .lui-gantt-axis > div { position: relative; flex: 1; min-width: 0; overflow: hidden; }
 .lui-gantt-axis > div > span { position: absolute; top: 0.25rem; transform: translateX(-50%); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .lui-gantt-axis [data-now] { color: var(--lantern-accent-text, var(--lantern-accent)); font-weight: 600; }
@@ -627,7 +627,7 @@
 .lui-gantt-row:hover { background: var(--lantern-surface-hover); }
 .lui-gantt-row[data-depth]:not([data-depth="0"]) .lui-gantt-head { padding-inline-start: 1.875rem; }
 .lui-gantt-heading { padding: 0.375rem 0.75rem; border-bottom: 1px solid var(--lantern-border); color: var(--lantern-fg-muted);
-  font-size: var(--lantern-text-sm); font-weight: 500; }
+  font-size: var(--lantern-text-caption); font-weight: 500; }
 .lui-gantt-head .lui-btn .lui-icon { transition: transform var(--lantern-duration) var(--lantern-ease); }
 .lui-gantt-head [aria-expanded="true"] .lui-icon { transform: rotate(90deg); }
 .lui-gantt-name { flex: 1; min-width: 0; }
@@ -636,7 +636,7 @@
 .lui-gantt-name[data-strong] > :is(a, span) { font-weight: 500; }
 .lui-gantt-name[data-muted] > :is(a, span) { color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm); }
 .lui-gantt-status { overflow: hidden; color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm); text-overflow: ellipsis; white-space: nowrap; }
-.lui-gantt-trailing { flex: none; align-self: flex-start; color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm); font-variant-numeric: tabular-nums; }
+.lui-gantt-trailing { flex: none; align-self: flex-start; color: var(--lantern-fg-muted); font-size: var(--lantern-text-caption); font-variant-numeric: tabular-nums; }
 .lui-gantt-track { position: relative; flex: 1; min-width: 0; min-height: 2.875rem; overflow: hidden; cursor: grab; touch-action: pan-y; user-select: none;
   background: linear-gradient(to right, var(--lui-gantt-line) 1px, transparent 1px) var(--grid-at, -1px) 0 / var(--grid, 100%) 100%; }
 .lui-gantt-track:active { cursor: grabbing; }
@@ -688,18 +688,18 @@ a:is(.lui-gantt-bar, .lui-gantt-pin):focus-visible { outline: 2px solid var(--la
 }
 
 /* ── Activity feed ── */
-.lui-activity { position: relative; min-height: 0; overflow-y: auto; padding: 0 var(--lantern-space-lg) var(--lantern-space-md); background: var(--lantern-surface); color: var(--lantern-fg); font-size: 0.875rem; line-height: 1.25rem; }
+.lui-activity { position: relative; min-height: 0; overflow-y: auto; padding: 0 var(--lantern-space-lg) var(--lantern-space-md); background: var(--lui-ground, var(--lantern-surface)); color: var(--lantern-fg); font-size: var(--lantern-text); line-height: 1.43; }
 .lui-activity:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: -2px; }
 .lui-activity ol { margin: 0; padding: 0; list-style: none; }
-.lui-activity-heading { position: sticky; top: 0; z-index: 1; display: flex; align-items: baseline; gap: 0.5rem; padding: 0.75rem 0 0.25rem; background: inherit; color: var(--lantern-fg-muted); font-size: 0.75rem; line-height: 1rem; }
+.lui-activity-heading { position: sticky; top: 0; z-index: 1; display: flex; align-items: baseline; gap: 0.5rem; padding: 0.75rem 0 0.25rem; background: inherit; color: var(--lantern-fg-muted); font-size: var(--lantern-text-caption); line-height: 1.34; }
 .lui-activity-lines, .lui-activity-section { background: inherit; }
 .lui-activity-heading h3 { margin: 0; font: inherit; font-weight: 600; }
 .lui-activity-heading > span { margin-inline-start: auto; font-variant-numeric: tabular-nums; }
 .lui-activity-item { display: flex; align-items: flex-start; gap: 0.5rem; margin-top: 0.125rem; padding-block: 0.25rem; }
 .lui-activity-icon { display: flex; flex: none; width: 0.875rem; height: 0.875rem; margin-top: 0.1875rem; color: var(--lantern-fg-muted); }
 .lui-activity-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.lui-activity-text > code { display: block; overflow: hidden; color: var(--lantern-fg-muted); font-family: var(--lantern-font-mono); font-size: 0.75rem; line-height: 1rem; text-overflow: ellipsis; white-space: nowrap; }
-.lui-activity-item > time { flex: none; padding-top: 0.125rem; color: var(--lantern-fg-muted); font-size: 0.75rem; line-height: 1rem; font-variant-numeric: tabular-nums; }
+.lui-activity-text > code { display: block; overflow: hidden; color: var(--lantern-fg-muted); font-family: var(--lantern-font-mono); font-size: var(--lantern-text-caption); line-height: 1.34; text-overflow: ellipsis; white-space: nowrap; }
+.lui-activity-item > time { flex: none; padding-top: 0.125rem; color: var(--lantern-fg-muted); font-size: var(--lantern-text-caption); line-height: 1.34; font-variant-numeric: tabular-nums; }
 .lui-activity-item[data-muted] .lui-activity-text > div { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 4; color: var(--lantern-fg-muted); white-space: pre-line; }
 .lui-activity-item[data-highlighted] { margin-inline: -0.375rem; padding-inline: 0.375rem; border-radius: var(--lantern-radius-sm); background: color-mix(in srgb, var(--lantern-primary) 6%, transparent); }
 span.lui-activity-icon > * { width: 100%; height: 100%; }
@@ -710,7 +710,7 @@ span.lui-activity-icon > * { width: 100%; height: 100%; }
 .lui-activity-lines:has(> li) + .lui-activity-empty { display: none; }
 
 /* ── Steps ── */
-.lui-steps { display: flex; flex-wrap: wrap; gap: 0.25rem 0; margin: 0; padding: 0; list-style: none; font-size: 0.75rem; line-height: 1rem; }
+.lui-steps { display: flex; flex-wrap: wrap; gap: 0.25rem 0; margin: 0; padding: 0; list-style: none; font-size: var(--lantern-text-caption); line-height: 1.34; }
 .lui-steps > li { position: relative; display: flex; align-items: center; gap: 0.375rem; color: var(--lantern-fg); }
 .lui-steps > li:not(:last-child)::after { content: ""; width: 0.625rem; height: 1px; margin-inline: 0.375rem 0.75rem; background: var(--lantern-border-strong, var(--lantern-border)); }
 .lui-steps > li[aria-current] { font-weight: 500; }
@@ -2893,10 +2893,25 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
 
 .lui-progress-parts { display: grid; gap: 0.5rem; }
 .lui-progress-parts > .lui-progress { display: flex; gap: 2px; }
-.lui-progress-parts .lui-progress-fill { border-radius: 0; }
+.lui-progress-parts > .lui-progress > div, .lui-progress-bar { display: flex; overflow: hidden; }
+.lui-progress-part i { background: var(--lui-c, var(--lantern-accent)); transition: width var(--lantern-duration) var(--lantern-ease); }
+.lui-progress-part i[data-failed] { background: var(--lantern-danger); }
+.lui-progress-bar { height: 0.5rem; border-radius: 2px; background: color-mix(in oklab, var(--lantern-fg) 12%, transparent); }
+[data-size="sm"] > * > * > .lui-progress-bar { height: 0.375rem; }
+[data-size="lg"] > * > * > .lui-progress-bar { height: 0.75rem; }
 .lui-progress-parts ul { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0; padding: 0; list-style: none;
   font-size: var(--lantern-text-sm); color: var(--lantern-fg-muted); }
-.lui-progress-parts li::before { content: ""; display: inline-block; width: 0.5rem; height: 0.5rem; margin-inline-end: 0.375rem;
+.lui-progress-parts:not([data-legend="list"]) > ul { flex-wrap: nowrap; gap: 2px; }
+.lui-progress-parts[data-legend="below"] > ul { gap: 0.25rem; }
+.lui-progress-parts:not([data-legend="list"]) li { box-sizing: border-box; min-width: 2%; }
+.lui-progress-parts:not([data-legend="list"]) li > * { display: block; width: 100%; }
+.lui-progress-parts[data-legend="below"] .lui-progress-bar + span { display: block; margin-top: 0.25rem; overflow: hidden; font-size: var(--lantern-text-caption); text-overflow: ellipsis; white-space: nowrap; }
+.lui-progress-parts button { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.lui-progress-parts:not([data-legend="list"]) :is(a, button) { margin-block: -0.5rem; padding-block: 0.5rem; }
+.lui-progress-parts :is(a, button):focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: 2px; border-radius: 2px; }
+.lui-progress-parts :is(a, button):hover .lui-progress-bar { filter: brightness(1.1); }
+.lui-progress-parts[data-legend="list"] button { text-decoration: underline; }
+.lui-progress-parts[data-legend="list"] li::before { content: ""; display: inline-block; width: 0.5rem; height: 0.5rem; margin-inline-end: 0.375rem;
   border-radius: 50%; background: var(--lui-c, var(--lantern-accent)); }
 .lui-progress-parts a { color: inherit; }
 .lui-progress-parts b { font-weight: var(--lui-weight-strong, 600); color: var(--lantern-fg); font-variant-numeric: tabular-nums; }
@@ -2931,7 +2946,7 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lui-progress-fill {
+  .lui-progress-fill, .lui-progress-part i {
     transition: none;
   }
   .lui-progress[data-shimmer="true"] .lui-progress-fill::after,
@@ -3121,8 +3136,10 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
 .lui-message-scroller-viewport { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--lantern-border) transparent; }
 .lui-message-scroller-viewport::-webkit-scrollbar { width: 0.5rem; }
 .lui-message-scroller-viewport::-webkit-scrollbar-thumb { background: var(--lantern-border); border-radius: 999px; }
+.lui-message-scroller-earlier { align-self: center; }
 .lui-message-scroller-content { display: flex; flex-direction: column; gap: var(--lantern-space-md, 0.75rem); padding: var(--lantern-space-md, 0.75rem) var(--lantern-space-md, 0.75rem) var(--lantern-chat-scroller-padding-bottom); }
 .lui-message-scroller-item { content-visibility: auto; contain-intrinsic-size: auto var(--lantern-chat-item-intrinsic-height); }
+.lui-message-scroller-content[data-measure] .lui-message-scroller-item { content-visibility: visible; }
 .lui-message-scroller-raft { position: absolute; inset-inline: 0; bottom: var(--lantern-space-md, 0.75rem); display: flex; justify-content: center; pointer-events: none; }
 /* Keep visibility delayed until the fade-out finishes, then hide the button. */
 .lui-message-scroller-button { cursor: pointer; pointer-events: auto; display: inline-flex; align-items: center; gap: var(--lantern-space-xs, 0.25rem); padding: var(--lantern-space-xs, 0.25rem) var(--lantern-space-sm, 0.5rem); background: var(--lantern-surface-raised); border: 1px solid var(--lantern-border); color: var(--lantern-fg); box-shadow: var(--lantern-shadow); border-radius: 999px; opacity: 0; visibility: hidden; transform: translateY(var(--lantern-chat-button-offset)); transition: opacity var(--lantern-duration) var(--lantern-ease), transform var(--lantern-duration) var(--lantern-ease), visibility var(--lantern-chat-button-visibility-duration) linear var(--lantern-duration); }
@@ -3840,8 +3857,8 @@ a.lui-waterfall-row:focus-visible {
 /* ── card ──────────────────────────────────────────────────────────────────
    A titled surface. The head is only drawn when there is something to put in
    it, so a bare <.card> is just a padded panel. */
-.lui-card { display: flex; flex-direction: column; min-width: 0; overflow-wrap: break-word;
-  background: var(--lantern-surface-raised);
+.lui-card { --lui-ground: var(--lantern-surface-raised); display: flex; flex-direction: column; min-width: 0; overflow-wrap: break-word;
+  background: var(--lui-ground);
   border: var(--lui-panel-border-width, 1px) solid var(--lantern-border); border-radius: var(--lantern-radius-lg);
   box-shadow: var(--lui-card-shadow, none); }
 .lui-card-head { display: flex; flex-wrap: wrap; align-items: flex-start;
@@ -5297,6 +5314,10 @@ a.lui-tree-label::after { content: ""; position: absolute; inset: 0; }
 .lui-avatar-more { margin-inline-start: 0.375rem; font-size: var(--lantern-text-sm); font-variant-numeric: tabular-nums; color: var(--lantern-fg-muted); }
 
 /* ── Upload as a button ── */
+.lui-file-upload-wrap { position: relative; }
+.lui-file-upload-over { position: absolute; z-index: 5; inset: 0; display: none; place-items: center; border: 2px solid var(--lantern-accent); border-radius: var(--lantern-radius-md);
+  background: color-mix(in srgb, var(--lantern-surface) 80%, transparent); color: var(--lantern-fg); font-weight: 600; pointer-events: none; }
+.phx-drop-target-active > .lui-file-upload-wrap > .lui-file-upload-over { display: grid; }
 .lui-file-upload > .lui-btn { align-self: flex-start; position: relative; }
 .lui-file-upload > .lui-btn:has(:focus-visible) { outline: 2px solid var(--lantern-ring); outline-offset: 2px; }
 .lui-file-upload > .lui-btn:has(:disabled) { opacity: 0.5; pointer-events: none; }
