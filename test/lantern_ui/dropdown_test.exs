@@ -8,7 +8,7 @@ defmodule LanternUI.DropdownTest do
 
   defp parse(rendered), do: rendered |> rendered_to_string() |> Floki.parse_fragment!()
   defp root(doc, name), do: Floki.attribute(doc, "#d", name)
-  defp item(doc, name), do: Floki.attribute(doc, "[role=menuitem]", name)
+  defp item(doc, name), do: Floki.attribute(doc, "[role^=menuitem]", name)
 
   describe "dropdown/1" do
     test "is a labelled button with a hidden list" do
@@ -121,6 +121,29 @@ defmodule LanternUI.DropdownTest do
       assert item(doc, "data-method") == ["delete"]
     end
 
+    test "a choice has the role, the state and room for a check mark" do
+      assigns = %{nothing: nil}
+      doc = parse(~H|<.dropdown_button checked keep_open>A</.dropdown_button>|)
+      assert item(doc, "role") == ["menuitemcheckbox"]
+      assert item(doc, "aria-checked") == ["true"]
+      assert item(doc, "data-keep-open") != []
+
+      doc = parse(~H|<.dropdown_button checked={false} radio>A</.dropdown_button>|)
+      assert item(doc, "role") == ["menuitemradio"]
+      assert item(doc, "aria-checked") == ["false"]
+      assert item(doc, "data-keep-open") == []
+      assert [_] = Floki.find(doc, ".lui-dropdown-check")
+
+      doc =
+        parse(
+          ~H|<.dropdown_button checked={@nothing} radio={@nothing} keep_open={@nothing}>A</.dropdown_button>|
+        )
+
+      assert item(doc, "role") == ["menuitem"]
+      assert item(doc, "aria-checked") == []
+      assert Floki.find(doc, "svg") == []
+    end
+
     test "disabled with a reason: reachable, says why, does nothing" do
       assigns = %{nothing: nil}
 
@@ -178,6 +201,6 @@ defmodule LanternUI.DropdownTest do
     assert Floki.attribute(doc, "#s", "role") == ["separator"]
     assert Floki.attribute(doc, "#c", "class") == ["lui-dropdown-custom x"]
     assert Floki.text(doc) =~ ~r/report.pdf.*Signed in as Priya/s
-    assert Floki.find(doc, "[role=menuitem]") == []
+    assert Floki.find(doc, "[role^=menuitem]") == []
   end
 end

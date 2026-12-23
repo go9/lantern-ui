@@ -107,6 +107,22 @@ defmodule LanternUI.Components.Dropdown do
       <.dropdown_button phx-click="archive"><.icon name="folder" /> Archive</.dropdown_button>
       <.dropdown_button color="danger" phx-click="delete">Delete</.dropdown_button>
 
+  An item can hold a choice. `checked` gives it a check mark, and `radio` says only one of them
+  is on. `keep_open` leaves the list open, for choosing more than one:
+
+      <.dropdown_button checked={@archived?} keep_open phx-click="toggle-archived">
+        Show archived
+      </.dropdown_button>
+      <.dropdown_button
+        :for={sort <- ~w(Newest Oldest)}
+        radio
+        checked={@sort == sort}
+        phx-click="sort"
+        phx-value-by={sort}
+      >
+        {sort}
+      </.dropdown_button>
+
   An item that is off can say why:
 
       <.dropdown_button disabled={!@owner?} disabled_reason="Only owners can." phx-click="transfer">
@@ -119,6 +135,13 @@ defmodule LanternUI.Components.Dropdown do
     doc: "`danger` for what cannot be undone."
   )
 
+  attr(:checked, :boolean,
+    default: nil,
+    doc: "Whether the choice is on. Leave it out for an item that runs an action."
+  )
+
+  attr(:radio, :boolean, default: false, doc: "Only one of the items with `checked` is on.")
+  attr(:keep_open, :boolean, default: false, doc: "Leave the list open after choosing it.")
   attr(:disabled, :boolean, default: false, doc: "Dims it, and the arrow keys skip it.")
 
   attr(:disabled_reason, :string,
@@ -137,14 +160,18 @@ defmodule LanternUI.Components.Dropdown do
     <button
       type="button"
       class={Class.merge(["lui-dropdown-item", @class])}
-      role="menuitem"
+      role={
+        if(@checked == nil, do: "menuitem", else: (@radio && "menuitemradio") || "menuitemcheckbox")
+      }
+      aria-checked={@checked != nil && to_string(@checked)}
       data-danger={@color == "danger"}
       disabled={@disabled && !@reason}
       aria-disabled={@reason && "true"}
-      data-keep-open={!!@reason}
+      data-keep-open={@keep_open || !!@reason}
       tabindex="-1"
       {@rest}
     >
+      <Icon.icon :if={@checked != nil} name="check" class="lui-dropdown-check" />
       {render_slot(@inner_block)}
       <small :if={@reason}>{@reason}</small>
     </button>
