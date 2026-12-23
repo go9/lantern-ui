@@ -21,8 +21,8 @@ import { installBehaviours } from "./behaviours.js"
 export { installBehaviours }
 
 
-// Escape dynamic text before it enters the SVG via innerHTML. `value_format`
-// output is consumer-controlled and may carry user data, so never trust it raw.
+// Escape every value, attributes included, before it enters the SVG via innerHTML:
+// colours and `value_format` output are consumer-controlled and may carry user data.
 const esc = (s) =>
   String(s).replace(
     /[&<>"']/g,
@@ -96,10 +96,10 @@ const ChartHover = {
     const label2 = pt.d == null ? "" : pt.d
 
     this.hover.innerHTML =
-      `<line x1="${pt.x}" x2="${pt.x}" y1="${this.top}" y2="${this.bottom}" ` +
+      `<line x1="${esc(pt.x)}" x2="${esc(pt.x)}" y1="${this.top}" y2="${this.bottom}" ` +
       `stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.5"/>` +
-      `<circle cx="${pt.x}" cy="${pt.y}" r="6" fill="currentColor" opacity="0.18"/>` +
-      `<circle cx="${pt.x}" cy="${pt.y}" r="3.5" fill="currentColor" stroke="${surface}" stroke-width="2"/>` +
+      `<circle cx="${esc(pt.x)}" cy="${esc(pt.y)}" r="6" fill="currentColor" opacity="0.18"/>` +
+      `<circle cx="${esc(pt.x)}" cy="${esc(pt.y)}" r="3.5" fill="currentColor" stroke="${surface}" stroke-width="2"/>` +
       `<rect x="${bx}" y="${by}" width="${boxW}" height="${boxH}" rx="6" ` +
       `fill="${surface}" stroke="currentColor" stroke-opacity="0.25" stroke-width="0.5"/>` +
       `<text x="${bx + 10}" y="${by + 15}" font-size="12.5" font-weight="500" fill="${fg}">${esc(pt.p)}</text>` +
@@ -192,10 +192,10 @@ const LineHover = {
     if (crossX === null) return
 
     let out =
-      `<line x1="${crossX}" x2="${crossX}" y1="${this.top}" y2="${this.bottom}" ` +
+      `<line x1="${esc(crossX)}" x2="${esc(crossX)}" y1="${this.top}" y2="${this.bottom}" ` +
       `stroke="${fg}" stroke-width="1" stroke-dasharray="4 3" opacity="0.4"/>`
     for (const r of rows) {
-      out += `<circle cx="${r.x}" cy="${r.y}" r="3" fill="${r.color}" stroke="${surface}" stroke-width="1.5"/>`
+      out += `<circle cx="${esc(r.x)}" cy="${esc(r.y)}" r="3" fill="${esc(r.color)}" stroke="${surface}" stroke-width="1.5"/>`
     }
 
     const rowH = 15
@@ -213,7 +213,7 @@ const LineHover = {
     out += `<text x="${bx + 10}" y="${by + 14}" font-size="10.5" fill="${fgMuted}">${esc(tLabel)}</text>`
     rows.forEach((r, i) => {
       const ry = by + 14 + (i + 1) * rowH
-      out += `<circle cx="${bx + 12}" cy="${ry - 3.5}" r="3.5" fill="${r.color}"/>`
+      out += `<circle cx="${bx + 12}" cy="${ry - 3.5}" r="3.5" fill="${esc(r.color)}"/>`
       out += `<text x="${bx + 22}" y="${ry}" font-size="11" fill="${fg}">${esc(r.label)}</text>`
       out +=
         `<text x="${bx + boxW - 10}" y="${ry}" font-size="11" font-weight="500" ` +
