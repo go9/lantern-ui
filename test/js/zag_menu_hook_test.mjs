@@ -239,6 +239,20 @@ test("menu: custom toggle slot keeps menu-button ARIA off the role-less wrapper"
   assert.ok(button.getAttribute("aria-controls"))
 })
 
+test("dropdown: an icon button in a tooltip gets the menu-button ARIA, not the tooltip", async () => {
+  const html = dropdownFixture().replace(
+    /<button type="button" aria-haspopup.*?<\/button>/,
+    '<span data-scope="tooltip" data-part="trigger" tabindex="0"><button type="button" aria-label="More">x</button></span>'
+  )
+  const { el } = mountDropdown(html)
+  await sleep()
+
+  const button = el.querySelector("[aria-label=More]")
+  assert.equal(button.getAttribute("aria-haspopup"), "menu")
+  assert.equal(button.getAttribute("aria-expanded"), "false")
+  assert.equal(button.parentElement.hasAttribute("aria-haspopup"), false)
+})
+
 test("dropdown: Escape returns focus to the trigger control, not <body>", async () => {
   const { el, component, window } = mountDropdown(dropdownFixture())
   await sleep()

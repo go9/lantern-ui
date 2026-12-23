@@ -89,7 +89,9 @@ export class LanternMenuMachine extends Component {
       if (!trigger.hasAttribute("role")) {
         const control =
           trigger.querySelector("[aria-haspopup]") ||
-          trigger.querySelector('button, a[href], [tabindex]:not([tabindex="-1"])')
+          // A tooltip around the button is focusable until its own hook mounts.
+          trigger.querySelector("button, a[href]") ||
+          trigger.querySelector('[tabindex]:not([tabindex="-1"])')
         if (control) {
           // Zag returns focus to the wrapper, which cannot take it.
           trigger.focus = (options) => control.focus(options)

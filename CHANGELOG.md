@@ -30,6 +30,7 @@ All notable changes to this project are documented here. The format follows
 - `button_group` joins icon buttons, dropdowns and popovers. They kept their round corners.
 - Text and icon buttons side by side in running text line up.
 - A `tooltip` around a button or link is one tab stop, not two.
+- `dropdown` opened by an icon button always announces its menu on the button. Depending on load order the tooltip around it got the attributes.
 - `kbd` `solid`, the Apply and Save buttons of `data_table` and the empty `media_tile` read colors that only the Tailwind file declares. Without it a solid key was black on black.
 
 ## [0.12.0] - 2026-12-22
