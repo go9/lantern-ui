@@ -70,7 +70,8 @@ defmodule LanternUI.LayoutTest do
           """
         end)
 
-      assert collapsed =~ ~s(data-collapsed)
+      root = &(&1 |> Floki.parse_fragment!() |> Floki.attribute(".lui-app", "data-collapsed"))
+      assert root.(collapsed) == ["data-collapsed"]
 
       open =
         render(fn assigns ->
@@ -81,7 +82,7 @@ defmodule LanternUI.LayoutTest do
           """
         end)
 
-      refute open =~ ~s(data-collapsed)
+      assert root.(open) == []
     end
 
     test "compact is opt-in and marks only the opted-in shell" do
@@ -328,7 +329,6 @@ defmodule LanternUI.LayoutTest do
       assert html =~ ~s(href="/dash")
       assert html =~ "lui-nav-item-active"
       assert html =~ ~s(aria-current="page")
-      assert html =~ ~s(title="Dashboard")
       assert html =~ ~s(class="lui-nav-item-label")
       assert html =~ "Dashboard"
       assert html =~ "<svg"

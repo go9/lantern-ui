@@ -1,54 +1,20 @@
 defmodule LanternUI.Components.Layout do
   @moduledoc """
-  App shell — a full-width top bar (brand + inline context + actions) over a
-  fixed, collapsible left sidebar and a main content column. Breadcrumb chrome
-  is a first-class layout region (sticky trail under the appbar),
-  not a per-app one-off.
+  The frame of an app and what goes in it: `app_shell/1` (top bar, sidebar, main
+  column), `nav_group/1`, `nav_item/1` and `nav_link/1` for the sidebar,
+  `page_shell/1` and `breadcrumb_bar/1` for the top of a page, and `stack/1`.
 
-      <.app_shell id="app">
-        <:brand><.icon name="bolt" /> <span class="lui-brand-name">Acme</span></:brand>
-        <:header>…switchers…</:header>
-        <:actions>…user menu…</:actions>
-        <:breadcrumb>
-          <.breadcrumb items={@breadcrumbs} />
-        </:breadcrumb>
-        <:sidebar>
-          <.nav_group label="Workspace">
-            <.nav_item label="Dashboard" icon="chart-bar" navigate="/" active />
-            <.nav_item label="Buckets" icon="cloud" navigate="/buckets" />
-          </.nav_group>
-        </:sidebar>
-        <:sidebar_footer>
-          <.nav_link label="Documentation" icon="book-open" href="/docs" />
-          <.nav_link label="Terms" href="/terms" />
-        </:sidebar_footer>
+  The button at the foot of the sidebar folds it to a rail of icons, and the choice
+  is kept in localStorage per shell `id`. So that a folded sidebar is folded from the
+  first paint, the shell renders a one-line inline script. Under a
+  Content-Security-Policy that forbids inline scripts, allow it by its hash:
+  `'sha256-RPCWHlgsKepiDNmzz0NmkPnW9bpp2cRWAu/L8PT4ms4='`.
 
-        <.page_header title="Buckets" description="Object storage.">
-          <:actions><.button>New</.button></:actions>
-        </.page_header>
-        main content…
-      </.app_shell>
-
-  `page_header/1` can also be used on its own. `breadcrumb_bar/1` is the
-  standalone breadcrumb region used by `app_shell/1` and can wrap a
-  `breadcrumb/1` plus an optional actions slot.
-
-  The brand sits top-left; `:header` is inline context in the appbar (switchers);
-  `:breadcrumb` is the compact sticky trail under the appbar; optional
-  `:breadcrumb_actions` are right-aligned on that same bar (Linear pattern);
-  `:actions` is top-right of the appbar. A collapse control at the sidebar's
-  foot toggles the icon rail; the state persists per `id` in localStorage via
-  the `LanternSidebar` hook.
-
-  On narrow viewports the sidebar becomes an off-canvas drawer opened by the
-  hamburger in the bar, over a scrim. It is the same navigation, not a copy, and
-  behaves as a modal sheet: a dialog named by `nav_label`, focus moves into it
-  and stays there, the bar and main content are inert, the page does not scroll
-  behind it, and focus returns to the hamburger on close. It closes on its close
-  button, scrim click, Escape (unless a menu or dialog opened from it is on
-  top), and on tapping a nav item — so a `navigate` link doesn't leave the
-  drawer covering the page it just went to. A subnav chevron or row action
-  keeps it open.
+  On a narrow screen the sidebar is a drawer, opened by the button in the bar. It
+  behaves as a modal dialog named by `nav_label`: focus moves into it and stays
+  there, the rest of the page is inert, and focus returns to the button on close. It
+  closes on its close button, a tap outside, Escape (unless a menu or dialog opened
+  from it is on top) and on choosing a nav item.
   """
   use Phoenix.Component
 
@@ -63,8 +29,36 @@ defmodule LanternUI.Components.Layout do
   alias LanternUI.Shared
   alias Phoenix.LiveView.JS
 
-  attr(:id, :string, required: true, doc: "stable id — the collapse state is persisted per id")
-  attr(:collapsed, :boolean, default: false, doc: "Initial sidebar collapsed (icon-rail) state.")
+  @doc """
+  The frame of an app: a top bar, a sidebar of `nav_item/1`s and the page.
+
+      <.app_shell id="app">
+        <:brand>Acme</:brand>
+        <:actions><.button size="sm">New ticket</.button></:actions>
+        <:sidebar>
+          <.nav_group label="Workspace">
+            <.nav_item label="Dashboard" icon="chart-bar" navigate="/" active />
+            <.nav_item label="Buckets" icon="cloud" navigate="/buckets" />
+          </.nav_group>
+        </:sidebar>
+        <:sidebar_footer>
+          <.nav_link label="Documentation" icon="book-open" href="/docs" />
+        </:sidebar_footer>
+        <.page_shell id="home" title="Dashboard">Today's numbers.</.page_shell>
+      </.app_shell>
+  """
+  attr(:id, :string, required: true, doc: "Stable id. The folded choice is kept per id.")
+
+  attr(:collapsible, :boolean,
+    default: true,
+    doc: "`false` removes the button that folds the sidebar, and ignores any kept choice."
+  )
+
+  attr(:collapsed, :boolean,
+    default: false,
+    doc: "Folded to the icon rail, until the person chooses otherwise."
+  )
+
   attr(:compact, :boolean, default: false, doc: "Opt in to the slim shell topline height.")
 
   attr(:inset, :boolean,
@@ -138,6 +132,8 @@ defmodule LanternUI.Components.Layout do
   slot(:inner_block, required: true, doc: "Main content column.")
 
   def app_shell(assigns) do
+    assigns = assign(assigns, :collapsible?, assigns.collapsible != false)
+
     ~H"""
     <div
       id={@id}
@@ -148,6 +144,7 @@ defmodule LanternUI.Components.Layout do
       data-inset={@inset || nil}
       {@rest}
     >
+      <script :if={@collapsible?} phx-no-format>{let a=document.currentScript.parentElement,b;try{b=localStorage.getItem("lui-sidebar:"+a.id)}catch(e){}b&&a.toggleAttribute("data-collapsed",b==="true")}</script>
       <header class="lui-appbar">
         <button
           type="button"
@@ -170,7 +167,7 @@ defmodule LanternUI.Components.Layout do
           id={"#{@id}-sidebar"}
           class="lui-app-sidebar"
           data-part="sidebar"
-          aria-label={@nav_label}
+          aria-label={@nav_label || "Navigation"}
         >
           <button
             type="button"
@@ -186,13 +183,14 @@ defmodule LanternUI.Components.Layout do
           <div :if={@sidebar_footer != []} class="lui-app-sidebar-links">
             {render_slot(@sidebar_footer)}
           </div>
-          <div class="lui-app-sidebar-foot">
+          <div :if={@collapsible?} class="lui-app-sidebar-foot">
             <button
               type="button"
               class="lui-collapse-btn"
               data-part="sidebar-collapse"
-              data-tooltip="Collapse sidebar"
+              data-tooltip="Expand sidebar"
               aria-label="Collapse sidebar"
+              aria-pressed={to_string(!!@collapsed)}
             >
               <Icon.icon name="chevron-left" class="lui-collapse-icon" />
               <span class="lui-collapse-label">Collapse</span>
@@ -317,10 +315,17 @@ defmodule LanternUI.Components.Layout do
   def page_shell(assigns) do
     assigns =
       assigns
-      |> assign(:ancestor_breadcrumbs, normalize_breadcrumbs(assigns.breadcrumbs))
-      |> assign(
+      |> assign(:actions, assigns.actions || [])
+      |> assign(:ancestor_breadcrumbs, normalize_breadcrumbs(assigns.breadcrumbs || []))
+      |> assign(:more_breadcrumbs_label, assigns.more_breadcrumbs_label || "More breadcrumbs")
+      |> assign(:more_actions_label, assigns.more_actions_label || "More actions")
+      |> assign(:dismiss_label, assigns.dismiss_label || "Dismiss notice")
+
+    assigns =
+      assign(
+        assigns,
         :has_actions?,
-        assigns.actions != [] or (not is_nil(assigns.notice) and not assigns.dismissed)
+        assigns.actions != [] or (not is_nil(assigns.notice) and !assigns.dismissed)
       )
 
     case assigns.layout do
@@ -493,14 +498,21 @@ defmodule LanternUI.Components.Layout do
     Map.get(crumb, key, Map.get(crumb, Atom.to_string(key), default))
   end
 
-  @doc "A labelled group of nav items. The label hides when the rail is collapsed."
-  attr(:label, :string, default: nil, doc: "Group heading; hides when the rail is collapsed.")
+  @doc """
+  A group of nav items under a heading, which hides on the icon rail.
+
+      <.nav_group label="Workspace">
+        <.nav_item label="Dashboard" icon="chart-bar" navigate="/" />
+      </.nav_group>
+  """
+  attr(:label, :string, default: nil, doc: "Group heading.")
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
+  attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
   slot(:inner_block, required: true, doc: "nav_item children in this group.")
 
   def nav_group(assigns) do
     ~H"""
-    <div class={Class.merge(["lui-nav-group", @class])}>
+    <div class={Class.merge(["lui-nav-group", @class])} {@rest}>
       <div :if={@label} class="lui-nav-group-label">{@label}</div>
       {render_slot(@inner_block)}
     </div>
@@ -629,8 +641,6 @@ defmodule LanternUI.Components.Layout do
           navigate={@navigate}
           patch={@patch}
           href={@href}
-          title={@label}
-          data-tooltip={@label}
           aria-current={@active && "page"}
           {@rest}
         >
@@ -642,11 +652,11 @@ defmodule LanternUI.Components.Layout do
           type="button"
           class="lui-nav-disclosure"
           aria-label={@disclosure_label || "Toggle #{@label}"}
-          aria-expanded={to_string(@expanded)}
+          aria-expanded={to_string(!!@expanded)}
           aria-controls={@panel_id}
           data-expanded={@expanded || nil}
           data-storage-key={@storage_key}
-          data-default-expanded={@storage_key && to_string(@expanded)}
+          data-default-expanded={@storage_key && to_string(!!@expanded)}
           data-part="nav-disclosure"
           phx-click={toggle_disclosure()}
         >
@@ -658,13 +668,11 @@ defmodule LanternUI.Components.Layout do
         :if={!@link?}
         type="button"
         class={Class.merge(["lui-nav-item", @active && "lui-nav-item-active", @class])}
-        title={@label}
-        data-tooltip={@label}
-        aria-expanded={to_string(@expanded)}
+        aria-expanded={to_string(!!@expanded)}
         aria-controls={@panel_id}
         data-expanded={@expanded || nil}
         data-storage-key={@storage_key}
-        data-default-expanded={@storage_key && to_string(@expanded)}
+        data-default-expanded={@storage_key && to_string(!!@expanded)}
         data-part="nav-disclosure"
         phx-click={toggle_disclosure()}
         {@rest}
@@ -700,33 +708,12 @@ defmodule LanternUI.Components.Layout do
     """
   end
 
-  def nav_item(assigns) do
-    assigns = assign(assigns, :link?, assigns.navigate || assigns.patch || assigns.href)
-
+  def nav_item(%{navigate: nil, patch: nil, href: nil} = assigns) do
     ~H"""
-    <.link
-      :if={@link?}
-      id={@id}
-      class={Class.merge(["lui-nav-item", @active && "lui-nav-item-active", @class])}
-      navigate={@navigate}
-      patch={@patch}
-      href={@href}
-      title={@label}
-      data-tooltip={@label}
-      aria-current={@active && "page"}
-      {@rest}
-    >
-      <.nav_item_icon :if={@icon} name={@icon} />
-      <span class="lui-nav-item-label">{@label}</span>
-      <span :if={@badge} class="lui-nav-item-badge">{@badge}</span>
-    </.link>
     <button
-      :if={!@link?}
       id={@id}
       type="button"
       class={Class.merge(["lui-nav-item", @active && "lui-nav-item-active", @class])}
-      title={@label}
-      data-tooltip={@label}
       aria-current={@active && "page"}
       {@rest}
     >
@@ -734,6 +721,24 @@ defmodule LanternUI.Components.Layout do
       <span class="lui-nav-item-label">{@label}</span>
       <span :if={@badge} class="lui-nav-item-badge">{@badge}</span>
     </button>
+    """
+  end
+
+  def nav_item(assigns) do
+    ~H"""
+    <.link
+      id={@id}
+      class={Class.merge(["lui-nav-item", @active && "lui-nav-item-active", @class])}
+      navigate={@navigate}
+      patch={@patch}
+      href={@href}
+      aria-current={@active && "page"}
+      {@rest}
+    >
+      <.nav_item_icon :if={@icon} name={@icon} />
+      <span class="lui-nav-item-label">{@label}</span>
+      <span :if={@badge} class="lui-nav-item-badge">{@badge}</span>
+    </.link>
     """
   end
 
@@ -925,7 +930,7 @@ defmodule LanternUI.Components.Layout do
   end
 
   def breadcrumb_bar(assigns) do
-    inline_count = min(assigns.max_inline, length(assigns.actions))
+    inline_count = min(assigns.max_inline || 2, length(assigns.actions))
 
     assigns =
       assigns
@@ -977,8 +982,9 @@ defmodule LanternUI.Components.Layout do
   end
 
   @doc """
-  Page title row, compact. Renders under the breadcrumb bar
-  inside main content. Title + optional description + right-side actions.
+  Page title row. Deprecated: use `page_shell/1`.
+
+      <.page_header title="Buckets" description="Object storage." />
   """
   attr(:title, :string, default: nil, doc: "Page heading.")
   attr(:description, :string, default: nil, doc: "Optional supporting line under the title.")

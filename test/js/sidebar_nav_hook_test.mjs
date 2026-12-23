@@ -357,3 +357,109 @@ test("a row the action only moved (reorder) gets its focus back", () => {
   assert.equal(m.document.activeElement, pin)
   m.unmount()
 })
+
+// ── folding the sidebar ─────────────────────────────────────────────────────
+
+const FOLD = `
+<div id="shell">
+  <aside data-part="sidebar">
+    <a class="lui-nav-item" href="/a"><span class="lui-nav-item-label">Home</span></a>
+    <button data-part="sidebar-collapse" aria-pressed="false" data-tooltip="Expand sidebar">fold</button>
+  </aside>
+</div>`
+
+const folded = (m) => m.el.hasAttribute("data-collapsed")
+const fold = (m) => $(m, "[data-part=sidebar-collapse]")
+
+test("a kept choice is applied on mount without animating; a click animates and is kept", () => {
+  const storage = memoryStorage({ "lui-sidebar:shell": "true" })
+  withStorage(storage, () => {
+    const m = mountHook(hooks.LanternSidebar, FOLD, { rootId: "shell" })
+    assert.equal(folded(m), true)
+    assert.equal(fold(m).getAttribute("aria-pressed"), "true")
+    assert.equal(m.el.hasAttribute("data-animate"), false)
+
+    click(fold(m))
+    assert.equal(folded(m), false)
+    assert.equal(fold(m).getAttribute("aria-pressed"), "false")
+    assert.equal(m.el.hasAttribute("data-animate"), true)
+    assert.equal(storage.map.get("lui-sidebar:shell"), "false")
+    m.unmount()
+  })
+})
+
+test("a patch keeps the person's choice", () => {
+  withStorage(memoryStorage(), () => {
+    const m = mountHook(hooks.LanternSidebar, FOLD, { rootId: "shell" })
+    click(fold(m))
+    // The server never heard of the click: its patch drops both attributes.
+    m.el.removeAttribute("data-collapsed")
+    fold(m).setAttribute("aria-pressed", "false")
+    m.hook.updated()
+    assert.equal(folded(m), true)
+    assert.equal(fold(m).getAttribute("aria-pressed"), "true")
+    m.unmount()
+  })
+})
+
+test("without the button a kept choice is ignored", () => {
+  withStorage(memoryStorage({ "lui-sidebar:shell": "true" }), () => {
+    const m = mountHook(hooks.LanternSidebar, FOLD.replace('data-part="sidebar-collapse"', ""), { rootId: "shell" })
+    assert.equal(folded(m), false)
+    m.hook.updated()
+    assert.equal(folded(m), false)
+    m.unmount()
+  })
+})
+
+test("an open sidebar shows a tooltip only for a label that is cut off", () => {
+  withStorage(memoryStorage(), () => {
+    const m = mountHook(hooks.LanternSidebar, FOLD, { rootId: "shell" })
+    const item = $(m, ".lui-nav-item")
+    const label = $(m, ".lui-nav-item-label")
+    const hover = () => item.dispatchEvent(new m.window.MouseEvent("pointerover", { bubbles: true }))
+    const tip = () => m.document.querySelector(".lui-sidebar-tooltip")
+
+    hover()
+    assert.equal(tip(), null)
+
+    Object.defineProperty(label, "scrollWidth", { value: 300 })
+    Object.defineProperty(label, "clientWidth", { value: 100 })
+    hover()
+    assert.equal(tip().textContent, "Home")
+    m.unmount()
+  })
+})
+
+test("on the rail every item names itself and the button says what it will do", () => {
+  withStorage(memoryStorage({ "lui-sidebar:shell": "true" }), () => {
+    const m = mountHook(hooks.LanternSidebar, FOLD, { rootId: "shell" })
+    for (const [selector, text] of [[".lui-nav-item", "Home"], ["[data-part=sidebar-collapse]", "Expand sidebar"]]) {
+      $(m, selector).dispatchEvent(new m.window.MouseEvent("pointerover", { bubbles: true }))
+      assert.equal(m.document.querySelector(".lui-sidebar-tooltip").textContent, text)
+    }
+    m.unmount()
+  })
+})
+
+// The inline script in app_shell, run as a browser runs it: before first paint.
+test("the restore script applies a kept choice as the page is parsed", async () => {
+  const { readFile } = await import("node:fs/promises")
+  const { JSDOM } = await import("jsdom")
+  const source = await readFile(new URL("../../lib/lantern_ui/components/layout.ex", import.meta.url), "utf8")
+  const [, script] = source.match(/phx-no-format>(.*?)<\/script>/)
+
+  const run = (stored, attr = "") => {
+    const dom = new JSDOM(`<div id="shell" ${attr}><script>${script}</script></div>`, {
+      url: "https://lantern.test/",
+      runScripts: "dangerously",
+      beforeParse: (window) => stored !== null && window.localStorage.setItem("lui-sidebar:shell", stored),
+    })
+    return dom.window.document.getElementById("shell").hasAttribute("data-collapsed")
+  }
+
+  assert.equal(run("true"), true)
+  assert.equal(run("false", "data-collapsed"), false)
+  assert.equal(run(null, "data-collapsed"), true)
+  assert.equal(run(null), false)
+})

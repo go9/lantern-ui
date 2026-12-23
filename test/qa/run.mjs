@@ -1232,7 +1232,7 @@ if (!WIDE_TABLE_ONLY) {
           const iconRect = icon && rect(icon)
           const navLabels = [...document.querySelectorAll(".lui-app-sidebar .lui-nav-item")]
             .filter((item) => item.querySelector(".lui-nav-item-icon"))
-            .map((item) => Boolean(item.title && item.dataset.tooltip))
+            .map((item) => Boolean(item.querySelector(".lui-nav-item-label")?.textContent.trim()))
           const switcher = document.querySelector("#qa-strip-switcher")
           const sr = style(stripEl)
           const stripContentLeft = strip.left + Number.parseFloat(sr.paddingLeft || "0")
@@ -1278,9 +1278,9 @@ if (!WIDE_TABLE_ONLY) {
           row.problems.push("collapsed rail nav items or org tile are missing hover/focus tooltip labels")
         }
         if (collapsed && vw >= 769) {
-          for (const selector of ['.lui-app-sidebar .lui-nav-item[data-tooltip]', "#qa-strip-switcher"]) {
+          for (const selector of ['.lui-app-sidebar .lui-nav-item', "#qa-strip-switcher"]) {
             await page.hover(selector)
-            const expected = await page.$eval(selector, (el) => el.dataset.tooltip)
+            const expected = await page.$eval(selector, (el) => el.dataset.tooltip ?? el.querySelector(".lui-nav-item-label").textContent)
             await page.waitForFunction((text) => document.querySelector(".lui-sidebar-tooltip")?.textContent === text, { timeout: 1000 }, expected).catch(() => {})
             const tooltip = await page.$eval(".lui-sidebar-tooltip", (el) => el.textContent).catch(() => null)
             if (tooltip !== expected) row.problems.push(`${selector} did not show its hover tooltip`)
@@ -1289,7 +1289,7 @@ if (!WIDE_TABLE_ONLY) {
         }
         if (collapsed && vw >= 769) {
           await page.keyboard.press("Tab")
-          for (const selector of ['.lui-app-sidebar .lui-nav-item[data-tooltip]', "#qa-strip-switcher"]) {
+          for (const selector of ['.lui-app-sidebar .lui-nav-item', "#qa-strip-switcher"]) {
             await page.$eval(selector, (el) => el.focus())
             const tooltip = await page.$eval("#lui-sidebar-focus-tooltip", (el) => el.textContent).catch(() => null)
             if (!tooltip) row.problems.push(`${selector} did not show its keyboard-focus tooltip`)

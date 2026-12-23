@@ -331,6 +331,8 @@ const LanternSidebar = {
 
     this.onClick = (e) => {
       if (e.target.closest('[data-part="sidebar-collapse"]')) {
+        // Only a person's own toggle animates; a page load never slides.
+        this.el.setAttribute("data-animate", "")
         return this.setCollapsed(!this.el.hasAttribute("data-collapsed"), true)
       }
       if (e.target.closest('[data-part="sidebar-toggle"]')) return this.setNav(!this.navOpen)
@@ -370,12 +372,16 @@ const LanternSidebar = {
     this.el.addEventListener("click", this.onClick)
 
     this.showSidebarTooltip = (target) => {
-      if (!this.el.hasAttribute("data-collapsed") || !target || !this.el.contains(target)) return
+      if (!target || !this.el.contains(target)) return
+      // The rail hides labels; an open sidebar only needs one for a cut-off label.
+      const label = target.querySelector(".lui-nav-item-label")
+      const collapsed = this.el.hasAttribute("data-collapsed")
+      if (!collapsed && !(label?.scrollWidth > label?.clientWidth)) return
       this.hideFocusTooltip()
       const tooltip = document.createElement("div")
       tooltip.className = "lui-sidebar-tooltip"
       tooltip.setAttribute("role", "tooltip")
-      tooltip.textContent = target.dataset.tooltip
+      tooltip.textContent = (collapsed && target.dataset.tooltip) || label?.textContent
       document.body.append(tooltip)
       const rect = target.getBoundingClientRect()
       tooltip.style.left = `${Math.round(rect.right + 8)}px`
@@ -386,17 +392,17 @@ const LanternSidebar = {
       this.focusTooltip = tooltip
     }
     this.onPointerOver = (e) => {
-      const target = e.target.closest("[data-tooltip]")
+      const target = e.target.closest("[data-tooltip], .lui-nav-item")
       if (!target || target === this.focusTooltipTarget) return
       this.showSidebarTooltip(target)
     }
     this.onPointerOut = (e) => {
-      const target = e.target.closest("[data-tooltip]")
+      const target = e.target.closest("[data-tooltip], .lui-nav-item")
       if (target && target === this.focusTooltipTarget && !target.contains(e.relatedTarget)) this.hideFocusTooltip()
     }
     this.onFocusIn = (e) => {
       if (this.pendingFocus && e.target !== this.pendingFocus.button) this.pendingFocus = null
-      const target = e.target.closest("[data-tooltip]")
+      const target = e.target.closest("[data-tooltip], .lui-nav-item")
       if (!target || !target.matches(":focus-visible")) return
       this.showSidebarTooltip(target)
     }
@@ -431,8 +437,14 @@ const LanternSidebar = {
     this.mq.addEventListener("change", this.onMq)
   },
 
+  syncToggle() {
+    const button = this.el.querySelector('[data-part="sidebar-collapse"]')
+    if (button) this.stickyAttr(button, "aria-pressed", String(this.el.hasAttribute("data-collapsed")))
+  },
+
   setCollapsed(collapsed, manual = true) {
     this.el.toggleAttribute("data-collapsed", collapsed)
+    this.syncToggle()
     if (manual && this.transientCollapse) {
       this.transientCollapse.userChoice = collapsed
       this.sessionCollapseChoice = collapsed
@@ -590,12 +602,15 @@ const LanternSidebar = {
   },
 
   syncCollapsed() {
+    // No button (collapsible={false}): the server's `collapsed` decides.
+    if (!this.el.querySelector('[data-part="sidebar-collapse"]')) return
     let stored = null
     try {
       stored = localStorage.getItem(this.key())
     } catch (_) {}
     if (stored === "true") this.el.setAttribute("data-collapsed", "")
     if (stored === "false") this.el.removeAttribute("data-collapsed")
+    this.syncToggle()
   },
 
   hideFocusTooltip() {
