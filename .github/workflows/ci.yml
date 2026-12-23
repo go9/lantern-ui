@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main, automatic-checks]
+    branches: [main, epic/open-source-ready]
 
 concurrency:
   group: ci-${{ github.ref }}
