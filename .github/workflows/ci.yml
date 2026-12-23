@@ -24,7 +24,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { elixir: "1.15", otp: "26", live_view: "1.1.1" }
+          - { elixir: "1.15", otp: "26", live_view: "== 1.1.18" }
           - { elixir: "1.20", otp: "28", live_view: newest }
     steps:
       - uses: actions/checkout@v4
@@ -32,14 +32,11 @@ jobs:
         with:
           elixir: ${{ matrix.elixir }}
           otp: ${{ matrix.otp }}
-      - name: Use LiveView ${{ matrix.live_view }}
-        run: |
-          if [ "${{ matrix.live_view }}" != newest ]; then
-            sed -i 's/{:phoenix_live_view, .*}/{:phoenix_live_view, "== ${{ matrix.live_view }}"}/' mix.exs
-          fi
-          mix deps.update phoenix_live_view
+          live_view: ${{ matrix.live_view }}
       - run: mix compile --warnings-as-errors
       - run: mix test
+      # The hooks run in the LiveView client of that version.
+      - run: npm test
 
   checks:
     runs-on: ubuntu-latest
@@ -66,6 +63,11 @@ jobs:
 
   browser:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The one in mix.lock, and the newest 1.1.
+        live_view: ["", "~> 1.1.18"]
     env:
       BASE: http://127.0.0.1:4013
       QA_REPORT_DIR: /tmp/lantern-ui-qa/consistency
@@ -74,6 +76,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
+        with:
+          live_view: ${{ matrix.live_view }}
       - name: Start the test pages
         run: |
           mix compile
@@ -91,7 +95,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: browser-qa
+          name: browser-qa-${{ strategy.job-index }}
           path: /tmp/lantern-ui-qa
 
   axe:

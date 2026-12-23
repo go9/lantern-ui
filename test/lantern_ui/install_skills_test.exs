@@ -6,7 +6,7 @@ defmodule LanternUI.InstallSkillsTest do
   @skill ".claude/skills/lantern-page/SKILL.md"
 
   setup do
-    dir = Path.join(System.tmp_dir!(), "lantern-skills-#{System.unique_integer([:positive])}")
+    dir = Path.join(System.tmp_dir!(), "lantern-skills-#{System.pid()}-#{System.unique_integer([:positive])}")
     target = Path.join(dir, "app")
     File.mkdir_p!(target)
     on_exit(fn -> File.rm_rf!(dir) end)

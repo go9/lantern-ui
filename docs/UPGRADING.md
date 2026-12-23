@@ -2,7 +2,7 @@
 
 ## 0.13 (unreleased)
 
-Needs `phoenix_live_view` 1.1.1 or later (`~> 1.1 and >= 1.1.1`).
+Needs `phoenix_live_view` 1.1.18 or later. Before that, a change on the server opened again what people had closed.
 
 The compiler warns about each removed attribute or slot, and about a removed value when you
 write it as a plain string. What still works until 1.0 warns too.

@@ -101,6 +101,7 @@ All notable changes to this project are documented here. The format follows
 - The class `lui-link` for a link in text.
 
 ### Changed
+- Requires LiveView 1.1.18. Before that, a change on the server opened again what people had closed.
 - `button`: `color` shows in every variant. An `outline` or `ghost` `danger` button has red text, and the outline a red border; it looked like a neutral one.
 - `button`: `info` is blue. It used the accent color.
 - `button`: a pressed toggle has a tinted background in every variant. It was only colored text, unreadable on `solid`.
