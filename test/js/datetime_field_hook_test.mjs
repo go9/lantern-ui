@@ -9,6 +9,12 @@ import { keydown, mountHook } from "./helpers/dom.mjs"
 const DATE = ["month", "day", "year"]
 const TIME = ["hour", "minute", "meridiem"]
 const CLOCK = ["hour", "minute"]
+const DMY = ["day", "month", "year"]
+
+// The hook watches its input from the start, so this comes before the mount.
+globalThis.MutationObserver = class {
+  observe() {}
+}
 
 function mount(value = "", mode = "date", keys = { date: DATE, time: TIME, datetime: [...DATE, ...TIME] }[mode]) {
   const parts = keys.map((key) => `<input data-key="${key}">`).join("")
@@ -294,17 +300,41 @@ test("February 29 can be typed over a date of a year without it", () => {
   m.part("month").focus()
   type(m, "02292028")
   assert.equal(m.input.value, "2028-02-29")
-  assert.ok(m.heard.includes("change due 2026-02-28")) // never a date that does not exist
+  assert.deepEqual([...new Set(m.heard)].filter((text) => /-2[89]$/.test(text)), ["input due 2028-02-29", "change due 2028-02-29"])
   m.unmount()
 
   const left = mount("2026-12-24")
   left.part("month").focus()
   type(left, "0229")
   assert.equal(left.shown(), "02 29 2026")
+  assert.equal(left.heard.includes("change due 2026-02-28"), false) // not while 29 is on show
   left.document.getElementById("after").focus()
   assert.equal(left.shown(), "02 28 2026")
-  assert.equal(left.input.value, "2026-02-28")
+  assert.equal(left.heard.at(-1), "change due 2026-02-28")
   left.unmount()
+
+  const sent = mount("2026-12-24")
+  sent.part("month").focus()
+  type(sent, "0229")
+  keydown(sent.part("year"), "Enter")
+  assert.equal(sent.shown(), "02 28 2026")
+  assert.equal(sent.input.value, "2026-02-28")
+  sent.unmount()
+})
+
+test("a second digit that does not fit starts the part again", () => {
+  const m = mount("2026-12-24")
+  m.part("month").focus()
+  type(m, "13")
+  assert.equal(m.shown(), "03 24 2026") // March, not January 3
+  assert.equal(m.focused(), "day")
+  m.unmount()
+
+  const other = mount("2026-12-24", "date", DMY)
+  other.part("day").focus()
+  type(other, "39")
+  assert.equal(other.shown(), "09 12 2026")
+  other.unmount()
 })
 
 test("a second click on a part does not change what the next digits do", () => {
@@ -375,7 +405,7 @@ test("the parts can stand in another order, with another separator", () => {
   m.document.getElementById("after").focus()
   assert.equal(m.input.value, "2028-02-29")
   m.part("day").focus()
-  type(m, "392027") // no 39th, so the 9 is the month
+  type(m, "3.9.2027")
   assert.equal(m.input.value, "2027-09-03")
   m.unmount()
 
@@ -464,7 +494,6 @@ function paste(m, key, text) {
   assert.equal(event.defaultPrevented, true)
 }
 
-const DMY = ["day", "month", "year"]
 for (const [mode, keys, text, value] of [
   ["date", DATE, "2027-03-15", "2027-03-15"],
   ["date", DATE, " 03/15/2027 ", "2027-03-15"],
@@ -492,7 +521,7 @@ for (const [mode, keys, text, value] of [
 
 test("pasted text that is no date changes nothing, a lone number fills its part", () => {
   const m = mount("2026-12-24")
-  for (const text of ["", "soon", "15/03/2027", "2027-02-30", "12/2027", "-1", "20270315x"]) paste(m, "month", text)
+  for (const text of ["", "soon", "15/03/2027", "2027-02-30", "12/2027", "-1", "20270315x", "14:30"]) paste(m, "month", text)
   assert.equal(m.shown(), "12 24 2026")
   assert.deepEqual(m.heard, [])
   paste(m, "day", "15")
@@ -504,5 +533,17 @@ test("pasted text that is no date changes nothing, a lone number fills its part"
   const at = mount("2026-12-24T08:45:00.000", "datetime")
   paste(at, "day", "2027-03-15")
   assert.equal(at.input.value, "2027-03-15T08:45:00.000")
+  paste(at, "month", "14:30")
+  assert.equal(at.input.value, "2027-03-15T14:30:00.000")
+  paste(at, "hour", "2:15 am")
+  assert.equal(at.input.value, "2027-03-15T02:15:00.000")
+  paste(at, "hour", "1640")
+  assert.equal(at.input.value, "2027-03-15T16:40:00.000")
   at.unmount()
+
+  const empty = mount("", "datetime")
+  paste(empty, "month", "14:30")
+  assert.equal(empty.shown(), "   02 30 PM")
+  assert.equal(empty.input.value, "")
+  empty.unmount()
 })

@@ -306,8 +306,7 @@ export const LanternDatetimeField = {
     this.el.addEventListener("focusout", (e) => {
       if (this.typing) this.commit()
       if (this.el.contains(e.relatedTarget)) return
-      this.values.day = this.realDay()
-      this.show()
+      this.settle()
       this.input.dispatchEvent(new Event("blur")) // phx-debounce="blur" waits for this
     })
     this.el.addEventListener("click", ({ target }) => {
@@ -333,9 +332,9 @@ export const LanternDatetimeField = {
       this.server = this.value = null
       setTimeout(() => this.updated())
     }
+    this.form?.addEventListener("reset", this.onReset)
     // LiveView patches an input that waited for its own answer without calling updated().
     new MutationObserver(() => this.updated()).observe(this.input, { attributeFilter: ["value"] })
-    this.form?.addEventListener("reset", this.onReset)
     this.updated()
   },
 
@@ -398,7 +397,10 @@ export const LanternDatetimeField = {
     if (!e.target.dataset.key) return
     e.preventDefault()
     let text = e.clipboardData.getData("text").trim().replace(/(Z|[+-]\d\d:\d\d)$/, "")
-    const time = this.el.dataset.mode === "time"
+    const { key } = e.target.dataset
+    const { mode } = this.el.dataset
+    // "14:30" is a time in a field that also has a date, and so is "1430" at its hour.
+    const time = mode === "time" || (mode !== "date" && (/^\d\d?:/.test(text) || (key === "hour" && /^\d{3,4}$/.test(text))))
     if (time) text = text.replace(/^\d{4}-\d\d-\d\d\D/, "")
     let groups = text.match(/\d+/g) || []
     const date = groups[0]?.length === 4 ? ["year", "month", "day"] : this.dateKeys()
@@ -416,7 +418,7 @@ export const LanternDatetimeField = {
     }
 
     const values = {}
-    keys.slice(0, this.el.dataset.mode === "date" ? 3 : groups.length).forEach((key, i) => (values[key] = groups[i]))
+    keys.slice(0, mode === "date" ? 3 : groups.length).forEach((key, i) => (values[key] = groups[i]))
     if (values.year?.length === 2) values.year = `20${values.year}`
     if (values.hour) {
       const [, half] = /([ap])\.?m/i.exec(text) || []
@@ -451,9 +453,9 @@ export const LanternDatetimeField = {
       text = text.replace(/\D/g, "").slice(0, size)
       // 14 is an hour on both clocks.
       if (+text > (key === "hour" ? 23 : max)) {
-        // "39" is the 3rd of September, or 3:09, when a part with room for the 9 comes next.
+        // "39" is 3:09. A month of 13 starts again with the 3.
         const next = this.parts()[this.parts().indexOf(part) + 1]
-        if (/^(month|day|minute)$/.test(next?.dataset.key)) {
+        if (next?.dataset.key === "minute") {
           part.value = text[0]
           this.move(1)
           next.value = text[1]
@@ -474,7 +476,7 @@ export const LanternDatetimeField = {
 
     const step = { ArrowUp: 1, ArrowDown: -1 }[e.key]
     const move = { ArrowRight: 1, ArrowLeft: -1 }[e.key]
-    if (e.key === "Enter") return this.typing && this.commit()
+    if (e.key === "Enter") return this.settle()
     const end = key !== "year" && /^(Home|End)$/.test(e.key) // a year has no first or last
     const back = e.key === "Backspace" && !e.target.value
     if (!step && !move && !back && !end) return
@@ -514,6 +516,12 @@ export const LanternDatetimeField = {
     else part.select()
   },
 
+  // Before the form is sent or the field is left: no 29 may wait for its leap year any longer.
+  settle() {
+    if (this.typing) this.commit()
+    if (this.values.day !== this.realDay()) this.commit({ ...this.values })
+  },
+
   // Takes over the typed part, or `values`, and tells the form when the value is another one.
   commit(values) {
     const typed = !values
@@ -528,12 +536,13 @@ export const LanternDatetimeField = {
       values[key] = String(n).padStart(size, "0")
     }
     this.values = values
-    // A typed 29 may come before its leap year, so the day waits for the last part of the date.
+    // A typed 29 may come before its leap year, so the day waits for the last part of the date,
+    // and so does the form.
     if (!typed || !this.dateKeys().slice(0, -1).includes(this.at)) values.day = this.realDay()
     // A typed 12:30 is after noon, a typed 8:45 before it.
     if (this.twelve && values.hour && !values.meridiem) values.meridiem = values.hour === "12" ? "PM" : "AM"
 
-    const value = this.text()
+    const value = values.day === this.realDay() ? this.text() : this.value
     const changed = value !== this.value
     this.value = value
     this.show()
@@ -545,8 +554,7 @@ export const LanternDatetimeField = {
 
   // The value for the form, or "" while a part is missing.
   text() {
-    const { year, month, hour, minute, second, millisecond, meridiem } = this.values
-    const day = this.realDay()
+    const { year, month, day, hour, minute, second, millisecond, meridiem } = this.values
     const { mode } = this.el.dataset
     const h = this.twelve ? String((hour % 12) + (meridiem === "PM" ? 12 : 0)).padStart(2, "0") : hour
     const date = year && month && day && `${year}-${month}-${day}`
