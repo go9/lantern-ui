@@ -4,6 +4,8 @@
 defmodule Rubric.Facts do
   import ExUnit.CaptureIO, only: [with_io: 1]
 
+  # Some tests change the folder of this VM while a hook is being copied.
+  @root File.cwd!()
   @hooks ["assets/js/lantern_ui_hooks.js" | Path.wildcard("assets/agent/*.js")]
   @unsafe ~r/\braw\(|\{:safe|innerHTML|insertAdjacentHTML|outerHTML/
   @first_attrs ~w(value checked open selected active disabled)a
@@ -221,14 +223,16 @@ defmodule Rubric.Facts do
 
       {file, object} ->
         copy = Path.join(System.tmp_dir!(), "rubric-#{hook}-#{System.pid()}")
+        near = js_tests(~r/\b#{hook}\b|\/#{stem}\.js/)
+        all = js_tests(~r//)
         File.mkdir_p!(copy)
 
         try do
-          for entry <- File.ls!("."),
+          for entry <- File.ls!(@root),
               entry not in ~w(_build deps node_modules .git doc),
-              do: File.cp_r!(entry, Path.join(copy, entry))
+              do: File.cp_r!(Path.join(@root, entry), Path.join(copy, entry))
 
-          File.ln_s!(Path.expand("node_modules"), Path.join(copy, "node_modules"))
+          File.ln_s!(Path.join(@root, "node_modules"), Path.join(copy, "node_modules"))
 
           File.write!(
             Path.join(copy, file),
@@ -238,8 +242,7 @@ defmodule Rubric.Facts do
 
           {_, 0} = System.cmd("npm", ["run", "build"], cd: copy, stderr_to_stdout: true)
 
-          near = js_tests(~r/\b#{hook}\b|\/#{stem}\.js/)
-          killed? = (near != [] and js_fails?(copy, near)) or js_fails?(copy, js_tests(~r//))
+          killed? = (near != [] and js_fails?(copy, near)) or js_fails?(copy, all)
           "#{if killed?, do: "killed", else: "SURVIVED"} (#{object} in #{file})"
         after
           File.rm_rf!(copy)

@@ -227,8 +227,10 @@ defmodule LanternUI.DiffViewerTest do
   end
 
   test "a patch or two texts, not both" do
-    assert_raise ArgumentError, ~r/patch/, fn ->
-      render("a", "b", patch: "@@ -1 +1 @@\n-a\n+b")
+    for {old, new} <- [{"a", nil}, {nil, "b"}] do
+      assert_raise ArgumentError, ~r/patch/, fn ->
+        render(old, new, patch: "@@ -1 +1 @@\n-a\n+b")
+      end
     end
   end
 end
