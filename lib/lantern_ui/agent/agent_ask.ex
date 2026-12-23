@@ -558,7 +558,7 @@ defmodule LanternUI.Agent.AgentAsk do
       placeholder={@placeholder}
       disabled={@state == "working"}
       autocomplete="off"
-      aria-labelledby={"#{@id}-title"}
+      aria-label={String.replace(@title, "`", "")}
       aria-invalid={@error && "true"}
       aria-describedby={described(@id, @error, @help)}
       required={!!@confirm_word}

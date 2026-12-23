@@ -77,6 +77,12 @@ defmodule LanternUI.GanttTest do
   test "bars, pins and rows say what they are" do
     doc = chart(%{more: [loaded: {DateTime.add(@now, -24, :hour), @now}, on_range: "load"]})
     assert all(doc, ".lui-gantt-track .lui-gantt-bar", "aria-label") == ["Running", "Done"]
+    # The name holds the number that shows.
+    assert Enum.all?(
+             all(doc, ".lui-gantt-track .lui-gantt-pin", "aria-label"),
+             &(&1 =~ ~r/, \d+$/)
+           )
+
     assert all(doc, "[data-tip]", "data-size") == ["sm"]
     assert all(doc, ".lui-gantt-pin[data-count]", "href") == ["/e"]
     assert all(doc, ".lui-gantt-pin[data-count]", "data-color") == ["danger"]

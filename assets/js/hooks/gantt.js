@@ -186,7 +186,7 @@ export const LanternGantt = {
       if (to === undefined) delete el.dataset.zoomTo
       else el.dataset.zoomTo = (at + to) / 2
       const { label, count: own } = el.dataset
-      el.setAttribute("aria-label", to === undefined ? label : `${label} +${count - own}, ${this.el.dataset.zoomText}`)
+      el.setAttribute("aria-label", to === undefined ? `${label}, ${own}` : `${label}, ${count}, ${this.el.dataset.zoomText}`)
     }
   },
 

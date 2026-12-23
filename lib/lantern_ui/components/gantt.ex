@@ -378,7 +378,7 @@ defmodule LanternUI.Components.Gantt do
       class="lui-gantt-pin"
       style={"--f:#{seconds(@pin.at, @from)}"}
       draggable="false"
-      aria-label={@pin.label}
+      aria-label={"#{@pin.label}, #{@pin[:count] || 1}"}
       data-label={@pin.label}
       data-color={@pin[:color] || "danger"}
       data-count={@pin[:count] || 1}
