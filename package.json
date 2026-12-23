@@ -16,6 +16,7 @@
     "@zag-js/collection": "^1.44.0",
     "@zag-js/core": "^1.44.0",
     "@zag-js/dialog": "^1.44.0",
+    "@zag-js/focus-visible": "^1.44.0",
     "@zag-js/menu": "^1.44.0",
     "@zag-js/popover": "^1.44.0",
     "@zag-js/popper": "^1.44.0",
@@ -27,6 +28,7 @@
     "axe-core": "^4.14.1",
     "esbuild": "^0.25.9",
     "jsdom": "^26.1.0",
+    "playwright-core": "1.65.2",
     "puppeteer-core": "^25.13.0"
   }
 }

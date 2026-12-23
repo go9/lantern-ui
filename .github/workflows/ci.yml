@@ -55,6 +55,7 @@ jobs:
       - run: mix deps.get && mix docs --warnings-as-errors
         env:
           MIX_ENV: dev
+      - run: mix hex.audit
       - run: rubric/size.sh
       - run: mix run rubric/bench.exs
       - name: The lists of known failures only get shorter
@@ -99,6 +100,37 @@ jobs:
         if: always()
         with:
           name: browser-qa-${{ strategy.job-index }}
+          path: /tmp/lantern-ui-qa
+
+  # Every floating panel in every layout, and open parts across a patch, in the three engines.
+  engines:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, webkit, firefox]
+    env:
+      BASE: http://127.0.0.1:4013
+      BROWSER: ${{ matrix.browser }}
+      QA_SHOTS: /tmp/lantern-ui-qa
+      QA_WORKERS: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - if: matrix.browser != 'chrome'
+        run: npx playwright-core install --with-deps ${{ matrix.browser }}
+      - name: Start the test pages
+        run: |
+          mix compile
+          PORT=4013 mix run --no-halt test/qa/server.exs > /tmp/server.log 2>&1 &
+          curl --retry 60 --retry-delay 1 --retry-connrefused -fsS -o /dev/null "$BASE/patch"
+      - run: node test/qa/run.mjs
+      - if: matrix.browser != 'chrome' && !cancelled()
+        run: node test/qa/patch.mjs
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: engines-${{ matrix.browser }}
           path: /tmp/lantern-ui-qa
 
   axe:

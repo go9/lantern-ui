@@ -138,6 +138,17 @@ test("focus on the button inside opens the tip", async () => {
   await waitFor(() => component().api.open === true)
 })
 
+test("focus that a click moves to the button does not open the tip", async () => {
+  const { el, component } = mount(fixture())
+  await sleep()
+  const { KeyboardEvent, MouseEvent } = el.ownerDocument.defaultView
+  el.ownerDocument.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true }))
+  el.ownerDocument.body.dispatchEvent(new MouseEvent("click", { detail: 1, bubbles: true }))
+  el.querySelector("button").focus()
+  await sleep(50)
+  assert.equal(component().api.open, false)
+})
+
 test("Escape closes the tip, and the focus stays on the button", async () => {
   const { el, component } = mount(fixture())
   await sleep()

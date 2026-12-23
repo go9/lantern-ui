@@ -45,7 +45,10 @@ defmodule LanternUI.QA.PatchLive do
     ~H"""
     <button id="tick" phx-click="tick">Patch {@tick}</button>
     <output id="mount">{@mount}</output>
-    <div id="parent" phx-hook="QaLock">{if @show, do: components(assigns)}</div>
+    <%!-- Away from the edge: there the scrollbar of Safari takes the click. --%>
+    <div id="parent" phx-hook="QaLock" style="padding: 0 20px">
+      {if @show, do: components(assigns)}
+    </div>
     """
   end
 

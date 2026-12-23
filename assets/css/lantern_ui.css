@@ -1639,7 +1639,7 @@ a.lui-settings-nav-item:hover { background: var(--lui-nav-fill, var(--lantern-su
 .lui-nav-sub-panel { display: grid; grid-template-rows: 0fr; visibility: hidden; }
 .lui-nav-item[data-expanded] + .lui-nav-sub-panel,
 .lui-nav-row:has(> [data-part="nav-disclosure"][data-expanded]) + .lui-nav-sub-panel {
-  grid-template-rows: 1fr; visibility: visible; }
+  grid-template-rows: 1fr; visibility: inherit; }
 .lui-app[data-animate] :is(.lui-nav-sub-panel, .lui-nav-sub-chevron) {
   transition: grid-template-rows var(--lantern-duration) var(--lantern-ease),
     transform var(--lantern-duration) var(--lantern-ease), visibility var(--lantern-duration); }
@@ -3240,7 +3240,7 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
 .lui-message-scroller-button { cursor: pointer; pointer-events: auto; display: inline-flex; align-items: center; gap: var(--lantern-space-xs, 0.25rem); padding: var(--lantern-space-xs, 0.25rem) var(--lantern-space-sm, 0.5rem); background: var(--lantern-surface-raised); border: 1px solid var(--lantern-border); color: var(--lantern-fg); box-shadow: var(--lantern-shadow); border-radius: 999px; opacity: 0; visibility: hidden; transform: translateY(var(--lantern-chat-button-offset)); transition: opacity var(--lantern-duration) var(--lantern-ease), transform var(--lantern-duration) var(--lantern-ease), visibility var(--lantern-chat-button-visibility-duration) linear var(--lantern-duration); }
 .lui-message-scroller-button:hover { background: var(--lantern-surface-hover); }
 .lui-message-scroller-viewport:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: -2px; }
-.lui-message-scroller-button[data-active="true"] { opacity: 1; visibility: visible; transform: translateY(0); }
+.lui-message-scroller-button[data-active="true"] { opacity: 1; visibility: inherit; transform: translateY(0); }
 
 @media (prefers-reduced-motion: reduce) {
   .lui-message-scroller-button { transition: none; }
@@ -4145,7 +4145,7 @@ a.lui-list-row-name:not(.lui-list-row-cover):focus-visible { outline: 2px solid 
   border: 1px solid var(--lantern-border-strong); border-radius: var(--lantern-radius-sm); }
 .lui-list-row-check > .lui-icon { width: 0.75rem; height: 0.75rem; visibility: hidden; }
 .lui-list-row-check[data-checked] { background: var(--lantern-primary); border-color: var(--lantern-primary); color: var(--lantern-primary-fg); }
-.lui-list-row-check[data-checked] > .lui-icon { visibility: visible; }
+.lui-list-row-check[data-checked] > .lui-icon { visibility: inherit; }
 /* A row that opens. */
 summary.lui-list-row { cursor: pointer; list-style: none; }
 summary.lui-list-row::-webkit-details-marker, .lui-show-more > summary::-webkit-details-marker { display: none; }
@@ -4420,7 +4420,8 @@ div.lui-list-fold { position: relative; }
 .lui-time-series-chart__labels span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lui-time-series-chart__y { display: grid; max-width: min(33vw, 14rem); height: var(--lui-chart-height); padding-right: 8px; text-align: right; }
 .lui-time-series-chart__y-tick { position: relative; grid-area: 1 / 1; height: 1.5em; translate: 0 -50%; }
-.lui-time-series-chart__x { position: relative; grid-column: 2; height: 1.5em; margin-top: 6px; container-type: inline-size; }
+/* The width: without it Safari measures this container before the column of the names has its own. */
+.lui-time-series-chart__x { position: relative; grid-column: 2; width: 100%; height: 1.5em; margin-top: 6px; container-type: inline-size; }
 .lui-time-series-chart__x-tick { --each: (100cqw / var(--lui-chart-ticks) - 3px); --all: clamp(0px, (var(--each) - var(--lui-chart-room)) * 999, var(--each)); --half: clamp(0px, (2 * var(--each) - var(--lui-chart-room)) * 999, 2 * var(--each)); position: absolute; max-width: calc(4 * var(--each) - var(--half) - var(--all)); translate: -50%; }
 .lui-time-series-chart__x-tick:nth-child(4n + 3) { max-width: calc(var(--half) - var(--all)); }
 .lui-time-series-chart__x-tick:nth-child(even) { max-width: var(--all); }

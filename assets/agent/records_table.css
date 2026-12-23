@@ -55,6 +55,10 @@
   box-shadow: 5px 0 8px -10px rgb(0 0 0 / 0.4);
 }
 .lui-agent-records thead tr > :first-child { z-index: 7; }
+/* On a phone the first column would leave no room for the others. */
+@media (max-width: 40rem) {
+  .lui-agent-records tr > :first-child { left: auto; }
+}
 
 .lui-agent-records tbody tr:hover { --tint: color-mix(in oklab, var(--lantern-fg) 3%, transparent); }
 .lui-agent-records tbody tr:has(th > div > label > input:checked) { --tint: color-mix(in oklab, var(--lui-agent-accent) 5%, transparent); }

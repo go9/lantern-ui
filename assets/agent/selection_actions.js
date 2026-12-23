@@ -105,7 +105,10 @@ export const LanternAgentSelection = {
         selection.modify("move", "backward", "word")
       }
     }
-    selection.modify("extend", event.shiftKey ? side : "forward", "word")
+    const extend = () => selection.modify("extend", event.shiftKey ? side : "forward", "word")
+    extend()
+    // Firefox counts the space between two blocks as a word.
+    if (!selection.isCollapsed && !selection.toString().trim()) extend()
     this.settle()
   },
   settle() {

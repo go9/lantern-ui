@@ -1,12 +1,11 @@
 // Open widgets across a server patch, then a socket reconnect: node test/qa/patch.mjs [component]
-// BASE=http://127.0.0.1:4013 CHROME_PATH=/usr/bin/chromium (server: see server.exs)
+// BASE=http://127.0.0.1:4013 CHROME_PATH=/usr/bin/chromium, or BROWSER=webkit|firefox (server: see server.exs)
 // Each component must stay open, keep its selection and keep focus on the same element. It must do so
 // too when it came while LiveView had its parent locked (`late`, see patch_live.ex).
 // What fails today is in test/known_failures/patch.txt, which may only get shorter.
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
-import puppeteer from "puppeteer-core"
-
+import { launch } from "./browser.mjs"
 import { watchNetwork } from "./idle.mjs"
 
 const BASE = process.env.BASE || "http://127.0.0.1:4013"
@@ -192,6 +191,7 @@ const components = {
   task_rows: {
     open: async (page) => {
       await page.click("#task button")
+      await page.focus("#task button") // Safari does not on a click
       await settle()
       await settle()
     },
@@ -211,6 +211,7 @@ const components = {
   tool_chips: {
     open: async (page) => {
       await page.click("#tools .lui-agent-tool-line")
+      await page.focus("#tools .lui-agent-tool-line")
       await settle()
       await settle()
     },
@@ -367,11 +368,7 @@ async function run(browser, name, late) {
 const names = Object.keys(components).filter((name) => name.startsWith(process.argv[2] || ""))
 const queue = names.flatMap((name) => [[name, false], [name, true]])
 async function worker() {
-  const browser = await puppeteer.launch({
-    executablePath: process.env.CHROME_PATH || "/usr/bin/chromium",
-    headless: true,
-    args: ["--no-sandbox"],
-  })
+  const browser = await launch()
   try {
     while (queue.length) {
       const [name, late] = queue.shift()
