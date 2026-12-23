@@ -147,10 +147,6 @@ defmodule LanternUI.LayoutTest do
       refute css =~
                ~r/--lantern-fg-muted\s*:[^;{}]*var\(\s*--lantern-fg-muted(?=[\s,)])/
 
-      for theme <- ["priv/static/lantern_ui_theme.css", "priv/static/lantern_ui_compat.css"] do
-        assert File.read!(theme) =~ "--lantern-chrome: var(--background-chrome,"
-      end
-
       theme = File.read!("priv/static/lantern_ui_theme.css")
 
       assert theme =~

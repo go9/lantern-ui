@@ -547,8 +547,6 @@ defmodule LanternUI.LintTest do
   end
 
   test "shipped CSS custom properties are not defined in terms of themselves" do
-    # --lantern-* only: lantern_ui_compat.css has pre-existing Fluxon aliases
-    # such as `--radius-base: var(--radius-base)` that are out of this gate.
     cycle = ~r/--(lantern-[a-z0-9-]+)\s*:[^;{}]*var\(\s*--\1(?=[\s,)])/i
 
     for path <- Path.wildcard("priv/static/lantern_ui*.css") do
@@ -565,14 +563,11 @@ defmodule LanternUI.LintTest do
   test "ships named type utilities and tokens" do
     css = File.read!(Path.expand("../../priv/static/lantern_ui.css", __DIR__))
     theme = File.read!(Path.expand("../../priv/static/lantern_ui_theme.css", __DIR__))
-    compat = File.read!(Path.expand("../../priv/static/lantern_ui_compat.css", __DIR__))
 
     assert css =~ ".text-meta"
     assert css =~ ".text-caption"
     assert css =~ ".text-mono-meta"
     assert theme =~ "--lantern-text-meta: 11px"
     assert theme =~ "--lantern-text-caption: 12px"
-    assert compat =~ "--text-color-muted-foreground"
-    assert compat =~ "--foreground-softer: var(--foreground-soft)"
   end
 end

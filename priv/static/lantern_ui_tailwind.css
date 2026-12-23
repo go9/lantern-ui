@@ -1,0 +1,139 @@
+/*
+ * LanternUI for Tailwind 4: lantern's colors, shape and type steps as utilities.
+ *
+ *     @import "tailwindcss";
+ *     @import "../../deps/lantern_ui/priv/static/lantern_ui_tailwind.css";
+ *     @import "../../deps/lantern_ui/priv/static/lantern_ui.css";
+ *
+ * Every value points at a token in lantern_ui_theme.css, which this file brings
+ * along, so utilities and lantern components always agree. Only names that apps
+ * use are here; `node test/qa/tailwind_usage.mjs <app>` lists what an app needs.
+ *
+ * Everything sits in Tailwind's `theme` layer: any rule in the app wins.
+ */
+@import "./lantern_ui_theme.css" layer(theme);
+
+/* ── 1. Host variables ───────────────────────────────────────────────────────
+ * The names an app theme sets, and app CSS reads directly. These defaults hold
+ * until it does. They pair the raw palette (not `--lantern-fg` and friends,
+ * which read these names back) and follow `color-scheme`, so a page switches
+ * with either a `.dark` / `.light` class or its own `color-scheme`.
+ */
+@layer theme {
+  :root { color-scheme: light dark; }
+  .light { color-scheme: light; }
+  .dark { color-scheme: dark; }
+
+  :root {
+    --foreground: light-dark(var(--lantern-light-fg), var(--lantern-dark-fg));
+    --foreground-soft: light-dark(var(--lantern-light-fg-muted), var(--lantern-dark-fg-muted));
+    --foreground-softer: var(--foreground-soft); /* deprecated, see docs/scale.md */
+    --foreground-softest: light-dark(var(--lantern-light-fg-subtle), var(--lantern-dark-fg-subtle));
+
+    --background-base: light-dark(var(--lantern-light-surface), var(--lantern-dark-surface));
+    --background-accent: light-dark(var(--lantern-light-surface-sunken), var(--lantern-dark-surface-sunken));
+    --surface: light-dark(var(--lantern-light-surface-raised), var(--lantern-dark-surface-raised));
+    --overlay: var(--lantern-surface-raised);
+    --border-base: light-dark(var(--lantern-light-border), var(--lantern-dark-border));
+
+    --primary: light-dark(var(--lantern-light-primary), var(--lantern-dark-primary));
+    --foreground-primary: light-dark(var(--lantern-light-primary-fg), var(--lantern-dark-primary-fg));
+    --danger: light-dark(var(--lantern-light-danger), var(--lantern-dark-danger));
+    --success: light-dark(var(--lantern-light-success), var(--lantern-dark-success));
+    --warning: light-dark(var(--lantern-light-warning), var(--lantern-dark-warning));
+    --info: light-dark(var(--lantern-light-info), var(--lantern-dark-info));
+
+    /* Short names lantern_ui.css and apps read that the theme does not declare. */
+    --lantern-bg: var(--lantern-surface);
+    --lantern-muted: var(--lantern-surface-sunken);
+    --lantern-on-accent: var(--lantern-accent-fg);
+    --lantern-shadow-sm: var(--lantern-shadow);
+    --lantern-shadow-lg: var(--lantern-shadow-md);
+    --lantern-radius-full: 9999px;
+    --lantern-text-footnote: 13px;
+  }
+}
+
+@theme inline {
+  /* ── 2. Reading: text, and the same greys as fills or lines ── */
+  --color-foreground: var(--lantern-fg);
+  --color-foreground-soft: var(--lantern-fg-muted);
+  --color-foreground-softer: var(--foreground-softer);
+  --color-foreground-softest: var(--lantern-fg-subtle);
+  --color-muted-foreground: var(--lantern-fg-muted);
+  --text-color-muted: var(--lantern-fg-muted);
+
+  /* ── 3. Surfaces, page upward ── */
+  --background-color-base: var(--lantern-surface);
+  --background-color-background: var(--lantern-surface);
+  --background-color-surface: var(--lantern-surface-raised);
+  --color-card: var(--lantern-surface-raised);
+  --background-color-overlay: var(--overlay);
+  --background-color-muted: var(--lantern-surface-sunken);
+  --background-color-accent: var(--lantern-surface-hover); /* a neutral fill; brand is `primary` */
+  --background-color-input: var(--background-input, var(--lantern-surface));
+  --background-color-background-input: var(--background-input, var(--lantern-surface));
+
+  /* ── 4. Lines and focus ── */
+  --color-border: var(--lantern-border);
+  --border-color-base: var(--lantern-border);
+  --ring-color-base: var(--lantern-border);
+  --border-color-input: var(--lantern-border-strong);
+  --border-color-focus: var(--lantern-ring);
+  --ring-color-focus: var(--lantern-ring-soft);
+
+  /* ── 5. Brand. Read from the host names: an app may point --lantern-primary
+   * at its text color for monochrome buttons and still want its brand here. ── */
+  --color-primary: var(--primary);
+  --color-primary-500: var(--primary);
+  --color-primary-600: var(--primary);
+  --color-primary-foreground: var(--foreground-primary);
+  --color-primary-soft: var(--lantern-accent-soft);
+  --text-color-foreground-primary: var(--foreground-primary);
+  --text-color-accent: var(--lantern-accent);
+
+  /* ── 6. Status: the color, its text, its line, a soft fill and text for that ──
+   * On a tint of itself the plain color drops below 4.5:1, so status text leans
+   * to the foreground: 15%, or 25% on a soft fill (test/js/tailwind_layer_test.mjs). */
+  --color-danger: var(--lantern-danger);
+  --color-success: var(--lantern-success);
+  --color-warning: var(--lantern-warning);
+  --color-info: var(--lantern-info);
+
+  --text-color-danger: color-mix(in oklab, var(--lantern-danger) 85%, var(--lantern-fg));
+  --text-color-success: color-mix(in oklab, var(--lantern-success) 85%, var(--lantern-fg));
+  --text-color-warning: color-mix(in oklab, var(--lantern-warning) 85%, var(--lantern-fg));
+  --text-color-info: color-mix(in oklab, var(--lantern-info) 85%, var(--lantern-fg));
+
+  /* Status lines frame tinted boxes, so they equal the lantern alert's border (40%). */
+  --border-color-danger: color-mix(in oklab, var(--lantern-danger) 40%, var(--lantern-border));
+  --border-color-success: color-mix(in oklab, var(--lantern-success) 40%, var(--lantern-border));
+  --border-color-warning: color-mix(in oklab, var(--lantern-warning) 40%, var(--lantern-border));
+  --border-color-info: color-mix(in oklab, var(--lantern-info) 40%, var(--lantern-border));
+
+  --background-color-danger-soft: var(--lantern-tone-danger-bg, color-mix(in oklab, var(--lantern-danger) 12%, transparent));
+  --background-color-success-soft: var(--lantern-tone-success-bg, color-mix(in oklab, var(--lantern-success) 12%, transparent));
+  --background-color-warning-soft: var(--lantern-tone-warning-bg, color-mix(in oklab, var(--lantern-warning) 12%, transparent));
+  --background-color-info-soft: var(--lantern-tone-info-bg, color-mix(in oklab, var(--lantern-info) 12%, transparent));
+
+  --text-color-foreground-danger-soft: color-mix(in oklab, var(--lantern-danger) 75%, var(--lantern-fg));
+  --text-color-foreground-success-soft: color-mix(in oklab, var(--lantern-success) 75%, var(--lantern-fg));
+  --text-color-foreground-warning-soft: color-mix(in oklab, var(--lantern-warning) 75%, var(--lantern-fg));
+  --text-color-warning-foreground: color-mix(in oklab, var(--lantern-warning) 75%, var(--lantern-fg));
+  --text-color-foreground-info-soft: color-mix(in oklab, var(--lantern-info) 75%, var(--lantern-fg));
+
+  /* Hover on a text link: the same 25%. */
+  --text-color-primary-hover: color-mix(in oklab, var(--primary) 75%, var(--lantern-fg));
+  --text-color-danger-hover: color-mix(in oklab, var(--lantern-danger) 75%, var(--lantern-fg));
+  --text-color-success-hover: color-mix(in oklab, var(--lantern-success) 75%, var(--lantern-fg));
+
+  /* ── 7. Shape and type (sizes: docs/scale.md) ── */
+  --radius-base: var(--lantern-radius);
+  --shadow-base: var(--lantern-shadow);
+  --font-brand: var(--lantern-font-brand);
+  --text-micro: 10px;
+  --text-footnote: var(--lantern-text-footnote);
+  --text-subhead: 15px;
+  --text-headline: 17px;
+  --text-display: 38px;
+}
