@@ -2289,7 +2289,8 @@ const LanternCollapse = {
   },
 
   restore() {
-    const stored = localStorage.getItem(this.key())
+    let stored
+    try { stored = localStorage.getItem(this.key()) } catch (_) {}
     if (stored === "true") this.el.setAttribute("data-collapsed", "")
     if (stored === "false") this.el.removeAttribute("data-collapsed")
     this.syncExpanded()
@@ -2316,10 +2317,6 @@ const LanternCollapse = {
   // LiveView patches strip client-set attributes — re-apply after every patch.
   updated() {
     this.restore()
-  },
-
-  destroyed() {
-    this.cleanup?.forEach((fn) => fn())
   },
 }
 
