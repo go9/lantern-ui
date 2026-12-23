@@ -1288,28 +1288,29 @@ on the report link and trace controls. Use `timeline` for the detailed trace;
 
 ## Dependency topology
 
-Use `topology_svg` for a project's apps, databases and buckets and the env vars that
-wire them. The app owns the graph: build `nodes` for the chosen environment lens
-(`state: :absent` for a component that is not on it, `:degraded`/`:failed` for health)
-and re-render when the lens select changes. Put the selected node's detail in an
-`inspector` (or `split_pane`) next to it, driven by the same `selected` id and
-`on_select` event; Open/Add actions live in that panel, not in the graph.
+Use `flow_canvas` for a project's apps, databases and buckets and what joins them. Columns
+follow the edges, so any graph draws, also one with a cycle. Build `nodes` for the chosen
+environment and render again when it changes. The `:node` slot shows the state in words, not
+only in color. Put the detail of the selected box in a panel next to the canvas.
 
 ```heex
-<.topology_svg
-  id="topology"
-  label={"#{@project.name} resources on #{@env.name}"}
-  on_select="pick_node"
-  selected={@picked}
+<.flow_canvas
+  id="services"
+  label={"#{@project.name} on #{@env.name}"}
   nodes={@nodes}
   edges={@edges}
-/>
+  selected={@picked}
+  on_select="pick"
+>
+  <:node :let={node}>
+    {node.label} <.badge :if={node.state != :ok} color="warning">{node.state}</.badge>
+  </:node>
+</.flow_canvas>
 ```
 
-Nodes are buttons, edges are decorative with a screen-reader list, and the graph pans by
-native scroll in a focusable region (no drag hook). Absent nodes stay selectable so the
-panel can offer Add. Use `empty_state` for a project with no components, and
-`matrix_table` for the environment × component grid. See the `/topology_svg` QA demo.
+With `on_connect` people draw the lines themselves: give a box an `output` and list in
+`accepts` what it takes. Use `empty_state` for a project without components, and
+`matrix_table` for components by environment.
 
 ## Inline citations
 

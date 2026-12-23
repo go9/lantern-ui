@@ -1,5 +1,8 @@
 defmodule LanternUI.Components.TopologySvg do
   @moduledoc """
+  Deprecated: use `LanternUI.Components.FlowCanvas.flow_canvas/1`, which finds the columns
+  itself and draws every graph. Removed in 1.0.
+
   Server-rendered dependency graph: nodes in columns, labelled edges between
   them. Pure SVG, no JS.
 
@@ -41,7 +44,7 @@ defmodule LanternUI.Components.TopologySvg do
   """
   use Phoenix.Component
 
-  alias LanternUI.Class
+  alias LanternUI.{Class, Deprecated}
 
   # SVG user units, not CSS lengths.
   @node_w 168
@@ -67,7 +70,13 @@ defmodule LanternUI.Components.TopologySvg do
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the root.")
   attr(:rest, :global, doc: "HTML/`phx-*` attrs for the root.")
 
+  @deprecated "Use flow_canvas/1 with `source` and `target` in the edges. Removed in 1.0."
   def topology_svg(assigns) do
+    Deprecated.warn(
+      :topology_svg,
+      "<.flow_canvas> (edges take source and target, on_select sends id, a node's state goes in the :node slot)"
+    )
+
     g = layout!(assigns.nodes, assigns.edges)
 
     assigns =

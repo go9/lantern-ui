@@ -49,6 +49,7 @@ const lazyZag = (load, legacy) => {
         this._zagDelegate = Object.assign(Object.create(Hook), {
           el: this.el,
           pushEvent: this.pushEvent.bind(this),
+          pushEventTo: this.pushEventTo?.bind(this),
           handleEvent: this.handleEvent.bind(this),
           removeHandleEvent: this.removeHandleEvent?.bind(this),
           liveSocket: this.liveSocket,
@@ -4659,3 +4660,8 @@ const LanternSplitPane = {
 }
 Hooks.LanternSplitPane = LanternSplitPane
 export { LanternSplitPane }
+
+// Canvas of boxes and lines: gestures, on demand. The server renders the picture.
+const LanternFlowCanvas = lazyZag(() => import("./zag/flow_canvas.js").then((m) => m.LanternFlowCanvas))
+Hooks.LanternFlowCanvas = LanternFlowCanvas
+export { LanternFlowCanvas }

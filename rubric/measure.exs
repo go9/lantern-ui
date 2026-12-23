@@ -88,7 +88,9 @@ defmodule Rubric.Measure do
       {"fine_tune_card", 8, value: %{page: 2}, state: %{v: "edited"}},
       {"loading_state", 0, label: %{n: "two"}},
       {"text", 0, text: %{n: "two"}},
-      {"thinking", 5, one_item: %{n: "two"}, state: %{v: "done"}}
+      {"thinking", 5, one_item: %{n: "two"}, state: %{v: "done"}},
+      # 20 boxes and 19 lines
+      {"flow_canvas", 39, one_box: %{n: "two"}, selected: %{v: "n3"}}
     ]
   end
 
@@ -389,6 +391,25 @@ defmodule Rubric.Measure do
     <.thinking id="th" state={if(@v == "done", do: "done", else: "working")}>
       <:step :for={i <- 1..5} detail="6 files">{if i == 3, do: @n, else: "Step #{i}"}</:step>
     </.thinking>
+    defp html("flow_canvas", assigns) do
+    ~H\"""
+    <.flow_canvas
+      id="fc"
+      label="Services"
+      on_connect="connect"
+      on_select="select"
+      selected={@v}
+      nodes={
+        for i <- 1..20,
+            do: %{
+              id: "n#{i}",
+              label: if(i == 5, do: @n, else: "Box #{i}"),
+              output: "x",
+              accepts: ["x"]
+            }
+      }
+      edges={for i <- 2..20, do: %{source: "n#{div(i, 2)}", target: "n#{i}"}}
+    />
     """
   end
 
