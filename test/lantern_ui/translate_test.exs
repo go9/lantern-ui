@@ -31,7 +31,7 @@ defmodule LanternUI.TranslateTest do
              ~w(Schließen Schließen Aktionen)
   end
 
-  test "every text inside a table, a list of pages, a log and a comparison is translated" do
+  test "every text inside a component is translated" do
     use_translator(:mark)
 
     meta = %{
@@ -69,6 +69,24 @@ defmodule LanternUI.TranslateTest do
       <.select name="s" options={[{"7", 7}]} value={7} placeholder="7" clearable />
       <.log_view copy><.log_line severity="error" text="7" /></.log_view>
       <.diff_viewer old="7" new="8" />
+      <.loading label={nil} />
+      <.breadcrumb
+        id="b"
+        home="/"
+        home_label={nil}
+        aria_label={nil}
+        items={for n <- 1..6, do: %{label: "#{n}", path: "/"}}
+      />
+      <.settings_page title="7" nav_label={nil}><:nav patch="/">7</:nav>7</.settings_page>
+      <.settings_form id="f" title="7" dirty for={to_form(%{})} save_label={nil} dirty_label={nil}>
+        7
+      </.settings_form>
+      <.danger_zone title={nil}>7</.danger_zone>
+      <.app_shell id="shell" nav_label={nil}>
+        <:brand>7</:brand>
+        <:sidebar><.nav_item label="7" navigate="/" /></:sidebar>
+        7
+      </.app_shell>
       """)
 
     doc = Floki.parse_fragment!(html)

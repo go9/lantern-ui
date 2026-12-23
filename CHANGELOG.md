@@ -79,6 +79,11 @@ All notable changes to this project are documented here. The format follows
 - `tree`: `:empty` shows only when there are no items, so it needs no `:if`.
 - `progress` takes fractions, and works without a value.
 - `config :lantern_ui, :translate` gets every text that a component writes itself, also those of tables, logs and comparisons.
+- `app_shell` keeps the sidebar's scroll position, its open groups and its folded state when people go to another page or reload, from the first paint.
+- `accordion` with a `value`, and tabs, follow a change on the server and keep what people did until then, without `controlled`.
+- `breadcrumb` puts the middle of a long path in a menu.
+- `pagination` works without JavaScript, and shows "3 of 20" on a phone.
+- `settings_form` needs an `id`.
 
 ### Deprecated
 - `area_chart` and `line_chart`: use `time_series_chart`. `alert` `hide_close`, `stat_card` `href` inside the app, `sparkline` `color` and the chart's `select_event` and `hover_event` also warn; `docs/UPGRADING.md` says what to write.
@@ -94,6 +99,7 @@ All notable changes to this project are documented here. The format follows
 - `controlled`, `on_change` and `on_change_client` on `switch`, `radio` and `slider`, and their `set` events. See `docs/UPGRADING.md`.
 - `<.input>` with the types `switch`, `radio` and `slider`, which rendered a text box, raises.
 - `completed` and `scope` on `progress`, `label_position` on `timeline_item`, and `optimistic` on `sortable`. See `docs/UPGRADING.md`.
+- `controlled` on `accordion` and `tabs_list`, `animation_duration`, and the hook `LanternPagination`. See `docs/UPGRADING.md`.
 
 ### Fixed
 - `button`: text on a `soft` button, and on a hovered one of any variant, reaches 4.5:1.
@@ -134,6 +140,11 @@ All notable changes to this project are documented here. The format follows
 - `tree`: a patch leaves the focus on a button inside an item.
 - `log_line` and `timeline_item`: an open detail no longer moves to another item when one is added.
 - Toasts can be clicked above a dialog, which stays open.
+- `app_shell`: the links under the sidebar, such as Sign out, stay on the folded one. A sidebar folded by the server is not saved as the person's choice, and a group stays open when its badge changes.
+- `app_shell` on a phone: controls in the top bar never cover each other, and the brand shows its mark alone when space is short.
+- `settings_form` keeps what was typed after a lost connection.
+- `split_pane` fills its box without running over it.
+- `tabs` with links no longer reload the page, and each tab is tied to its panel.
 
 ## [0.12.0] - 2026-12-22
 

@@ -22,6 +22,7 @@ defmodule LanternUI.ARIAConformanceTest do
   alias LanternUI.Components.AlertDialog
   alias LanternUI.Components.Autocomplete
   alias LanternUI.Components.Avatar
+  alias LanternUI.Components.Breadcrumb
   alias LanternUI.Components.Button
   alias LanternUI.Components.Calendar
   alias LanternUI.Components.Card
@@ -36,6 +37,7 @@ defmodule LanternUI.ARIAConformanceTest do
   alias LanternUI.Components.Dropdown
   alias LanternUI.Components.EmptyState
   alias LanternUI.Components.Form
+  alias LanternUI.Components.Layout
   alias LanternUI.Components.Loading
   alias LanternUI.Components.LogView
   alias LanternUI.Components.Menu
@@ -47,10 +49,12 @@ defmodule LanternUI.ARIAConformanceTest do
   alias LanternUI.Components.ScrollArea
   alias LanternUI.Components.Select
   alias LanternUI.Components.Separator
+  alias LanternUI.Components.Settings
   alias LanternUI.Components.Sheet
   alias LanternUI.Components.Skeleton
   alias LanternUI.Components.Slider
   alias LanternUI.Components.Sortable
+  alias LanternUI.Components.SplitPane
   alias LanternUI.Components.Stat
   alias LanternUI.Components.Switch
   alias LanternUI.Components.Table
@@ -70,8 +74,6 @@ defmodule LanternUI.ARIAConformanceTest do
         flunk("ARIA conformance violations:\n" <> ARIAConformance.report(violations))
     end
   end
-
-  defp violations(html, opts), do: ARIAConformance.audit(html, opts)
 
   # `aria-expanded` is server-rendered as a literal and flipped by the hook at
   # runtime (lantern_ui_hooks.js:350,360,855,867,983). `aria-activedescendant`
@@ -496,6 +498,28 @@ defmodule LanternUI.ARIAConformanceTest do
       end)
       |> assert_conformant(hook_owned: @hook_owned)
     end
+
+    # The hook ties each tab to its panel (aria-controls, aria-labelledby).
+    test "tabs: tablist and radio group, with their panel" do
+      render(fn assigns ->
+        ~H"""
+        <Tabs.tabs id="t">
+          <Tabs.tabs_list active_tab="all" aria-label="Orders">
+            <:tab name="all">All</:tab>
+            <:tab name="open" patch="/orders?scope=open">Open</:tab>
+            <:tab name="done" disabled>Done</:tab>
+          </Tabs.tabs_list>
+          <Tabs.tabs_panel name="all" active={true}>Everything</Tabs.tabs_panel>
+          <Tabs.tabs_panel name="open" active={false}>Open ones</Tabs.tabs_panel>
+        </Tabs.tabs>
+        <Tabs.tabs_list active_tab="day" role="radiogroup" aria-label="Period">
+          <:tab name="day">Day</:tab>
+          <:tab name="week">Week</:tab>
+        </Tabs.tabs_list>
+        """
+      end)
+      |> assert_conformant(hook_owned: ["aria-controls", "aria-labelledby"])
+    end
   end
 
   describe "basics" do
@@ -576,30 +600,67 @@ defmodule LanternUI.ARIAConformanceTest do
         hook_owned: ["aria-expanded", "aria-controls", "aria-selected", "aria-activedescendant"]
       )
     end
+  end
 
-    test "tabs: tab role is missing its APG companions" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <Tabs.tabs id="t">
-            <Tabs.tabs_list active_tab="all">
-              <:tab name="all">All</:tab>
-              <:tab name="pending">Pending</:tab>
-            </Tabs.tabs_list>
-            <Tabs.tabs_panel name="all" active={true}>A</Tabs.tabs_panel>
-            <Tabs.tabs_panel name="pending" active={false}>P</Tabs.tabs_panel>
-          </Tabs.tabs>
-          """
-        end)
+  describe "navigation and layout" do
+    test "breadcrumb" do
+      render(fn assigns ->
+        ~H"""
+        <Breadcrumb.breadcrumb>
+          <:item navigate="/">Home</:item>
+          <:item current>Here</:item>
+        </Breadcrumb.breadcrumb>
+        """
+      end)
+      |> assert_conformant()
+    end
 
-      found = violations(html, hook_owned: @hook_owned)
+    test "app_shell, nav_item, page_shell and breadcrumb_bar" do
+      render(fn assigns ->
+        ~H"""
+        <Layout.app_shell id="app">
+          <:brand>Acme</:brand>
+          <:sidebar>
+            <Layout.nav_item id="team" label="Team" navigate="/t">
+              <:subnav><Layout.nav_item label="People" navigate="/p" /></:subnav>
+            </Layout.nav_item>
+          </:sidebar>
+          <Layout.breadcrumb_bar id="bar">
+            Trail
+            <:actions label="Edit">Edit</:actions>
+          </Layout.breadcrumb_bar>
+          <Layout.page_shell id="page" title="Website">body</Layout.page_shell>
+        </Layout.app_shell>
+        """
+      end)
+      # The menu hook names its menu and wires the trigger at runtime.
+      |> assert_conformant(hook_owned: ["aria-label", "aria-expanded"])
+    end
 
-      # This is the live defect list for tabs. It shrinks to [] as #945 lands.
-      assert found != [], "tabs is now conformant — promote it into the conformant block"
+    test "settings form and danger zone" do
+      render(fn assigns ->
+        ~H"""
+        <Settings.settings_form for={%{}} id="profile" title="Profile" dirty>x</Settings.settings_form>
+        <Settings.danger_zone id="danger" title="Careful">
+          <Settings.danger_zone_item title="Delete">
+            <:action><button type="button">Delete</button></:action>
+          </Settings.danger_zone_item>
+        </Settings.danger_zone>
+        """
+      end)
+      |> assert_conformant()
+    end
 
-      IO.puts(
-        "\n  tabs violations (authoritative, from the gate):\n" <> ARIAConformance.report(found)
-      )
+    test "split_pane" do
+      render(fn assigns ->
+        ~H"""
+        <SplitPane.split_pane id="split" label="Width of the list">
+          <:primary>a</:primary>
+          <:secondary>b</:secondary>
+        </SplitPane.split_pane>
+        """
+      end)
+      |> assert_conformant()
     end
   end
 end

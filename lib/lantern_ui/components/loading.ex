@@ -5,6 +5,7 @@ defmodule LanternUI.Components.Loading do
   use Phoenix.Component
 
   alias LanternUI.Class
+  alias LanternUI.Shared
 
   @doc """
   A spinner the color of the text around it.
@@ -38,7 +39,7 @@ defmodule LanternUI.Components.Loading do
       role="status"
       {@rest}
     >
-      <span class="lui-sr-only">{@label || "Loading"}</span>
+      <span class="lui-sr-only">{@label || Shared.translate("Loading")}</span>
       <span :if={@variant == "ring"} class="lui-loading-ring" aria-hidden="true"></span>
       <span :if={@variant != "ring"} class="lui-loading-dots" aria-hidden="true">
         <span class="lui-loading-dot"></span>

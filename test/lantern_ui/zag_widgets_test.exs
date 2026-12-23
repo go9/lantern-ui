@@ -2,7 +2,7 @@ defmodule LanternUI.ZagWidgetsTest do
   @moduledoc """
   Zag-driven widget rollout A (flicker #3416, step 2, PR A + PR B).
 
-  Accordion, tabs and pagination render Zag anatomy (`data-scope` + `data-part`) under the
+  Accordion and tabs render Zag anatomy (`data-scope` + `data-part`) under the
   unchanged public attrs and `lui-*` styling, with `data-zag` marking roots
   the owning hook lazily upgrades to a `@zag-js/*` machine.
   """
@@ -12,7 +12,6 @@ defmodule LanternUI.ZagWidgetsTest do
   import Phoenix.LiveViewTest, only: [rendered_to_string: 1]
 
   alias LanternUI.Components.Accordion
-  alias LanternUI.Components.Pagination
   alias LanternUI.Components.Tabs
 
   defp render(fun, assigns \\ %{}) do
@@ -46,27 +45,6 @@ defmodule LanternUI.ZagWidgetsTest do
       assert html =~ ~s(id="ship-trigger")
       assert html =~ ~s(id="ship-panel")
       assert html =~ ~s(data-value="ship")
-    end
-
-    test "controlled mode renders the server value" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <Accordion.accordion id="faq" controlled value={["ret"]}>
-            <Accordion.accordion_item id="ship">
-              <:header>Shipping</:header>
-              <:panel>Worldwide.</:panel>
-            </Accordion.accordion_item>
-            <Accordion.accordion_item id="ret">
-              <:header>Returns</:header>
-              <:panel>Thirty days.</:panel>
-            </Accordion.accordion_item>
-          </Accordion.accordion>
-          """
-        end)
-
-      assert html =~ ~s(data-controlled)
-      assert html =~ ~s(data-value="[&quot;ret&quot;]")
     end
   end
 
@@ -103,47 +81,83 @@ defmodule LanternUI.ZagWidgetsTest do
         end)
 
       assert html =~ ~s(phx-hook="LanternTabs")
-      refute html =~ ~s(data-zag)
+      # The attribute; the mounted command's selector also spells it.
+      refute html =~ ~r/\sdata-zag[\s>=]/
+    end
+
+    test "a panel is in the page only while active" do
+      panel = fn active ->
+        render(
+          fn assigns ->
+            ~H|<Tabs.tabs_panel name="files" active={@on}>report.pdf</Tabs.tabs_panel>|
+          end,
+          %{on: active}
+        )
+      end
+
+      assert panel.(true) =~ "report.pdf"
+      refute panel.(false) =~ "report.pdf"
     end
   end
+end
 
-  describe "pagination/1 zag markup" do
-    test "nav root carries data-zag with URL-truth attrs; links intact" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <Pagination.pagination
-            meta={%{current_page: 3, total_pages: 10, page_size: 10, total_count: 100}}
-            patch_fn={fn params -> "/orders?#{URI.encode_query(params)}" end}
-          />
-          """
-        end)
+defmodule LanternUI.TabsListStateTest do
+  use ExUnit.Case, async: true
 
-      assert html =~ ~s(phx-hook="LanternPagination")
-      assert html =~ ~s(data-zag)
-      assert html =~ ~s(data-scope="pagination" data-part="root")
-      assert html =~ ~s(data-value="3")
-      assert html =~ ~s(data-total-pages="10")
-      assert html =~ ~s(aria-label="Pagination")
-      assert html =~ ~s(data-part="item")
-      assert html =~ ~s(href="/orders?page=4")
-    end
+  import Phoenix.Component
+  import Phoenix.LiveViewTest, only: [rendered_to_string: 1]
 
-    test "disabled prev exposes its name as text, not aria-label on a span" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <Pagination.pagination
-            meta={%{current_page: 1, total_pages: 3, page_size: 10, total_count: 30}}
-            patch_fn={fn params -> "/orders?#{URI.encode_query(params)}" end}
-          />
-          """
-        end)
+  alias LanternUI.Components.Tabs
 
-      assert html =~
-               ~r/<span[^>]*lui-pg-disabled[^>]*>.*?<span class="lui-sr-only">Previous page<\/span>/s
+  test "the open tab and the look follow the attributes" do
+    assigns = %{__changed__: nil}
 
-      refute html =~ ~r/<span[^>]*lui-pg-disabled[^>]*aria-label/
-    end
+    doc =
+      ~H"""
+      <Tabs.tabs_list id="t" active_tab="b" variant="underline" size="sm" on_change="pick">
+        <:tab name="a">A</:tab>
+        <:tab name="b">B</:tab>
+      </Tabs.tabs_list>
+      """
+      |> rendered_to_string()
+      |> Floki.parse_fragment!()
+
+    read = &(doc |> Floki.find(&1) |> Floki.attribute(&2))
+
+    assert read.("button", "aria-selected") == ["false", "true"]
+    assert read.("button", "tabindex") == ["-1", "0"]
+    assert read.(".lui-tab-active", "data-value") == ["b"]
+    assert read.("#t", "data-active-tab") == ["b"]
+    assert read.("#t", "data-variant") == ["underline"]
+    assert read.("#t", "data-size") == ["sm"]
+    assert read.("#t", "data-on-change") == ["pick"]
+    assert read.("#t", "class") == ["lui-tabs-list"]
+  end
+
+  test "optional attributes accept nil" do
+    assigns = %{__changed__: nil}
+
+    html =
+      rendered_to_string(~H"""
+      <Tabs.tabs id={nil} class={nil}>
+        <Tabs.tabs_list
+          id={nil}
+          active_tab={nil}
+          on_change={nil}
+          on_change_client={nil}
+          variant={nil}
+          size={nil}
+          class={nil}
+        >
+          <:tab name="a" patch={nil} navigate={nil} href={nil} disabled={nil} class={nil}>A</:tab>
+        </Tabs.tabs_list>
+        <Tabs.tabs_panel name="a" active={nil} class={nil}>A</Tabs.tabs_panel>
+      </Tabs.tabs>
+      """)
+
+    assert html =~ ~s(data-variant="segmented")
+    assert html =~ ~s(data-size="md")
+    assert html =~ ~s(tabindex="0")
+    refute html =~ "tabpanel"
   end
 end

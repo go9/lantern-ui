@@ -87,6 +87,8 @@ defmodule Rubric.Measure do
       {"message_scroller", 10, one_item: %{n: "two"}},
       {"avatar", 0, initials: %{n: "two"}},
       {"theme", 0, preset: %{n: "two"}},
+      {"settings", 3, one_item: %{n: "two"}},
+      {"split_pane", 0, body: %{n: "two"}},
       {"tree", 20, one_item: %{n: "two"}},
       {"loading_state", 0, label: %{n: "two"}},
       {"text", 0, text: %{n: "two"}},
@@ -328,6 +330,25 @@ defmodule Rubric.Measure do
       </.tabs_list>
       <.tabs_panel name="a" active={@v == "a"}>A {@n}</.tabs_panel>
     </.tabs>
+    """
+  end
+
+  defp html("settings", assigns) do
+    ~H"""
+    <.settings_page title="Settings">
+      <.settings_section :for={i <- 1..3} title={"Section #{i}"}>
+        {if i == 2, do: @n, else: "Body"}
+      </.settings_section>
+    </.settings_page>
+    """
+  end
+
+  defp html("split_pane", assigns) do
+    ~H"""
+    <.split_pane id="sp" label="Width of the list">
+      <:primary>List</:primary>
+      <:secondary>{@n}</:secondary>
+    </.split_pane>
     """
   end
 

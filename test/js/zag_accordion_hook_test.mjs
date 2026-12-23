@@ -25,7 +25,7 @@ test("the stylesheet disables accordion transitions for reduced motion", async (
 function item(id, label, body, open = false) {
   return `
       <div id="${id}" class="lui-accordion-item" data-scope="accordion" data-part="item"
-        data-value="${id}" data-state="${open ? "open" : "closed"}">
+        data-value="${id}"${open ? " data-expanded" : ""}>
         <div class="lui-accordion-header" role="heading" aria-level="3">
           <button type="button" id="${id}-trigger" class="lui-accordion-trigger"
             data-scope="accordion" data-part="item-trigger"
@@ -36,18 +36,15 @@ function item(id, label, body, open = false) {
       </div>`
 }
 
-function fixture({ id = "faq", mode = "client", multiple = false, preventAllClosed = false, extraRoot = "", items = null } = {}) {
-  // Client mode with no explicit default: the machine inherits the
-  // server-rendered `expanded` flags via DOM scan (like the HEEx, which
-  // omits data-default-value unless `value` is given).
-  const binding = mode === "controlled" ? `data-controlled data-value='["ship"]'` : ``
+function fixture({ id = "faq", value = null, multiple = false, preventAllClosed = false, extraRoot = "", items = null } = {}) {
+  const binding = value ? `data-value='${JSON.stringify(value)}'` : ``
   const list =
     items ??
     item("ship", "Shipping", "Worldwide.", true) + item("ret", "Returns", "Thirty days.", false)
   return `
   <div id="${id}" data-zag ${binding}
     data-scope="accordion" data-part="root"
-    data-multiple="${multiple}" data-prevent-all-closed="${preventAllClosed}" data-animation-duration="300" ${extraRoot}>
+    data-multiple="${multiple}" data-prevent-all-closed="${preventAllClosed}" ${extraRoot}>
     ${list}
   </div>`
 }
@@ -65,12 +62,10 @@ function mount(html, opts = {}) {
 
 const panel = (el, id) => el.querySelector(`#${id}-panel`)
 
-test("client mode: expanded flags are the initial value; clicking toggles", async () => {
+test("expanded flags are the initial value; clicking toggles", async () => {
   const { el, component } = mount(fixture())
   await sleep()
 
-  // The server-rendered expanded flag survives mount (no data-default-value
-  // in this fixture shape → DOM scan).
   assert.deepEqual(component().api.value.map(String), ["ship"])
   assert.equal(panel(el, "ship").hidden, false)
 
@@ -87,7 +82,7 @@ test("client mode: expanded flags are the initial value; clicking toggles", asyn
   assert.equal(el.querySelector("#ship-trigger").getAttribute("aria-expanded"), "false")
 })
 
-test("client mode: toggle pushes a server event and dispatches a client event", async () => {
+test("toggle pushes a server event and dispatches a client event", async () => {
   const { el, pushEvent, clientEvents } = mount(
     fixture({ extraRoot: `data-on-change="faq_changed" data-on-change-client="accordion-toggled"` })
   )
@@ -102,7 +97,7 @@ test("client mode: toggle pushes a server event and dispatches a client event", 
   assert.deepEqual(clientEvents[0].detail, { id: "faq", value: ["ret"] })
 })
 
-test("client mode: an unrelated server patch does not reset open state", async () => {
+test("an unrelated server patch does not reset open state", async () => {
   const ctx = mount(fixture())
   const { el, component } = ctx
   await sleep()
@@ -112,7 +107,7 @@ test("client mode: an unrelated server patch does not reset open state", async (
   await sleep()
   assert.deepEqual(component().api.value.map(String), ["ret"])
 
-  ctx.patch((root) => root.setAttribute("data-animation-duration", "500"))
+  ctx.patch((root) => root.setAttribute("class", "wide"))
   await sleep()
 
   assert.deepEqual(component().api.value.map(String), ["ret"])
@@ -205,20 +200,63 @@ test("multiple mode keeps several items open", async () => {  const { el, compon
   assert.deepEqual(component().api.value.map(String).sort(), ["a", "b"])
 })
 
-test("controlled mode: the server value is truth on mount and on patch", async () => {
-  const ctx = mount(fixture({ mode: "controlled", extraRoot: `data-on-change="faq_changed"` }))
-  const { el, component, pushEvent } = ctx
-  await sleep(50)
+const values = (ctx) => ctx.component().api.value.map(String)
 
-  assert.deepEqual(component().api.value.map(String), ["ship"])
+const toggle = async (ctx, id) => {
+  const trigger = ctx.el.querySelector(`#${id}-trigger`)
+  trigger.focus()
+  trigger.click()
+  await sleep()
+}
+
+test("value alone does not stop people from opening and closing", async () => {
+  const ctx = mount(fixture({ value: ["ship"] }))
+  await sleep()
+  assert.deepEqual(values(ctx), ["ship"])
+
+  await toggle(ctx, "ret")
+  assert.deepEqual(values(ctx), ["ret"])
+  ctx.patch((root) => root.setAttribute("class", "wide"))
+  assert.deepEqual(values(ctx), ["ret"], "the same value again is not a change")
+})
+
+test("a new value wins over what a person opened, and is not reported back", async () => {
+  const ctx = mount(fixture({ value: ["ship"], extraRoot: `data-on-change="faq_changed"` }))
+  await sleep()
 
   ctx.patch((root) => root.setAttribute("data-value", '["ret"]'))
   await sleep()
+  assert.deepEqual(values(ctx), ["ret"])
+  assert.equal(panel(ctx.el, "ret").hidden, false)
+  assert.deepEqual(ctx.pushEvent, [])
 
-  assert.deepEqual(component().api.value.map(String), ["ret"])
-  assert.equal(panel(el, "ret").hidden, false)
-  // The patch echo must not re-notify.
-  assert.deepEqual(pushEvent, [])
+  // The next click is a person's, also when it goes back to what the server said.
+  await toggle(ctx, "ship")
+  await toggle(ctx, "ret")
+  assert.deepEqual(ctx.pushEvent.map(({ payload }) => payload.value), [["ship"], ["ret"]])
+})
+
+test("a changed `expanded` wins for that item and leaves the others", async () => {
+  const items = ["a", "b", "c"].map((id) => item(id, id, id, id === "a")).join("")
+  const ctx = mount(fixture({ multiple: true, items }))
+  await sleep()
+  await toggle(ctx, "b")
+
+  ctx.patch((root) => root.querySelector("#c").toggleAttribute("data-expanded", true))
+  await sleep()
+  assert.deepEqual(values(ctx).sort(), ["a", "b", "c"])
+
+  ctx.patch((root) => root.querySelector("#a").removeAttribute("data-expanded"))
+  await sleep()
+  assert.deepEqual(values(ctx).sort(), ["b", "c"])
+})
+
+test("one at a time: the item the server opens closes the other", async () => {
+  const ctx = mount(fixture())
+  await sleep()
+  ctx.patch((root) => root.querySelector("#ret").toggleAttribute("data-expanded", true))
+  await sleep()
+  assert.deepEqual(values(ctx), ["ret"])
 })
 
 test("nested accordions stay isolated", async () => {
@@ -227,7 +265,7 @@ test("nested accordions stay isolated", async () => {
       items:
         item("outer", "Outer", "outer.", true).replace(
           "outer.",
-          `outer.<div id="inner" data-zag data-default-value='[]' data-scope="accordion" data-part="root" data-multiple="false" data-prevent-all-closed="false">${item(
+          `outer.<div id="inner" data-zag data-scope="accordion" data-part="root" data-multiple="false" data-prevent-all-closed="false">${item(
             "in1",
             "Inner",
             "inner.",

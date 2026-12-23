@@ -26,12 +26,11 @@ defmodule LanternUI.SharedTest do
           <:header>A</:header><:panel>A</:panel>
         </.accordion_item>
       </.accordion>
-      <.pagination id="pager" meta={%{total_pages: 2}} patch_fn={fn _ -> "/" end} />
       <.tree :let={t} id="tree" label="Tree"><.tree_item tree={t} id="tree-a" label="A" /></.tree>
       """)
 
     mounted = html |> Floki.parse_fragment!() |> Floki.attribute("[phx-mounted]", "phx-mounted")
-    assert length(mounted) >= 9
+    assert length(mounted) >= 8
 
     for command <- mounted, [_kind, args] <- Jason.decode!(command), args["to"] do
       assert %{"to" => %{"inner" => _}} = args
