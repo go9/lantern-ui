@@ -221,6 +221,7 @@
   gap: 0.3125rem;
   font-family: var(--lantern-font);
 }
+:is(.lui-field, .lui-checkbox-field, .lui-switch-field, .lui-radio-group) { min-width: 0; overflow-wrap: anywhere; }
 
 .lui-label {
   font-size: var(--lantern-text);
@@ -2675,7 +2676,6 @@
 .lui-textarea {
   display: block;
   width: 100%;
-  min-height: 5rem;
   box-sizing: border-box;
   resize: vertical;
   padding: 0.5rem 0.625rem;

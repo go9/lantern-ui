@@ -58,7 +58,7 @@ defmodule LanternUI.Components.Textarea do
     assigns = Shared.assign_errors(assigns)
 
     ~H"""
-    <div class={Class.merge(["lui-field", @class])} data-size={@size}>
+    <div class={Class.merge(["lui-field", @class])} data-size={@size || "md"}>
       <Form.label :if={@label} for={@id} sublabel={@sublabel}>{@label}</Form.label>
       <p :if={@description} id={@id && "#{@id}-description"} class="lui-description">
         {@description}
@@ -67,7 +67,7 @@ defmodule LanternUI.Components.Textarea do
       <textarea
         id={@id}
         name={@name}
-        rows={@rows}
+        rows={@rows || 4}
         disabled={@disabled}
         class="lui-textarea"
         data-invalid={@invalid? || nil}
@@ -88,5 +88,5 @@ defmodule LanternUI.Components.Textarea do
   defp grow_rest(rest, _rows, nil), do: rest
 
   defp grow_rest(rest, rows, max),
-    do: Map.put(rest, :style, "min-height:#{rows || 2}lh;max-height:#{max}lh;#{rest[:style]}")
+    do: Map.put(rest, :style, "min-height:#{rows || 4}lh;max-height:#{max}lh;#{rest[:style]}")
 end
