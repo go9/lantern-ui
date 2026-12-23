@@ -45,8 +45,8 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Accordion
 
-- `accordion/1` — Accordion — a WAI-ARIA APG accordion composed from `accordion_item` parts.
-- `accordion_item/1` — Accordion — a WAI-ARIA APG accordion composed from `accordion_item` parts.
+- `accordion/1` — Sections that open and close in place.
+- `accordion_item/1` — One section of an `accordion/1`: a heading that is a button, and its panel.
 
 ### LanternUI.Components.ActionBar
 
@@ -78,7 +78,7 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Breadcrumb
 
-- `breadcrumb/1` — Compact path breadcrumb — layout chrome + file/tree navigation.
+- `breadcrumb/1` — The trail to the current page.
 
 ### LanternUI.Components.Button
 
@@ -203,12 +203,12 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Layout
 
-- `app_shell/1` — App shell — a full-width top bar (brand + inline context + actions) over a fixed, collapsible left sidebar and a main content column.
+- `app_shell/1` — The frame of an app: a top bar, a sidebar of `nav_item/1`s and the page.
 - `breadcrumb_bar/1` — Compact sticky breadcrumb region for use outside `app_shell` (or when the host app still owns the outer shell).
-- `nav_group/1` — A labelled group of nav items.
+- `nav_group/1` — A group of nav items under a heading, which hides on the icon rail.
 - `nav_item/1` — A sidebar nav item.
-- `nav_link/1` — A quiet link for the shell's `:sidebar_footer` — support, docs, legal.
-- `page_header/1` — Page title row, compact.
+- `nav_link/1` — A quieter `nav_item/1` for the shell's `:sidebar_footer`: support, legal, Sign out.
+- `page_header/1` — Page title row.
 - `page_shell/1` — Page shell with breadcrumb-owned page identity, a visually hidden semantic title, a floating action bar, and the page content region.
 - `stack/1` — Vertical stack — one gap for a run of fields, sections, or cards, so a page never depends on margin collapsing or host utilities for its rhythm.
 
@@ -277,7 +277,7 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Pagination
 
-- `pagination/1` — Pager + page-size control for paginated collections.
+- `pagination/1` — The count, page size menu and pager of a paged list.
 
 ### LanternUI.Components.Passage
 
@@ -332,11 +332,11 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Settings
 
-- `danger_zone/1` — The last section of a settings page: a `settings_section` whose body is one bordered list of destructive actions.
-- `danger_zone_item/1` — One row of a `danger_zone`: title and consequence on the left, the action on the right.
-- `settings_form/1` — One independent form as one settings section with ONE Save, disabled until `dirty`.
-- `settings_page/1` — Settings page building blocks: a titled page with optional tabs, two-column sections that each save on their own, and a danger zone at the bottom.
-- `settings_section/1` — Settings page building blocks: a titled page with optional tabs, two-column sections that each save on their own, and a danger zone at the bottom.
+- `danger_zone/1` — The last section of a settings page: a bordered list of actions that destroy things.
+- `danger_zone_item/1` — One row of a `danger_zone/1`: what happens on the left, the button on the right.
+- `settings_form/1` — A section that is its own form, with one Save that stays off until `dirty`.
+- `settings_page/1` — The page: a heading, then sections one under another.
+- `settings_section/1` — A titled group of fields or values.
 
 ### LanternUI.Components.Sheet
 
@@ -362,7 +362,7 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.SplitPane
 
-- `split_pane/1` — Render a horizontal split with a keyboard and pointer resize separator.
+- `split_pane/1` — Two columns, the first one resizable.
 
 ### LanternUI.Components.StageStrip
 
@@ -404,9 +404,9 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Tabs
 
-- `tabs/1` — Tabs — segmented tab list + panels.
-- `tabs_list/1` — Tabs — segmented tab list + panels.
-- `tabs_panel/1` — Tabs — segmented tab list + panels.
+- `tabs/1` — Wraps a `tabs_list/1` and the panels it switches.
+- `tabs_list/1` — The row of tabs.
+- `tabs_panel/1` — The content of one tab.
 
 ### LanternUI.Components.Textarea
 
@@ -414,7 +414,7 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Theme
 
-- `theme/1` — Runtime theming — persisted `--lantern-*` token overrides.
+- `theme/1` — An invisible element that applies the theme.
 
 ### LanternUI.Components.Thumbnail
 
@@ -1535,7 +1535,7 @@ From `docs/components.md` (Skeleton placeholders):
 From `docs/components.md` (Accordion):
 
 ```heex
-<.accordion id="faq" prevent_all_closed animation_duration={300}>
+<.accordion id="faq" prevent_all_closed>
   <.accordion_item id="shipping" expanded>
     <:header>Where do you ship?</:header>
     <:panel>Worldwide.</:panel>

@@ -121,31 +121,29 @@ Lines, areas, bars or points, for one series or several.
 
 ### LanternUI.Components.Accordion
 
-Accordion — a WAI-ARIA APG accordion composed from `accordion_item` parts.
+`accordion/1` holds sections that open and close in place.
 
 #### `accordion/1`
 
-Accordion — a WAI-ARIA APG accordion composed from `accordion_item` parts.
+Sections that open and close in place.
 
-- `animation_duration` (:integer, default 300) — Expand/collapse indicator transition duration in milliseconds.
 - `class` (:any) — Extra classes merged onto the accordion root.
-- `controlled` (:boolean, default false) — Server-driven value: `value` is truth, patches flow into the machine.
 - `id` (:string) — Stable accordion id.
 - `multiple` (:boolean, default false) — Allow more than one item to be expanded at once.
-- `on_change` (:string) — Server event pushed on toggle (`lantern:accordion:set-value` replies).
-- `on_change_client` (:string) — Bubbling DOM CustomEvent dispatched on toggle.
-- `prevent_all_closed` (:boolean, default false) — Keep at least one enabled item expanded.
+- `on_change` (:string) — Event sent with `%{"id" => id, "value" => ids}` when a person toggles an item.
+- `on_change_client` (:string) — Name of a bubbling DOM `CustomEvent` dispatched on toggle.
+- `prevent_all_closed` (:boolean, default false) — Keep at least one item expanded.
 - `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `value` (:list) — Expanded item ids for `controlled` mode (client mode ignores it).
+- `value` (:list) — Ids of the open items.
 Slots:
 - `:inner_block` (required) — One or more `accordion_item/1` components.
 
 #### `accordion_item/1`
 
-Accordion — a WAI-ARIA APG accordion composed from `accordion_item` parts.
+One section of an `accordion/1`: a heading that is a button, and its panel.
 
 - `class` (:any) — Extra classes merged onto the item root.
-- `expanded` (:boolean, default false) — Whether this item starts expanded.
+- `expanded` (:boolean, default false) — Whether the item is open, until a person toggles it.
 - `icon` (:boolean, default true) — Whether to render the built-in chevron.
 - `id` (:string) — Stable item id used to connect its header and panel.
 - `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
@@ -307,23 +305,23 @@ Slots:
 
 ### LanternUI.Components.Breadcrumb
 
-Compact path breadcrumb — layout chrome + file/tree navigation.
+`breadcrumb/1` shows where a page sits: the steps above it, then the page itself.
 
 #### `breadcrumb/1`
 
-Compact path breadcrumb — layout chrome + file/tree navigation.
+The trail to the current page.
 
 - `aria_label` (:string, default "Breadcrumb") — Accessible name for the nav landmark.
 - `class` (:any) — Extra classes merged onto the root element.
 - `home` (:string) — When set, renders a leading home-icon crumb linking here (product chrome).
 - `home_label` (:string, default "Home") — Accessible name for the `home` crumb.
 - `home_title` (:string) — Tooltip (native `title`) for the `home` crumb.
-- `items` (:list, default []) — Optional list of %{label:, path: | nil} maps (alternative to :item slots).
+- `items` (:list, default []) — `%{label: ..., path: ...
 - `rest` (:global) — Arbitrary HTML/phx-* attributes passed through.
 - `separator` (:string) — Optional text separator between items.
 Slots:
 - `:item` — One path segment; link, button, or current page.
-  - `current` — Mark as the current page (plain text, aria-current).
+  - `current` — Marks another step than the last as the current page.
   - `navigate` — LiveView navigate target for this segment.
   - `patch` — LiveView patch target for this segment.
   - `href` — External or full-page href for this segment.
@@ -1167,16 +1165,17 @@ Slots:
 
 ### LanternUI.Components.Layout
 
-App shell — a full-width top bar (brand + inline context + actions) over a fixed, collapsible left sidebar and a main content column.
+The frame of an app and what goes in it: `app_shell/1` (top bar, sidebar, main column), `nav_group/1`, `nav_item/1` and `nav_link/1` for the sidebar, `page_shell/1` and `breadcrumb_bar/1` for the top of a page, and `stack/1`.
 
 #### `app_shell/1`
 
-App shell — a full-width top bar (brand + inline context + actions) over a fixed, collapsible left sidebar and a main content column.
+The frame of an app: a top bar, a sidebar of `nav_item/1`s and the page.
 
 - `class` (:any) — Extra classes merged onto the root element.
-- `collapsed` (:boolean, default false) — Initial sidebar collapsed (icon-rail) state.
+- `collapsed` (:boolean, default false) — Folded to the icon rail, until the person chooses otherwise.
+- `collapsible` (:boolean, default true) — `false` removes the button that folds the sidebar, and ignores any kept choice.
 - `compact` (:boolean, default false) — Opt in to the slim shell topline height.
-- `id` (:string, required) — stable id — the collapse state is persisted per id
+- `id` (:string, required) — Stable id.
 - `inset` (:boolean, default false) — Inset frame: the top bar and sidebar share one chrome colour (`--lantern-chrome`) and the main column is one bordered, rounded content panel on it.
 - `nav_label` (:string, default "Navigation") — Accessible name of the sidebar, and of the mobile drawer dialog.
 - `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
@@ -1197,7 +1196,7 @@ Slots:
 - `:header` — inline context after the brand (switchers, etc.)
 - `:inner_block` (required) — Main content column.
 - `:sidebar` (required) — nav_group / nav_item
-- `:sidebar_footer` — Persistent links pinned below the nav and above the collapse control (support, docs, legal).
+- `:sidebar_footer` — Links pinned below the nav (support, docs, Sign out): `nav_link/1`s.
 - `:sidebar_header` — Top of the sidebar, above the nav groups: an org or workspace switcher, for example a dropdown.
 
 #### `breadcrumb_bar/1`
@@ -1223,10 +1222,11 @@ Slots:
 
 #### `nav_group/1`
 
-A labelled group of nav items.
+A group of nav items under a heading, which hides on the icon rail.
 
 - `class` (:any) — Extra classes merged onto the root element.
-- `label` (:string) — Group heading; hides when the rail is collapsed.
+- `label` (:string) — Group heading.
+- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
 Slots:
 - `:inner_block` (required) — nav_item children in this group.
 
@@ -1238,7 +1238,7 @@ A sidebar nav item.
 - `badge` (:any) — A count or short marker for what is waiting behind this link.
 - `class` (:any) — Extra classes merged onto the root element.
 - `disclosure_label` (:string) — Accessible name of the split row's chevron button.
-- `expanded` (:boolean, default false) — Initial open state when a `:subnav` is present.
+- `expanded` (:boolean, default false) — Whether the `:subnav` is open, until a person toggles it.
 - `href` (:string) — External or full-page href; renders as a link.
 - `icon` (:string) — Leading icon.
 - `id` (:string) — DOM id on the item's outer element; a subnav panel gets `<id>-subnav`.
@@ -1261,20 +1261,20 @@ Slots:
 
 #### `nav_link/1`
 
-A quiet link for the shell's `:sidebar_footer` — support, docs, legal.
+A quieter `nav_item/1` for the shell's `:sidebar_footer`: support, legal, Sign out.
 
 - `class` (:any) — Extra classes merged onto the root element.
-- `external` (:boolean, default false) — Marks the link as leaving the app: opens in a new tab and shows an outbound glyph.
+- `external` (:boolean, default false) — Opens in a new tab, with an arrow that says so.
 - `href` (:string) — Plain href.
-- `icon` (:string) — Optional leading icon — a lantern icon-set name or a host `hero-*` name.
-- `label` (:string, required) — Link text.
+- `icon` (:string) — Leading icon: a lantern icon-set name or a host `hero-*` name.
+- `label` (:string, required) — Link text, and the tooltip on the icon rail.
 - `navigate` (:string) — LiveView navigate target.
 - `patch` (:string) — LiveView patch target.
 - `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
 
 #### `page_header/1`
 
-Page title row, compact.
+Page title row.
 
 - `class` (:any) — Extra classes merged onto the root element.
 - `description` (:string) — Optional supporting line under the title.
@@ -1754,22 +1754,20 @@ Slots:
 
 ### LanternUI.Components.Pagination
 
-Pager + page-size control for paginated collections.
+`pagination/1` is the bar under a paged list: the result count, a page size menu and the pager.
 
 #### `pagination/1`
 
-Pager + page-size control for paginated collections.
+The count, page size menu and pager of a paged list.
 
 - `class` (:any) — Extra classes merged onto the root element.
-- `id` (:string, default "pagination") — Base id for the page-size dropdown.
-- `meta` (:map, required) — Flop.Meta or any map with current_page/total_pages/page_size/total_count
-- `on_change` (:string) — Server event pushed on page selection (`lantern:pagination:set-page` replies).
-- `on_change_client` (:string) — Bubbling DOM CustomEvent dispatched on page selection.
-- `page_size_options` (:list, default [10, 25, 50, 100]) — Choices in the page-size menu.
-- `patch_fn` (:any, required) — fn %{page: n} | %{page: 1, page_size: s} -> path
+- `id` (:string) — Element id.
+- `meta` (:map, required) — A `Flop.Meta`, or a map with `current_page`, `total_pages`, `page_size` and `total_count`.
+- `page_size_options` (:list, default [10, 25, 50, 100]) — Choices in the page size menu.
+- `patch_fn` (:any, required) — Builds the path for a page or page size.
 - `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `show_page_size` (:boolean, default true) — Show the page-size dropdown control.
-- `sibling_count` (:integer, default 1) — Page numbers shown on each side of current.
+- `show_page_size` (:boolean, default true) — Show the page size menu.
+- `sibling_count` (:integer, default 1) — Page numbers on each side of the current one.
 
 ### LanternUI.Components.Passage
 
@@ -2057,23 +2055,23 @@ A line between two parts of a page.
 
 ### LanternUI.Components.Settings
 
-Settings page building blocks: a titled page with optional tabs, two-column sections that each save on their own, and a danger zone at the bottom.
+The blocks of a settings page: `settings_page/1`, `settings_section/1` (a title and its fields), `settings_form/1` (a section that saves on its own) and `danger_zone/1` with `danger_zone_item/1`.
 
 #### `danger_zone/1`
 
-The last section of a settings page: a `settings_section` whose body is one bordered list of destructive actions.
+The last section of a settings page: a bordered list of actions that destroy things.
 
 - `class` (:any) — Extra classes merged onto the root element.
 - `description` (:string) — Optional line under the title.
 - `id` (:string) — Element id; also labels the section for assistive tech.
 - `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `title` (:string, default "Danger zone") — Label-column title.
+- `title` (:string, default "Danger zone") — Section title.
 Slots:
 - `:inner_block` (required) — danger_zone_item rows.
 
 #### `danger_zone_item/1`
 
-One row of a `danger_zone`: title and consequence on the left, the action on the right.
+One row of a `danger_zone/1`: what happens on the left, the button on the right.
 
 - `class` (:any) — Extra classes merged onto the root element.
 - `description` (:string) — Its consequence, in one line.
@@ -2084,14 +2082,14 @@ Slots:
 
 #### `settings_form/1`
 
-One independent form as one settings section with ONE Save, disabled until `dirty`.
+A section that is its own form, with one Save that stays off until `dirty`.
 
 - `class` (:any) — Extra classes merged onto the section.
 - `description` (:string) — One-line description under the title.
 - `dirty` (:boolean, default false) — Server-owned: true once the fields differ from what is saved.
 - `dirty_label` (:string, default "Unsaved changes") — Shown beside Save while dirty.
 - `for` (:any, required) — The form (`to_form/2`) or params map.
-- `id` (:string) — Element id; also labels the section.
+- `id` (:string, required) — Id of the `form` element, unique on the page.
 - `rest` (:global) — Form attributes.
 - `save_label` (:string, default "Save") — The form's one Save button.
 - `title` (:string, required) — Section title.
@@ -2101,10 +2099,10 @@ Slots:
 
 #### `settings_page/1`
 
-Settings page building blocks: a titled page with optional tabs, two-column sections that each save on their own, and a danger zone at the bottom.
+The page: a heading, then sections one under another.
 
 - `class` (:any) — Extra classes merged onto the root element.
-- `layout` (:string, values: split, stacked, default "split") — `"split"` (default): label column beside the fields.
+- `layout` (:string, values: split, stacked, default "split") — `"split"` puts each section's title beside its fields; `"stacked"` puts it above, left-aligned at the form width.
 - `nav_label` (:string, default "Settings sections") — Accessible name for `:nav`.
 - `panel` (:string, values: narrow, full, default "narrow") — `"narrow"` (default) caps the stacked panel at the form measure; `"full"` lets a list or table fill the width beside `:nav`.
 - `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
@@ -2114,21 +2112,22 @@ Slots:
 - `:actions` — Right-side page actions (rarely needed: sections own their Save).
 - `:inner_block` (required) — settings_section / danger_zone children.
 - `:nav` — Section links for genuinely separate, large areas (`layout="stacked"`): a vertical list beside the panel.
-  - `patch` — 
-  - `navigate` — 
-  - `active` — 
-  - `id` — 
+  - `patch` — LiveView patch path of the area.
+  - `navigate` — LiveView navigate path of the area.
+  - `href` — Address of the area, for a full page load.
+  - `active` — Marks the area being shown.
+  - `id` — Element id of the link.
 - `:tabs` — A `tabs_list` for related settings groups (patch tabs keep state in the URL).
 
 #### `settings_section/1`
 
-Settings page building blocks: a titled page with optional tabs, two-column sections that each save on their own, and a danger zone at the bottom.
+A titled group of fields or values.
 
 - `class` (:any) — Extra classes merged onto the root element.
 - `description` (:string) — One-line description under the title.
 - `id` (:string) — Element id; also labels the section for assistive tech.
 - `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `title` (:string, required) — Section title, shown in the label column.
+- `title` (:string, required) — Section title.
 Slots:
 - `:actions` — Footer under the fields, right-aligned (the section's Save button).
 - `:inner_block` (required) — The section's fields.
@@ -2262,15 +2261,15 @@ Slots:
 
 ### LanternUI.Components.SplitPane
 
-Two resizable columns for list/detail pages and main/cockpit layouts.
+`split_pane/1` is two columns with a line between them that people drag, for a list beside its detail.
 
 #### `split_pane/1`
 
-Render a horizontal split with a keyboard and pointer resize separator.
+Two columns, the first one resizable.
 
 - `class` (:any) — Extra root classes.
-- `id` (:string, required) — Stable root id; pane and separator ids derive from it.
-- `label` (:string, required) — Accessible name of the resize separator.
+- `id` (:string, required) — Stable id; the columns and line derive theirs.
+- `label` (:string, required) — Accessible name of the line that resizes.
 - `max` (:integer, default 80) — Maximum primary percentage, less than 100.
 - `min` (:integer, default 20) — Minimum primary percentage, greater than zero.
 - `mobile_pane` (:string, values: primary, secondary, default "primary") — Server-selected visible pane below 48rem.
@@ -2519,11 +2518,11 @@ Slots:
 
 ### LanternUI.Components.Tabs
 
-Tabs — segmented tab list + panels.
+`tabs_list/1` switches between views of one thing.
 
 #### `tabs/1`
 
-Tabs — segmented tab list + panels.
+Wraps a `tabs_list/1` and the panels it switches.
 
 - `class` (:any) — Extra classes merged onto the root element.
 - `id` (:string) — Element id for the tabs root.
@@ -2533,41 +2532,40 @@ Slots:
 
 #### `tabs_list/1`
 
-Tabs — segmented tab list + panels.
+The row of tabs.
 
-- `active_tab` (:string) — Name of the currently selected tab.
-- `class` (:any) — Extra classes merged onto the root element.
-- `controlled` (:boolean, default false) — Strict server-driven value even without `active_tab`.
-- `id` (:string) — Stable id; required to mount `LanternTabs` for arrow-key activation.
-- `on_change` (:string) — Server event pushed on selection (`lantern:tabs:set-value` replies).
-- `on_change_client` (:string) — Bubbling DOM CustomEvent dispatched on selection.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `size` (:string, values: sm, md, lg, default "md") — Tab control density.
-- `variant` (:string, values: segmented, underline, default "segmented") — segmented is pill-style; underline is text tabs.
+- `active_tab` (:string) — `name` of the open tab.
+- `class` (:any) — Extra classes merged onto the list.
+- `id` (:string) — Stable id.
+- `on_change` (:string) — Event sent with `%{"id" => id, "value" => name}` when a person picks a tab.
+- `on_change_client` (:string) — Name of a bubbling DOM `CustomEvent` dispatched on selection.
+- `rest` (:global) — `aria-label` first of all, and any HTML or `phx-*` attribute.
+- `size` (:string, values: sm, md, lg, default "md") — Tab height.
+- `variant` (:string, values: segmented, underline, default "segmented") — `segmented` is a pill group; `underline` is text tabs on a line.
 Slots:
-- `:inner_block` — Optional extra content inside the tab list.
-- `:tab` (required) — One tab trigger; link via patch/navigate/href or button via phx-click.
-  - `name` — Stable tab key; matched against active_tab.
+- `:inner_block` — Extra content at the end of the list.
+- `:tab` (required) — One tab: a link with `patch`, `navigate` or `href`, else a button.
+  - `name` — Stable tab key; matched against `active_tab`.
   - `patch` — LiveView patch URL; renders the tab as a link.
   - `navigate` — LiveView navigate URL; renders the tab as a link.
-  - `href` — External/full-page href; renders the tab as a link.
-  - `disabled` — Disable this trigger.
-  - `class` — Extra classes on this tab trigger.
-  - `phx-click` — LiveView click event when not using patch/navigate.
-  - `phx-value-tab` — phx-value-tab payload; defaults to name.
-  - `phx-value-segment` — Legacy segmented alias payload; sent as params["segment"].
+  - `href` — External or full-page href; renders the tab as a link.
+  - `disabled` — Dims the tab, which then cannot be chosen or focused.
+  - `class` — Extra classes on this tab.
+  - `phx-click` — LiveView event of a button tab.
+  - `phx-value-tab` — Value sent as `params["tab"]`; defaults to `name`.
+  - `phx-value-segment` — Sent as `params["segment"]` instead, for the deprecated `segmented/1`.
   - `phx-target` — LiveView target for the click event.
 
 #### `tabs_panel/1`
 
-Tabs — segmented tab list + panels.
+The content of one tab.
 
 - `active` (:boolean, default false) — When true, the panel is rendered.
-- `class` (:any) — Extra classes merged onto the root element.
-- `name` (:string, required) — Tab key this panel belongs to.
+- `class` (:any) — Extra classes merged onto the panel.
+- `name` (:string, required) — `name` of the tab it belongs to.
 - `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
 Slots:
-- `:inner_block` (required) — Panel body content.
+- `:inner_block` (required) — Panel content.
 
 ### LanternUI.Components.Textarea
 
@@ -2599,9 +2597,9 @@ Runtime theming — persisted `--lantern-*` token overrides.
 
 #### `theme/1`
 
-Runtime theming — persisted `--lantern-*` token overrides.
+An invisible element that applies the theme.
 
-- `id` (:string, default "lantern-theme") — Stable DOM id for the theme hook element.
+- `id` (:string) — Element id.
 - `preset` (:string, values: shadcn, shadcn-app, ) — Built-in theme preset.
 - `storage_key` (:string, default "lui-theme") — localStorage key for persisted token overrides.
 
@@ -3903,7 +3901,7 @@ From `docs/components.md` (Skeleton placeholders):
 From `docs/components.md` (Accordion):
 
 ```heex
-<.accordion id="faq" prevent_all_closed animation_duration={300}>
+<.accordion id="faq" prevent_all_closed>
   <.accordion_item id="shipping" expanded>
     <:header>Where do you ship?</:header>
     <:panel>Worldwide.</:panel>
