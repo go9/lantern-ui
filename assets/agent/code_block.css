@@ -53,8 +53,8 @@
 .lui-agent-code [data-type="function"] { --ink: var(--lantern-fg); font-weight: 500; }
 .lui-agent-code [data-type="comment"] { --ink: var(--lantern-fg-subtle); font-style: italic; }
 
-.lui-agent-code [data-kind="add"] { --tint: var(--lantern-success); background: var(--lantern-tone-success-bg); }
-.lui-agent-code [data-kind="del"] { --tint: var(--lantern-danger); background: var(--lantern-tone-danger-bg); }
+.lui-agent-code [data-kind="add"] { --tint: var(--lantern-success); background: var(--lui-agent-added); }
+.lui-agent-code [data-kind="del"] { --tint: var(--lantern-danger); background: var(--lui-agent-removed); }
 /* On a tint, and even more on a changed word, colors need some of the text color to stay readable. */
 .lui-agent-code [data-kind] > span { color: color-mix(in srgb, var(--ink) 92%, var(--lantern-fg)); }
 .lui-agent-code code[data-kind]::before { color: var(--tint); }

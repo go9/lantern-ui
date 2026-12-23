@@ -45,6 +45,9 @@
 
 .lui-agent-recommendation-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem; padding: var(--lui-agent-pad-foot); padding-right: 0.5rem; }
 .lui-agent-recommendation-sure { display: flex; align-items: center; gap: 0.5rem; margin-right: auto; color: var(--lantern-fg-muted); font-size: var(--lui-agent-text-sm); font-weight: 500; }
-.lui-agent-recommendation-foot .lui-btn.lui-agent-btn { overflow: hidden; font-size: var(--lui-agent-text-sm); }
+.lui-agent-recommendation-foot .lui-btn.lui-agent-btn { overflow: hidden; max-width: 100%; height: auto; min-height: var(--lui-control-h-sm); padding-block: 0.125rem; font-size: var(--lui-agent-text-sm); white-space: normal; }
+.lui-agent-recommendation-foot > [phx-hook] { max-width: 100%; }
+.lui-agent-recommendation:focus { outline: none; }
+.lui-agent-recommendation:focus-visible { box-shadow: 0 0 0 2px var(--lantern-ring); }
 .lui-agent-recommendation-foot .lui-btn[aria-expanded="true"] { background: var(--lantern-surface-hover); }
 .lui-agent-recommendation .lui-btn[aria-disabled="true"] { cursor: default; }

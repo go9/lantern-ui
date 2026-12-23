@@ -11,6 +11,7 @@ globalThis.Highlight = class {
   delete() { marks.clear() }
 }
 const { default: hooks } = await import("../../priv/static/lantern_ui_agent.js")
+const layers = await import("../../assets/js/layer.js") // another copy, as in the main bundle
 
 // A clock of our own: the mock timers of Node 26 lose timers after a clearTimeout.
 const timers = new Map()
@@ -57,7 +58,7 @@ test("copies the given text or the element, and says so for a moment", async () 
   const h = copy(`<button id="c" data-from="p"></button><span id="c-status"></span><pre id="p">a\nb</pre>`, clipboard)
   try {
     await h.click()
-    h.document.getElementById("p").dataset.copy = "**a**"
+    h.document.getElementById("p").dataset.luiCopy = "**a**"
     await h.click()
     assert.deepEqual(written, ["a\nb", "**a**"])
     assert.ok(h.el.hasAttribute("data-copied"))
@@ -104,17 +105,32 @@ test("a button glides from its old width to its new one, unless motion is off", 
 
 // ---- LanternAgentAnswer
 
+// Patches as LiveView does: equal elements stay, and a text node gets a new `nodeValue`.
+const ignored = new WeakMap()
+const morph = (from, to) => {
+  for (const { name } of [...from.attributes]) if (!to.hasAttribute(name) && ignored.get(from) !== name) from.removeAttribute(name)
+  for (const { name, value } of to.attributes) from.setAttribute(name, value)
+  const [old, next] = [[...from.childNodes], [...to.childNodes]]
+  next.forEach((node, i) => {
+    if (old[i]?.nodeName !== node.nodeName) old[i] ? old[i].replaceWith(node) : from.append(node)
+    else if (node.nodeType === 1) morph(old[i], node)
+    else if (old[i].nodeValue !== node.nodeValue) old[i].nodeValue = node.nodeValue
+  })
+  old.slice(next.length).forEach((node) => node.remove())
+}
+
 const answer = (html, streaming = true) => {
   const h = mountHook(
-    hooks.LanternAgentAnswer,
+    { ...hooks.LanternAgentAnswer, js: () => ({ ignoreAttributes: (el, name) => ignored.set(el, name) }) },
     `<div ${streaming ? "data-streaming" : ""}><div>${html}</div><span role="status"></span></div>`,
   )
   const [body, status] = h.el.children
-  // As LiveView patches: the server's elements replace the old ones.
   const patch = (next, streaming = true) => {
     h.hook.beforeUpdate()
-    assert.equal(body.querySelector("[data-ahead], .lui-agent-answer-caret"), null, "the patch must see the server's own elements")
-    body.innerHTML = next
+    assert.equal(body.querySelector(".lui-agent-answer-caret"), null, "the patch must not meet the caret")
+    const to = h.document.createElement("div")
+    to.innerHTML = next
+    morph(body, to)
     h.el.toggleAttribute("data-streaming", streaming)
     h.hook.updated()
   }
@@ -165,6 +181,53 @@ test("the caret waits behind the last word while more may come", () => {
 test("the caret sits behind a citation, not in it", () => {
   const h = answer(`<p>One <a class="lui-agent-citation">site</a></p>`)
   assert.equal(h.caret().previousElementSibling.tagName, "A")
+  h.unmount()
+})
+
+test("what a person selected or opened stays while the text grows", () => {
+  const h = answer("<p>One <b>two</b></p>")
+  h.patch("<p>One <b>two</b> three four five</p><details><summary>More</summary>six</details>")
+  const range = h.document.createRange() // the browser's selection is such a live range
+  const tail = h.body.firstElementChild.childNodes[2]
+  range.setStart(tail, 1)
+  range.setEnd(tail, 6)
+  const same = (when) => assert.equal(range.toString(), "three", when)
+  pass(55)
+  same("typing")
+  h.patch("<p>One <b>two</b> three four five!</p><details><summary>More</summary>six</details>")
+  same("a patch")
+  pass(550)
+  assert.equal(h.seen(), "One two three four five!Moresix")
+  h.body.querySelector("details").setAttribute("open", "")
+  h.patch("<p>One <b>two</b> three four 5!</p><details><summary>More</summary>six seven</details>")
+  same("a correction further on")
+  h.patch("<p>One <b>two</b> three four 5!</p><details><summary>More</summary>six seven</details>", false)
+  pass(550)
+  same("the end")
+  assert.equal(h.body.firstElementChild.childNodes[2], tail)
+  assert.ok(h.body.querySelector("details").hasAttribute("open"))
+  h.unmount()
+})
+
+test("what is on the page is not held back again when a text above it grows", () => {
+  const h = answer("<p>One</p><p>last 1</p>")
+  h.patch("<p>One two three</p><p>last 2</p><p>new</p>")
+  assert.equal(h.seen(), "One two threelast ")
+  pass(110)
+  assert.equal(h.seen(), "One two threelast 2new")
+  h.unmount()
+})
+
+test("the button that asked again has the focus when the new answer is there", () => {
+  const h = answer("<p>One</p>", false)
+  const button = h.document.createElement("button")
+  h.el.append(button)
+  button.focus()
+  h.patch("<p></p>")
+  button.blur() // hidden while the answer comes
+  h.patch("<p>Two</p>", false)
+  pass(55)
+  assert.equal(h.document.activeElement, button)
   h.unmount()
 })
 
@@ -221,6 +284,22 @@ test("does not type while the tab is hidden, or after it is gone", () => {
   pass(500)
   hide(false)
   assert.equal(h.seen(), "One two")
+  h.unmount()
+})
+
+// ---- LanternAgentStream
+
+test("a selection stays while selected_text types", () => {
+  const h = mountHook(hooks.LanternAgentStream, `<span data-text="One two three four" data-streaming>One</span>`)
+  pass(90)
+  const range = h.document.createRange()
+  range.setStart(h.el.firstChild, 0)
+  range.setEnd(h.el.firstChild, 3)
+  h.el.dataset.text += " five"
+  h.hook.updated()
+  pass(200)
+  assert.equal(range.toString(), "One")
+  assert.equal(h.el.textContent, "One two three four five")
   h.unmount()
 })
 
@@ -407,6 +486,54 @@ test("arrows select words, Shift takes more, Escape closes and goes back to the 
   assert.ok(!h.isOpen())
   assert.equal(h.document.activeElement, h.text)
   assert.ok(!keydown(h.text, "Escape").defaultPrevented, "the next Escape is not ours")
+  h.unmount()
+})
+
+// Escape is pressed anywhere inside a dialog. As Zag does it: on the document, after the window.
+const dialog = (h) => {
+  const closed = []
+  h.document.addEventListener("keydown", (event) => event.key === "Escape" && !event.defaultPrevented && closed.push(1), true)
+  return closed
+}
+
+test("Escape closes the bar or the edit, and not the dialog around it", () => {
+  const h = select()
+  const closed = dialog(h)
+  h.range(h.first(), 0, 3)
+  assert.equal(layers.topLayer(), h.bar, "one Escape, one layer")
+  keydown(h.document.body, "Escape")
+  assert.ok(!h.isOpen())
+  assert.deepEqual(closed, [])
+  assert.equal(layers.topLayer(), undefined)
+  keydown(h.document.body, "Escape")
+  assert.deepEqual(closed, [1])
+  // Something that opened later goes first.
+  h.range(h.first(), 4, 7)
+  layers.claimEscape(h.document.getElementById("out"))
+  keydown(h.document.body, "Escape")
+  assert.ok(h.isOpen())
+  layers.leaveLayer(h.document.getElementById("out"))
+  h.unmount()
+
+  const s = sent()
+  const shut = dialog(s)
+  s.edit()
+  keydown(s.field, "Escape")
+  assert.ok(!s.editing())
+  assert.deepEqual(shut, [])
+  keydown(s.document.activeElement, "Escape")
+  assert.deepEqual(shut, [1])
+  s.unmount()
+})
+
+test("the focus goes to the text when an action has closed the bar", () => {
+  const h = select()
+  h.range(h.first(), 0, 3)
+  const button = h.bar.querySelector("[data-action]")
+  button.focus()
+  button.click()
+  h.reply()
+  assert.equal(h.document.activeElement, h.text)
   h.unmount()
 })
 

@@ -1,4 +1,5 @@
 // What several agent components do in the browser. README.md says when to use which.
+import { claimEscape, leaveLayer, topLayer } from "../js/layer.js"
 
 export const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
@@ -37,6 +38,32 @@ export const moveMark = (mark, row) => {
     mark.style.height = `${row.offsetHeight}px`
   }
   mark.style.opacity = row ? 1 : 0
+}
+
+// Gives a text node another text and touches only what differs, so that a selection before it stays.
+// Returns how many characters did not change.
+export const write = (node, text) => {
+  const { data } = node
+  let same = 0
+  while (same < data.length && data[same] === text[same]) same++
+  if (data !== text) node.replaceData(same, data.length - same, text.slice(same))
+  return same
+}
+
+// Escape belongs to `el` until the returned function is called: neither a dialog around it nor
+// anything that opened earlier takes it.
+export const ownEscape = (el, fn) => {
+  const key = (event) => {
+    if (event.key !== "Escape" || event.isComposing || event.defaultPrevented || topLayer() !== el) return
+    event.preventDefault()
+    fn()
+  }
+  claimEscape(el)
+  window.addEventListener("keydown", key, true) // before Zag's own on the document
+  return () => {
+    window.removeEventListener("keydown", key, true)
+    leaveLayer(el)
+  }
 }
 
 // Lets `el` glide from the width it had to the one it has now.
@@ -115,7 +142,7 @@ export const LanternAgentCopy = {
       const source = document.getElementById(this.el.dataset.from)
       try {
         // `innerText` breaks lines as they are on screen, and code brings its own line breaks.
-        await navigator.clipboard.writeText(source.dataset.copy ?? (source.tagName === "PRE" ? source.textContent : source.innerText))
+        await navigator.clipboard.writeText(source.dataset.luiCopy ?? (source.tagName === "PRE" ? source.textContent : source.innerText))
       } catch {
         return // The browser refused, so it does not say "Copied".
       }
@@ -147,8 +174,10 @@ const TAIL = 6 // characters that are still soft at the end
 export const LanternAgentStream = {
   mounted() {
     this.shown = this.el.dataset.streaming === undefined ? this.el.dataset.text : ""
+    this.head = document.createTextNode("")
     this.tail = Object.assign(document.createElement("span"), { className: "lui-agent-stream-tail" })
     this.caret = Object.assign(document.createElement("span"), { className: "lui-agent-stream-caret" })
+    this.el.replaceChildren(this.head, this.tail, this.caret)
     this.updated()
   },
   updated() {
@@ -170,9 +199,9 @@ export const LanternAgentStream = {
     const { text, streaming } = this.el.dataset
     const typing = this.shown !== text
     const split = typing ? Math.max(this.shown.length - TAIL, 0) : this.shown.length
+    write(this.head, this.shown.slice(0, split)) // first, so that a selection in there stays
     this.tail.textContent = this.shown.slice(split)
     this.caret.toggleAttribute("data-busy", typing || streaming !== undefined)
-    this.el.replaceChildren(this.shown.slice(0, split), this.tail, this.caret)
   },
   halt() {
     this.stop?.()

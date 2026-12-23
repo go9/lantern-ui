@@ -73,6 +73,12 @@ defmodule LanternUI.QA.PatchLive do
       Answer {@tick}
       <:source title={"Page #{@tick}"} href="https://example.com" />
     </.streaming_text>
+    <.streaming_text id="stream" streaming>
+      <p>Read this. {String.duplicate("More words. ", 40 + @tick * 20)}</p>
+      <details>
+        <summary>Steps</summary><span>Step {@tick}</span>
+      </details>
+    </.streaming_text>
     <.recommendation_card id="card" title={"Order #{@tick}?"} on_select="look">
       <:option value="a" title="A">A</:option>
       <:option value="b" title="B">B {@tick}</:option>

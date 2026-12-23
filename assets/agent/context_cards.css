@@ -43,8 +43,8 @@
   --line: linear-gradient(currentColor, currentColor) no-repeat;
   background: var(--line) 0 0 / 100% 1.5px, var(--line) 0 50% / 100% 1.5px, var(--line) 0 100% / 60% 1.5px;
 }
-.lui-agent-context-title > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lui-agent-context-title small { flex: none; margin-left: auto; padding-left: 0.25rem; color: var(--lantern-fg-subtle); font-size: var(--lui-agent-text-xs); font-weight: 400; font-variant-numeric: tabular-nums; }
+.lui-agent-context-title > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lui-agent-context-title small { flex: 0 1 auto; max-width: 50%; box-sizing: border-box; margin-left: auto; padding-left: 0.25rem; color: var(--lantern-fg-subtle); font-size: var(--lui-agent-text-xs); font-weight: 400; font-variant-numeric: tabular-nums; }
 .lui-agent-context-text { padding: 0.5rem 0.75rem 0.25rem; color: var(--lantern-fg-muted); font-size: var(--lui-agent-text-sm); line-height: 1.625; text-wrap: pretty; overflow-wrap: anywhere; }
 .lui-agent-context-text:last-child { padding-bottom: 0.75rem; }
 

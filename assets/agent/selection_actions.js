@@ -1,4 +1,4 @@
-import { glideWidth } from "./parts.js"
+import { glideWidth, ownEscape } from "./parts.js"
 
 // The passage stays marked while the focus is in the bar. Without this API it just loses the mark.
 const marks = globalThis.CSS?.highlights && new Highlight()
@@ -34,14 +34,6 @@ export const LanternAgentSelection = {
       if (!this.down) this.timer = setTimeout(() => this.settle(), SETTLE_MS)
     })
     on(this.text, "keydown", (event) => event.target === this.text && this.key(event))
-    // shortcut: a dialog that was open before this bar takes Escape first, share layer.js if it matters
-    on(this.el, "keydown", (event) => {
-      if (event.key !== "Escape" || event.isComposing || !this.chosen || this.state !== "idle") return
-      event.preventDefault()
-      this.choose(null)
-      getSelection().removeAllRanges()
-      this.text.focus()
-    })
     on(this.bar, "click", ({ target }) => {
       const action = target.closest("[data-action]")
       const arrow = target.closest(".lui-agent-selection-arrow")
@@ -91,6 +83,7 @@ export const LanternAgentSelection = {
   },
   destroyed() {
     this.stop.abort()
+    this.release?.()
     clearTimeout(this.timer)
     cancelAnimationFrame(this.frame)
     this.sizes.disconnect()
@@ -176,17 +169,26 @@ export const LanternAgentSelection = {
     this.bar.toggleAttribute("data-open", open)
     if (!open) this.bar.querySelector("form")?.reset()
     if (!open) this.bar.removeAttribute("data-typing")
+    if (!this.chosen || this.state !== "idle") {
+      this.release?.()
+      this.release = null
+    } else
+      this.release ||= ownEscape(this.bar, () => {
+        this.choose(null)
+        getSelection().removeAllRanges()
+        this.text.focus()
+      })
   },
-  // Below the last line, in the middle of the passage, and never past the text or, when that is
-  // narrower than the bar, past the window.
+  // Below the last line, in the middle of the passage, and never past the text. The CSS lets the
+  // bar be 1rem wider. In a very narrow text it is wider still, and never past the window.
   place() {
     const lines = this.passage?.getClientRects()
     if (!lines?.length) return // the passage is gone, so the bar stays where it is
     const host = this.el.getBoundingClientRect()
     const all = this.passage.getBoundingClientRect()
     const half = this.bar.offsetWidth / 2
-    const fits = host.width >= this.bar.offsetWidth
-    const [left, right] = fits ? [host.left, host.right] : [8, document.documentElement.clientWidth - 8]
+    const more = Math.max(half - host.width / 2, 0)
+    const [left, right] = more <= 8 ? [host.left - more, host.right + more] : [8, document.documentElement.clientWidth - 8]
     const x = Math.max(Math.min(all.left + all.width / 2, right - half), left + half) - host.left
     const y = lines[lines.length - 1].bottom - host.top + 8
     this.bar.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0) translateX(-50%)`
@@ -204,7 +206,10 @@ export const LanternAgentSelection = {
     }
     const payload = { action, text, in: home.id || null, before: home.textContent.slice(0, start), prompt }
     const done = () => {
-      if (this.state === "idle") this.choose(null)
+      if (this.state !== "idle") return
+      const focused = this.bar.contains(document.activeElement)
+      this.choose(null)
+      if (focused) this.text.focus()
     }
     const { event, target } = this.el.dataset
     if (target) this.pushEventTo(target, event, payload, done)

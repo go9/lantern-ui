@@ -9,6 +9,7 @@ defmodule LanternUI.Agent.RecommendationCard do
   alias LanternUI.Class
   alias LanternUI.Components.Button
   alias LanternUI.Shared
+  alias Phoenix.LiveView.JS
 
   @doc """
   Put the best option first. Its block is the suggestion, and `title` is the short version for the
@@ -78,6 +79,7 @@ defmodule LanternUI.Agent.RecommendationCard do
       id={@id}
       class={Class.merge(["lui-agent-card lui-agent-recommendation", @class])}
       role="group"
+      tabindex="-1"
       aria-labelledby={"#{@id}-title"}
       {@rest}
     >
@@ -95,7 +97,7 @@ defmodule LanternUI.Agent.RecommendationCard do
         <p id={"#{@id}-others-title"}>Other options</p>
         <ul role="list" aria-labelledby={"#{@id}-others-title"}>
           <li :for={option <- @others}>
-            <button type="button" phx-click={@on_select} phx-value-option={option.value}>
+            <button type="button" phx-click={pick(@on_select)} phx-value-option={option.value}>
               <.confidence level={option[:confidence]} />
               <span>{option.title}</span> <small>{label(option)}</small>
             </button>
@@ -136,6 +138,11 @@ defmodule LanternUI.Agent.RecommendationCard do
     </div>
     """
   end
+
+  # The rows change places, and a second Enter must not pick the one that came under the focus.
+  defp pick(nil), do: nil
+  defp pick(event) when is_binary(event), do: pick(JS.push(event))
+  defp pick(js), do: JS.focus(js, to: {:closest, ".lui-agent-recommendation"})
 
   defp color(true, _), do: "success"
   defp color(_, 3), do: "info"

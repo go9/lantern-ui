@@ -1,41 +1,67 @@
-import { calm, every } from "./parts.js"
+import { calm, every, ownEscape, write } from "./parts.js"
 
 const WORD_MS = 55
 const WORD = /\s*\S{1,24}/uy // a text without spaces comes in pieces
 
-// Shows the text up to `this.shown` and holds back the rest. The page always has the server's own
-// elements: words are cut off at the end and put back before each patch.
+// What the server says in a text node of which the page may show only the first part.
+const full = new WeakMap()
+
+// Shows the text up to `this.shown` and holds back the rest. The elements stay the server's own, and
+// what is on the page stays there, so a selection or an opened part survives while the answer grows.
 export const LanternAgentAnswer = {
   mounted() {
     this.body = this.el.firstElementChild
     this.caret = Object.assign(document.createElement("span"), { className: "lui-agent-answer-caret" })
-    this.held = []
+    this.seen = new WeakMap() // elements, and text nodes with how much of them
     this.read()
     this.shown = this.text.length
     this.paint()
   },
   beforeUpdate() {
-    this.release()
+    this.caret.remove()
   },
   updated() {
     const before = this.text
     const active = this.streaming || this.stop
     this.read()
+    if (this.streaming && !active) this.back = this.el.contains(document.activeElement) && document.activeElement
     if (!active && !this.streaming) this.shown = this.text.length
     let same = 0
     while (same < this.shown && before[same] === this.text[same]) same++
     // A word that changed on the way is not typed again. Another answer is.
-    this.shown = same < this.shown / 2 ? same : Math.min(this.shown, this.text.length)
+    if (Math.max(same, this.kept) < this.shown / 2) {
+      this.shown = 0
+      this.seen = new WeakMap()
+    }
+    this.shown = Math.min(this.shown, this.text.length)
     if (calm()) this.shown = this.text.length
     if (this.shown < this.text.length) this.stop ||= every(WORD_MS, () => this.type())
     else this.halt()
-    this.release()
     this.paint()
     if (active && !this.streaming && !this.stop) this.finish()
   },
   read() {
-    this.text = this.body.textContent
+    this.text = ""
+    this.kept = 0 // characters that a patch left on the page
+    const texts = document.createTreeWalker(this.body, 4)
+    while (texts.nextNode()) {
+      if (!full.has(texts.currentNode)) this.watch(texts.currentNode)
+      this.text += full.get(texts.currentNode)
+      this.kept += this.seen.get(texts.currentNode) ?? 0
+    }
+    for (const el of this.body.querySelectorAll("details")) this.js().ignoreAttributes(el, "open")
     this.streaming = this.el.dataset.streaming !== undefined
+  },
+  // LiveView reads and writes `nodeValue`, and a plain write throws away a selection in the node.
+  watch(node) {
+    full.set(node, node.data)
+    Object.defineProperty(node, "nodeValue", {
+      get: () => full.get(node),
+      set: (text) => {
+        full.set(node, text)
+        this.seen.set(node, write(node, text))
+      },
+    })
   },
   type() {
     const waiting = this.text.length - this.shown
@@ -43,55 +69,38 @@ export const LanternAgentAnswer = {
       WORD.lastIndex = this.shown
       this.shown = WORD.test(this.text) ? WORD.lastIndex : this.text.length
     }
-    this.release()
-    if (this.shown >= this.text.length) {
-      this.halt()
-      if (!this.streaming) this.finish()
-    }
+    const done = this.shown >= this.text.length
+    if (done) this.halt()
     this.paint()
-  },
-  // Puts back what `paint` held back.
-  release() {
-    this.caret.remove()
-    for (const [node, text] of this.held.splice(0)) {
-      if (text === undefined) node.removeAttribute("data-ahead")
-      else node.data = text
-    }
+    if (done && !this.streaming) this.finish()
   },
   paint() {
-    this.el.toggleAttribute("data-typing", !!this.stop || this.shown < this.text.length)
+    const all = this.shown >= this.text.length
+    this.el.toggleAttribute("data-typing", !!this.stop || !all)
     this.last = null
-    if (this.shown < this.text.length) this.hold(this.body, this.shown)
-    if (!this.streaming && this.shown >= this.text.length) return
-    if (!this.last) this.walk(this.body)
+    this.show(this.body, all ? Infinity : this.shown)
+    if (all && !this.streaming) return this.caret.remove()
     const at = this.last?.parentElement.closest(".lui-agent-citation") ?? this.last
-    if (at) at.after(this.caret)
-    else this.body.prepend(this.caret)
+    if (!at) this.body.prepend(this.caret)
+    else if (at.nextSibling !== this.caret) at.after(this.caret)
   },
-  // Cuts everything after `left` characters and returns how many are left after `parent`.
-  hold(parent, left) {
-    for (const node of [...parent.childNodes]) {
+  // Shows the first `left` characters, and what was there already, and returns how many are left after `parent`.
+  show(parent, left) {
+    for (const node of parent.childNodes) {
       if (node.nodeType === 3) {
-        const text = node.data
-        if (text.length > left) {
-          this.held.push([node, text])
-          node.data = text.slice(0, left)
-        }
-        if (node.data.trim()) this.last = node
+        const text = full.get(node)
+        const end = Math.min(Math.max(left, this.seen.get(node) ?? 0), text.length)
+        this.seen.set(node, end)
+        write(node, text.slice(0, end))
+        if (left && node.data.trim()) this.last = node
         left = Math.max(left - text.length, 0)
-      } else if (node.nodeType === 1 && left === 0) {
-        this.held.push([node])
-        node.setAttribute("data-ahead", "")
-      } else {
-        left = this.hold(node, left)
+      } else if (node.nodeType === 1) {
+        if (left) this.seen.set(node, 1)
+        node.toggleAttribute("data-ahead", !this.seen.has(node))
+        if (this.seen.has(node)) left = this.show(node, left)
       }
     }
     return left
-  },
-  // The last text on the page, when nothing is held back.
-  walk(parent) {
-    const texts = document.createTreeWalker(parent, 4)
-    while (texts.nextNode()) if (texts.currentNode.data.trim()) this.last = texts.currentNode
   },
   halt() {
     this.stop?.()
@@ -99,6 +108,9 @@ export const LanternAgentAnswer = {
   },
   finish() {
     this.body.nextElementSibling.textContent = "The answer is ready"
+    // "Answer again" was hidden while the answer came, and lost the focus.
+    if (this.back && document.activeElement === document.body) this.back.focus({ preventScroll: true })
+    this.back = null
   },
   destroyed() {
     this.halt()
@@ -124,6 +136,10 @@ export const LanternAgentSent = {
       field().setSelectionRange(text.length, text.length)
     })
     this.el.addEventListener("submit", close)
+    this.el.addEventListener("focusin", ({ target: { form } }) => {
+      if (form) this.release ||= ownEscape(form, () => form.reset())
+    })
+    this.el.addEventListener("focusout", () => this.destroyed())
     this.el.addEventListener("reset", (event) => {
       event.preventDefault()
       field().value = this.from
@@ -134,10 +150,11 @@ export const LanternAgentSent = {
       if (event.key === "Enter" && !event.shiftKey) {
         event.preventDefault()
         event.target.form.requestSubmit()
-      } else if (event.key === "Escape") {
-        event.preventDefault()
-        event.target.form.reset()
       }
     })
+  },
+  destroyed() {
+    this.release?.()
+    this.release = null
   },
 }

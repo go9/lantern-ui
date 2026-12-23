@@ -5,6 +5,12 @@ import { readFileSync } from "node:fs"
 import { contrastRgb, mix, over, srgb, themeCss } from "./helpers/color.mjs"
 
 const css = readFileSync(new URL("../../assets/agent/beautiful.css", import.meta.url), "utf8")
+// How `code_block` mixes its colors on added and removed lines. axe cannot see all of them.
+const code = readFileSync(new URL("../../assets/agent/code_block.css", import.meta.url), "utf8")
+const part = (rule) => Number(code.match(rule)[1]) / 100
+const line = part(/\[data-kind\] > span \{ color: color-mix\(in srgb, var\(--ink\) (\d+)%/)
+const word = part(/\[data-changed\] \{ color: color-mix\(in srgb, var\(--ink\) (\d+)%/)
+const marker = part(/background: color-mix\(in srgb, var\(--tint\) (\d+)%/)
 const COLOR = /oklch\([^)]+\)/g
 
 for (const [i, name] of ["light", "dark"].entries()) {
@@ -50,13 +56,7 @@ for (const [i, name] of ["light", "dark"].entries()) {
     }
   })
 
-  // axe cannot see these: the line number of `code_block` is a pseudo element.
   test(`beautiful ${name}: code on added and removed lines`, () => {
-    const code = readFileSync(new URL("../../assets/agent/code_block.css", import.meta.url), "utf8")
-    const part = (rule) => Number(code.match(rule)[1]) / 100
-    const line = part(/\[data-kind\] > span \{ color: color-mix\(in srgb, var\(--ink\) (\d+)%/)
-    const word = part(/\[data-changed\] \{ color: color-mix\(in srgb, var\(--ink\) (\d+)%/)
-    const marker = part(/background: color-mix\(in srgb, var\(--tint\) (\d+)%/)
     for (const tone of ["success", "danger"]) {
       const tint = color(`tone-${tone}-bg`, color("surface-raised"))
       check(tone, "its line", tint)
@@ -87,5 +87,26 @@ for (const selector of [":root", ".dark"]) {
     check("fg-muted on hover-strong", srgb(token("fg-muted")), mix(token("surface-hover"), 95, token("fg")))
     check("removed lines", mix(token("danger"), 80, token("fg")), srgb(token("surface-hover")))
     check("added lines", srgb(token("success")), srgb(token("surface-hover")))
+  })
+
+  test(`${selector}: code on added and removed lines`, () => {
+    const base = readFileSync(new URL("../../assets/agent/base.css", import.meta.url), "utf8")
+    const body = themeCss.slice(themeCss.indexOf(`${selector} {`))
+    const token = (name) =>
+      srgb(body.match(new RegExp(`--lantern-${name}:\\s*([^;]+);`))[1].match(/#[0-9a-f]{6}|oklch\([\d.]+ [\d.]+ [\d.]+\)/gi).at(-1))
+    for (const [name, tone] of [["added", "success"], ["removed", "danger"]]) {
+      const share = base.match(new RegExp(`--lui-agent-${name}: var\\(--lantern-tone-${tone}-bg, color-mix\\(in srgb, var\\(--lantern-${tone}\\) (\\d+)%, transparent\\)\\)`))
+      assert.ok(share, `a look without tone colors still needs a color for ${name} lines`)
+      const tint = over(token(tone), Number(share[1]) / 100, token("surface-raised"))
+      const check = (what, text, ground) => {
+        const ratio = contrastRgb(text, ground)
+        assert.ok(ratio >= 4.5, `${selector} ${what} on an ${name} line is ${ratio.toFixed(2)}:1`)
+      }
+      check("number", token(tone), tint)
+      for (const ink of ["fg-muted", "fg", "accent", "warning", "fg-subtle"]) {
+        check(ink, over(token(ink), line, token("fg")), tint)
+        check(`${ink} word`, over(token(ink), word, token("fg")), over(token(tone), marker, tint))
+      }
+    }
   })
 }

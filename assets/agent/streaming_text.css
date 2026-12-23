@@ -59,6 +59,7 @@ img.lui-agent-site { box-shadow: 0 0 0 1px light-dark(rgb(0 0 0 / 0.1), rgb(255 
 .lui-agent-answer:is([data-streaming], [data-typing]) :is(.lui-agent-answer-after, .lui-agent-reveal) { opacity: 0; visibility: hidden; }
 
 .lui-agent-answer-row { display: flex; align-items: center; gap: 2px; }
+@media (min-width: 40.01rem) { .lui-agent-answer-row { --lui-control-h-xs: 1.5rem; } }
 .lui-agent-answer > .lui-agent-answer-row { margin-top: 0.5rem; }
 .lui-agent-answer-row .lui-btn[data-size="icon-xs"] { border-radius: var(--lantern-radius-sm); }
 .lui-agent-answer-row .lui-btn[data-size="icon-xs"]:not([aria-pressed="true"], [data-copied]) { color: var(--lantern-fg-muted); }

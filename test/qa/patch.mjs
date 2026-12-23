@@ -183,6 +183,18 @@ const components = {
       ].join(),
     selected: "true,true",
   },
+  stream: {
+    open: async (page) => {
+      await page.click("#stream summary")
+      await page.evaluate(() => {
+        const text = document.querySelector("#stream p").firstChild
+        getSelection().setBaseAndExtent(text, 5, text, 9)
+      })
+    },
+    panel: "#stream details span",
+    selection: () => [getSelection(), document.querySelector("#stream p").textContent.length > 400].join(),
+    selected: "this,true",
+  },
   card: {
     open: async (page) => {
       await page.click("#card [aria-expanded]")

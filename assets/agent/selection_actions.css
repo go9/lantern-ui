@@ -19,7 +19,7 @@
   box-sizing: border-box;
   width: max-content;
   min-height: 2.25rem;
-  max-width: calc(100vw - 1rem);
+  max-width: min(100vw - 1rem, max(100% + 1rem, 20rem));
   padding: 0.25rem;
   overflow: hidden;
   border-radius: 1.125rem;

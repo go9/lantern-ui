@@ -67,9 +67,17 @@ defmodule LanternUI.Agent.RecommendationCardTest do
 
     assert [_] = Floki.find(html, ~s([aria-expanded="false"][aria-controls="r-others"]))
     assert [_] = Floki.find(html, ~s(#r-others[data-open="false"]))
-    others = Floki.find(html, ~s([aria-labelledby="r-others-title"] [phx-click="choose"]))
+    others = Floki.find(html, ~s([aria-labelledby="r-others-title"] [phx-click]))
     assert Floki.attribute(others, "phx-value-option") == ["b", "c"]
     assert Enum.map(others, &text(&1, "small")) == ["Needs review", "Ask first"]
+
+    # The rows change places, so the focus leaves them: a second Enter must not pick another one.
+    for command <- Floki.attribute(others, "phx-click") do
+      assert [["push", %{"event" => "choose"}], ["focus", %{"to" => %{"closest" => card}}]] =
+               Jason.decode!(command)
+
+      assert [_] = Floki.find(html, ~s(#r[tabindex="-1"]#{card}))
+    end
   end
 
   test "the selected option takes its place" do
