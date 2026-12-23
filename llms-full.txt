@@ -857,20 +857,21 @@ Slots:
 
 ### LanternUI.Components.DiffViewer
 
-Line diff of two texts, unified or side by side.
+`diff_viewer/1` shows what changed between two texts, line by line.
 
 #### `diff_viewer/1`
 
-Renders the changes from `old` to `new`.
+The changes from `old` to `new`.
 
-- `class` (:any) — Extra classes merged onto the root.
-- `context` (:integer, default 3) — Unchanged lines kept around each change; longer runs collapse.
-- `mode` (:string, values: unified, split, default "unified") — `split` shows old and new side by side.
-- `new` (:string, required) — Proposed text.
-- `new_label` (:string, default "After") — Name of the new side, used in labels.
-- `old` (:string, required) — Previous text.
-- `old_label` (:string, default "Before") — Name of the old side, used in labels.
-- `rest` (:global) — HTML/`phx-*` attrs, e.g.
+- `class` (:any) — Extra classes.
+- `context` (:integer, default 3) — Unchanged lines to show around a change.
+- `id` (:string) — DOM id.
+- `mode` (:string, values: unified, split, default "unified") — One column, or `split`: the old text beside the new one, for a wide page.
+- `new` (:string, required) — The text after.
+- `new_label` (:string, default "After") — Name of the new text.
+- `old` (:string, required) — The text before.
+- `old_label` (:string, default "Before") — Name of the old text.
+- `rest` (:global) — HTML and `phx-*` attributes.
 
 ### LanternUI.Components.Dropdown
 
@@ -1320,26 +1321,26 @@ Slots:
 
 ### LanternUI.Components.ListRow
 
-Dense issue/inbox row: leading glyph · muted mono id · truncating title · meta · trailing.
+`list_row/1` is one dense line of a list: leading glyph, muted id, title, meta, trailing column.
 
 #### `list_row/1`
 
-Dense issue/inbox row: leading glyph · muted mono id · truncating title · meta · trailing.
+A row is a link with `navigate`, `patch` or `href`, a button with `phx-click`, and a plain `div` without them.
 
-- `class` (:any) — Extra classes merged onto the row.
-- `href` (:any) — External or full-page href; whole row is a link.
-- `identifier` (:string) — Muted mono id shown after the leading glyph (e.g.
-- `navigate` (:string) — LiveView navigate target; whole row is a link.
-- `parent` (:string) — Optional parent title rendered muted with a › before `title`.
-- `patch` (:string) — LiveView patch target; whole row is a link.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `selected` (:boolean, default false) — Selected/active row tint.
-- `subtitle` (:string) — Optional second line under the title (e.g.
-- `title` (:string, required) — Primary line; truncated.
+- `class` (:any) — Extra classes.
+- `href` (:string) — Load a page, here or on another site.
+- `identifier` (:string) — Muted mono id before the title, such as `#241`.
+- `navigate` (:string) — Go to another LiveView.
+- `parent` (:string) — Shown muted before the title, followed by ›.
+- `patch` (:string) — Change the URL of this LiveView.
+- `rest` (:global) — HTML and `phx-*` attributes for the row.
+- `selected` (:boolean, default false) — Tints the row and sets `aria-current`.
+- `subtitle` (:string) — Second line under the title.
+- `title` (:string, required) — Primary line.
 Slots:
-- `:leading` — Leading glyph (status/priority/kind).
-- `:meta` — Inline tags, counts, or other chips before the trailing column.
-- `:trailing` — Trailing column (date, assignee).
+- `:leading` — Glyph or avatar before the id.
+- `:meta` — Tags or counts before the trailing column.
+- `:trailing` — Last column, such as a date or an assignee.
 
 ### LanternUI.Components.Loading
 
@@ -1357,36 +1358,40 @@ A spinner the color of the text around it.
 
 ### LanternUI.Components.LogView
 
-Log view: monospace lines with a timestamp gutter and per-line severity.
+`log_view/1` shows log lines in monospace.
 
 #### `log_line/1`
 
-Log view: monospace lines with a timestamp gutter and per-line severity.
+One line.
 
-- `at` (:string) — Preformatted timestamp for the gutter; the component does not format time.
-- `channel` (:string) — What produced the line — a tool name, stream, or subsystem.
-- `class` (:any) — Extra classes merged onto the line root.
-- `meta` (:string) — Trailing detail, typically a duration.
-- `open` (:boolean, default false) — When `:detail` is present, start expanded.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `selected` (:boolean, default false) — Marks this line as the current selection.
-- `severity` (:atom, values: neutral, info, success, warning, error, default :neutral) — Line severity.
+- `at` (:string) — When, already formatted.
+- `channel` (:string) — Where it comes from: a tool, stream or service.
+- `class` (:any) — Extra classes.
+- `id` (:string) — DOM id.
+- `meta` (:string) — Short text at the end, usually a duration.
+- `open` (:boolean, default false) — Show the `detail` at first.
+- `rest` (:global) — HTML and `phx-*` attributes for the line.
+- `selected` (:boolean, default false) — Marks the current line.
+- `severity` (:string, values: neutral, info, success, warning, error, default "neutral") — How bad it is.
+- `text` (:string) — The line itself.
 Slots:
-- `:detail` — Collapsible body revealed under a native disclosure.
-- `:inner_block` (required) — The line body.
+- `:detail` — Folded under the line.
+- `:inner_block` — The line as markup, instead of `text`.
 
 #### `log_view/1`
 
-Log view: monospace lines with a timestamp gutter and per-line severity.
+The view around the lines.
 
-- `class` (:any) — Extra classes merged onto the root element.
-- `id` (:string) — DOM id for the root element.
-- `label` (:string) — Optional heading pinned above the lines while they scroll.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `wrap` (:boolean, default false) — Soft-wrap long lines instead of scrolling them horizontally.
+- `class` (:any) — Extra classes.
+- `copy` (:boolean, default false) — Show a button that copies every line.
+- `follow` (:boolean, default false) — Start at the last line and stay with new ones, unless people scroll up.
+- `id` (:string) — DOM id.
+- `label` (:string) — Heading, and the name screen readers hear.
+- `rest` (:global) — HTML and `phx-*` attributes for the view.
+- `wrap` (:boolean, default false) — Break long lines instead of scrolling them.
 Slots:
-- `:actions` — Controls rendered at the right of the header (filters, toggles).
-- `:inner_block` (required) — One or more `log_line/1` children.
+- `:actions` — Controls at the end of the header, such as a filter.
+- `:inner_block` (required) — The `log_line/1` lines.
 
 ### LanternUI.Components.MatrixTable
 
@@ -1552,53 +1557,54 @@ Slots:
 
 ### LanternUI.Components.Message
 
-Chat message rows with optional avatar, metadata, and footer.
+One chat message: the bubble, with an optional avatar, name, quote and footer.
 
 #### `message/1`
 
-Chat message rows with optional avatar, metadata, and footer.
+Renders a chat message.
 
-- `align` (:string, values: start, end, default "start") — 
-- `class` (:any) — 
-- `rest` (:global) — 
-- `tone` (:string, values: primary, surface, default "surface") — 
+- `align` (:string, values: start, end, default "start") — Which side the message sits on.
+- `class` (:any) — Extra classes on the message row.
+- `color` (:string, values: neutral, primary, default "neutral") — Bubble fill.
+- `rest` (:global) — Other HTML attributes on the message row.
+- `tone` (:string) — Deprecated: use `color`.
 Slots:
-- `:avatar` — 
-- `:footer` — 
-- `:header` — 
-- `:inner_block` — 
-- `:quote` — Quoted passage shown above the message body.
+- `:avatar` — Picture beside the bubble, at the bottom.
+- `:footer` — Line below the bubble, usually the time.
+- `:header` — Line above the bubble, usually the author's name.
+- `:inner_block` — Message body: text or components.
+- `:quote` — Quoted passage at the top of the bubble.
 
 ### LanternUI.Components.MessageScroller
 
-Accessible, follow-aware transcript viewport for chat messages.
+A chat transcript that follows new messages until the reader scrolls up.
 
 #### `message_scroller/1`
 
-Accessible, follow-aware transcript viewport for chat messages.
+Renders the scrolling transcript.
 
-- `busy` (:boolean, default false) — 
-- `class` (:any) — 
-- `follow` (:boolean, default true) — Follow the latest message and mount at the bottom
-- `id` (:string, required) — 
-- `label` (:string, default "Messages") — 
+- `busy` (:boolean, default false) — Set while an answer streams in; screen readers wait until it is complete.
+- `class` (:any) — Extra classes on the root.
+- `follow` (:boolean, default true) — Start at the newest message and stay there.
+- `id` (:string, required) — DOM id, needed by the hook.
+- `label` (:string) — Name of the region for screen readers, `Messages` without one.
 - `on_seen` (:string) — LiveView event pushed with the `message_id` of the last item once it is in view.
-- `peek` (:integer, default 40) — 
-- `rest` (:global) — 
+- `peek` (:integer, default 40) — Pixels kept above a new `scroll_anchor` item, so the previous message still shows.
+- `rest` (:global) — Other HTML attributes on the root.
 Slots:
-- `:inner_block` (required) —
+- `:inner_block` (required) — `message_scroller_item/1` elements.
 
 #### `message_scroller_item/1`
 
-Accessible, follow-aware transcript viewport for chat messages.
+Renders one item of the transcript.
 
-- `class` (:any) — 
-- `id` (:string) — 
-- `message_id` (:string) — 
-- `rest` (:global) — 
-- `scroll_anchor` (:boolean, default false) — 
+- `class` (:any) — Extra classes on the item.
+- `id` (:string) — DOM id.
+- `message_id` (:string) — The id `on_seen` reports.
+- `rest` (:global) — Other HTML attributes on the item.
+- `scroll_anchor` (:boolean, default false) — When this item is added, scroll to its start instead of to the bottom.
 Slots:
-- `:inner_block` (required) —
+- `:inner_block` (required) — Usually one `message/1`.
 
 ### LanternUI.Components.Meter
 
@@ -1848,26 +1854,24 @@ Renders a rows x columns table of price cells.
 
 ### LanternUI.Components.Progress
 
-Progress bar or completion ring.
+`progress/1` shows how much of a task is done, as a bar or a ring.
 
 #### `progress/1`
 
-Progress bar or completion ring.
+A bar.
 
-- `class` (:any) — Extra classes merged onto the root element.
-- `color` (:string, values: primary, accent, success, warning, danger, info, neutral, default "accent") — Semantic fill / stroke color token.
-- `completed` (:integer) — Alias of ring `value`; used with `scope`.
-- `indeterminate` (:boolean, default false) — Force indeterminate bar (also true when bar value is nil).
-- `label` (:string) — Accessible name.
-- `max` (:integer) — Ring total.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `scope` (:integer) — Alias of ring `max`.
-- `shape` (:string, values: bar, ring, default "bar") — `bar` is a track fill; `ring` is the SVG completion circle.
-- `shimmer` (:boolean, default false) — Animated sheen on the determinate bar fill (e.g.
-- `size` (:string, values: sm, md, lg, default "md") — Bar track height, or ring diameter (sm 28px, md 40px, lg 48px).
-- `value` (:integer) — Bar: percent 0–100 (nil is indeterminate).
+- `class` (:any) — Extra classes.
+- `color` (:string, values: primary, accent, success, warning, danger, info, neutral, default "accent") — Color of the filled part.
+- `indeterminate` (:boolean, default false) — Bar only: moving, even with a `value`.
+- `label` (:string) — Name for screen readers.
+- `max` (:any) — Amount that is all of it.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `shape` (:string, values: bar, ring, default "bar") — A track or a circle.
+- `shimmer` (:boolean, default false) — Bar only: a moving sheen while work is going on.
+- `size` (:string, values: sm, md, lg, default "md") — Height of the bar, or width of the ring (28, 40 and 48 px).
+- `value` (:any) — Amount done, a number from 0 to `max`.
 Slots:
-- `:inner_block` — Optional caption beside a ring (counts, short copy).
+- `:inner_block` — Ring only: text beside it.
 
 ### LanternUI.Components.ProgressRing
 
@@ -2227,32 +2231,34 @@ A form `field`, or `name` and `value`.
 
 ### LanternUI.Components.Sortable
 
-Drag-and-drop between lists (board columns, bins, groups) and the landing area at the top of each list.
+`sortable/1` moves items within a list and between lists, by drag or by keyboard.
 
 #### `drop_zone/1`
 
-The landing area of a `sortable/1` list: dropping here adds to the end.
+A visible place to drop in a `sortable/1`, for an empty list or a list that only collects.
 
-- `class` (:any) — 
-- `rest` (:global) — 
-- `variant` (:string, values: default, target, default "default") — 
+- `class` (:any) — Extra classes.
+- `rest` (:global) — HTML attributes.
+- `variant` (:string, values: default, target, default "default") — `target` marks the one list that also receives new things, such as scans.
 Slots:
-- `:action` — Optional trailing control, e.g.
-- `:inner_block` (required) — Label, e.g.
+- `:action` — A control at the end.
+- `:inner_block` (required) — What happens on a drop.
 
 #### `sortable/1`
 
-Drag-and-drop between lists (board columns, bins, groups) and the landing area at the top of each list.
+One list.
 
-- `class` (:any) — 
-- `event` (:string, default "sortable:drop") — LiveView event pushed on drop.
-- `group` (:string, default "default") — Only lists with the same group exchange items.
-- `id` (:string, required) — Stable hook root id.
-- `key` (:string, required) — Sent as `to` (and `from` on drags out of this list).
-- `reorder` (:boolean, default false) — Allow drops between rows (`before_id`).
-- `rest` (:global) — 
+- `accepts` (:list) — Keys (without spaces) of the lists this one takes items from.
+- `class` (:any) — Extra classes.
+- `event` (:string) — Deprecated: use `on_drop`.
+- `group` (:string, default "default") — Lists with the same group exchange items.
+- `id` (:string, required) — DOM id.
+- `key` (:string, required) — Names this list in `from` and `to`.
+- `on_drop` (:string) — Event pushed on a move.
+- `reorder` (:boolean, default false) — Drop between items.
+- `rest` (:global) — HTML attributes, `aria-label` first of all.
 Slots:
-- `:inner_block` (required) —
+- `:inner_block` (required) — The items and any `drop_zone/1`.
 
 ### LanternUI.Components.SplitPane
 
@@ -2615,50 +2621,50 @@ Fixed square image for dense rows.
 
 ### LanternUI.Components.Timeline
 
-Timeline: a vertical sequence of events with a marker rail.
+`timeline/1` is a list of events in order, joined by a rail.
 
 #### `timeline/1`
 
-Timeline: a vertical sequence of events with a marker rail.
+The ordered list.
 
-- `class` (:any) — Extra classes merged onto the root element.
-- `label_position` (:atom, values: inline, leading, default :inline) — Where items place `at`: `:inline` (default, inside content) or `:leading` (fixed column left of the marker rail).
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
+- `class` (:any) — Extra classes.
+- `label_position` (:string, values: inline, leading, default "inline") — Where every `at` goes: at the end of its event, or in a column before the rail.
+- `rest` (:global) — HTML and `phx-*` attributes for the list.
 Slots:
-- `:inner_block` (required) — One or more `timeline_item/1` children.
+- `:inner_block` (required) — The `timeline_item/1` events, oldest first or last.
 
 #### `timeline_item/1`
 
-Timeline: a vertical sequence of events with a marker rail.
+One event.
 
-- `at` (:string) — Preformatted timestamp or relative string; not formatted by the component.
-- `class` (:any) — Extra classes merged onto the item root.
-- `icon` (:string) — Optional lantern icon name rendered inside the marker instead of the plain dot.
-- `label` (:string) — State word (e.g.
-- `label_position` (:atom) — Where to place `at` (`:inline` or `:leading`).
-- `open` (:boolean, default false) — When `:detail` is present, whether the disclosure starts open.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `status` (:atom, values: done, active, pending, danger, neutral, default :neutral) — Marker status; rendered as data-status for CSS coloring.
-- `title` (:string) — Primary line (e.g.
+- `at` (:string) — When, already formatted.
+- `class` (:any) — Extra classes.
+- `icon` (:string) — Icon name shown instead of the dot.
+- `id` (:string) — DOM id.
+- `label` (:string) — The state in words, such as "Failed".
+- `open` (:boolean, default false) — Show the `detail` at first.
+- `rest` (:global) — HTML and `phx-*` attributes for the event.
+- `status` (:string, values: neutral, done, active, pending, danger, default "neutral") — Color of the marker.
+- `title` (:string) — What happened.
 Slots:
-- `:detail` — Collapsible body revealed under a native disclosure.
-- `:inner_block` — Optional body/description under the title.
-- `:marker` — Custom marker content (e.g.
+- `:detail` — Folded under the title until opened.
+- `:inner_block` — Text or controls under the title.
+- `:marker` — Replaces the dot, for instance with an avatar.
 
 ### LanternUI.Components.Toast
 
-Toast notification stack.
+`toast_group/1` is where toasts appear.
 
 #### `toast_group/1`
 
-Toast notification stack.
+Toast messages in one stack.
 
-- `class` (:any) — Extra classes merged onto the root element.
-- `flash` (:map, default %{}) — Phoenix flash map; `:info` and `:error` render as toasts.
-- `id` (:string, default "lantern-toasts") — Stable DOM id for the toast stack hook.
-- `max` (:integer, default 3) — Maximum toast cards visible in the collapsed deck (1–10).
-- `placement` (:string, values: top-left, top-center, top-right, bottom-left, bottom-center, bottom-right, default "top-right") — Corner or edge where the toast stack anchors.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
+- `class` (:any) — Extra classes.
+- `flash` (:map, default %{}) — The flash map.
+- `id` (:string, default "lantern-toasts") — DOM id.
+- `max` (:integer, default 3) — Cards visible while the stack is closed, 1 to 10.
+- `placement` (:string, values: top-left, top-center, top-right, bottom-left, bottom-center, bottom-right, default "top-right") — Corner or edge of the screen.
+- `rest` (:global) — HTML attributes for the stack.
 
 ### LanternUI.Components.Tooltip
 
@@ -2760,7 +2766,7 @@ Renders the tree.
 - `on_toggle` (:string) — Server event pushed on expand/collapse (`%{id, expanded}`).
 - `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
 Slots:
-- `:empty` — Shown instead of the tree, since a tree must have items.
+- `:empty` — Shown instead of the tree while it has no items.
 - `:inner_block` — One or more `tree_item/1` children.
 
 #### `tree_item/1`
@@ -2896,7 +2902,7 @@ From `docs/recipes.md` (Linear-style list row):
   </:leading>
   <:meta>
     <.badge size="sm">{@ticket.tag}</.badge>
-    <.progress shape="ring" completed={@ticket.completed} scope={@ticket.scope} size="sm" />
+    <.progress shape="ring" value={@ticket.completed} max={@ticket.scope} size="sm" />
   </:meta>
   <:trailing>{@ticket.date}</:trailing>
 </.list_row>
@@ -3085,8 +3091,8 @@ From `docs/recipes.md` (Project overview):
     <.card title="Progress" description={@project.summary}>
       <.progress
         shape="ring"
-        completed={@project.completed}
-        scope={@project.scope}
+        value={@project.completed}
+        max={@project.scope}
         label="Progress"
       >
         {@project.completed} / {@project.scope}
@@ -3187,7 +3193,7 @@ From `docs/recipes.md` (Conversation thread):
       >
         <.message
           align={if message.role == :user, do: "end", else: "start"}
-          tone={if message.role == :user, do: "primary", else: "surface"}
+          color={if message.role == :user, do: "primary", else: "neutral"}
         >
           <:avatar><.avatar size="sm" initials={message.initials} /></:avatar>
           <:header>{message.author}</:header>
@@ -3282,9 +3288,12 @@ From `docs/recipes.md` (Run trace):
       >
         <:detail :if={event.detail}>
           <.log_view id={"event-#{event.id}-payload"} label="Payload">
-            <.log_line at={event.at} channel={event.channel} severity={event.severity}>
-              {event.detail}
-            </.log_line>
+            <.log_line
+              at={event.at}
+              channel={event.channel}
+              severity={event.severity}
+              text={event.detail}
+            />
           </.log_view>
         </:detail>
       </.timeline_item>
@@ -3506,8 +3515,8 @@ From `docs/recipes.md` (Block 4: detail page with inspector panel):
         <:footer>
           <.progress
             shape="ring"
-            completed={@ticket.completed}
-            scope={@ticket.scope}
+            value={@ticket.completed}
+            max={@ticket.scope}
             size="sm"
             label="Completion"
           >

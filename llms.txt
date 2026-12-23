@@ -148,7 +148,7 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.DiffViewer
 
-- `diff_viewer/1` — Renders the changes from `old` to `new`.
+- `diff_viewer/1` — The changes from `old` to `new`.
 
 ### LanternUI.Components.Dropdown
 
@@ -214,7 +214,7 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.ListRow
 
-- `list_row/1` — Dense issue/inbox row: leading glyph · muted mono id · truncating title · meta · trailing.
+- `list_row/1` — A row is a link with `navigate`, `patch` or `href`, a button with `phx-click`, and a plain `div` without them.
 
 ### LanternUI.Components.Loading
 
@@ -222,8 +222,8 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.LogView
 
-- `log_line/1` — Log view: monospace lines with a timestamp gutter and per-line severity.
-- `log_view/1` — Log view: monospace lines with a timestamp gutter and per-line severity.
+- `log_line/1` — One line.
+- `log_view/1` — The view around the lines.
 
 ### LanternUI.Components.MatrixTable
 
@@ -246,12 +246,12 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Message
 
-- `message/1` — Chat message rows with optional avatar, metadata, and footer.
+- `message/1` — Renders a chat message.
 
 ### LanternUI.Components.MessageScroller
 
-- `message_scroller/1` — Accessible, follow-aware transcript viewport for chat messages.
-- `message_scroller_item/1` — Accessible, follow-aware transcript viewport for chat messages.
+- `message_scroller/1` — Renders the scrolling transcript.
+- `message_scroller_item/1` — Renders one item of the transcript.
 
 ### LanternUI.Components.Meter
 
@@ -295,7 +295,7 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Progress
 
-- `progress/1` — Progress bar or completion ring.
+- `progress/1` — A bar.
 
 ### LanternUI.Components.ProgressRing
 
@@ -357,8 +357,8 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Sortable
 
-- `drop_zone/1` — The landing area of a `sortable/1` list: dropping here adds to the end.
-- `sortable/1` — Drag-and-drop between lists (board columns, bins, groups) and the landing area at the top of each list.
+- `drop_zone/1` — A visible place to drop in a `sortable/1`, for an empty list or a list that only collects.
+- `sortable/1` — One list.
 
 ### LanternUI.Components.SplitPane
 
@@ -422,12 +422,12 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Timeline
 
-- `timeline/1` — Timeline: a vertical sequence of events with a marker rail.
-- `timeline_item/1` — Timeline: a vertical sequence of events with a marker rail.
+- `timeline/1` — The ordered list.
+- `timeline_item/1` — One event.
 
 ### LanternUI.Components.Toast
 
-- `toast_group/1` — Toast notification stack.
+- `toast_group/1` — Toast messages in one stack.
 
 ### LanternUI.Components.Tooltip
 
@@ -534,7 +534,7 @@ From `docs/recipes.md` (Linear-style list row):
   </:leading>
   <:meta>
     <.badge size="sm">{@ticket.tag}</.badge>
-    <.progress shape="ring" completed={@ticket.completed} scope={@ticket.scope} size="sm" />
+    <.progress shape="ring" value={@ticket.completed} max={@ticket.scope} size="sm" />
   </:meta>
   <:trailing>{@ticket.date}</:trailing>
 </.list_row>
@@ -723,8 +723,8 @@ From `docs/recipes.md` (Project overview):
     <.card title="Progress" description={@project.summary}>
       <.progress
         shape="ring"
-        completed={@project.completed}
-        scope={@project.scope}
+        value={@project.completed}
+        max={@project.scope}
         label="Progress"
       >
         {@project.completed} / {@project.scope}
@@ -825,7 +825,7 @@ From `docs/recipes.md` (Conversation thread):
       >
         <.message
           align={if message.role == :user, do: "end", else: "start"}
-          tone={if message.role == :user, do: "primary", else: "surface"}
+          color={if message.role == :user, do: "primary", else: "neutral"}
         >
           <:avatar><.avatar size="sm" initials={message.initials} /></:avatar>
           <:header>{message.author}</:header>
@@ -920,9 +920,12 @@ From `docs/recipes.md` (Run trace):
       >
         <:detail :if={event.detail}>
           <.log_view id={"event-#{event.id}-payload"} label="Payload">
-            <.log_line at={event.at} channel={event.channel} severity={event.severity}>
-              {event.detail}
-            </.log_line>
+            <.log_line
+              at={event.at}
+              channel={event.channel}
+              severity={event.severity}
+              text={event.detail}
+            />
           </.log_view>
         </:detail>
       </.timeline_item>
@@ -1144,8 +1147,8 @@ From `docs/recipes.md` (Block 4: detail page with inspector panel):
         <:footer>
           <.progress
             shape="ring"
-            completed={@ticket.completed}
-            scope={@ticket.scope}
+            value={@ticket.completed}
+            max={@ticket.scope}
             size="sm"
             label="Completion"
           >
