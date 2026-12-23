@@ -1,17 +1,12 @@
 // The hooks of LanternUI.Agent, built into priv/static/lantern_ui_agent.js by `npm run build`.
-import * as agentAsk from "./agent_ask.js"
-import { LanternAgentAvatar } from "./agent_avatar.js"
-import { LanternAgentScreen } from "./agent_screen.js"
-import * as approvalCard from "./approval_card.js"
-import * as approvalExpired from "./approval_expired.js"
-import * as credentialSetup from "./credential_setup.js"
-import { LanternAgentInsights, LanternAgentScrub, LanternAgentSplit } from "./insight_cards.js"
+import { lazyHook } from "../js/lazy.js"
 import * as parts from "./parts.js"
-import { LanternAgentRecords } from "./records_table.js"
-import { LanternAgentTaskPlan } from "./task_plan.js"
-import { LanternAgentToolFile, LanternAgentTools } from "./tool_chips.js"
 
 const { LanternAgentTimer, LanternAgentHeight, LanternAgentGlide, LanternAgentStream } = parts
+
+// The browser gets the script of a component when a page first shows it.
+const lazy = (load, ...names) =>
+  Object.fromEntries(names.map((name) => [name, lazyHook(() => load().then((m) => m[name]))]))
 
 export { parts }
 export default {
@@ -19,17 +14,15 @@ export default {
   LanternAgentHeight,
   LanternAgentGlide,
   LanternAgentStream,
-  ...agentAsk,
-  LanternAgentAvatar,
-  LanternAgentScreen,
-  ...approvalCard,
-  ...approvalExpired,
-  ...credentialSetup,
-  LanternAgentInsights,
-  LanternAgentScrub,
-  LanternAgentSplit,
-  LanternAgentRecords,
-  LanternAgentTaskPlan,
-  LanternAgentToolFile,
-  LanternAgentTools,
+  // One line per component, in alphabetical order.
+  ...lazy(() => import("./agent_ask.js"), "LanternAgentAsk", "LanternAgentAsks"),
+  ...lazy(() => import("./agent_avatar.js"), "LanternAgentAvatar"),
+  ...lazy(() => import("./agent_screen.js"), "LanternAgentScreen"),
+  ...lazy(() => import("./approval_card.js"), "LanternAgentApproval", "LanternAgentChoices"),
+  ...lazy(() => import("./approval_expired.js"), "LanternAgentExpired"),
+  ...lazy(() => import("./credential_setup.js"), "LanternAgentCredentials"),
+  ...lazy(() => import("./insight_cards.js"), "LanternAgentInsights", "LanternAgentScrub", "LanternAgentSplit"),
+  ...lazy(() => import("./records_table.js"), "LanternAgentRecords"),
+  ...lazy(() => import("./task_plan.js"), "LanternAgentTaskPlan"),
+  ...lazy(() => import("./tool_chips.js"), "LanternAgentToolFile", "LanternAgentTools"),
 }

@@ -8,7 +8,7 @@ A port of [Beautiful UI](https://github.com/slev12397/beautiful-ui) at `d89776f`
 
 1. `lib/lantern_ui/agent/task_rows.ex`, a module `LanternUI.Agent.TaskRows`, and its line in `lib/lantern_ui/agent.ex`. The server owns data and state; no attribute replays a demo. A function name must be new in all of Lantern.
 2. `assets/agent/task_rows.css`, imported in `index.css`. Classes start with `lui-agent-task-rows`. `lui-agent-rail` and `lui-agent-bubble` belong to Lantern's main CSS.
-3. A hook only if CSS cannot do it: `export const LanternAgentTaskRows` in `task_rows.js`, spread into `index.js`.
+3. A hook only if CSS cannot do it: `export const LanternAgentTaskRows` in `task_rows.js`, and a line in `index.js`, which loads it when a page first shows one.
 4. Tests in `test/lantern_ui/agent/`, `aria_conformance_test.exs`, `generated_id_test.exs` and `test/js/`; a scenario in `rubric/measure.exs`.
 5. In lantern-demo: `examples/agent/task_rows.ex` (`script` plays it, with a Replay button) and a preview in `examples/previews.ex`. The sidebar has the page already.
 6. `npm run build` and `mix lantern.llms`, then `rubric/grade.sh task_rows http://localhost:4001`. When `priv/static` conflicts in a merge, build it again.

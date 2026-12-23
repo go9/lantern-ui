@@ -35,9 +35,10 @@ All notable changes to this project are documented here. The format follows
 - `sortable`: moves by touch and by keyboard, and says each move to a screen reader.
 - `log_view`: `follow` stays with new lines, and `copy` copies them all. `log_line` takes its `text`.
 - `diff_viewer` marks the words that changed, and folded parts open.
-- `LanternUI.Agent`, an optional part for apps with AI agents, with its own CSS and script: `use LanternUI.Agent`. An app that does not use it loads nothing more.
+- `LanternUI.Agent`, an optional part for apps with AI agents, with its own CSS and script: `use LanternUI.Agent`. An app that does not use it loads nothing more, and the script of a component loads when a page shows it.
 - Agent: `loading_state` and `thinking` show what goes on, with the texts `shimmer`, `entity_chip` and `pill`.
 - Agent: `approval_card`, `choices`, `approval_expired`, `agent_ask`, `agent_asks` and `credential_setup` ask a person for an answer, a permission or a key.
+- Agent: `task_rows`, `task_plan`, `tool_chips` and `agent_screen` show the work of an agent, and `agent_avatar` gives it a face. A person can change a plan, start it, stop it and answer its questions.
 - Agent: `diff_table`, `filter_table`, `records_table` and `insight_cards` show what an agent wants to change, what it found, and what it means.
 - The preset `beautiful` for a whole app, light and dark: `data-lantern-theme="beautiful"`. It is in the CSS of `LanternUI.Agent`.
 - 21 variables for the look of buttons, fields, panels, navigation and labels, such as `--lui-button-radius`. See `docs/theming.md`.

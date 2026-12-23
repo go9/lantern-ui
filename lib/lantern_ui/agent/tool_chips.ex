@@ -112,15 +112,16 @@ defmodule LanternUI.Agent.ToolChips do
             class="lui-agent-tools-more"
             phx-click={@on_more}
           >
-            {Shared.translate("+%{count} more", count: @more)}
+            {more(@more)}
           </button>
-          <span :if={@more && !@on_more} class="lui-agent-tools-more">{Shared.translate(
-            "+%{count} more", count: @more)}</span>
+          <span :if={@more && !@on_more} class="lui-agent-tools-more">{more(@more)}</span>
         </div>
       </Parts.reveal>
     </div>
     """
   end
+
+  defp more(count), do: Shared.translate("+%{count} more", count: count)
 
   attr(:id, :string, required: true)
   attr(:tool, :map, required: true)

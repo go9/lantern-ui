@@ -13,52 +13,11 @@
 import { computePosition, flip, offset, shift, size, autoUpdate } from "@floating-ui/dom"
 import { claimEscape, enterLayer, isComposing, leaveLayer, raiseToasts, topLayer, FLOATING } from "./layer.js"
 import { installBehaviours } from "./behaviours.js"
+import { lazyHook } from "./lazy.js"
 
 export { installBehaviours }
 
-// Hooks that load on first mount, so a page only ships the code of what it shows. With a
-// `legacy` hook, roots without `data-zag` run that one, spread in (not `.call`ed across) so its
-// `this.show()` / `this.hide()` calls resolve.
-const lazyZag = (load, legacy) => {
-  const forward = (name) =>
-    function () {
-      if (legacy && !this.el.hasAttribute("data-zag")) return legacy[name]?.call(this)
-      this._zagDelegate?.[name]?.()
-    }
-
-  return {
-    ...legacy,
-
-    mounted() {
-      if (legacy && !this.el.hasAttribute("data-zag")) return legacy.mounted.call(this)
-      load().then((Hook) => {
-        if (this._zagDestroyed || !this.el.isConnected) return
-        this._zagDelegate = Object.assign(Object.create(Hook), {
-          el: this.el,
-          pushEvent: this.pushEvent.bind(this),
-          pushEventTo: this.pushEventTo?.bind(this),
-          handleEvent: this.handleEvent.bind(this),
-          removeHandleEvent: this.removeHandleEvent?.bind(this),
-          upload: this.upload?.bind(this),
-          js: this.js?.bind(this),
-          liveSocket: this.liveSocket,
-        })
-        this._zagDelegate.mounted()
-      })
-    },
-
-    destroyed() {
-      this._zagDestroyed = true
-      forward("destroyed").call(this)
-    },
-    beforeUpdate: forward("beforeUpdate"),
-    updated: forward("updated"),
-    disconnected: forward("disconnected"),
-    reconnected: forward("reconnected"),
-  }
-}
-
-const ChartInteraction = lazyZag(() => import("./hooks/charts.js").then((m) => m.ChartInteraction))
+const ChartInteraction = lazyHook(() => import("./hooks/charts.js").then((m) => m.ChartInteraction))
 
 // ── Runtime core ──────────────────────────────────────────────────────────
 //
@@ -245,12 +204,12 @@ const LanternOverlayLegacy = {
 // Roots carrying `data-zag` (popover) run the Zag state machine, loaded on
 // demand so pages that render no Zag popover ship no Zag code. Everything
 // else stays on the legacy hook.
-const LanternOverlay = lazyZag(() => import("./zag/popover.js").then((m) => m.LanternZagPopover), LanternOverlayLegacy)
+const LanternOverlay = lazyHook(() => import("./zag/popover.js").then((m) => m.LanternZagPopover), LanternOverlayLegacy)
 
 // The date scripts load with the first calendar or date field of a page.
-const LanternCalendar = lazyZag(() => import("./hooks/dates.js").then((m) => m.LanternCalendar))
-const LanternDatetimeField = lazyZag(() => import("./hooks/dates.js").then((m) => m.LanternDatetimeField))
-const LanternPicker = lazyZag(() => import("./hooks/dates.js").then((m) => m.LanternPicker).then((hook) => ({ ...hook, ...runtime })))
+const LanternCalendar = lazyHook(() => import("./hooks/dates.js").then((m) => m.LanternCalendar))
+const LanternDatetimeField = lazyHook(() => import("./hooks/dates.js").then((m) => m.LanternDatetimeField))
+const LanternPicker = lazyHook(() => import("./hooks/dates.js").then((m) => m.LanternPicker).then((hook) => ({ ...hook, ...runtime })))
 
 // App-shell sidebar. Two independent states:
 //
@@ -661,13 +620,13 @@ function onAnswer(hook, list, mark) {
   }, 2000)
 }
 
-const LanternRelativeTime = lazyZag(() => import("./hooks/relative_time.js").then((m) => m.LanternRelativeTime))
-const LanternCopy = lazyZag(() => import("./hooks/copy_button.js").then((m) => m.LanternCopy))
-const LanternSecret = lazyZag(() => import("./hooks/copy_button.js").then((m) => m.LanternSecret))
-const LanternConfirm = lazyZag(() => import("./hooks/confirm.js").then((m) => m.LanternConfirm))
-const LanternTags = lazyZag(() => import("./hooks/tags_input.js").then((m) => m.LanternTags))
-const LanternFileUpload = lazyZag(() => import("./hooks/file_upload.js").then((m) => m.LanternFileUpload))
-const LanternShortcut = lazyZag(() => import("./hooks/shortcut.js").then((m) => m.LanternShortcut))
+const LanternRelativeTime = lazyHook(() => import("./hooks/relative_time.js").then((m) => m.LanternRelativeTime))
+const LanternCopy = lazyHook(() => import("./hooks/copy_button.js").then((m) => m.LanternCopy))
+const LanternSecret = lazyHook(() => import("./hooks/copy_button.js").then((m) => m.LanternSecret))
+const LanternConfirm = lazyHook(() => import("./hooks/confirm.js").then((m) => m.LanternConfirm))
+const LanternTags = lazyHook(() => import("./hooks/tags_input.js").then((m) => m.LanternTags))
+const LanternFileUpload = lazyHook(() => import("./hooks/file_upload.js").then((m) => m.LanternFileUpload))
+const LanternShortcut = lazyHook(() => import("./hooks/shortcut.js").then((m) => m.LanternShortcut))
 
 // Only a script can set the third state of a checkbox.
 const LanternCheckbox = {
@@ -958,7 +917,7 @@ const LanternCollapse = {
   },
 }
 
-const LanternSelect = lazyZag(() => import("./zag/select.js").then((m) => m.LanternZagSelect))
+const LanternSelect = lazyHook(() => import("./zag/select.js").then((m) => m.LanternZagSelect))
 
 // The toolbar of a data_table. Search, filters and sort become Flop parameters in the URL, and
 // the patch goes through a link that LiveView knows, so a page needs no event handlers.
@@ -1387,7 +1346,7 @@ const LanternModalLegacy = {
 // Roots carrying `data-zag` (every `<.modal>` and `<.alert_dialog>`) run the
 // Zag state machine, loaded on demand. Everything else — notably hand-rolled
 // dialog markup — stays on the legacy hook, so `LanternUI.open_dialog/close_dialog` keep working there.
-const LanternModal = lazyZag(() => import("./zag/dialog.js").then((m) => m.LanternZagDialog), LanternModalLegacy)
+const LanternModal = lazyHook(() => import("./zag/dialog.js").then((m) => m.LanternZagDialog), LanternModalLegacy)
 
 // ── Command palette ──────────────────────────────────────────────────────────
 //
@@ -1621,7 +1580,7 @@ const LanternCommand = {
 // edge panel and the `data-closing` exit keyframe. Same open/close contracts
 // as the modal (`lantern:dialog:*` DOM + server events, server `data-open`
 // ownership). No legacy path: every sheet renders `data-zag`.
-const LanternSheet = lazyZag(() => import("./zag/sheet.js").then((m) => m.LanternZagSheet))
+const LanternSheet = lazyHook(() => import("./zag/sheet.js").then((m) => m.LanternZagSheet))
 
 // ── Dropdown menu ────────────────────────────────────────────────────────────
 //
@@ -1629,7 +1588,7 @@ const LanternSheet = lazyZag(() => import("./zag/sheet.js").then((m) => m.Lanter
 // The hook root carries `data-zag`; the machine owns open state, arrow-key /
 // Home/End navigation, typeahead, and positioning. Any `[role="menuitem"]`
 // click still closes. No legacy path: every dropdown renders `data-zag`.
-const LanternDropdown = lazyZag(() => import("./zag/menu.js").then((m) => m.LanternZagDropdown))
+const LanternDropdown = lazyHook(() => import("./zag/menu.js").then((m) => m.LanternZagDropdown))
 
 // Menubar: one horizontal row of role=menuitem triggers with roving tabindex
 // (ArrowLeft/ArrowRight wrap, Home/End jump). ArrowDown/Enter/Space open the
@@ -1780,7 +1739,7 @@ const LanternMenubar = {
 // Zag-driven (`@zag-js/tooltip`, on-demand chunk). The hook root carries
 // `data-zag`; the machine owns open state, hover/focus timing, and
 // positioning. There is no legacy path — every tooltip renders `data-zag`.
-const LanternTooltip = lazyZag(() => import("./zag/tooltip.js").then((m) => m.LanternZagTooltip))
+const LanternTooltip = lazyHook(() => import("./zag/tooltip.js").then((m) => m.LanternZagTooltip))
 
 // ── Toasts ─────────────────────────────────────────────────────────────────
 //
@@ -2036,7 +1995,7 @@ const LanternToast = {
 // enforcement, and arrow-key navigation. Item identity is the stable
 // server-rendered item id; nested accordions stay isolated. No legacy path:
 // every accordion renders `data-zag`.
-const LanternAccordion = lazyZag(() => import("./zag/accordion.js").then((m) => m.LanternZagAccordion))
+const LanternAccordion = lazyHook(() => import("./zag/accordion.js").then((m) => m.LanternZagAccordion))
 
 const LanternActionBar = {
   mounted() {
@@ -2187,10 +2146,10 @@ const LanternThumbnail = {
 
 
 // Moves items within and between lists: see hooks/sortable.js, loaded when a page has a list.
-const LanternSortable = lazyZag(() => import("./hooks/sortable.js").then((m) => m.LanternSortable))
+const LanternSortable = lazyHook(() => import("./hooks/sortable.js").then((m) => m.LanternSortable))
 
 // Follows new lines and copies them: see hooks/log_view.js, loaded for `follow` or `copy`.
-const LanternLogView = lazyZag(() => import("./hooks/log_view.js").then((m) => m.LogView))
+const LanternLogView = lazyHook(() => import("./hooks/log_view.js").then((m) => m.LogView))
 
 // APG treeview. Server owns current/expanded (aria-current, aria-expanded,
 // hidden groups). The hook owns roving tabindex, aria-selected, typeahead,
@@ -2421,8 +2380,8 @@ const LanternTree = {
 }
 
 // The form controls load with the first one on a page; until then they are the browser's own.
-const LanternMoney = lazyZag(() => import("./hooks/forms.js").then((m) => m.LanternMoney))
-const LanternSlider = lazyZag(() => import("./hooks/forms.js").then((m) => m.LanternSlider))
+const LanternMoney = lazyHook(() => import("./hooks/forms.js").then((m) => m.LanternMoney))
+const LanternSlider = lazyHook(() => import("./hooks/forms.js").then((m) => m.LanternSlider))
 
 export const Hooks = {
   ChartInteraction,
@@ -2726,7 +2685,7 @@ const LanternTabsLegacy = {
 // loaded on demand; patch/navigate/URL stay the source of truth and the
 // machine never intercepts activation. Radiogroup lists and anything else
 // without `data-zag` stay on the legacy keyboard hook.
-const LanternTabs = lazyZag(() => import("./zag/tabs.js").then((m) => m.LanternZagTabs), LanternTabsLegacy)
+const LanternTabs = lazyHook(() => import("./zag/tabs.js").then((m) => m.LanternZagTabs), LanternTabsLegacy)
 
 const LanternSegmented = LanternTabs
 
@@ -2825,6 +2784,6 @@ Hooks.LanternSplitPane = LanternSplitPane
 export { LanternSplitPane }
 
 // Canvas of boxes and lines: gestures, on demand. The server renders the picture.
-const LanternFlowCanvas = lazyZag(() => import("./hooks/flow_canvas.js").then((m) => m.LanternFlowCanvas))
+const LanternFlowCanvas = lazyHook(() => import("./hooks/flow_canvas.js").then((m) => m.LanternFlowCanvas))
 Hooks.LanternFlowCanvas = LanternFlowCanvas
 export { LanternFlowCanvas }

@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import { readFileSync } from "node:fs"
 import { keydown, mountHook, sleep, type } from "./helpers/dom.mjs"
-import hooks from "../../priv/static/lantern_ui_agent.js"
+import hooks from "./helpers/agent.mjs"
 
 const { LanternAgentApproval, LanternAgentExpired, LanternAgentChoices, LanternAgentAsk, LanternAgentAsks, LanternAgentCredentials } = hooks
 
