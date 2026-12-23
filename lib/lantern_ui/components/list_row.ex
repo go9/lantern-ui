@@ -13,6 +13,8 @@ defmodule LanternUI.Components.ListRow do
   alias LanternUI.Shared
   alias Phoenix.LiveView.JS
 
+  @link_attrs ~w(download target rel)a
+
   @doc """
   The box around the rows. `:empty` shows while there are none, also in a stream:
 
@@ -92,11 +94,12 @@ defmodule LanternUI.Components.ListRow do
         <:action><.button size="icon-xs" variant="ghost" label="Remove"><.icon name="trash" /></.button></:action>
       </.list_row>
 
-  With `:content` the row opens to it. It stays as people left it when the page changes:
+  With `:content` the row opens to it. It stays as people left it when the page changes. Give each
+  one an `id`, or a new row above takes its place. A link is then on the title only:
 
-      <.list_row title="Which region first?" open>
+      <.list_row :for={q <- @questions} id={"question-\#{q.id}"} title={q.text} open={q.new?}>
         <:trailing>3 h</:trailing>
-        <:content>The first region decides the price.</:content>
+        <:content>{q.answer}</:content>
       </.list_row>
 
   `pressed` is for picking: a box in front shows whether the row is taken.
@@ -171,15 +174,19 @@ defmodule LanternUI.Components.ListRow do
   end
 
   defp row(%{content: [_ | _]} = assigns) do
+    {link, around} = Map.split(assigns.rest, if(assigns.link?, do: @link_attrs, else: []))
+    assigns = assign(assigns, control: link, around: around)
+
     ~H"""
     <details
       class="lui-list-fold"
       open={@open}
       phx-mounted={JS.ignore_attributes("open")}
-      {@rest}
+      {@around}
     >
-      <summary class={@class} {@state}>
+      <summary class={@class} aria-current={@selected && !@link? && "true"} {@state}>
         {content(assigns)}
+        <span :if={@action != []} class="lui-list-row-action">{render_slot(@action)}</span>
         <Icon.icon name="chevron-down" class="lui-list-row-chevron" />
       </summary>
       <div class="lui-list-row-body">{render_slot(@content)}</div>
@@ -191,14 +198,19 @@ defmodule LanternUI.Components.ListRow do
   defp row(%{action: [_ | _]} = assigns) do
     {control, around} =
       Map.split_with(assigns.rest, fn {name, _} ->
-        name = to_string(name)
-        name in ~w(download target rel name value disabled) or String.starts_with?(name, "phx-")
+        name in @link_attrs or name in [:name, :value, :disabled] or
+          String.starts_with?(to_string(name), "phx-")
       end)
 
     assigns = assign(assigns, control: control, around: around)
 
     ~H"""
-    <div class={@class} {@state} {if @link? or @button?, do: @around, else: @rest}>
+    <div
+      class={@class}
+      aria-current={@selected && !@link? && !@button? && "true"}
+      {@state}
+      {if @link? or @button?, do: @around, else: @rest}
+    >
       {content(assigns)}
       <span class="lui-list-row-action">{render_slot(@action)}</span>
     </div>
@@ -266,7 +278,7 @@ defmodule LanternUI.Components.ListRow do
   defp name(%{control: control, link?: true} = assigns) when is_map(control) do
     ~H"""
     <.link
-      class="lui-list-row-name lui-list-row-cover"
+      class={["lui-list-row-name", @content == [] && "lui-list-row-cover"]}
       aria-current={@selected && "true"}
       navigate={@navigate}
       patch={@patch}
@@ -276,7 +288,7 @@ defmodule LanternUI.Components.ListRow do
     """
   end
 
-  defp name(%{control: control, button?: true} = assigns) when is_map(control) do
+  defp name(%{control: control, button?: true, content: []} = assigns) when is_map(control) do
     ~H"""
     <button
       type="button"
