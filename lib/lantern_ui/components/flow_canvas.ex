@@ -136,7 +136,7 @@ defmodule LanternUI.Components.FlowCanvas do
     boxes =
       FlowLayout.place(
         boxes,
-        Enum.map(lines, &{&1.source, &1.target}),
+        lines |> Enum.map(&{&1.source, &1.target}) |> Enum.sort(),
         if(assigns.direction == "down", do: 96, else: column_gap(lines)),
         assigns.direction
       )
@@ -308,23 +308,25 @@ defmodule LanternUI.Components.FlowCanvas do
   defp size(value, _default) when is_number(value) and value > 0, do: round(value)
   defp size(_value, default), do: default
 
-  # One line for each pair of boxes that are there; the labels of a pair share it.
+  # One line for each pair of boxes that are there; the labels of a pair share it. In the order of
+  # the edges, which is the order a screen reader hears.
   defp lines(edges, by_id) do
-    edges
-    |> Enum.group_by(&{to_string(Map.get(&1, :source)), to_string(Map.get(&1, :target))})
-    |> Enum.filter(fn {{source, target}, _} -> by_id[source] && by_id[target] end)
-    |> Enum.sort()
-    |> Enum.map(fn {{source, target}, [first | _] = same} ->
-      labels = for edge <- same, label = Map.get(edge, :label), do: to_string(label)
+    pair = &{to_string(Map.get(&1, :source)), to_string(Map.get(&1, :target))}
+    all = Enum.group_by(edges, pair)
+
+    for edge <- Enum.uniq_by(edges, pair),
+        {source, target} = pair.(edge),
+        by_id[source] && by_id[target] do
+      labels = for same <- all[{source, target}], label = Map.get(same, :label), do: label
 
       %{
         key: "#{source}\n#{target}",
         source: source,
         target: target,
-        line: Map.get(first, :line) || "solid",
+        line: Map.get(edge, :line) || "solid",
         label: if(labels != [], do: Enum.join(labels, ", "))
       }
-    end)
+    end
   end
 
   defp column_gap(lines) do

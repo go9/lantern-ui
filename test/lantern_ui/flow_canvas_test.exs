@@ -53,6 +53,18 @@ defmodule LanternUI.FlowCanvasTest do
       assert Floki.find(canvas(nodes: nodes, edges: edges), "[data-down]") == []
     end
 
+    test "names the lines in the order of the edges, and places the boxes the same in any order" do
+      nodes = for id <- ~w(z a m), do: %{id: id, label: id}
+      edges = [%{source: "z", target: "m"}, %{source: "z", target: "a"}]
+
+      {doc, turned} =
+        {canvas(nodes: nodes, edges: edges), canvas(nodes: nodes, edges: Enum.reverse(edges))}
+
+      assert values(doc, "g", "data-target") == ~w(m a)
+      assert values(turned, "g", "data-target") == ~w(a m)
+      assert values(doc, "[data-node]", "style") == values(turned, "[data-node]", "style")
+    end
+
     test "the server decides which handles a box has" do
       doc = canvas()
       parts = &(doc |> node(&1) |> Floki.find("[data-part]") |> Floki.attribute("data-part"))
