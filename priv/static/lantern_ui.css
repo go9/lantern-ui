@@ -105,8 +105,8 @@
     opacity var(--lantern-duration) var(--lantern-ease);
 }
 .lui-btn[data-color="danger"]  { --lui-c: var(--lantern-danger);  --lui-c-fg: var(--lantern-danger-fg); }
-.lui-btn[data-color="warning"] { --lui-c: var(--lantern-warning); --lui-c-fg: var(--lantern-warning-fg); }
-.lui-btn[data-color="success"] { --lui-c: var(--lantern-success); --lui-c-fg: var(--lantern-success-fg); }
+.lui-btn[data-color="warning"] { --lui-c: var(--lantern-warning); --lui-c-fg: var(--lantern-warning-fg, #ffffff); }
+.lui-btn[data-color="success"] { --lui-c: var(--lantern-success); --lui-c-fg: var(--lantern-success-fg, #ffffff); }
 .lui-btn[data-color="info"]    { --lui-c: var(--lantern-accent);  --lui-c-fg: var(--lantern-accent-fg); }
 
 .lui-btn[data-variant="solid"] {
@@ -1801,8 +1801,8 @@
 .lui-badge[data-color="primary"] { --lui-badge-c-fg: var(--lantern-primary-fg); --lui-badge-c: var(--lantern-primary); --lui-badge-c-soft: var(--lantern-surface-sunken); }
 .lui-badge[data-color="accent"] { --lui-badge-c-fg: var(--lantern-accent-fg); --lui-badge-c: var(--lantern-accent); --lui-badge-c-soft: var(--lantern-accent-soft); }
 .lui-badge[data-color="info"] { --lui-badge-c-fg: var(--lantern-accent-fg); --lui-badge-c: var(--lantern-accent); --lui-badge-c-soft: var(--lantern-accent-soft); }
-.lui-badge[data-color="success"] { --lui-badge-c-fg: var(--lantern-success-fg); --lui-badge-c: var(--lantern-success); --lui-badge-c-soft: color-mix(in oklab, var(--lantern-success) 13%, transparent); }
-.lui-badge[data-color="warning"] { --lui-badge-c-fg: var(--lantern-warning-fg); --lui-badge-c: var(--lantern-warning); --lui-badge-c-soft: color-mix(in oklab, var(--lantern-warning) 14%, transparent); }
+.lui-badge[data-color="success"] { --lui-badge-c-fg: var(--lantern-success-fg, #ffffff); --lui-badge-c: var(--lantern-success); --lui-badge-c-soft: color-mix(in oklab, var(--lantern-success) 13%, transparent); }
+.lui-badge[data-color="warning"] { --lui-badge-c-fg: var(--lantern-warning-fg, #ffffff); --lui-badge-c: var(--lantern-warning); --lui-badge-c-soft: color-mix(in oklab, var(--lantern-warning) 14%, transparent); }
 .lui-badge[data-color="danger"] { --lui-badge-c-fg: var(--lantern-danger-fg); --lui-badge-c: var(--lantern-danger); --lui-badge-c-soft: color-mix(in oklab, var(--lantern-danger) 12%, transparent); }
 .lui-badge[data-color="promo"] { --lui-badge-c-fg: var(--lantern-surface-raised); --lui-badge-c: var(--lantern-accent-text, var(--lantern-fg)); --lui-badge-c-soft: var(--lantern-tone-promo-bg, var(--lantern-surface-sunken)); }
 
@@ -3454,7 +3454,7 @@
 .lui-price-cell-count {
   position: absolute; top: -0.4375rem; right: -0.375rem;
   min-width: 1.125rem; padding: 0 0.25rem; border-radius: 999px;
-  background: var(--lantern-success); color: var(--lantern-success-fg);
+  background: var(--lantern-success); color: var(--lantern-success-fg, #ffffff);
   font-size: 0.625rem; font-weight: 700; line-height: 1rem; font-variant-numeric: tabular-nums;
   pointer-events: none;
 }
