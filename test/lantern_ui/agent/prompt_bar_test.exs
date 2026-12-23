@@ -336,7 +336,7 @@ defmodule LanternUI.Agent.PromptBarTest do
     assert html |> Floki.find(".lui-agent-models-button") |> Floki.text() =~ "Beta · High"
     assert ["Beta"] = html |> Floki.find("[aria-selected=true] b") |> Enum.map(&Floki.text/1)
     assert ["Two", "high"] = html |> Floki.find("input[checked]") |> Floki.attribute("value")
-    assert [_] = Floki.find(html, "#m-models[data-wide]:not([data-flagship])")
+    assert [_] = Floki.find(html, "#m-models[data-value=b][data-wide]:not([data-flagship])")
     assert [_] = Floki.find(draw(&picker/1, %{value: "a", level: nil}), "[data-flagship]")
   end
 

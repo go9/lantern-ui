@@ -96,6 +96,18 @@ defmodule LanternUI.Agent.SearchTest do
     assert html |> Floki.find("[data-part=empty]") |> Floki.text() =~ "Try peach"
   end
 
+  test "it is named by its label, or else by its placeholder" do
+    name = fn html -> html |> Floki.find("input") |> Floki.attribute("aria-label") end
+
+    assert name.(draw(fn assigns -> ~H|<Search.search label="Find a ticket" />| end)) == [
+             "Find a ticket"
+           ]
+
+    assert name.(draw(fn assigns -> ~H|<Search.search placeholder="Tickets" />| end)) == [
+             "Tickets"
+           ]
+  end
+
   test "every optional attribute accepts nil" do
     html =
       draw(fn assigns ->

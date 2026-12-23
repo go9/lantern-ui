@@ -318,44 +318,7 @@ defmodule LanternUI.Agent.PromptBar do
         </.button>
       </div>
       <.live_file_input :if={@upload} upload={@upload} hidden />
-      <.menu
-        :if={@source != []}
-        id={"#{@id}-sources"}
-        label="Sources"
-        hint="Type to search sources & files"
-      >
-        <.row
-          :if={@upload}
-          id={"#{@id}-attach"}
-          name="Add photos & files"
-          description="Upload from your computer"
-          data-part="attach"
-        >
-          <.glyph name="clip" />
-        </.row>
-        <.row
-          :for={{source, i} <- Enum.with_index(@source)}
-          id={"#{@id}-source-#{i}"}
-          name={source.name}
-          description={source[:description]}
-          mark={source.inner_block && source}
-          connected={source[:connected]}
-          phx-click={source[:connected] != true && source[:on_click]}
-        />
-      </.menu>
-      <.menu
-        :if={@command != []}
-        id={"#{@id}-commands"}
-        label="Commands"
-        hint="Type to search commands"
-      >
-        <.row
-          :for={{command, i} <- Enum.with_index(@command)}
-          id={"#{@id}-command-#{i}"}
-          name={"/" <> command.name}
-          description={command[:description]}
-        />
-      </.menu>
+      <.menus id={@id} upload={@upload} source={@source} command={@command} />
     </form>
     """
   end
@@ -365,6 +328,54 @@ defmodule LanternUI.Agent.PromptBar do
   defp reason(:too_many_files), do: "Too many files"
   defp reason(:not_accepted), do: "This kind of file cannot be sent"
   defp reason(_external), do: "The upload failed"
+
+  attr(:id, :string, required: true)
+  attr(:upload, :any, required: true)
+  attr(:source, :list, required: true)
+  attr(:command, :list, required: true)
+
+  defp menus(assigns) do
+    ~H"""
+    <.menu
+      :if={@source != []}
+      id={"#{@id}-sources"}
+      label="Sources"
+      hint="Type to search sources & files"
+    >
+      <.row
+        :if={@upload}
+        id={"#{@id}-attach"}
+        name="Add photos & files"
+        description="Upload from your computer"
+        data-part="attach"
+      >
+        <.glyph name="clip" />
+      </.row>
+      <.row
+        :for={{source, i} <- Enum.with_index(@source)}
+        id={"#{@id}-source-#{i}"}
+        name={source.name}
+        description={source[:description]}
+        mark={source.inner_block && source}
+        connected={source[:connected]}
+        phx-click={source[:connected] != true && source[:on_click]}
+      />
+    </.menu>
+    <.menu
+      :if={@command != []}
+      id={"#{@id}-commands"}
+      label="Commands"
+      hint="Type to search commands"
+    >
+      <.row
+        :for={{command, i} <- Enum.with_index(@command)}
+        id={"#{@id}-command-#{i}"}
+        name={"/" <> command.name}
+        description={command[:description]}
+      />
+    </.menu>
+    """
+  end
 
   attr(:id, :string, required: true)
   attr(:label, :string, required: true)
