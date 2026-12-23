@@ -35,6 +35,17 @@ defmodule LanternUI.AgentTest do
 
     assert module.loading_state(nil) == :mine
     assert rendered_to_string(module.label(%{})) =~ "lui-agent-shimmer"
+
+    [{module, _}] =
+      Code.compile_string("""
+      defmodule LanternUI.AgentTest.Except do
+        use Phoenix.Component
+        use LanternUI.Agent, except: [sidebar_nav: 1]
+        def sidebar_nav(assigns), do: ~H"<.search />"
+      end
+      """)
+
+    assert rendered_to_string(module.sidebar_nav(%{})) =~ "lui-agent-search"
   end
 
   test "shimmer, entity_chip and pill show their text" do

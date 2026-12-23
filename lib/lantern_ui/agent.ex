@@ -13,9 +13,12 @@ defmodule LanternUI.Agent do
       import AgentHooks from "../../deps/lantern_ui/priv/static/lantern_ui_agent.js"
       // hooks: {...LanternHooks, ...AgentHooks}
 
-  And the components below `use LanternUI`, with `only:` and `except:` as there:
+  And the components below `use LanternUI`, with `only:` and `except:` as there. An app that has a
+  function of the same name leaves that one out:
 
       use LanternUI.Agent
+      # or, when your app has its own sidebar_nav/1
+      use LanternUI.Agent, except: [sidebar_nav: 1]
 
   Your LiveView owns the data and the state. A component draws them and animates each change.
 
