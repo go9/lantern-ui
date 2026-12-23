@@ -385,36 +385,36 @@ Slots:
 
 ### LanternUI.Components.Button
 
-Buttons and links that look like buttons.
+`button/1` runs an action or follows a link.
 
 #### `button/1`
 
-Buttons and links that look like buttons.
+Runs an action, or follows a link when it has `navigate`, `patch` or `href`.
 
-- `class` (:any) — Extra classes merged onto the root element.
-- `color` (:string, values: primary, danger, warning, success, info, default "primary") — Semantic color token for the button surface.
-- `disabled` (:boolean, default false) — Render disabled and non-interactive.
-- `href` (:any) — External/full-page href; renders as a link.
-- `kbd` (:string) — Optional keyboard hint shown in the tooltip after `label`.
+- `class` (:any) — Extra classes.
+- `color` (:string, values: primary, danger, warning, success, info, default "primary") — What the action means.
+- `disabled` (:boolean, default false) — Dims it and blocks clicks.
+- `href` (:string) — Load a page, here or on another site.
+- `kbd` (:string) — Shortcut shown after the text, or in the tooltip.
 - `label` (:string) — Accessible name (`aria-label`).
-- `navigate` (:string) — LiveView navigate target; renders as a link.
-- `patch` (:string) — LiveView patch target; renders as a link.
-- `pressed` (:boolean) — Toggle state.
-- `rest` (:global, default %{"data-part" => "button"}) — Arbitrary HTML/`phx-*` attributes passed through.
-- `reveal` (:boolean, default false) — Reveal on parent hover/focus-within; pressed controls and touch controls stay visible.
-- `size` (:string, values: xs, sm, md, lg, xl, icon-xs, icon-sm, icon-md, icon, icon-lg, icon-xl, default "md") — Control height; icon-* sizes are square.
-- `variant` (:string, values: solid, soft, surface, outline, dashed, ghost, default "outline") — Surface style: solid fills, outline borders, ghost is transparent.
+- `navigate` (:string) — Go to another LiveView.
+- `patch` (:string) — Change the URL of this LiveView.
+- `pressed` (:boolean) — State of a toggle (`aria-pressed`).
+- `rest` (:global) — HTML and `phx-*` attributes for the button or link.
+- `reveal` (:boolean, default false) — Show it only while its parent is hovered or focused.
+- `size` (:string, values: xs, sm, md, lg, xl, icon-xs, icon-sm, icon-md, icon, icon-lg, icon-xl, default "md") — Three heights: `xs` and `sm` are 28px, `md` is 32px, `lg` and `xl` are 36px.
+- `variant` (:string, values: solid, soft, surface, outline, dashed, ghost, default "outline") — How loud it is.
 Slots:
-- `:inner_block` (required) — Button label or content.
+- `:inner_block` (required) — Text, an icon or both.
 
 #### `button_group/1`
 
-Groups buttons into a single segmented control (shared borders, joined radius).
+Joins buttons that belong together.
 
-- `class` (:any) — Extra classes merged onto the root element.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
+- `class` (:any) — Extra classes.
+- `rest` (:global) — HTML and `phx-*` attributes, `aria-label` first of all.
 Slots:
-- `:inner_block` (required) — Buttons to join into a segmented group.
+- `:inner_block` (required) — The buttons.
 
 ### LanternUI.Components.Calendar
 

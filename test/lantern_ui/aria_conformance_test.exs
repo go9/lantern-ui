@@ -2,7 +2,7 @@ defmodule LanternUI.ARIAConformanceTest do
   @moduledoc """
   The ARIA gate, run across the components that declare a `role`.
 
-  Components with no role surface (button, badge, separator, ...) are out of
+  Components with no role surface (badge, separator, ...) are out of
   scope by construction — there is no relationship to resolve.
 
   Each render declares which attributes its JS hook owns at runtime; those are
@@ -16,6 +16,7 @@ defmodule LanternUI.ARIAConformanceTest do
   alias LanternUI.ARIAConformance
   alias LanternUI.Components.Accordion
   alias LanternUI.Components.Autocomplete
+  alias LanternUI.Components.Button
   alias LanternUI.Components.Command
   alias LanternUI.Components.Menu
   alias LanternUI.Components.MessageScroller
@@ -84,6 +85,20 @@ defmodule LanternUI.ARIAConformanceTest do
         """
       end)
       |> assert_conformant(hook_owned: ["aria-activedescendant", "aria-selected"])
+    end
+
+    test "button and button_group: a named group of a button, an icon button and a disabled link" do
+      render(fn assigns ->
+        ~H"""
+        <Button.button_group aria-label="Publish">
+          <Button.button>Publish</Button.button>
+          <Button.button size="icon" label="Schedule">x</Button.button>
+          <Button.button navigate="/log" disabled>Log</Button.button>
+        </Button.button_group>
+        """
+      end)
+      # The tooltip takes its name from its own text.
+      |> assert_conformant(hook_owned: ["aria-label"])
     end
 
     test "sheet: dialog has an accessible name and no dangling idrefs" do

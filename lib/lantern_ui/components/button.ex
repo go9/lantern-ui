@@ -1,34 +1,9 @@
 defmodule LanternUI.Components.Button do
   @moduledoc """
-  Buttons and links that look like buttons.
+  `button/1` runs an action or follows a link. `button_group/1` joins buttons.
 
-      <.button>Save</.button>
-      <.button variant="solid">Deploy</.button>
-      <.button variant="solid" color="danger">Delete</.button>
-      <.button size="icon"><.icon name="plus" /></.button>
-      <.button size="icon" label="Toggle panel" kbd="]">
-        <.icon name="view-columns" />
-      </.button>
-
-  The look is `color` × `variant` × `size`. Styling is token-driven
-  (`--lantern-*`), 32px `md` control height, hairline borders, coral focus ring.
-
-  Colors set a per-button `--lui-c` custom property; variants derive their
-  background/border/text from it, so every color works with every variant
-  without a compiled class matrix.
-
-  Toggle buttons accept `pressed={@pinned}` (omit it for ordinary buttons).
-  Inline SVG icons fill when pressed, matching nav action toggle semantics.
-  Use `reveal` for an action shown on its parent's hover/focus, always on touch
-  and while pressed. Keep the button's id stable when moving rows.
-
-      <.button id="pin-acme" size="icon-sm" variant="ghost" label="Pin Acme"
-        pressed={@pinned} reveal phx-click="pin">
-        <.icon name="bookmark" />
-      </.button>
-
-  `label` is the accessible name. On `icon-*` sizes it also wraps the control
-  in `tooltip/1` (with optional `kbd`), the same chrome `icon_button/1` used.
+  Every color works with every variant. A color sets one CSS variable, `--lui-c`, and the
+  variant takes its background, border and text from it.
   """
 
   use Phoenix.Component
@@ -40,81 +15,104 @@ defmodule LanternUI.Components.Button do
   @variants ~w(solid soft surface outline dashed ghost)
   @sizes ~w(xs sm md lg xl icon-xs icon-sm icon-md icon icon-lg icon-xl)
 
+  @doc """
+  Runs an action, or follows a link when it has `navigate`, `patch` or `href`.
+
+      <.button variant="solid" phx-click="publish">Publish</.button>
+      <.button variant="solid" color="danger" phx-click="delete">Delete</.button>
+      <.button navigate="/orders">Orders</.button>
+
+  In a form it submits, as in HTML. Give a button that should not submit `type="button"`.
+  `phx-disable-with` locks it and changes its text while the server works:
+
+      <.button variant="solid" phx-disable-with="Saving…">Save</.button>
+
+  An icon alone says nothing to a screen reader, so give it a `label`:
+
+      <.button size="icon" label="Filter" kbd="F" phx-click="filter">
+        <.icon name="funnel" />
+      </.button>
+
+  `pressed` makes it a toggle, and a pressed bookmark icon is filled. `reveal` hides it until
+  the row around it is hovered or focused:
+
+      <.button size="icon-sm" variant="ghost" label="Pin" pressed={@pinned} reveal phx-click="pin">
+        <.icon name="bookmark" />
+      </.button>
+
+  The text stays on one line. Put text of unknown length in a `span`, and it ends in "…" when
+  there is no room:
+
+      <.button navigate="/customer"><.icon name="inbox" /> <span>{@customer.name}</span></.button>
+  """
   attr(:color, :string,
     default: "primary",
     values: @colors,
-    doc: "Semantic color token for the button surface."
+    doc: "What the action means. `primary` has neutral text unless the variant is solid or soft."
   )
 
   attr(:variant, :string,
     default: "outline",
     values: @variants,
-    doc: "Surface style: solid fills, outline borders, ghost is transparent."
+    doc: "How loud it is. Use one `solid` button per view."
   )
 
   attr(:size, :string,
     default: "md",
     values: @sizes,
-    doc: "Control height; icon-* sizes are square."
+    doc:
+      "Three heights: `xs` and `sm` are 28px, `md` is 32px, `lg` and `xl` are 36px. " <>
+        "The `icon-*` sizes are square, and `icon` is `icon-md`."
   )
 
   attr(:label, :string,
     default: nil,
-    doc: """
-    Accessible name (`aria-label`). On `icon-*` sizes the control is also
-    wrapped in `tooltip/1` with this copy.
-    """
+    doc: "Accessible name (`aria-label`). On the `icon-*` sizes it is also the tooltip."
   )
 
   attr(:kbd, :string,
     default: nil,
-    doc: "Optional keyboard hint shown in the tooltip after `label`."
+    doc: "Shortcut shown after the text, or in the tooltip. It does not bind the key."
   )
 
   attr(:disabled, :boolean,
     default: false,
-    doc: """
-    Render disabled and non-interactive. A `<button>` gets the real `disabled`
-    attribute; a link (`navigate`/`patch`/`href`) has no such attribute, so it
-    gets `data-disabled` + `aria-disabled="true"` + `tabindex="-1"` — CSS then
-    removes pointer events, matching the `<button>` behavior.
-    """
+    doc: "Dims it and blocks clicks. A disabled link loses its target and leaves the tab order."
   )
 
   attr(:pressed, :boolean,
     default: nil,
-    doc:
-      "Toggle state. Omit for an ordinary button; true sets aria-pressed and fills a bookmark icon."
+    doc: "State of a toggle (`aria-pressed`). Leave it out otherwise. Links ignore it."
   )
 
   attr(:reveal, :boolean,
     default: false,
-    doc: "Reveal on parent hover/focus-within; pressed controls and touch controls stay visible."
+    doc:
+      "Show it only while its parent is hovered or focused. Always visible on touch and when pressed."
   )
 
-  attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
-
-  attr(:navigate, :string, default: nil, doc: "LiveView navigate target; renders as a link.")
-  attr(:patch, :string, default: nil, doc: "LiveView patch target; renders as a link.")
-  attr(:href, :any, default: nil, doc: "External/full-page href; renders as a link.")
+  attr(:navigate, :string, default: nil, doc: "Go to another LiveView.")
+  attr(:patch, :string, default: nil, doc: "Change the URL of this LiveView.")
+  attr(:href, :string, default: nil, doc: "Load a page, here or on another site.")
+  attr(:class, :any, default: nil, doc: "Extra classes.")
 
   attr(:rest, :global,
-    include: ~w(type form name value method download target rel),
-    default: %{"data-part" => "button"},
-    doc: "Arbitrary HTML/`phx-*` attributes passed through."
+    include: ~w(type form formaction formnovalidate name value popovertarget popovertargetaction
+         command commandfor method replace download target rel),
+    doc: "HTML and `phx-*` attributes for the button or link."
   )
 
-  slot(:inner_block, required: true, doc: "Button label or content.")
+  slot(:inner_block, required: true, doc: "Text, an icon or both.")
 
   def button(assigns) do
+    icon? = match?("icon" <> _, assigns.size)
+
     assigns =
       assigns
-      |> assign(
-        :computed_class,
-        Class.merge(["lui-btn", assigns.reveal && "lui-reveal", assigns.class])
-      )
+      |> assign(:class, Class.merge(["lui-btn", assigns.reveal && "lui-reveal", assigns.class]))
       |> assign(:link?, !!(assigns.navigate || assigns.patch || assigns.href))
-      |> assign(:tip?, icon_tip?(assigns.label, assigns.size))
+      |> assign(:tip?, icon? and is_binary(assigns.label))
+      |> assign(:inline_kbd, !icon? && assigns.kbd)
 
     ~H"""
     <Tooltip.tooltip :if={@tip?} placement="bottom" class="lui-icon-btn-tip">
@@ -122,57 +120,17 @@ defmodule LanternUI.Components.Button do
         <span>{@label}</span>
         <kbd :if={@kbd} class="lui-icon-btn-kbd">{@kbd}</kbd>
       </:content>
-      <.link
-        :if={@link?}
-        class={@computed_class}
-        data-variant={@variant}
-        data-color={@color}
-        data-size={@size}
-        data-disabled={@disabled || nil}
-        aria-disabled={@disabled && "true"}
-        tabindex={@disabled && "-1"}
-        navigate={@navigate}
-        patch={@patch}
-        href={@href}
-        aria-label={@label}
-        {@rest}
-      >
-        {render_slot(@inner_block)}
-      </.link>
-      <button
-        :if={!@link?}
-        class={@computed_class}
-        data-variant={@variant}
-        data-color={@color}
-        data-size={@size}
-        disabled={@disabled}
-        aria-pressed={if is_boolean(@pressed), do: to_string(@pressed)}
-        aria-label={@label}
-        {@rest}
-      >
-        {render_slot(@inner_block)}
-      </button>
+      {control(assigns)}
     </Tooltip.tooltip>
-    <.link
-      :if={!@tip? and @link?}
-      class={@computed_class}
-      data-variant={@variant}
-      data-color={@color}
-      data-size={@size}
-      data-disabled={@disabled || nil}
-      aria-disabled={@disabled && "true"}
-      tabindex={@disabled && "-1"}
-      navigate={@navigate}
-      patch={@patch}
-      href={@href}
-      aria-label={@label}
-      {@rest}
-    >
-      {render_slot(@inner_block)}
-    </.link>
+    {if !@tip?, do: control(assigns)}
+    """
+  end
+
+  defp control(assigns) do
+    ~H"""
     <button
-      :if={!@tip? and not @link?}
-      class={@computed_class}
+      :if={!@link?}
+      class={@class}
       data-variant={@variant}
       data-color={@color}
       data-size={@size}
@@ -181,17 +139,67 @@ defmodule LanternUI.Components.Button do
       aria-label={@label}
       {@rest}
     >
-      {render_slot(@inner_block)}
+      {content(assigns)}
     </button>
+    <.link
+      :if={@link? && !@disabled}
+      class={@class}
+      data-variant={@variant}
+      data-color={@color}
+      data-size={@size}
+      navigate={@navigate}
+      patch={@patch}
+      href={@href}
+      aria-label={@label}
+      {@rest}
+    >
+      {content(assigns)}
+    </.link>
+    <%!-- Without an href there is nothing to follow or to tab to. --%>
+    <a
+      :if={@link? && @disabled}
+      class={@class}
+      data-variant={@variant}
+      data-color={@color}
+      data-size={@size}
+      data-disabled
+      role="link"
+      aria-disabled="true"
+      aria-label={@label}
+      {@rest}
+    >
+      {content(assigns)}
+    </a>
+    """
+  end
+
+  defp content(assigns) do
+    ~H"""
+    {render_slot(@inner_block)}
+    <kbd :if={@inline_kbd} class="lui-icon-btn-kbd" aria-hidden="true">{@inline_kbd}</kbd>
     """
   end
 
   @doc """
-  Groups buttons into a single segmented control (shared borders, joined radius).
+  Joins buttons that belong together. Name the group with `aria-label`.
+
+      <.button_group aria-label="History">
+        <.button phx-click="undo">Undo</.button>
+        <.button phx-click="redo">Redo</.button>
+      </.button_group>
+
+  An icon button, a `dropdown` or a `popover` joins too, which makes a split button:
+
+      <.button_group aria-label="Publish">
+        <.button variant="solid" phx-click="publish">Publish</.button>
+        <.button variant="solid" size="icon" label="Schedule" phx-click="schedule">
+          <.icon name="clock" />
+        </.button>
+      </.button_group>
   """
-  attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
-  attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
-  slot(:inner_block, required: true, doc: "Buttons to join into a segmented group.")
+  attr(:class, :any, default: nil, doc: "Extra classes.")
+  attr(:rest, :global, doc: "HTML and `phx-*` attributes, `aria-label` first of all.")
+  slot(:inner_block, required: true, doc: "The buttons.")
 
   def button_group(assigns) do
     ~H"""
@@ -200,9 +208,4 @@ defmodule LanternUI.Components.Button do
     </div>
     """
   end
-
-  defp icon_tip?(label, size) when is_binary(label) and is_binary(size),
-    do: String.starts_with?(size, "icon")
-
-  defp icon_tip?(_label, _size), do: false
 end

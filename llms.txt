@@ -84,8 +84,8 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Button
 
-- `button/1` — Buttons and links that look like buttons.
-- `button_group/1` — Groups buttons into a single segmented control (shared borders, joined radius).
+- `button/1` — Runs an action, or follows a link when it has `navigate`, `patch` or `href`.
+- `button_group/1` — Joins buttons that belong together.
 
 ### LanternUI.Components.Calendar
 

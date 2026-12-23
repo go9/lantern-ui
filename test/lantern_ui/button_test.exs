@@ -1,0 +1,186 @@
+defmodule LanternUI.ButtonTest do
+  use ExUnit.Case, async: true
+
+  use Phoenix.Component
+  import LanternUI.Components.Button
+  import Phoenix.LiveViewTest, only: [rendered_to_string: 1]
+
+  defp parse(rendered), do: rendered |> rendered_to_string() |> Floki.parse_fragment!()
+  defp html_attr(doc, selector \\ ".lui-btn", name), do: doc |> Floki.attribute(selector, name)
+
+  test "is a plain outline button by default" do
+    assigns = %{}
+    doc = parse(~H"<.button>Save</.button>")
+
+    assert [{"button", _, _}] = doc
+    assert html_attr(doc, "data-variant") == ["outline"]
+    assert html_attr(doc, "data-color") == ["primary"]
+    assert html_attr(doc, "data-size") == ["md"]
+    assert Floki.text(doc) =~ "Save"
+
+    for name <- ~w(disabled aria-pressed aria-label type), do: assert(html_attr(doc, name) == [])
+  end
+
+  test "variant, color, size and class reach the element" do
+    assigns = %{}
+
+    doc =
+      parse(~H"""
+      <.button variant="solid" color="danger" size="sm" class={["wide", nil]}>Delete</.button>
+      """)
+
+    assert html_attr(doc, "data-variant") == ["solid"]
+    assert html_attr(doc, "data-color") == ["danger"]
+    assert html_attr(doc, "data-size") == ["sm"]
+    assert html_attr(doc, "class") == ["lui-btn wide"]
+  end
+
+  test "native button attributes are accepted and passed on" do
+    assigns = %{}
+
+    doc =
+      parse(~H"""
+      <.button type="button" form="f" formnovalidate popovertarget="help" popovertargetaction="show">
+        Help
+      </.button>
+      """)
+
+    assert html_attr(doc, "type") == ["button"]
+    assert html_attr(doc, "form") == ["f"]
+    assert html_attr(doc, "formnovalidate") != []
+    assert html_attr(doc, "popovertarget") == ["help"]
+    assert html_attr(doc, "popovertargetaction") == ["show"]
+  end
+
+  describe "links" do
+    test "navigate, patch and href render a link" do
+      assigns = %{}
+
+      for {doc, kind} <- [
+            {parse(~H|<.button navigate="/x">Go</.button>|), ["redirect"]},
+            {parse(~H|<.button patch="/x">Go</.button>|), ["patch"]},
+            {parse(~H|<.button href="/x">Go</.button>|), []}
+          ] do
+        assert Floki.find(doc, "button") == []
+        assert html_attr(doc, "a.lui-btn", "href") == ["/x"]
+        assert html_attr(doc, "data-phx-link") == kind
+        assert html_attr(doc, "aria-disabled") == []
+      end
+    end
+
+    test "a link looks like the button with the same attributes" do
+      for disabled <- [nil, false, true] do
+        assigns = %{disabled: disabled}
+
+        doc =
+          parse(~H"""
+          <.button
+            navigate="/x"
+            variant="soft"
+            color="info"
+            size="lg"
+            label="Go on"
+            class="wide"
+            id="go"
+            disabled={@disabled}
+          >
+            Go
+          </.button>
+          """)
+
+        for {name, value} <- [
+              {"data-variant", "soft"},
+              {"data-color", "info"},
+              {"data-size", "lg"},
+              {"aria-label", "Go on"},
+              {"class", "lui-btn wide"},
+              {"id", "go"}
+            ],
+            do: assert(html_attr(doc, name) == [value])
+      end
+    end
+
+    # Pointer events are off, but a screen reader can still follow an href.
+    test "a disabled link has no target, is announced and is not a tab stop" do
+      assigns = %{}
+
+      for doc <- [
+            parse(~H|<.button navigate="/x" disabled>Go</.button>|),
+            parse(~H|<.button navigate="/x" disabled size="icon" label="Go">x</.button>|)
+          ] do
+        assert [_] = Floki.find(doc, "a.lui-btn")
+        assert html_attr(doc, "href") == []
+        assert html_attr(doc, "data-phx-link") == []
+        assert html_attr(doc, "role") == ["link"]
+        assert html_attr(doc, "aria-disabled") == ["true"]
+        assert html_attr(doc, "data-disabled") != []
+      end
+    end
+  end
+
+  test "disabled sets the native attribute, with and without a tooltip" do
+    assigns = %{}
+
+    for doc <- [
+          parse(~H|<.button disabled>Save</.button>|),
+          parse(~H|<.button disabled size="icon" label="Save">x</.button>|)
+        ] do
+      assert html_attr(doc, "button.lui-btn", "disabled") != []
+    end
+  end
+
+  describe "label and kbd" do
+    test "on an icon size the label is the name and the tooltip, with the shortcut" do
+      assigns = %{}
+      doc = parse(~H|<.button size="icon-sm" label="Filter" kbd="F">x</.button>|)
+
+      assert html_attr(doc, "aria-label") == ["Filter"]
+      assert doc |> Floki.find("[role=tooltip]") |> Floki.text() =~ ~r/Filter\s*F/
+      assert Floki.find(doc, ".lui-btn kbd") == []
+    end
+
+    test "on a text size the shortcut follows the text and is not read out" do
+      assigns = %{}
+      doc = parse(~H|<.button label="Approve ticket" kbd="A">Approve</.button>|)
+
+      assert html_attr(doc, "aria-label") == ["Approve ticket"]
+      assert Floki.find(doc, "[role=tooltip]") == []
+      assert html_attr(doc, ".lui-btn > kbd", "aria-hidden") == ["true"]
+      assert doc |> Floki.find(".lui-btn > kbd") |> Floki.text() == "A"
+    end
+
+    test "an icon size without a label has no tooltip" do
+      assigns = %{}
+      doc = parse(~H|<.button size="icon" aria-label="Filter" kbd="F">x</.button>|)
+
+      assert html_attr(doc, "aria-label") == ["Filter"]
+      assert Floki.find(doc, "[role=tooltip], kbd") == []
+    end
+  end
+
+  test "pressed and reveal make a toggle that shows on hover" do
+    for pressed <- [true, false] do
+      assigns = %{pressed: pressed}
+      doc = parse(~H|<.button pressed={@pressed} reveal>Pin</.button>|)
+
+      assert html_attr(doc, "aria-pressed") == [to_string(pressed)]
+      assert html_attr(doc, "class") == ["lui-btn lui-reveal"]
+    end
+  end
+
+  test "button_group is a named group around its buttons" do
+    assigns = %{}
+
+    doc =
+      parse(~H"""
+      <.button_group aria-label="History" class="end" id="history">
+        <.button>Undo</.button>
+      </.button_group>
+      """)
+
+    assert html_attr(doc, "#history", "role") == ["group"]
+    assert html_attr(doc, "#history", "aria-label") == ["History"]
+    assert html_attr(doc, "#history", "class") == ["lui-btn-group end"]
+    assert [_] = Floki.find(doc, "#history > button.lui-btn")
+  end
+end
