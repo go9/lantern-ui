@@ -37,7 +37,8 @@ for (const [i, name] of ["light", "dark"].entries()) {
   })
 
   test(`beautiful ${name}: grey text on hovered and selected rows`, () => {
-    for (const text of ["fg", "fg-muted", "fg-subtle"]) check(text, "surface-hover", color("surface-hover"))
+    for (const text of ["fg", "fg-muted", "fg-subtle", "accent", "success"])
+      check(text, "surface-hover", color("surface-hover"))
     for (const text of ["fg", "fg-muted"]) check(text, "hover-strong", color("hover-strong"))
     for (const text of ["fg", "fg-muted", "accent"])
       check(text, "accent-soft", color("accent-soft", color("surface-raised")))

@@ -204,6 +204,40 @@ defmodule LanternUI.GeneratedIdTest do
           <:action name="b" more>{@tick}</:action>
         </.selection_actions>
       </section>
+      <section data-case="prompt_bar">
+        <.prompt_bar on_send="tick" placeholder={"P #{@tick}"}>
+          <:source name={"S #{@tick}"} />
+          <:tools>
+            <.model_picker on_change="tick">
+              <:model value="a">{@tick}</:model>
+            </.model_picker>
+          </:tools>
+        </.prompt_bar>
+        <.prompt_bar on_send="tick" placeholder={"P #{@tick}"}>
+          <:source name={"S #{@tick}"} />
+          <:tools>
+            <.model_picker on_change="tick">
+              <:model value="a">{@tick}</:model>
+            </.model_picker>
+          </:tools>
+        </.prompt_bar>
+      </section>
+      <section data-case="chat">
+        <.chat :for={_ <- 1..2} label={"C #{@tick}"}>
+          <.chat_message>{@tick}</.chat_message>
+        </.chat>
+      </section>
+      <section data-case="search">
+        <.search :for={_ <- 1..2} label={"S #{@tick}"}>
+          <:result>{@tick}</:result>
+        </.search>
+      </section>
+      <section data-case="sidebar_nav">
+        <.sidebar_nav :for={_ <- 1..2} label={"N #{@tick}"}>
+          <:workspace name={"W #{@tick}"}>{@tick}</:workspace>
+          <:chat label={"C #{@tick}"} />
+        </.sidebar_nav>
+      </section>
       """
     end
   end
@@ -230,7 +264,9 @@ defmodule LanternUI.GeneratedIdTest do
     again = live_isolated(Phoenix.ConnTest.build_conn(), Live)
     [first, second] = for {:ok, _view, html} <- [view, again], do: ids(html)
 
-    names = ~w(tooltip popover dropdown menubar alert chart shortcut checkbox thinking)
+    names =
+      ~w(tooltip popover dropdown menubar alert chart shortcut checkbox thinking prompt_bar chat search sidebar_nav)
+
     more = ["relative time", "copy button", "tags input"]
 
     for name <- names ++ more do

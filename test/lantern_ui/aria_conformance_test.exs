@@ -13,6 +13,10 @@ defmodule LanternUI.ARIAConformanceTest do
   import Phoenix.Component
   import Phoenix.LiveViewTest, only: [rendered_to_string: 1]
 
+  alias LanternUI.Agent.Chat
+  alias LanternUI.Agent.PromptBar
+  alias LanternUI.Agent.Search
+  alias LanternUI.Agent.SidebarNav
   alias LanternUI.ARIAConformance
   alias LanternUI.Agent.AgentAsk
   alias LanternUI.Agent.AgentAvatar
@@ -912,6 +916,85 @@ defmodule LanternUI.ARIAConformanceTest do
       end)
       # A tooltip takes its name from its own text.
       |> assert_conformant(hook_owned: ["aria-expanded", "aria-label"])
+    end
+
+    test "prompt_bar: named menus and a named model list" do
+      # The field points at the menu while one is open, which test/js/agent_prompt_bar_test.mjs checks.
+      html =
+        render(fn assigns ->
+          ~H"""
+          <PromptBar.prompt_bar id="prompt" on_send="send" error="Not now">
+            <:above><PromptBar.prompt_file name="a.txt" progress={40} on_remove="remove" /></:above>
+            <:source name="Mail" />
+            <:command name="restock" />
+            <:tools>
+              <PromptBar.model_picker
+                id="models"
+                value="a"
+                on_change="model"
+                search
+                levels={["Low", "High"]}
+              >
+                <:model value="a" group="One">A</:model>
+                <:model value="b" group="Two">B</:model>
+              </PromptBar.model_picker>
+            </:tools>
+            <:action value="queue">Later</:action>
+          </PromptBar.prompt_bar>
+          """
+        end)
+
+      # The two roles that lack a name are Lantern's own popover and dropdown panels.
+      found = ARIAConformance.audit(html, hook_owned: ["aria-expanded", "aria-activedescendant"])
+
+      assert Enum.map(found, &{&1.kind, &1.role}) --
+               [
+                 {:missing_accessible_name, "dialog"},
+                 {:missing_accessible_name, "menu"}
+               ] == []
+    end
+
+    test "chat: a named region with a log" do
+      render(fn assigns ->
+        ~H"""
+        <Chat.chat id="chat">
+          <:tab active>Sales</:tab>
+          <Chat.chat_message title="Sales">Pulled</Chat.chat_message>
+        </Chat.chat>
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "search: combobox controls a named listbox" do
+      render(fn assigns ->
+        ~H"""
+        <Search.search id="search">
+          <:result>One</:result>
+          <:result href="/two">Two</:result>
+        </Search.search>
+        """
+      end)
+      |> assert_conformant(hook_owned: ["aria-expanded", "aria-activedescendant"])
+    end
+
+    test "sidebar_nav: the heading controls the list" do
+      html =
+        render(fn assigns ->
+          ~H"""
+          <SidebarNav.sidebar_nav id="sidebar">
+            <:workspace name="Ops"><button role="menuitem">Settings</button></:workspace>
+            <:item label="Inbox" active>i</:item>
+            <:chat label="One" />
+          </SidebarNav.sidebar_nav>
+          """
+        end)
+
+      # Lantern's dropdown panel: the hook names it after its button.
+      assert [{:missing_accessible_name, "menu"}] =
+               html
+               |> ARIAConformance.audit(hook_owned: @hook_owned)
+               |> Enum.map(&{&1.kind, &1.role})
     end
 
     test "context_cards and code_block: named, with nothing to control" do

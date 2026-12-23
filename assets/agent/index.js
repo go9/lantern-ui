@@ -1,6 +1,9 @@
 // The hooks of LanternUI.Agent, built into priv/static/lantern_ui_agent.js by `npm run build`.
 import { lazyHook } from "../js/lazy.js"
 import * as parts from "./parts.js"
+import * as prompt from "./prompt_bar.js"
+import * as search from "./search.js"
+import * as sidebar from "./sidebar_nav.js"
 
 const { LanternAgentTimer, LanternAgentHeight, LanternAgentGlide, LanternAgentStream, LanternAgentCopy, LanternAgentWidth } = parts
 
@@ -29,4 +32,7 @@ export default {
   ...lazy(() => import("./streaming_text.js"), "LanternAgentAnswer", "LanternAgentSent"),
   ...lazy(() => import("./task_plan.js"), "LanternAgentTaskPlan"),
   ...lazy(() => import("./tool_chips.js"), "LanternAgentToolFile", "LanternAgentTools"),
+  ...prompt,
+  ...search,
+  ...sidebar,
 }

@@ -168,6 +168,42 @@ Slots:
 - `:icon` — A small picture of what it is about.
 - `:inner_block` — Details in one or two lines.
 
+### LanternUI.Agent.Chat
+
+`chat/1` is a small panel with a conversation and a place to write, `chat_message/1` is one message in it.
+
+#### `chat/1`
+
+A card with a fixed height.
+
+- `class` (:any) — Extra classes.
+- `id` (:string) — Element id.
+- `label` (:string, default "Chat") — Name for screen readers.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `streaming` (:boolean, default false) — An answer is coming in.
+Slots:
+- `:actions` — Small icon buttons at the end of the header.
+- `:composer` — Where people write: a `prompt_bar/1`.
+- `:inner_block` (required) — The messages: `chat_message/1`.
+- `:tab` — What the chat is about.
+  - `active` — The one that is shown now.
+  - `on_click` — Event or `JS` command.
+
+#### `chat_message/1`
+
+What a person wrote, in a bubble at the end of the line, or what an agent did, with who, on what and for how long above it.
+
+- `class` (:any) — Extra classes.
+- `detail` (:string) — More about it, in grey.
+- `from` (:string, values: agent, user, default "agent") — Who wrote it.
+- `id` (:string) — Element id.
+- `pending` (:boolean, default false) — Not final yet: soft, until you say it is done.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `time` (:string) — How long it took: `4s`.
+- `title` (:string) — Which agent, or what it did.
+Slots:
+- `:inner_block` (required) — The text.
+
 ### LanternUI.Agent.CodeBlock
 
 `code_block/1` shows code with line numbers, or what changed in it line by line and word by word.
@@ -359,6 +395,85 @@ Render it while the work goes on, and remove it when the result is there.
 Slots:
 - `:inner_block` — A picture or a video to look at meanwhile.
 
+### LanternUI.Agent.PromptBar
+
+`prompt_bar/1` is where people write to the agent.
+
+#### `model_picker/1`
+
+Which model answers, for the `:tools` of a `prompt_bar/1`.
+
+- `class` (:any) — Extra classes.
+- `id` (:string) — Element id.
+- `label` (:string) — Text of the button.
+- `level` (:string) — The level that is used now.
+- `levels` (:list, default []) — How long it may think: `{label, value}` pairs, or names.
+- `on_change` (:any, required) — Event or `JS` command.
+- `on_level` (:any) — Event or `JS` command.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `search` (:boolean, default false) — Show a field that filters the models.
+- `value` (:string) — The model that is used now.
+Slots:
+- `:footer` — Under the list: who else the choice is for, a link to the settings.
+- `:model` (required) — One model.
+  - `value` — What `on_change` gets.
+  - `description` — One or two words after the name: a price, a speed.
+  - `group` — The tab it is under.
+  - `flagship` — A rainbow runs through the prompt bar when it is chosen.
+
+#### `prompt_bar/1`
+
+A form with one growing field.
+
+- `class` (:any) — Extra classes.
+- `dictation` (:boolean, default false) — Offer to speak instead, where the browser can.
+- `disabled` (:boolean, default false) — Nobody can write here now.
+- `error` (:string) — Why you did not take the last message.
+- `hold` (:boolean, default false) — Send waits, typing does not.
+- `id` (:string) — Element id.
+- `label` (:string, default "Prompt") — Name of the field for screen readers.
+- `max_length` (:integer) — Most characters.
+- `max_rows` (:integer, default 5) — Lines before the field scrolls.
+- `on_change` (:any) — Event or `JS` command while the person types.
+- `on_remove` (:any) — Event or `JS` command that gets the `ref` of a file to cancel.
+- `on_send` (:any, required) — Event or `JS` command.
+- `on_stop` (:any) — Event or `JS` command that stops the answer.
+- `paste_as_file` (:integer) — Longer pastes become the file `Pasted text.txt`.
+- `placeholder` (:string, default "Write a message…") — Shown in the empty field.
+- `ready` (:boolean, default false) — There is something to send without text, for instance what `above` shows.
+- `rest` (:global) — HTML and `phx-*` attributes, `phx-target` among them.
+- `size` (:string, values: md, lg, default "md") — `md` is one line that grows.
+- `streaming` (:boolean, default false) — An answer is coming in: nothing is sent, and Stop is there with `on_stop`.
+- `upload` ({:struct, Phoenix.LiveView.UploadConfig}) — Your `@uploads` entry.
+- `value` (:string) — Text to start with.
+- `variant` (:string, values: rounded, pill, default "rounded") — Its corners.
+Slots:
+- `:above` — Over the text: what goes with the message, for instance a `prompt_file/1`.
+- `:action` — Another way to send, in a menu beside Send.
+  - `value` — What your `on_send` event gets as `action`.
+- `:command` — One row of the `/` menu.
+  - `name` — What is written after the `/`.
+  - `description` — What it does, in grey.
+- `:source` — One row of the `@` menu.
+  - `name` — What is written after the `@`.
+  - `description` — What it holds, in grey.
+  - `on_click` — Event or `JS` command instead of writing the name.
+  - `connected` — Shows Connect or Connected.
+- `:tools` — Beside the text, or under it when there is no room: a `model_picker/1`, or buttons with `type=button`, since they are in a form.
+
+#### `prompt_file/1`
+
+One thing that goes along with the message.
+
+- `class` (:any) — Extra classes.
+- `error` (:string) — Why it cannot be sent.
+- `name` (:string, required) — Name of the file.
+- `on_remove` (:any) — Event or `JS` command of the remove button.
+- `progress` (:integer) — Percent uploaded, while it is on its way.
+- `rest` (:global) — HTML and `phx-*` attributes.
+Slots:
+- `:inner_block` — Replaces the file icon.
+
 ### LanternUI.Agent.RecommendationCard
 
 `recommendation_card/1` shows what the agent suggests and how sure it is.
@@ -447,6 +562,32 @@ Tags in one line.
 - `rest` (:global) — HTML and `phx-*` attributes.
 - `tags` (:list, required) — Names, or `{name, color}`.
 
+### LanternUI.Agent.Search
+
+`search/1` is a field with its results under it, for a command or a chat.
+
+#### `search/1`
+
+It filters the results in the browser while the person types.
+
+- `class` (:any) — Extra classes.
+- `empty` (:string, default "No results found") — Shown when nothing matches.
+- `hint` (:string, default "Adjust your search to try again") — What to do then, on a second line.
+- `id` (:string) — Element id.
+- `label` (:string) — Name for screen readers.
+- `limit` (:integer, default 5) — How many show before anything is typed.
+- `on_search` (:any) — Event or `JS` command that gets the `query`.
+- `on_select` (:any) — Event or `JS` command.
+- `placeholder` (:string, default "Search…") — Shown in the empty field.
+- `rest` (:global) — HTML and `phx-*` attributes.
+Slots:
+- `:result` — One result.
+  - `id` — Element id.
+  - `value` — What `on_select` gets.
+  - `navigate` — Go to another LiveView.
+  - `patch` — Change the URL of this LiveView.
+  - `href` — Load a page.
+
 ### LanternUI.Agent.SelectionActions
 
 `selection_actions/1` lets people select a passage and hand it to the agent.
@@ -479,6 +620,47 @@ Slots:
   - `name` — What your event gets.
   - `more` — Show it only after a click on the arrow.
 - `:inner_block` (required) — The text people can select in.
+
+### LanternUI.Agent.SidebarNav
+
+`sidebar_nav/1` is the column beside a chat app: where you are, where you can go, and the chats so far.
+
+#### `sidebar_nav/1`
+
+It fills the height it gets.
+
+- `class` (:any) — Extra classes.
+- `collapsible` (:boolean, default true) — People can fold it to its icons.
+- `id` (:string) — Element id.
+- `label` (:string, default "Workspace") — Name for screen readers.
+- `list_label` (:string, default "Chats") — Heading of the list.
+- `on_search` (:any) — Event or `JS` command that gets the `query`.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `search` (:boolean, default true) — Let people search in the list.
+Slots:
+- `:chat` — One row of the list.
+  - `id` — Element id of the row.
+  - `label` — Its text.
+  - `active` — The one that is open now.
+  - `count` — A number at the end.
+  - `on_click` — Event or `JS` command.
+  - `navigate` — Go to another LiveView.
+  - `patch` — Change the URL of this LiveView.
+  - `href` — Load a page.
+- `:footer` — At the bottom: one button, or the person who is signed in.
+- `:item` — One place to go.
+  - `label` — Its text.
+  - `active` — People are here now.
+  - `count` — A number at the end: `3`, `3/10`.
+  - `on_click` — Event or `JS` command.
+  - `navigate` — Go to another LiveView.
+  - `patch` — Change the URL of this LiveView.
+  - `href` — Load a page.
+- `:list` — Your own list instead of `:chat`.
+- `:list_action` — Small icon buttons beside the search.
+- `:logo` — An icon or image before the name of the workspace.
+- `:workspace` — Its content is the menu under the name: Lantern's `dropdown_*`.
+  - `name` — Without a name, the content itself is shown.
 
 ### LanternUI.Agent.StreamingText
 
