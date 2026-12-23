@@ -3680,50 +3680,24 @@
   --lui-timeline-marker-col: 1.25rem;
   --lui-timeline-dot-size: 0.5rem;
   display: grid;
-  grid-template-columns: var(--lui-timeline-marker-col) minmax(0, 1fr);
+  grid-template-columns: var(--lui-timeline-marker-col) minmax(0, 1fr) auto;
+  grid-template-areas: "marker content at";
   column-gap: 0.625rem;
-  position: relative;
 }
 
-/* Leading timestamps: fixed-width column left of the marker rail */
-.lui-timeline-item[data-label-position="leading"] {
-  grid-template-columns:
-    var(--lui-timeline-label-w) var(--lui-timeline-marker-col) minmax(0, 1fr);
+/* Leading timestamps: a fixed column before the rail. A long one wraps inside it. */
+.lui-timeline[data-label-position="leading"] > .lui-timeline-item {
+  grid-template-columns: var(--lui-timeline-label-w) var(--lui-timeline-marker-col) minmax(0, 1fr);
+  grid-template-areas: "at marker content";
 }
-
-.lui-timeline-item[data-label-position="leading"] > .lui-timeline-at {
-  grid-column: 1;
-  grid-row: 1;
-  justify-self: end;
-  align-self: start;
-  padding-right: 0.25rem;
-  margin-top: 0.2rem;
-  /* The rail is a fixed-width column and every item is its own grid, so it
-     cannot be widened to fit the longest timestamp without the rails going
-     ragged down the list. A nowrap label longer than the column does not
-     clip — justify-self: end pushes the overflow out the left side and it
-     escapes the card entirely. Let it wrap onto a second line instead, and
-     keep it inside its column. */
-  max-width: 100%;
+.lui-timeline[data-label-position="leading"] > .lui-timeline-item > .lui-timeline-at {
   white-space: normal;
   text-align: right;
   text-wrap: balance;
 }
 
-.lui-timeline-item[data-label-position="leading"] > .lui-timeline-marker {
-  grid-column: 2;
-}
-
-.lui-timeline-item[data-label-position="leading"] > .lui-timeline-content {
-  grid-column: 3;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas:
-    "title"
-    "label"
-    "body";
-}
-
 .lui-timeline-marker {
+  grid-area: marker;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -3759,7 +3733,6 @@
   width: 1rem;
   height: 1rem;
   background: transparent;
-  color: var(--lantern-border);
 }
 
 /* Custom :marker slot (e.g. avatar): CSS owns size so rail alignment holds */
@@ -3800,7 +3773,7 @@
 }
 .lui-timeline-item[data-status="neutral"] .lui-timeline-dot {
   background: var(--lantern-border);
-  color: var(--lantern-border);
+  color: var(--lantern-fg-muted);
 }
 
 .lui-timeline-item[data-status="done"] .lui-timeline-dot:has(.lui-icon),
@@ -3833,14 +3806,7 @@
 }
 
 .lui-timeline-content {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas:
-    "title at"
-    "label at"
-    "body  body";
-  column-gap: 0.75rem;
-  row-gap: 0.125rem;
+  grid-area: content;
   min-width: 0;
   padding-bottom: 0.875rem;
 }
@@ -3849,34 +3815,13 @@
   padding-bottom: 0;
 }
 
-/* Collapsible entry: details fills the content grid; summary reuses title/at areas */
-.lui-timeline-details {
-  grid-column: 1 / -1;
-  min-width: 0;
-}
-
 .lui-timeline-summary {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas:
-    "title at"
-    "label at";
-  column-gap: 0.75rem;
-  row-gap: 0.125rem;
   cursor: pointer;
   list-style: none;
-  min-width: 0;
 }
 
 .lui-timeline-summary::-webkit-details-marker {
   display: none;
-}
-
-.lui-timeline-item[data-label-position="leading"] .lui-timeline-summary {
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas:
-    "title"
-    "label";
 }
 
 .lui-timeline-detail {
@@ -3885,8 +3830,7 @@
 }
 
 .lui-timeline-title {
-  grid-area: title;
-  min-width: 0;
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -3897,7 +3841,7 @@
 }
 
 .lui-timeline-label {
-  grid-area: label;
+  display: block;
   font-size: var(--lantern-text-sm);
   color: var(--lantern-fg-muted);
   line-height: 1.35;
@@ -3914,49 +3858,20 @@
 }
 
 .lui-timeline-body {
-  grid-area: body;
-  min-width: 0;
-  margin-top: 0.125rem;
+  margin-top: 0.25rem;
   font-size: var(--lantern-text-sm);
   color: var(--lantern-fg-muted);
   line-height: 1.45;
 }
 
-/* In a narrow column — a side panel, a card beside a main column — an absolute
-   timestamp in the right-hand slot leaves the title a few characters and an
-   ellipsis. Below that width the time drops under the title instead: the event
-   is what you are scanning for, and it gets the full line. */
+/* In a narrow column the time goes above the title, so the title gets the whole line. */
 @container lui-timeline (max-width: 24rem) {
-  .lui-timeline-content,
-  .lui-timeline-summary {
-    grid-template-columns: minmax(0, 1fr);
+  .lui-timeline:not([data-label-position="leading"]) > .lui-timeline-item {
+    grid-template-columns: var(--lui-timeline-marker-col) minmax(0, 1fr);
     grid-template-areas:
-      "title"
-      "label"
-      "at"
-      "body";
+      "marker at"
+      "marker content";
   }
-
-  .lui-timeline-item:not([data-label-position="leading"]) > .lui-timeline-content > .lui-timeline-at,
-  .lui-timeline-summary > .lui-timeline-at {
-    text-align: left;
-  }
-}
-
-/* When details is present, body sits under the disclosure */
-.lui-timeline-content:has(> .lui-timeline-details) {
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas:
-    "details"
-    "body";
-}
-
-.lui-timeline-content:has(> .lui-timeline-details) > .lui-timeline-details {
-  grid-area: details;
-}
-
-.lui-timeline-content:has(> .lui-timeline-details) > .lui-timeline-body {
-  grid-area: body;
 }
 
 @media (prefers-reduced-motion: reduce) {

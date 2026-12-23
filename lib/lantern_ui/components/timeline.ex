@@ -1,180 +1,131 @@
 defmodule LanternUI.Components.Timeline do
   @moduledoc """
-  Timeline: a vertical sequence of events with a marker rail.
-  Pure presentational server render; no JS hook.
-
-      <.timeline label_position={:leading}>
-        <.timeline_item status={:done} label="Deployed" at="2h ago" title="web" />
-        <.timeline_item status={:active} label="Deploying" at="40s" title="api" open>
-          <:detail>
-            <pre>==> Building release
-    Compiling 12 files (.ex)
-    Generated my_app app</pre>
-          </:detail>
-        </.timeline_item>
-        <.timeline_item status={:pending} label="Queued" at="just now" title="worker">
-          Waiting on the build.
-        </.timeline_item>
-      </.timeline>
-
-  The root is an ordered list (`<ol>`): items are steps in sequence, which
-  matters for screen readers. Each item paints a marker (dot, optional icon,
-  or a custom `:marker` slot such as an avatar) on a left rail; a connector
-  line runs between consecutive markers and is hidden on the last item via
-  CSS `:last-child` (callers never pass a flag).
-
-  `status` colors the marker through `data-status`. The `label` text is the
-  state word (e.g. "Deployed", "Failed") and must be set whenever `status` is
-  meaningful so state is never color-only. `at` is a preformatted
-  timestamp/relative string from the caller; the component does not format
-  time.
-
-  `label_position={:leading}` on `timeline/1` places each item's `at` in a
-  fixed-width column left of the marker rail (timestamps scan as a column).
-  Items inherit that value and may override. Tune the column with
-  `--lui-timeline-label-w`.
-
-  When `:detail` is present the title/label/at row becomes a native
-  `<details>`/`<summary>` disclosure (no accordion, no JS hook). `open`
-  sets the initial expanded state. After mount the browser owns `open`,
-  so a LiveView patch that appends later items does not collapse a
-  disclosure the reader opened (same contract as `navlink/1` groups).
+  `timeline/1` is a list of events in order, joined by a rail. `timeline_item/1` is one event.
   """
   use Phoenix.Component
 
   alias LanternUI.Class
   alias LanternUI.Components.Icon
+  alias LanternUI.Deprecated
   alias Phoenix.LiveView.JS
 
-  @statuses [:done, :active, :pending, :danger, :neutral]
-  @label_positions [:inline, :leading]
-  @label_position_key {__MODULE__, :label_position}
+  @doc """
+  The ordered list. Each item is a `timeline_item/1`.
 
-  attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
+      <.timeline>
+        <.timeline_item status="done" label="Done" at="14:02" title="Build" />
+        <.timeline_item status="active" label="Now" title="Release" />
+      </.timeline>
 
-  attr(:label_position, :atom,
-    values: @label_positions,
-    default: :inline,
-    doc:
-      "Where items place `at`: `:inline` (default, inside content) or `:leading` (fixed column left of the marker rail). Inherited by items unless overridden."
+  Set `label_position="leading"` to put every `at` in a column before the rail, for a list
+  people scan by time. `--lui-timeline-label-w` sets the width of that column.
+  """
+  attr(:label_position, :string,
+    default: "inline",
+    values: ~w(inline leading),
+    doc: "Where every `at` goes: at the end of its event, or in a column before the rail."
   )
 
-  attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
-  slot(:inner_block, required: true, doc: "One or more `timeline_item/1` children.")
+  attr(:class, :any, default: nil, doc: "Extra classes.")
+  attr(:rest, :global, doc: "HTML and `phx-*` attributes for the list.")
+  slot(:inner_block, required: true, doc: "The `timeline_item/1` events, oldest first or last.")
 
   def timeline(assigns) do
-    # HEEx defers slot evaluation until the tree is stringified, so a try/after
-    # restore would clear this before items read it. Items resolve via Process
-    # (or their own override); the next timeline/1 call overwrites the value.
-    Process.put(@label_position_key, assigns.label_position)
+    assigns =
+      assign(
+        assigns,
+        :position,
+        Deprecated.string(assigns.label_position, "timeline label_position")
+      )
 
     ~H"""
-    <ol class={Class.merge(["lui-timeline", @class])} {@rest}>
+    <ol
+      class={Class.merge(["lui-timeline", @class])}
+      data-label-position={@position == "leading" && "leading"}
+      {@rest}
+    >
       {render_slot(@inner_block)}
     </ol>
     """
   end
 
-  attr(:title, :string, default: nil, doc: "Primary line (e.g. app or event name).")
+  @doc """
+  One event. `status` colors the marker and `label` says the same in words, so give both.
+  `at` is text you have already formatted.
 
-  attr(:label, :string,
-    default: nil,
-    doc: "State word (e.g. \"Deployed\", \"Failed\"). Set whenever status is meaningful."
+      <.timeline>
+        <.timeline_item status="danger" label="Failed" at="10:32" title="Deploy of api">
+          The health check did not answer.
+          <:detail>connection refused on port 4000</:detail>
+        </.timeline_item>
+        <.timeline_item title="Tom closed the ticket" at="16:05">
+          <:marker><.avatar initials="TB" size="xs" /></:marker>
+        </.timeline_item>
+      </.timeline>
+
+  `detail` is folded under the title in a native disclosure. The browser keeps it open or
+  closed while the server adds events.
+  """
+  attr(:title, :string, default: nil, doc: "What happened. It ends in … when too long.")
+  attr(:label, :string, default: nil, doc: "The state in words, such as \"Failed\".")
+  attr(:at, :string, default: nil, doc: "When, already formatted.")
+
+  attr(:status, :string,
+    default: "neutral",
+    values: ~w(neutral done active pending danger),
+    doc: "Color of the marker."
   )
 
-  attr(:at, :string,
-    default: nil,
-    doc: "Preformatted timestamp or relative string; not formatted by the component."
-  )
-
-  attr(:status, :atom,
-    values: @statuses,
-    default: :neutral,
-    doc: "Marker status; rendered as data-status for CSS coloring."
-  )
-
-  attr(:icon, :string,
-    default: nil,
-    doc: "Optional lantern icon name rendered inside the marker instead of the plain dot."
-  )
-
-  attr(:label_position, :atom,
-    default: nil,
-    doc:
-      "Where to place `at` (`:inline` or `:leading`). Inherits from the parent `timeline/1` when omitted; parent defaults to `:inline`."
-  )
-
-  attr(:open, :boolean,
-    default: false,
-    doc: "When `:detail` is present, whether the disclosure starts open."
-  )
-
-  attr(:class, :any, default: nil, doc: "Extra classes merged onto the item root.")
-  attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
-  slot(:inner_block, doc: "Optional body/description under the title.")
-
-  slot(:detail,
-    doc:
-      "Collapsible body revealed under a native disclosure. When present, title/label/at become the summary."
-  )
-
-  slot(:marker,
-    doc:
-      "Custom marker content (e.g. an avatar). Replaces the status dot and `icon`. Sized by CSS so rail alignment is preserved."
-  )
+  attr(:icon, :string, default: nil, doc: "Icon name shown instead of the dot.")
+  attr(:open, :boolean, default: false, doc: "Show the `detail` at first.")
+  attr(:class, :any, default: nil, doc: "Extra classes.")
+  attr(:rest, :global, doc: "HTML and `phx-*` attributes for the event.")
+  slot(:inner_block, doc: "Text or controls under the title.")
+  slot(:detail, doc: "Folded under the title until opened.")
+  slot(:marker, doc: "Replaces the dot, for instance with an avatar.")
 
   def timeline_item(assigns) do
-    label_position = assigns.label_position || Process.get(@label_position_key, :inline)
-
     assigns =
-      assigns
-      |> assign(:label_position, label_position)
-      |> assign(:leading?, label_position == :leading)
-      |> assign(:has_detail?, assigns.detail != [])
-      |> assign(:has_marker?, assigns.marker != [])
+      assign(
+        assigns,
+        :status,
+        Deprecated.string(assigns.status, "timeline_item status") || "neutral"
+      )
 
     ~H"""
-    <li
-      class={Class.merge(["lui-timeline-item", @class])}
-      data-status={@status}
-      data-label-position={@leading? && "leading"}
-      {@rest}
-    >
-      <span :if={@leading? && @at} class="lui-timeline-at">{@at}</span>
+    <li class={Class.merge(["lui-timeline-item", @class])} data-status={@status} {@rest}>
       <div class="lui-timeline-marker" aria-hidden="true">
-        <%= cond do %>
-          <% @has_marker? -> %>
-            <span class="lui-timeline-dot" data-slot="marker">{render_slot(@marker)}</span>
-          <% @icon -> %>
-            <span class="lui-timeline-dot">
+        <span class="lui-timeline-dot" data-slot={@marker != [] && "marker"}>
+          <%= cond do %>
+            <% @marker != [] -> %>
+              {render_slot(@marker)}
+            <% @icon -> %>
               <Icon.icon name={@icon} />
-            </span>
-          <% true -> %>
-            <span class="lui-timeline-dot"></span>
-        <% end %>
+            <% true -> %>
+          <% end %>
+        </span>
         <span class="lui-timeline-connector"></span>
       </div>
       <div class="lui-timeline-content">
-        <%= if @has_detail? do %>
-          <details
-            class="lui-timeline-details"
-            open={@open}
-            phx-mounted={JS.ignore_attributes(["open"])}
-          >
-            <summary class="lui-timeline-summary">
-              <span :if={@title} class="lui-timeline-title">{@title}</span>
-              <span :if={@label} class="lui-timeline-label">{@label}</span>
-              <span :if={!@leading? && @at} class="lui-timeline-at">{@at}</span>
-            </summary>
-            <div class="lui-timeline-detail">{render_slot(@detail)}</div>
-          </details>
-        <% else %>
-          <span :if={@title} class="lui-timeline-title">{@title}</span>
-          <span :if={@label} class="lui-timeline-label">{@label}</span>
-          <span :if={!@leading? && @at} class="lui-timeline-at">{@at}</span>
-        <% end %>
+        <details
+          :if={@detail != []}
+          class="lui-timeline-details"
+          open={@open}
+          phx-mounted={JS.ignore_attributes(["open"])}
+        >
+          <summary class="lui-timeline-summary">
+            <%!-- A summary with no words is a control with no name. --%>
+            <span :if={!@title && !@label} class="lui-timeline-label">Details</span>
+            <span :if={@title} class="lui-timeline-title">{@title}</span>
+            <span :if={@label} class="lui-timeline-label">{@label}</span>
+          </summary>
+          <div class="lui-timeline-detail">{render_slot(@detail)}</div>
+        </details>
+        <span :if={@detail == [] && @title} class="lui-timeline-title">{@title}</span>
+        <span :if={@detail == [] && @label} class="lui-timeline-label">{@label}</span>
         <div :if={@inner_block != []} class="lui-timeline-body">{render_slot(@inner_block)}</div>
       </div>
+      <span :if={@at} class="lui-timeline-at">{@at}</span>
     </li>
     """
   end
