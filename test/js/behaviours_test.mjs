@@ -233,6 +233,20 @@ test("a draft comes back after a reload, and clear_field forgets it", () => {
   first.unmount()
 })
 
+test("reset_field puts a refused choice back to what the page says", () => {
+  const ctx = withDoc(`<input type="checkbox" id="on" checked><input id="name" value="Old">
+    <select id="role"><option>A</option><option selected>B</option></select>`)
+  const [on, name, role] = ["on", "name", "role"].map((id) => ctx.document.getElementById(id))
+  on.checked = false
+  name.value = "New"
+  role.value = "A"
+  for (const id of ["on", "name", "role", "gone"]) {
+    ctx.window.dispatchEvent(new ctx.window.CustomEvent("phx:lantern:reset-field", { detail: { id } }))
+  }
+  assert.deepEqual([on.checked, name.value, role.value], [true, "Old", "B"])
+  ctx.unmount()
+})
+
 test("the select of a settings page presses the link of the same place", () => {
   const ctx = withDoc(`<div class="lui-settings-page"><nav><a class="lui-settings-nav-item">A</a><a class="lui-settings-nav-item">B</a></nav>
     <select data-lantern-settings-nav><option>A</option><optgroup label="G"><option>B</option></optgroup></select></div>`)

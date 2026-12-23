@@ -542,6 +542,17 @@ test("the list keeps the name the server gave it", async () => {
   }
 })
 
+test("reset_field puts back what the server says, and does not tell the server", async () => {
+  const ctx = mount(fixture())
+  ctx.el.__lanternSelect.api.setValue(["archived"])
+  await sleep()
+  const told = ctx.pushEvent.length
+  ctx.serverPush("lantern:reset-field", { id: "status" })
+  await sleep()
+  assert.deepEqual(chosen(ctx.el), ["active"])
+  assert.equal(ctx.pushEvent.length, told)
+})
+
 test("open_dialog with the id of the button opens it, from the page", async () => {
   const { document, window, el } = mount(fixture())
   document.getElementById("status").dispatchEvent(new window.CustomEvent("lantern:dialog:open", { bubbles: true }))

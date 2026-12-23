@@ -285,6 +285,13 @@ export const LanternZagSelect = createZagLiveHook({
       server.add(name, (payload) => idMatches(el.id, readPayloadId(payload)) && set(payload))
     }
 
+    server.add("lantern:reset-field", (payload) => {
+      if (![el.id, el.dataset.triggerId].includes(readPayloadId(payload))) return
+      const hidden = el.querySelector(part("hidden-select"))
+      if (hidden) component.setHiddenValue(hidden, serverValue(el))
+      followServer(hook, component)
+    })
+
     // `LanternUI.open_dialog` with the id of the button.
     const open = () => {
       prepareLayerPositioning(el.querySelector(part("positioner")))

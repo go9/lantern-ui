@@ -163,7 +163,7 @@ defmodule LanternUI do
   def __all__, do: Map.merge(@components, LanternUI.Agent.__components__())
 
   @doc """
-  Opens a `modal`, `alert_dialog`, `sheet` or `popover` by id, in the browser or from the server.
+  Opens a `modal`, `alert_dialog`, `sheet`, `popover`, `select` or `editable` by id, in the browser or from the server.
 
       <.button phx-click={LanternUI.open_dialog("confirm")}>Open</.button>
       {:noreply, LanternUI.open_dialog(socket, "confirm")}
@@ -208,6 +208,17 @@ defmodule LanternUI do
   """
   def clear_field(%Phoenix.LiveView.Socket{} = socket, id) when is_binary(id),
     do: Phoenix.LiveView.push_event(socket, "lantern:clear-field", %{id: id})
+
+  @doc """
+  Puts a field back to what the page says, by its id. For a `switch` or a `select` that acts at
+  once, when the server refuses the change or people cancel it:
+
+      {:error, message} -> {:noreply, socket |> LanternUI.reset_field("public") |> LanternUI.send_toast(:error, message)}
+
+  Without it the choice stays as it is, because nothing changed on the page.
+  """
+  def reset_field(%Phoenix.LiveView.Socket{} = socket, id) when is_binary(id),
+    do: Phoenix.LiveView.push_event(socket, "lantern:reset-field", %{id: id})
 
   @doc """
   Push a toast notification to a `LanternUI.Components.Toast.toast_group/1`.

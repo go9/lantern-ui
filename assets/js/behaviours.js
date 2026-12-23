@@ -161,6 +161,7 @@ export function installBehaviours(doc = typeof document === "undefined" ? null :
   doc.addEventListener("input", onColor)
   doc.addEventListener("input", onDraft)
   doc.defaultView?.addEventListener("phx:lantern:clear-field", ({ detail }) => clearField(doc, detail.id))
+  doc.defaultView?.addEventListener("phx:lantern:reset-field", ({ detail }) => resetField(doc.getElementById(detail.id)))
   doc.addEventListener("change", onColor)
   doc.addEventListener("change", onSettingsNav)
   restoreAll(doc)
@@ -196,6 +197,14 @@ function clearField(doc, id) {
   if (!field) return
   field.value = ""
   if (field.dataset.lanternDraft) writePersist(field, draftKey(field), "")
+}
+
+// `LanternUI.reset_field`. The `select` component does it in its hook.
+function resetField(field) {
+  if (!field?.matches("input, textarea, select")) return
+  if (field.matches("select")) for (const option of field.options) option.selected = option.defaultSelected
+  else if (field.matches("[type=checkbox], [type=radio]")) field.checked = field.defaultChecked
+  else field.value = field.defaultValue
 }
 
 // The areas of a settings page as one select, for a phone: it presses the link of the same place.
