@@ -581,10 +581,6 @@ const ChartInteraction = {
 // Component hooks compose these; nothing here touches LiveView state. All
 // motion respects prefers-reduced-motion via the --lantern-duration token.
 
-function canFloat() {
-  return typeof window !== "undefined" && typeof window.getComputedStyle === "function"
-}
-
 // Panels that match their trigger's width (searchable select, autocomplete):
 // live-tracks the trigger, but never wider than the room on screen.
 const TRIGGER_WIDTH = "min(var(--reference-width, 0px), var(--available-width, 100vw))"
@@ -593,7 +589,7 @@ const TRIGGER_WIDTH = "min(var(--reference-width, 0px), var(--available-width, 1
 // Placement is "bottom-start" | "bottom-end" | "top-start" | "top-end". Returns
 // a promise of the chosen placement. `trackPosition` keeps it attached while
 // the overlay is open (scroll / resize / layout).
-function position(anchor, floating, { placement = "bottom-start", gap = FLOATING.gutter } = {}) {
+function position(anchor, floating, { placement = "bottom-start" } = {}) {
   if (!anchor || !floating) return Promise.resolve(placement)
   // Fix before measuring. A panel still in normal flow takes space next to its
   // trigger and the first open lands in the wrong place (see the previous
@@ -602,19 +598,17 @@ function position(anchor, floating, { placement = "bottom-start", gap = FLOATING
   floating.style.position = "fixed"
   floating.style.top = "0px"
   floating.style.left = "0px"
-  if (!canFloat()) return Promise.resolve(placement)
-
-  const pad = FLOATING.overflowPadding
+  const padding = FLOATING.overflowPadding
   return computePosition(anchor, floating, {
     placement,
     strategy: FLOATING.strategy,
     middleware: [
-      offset(gap),
-      flip({ padding: pad }),
-      shift({ padding: pad }),
+      offset(FLOATING.gutter),
+      flip({ padding }),
+      shift({ padding }),
       // Cap the panel to the room left on the chosen side; it scrolls inside.
       size({
-        padding: pad,
+        padding,
         apply({ availableHeight, availableWidth, rects }) {
           floating.style.setProperty("--reference-width", `${Math.round(rects.reference.width)}px`)
           floating.style.setProperty("--available-height", `${Math.max(Math.floor(availableHeight), 96)}px`)
@@ -634,13 +628,7 @@ function position(anchor, floating, { placement = "bottom-start", gap = FLOATING
 // (including LiveView patches that move the trigger). Returns the cleanup.
 function trackPosition(anchor, floating, opts) {
   enterLayer(floating)
-  if (!canFloat()) {
-    position(anchor, floating, opts)
-    return () => leaveLayer(floating)
-  }
-  const stop = autoUpdate(anchor, floating, () => {
-    position(anchor, floating, opts)
-  })
+  const stop = autoUpdate(anchor, floating, () => position(anchor, floating, opts))
   return () => {
     stop()
     leaveLayer(floating)
@@ -673,16 +661,13 @@ function trapFocus(container, initialFocusSelector = null) {
   // Before a select in it closes on Tab, and stops the event.
   container.addEventListener("keydown", onKeydown, true)
   const initial = initialFocusSelector && container.querySelector(initialFocusSelector)
-  const initialTarget =
-    initial?.matches(FOCUSABLE) && initial.offsetParent !== null
-      ? initial
-      : initial && visibleFocusable(initial)[0]
-  const target = initialTarget || visibleFocusable(container)[0]
-  if (target) target.focus()
+  const target =
+    initial?.matches(FOCUSABLE) && initial.offsetParent !== null ? initial : initial && visibleFocusable(initial)[0]
+  ;(target || visibleFocusable(container)[0])?.focus()
 
   return () => {
     container.removeEventListener("keydown", onKeydown, true)
-    if (prev && prev.focus) prev.focus()
+    prev?.focus?.()
   }
 }
 
@@ -712,9 +697,7 @@ function onDismiss(el, cb, { anchor = null } = {}) {
     cb("escape")
   }
   const onPointer = (e) => {
-    if (el.contains(e.target)) return
-    if (anchor && anchor.contains(e.target)) return
-    cb("outside")
+    if (!el.contains(e.target) && !anchor?.contains(e.target)) cb("outside")
   }
   window.addEventListener("keydown", onKey, true)
   document.addEventListener("pointerdown", onPointer)
@@ -1250,7 +1233,7 @@ const LanternPicker = {
   show() {
     this.open = true
     this.panel.hidden = false
-    this.cleanup.push(trackPosition(this.toggle, this.panel, { placement: "bottom-end", gap: 6 }))
+    this.cleanup.push(trackPosition(this.toggle, this.panel, { placement: "bottom-end" }))
     this.toggle.setAttribute("aria-expanded", "true")
     this.cleanup.push(onDismiss(this.panel, () => this.hide(), { anchor: this.el }))
     // Focus the calendar's roving-tabindex day for immediate keyboard nav.
@@ -1653,6 +1636,14 @@ const LanternSidebar = {
   },
 }
 
+// The focus stays in the input. This is how people see and hear which item Enter picks.
+function markActive(input, items, active) {
+  for (const item of items) item.toggleAttribute("data-active", item === active)
+  if (active) input.setAttribute("aria-activedescendant", active.id)
+  else input.removeAttribute("aria-activedescendant")
+  active?.scrollIntoView?.({ block: "nearest" })
+}
+
 // Autocomplete: focus stays in the input, and `aria-activedescendant` names the marked option.
 // Options are filtered here, or by the server with `data-server-search`. The hidden input holds the
 // value: the hook owns it until the server sends another `data-value`.
@@ -1711,6 +1702,7 @@ const LanternAutocomplete = {
     this.control = this.el.querySelector(".lui-autocomplete-control")
     this.panel = this.el.querySelector('[data-part="panel"]')
     this.empty = this.el.querySelector('[data-part="no-results"]')
+    this.clear = this.el.querySelector('[data-part="clear"]')
     for (const item of this.items()) this.labels.set(item.dataset.value, this.labelOf(item))
   },
 
@@ -1747,7 +1739,7 @@ const LanternAutocomplete = {
   },
 
   list() {
-    return this.items().map((item) => item.dataset.value).join("\n")
+    return this.items().map(this.labelOf).join()
   },
 
   labelOf(item) {
@@ -1776,18 +1768,14 @@ const LanternAutocomplete = {
       active = this.search ? null : visible.find((item) => !old || matches(item))
     }
     this.active = active?.dataset.value ?? null
-    for (const item of this.items()) item.toggleAttribute("data-active", item === active)
-    if (active) this.input.setAttribute("aria-activedescendant", active.id)
-    else this.input.removeAttribute("aria-activedescendant")
-    active?.scrollIntoView?.({ block: "nearest" })
+    markActive(this.input, this.items(), active)
 
     this.el.querySelector('[data-part="loading"]').hidden = !this.search
     this.empty.hidden = short || !!this.search || visible.length > 0
     if (this.empty.dataset.text) this.empty.textContent = this.empty.dataset.text.replaceAll("%{query}", query)
     this.panel.hidden = !this.open || (this.empty.hidden && !visible.length)
     this.input.setAttribute("aria-expanded", String(!this.panel.hidden))
-    const clear = this.el.querySelector('[data-part="clear"]')
-    if (clear) clear.hidden = !this.hidden.value
+    if (this.clear) this.clear.hidden = !this.hidden.value
   },
 
   show() {
@@ -1811,8 +1799,8 @@ const LanternAutocomplete = {
 
   /** Closes without a choice. The text goes back to the chosen label. */
   leave(reason) {
-    const emptied = !this.input.value && this.hidden.value && this.el.querySelector('[data-part="clear"]')
-    this.choose(emptied && reason !== "escape" ? "" : this.hidden.value)
+    const emptied = this.clear && !this.input.value && reason !== "escape"
+    this.choose(emptied ? "" : this.hidden.value)
   },
 
   cancel() {
@@ -1871,15 +1859,13 @@ const LanternAutocomplete = {
       this.show()
       const items = this.visible()
       if (!items.length) return
-      const from = items.findIndex((item) => item.dataset.value === this.active)
-      const to = from < 0 && step < 0 ? items.length - 1 : (from + step + items.length) % items.length
-      this.active = items[to]?.dataset.value ?? null
+      const at = items.findIndex((item) => item.dataset.value === this.active) + step
+      this.active = (items[at] ?? items.at(step < 0 ? -1 : 0)).dataset.value
       this.typed = false
       this.render()
     } else if (e.key === "Enter" && this.open) {
       e.preventDefault()
-      const item = this.visible().find((o) => o.dataset.value === this.active)
-      if (item) this.choose(item.dataset.value)
+      if (this.active !== null) this.choose(this.active)
     }
   },
 
@@ -2482,6 +2468,15 @@ const LanternTheme = {
 
 export const runtime = { position, trackPosition, trapFocus, onDismiss, installBehaviours }
 
+// `LanternUI.open_dialog/2` and `close_dialog/2`, from the page or from the server.
+function followDialogEvents(hook) {
+  for (const [name, run] of Object.entries({ open: () => hook.show(), close: () => hook.hide() })) {
+    const event = `lantern:dialog:${name}`
+    hook.el.addEventListener(event, run)
+    hook.handleEvent(event, ({ id }) => id === hook.el.id && run())
+  }
+}
+
 const LanternModalLegacy = {
   // The SERVER owns `open` for this overlay: the component renders
   // `data-open={@open || nil}` and `hidden={!@open}` from an assign. Without
@@ -2493,32 +2488,12 @@ const LanternModalLegacy = {
   // Follow the DOM rather than assert over it (the opposite of LanternCommand,
   // where the hook owns the state and re-asserts `hidden`).
   updated() {
-    const wantOpen = this.el.dataset.open != null
-    if (wantOpen === this.open) return
-
-    if (wantOpen) {
-      this.show()
-      return
-    }
-
-    // Server closed it. Reconcile WITHOUT running `data-on-close`: the server
-    // already knows, so firing it again is an echo back to the process that
-    // just told us.
-    this.open = false
-    this.cleanup?.forEach((fn) => fn())
-    this.cleanup = []
-    clearTimeout(this.closeTimer)
-    this.el.hidden = true
-    this.el.removeAttribute("data-closing")
+    this.el.dataset.open != null ? this.show() : this.hide()
   },
   mounted() {
     this.panel = this.el.querySelector('[data-part="panel"]')
-    this.cleanup = []
 
-    this.el.addEventListener("lantern:dialog:open", () => this.show())
-    this.el.addEventListener("lantern:dialog:close", () => this.hide())
-    this.handleEvent("lantern:dialog:open", ({ id }) => id === this.el.id && this.show())
-    this.handleEvent("lantern:dialog:close", ({ id }) => id === this.el.id && this.hide())
+    followDialogEvents(this)
 
     this.el.querySelectorAll('[data-part="close"]').forEach((btn) =>
       btn.addEventListener("click", () => this.hide())
@@ -2531,43 +2506,37 @@ const LanternModalLegacy = {
     if (this.open) return
     this.open = true
     this.el.hidden = false
-    this.cleanup.push(lockScroll())
     // Not `enterLayer`: hand-rolled roots are not styled for the top layer.
     claimEscape(this.el)
-    this.cleanup.push(() => leaveLayer(this.el))
-    this.cleanup.push(trapFocus(this.panel, this.el.dataset.initialFocus))
-    const esc = this.el.dataset.closeOnEsc === "true"
-    const outside = this.el.dataset.closeOnOutside === "true"
-    this.cleanup.push(
+    this.cleanup = [
+      lockScroll(),
+      () => leaveLayer(this.el),
+      trapFocus(this.panel, this.el.dataset.initialFocus),
       onDismiss(this.panel, (reason) => {
-        if (reason === "escape" && !esc) return
-        if (reason === "outside" && !outside) return
-        this.hide()
-      })
-    )
+        const { closeOnEsc, closeOnOutside } = this.el.dataset
+        if ((reason === "escape" ? closeOnEsc : closeOnOutside) === "true") this.hide()
+      }),
+    ]
   },
 
   hide() {
     if (!this.open) return
     this.open = false
-    this.cleanup?.forEach((fn) => fn())
-    this.cleanup = []
+    this.cleanup.forEach((fn) => fn())
     this.el.hidden = true
   },
 
   destroyed() {
-    this.cleanup?.forEach((fn) => fn())
+    this.hide()
   },
 }
-
 
 // ── Modal ────────────────────────────────────────────────────────────────────
 //
 // `LanternModal` serves two implementations behind one public hook name.
 // Roots carrying `data-zag` (every `<.modal>` and `<.alert_dialog>`) run the
 // Zag state machine, loaded on demand. Everything else — notably hand-rolled
-// dialog markup such as enventory_new's dismantle-modal — stays on the
-// legacy hook, so `LanternUI.open_dialog/close_dialog` keep working there.
+// dialog markup — stays on the legacy hook, so `LanternUI.open_dialog/close_dialog` keep working there.
 const LanternModal = lazyZag(() => import("./zag/dialog.js").then((m) => m.LanternZagDialog), LanternModalLegacy)
 
 // ── Command palette ──────────────────────────────────────────────────────────
@@ -2586,35 +2555,25 @@ const LanternCommand = {
     this.activeIndex = -1
     this.moved = false // the first item is marked until people move the mark
     this.waiting = null // the search that is waiting for its answer
-    this.cleanup = []
     this.capture()
 
-    this.onClick = (e) => {
+    this.el.addEventListener("click", (e) => {
       const item = e.target.closest('[data-part="item"]')
-      if (item && !item.disabled && this.el.contains(item)) this.select(item)
-    }
-    this.onInput = (e) => {
-      if (e.target === this.input) this.search(parseInt(this.el.dataset.debounce ?? 200, 10))
-    }
-    this.onKeydown = (e) => this.onKey(e)
+      if (item && !item.disabled) this.select(item)
+    })
+    this.el.addEventListener("input", (e) => {
+      if (e.target === this.input) this.search(parseInt(this.el.dataset.debounce, 10))
+    })
+    this.el.addEventListener("keydown", (e) => this.onKey(e))
     this.onHotkey = (e) => {
-      const key = this.el.dataset.hotkey
-      if (e.defaultPrevented) return // another palette on the page has the same key
-      if (!key || e.key.toLowerCase() !== key.toLowerCase()) return
-      if (!e.metaKey && !e.ctrlKey) return
+      const pressed = (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === this.el.dataset.hotkey?.toLowerCase()
+      if (!pressed || e.defaultPrevented) return // another palette on the page may have the same key
       e.preventDefault()
       this.open ? this.hide() : this.show()
     }
 
-    this.el.addEventListener("click", this.onClick)
-    this.el.addEventListener("input", this.onInput)
-    this.el.addEventListener("keydown", this.onKeydown)
     document.addEventListener("keydown", this.onHotkey)
-
-    this.el.addEventListener("lantern:dialog:open", () => this.show())
-    this.el.addEventListener("lantern:dialog:close", () => this.hide())
-    this.handleEvent("lantern:dialog:open", ({ id }) => id === this.el.id && this.show())
-    this.handleEvent("lantern:dialog:close", ({ id }) => id === this.el.id && this.hide())
+    followDialogEvents(this)
 
     this.filter()
     if (this.el.dataset.open != null) this.show()
@@ -2630,16 +2589,16 @@ const LanternCommand = {
 
   beforeUpdate() {
     const { id, dataset } = this.items()[this.activeIndex] ?? {}
-    this.patchState = {
+    this.before = {
       moved: this.moved && { id, value: dataset?.value },
       focused: document.activeElement === this.input,
-      query: this.input?.value || "",
+      query: this.input.value,
       serverOpen: this.el.dataset.open != null,
     }
   },
 
   updated() {
-    const state = this.patchState || {}
+    const { moved, query, focused, serverOpen } = this.before
     this.capture()
     // Re-assert visibility. The server renders `hidden={!@open}` and @open
     // defaults to false, so EVERY patch caused by on_search re-adds the
@@ -2653,12 +2612,12 @@ const LanternCommand = {
     this.el.hidden = !this.open
     // The server re-renders the input without a value attribute; morphdom can
     // still drop the live value when the node is replaced outright.
-    if (this.input && this.input.value !== state.query) this.input.value = state.query
-    const serverOpen = this.el.dataset.open != null
-    if (serverOpen !== state.serverOpen) serverOpen ? this.show() : this.hide()
+    if (this.input.value !== query) this.input.value = query
+    const open = this.el.dataset.open != null
+    if (open !== serverOpen) open ? this.show() : this.hide()
     this.filter()
-    this.mark(state.moved)
-    if (state.focused && this.open) this.input?.focus()
+    this.mark(moved)
+    if (focused && this.open) this.input.focus()
   },
 
   // pushEvent goes to the parent LiveView. When the palette is rendered from a
@@ -2715,9 +2674,8 @@ const LanternCommand = {
     // A listbox has options. Without any this is just a place for the text.
     this.list?.setAttribute("role", none ? "group" : "listbox")
     this.input?.setAttribute("aria-expanded", String(!none))
-    const empty = none ? this.emptyEl : null
-    if (this.emptyEl) this.emptyEl.hidden = !empty
-    const text = empty?.textContent.trim() ?? ""
+    if (this.emptyEl) this.emptyEl.hidden = !none
+    const text = (none && this.emptyEl?.textContent.trim()) || ""
     if (this.status && this.status.textContent !== text) this.status.textContent = text
   },
 
@@ -2726,15 +2684,15 @@ const LanternCommand = {
     this.open = true
     this.el.hidden = false
     enterLayer(this.el)
-    this.cleanup.push(lockScroll())
-    if (this.input) this.input.value = ""
-    this.cleanup.push(trapFocus(this.panel, '[data-part="input"]'))
-    this.cleanup.push(
+    this.input.value = ""
+    this.cleanup = [
+      lockScroll(),
+      trapFocus(this.panel, '[data-part="input"]'),
       onDismiss(this.panel, (reason) => {
         const { closeOnEsc, closeOnOutside } = this.el.dataset
         if ((reason === "escape" ? closeOnEsc : closeOnOutside) != null) this.hide()
-      })
-    )
+      }),
+    ]
     this.search(0)
   },
 
@@ -2743,8 +2701,7 @@ const LanternCommand = {
     this.open = false
     this.waiting = null
     clearTimeout(this.searchTimer)
-    this.cleanup?.forEach((fn) => fn())
-    this.cleanup = []
+    this.cleanup.forEach((fn) => fn())
     this.setActive(-1)
     leaveLayer(this.el)
     this.el.hidden = true
@@ -2764,8 +2721,7 @@ const LanternCommand = {
         this.waiting = null
         this.mark()
       })
-    if (delay) this.searchTimer = setTimeout(push, delay)
-    else push()
+    delay ? (this.searchTimer = setTimeout(push, delay)) : push()
   },
 
   select(item) {
@@ -2778,62 +2734,32 @@ const LanternCommand = {
     if (this.el.dataset.closeOnSelect != null) this.hide()
   },
 
-  move(index) {
-    this.moved = true
-    this.setActive(index)
-  },
-
   setActive(index) {
-    const items = this.items()
-    this.activeIndex = items.length === 0 ? -1 : Math.max(-1, Math.min(index, items.length - 1))
-    const active = items[this.activeIndex]
-    for (const item of this.el.querySelectorAll('[data-part="item"]')) {
-      item.toggleAttribute("data-active", item === active)
-      item.setAttribute("aria-selected", String(item === active))
-    }
-    if (active) {
-      this.input?.setAttribute("aria-activedescendant", active.id)
-      active.scrollIntoView({ block: "nearest" })
-    } else {
-      this.input?.removeAttribute("aria-activedescendant")
-    }
+    this.activeIndex = index
+    const active = this.items()[index]
+    const all = this.el.querySelectorAll('[data-part="item"]')
+    for (const item of all) item.setAttribute("aria-selected", String(item === active))
+    markActive(this.input, all, active)
   },
 
   onKey(e) {
-    if (!this.open || isComposing(e)) return
     const items = this.items()
-    switch (e.key) {
-      case "ArrowDown":
-        e.preventDefault()
-        this.move(this.activeIndex + 1 >= items.length ? 0 : this.activeIndex + 1)
-        break
-      case "ArrowUp":
-        e.preventDefault()
-        this.move(this.activeIndex <= 0 ? items.length - 1 : this.activeIndex - 1)
-        break
-      case "Home":
-        e.preventDefault()
-        this.move(0)
-        break
-      case "End":
-        e.preventDefault()
-        this.move(items.length - 1)
-        break
-      case "Enter": {
-        const active = items[this.activeIndex]
-        if (!active) return
-        e.preventDefault()
-        // Dispatch a real click so a per-item phx-click binding still fires;
-        // the delegated listener above turns it into select().
-        active.click()
-        break
-      }
-    }
+    if (!this.open || !items.length || isComposing(e)) return
+    const last = items.length - 1
+    const at = this.activeIndex
+    const to = { ArrowDown: at < last ? at + 1 : 0, ArrowUp: at > 0 ? at - 1 : last, Home: 0, End: last }[e.key]
+    if (to !== undefined) {
+      this.moved = true
+      this.setActive(to)
+    } else if (e.key === "Enter" && items[at]) {
+      // A real click, so that an item's own phx-click runs too.
+      items[at].click()
+    } else return
+    e.preventDefault()
   },
 
   destroyed() {
-    clearTimeout(this.searchTimer)
-    this.cleanup?.forEach((fn) => fn())
+    this.hide()
     document.removeEventListener("keydown", this.onHotkey)
   },
 }
@@ -2962,7 +2888,7 @@ const LanternMenubar = {
     // included): the focused menubar item must be the single tab stop.
     rove(this.triggers(), trigger)
     menu.hidden = false
-    this.cleanup.push(trackPosition(trigger, menu, { placement: "bottom-start" }))
+    this.cleanup.push(trackPosition(trigger, menu))
     trigger.setAttribute("aria-expanded", "true")
     const items = menuItems(menu)
     const target = focusTarget === "last" ? items[items.length - 1] : items[0]
