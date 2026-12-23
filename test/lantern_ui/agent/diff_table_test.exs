@@ -48,9 +48,9 @@ defmodule LanternUI.Agent.DiffTableTest do
     html = diff()
     assert text(html, "#d-title") == "Menu"
     assert Floki.attribute(html, "[role=table]", "aria-labelledby") == ["d-title"]
-    assert text(html, "#d-1-name") == "Removed Rocky Road"
-    assert text(html, "#d-4-name") == "Added Pistachio"
-    assert text(html, "#d-2-name") == "Mint"
+    assert text(html, "#d-row-1-name") == "Removed Rocky Road"
+    assert text(html, "#d-row-4-name") == "Added Pistachio"
+    assert text(html, "#d-row-2-name") == "Mint"
     assert Floki.attribute(html, "[role=row]", "data-change") == ["removed", "added"]
     assert text(html, ".lui-agent-diff-summary") == "1 removal · 1 addition"
   end
@@ -58,7 +58,7 @@ defmodule LanternUI.Agent.DiffTableTest do
   test "only changed rows have a checkbox, named after the row, that sends the id" do
     boxes = Floki.find(diff(excluded: [1]), "input")
     assert Floki.attribute(boxes, "phx-value-id") == ["1", "4"]
-    assert Floki.attribute(boxes, "aria-labelledby") == ["d-1-name", "d-4-name"]
+    assert Floki.attribute(boxes, "aria-labelledby") == ["d-row-1-name", "d-row-4-name"]
     assert [first, last] = boxes
     assert Floki.attribute(first, "checked") == []
     assert Floki.attribute(last, "checked") != []
@@ -68,7 +68,7 @@ defmodule LanternUI.Agent.DiffTableTest do
     for excluded <- [[1], ["1"]] do
       html = diff(excluded: excluded)
       assert text(html, ".lui-agent-diff-summary") == "0 removals · 1 addition"
-      assert html |> Floki.find("#d-1[data-excluded]") |> length() == 1
+      assert html |> Floki.find("#d-row-1[data-excluded]") |> length() == 1
     end
   end
 
@@ -104,5 +104,35 @@ defmodule LanternUI.Agent.DiffTableTest do
       |> rendered_to_string()
 
     assert html =~ "1 removal · 1 addition"
+  end
+
+  test "a change it does not know is an error, never a removal" do
+    for change <- [:changed, "deleted"] do
+      assert_raise ArgumentError, ~r/`change` of the row 7 .* got: #{inspect(change)}/, fn ->
+        diff(rows: [%{id: 7, name: "Mint", change: change}])
+      end
+    end
+  end
+
+  test "an id of a row never meets one of the table" do
+    ids = diff(rows: [%{id: "title", name: "Mint"}]) |> Floki.attribute("[id]", "id")
+    assert ids == Enum.uniq(ids)
+  end
+
+  test "two without an id have ids of their own" do
+    assigns = %{__changed__: nil}
+
+    ids =
+      ~H"""
+      <DiffTable.diff_table :for={_ <- 1..2} title="Menu" rows={[%{id: 1, change: "added"}]}>
+        <:col label="Flavor">Mint</:col>
+      </DiffTable.diff_table>
+      """
+      |> rendered_to_string()
+      |> Floki.parse_fragment!()
+      |> Floki.attribute("[id]", "id")
+
+    assert length(ids) == 8
+    assert ids == Enum.uniq(ids)
   end
 end

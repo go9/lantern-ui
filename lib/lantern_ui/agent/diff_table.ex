@@ -23,7 +23,8 @@ defmodule LanternUI.Agent.DiffTable do
       </.diff_table>
 
   A cell takes whatever you put in it, also a field, a select or a button. Only screen readers
-  get the `label` of a field. What someone types stays when the server sends new rows.
+  get the `label` of a field. Put fields in a form with `phx-change` and render the values it
+  sends, so that what someone types stays when the server sends new rows.
 
   With `on_toggle` a click on a changed row takes that change out or back in. Keep the ids of
   the ones that are out in `excluded`:
@@ -101,14 +102,14 @@ defmodule LanternUI.Agent.DiffTable do
           <div
             :for={{row, id, change, included?} <- @rows}
             :key={id}
-            id={"#{@id}-#{id}"}
+            id={"#{@id}-row-#{id}"}
             role="row"
             data-change={change}
             data-excluded={!included?}
           >
             <div role="presentation">
               <div :for={{col, i} <- Enum.with_index(@col)} role="cell">
-                <span id={i == 0 && "#{@id}-#{id}-name"}><span
+                <span id={i == 0 && "#{@id}-row-#{id}-name"}><span
                   :if={i == 0 && change}
                   class="lui-sr-only"
                 >{if change == "added", do: "Added", else: "Removed"} </span>{render_slot(col, row)}</span>
@@ -117,7 +118,7 @@ defmodule LanternUI.Agent.DiffTable do
                     type="checkbox"
                     checked={included?}
                     disabled={@applied}
-                    aria-labelledby={"#{@id}-#{id}-name"}
+                    aria-labelledby={"#{@id}-row-#{id}-name"}
                     phx-click={@on_toggle}
                     phx-value-id={id}
                   /><.icon name="check" />
@@ -146,8 +147,17 @@ defmodule LanternUI.Agent.DiffTable do
 
   defp row(row, excluded) do
     id = to_string(row.id)
-    change = row |> Map.get(:change) |> then(&(&1 && to_string(&1)))
-    {row, id, change, id not in excluded}
+    {row, id, change(Map.get(row, :change), id), id not in excluded}
+  end
+
+  # Someone decides from what this shows, so a change it cannot show is an error.
+  defp change(nil, _id), do: nil
+  defp change(change, _id) when change in ["added", :added], do: "added"
+  defp change(change, _id) when change in ["removed", :removed], do: "removed"
+
+  defp change(other, id) do
+    raise ArgumentError,
+          "`change` of the row #{id} in a diff_table must be added, removed or nil, got: #{inspect(other)}"
   end
 
   defp count(rows, applied) do
