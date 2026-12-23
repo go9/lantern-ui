@@ -416,6 +416,43 @@ defmodule LanternUI.DataTableTest do
       assert Floki.attribute(only_search, "#t-filter-name", "value") == [""]
     end
 
+    # Enter would submit it, and every change would reach its phx-change.
+    test "no control belongs to a form around the table" do
+      doc =
+        doc(
+          card: [entry(:card)],
+          active_view: "cards",
+          search_field: :name,
+          show_checkboxes: true,
+          filter: [
+            entry(:filter, field: :a),
+            entry(:filter, field: :b, type: :text),
+            entry(:filter, field: :c, type: :range),
+            entry(:filter, field: :d, type: :date_range),
+            entry(:filter, field: :e, searchable: true)
+            | for(i <- 1..5, do: entry(:filter, field: :"f#{i}"))
+          ]
+        )
+
+      table =
+        doc(
+          column_settings: true,
+          show_checkboxes: true,
+          selected_ids: [1],
+          bulk_action: [entry(:bulk_action, label: "Go")]
+        )
+
+      for page <- [doc, table] do
+        # The search inside a select has no name and handles Enter itself.
+        assert Floki.find(
+                 page,
+                 "input:not([form], [type=hidden], [data-part=search-input]), select:not([form])"
+               ) == []
+
+        assert Floki.find(page, "button:not([type=button])") == []
+      end
+    end
+
     test "a chip names a filter and removes only that one" do
       filters = [
         filter("role", ["admin", "x"], "in"),

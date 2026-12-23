@@ -171,6 +171,7 @@ defmodule LanternUI.Components.Table do
     <tr class={Class.merge(["lui-tr", "lui-tr-placeholder", @class])}>
       <td class="lui-td lui-td-placeholder" colspan={@colspan}>
         <Button.button
+          type={!(@navigate || @patch || @href) && "button"}
           variant="ghost"
           size="sm"
           class="lui-placeholder-action"

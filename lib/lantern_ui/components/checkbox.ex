@@ -45,7 +45,11 @@ defmodule LanternUI.Components.Checkbox do
   )
 
   attr(:disabled, :boolean, default: false, doc: "Render disabled and non-interactive.")
-  attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
+
+  attr(:rest, :global,
+    include: ~w(autofocus form required),
+    doc: "Arbitrary HTML/`phx-*` attributes passed through."
+  )
 
   def checkbox(%{field: %Phoenix.HTML.FormField{}} = assigns),
     do: assigns |> Shared.assign_field() |> checkbox()

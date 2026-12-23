@@ -72,6 +72,8 @@ defmodule LanternUI.TableTest do
       assert Floki.attribute(doc, "tr", "class") == ["lui-tr lui-tr-placeholder last"]
       assert Floki.attribute(doc, "tr > td", "colspan") == ["2"]
       assert Floki.attribute(doc, "td > button", "phx-click") == ["add"]
+      # In a form it must not be the submit button.
+      assert Floki.attribute(doc, "td > button", "type") == ["button"]
       assert Floki.attribute(doc, "td > button", "aria-label") == []
       assert doc |> Floki.find("button") |> Floki.text() =~ "Add item"
       assert Floki.attribute(doc, "button > kbd", "aria-hidden") == ["true"]

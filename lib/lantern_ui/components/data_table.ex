@@ -414,7 +414,8 @@ defmodule LanternUI.Components.DataTable do
   # Only the table has headers to sort by.
   defp sort_select?(assigns), do: assigns.view != "table" and Enum.any?(assigns.col, &sortable?/1)
 
-  # The hook builds the URL of a search or a filter from these data attributes.
+  # The hook builds the URL of a search or a filter from these data attributes. `form=""` keeps
+  # the controls out of a form around the table: Enter would submit it.
   defp toolbar(assigns) do
     ~H"""
     <div
@@ -527,7 +528,7 @@ defmodule LanternUI.Components.DataTable do
     <div class="lui-dt-sort">
       <label for={"#{@id}-sort"}>Sort</label>
       <div class="lui-select-native-wrap">
-        <select id={"#{@id}-sort"} class="lui-select-native" data-part="sort">
+        <select id={"#{@id}-sort"} class="lui-select-native" form="" data-part="sort">
           <option :if={!@sorted} value="" selected disabled>Choose field</option>
           <option
             :for={col <- @sortable}
@@ -590,6 +591,7 @@ defmodule LanternUI.Components.DataTable do
               class="lui-dt-filtertext"
               placeholder="Search fields…"
               aria-label="Search fields"
+              form=""
               data-part="filter-search"
             />
             <button
@@ -683,6 +685,7 @@ defmodule LanternUI.Components.DataTable do
       id={@id}
       type="text"
       class="lui-dt-filtertext"
+      form=""
       data-part="filter"
       data-field={@filter.field}
       data-op={current_op(@params, @filter, "ilike")}
@@ -710,6 +713,7 @@ defmodule LanternUI.Components.DataTable do
       value={filter_value(@params, @filter.field)}
       options={@filter[:options] || []}
       prompt={@filter[:prompt] || "Any"}
+      form=""
       data-part="filter"
       data-field={@filter.field}
       data-op={current_op(@params, @filter, "==")}
@@ -739,6 +743,7 @@ defmodule LanternUI.Components.DataTable do
         placeholder={@filter[:prompt] || "Any"}
         multiple={@filter[:multiple] || false}
         searchable={@filter[:searchable] || false}
+        form=""
       />
     </div>
     """
@@ -755,6 +760,7 @@ defmodule LanternUI.Components.DataTable do
       <label class="lui-dt-filterlabel" for={@id}>{name(@filter)}</label>
       <select
         class="lui-dt-operator"
+        form=""
         data-part="filter-op"
         data-field={@filter.field}
         aria-label={"#{name(@filter)}: how to compare"}
@@ -791,6 +797,7 @@ defmodule LanternUI.Components.DataTable do
             :for={{col, cell} <- @cells}
             checked
             label={col[:label] || "Column #{cell}"}
+            form=""
             data-part="column-toggle"
             data-column={col[:field] || col[:label] || cell}
             data-cell={cell}
