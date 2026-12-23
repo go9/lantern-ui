@@ -266,6 +266,33 @@ check("dialogs stay inside a phone screen without a host box-sizing reset", asyn
   }
 }, { viewport: { width: 390, height: 844 } })
 
+check("dialogs: Tab and Shift+Tab stay inside, and the focus goes back to the opener", async (page) => {
+  for (const id of ["layers", "sheet"]) {
+    await page.focus("#tick")
+    await page.evaluate((id) => document.getElementById(id).dispatchEvent(new CustomEvent("lantern:dialog:open")), id)
+    await settle()
+    const reach = async (shift) => {
+      const seen = new Set()
+      if (shift) await page.keyboard.down("Shift")
+      for (let i = 0; i < 20; i++) {
+        await page.keyboard.press("Tab")
+        const [inside, name] = await page.evaluate((id) => {
+          const el = document.activeElement
+          return [document.getElementById(id).contains(el), el.outerHTML]
+        }, id)
+        assert.ok(inside, `${id}: ${shift ? "Shift+" : ""}Tab went to ${name.slice(0, 80)}`)
+        seen.add(name)
+      }
+      if (shift) await page.keyboard.up("Shift")
+      return seen.size
+    }
+    assert.ok((await reach(false)) > 2 && (await reach(true)) > 2, "goes through the controls")
+    await page.keyboard.press("Escape")
+    await settle()
+    assert.equal(await page.evaluate(() => document.activeElement.id), "tick")
+  }
+})
+
 const visible = (page, selector) => page.$eval(selector, (el) => el.checkVisibility())
 for (const [container, opener, panel] of [
   ["layers", '#in-modal-date-picker [data-part="toggle"]', "#in-modal-date-calendar"],
