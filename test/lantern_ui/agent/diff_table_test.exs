@@ -46,6 +46,8 @@ defmodule LanternUI.Agent.DiffTableTest do
 
   test "a changed row says how it changed, in color and in words" do
     html = diff()
+    assert text(html, "#d-title") == "Menu"
+    assert Floki.attribute(html, "[role=table]", "aria-labelledby") == ["d-title"]
     assert text(html, "#d-1-name") == "Removed Rocky Road"
     assert text(html, "#d-4-name") == "Added Pistachio"
     assert text(html, "#d-2-name") == "Mint"

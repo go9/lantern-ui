@@ -75,7 +75,7 @@
 .lui-agent-diff [data-change="removed"] label > input:checked { background: var(--lantern-danger); }
 .lui-agent-diff label > .lui-icon { position: relative; place-self: center; width: 0.6875rem; height: 0.6875rem; stroke-width: 3; color: var(--lantern-success-fg); opacity: 0; pointer-events: none; }
 .lui-agent-diff label > input:checked + .lui-icon { opacity: 1; }
-.lui-agent-diff [role="row"]:has(label > input:enabled):hover > div { background: color-mix(in oklab, var(--lantern-fg) 2%, transparent); }
+.lui-agent-diff [role="row"]:has(label > input:enabled):hover > div { background: light-dark(rgb(0 0 0 / 0.02), rgb(0 0 0 / 0.1)); }
 .lui-agent-diff [role="row"]:has(label > input:focus-visible) { outline: 2px solid var(--lantern-ring); outline-offset: -2px; }
 .lui-agent-diff label:has(> input:disabled) { cursor: default; }
 

@@ -13,12 +13,14 @@ defmodule LanternUI.Agent.InsightCardsTest do
 
     html =
       parse(~H"""
-      <InsightCards.insight_cards id="i">
+      <InsightCards.insight_cards id="i" title="Findings">
         <:card ask="Why?" on_ask="why">One</:card>
         <:card id="mine">Two</:card>
       </InsightCards.insight_cards>
       """)
 
+    assert Floki.attribute(html, "section", "aria-label") == ["Findings"]
+    assert html |> Floki.find("header strong") |> Floki.text() == "Findings"
     assert Floki.attribute(html, "article", "id") == ["i-card-0", "mine"]
     assert Floki.attribute(html, "article[data-current]", "id") == ["i-card-0"]
     assert Floki.attribute(html, "article button", "phx-click") == ["why"]
@@ -56,6 +58,35 @@ defmodule LanternUI.Agent.InsightCardsTest do
     assert hd(Jason.decode!(plot(html, "data-spoken"))) == "Jan, Ice $1, Cream $2"
     assert html |> Floki.find(".lui-agent-insight-axis span") |> length() == 3
     assert chart([1, 2]) |> plot("aria-valuetext") == "Ice 2, Cream 4"
+  end
+
+  test "a line above the chart, or the label of a split without one" do
+    assigns = %{__changed__: nil}
+
+    html =
+      parse(~H"""
+      <InsightCards.insight_chart label="Cost">
+        <:title>High cost</:title>
+        <:series name="Ice" values={[1, 2]} />
+      </InsightCards.insight_chart>
+      <InsightCards.insight_split label="Stock">
+        <:title>In stock</:title>
+        <:part name="Mint" percent={100} />
+      </InsightCards.insight_split>
+      <InsightCards.insight_split label="Stock">
+        <:part name="Mint" percent={100} />
+      </InsightCards.insight_split>
+      """)
+
+    titles = Floki.find(html, ".lui-agent-insight-title")
+
+    assert Enum.map(titles, &(&1 |> Floki.text() |> String.trim())) == [
+             "High cost",
+             "In stock",
+             "Stock"
+           ]
+
+    assert Floki.find(chart([1]), ".lui-agent-insight-title") == []
   end
 
   test "a higher value is higher up, and no value leaves the plot" do
