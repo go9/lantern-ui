@@ -168,6 +168,33 @@ Slots:
 - `:icon` — A small picture of what it is about.
 - `:inner_block` — Details in one or two lines.
 
+### LanternUI.Agent.AutomationSentence
+
+`automation_sentence/1` is an automation written the way you would say it.
+
+#### `automation_sentence/1`
+
+The sentence is one string.
+
+- `class` (:any) — Extra classes.
+- `enabled` (:boolean) — Whether it runs.
+- `id` (:string) — Element id.
+- `on_change` (:string, required) — Event for every edit, with the new sentence as `value`.
+- `on_toggle` (:string) — Event for on and off, with `enabled`.
+- `placeholder` (:string) — Text while there is no sentence.
+- `ready` (:boolean, default true) — Whether it says enough to be turned on.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `title` (:string) — Text above the sentence.
+- `value` (:string) — The sentence, with tags as `{value}`.
+- `writing` (:boolean, default false) — An agent is writing: shows the caret and the options without focus.
+Slots:
+- `:option` — What can become a tag.
+  - `value` — What stands in the sentence, without braces.
+  - `label` — The words the person writes and reads.
+  - `kind` — What it does.
+  - `after` — The word or sign that has to come before it.
+  - `hint` — A few words at the end of its row.
+
 ### LanternUI.Agent.Chat
 
 `chat/1` is a small panel with a conversation and a place to write, `chat_message/1` is one message in it.
@@ -322,6 +349,89 @@ Slots:
   - `value` — The status as the rows have it.
   - `color` — A color of Lantern, `cyan`, or 1 to 6 from its charts, for the dot and the tag.
   - `count` — How many rows have it.
+
+### LanternUI.Agent.FineTuneCard
+
+`fine_tune_card/1` is a small inspector: the properties an agent has set, open to correction by dragging, typing or choosing.
+
+#### `fine_tune_card/1`
+
+The card is a form.
+
+- `class` (:any) — Extra classes.
+- `id` (:string) — Element id.
+- `label` (:string) — Words for the state.
+- `on_change` (:string, required) — Event for every edit, with all values of the card by name.
+- `rest` (:global) — HTML and `phx-*` attributes, `phx-target` for instance.
+- `state` (:string, values: , working, edited) — `working` shimmers beside the title, `edited` has a check.
+- `title` (:string, required) — What is being adjusted.
+Slots:
+- `:choice` — Two to four options side by side.
+  - `name` — Name of the value in the event.
+  - `label` — Heading above the options.
+  - `value` — The chosen option.
+  - `options` — Texts, or `{label, value}` pairs.
+- `:number` — A number to drag or type, two in a row.
+  - `name` — Name of the value in the event.
+  - `label` — Its name, and the handle to drag.
+  - `short` — What to show for a long label.
+  - `value` — The number.
+  - `default` — The number it had.
+  - `min` — Lowest number, 0 without it.
+  - `max` — Highest number, 100 without it.
+  - `step` — Distance between two values, 1 without it.
+  - `suffix` — Unit after the number.
+- `:select` — One of a longer list, at the foot of the card.
+  - `name` — Name of the value in the event.
+  - `label` — Text before the list.
+  - `value` — The chosen option.
+  - `options` — Texts, or `{label, value}` pairs.
+  - `placeholder` — Text while nothing is chosen.
+
+### LanternUI.Agent.Flowchart
+
+`flowchart/1` draws a workflow from top to bottom.
+
+#### `flowchart/1`
+
+Every step comes after the one before it.
+
+- `class` (:any) — Extra classes.
+- `id` (:string, required) — Element id.
+- `label` (:string, required) — What the workflow does, for screen readers.
+- `on_move` (:string) — Event with `id`, `x` and `y` after a card moved.
+- `on_reset` (:string) — Event for Reset layout.
+- `on_select` (:string) — Event with the `id` of the pressed step, or `nil`.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `selected` (:string) — Id of the selected step.
+Slots:
+- `:step` (required) — A card.
+  - `id` — Its id in the events.
+  - `title` — What it does.
+  - `kind` — What kind of step it is, in a label above the card.
+  - `caption` — Text under the title.
+  - `icon` — Name of an icon.
+  - `color` — CSS color of the kind and the icon.
+  - `from` — Id or ids of the steps before it, `[]` for none.
+  - `from_label` — Words on the line to it, such as `Yes`.
+  - `x` — Its place, from `on_move`.
+  - `y` — Its place, from `on_move`.
+  - `width` — Width in pixels, 300 without it.
+  - `height` — Height of a card with a block.
+
+#### `flowchart_rule/1`
+
+One line of a condition: a word, what it is about, and the lists to choose from.
+
+- `class` (:any) — Extra classes.
+- `icon` (:string) — Name of an icon before the subject.
+- `id` (:string, required) — Element id.
+- `on_change` (:string, required) — Event with the values of the line.
+- `rest` (:global) — HTML and `phx-*` attributes, `phx-target` for instance.
+- `subject` (:string) — What the condition looks at.
+- `word` (:string, required) — How the line starts, such as `If` or `and`.
+Slots:
+- `:inner_block` (required) — `select/1` components and texts.
 
 ### LanternUI.Agent.InsightCards
 
@@ -1766,6 +1876,7 @@ Slots:
 Boxes on a canvas, with lines between them.
 
 - `class` (:any) — Extra classes.
+- `direction` (:string, values: right, down, default "right") — Where the lines go: from left to right, or from top to bottom.
 - `edges` (:list, default []) — The lines: maps with `source` and `target`, see above.
 - `id` (:string, required) — DOM id.
 - `label` (:string, required) — What the canvas shows, for screen readers.
@@ -2584,7 +2695,7 @@ Picks from a list of options.
 - `native` (:boolean, default false) — Use the browser's own list.
 - `on_change` (:string) — Event sent on a pick with `%{"id" => id, "value" => values}`, always a list.
 - `on_change_client` (:string) — Name of a bubbling DOM event with the same content in `detail`.
-- `options` (:list, default []) — Values, `{label, value}` tuples, or `%{label, value, keywords}` maps.
+- `options` (:list, default []) — Values, `{label, value}` tuples, or `%{label, value, keywords, hint}` maps.
 - `placeholder` (:string) — Shown while nothing is chosen.
 - `prompt` (:string) — First, empty option of a `native` select.
 - `rest` (:global) — `form`, `required` and `phx-change` go to the form control, the rest to the button.

@@ -19,12 +19,15 @@ defmodule LanternUI.ARIAConformanceTest do
   alias LanternUI.Agent.AgentScreen
   alias LanternUI.Agent.ApprovalCard
   alias LanternUI.Agent.ApprovalExpired
+  alias LanternUI.Agent.AutomationSentence
   alias LanternUI.Agent.Chat
   alias LanternUI.Agent.CodeBlock
   alias LanternUI.Agent.ContextCards
   alias LanternUI.Agent.CredentialSetup
   alias LanternUI.Agent.DiffTable
   alias LanternUI.Agent.FilterTable
+  alias LanternUI.Agent.FineTuneCard
+  alias LanternUI.Agent.Flowchart
   alias LanternUI.Agent.InsightCards
   alias LanternUI.Agent.LoadingState
   alias LanternUI.Agent.PromptBar
@@ -1118,6 +1121,52 @@ defmodule LanternUI.ARIAConformanceTest do
         """
       end)
       |> assert_conformant()
+    end
+
+    test "automation_sentence: the field controls the options, the switch has a name" do
+      render(fn assigns ->
+        ~H"""
+        <AutomationSentence.automation_sentence
+          id="rule"
+          value="When"
+          on_change="write"
+          on_toggle="toggle"
+          enabled
+        >
+          <:option value="review" label="a review comes in" kind="trigger" after="when" />
+        </AutomationSentence.automation_sentence>
+        """
+      end)
+      |> assert_conformant(hook_owned: @hook_owned)
+    end
+
+    test "fine_tune_card: every field has a name" do
+      render(fn assigns ->
+        ~H"""
+        <FineTuneCard.fine_tune_card id="tune" title="Card" on_change="tune" state="working">
+          <:choice name="layout" label="Layout" value="Row" options={["Row", "Grid"]} />
+          <:number name="width" label="Width" short="W" value={324} max={999} />
+          <:select name="type" label="Type" options={["Classic"]} />
+        </FineTuneCard.fine_tune_card>
+        """
+      end)
+      |> assert_conformant(hook_owned: @hook_owned)
+    end
+
+    test "flowchart: cards, lines and lists have names" do
+      render(fn assigns ->
+        ~H"""
+        <Flowchart.flowchart id="flow" label="New orders" on_select="select" selected="check">
+          <:step id="order" kind="Trigger" title="New order" icon="inbox" />
+          <:step id="check" title="Check" height={56}>
+            <Flowchart.flowchart_rule id="rule" word="If" subject="total" on_change="rule">
+              is <Select.select name="total" label="Total" value="100" options={["100", "500"]} />
+            </Flowchart.flowchart_rule>
+          </:step>
+        </Flowchart.flowchart>
+        """
+      end)
+      |> assert_conformant(hook_owned: @hook_owned)
     end
   end
 end

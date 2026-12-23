@@ -8,6 +8,7 @@
 @import "./agent_screen.css";
 @import "./approval_card.css";
 @import "./approval_expired.css";
+@import "./automation_sentence.css";
 @import "./chat.css";
 @import "./code_block.css";
 @import "./context_cards.css";
@@ -15,6 +16,8 @@
 @import "./data_colors.css";
 @import "./diff_table.css";
 @import "./filter_table.css";
+@import "./fine_tune_card.css";
+@import "./flowchart.css";
 @import "./insight_cards.css";
 @import "./loading_state.css";
 @import "./prompt_bar.css";

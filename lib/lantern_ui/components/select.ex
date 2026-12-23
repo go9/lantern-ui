@@ -56,7 +56,8 @@ defmodule LanternUI.Components.Select do
 
   attr(:options, :list,
     default: [],
-    doc: "Values, `{label, value}` tuples, or `%{label, value, keywords}` maps."
+    doc:
+      "Values, `{label, value}` tuples, or `%{label, value, keywords, hint}` maps. The `hint` is a few words at the end of the row."
   )
 
   attr(:value, :any, default: nil, doc: "The chosen value, or a list of them with `multiple`.")
@@ -316,6 +317,7 @@ defmodule LanternUI.Components.Select do
                 data-part="item"
                 data-value={option.value}
                 data-keywords={option.keywords}
+                data-hint={option.hint}
                 aria-selected={to_string(option.selected)}
               >
                 {option.label}
@@ -356,10 +358,11 @@ defmodule LanternUI.Components.Select do
 
   defp choice(%{label: label, value: value} = option) do
     keywords = Enum.map_join(option[:keywords] || [], "\n", &String.downcase(to_string(&1)))
-    %{label: label, value: value, keywords: if(keywords != "", do: keywords)}
+    keywords = if keywords != "", do: keywords
+    %{label: label, value: value, keywords: keywords, hint: option[:hint]}
   end
 
-  defp choice({label, value}), do: %{label: label, value: value, keywords: nil}
+  defp choice({label, value}), do: %{label: label, value: value, keywords: nil, hint: nil}
   defp choice(value), do: choice({to_string(value), value})
 
   defp chosen_text(options) do

@@ -162,6 +162,13 @@ defmodule LanternUI.SelectTest do
     assert Floki.find(doc, "[role=listbox] [role=status]") == []
   end
 
+  test "the hint of an option is no part of its label" do
+    assigns = %{options: [%{label: "Mint", value: "m", hint: "12 left"}, "Lime"]}
+    doc = parse(~H|<.select name="s" options={@options} value="m" />|)
+    assert html_attr(doc, "[role=option]", "data-hint") == ["12 left"]
+    refute Floki.text(doc) =~ "12 left"
+  end
+
   test "without a label, a searchable select's popup takes the caller's aria-label" do
     assigns = %{}
     doc = parse(~H|<.select name="s" options={["a"]} searchable aria-label="Bin" />|)

@@ -268,8 +268,9 @@ const tests = {
     const seen = await t.page.evaluate(() => window.seen)
     assert.equal(new Set(seen).size, 1, seen.join())
     await t.page.click('#flow [data-part="reset"]')
-    await sleep(400)
     await t.logged(String.raw`reset$`)
+    // It glides back, on a busy machine a little later.
+    for (let i = 0; i < 20 && Math.abs((await t.box("web")).y - y) > 2; i++) await sleep(100)
     near((await t.box("web")).y, y, 2)
     return t
   },

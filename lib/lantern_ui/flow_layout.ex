@@ -10,7 +10,12 @@ defmodule LanternUI.FlowLayout do
   Gives every box without a place an `x` and `y`: columns from left to right along the lines,
   with boxes that have no lines in a grid below. Works for any graph, cycles included.
   """
-  def place(boxes, lines, column_gap \\ 96) do
+  def place(boxes, lines, column_gap \\ 96, direction \\ "right")
+
+  def place(boxes, lines, gap, "down"),
+    do: boxes |> Enum.map(&turn/1) |> place(lines, gap) |> Enum.map(&turn/1)
+
+  def place(boxes, lines, column_gap, _right) do
     lines = for {source, target} <- Enum.uniq(lines), source != target, do: {source, target}
     joined = lines |> Enum.flat_map(&Tuple.to_list/1) |> MapSet.new()
     {graph, lone} = Enum.split_with(boxes, &(&1.id in joined))
@@ -36,6 +41,9 @@ defmodule LanternUI.FlowLayout do
     by_id = Map.new(fixed ++ free, &{&1.id, &1})
     Enum.map(boxes, &by_id[&1.id])
   end
+
+  # From left to right becomes from top to bottom, and back.
+  defp turn(box), do: %{box | x: box.y, y: box.x, w: box.h, h: box.w}
 
   # Down until it covers no box that has a place of its own.
   defp make_room(box, fixed) do
@@ -190,7 +198,15 @@ defmodule LanternUI.FlowLayout do
   the place of a label of that many letters. `curve` in `assets/js/hooks/flow_canvas.js` is the
   same sum.
   """
-  def curve(from, to, letters \\ 0) do
+  def curve(from, to, letters \\ 0, direction \\ "right")
+
+  # From the bottom of one box to the top of another. A label is as high as six letters are wide.
+  def curve(from, to, letters, "down") do
+    {path, x, y} = curve(turn(from), turn(to), min(letters, 1) * 6)
+    {String.replace(path, ~r/(-?\d+) (-?\d+)/, "\\2 \\1"), y, x}
+  end
+
+  def curve(from, to, letters, _right) do
     {x1, y1} = {round(from.x + from.w), round(from.y + from.h / 2)}
     {x2, y2} = {round(to.x) - 3, round(to.y + to.h / 2)}
     bottom = round(max(from.y + from.h, to.y + to.h))

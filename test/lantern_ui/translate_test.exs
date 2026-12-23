@@ -157,6 +157,26 @@ defmodule LanternUI.TranslateTest do
       <.recommendation_card :for={accepted <- [true, false]} title="7" accepted={accepted}>
         <:option :for={n <- 0..3} value={"#{n}"} title="7" confidence={n}>7</:option>
       </.recommendation_card>
+      <.automation_sentence
+        :for={enabled <- [nil, true, false]}
+        on_change="w"
+        on_toggle="t"
+        enabled={enabled}
+      />
+      <.automation_sentence title="7" value="{7}" on_change="w">
+        <:option
+          :for={kind <- ~w(trigger filter action channel schedule)}
+          value="7"
+          label="7"
+          kind={kind}
+        />
+      </.automation_sentence>
+      <.fine_tune_card :for={state <- [nil, "working", "edited"]} title="7" state={state} on_change="t">
+        <:select name="7" label="7" options={["7"]} />
+      </.fine_tune_card>
+      <.flowchart id="flow" label="7" on_reset="r">
+        <:step id="7" title="7" /><:step id="8" title="7">7</:step>
+      </.flowchart>
       <.selection_actions :for={state <- ~w(idle working review)} state={state} on_action="a">
         7
         <:action name="7" more>7</:action>

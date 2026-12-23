@@ -6,6 +6,8 @@
 // on the page again after each patch. Places are in canvas units, with x from the start edge,
 // so right-to-left differs only where the screen is read or written.
 
+import { reopenLayers, topLayer } from "../layer.js"
+
 const READABLE = 0.8 // the smallest zoom of the first view; the style sheet has the same number
 const [ZOOM_MIN, ZOOM_MAX] = [0.25, 2]
 const [PAD, GAP] = [32, 40] // around all boxes, and between two
@@ -44,11 +46,20 @@ export const areaOf = (boxes) => {
   }
 }
 
+// From left to right becomes from top to bottom, and back.
+const turn = ({ x, y, w, h }) => ({ x: y, y: x, w: h, h: w })
+const turnPath = (path) => path.replace(/([-\d.]+) ([-\d.]+)/g, "$2 $1")
+
 /**
  * A line between two boxes: `[path, x, y]`, with the place of a label of that many letters.
- * `FlowLayout.curve/3` in Elixir is the same sum.
+ * `FlowLayout.curve/4` in Elixir is the same sum.
  */
-export const curve = (from, to, letters = 0) => {
+export const curve = (from, to, letters = 0, down = false) => {
+  if (down) {
+    // A label is as high as six letters are wide.
+    const [path, x, y] = curve(turn(from), turn(to), letters && 6)
+    return [turnPath(path), y, x]
+  }
   const [x1, y1] = [Math.round(from.x + from.w), Math.round(from.y + from.h / 2)]
   const [x2, y2] = [Math.round(to.x) - 3, Math.round(to.y + to.h / 2)]
   const bottom = Math.round(Math.max(from.y + from.h, to.y + to.h))
@@ -77,7 +88,8 @@ const labelAt = (x1, y1, x2, y2, letters) => {
 const bend = (x1, y1, x2, y2, by) => `M${x1} ${y1}C${x1 + by} ${y1} ${x2 - by} ${y2} ${x2} ${y2}`
 
 /** The line under the pointer. It never jumps, also when the pointer goes behind the box. */
-export const loose = (from, point) => {
+export const loose = (from, point, down) => {
+  if (down) return turnPath(loose(turn(from), turn(point)))
   const [x1, y1] = [from.x + from.w, from.y + from.h / 2]
   const by = clamp(Math.abs(point.x - x1) / 2, 24, 120)
   return bend(x1, y1, point.x, point.y, by)
@@ -92,10 +104,13 @@ export const refusal = (from, to, joined) => {
 
 const keyOf = (from, to) => `${from}\n${to}`
 
-/** Moves a new box down until it covers none of the others. */
-export const makeRoom = (box, others) => {
+/** Moves a new box along its column, or its row, until it covers none of the others. */
+export const makeRoom = (box, others, row) => {
   const covers = (o) => o.x < box.x + box.w && box.x < o.x + o.w && o.y < box.y + box.h && box.y < o.y + o.h
-  for (let other; (other = others.find(covers)); ) box.y = other.y + other.h + GAP
+  for (let other; (other = others.find(covers)); ) {
+    if (row) box.x = other.x + other.w + GAP
+    else box.y = other.y + other.h + GAP
+  }
 }
 
 // ── The hook ──
@@ -144,7 +159,9 @@ export const LanternFlowCanvas = {
   },
 
   direct() {
+    this.fluid = "follow" in this.el.dataset // no box or view of its own, unless people move one
     this.rtl = this.win.getComputedStyle(this.el).direction === "rtl"
+    this.down = "down" in this.el.dataset
   },
 
   destroyed() {
@@ -158,9 +175,11 @@ export const LanternFlowCanvas = {
   },
 
   beforeUpdate() {
-    this.focused = this.el.contains(this.el.ownerDocument.activeElement)
+    const { activeElement } = this.el.ownerDocument
+    this.focused = this.el.contains(activeElement) && activeElement
     this.direct()
-    this.view ??= this.now() // the style sheet would follow the new layout
+    if (this.fluid) this.part("world").toggleAttribute("data-ready", true)
+    else this.view ??= this.now() // the style sheet would follow the new layout
   },
 
   updated() {
@@ -175,11 +194,16 @@ export const LanternFlowCanvas = {
     if (gesture?.box && (!this.boxes.has(gesture.box) || (gesture.kind === "move" && this.fixed()))) this.endGesture()
     if (this.link && !this.boxes.has(this.link.to)) this.link.to = null
     // Until people move something themselves, the view keeps showing everything.
-    if (this.fitted && this.view && !this.gesture && !this.link && changed(before, this.boxes)) this.view = this.best()
+    if (this.fitted && this.view && !this.gesture && !this.link && changed(before, this.boxes)) this.show(this.best())
     this.paint()
+    if (this.fluid) this.grow()
+    reopenLayers(this.el)
     // What had the focus is gone, or is the button of another line now.
-    const { activeElement: active, body } = this.el.ownerDocument
-    if (this.focused && (active === body || (active.dataset.part === "line" && !this.picked))) this.part("view").focus({ preventScroll: true })
+    const { focused, el: { ownerDocument: page } } = this
+    const lost = () => page.activeElement === page.body
+    const view = () => this.part("view").focus({ preventScroll: true })
+    if (focused && lost()) focused.focus({ preventScroll: true }) // its box was moved
+    if (focused && (lost() || (page.activeElement.dataset.part === "line" && !this.picked))) view()
   },
 
   disconnected() {
@@ -227,9 +251,9 @@ export const LanternFlowCanvas = {
         // The server gave the box another place since: that one counts.
         if (box.placed && moved.was !== `${x} ${y}` && !this.unsaved.has(id)) delete this.moved[id]
       }
-      const kept = this.moved[id] ?? (box.placed ? null : this.seen.get(id))
+      const kept = this.moved[id] ?? (box.placed || this.fluid ? null : this.seen.get(id))
       if (kept) Object.assign(box, { x: kept.x, y: kept.y })
-      else if (!box.placed && this.seen.size) fresh.push(box)
+      else if (!box.placed && !this.fluid && this.seen.size) fresh.push(box)
       if (!fresh.includes(box)) this.boxes.set(id, box)
     }
     // The layout moves boxes for a new line or box, but people know where the old ones are.
@@ -238,7 +262,7 @@ export const LanternFlowCanvas = {
       const line = this.lines.find(({ from, to }) => (from === box.id && this.boxes.has(to)) || (to === box.id && this.boxes.has(from)))
       const mate = line && this.boxes.get(line.from === box.id ? line.to : line.from)
       if (mate) Object.assign(box, { x: box.x + mate.x - mate.given.x, y: box.y + mate.y - mate.given.y })
-      makeRoom(box, [...this.boxes.values()])
+      makeRoom(box, [...this.boxes.values()], this.down)
       this.boxes.set(box.id, box)
     }
     for (const { id, placed, x, y } of this.boxes.values()) if (!placed && !this.moved[id]) this.seen.set(id, { x, y })
@@ -248,6 +272,13 @@ export const LanternFlowCanvas = {
   arrange() {
     for (const box of this.boxes.values()) this.put(box)
     this.route(() => true)
+  },
+
+  // A box may be higher than the server was told.
+  grow() {
+    const { y, h } = this.area()
+    const low = Math.max(...[...this.boxes.values()].map((box) => box.y + box.el.offsetHeight)) + PAD - y
+    if (low > h) this.part("view").style.setProperty("--gh", low)
   },
 
   paint() {
@@ -272,14 +303,33 @@ export const LanternFlowCanvas = {
 
   // ── The view ──
 
-  /** Puts a view on the page and keeps it. */
+  /** Puts a view on the page and keeps it. Without one, the style sheet has it again. */
   show(view) {
+    if (view && this.fluid) view = this.hold(view)
     this.view = view
     this.part("world").toggleAttribute("data-ready", true) // from here on it moves smoothly; the first view is just there
     const { style } = this.part("view")
-    style.setProperty("--x", `${view.x}px`)
-    style.setProperty("--y", `${view.y}px`)
-    style.setProperty("--z", view.z)
+    style.setProperty("--x", view && `${view.x}px`)
+    style.setProperty("--y", view && `${view.y}px`)
+    style.setProperty("--z", view && view.z)
+  },
+
+  /** The area the server drew, in canvas units. */
+  area() {
+    const { style } = this.part("view")
+    const [x, y, w, h] = ["--gx", "--gy", "--gw", "--gh"].map((name) => Number(style.getPropertyValue(name)))
+    return { x, y, w, h }
+  },
+
+  /** A canvas as high as its boxes is moved to its ends and no further. One that fits stays. */
+  hold({ x, y, z }) {
+    const [area, size] = [this.area(), this.size()]
+    const within = (at, from, length, room) => {
+      const over = Math.max(length * z - room, 0) / 2
+      const middle = (room - length * z) / 2 - from * z
+      return clamp(at, middle - over - 24, middle + over + 24)
+    }
+    return { x: within(x, area.x, area.w, size.w), y: within(y, area.y, area.h, size.h), z }
   },
 
   /** The view as it is now, also when the style sheet decides or it is still moving. */
@@ -290,6 +340,7 @@ export const LanternFlowCanvas = {
   },
 
   best() {
+    if (this.fluid && this.fitted === "first") return null
     const boxes = [...this.boxes.values()].map((box) => ({ ...box, w: box.el.offsetWidth || box.w, h: box.el.offsetHeight || box.h }))
     if (!boxes.length) return { x: 0, y: 0, z: 1 }
     const [x, y] = ["--sx", "--sy"].map((name) => Number(this.part("view").style.getPropertyValue(name)))
@@ -358,7 +409,7 @@ export const LanternFlowCanvas = {
   route(which) {
     for (const line of this.lines.filter(which)) {
       const text = line.el.querySelector("text")
-      const [path, x, y] = curve(this.boxes.get(line.from), this.boxes.get(line.to), text?.textContent.length)
+      const [path, x, y] = curve(this.boxes.get(line.from), this.boxes.get(line.to), text?.textContent.length, this.down)
       for (const el of line.el.querySelectorAll("path")) el.setAttribute("d", path)
       text?.setAttribute("x", x)
       text?.setAttribute("y", y)
@@ -368,6 +419,12 @@ export const LanternFlowCanvas = {
 
   move(id, x, y) {
     const box = this.boxes.get(id)
+    if (this.fluid) {
+      const area = this.area()
+      const side = Math.max(this.size().w - area.w, 0) / 2 - 8
+      x = clamp(x, area.x - side, area.x + area.w + side - box.w)
+      y = clamp(y, area.y + 8, area.y + area.h - 8 - (box.el.offsetHeight || box.h))
+    }
     const was = this.moved[id]?.was ?? `${box.given.x} ${box.given.y}`
     Object.assign(box, { x: Math.round(x), y: Math.round(y) })
     this.moved[id] = { x: box.x, y: box.y, was }
@@ -446,7 +503,7 @@ export const LanternFlowCanvas = {
   targets() {
     return [...this.boxes.keys()].filter((id) => !this.refuses(id)).sort((a, b) => {
       const [one, two] = [this.boxes.get(a), this.boxes.get(b)]
-      return one.x - two.x || one.y - two.y
+      return this.down ? one.y - two.y || one.x - two.x : one.x - two.x || one.y - two.y
     })
   },
 
@@ -482,7 +539,10 @@ export const LanternFlowCanvas = {
     if (inside) {
       to = this.el.ownerDocument.elementFromPoint(client.x, client.y).closest("[data-node]")?.dataset.node ?? null
       if (!to || to === link.from) {
-        const away = ({ x, y, h }) => Math.hypot(x - link.point.x, y + h / 2 - link.point.y) * this.view.z
+        const away = (box) => {
+          const { x, y } = this.inlet(box)
+          return Math.hypot(x - link.point.x, y - link.point.y) * this.view.z
+        }
         const near = this.targets().map((id) => [away(this.boxes.get(id)), id]).filter(([by]) => by < 28)
         to = near.sort(([a], [b]) => a - b)[0]?.[1] ?? to
       }
@@ -493,6 +553,11 @@ export const LanternFlowCanvas = {
     if (no) this.say(this.words(no, to))
     else if (!link.tapped) this.say("")
     this.paint()
+  },
+
+  /** Where lines arrive at a box. */
+  inlet({ x, y, w, h }) {
+    return this.down ? { x: x + w / 2, y } : { x, y: y + h / 2 }
   },
 
   /** A sentence about the line, in the language of the page. */
@@ -507,8 +572,8 @@ export const LanternFlowCanvas = {
     const draft = this.part("draft")
     const from = link && this.boxes.get(link.from)
     let path = ""
-    if (from && link.to && !this.refuses(link.to)) [path] = curve(from, this.boxes.get(link.to))
-    else if (from && link.point) path = loose(from, link.point)
+    if (from && link.to && !this.refuses(link.to)) [path] = curve(from, this.boxes.get(link.to), 0, this.down)
+    else if (from && link.point) path = loose(from, link.point, this.down)
     draft.setAttribute("d", path)
   },
 
@@ -533,8 +598,9 @@ export const LanternFlowCanvas = {
     if (!onConnectEmpty) return this.endLink()
     const box = this.boxes.get(from)
     // The new box has its input handle where the line ended.
-    const { x, y } = point ?? { x: box.x + box.w + 96, y: box.y + box.h / 2 }
-    this.send(onConnectEmpty, { source: from, x: Math.round(x), y: Math.round(y - 32) }, null)
+    const { x, y } = point ?? this.inlet(this.down ? { ...box, y: box.y + box.h + 96 } : { ...box, x: box.x + box.w + 96 })
+    const [left, up] = this.down ? [100, 0] : [0, 32] // half of a box without a size
+    this.send(onConnectEmpty, { source: from, x: Math.round(x - left), y: Math.round(y - up) }, null)
   },
 
   send(event, payload, to) {
@@ -835,6 +901,8 @@ export const LanternFlowCanvas = {
     if (event.key !== "Escape" || event.isComposing) return
     const { gesture, link, picked } = this
     const { target } = event
+    const top = topLayer()
+    if (top && top !== this.el && !top.contains(this.el)) return // for the list that is open on a box
     // With the focus nowhere, or on a dialog around the canvas, an Escape is for the canvas too.
     if (gesture?.live) this.endGesture({ undo: true })
     else if (link && !link.sent && (this.el.contains(target) || target.contains?.(this.el))) {

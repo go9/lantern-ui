@@ -1,0 +1,54 @@
+/* The canvas of Lantern, as high as its steps, with room for the kind of the first. One too wide for
+ * its place starts at the first step, and people move it. */
+.lui-agent-flow { --lui-agent-hue: var(--lui-agent-accent); border-radius: var(--lantern-radius-lg); background: var(--lantern-surface); box-shadow: var(--lui-agent-shadow-hairline); font-family: var(--lantern-font); }
+.lui-agent-flow .lui-flow { height: auto; container-type: inline-size; border: 0; background: none; }
+.lui-agent-flow .lui-flow-view {
+  --z: 1;
+  --x: calc(max(var(--rx) / 2, 0px) + clamp(min(var(--rx), 0px), 50cqw - (var(--sx) - var(--gx) + 182) * 1px, 0px) - var(--gx) * var(--u));
+  --y: calc((22 - var(--gy)) * var(--u));
+  position: relative;
+  inset: auto;
+  height: calc((var(--gh) + 14) * 1px);
+  background: radial-gradient(var(--lantern-border-strong) 1px, transparent 1.25px) calc(var(--x) * var(--d)) var(--y) / calc(22 * var(--u)) calc(22 * var(--u));
+}
+.lui-agent-flow .lui-flow-tools [aria-label] { display: none; } /* The keys and a pinch still zoom. */
+
+/* The line goes all the way to the card, without an arrow. */
+.lui-agent-flow .lui-flow-lines { stroke: var(--lantern-border-strong); stroke-width: 1.25; }
+.lui-agent-flow .lui-flow-lines :is(g[data-lit], [data-part="draft"]) { stroke: var(--lui-agent-accent); stroke-width: 1.25; }
+.lui-agent-flow .lui-flow-lines marker path { d: path("M0 4H10"); stroke-width: 1; }
+.lui-agent-flow .lui-flow-lines [data-line] { transition: stroke 150ms ease; }
+.lui-agent-flow .lui-flow-lines text { stroke: var(--lantern-surface); font-size: var(--lui-agent-text-2xs); font-weight: 500; }
+
+.lui-agent-flow .lui-flow-node { padding: 0; border: 0; border-radius: 1.125rem; background: var(--lantern-surface-raised); box-shadow: var(--lui-agent-shadow-card); color: var(--lantern-fg); }
+.lui-agent-flow .lui-flow-node:is(:hover, [data-held]) { box-shadow: var(--lui-agent-shadow-raised); }
+.lui-agent-flow .lui-flow-node[data-selected] { box-shadow: 0 0 0 1.5px var(--lui-agent-accent), 0 2px 10px rgb(0 0 0 / 0.045); }
+.lui-agent-flow .lui-flow-box { inset: 0; }
+.lui-agent-flow .lui-flow-box:focus-visible { outline-offset: 0; }
+.lui-agent-flow .lui-flow-content { position: static; overflow-wrap: normal; }
+.lui-agent-flow-card { display: contents; }
+.lui-agent-flow-kind { position: absolute; bottom: calc(100% + 0.375rem); left: 0; box-sizing: border-box; max-width: 100%; padding: 0 0.5rem; overflow: hidden; border-radius: var(--lantern-radius-sm); background: color-mix(in oklab, var(--lui-agent-hue) 14%, var(--lantern-surface)); color: color-mix(in oklab, var(--lui-agent-hue) 55%, var(--lantern-fg)); font-size: var(--lui-agent-text-2xs); font-weight: 500; line-height: 1.5rem; text-overflow: ellipsis; white-space: nowrap; }
+
+.lui-agent-flow-step { display: flex; align-items: center; gap: 0.625rem; padding: 0.625rem; }
+.lui-agent-flow-icon { display: grid; flex: none; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: var(--lantern-radius-md); background: color-mix(in oklab, var(--lui-agent-hue) 12%, var(--lantern-surface-raised)); box-shadow: 0 0 0 1px color-mix(in oklab, var(--lui-agent-hue) 20%, var(--lantern-surface-raised)); color: var(--lui-agent-hue); }
+.lui-agent-flow-icon .lui-icon { width: 1rem; height: 1rem; }
+.lui-agent-flow-step div { min-width: 0; }
+.lui-agent-flow-step p { margin: 0; overflow: hidden; font-size: var(--lui-agent-text); font-weight: 600; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
+.lui-agent-flow-step p + p { margin-top: 0.125rem; font-size: var(--lui-agent-text-xs); font-weight: 400; line-height: 1.375; color: var(--lantern-fg-muted); }
+
+.lui-agent-flow-rule { display: flex; gap: 0.375rem; padding: 0.625rem 0.75rem; font-size: var(--lui-agent-text-sm); line-height: 1.5rem; color: var(--lantern-fg-muted); }
+.lui-agent-flow-rule + .lui-agent-flow-rule { margin-top: -0.875rem; }
+/* Six dots: the card can be moved. */
+.lui-agent-flow-rule::before { content: ""; flex: none; align-self: start; width: 10px; height: 15px; margin-top: 0.3125rem; background: radial-gradient(circle, var(--lui-agent-mark) 1.1px, transparent 1.4px) 0 0 / 5px 5px; }
+.lui-agent-flow-rule > span { flex: none; min-width: 1.75rem; max-width: 33%; overflow-wrap: anywhere; }
+.lui-agent-flow-rule > div { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; min-width: 0; }
+.lui-agent-flow-subject { box-sizing: border-box; max-width: 100%; overflow: hidden; height: 1.5rem; padding: 0 0.375rem; border-radius: var(--lantern-radius-sm); background: var(--lantern-surface-raised); box-shadow: var(--lui-agent-shadow-button); font-size: var(--lui-agent-text-xs); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; color: var(--lantern-fg); }
+.lui-agent-flow-subject .lui-icon { display: inline-block; width: 0.75rem; height: 0.75rem; margin-inline-end: 0.25rem; vertical-align: -0.125rem; color: var(--lantern-fg-muted); }
+.lui-agent-flow-rule .lui-field { display: block; width: auto; min-width: 0; max-width: 100%; }
+.lui-agent-flow-rule .lui-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.lui-agent-flow-rule .lui-field .lui-select-toggle { gap: 0.25rem; height: 1.5rem; padding: 0 0.375rem; border: 0; border-radius: var(--lantern-radius-sm); background: var(--lantern-surface-sunken); box-shadow: none; font-size: var(--lui-agent-text-xs); font-weight: 500; line-height: 1.5rem; transition: background-color 100ms ease; }
+.lui-agent-flow-rule .lui-select-toggle:is(:hover, [aria-expanded="true"]) { background: var(--lui-agent-hover-strong); }
+.lui-agent-flow-rule .lui-field:last-child:not(:only-of-type) .lui-select-toggle::before { content: ""; flex: none; width: 0.375rem; height: 0.375rem; border-radius: 999px; background: var(--lui-agent-hue); }
+.lui-agent-flow-rule .lui-select-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* As wide as its longest option, and not as its narrow button. */
+.lui-agent-flow-rule [data-part="positioner"] { width: max-content !important; min-width: 9rem !important; }

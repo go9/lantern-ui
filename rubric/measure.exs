@@ -135,7 +135,12 @@ defmodule Rubric.Measure do
       {"context_cards", 5, one_item: %{n: "two"}},
       {"code_block", 20, one_item: %{n: "two"}},
       {"recommendation_card", 3, selected: %{v: "b"}, accepted: %{on: true}},
-      {"selection_actions", 5, state: %{v: "working"}, text: %{n: "two"}}
+      {"selection_actions", 5, state: %{v: "working"}, text: %{n: "two"}},
+      # 5 options, a tag, and the 5 rows of its menu
+      {"automation_sentence", 11, value: %{n: "When {o1} o"}, state: %{v: "edited"}},
+      {"fine_tune_card", 8, value: %{page: 2}, state: %{v: "edited"}},
+      # 10 cards and 9 lines
+      {"flowchart", 19, one_card: %{n: "two"}, selected: %{v: "s3"}}
     ]
   end
 
@@ -858,6 +863,44 @@ defmodule Rubric.Measure do
       <p id="sa-p">{@n}</p>
       <:action :for={i <- 1..5} name={"do-#{i}"} more={i > 2}>Do {i}</:action>
     </.selection_actions>
+    """
+  end
+
+  defp html("automation_sentence", assigns) do
+    ~H"""
+    <.automation_sentence
+      id="as"
+      value={if @n == "one", do: "When {o1} ", else: @n}
+      on_change="write"
+      on_toggle="toggle"
+      enabled={if(@v == "edited", do: true)}
+    >
+      <:option :for={i <- 1..5} value={"o#{i}"} label={"option #{i}"} kind="trigger" after="when" />
+    </.automation_sentence>
+    """
+  end
+
+  defp html("fine_tune_card", assigns) do
+    ~H"""
+    <.fine_tune_card id="ft" title="Card" on_change="tune" state={if(@v == "edited", do: @v)}>
+      <:choice name="layout" label="Layout" value="Row" options={["Row", "Grid"]} />
+      <:number :for={i <- 1..4} name={"n#{i}"} label="Width" value={if i == 1, do: @page, else: i} />
+      <:select name="type" label="Type" value="Classic" options={["Classic"]} />
+    </.fine_tune_card>
+    """
+  end
+
+  defp html("flowchart", assigns) do
+    ~H"""
+    <.flowchart id="fw" label="New orders" on_select="select" selected={@v}>
+      <:step
+        :for={i <- 1..10}
+        id={"s#{i}"}
+        kind="Step"
+        title={if i == 5, do: @n, else: "Step #{i}"}
+        icon="inbox"
+      />
+    </.flowchart>
     """
   end
 

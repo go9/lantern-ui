@@ -231,6 +231,27 @@ defmodule LanternUI.GeneratedIdTest do
           <:option value="b" title="B">{@tick}</:option>
         </.recommendation_card>
       </section>
+      <section data-case="automation_sentence">
+        <.automation_sentence
+          :for={_ <- 1..2}
+          title={"A #{@tick}"}
+          value={"#{@tick} {a} {b} #{@tick}"}
+          on_change="write"
+          on_toggle="toggle"
+          enabled={if @tick > 0, do: true}
+        >
+          <:option value="a" label={"a #{@tick}"} kind="trigger" />
+          <:option value="b" label="b" kind="action">{@tick}</:option>
+        </.automation_sentence>
+      </section>
+      <section data-case="fine_tune_card">
+        <.fine_tune_card title={"F #{@tick}"} on_change="tune">
+          <:choice name="layout" label="Layout" value={@tick} options={[0, 1, 2]} />
+          <:number name="width" label="Width" value={@tick} />
+          <:select name="type" label="Type" value={@tick} options={[0, 1, 2]} />
+        </.fine_tune_card>
+        <.fine_tune_card title={"F #{@tick}"} on_change="tune" />
+      </section>
       <section data-case="selection_actions">
         <.selection_actions :for={_ <- 1..2} on_action="x">
           {@tick}
