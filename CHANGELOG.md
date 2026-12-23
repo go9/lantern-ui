@@ -68,7 +68,7 @@ All notable changes to this project are documented here. The format follows
 - Agent: `chat`, `search` and `sidebar_nav` draw the conversation, a search through it, and the list of chats. Thinking, tools, charts, questions and answers can stand together in one `chat_message`.
 - Agent: `automation_sentence` lets people change a rule in the sentence that says it, `fine_tune_card` corrects values an agent chose, and `flowchart` draws the steps of a workflow.
 - `flow_canvas`: `direction="down"` lays boxes out from top to bottom.
-- `select`: an option takes a `hint`, a few words at the end of its row.
+- `select`: an option takes a `description`, a few words at the end of its row.
 - `board`: columns of cards that people move with the mouse, by touch or with the keyboard.
 - `gantt`: what ran when, on a time axis that people zoom and move. `activity_feed`: what goes on, line by line, with the newest in view. `steps`: how far something is.
 - `filter_bar`: a chip for each filter that is on, and a button that adds more. `selection_bar`: what to do with the picked things.
