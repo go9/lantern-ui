@@ -29,7 +29,7 @@ const themes = {
   light: block(":root"),
   ".light": block(".light"),
   dark: block(".dark"),
-  "system dark": block(":root:not(.light)").replace(/^/, ""),
+  "system dark": block(':root:not(.light):where(:not([data-lantern-theme="shadcn"]))').replace(/^/, ""),
 }
 
 for (const [name, body] of Object.entries(themes)) {

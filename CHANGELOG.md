@@ -8,6 +8,26 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 - Tailwind token layer rewritten on Lantern's own theme tokens; colors may shift slightly. It is now `lantern_ui_tailwind.css`; `lantern_ui_compat.css` is deprecated and only imports it.
+- Requires LiveView 1.1. The components already used APIs that 1.0 lacks.
+- `icon_button`, `segmented`, `progress_ring` and `property_row` go away in 1.0. The warnings said 0.9.0, which is out.
+- A sheet that the server closes disappears at once instead of sliding out. Closing it in the browser still animates.
+- Generated ids start with `lui-` everywhere (accordion ids did not), and a `command_group` names itself with `aria-label`.
+
+### Fixed
+- `select`: the first pick on an empty select stayed empty when its form had no `phx-change`, and a multi-select lost the `[]` in its name. 0.9.0 and 0.10.0 have this bug; in 0.9.0 it hits every form.
+- `menubar` opens again (broken since 0.9.0).
+- `radio`, `slider`, `accordion`, `tabs` and `pagination` with `controlled` follow the server.
+- Components without an `id` keep their generated one, so an open popover, menu or accordion survives a patch.
+- A patch no longer takes focus from a slider thumb, a radio or an open dropdown, and no longer closes an open date picker or menubar menu.
+- Escape closes only the top layer: a picker, autocomplete or select inside a modal, sheet or command palette closes before its container.
+- Select and menus take keyboard focus when they open, and Escape returns it to the control.
+- Two `tree`s on a page keep their own state, and a tree follows a change to only `current_id` or `expanded_ids`.
+- A tree or Zag component no longer blocks patches to look-alike elements elsewhere on the page.
+- Preset `shadcn` stays readable when the OS is dark and the page has no `.dark` class.
+- Dialogs, sheets and the command palette fit a phone without a host `box-sizing` reset.
+- Pressed buttons fill only the bookmark icon.
+- Charts escape every value in the hover layer, survive emptied data and clean up on destroy. `theme` removes its listener and no longer injects a `<style>`.
+- The Hex package ships `LICENSE` and `THIRD_PARTY_NOTICES.md`.
 
 ## [0.11.0] - 2026-11-30
 

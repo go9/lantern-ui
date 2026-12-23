@@ -11,6 +11,8 @@ The gate checks standard sizing, mixed toolbar heights (the Filters trigger is t
 
 Set `QA_REPORT_DIR` to save screenshots and JSON measurements. Mutation evidence is recorded in [control-scale-mutation.md](evidence/control-scale-mutation.md).
 
+`foundation.mjs` covers what the hooks share: patches against open panels and focus, controlled values, Escape order, OS dark. Add a name to run part of it (`node test/qa/foundation.mjs Escape`).
+
 The floating-layer first-frame check samples every animation frame from first
 visibility through 300ms later, measuring the positioner so popover fade+scale
 does not count as a jump. It covers table Filters and View,

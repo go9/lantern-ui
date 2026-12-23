@@ -76,6 +76,7 @@ jobs:
           node test/qa/run.mjs --consistency --consistency-legacy
           node test/qa/run.mjs --charts
           node test/qa/position_stability.mjs
+          node test/qa/foundation.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

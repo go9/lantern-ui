@@ -85,16 +85,17 @@ check("scope: a tree leaves attributes outside it to the server", async (page) =
   assert.equal(await page.$eval("#outsider", (el) => el.getAttribute("aria-selected")), "true")
 })
 
-check("scope: controlled radio, slider, accordion and pager follow the server", async (page) => {
+check("scope: controlled radio, slider, accordion, tabs and pager follow the server", async (page) => {
   await page.click("#other")
   await settle()
   const state = await page.evaluate(() => ({
     radio: document.querySelector('#radio input[value="b"]').checked,
     slider: document.querySelector("#slider-slider [role=slider]").getAttribute("aria-valuenow"),
     accordion: [...document.querySelectorAll("#accordion button")].map((b) => b.getAttribute("aria-expanded")),
+    tabs: [...document.querySelectorAll("#tabs [role=tab]")].map((tab) => tab.getAttribute("aria-selected")),
     pager: document.querySelector("#pager [aria-current=page]")?.textContent.trim(),
   }))
-  assert.deepEqual(state, { radio: true, slider: "70", accordion: ["false", "true"], pager: "3" })
+  assert.deepEqual(state, { radio: true, slider: "70", accordion: ["false", "true"], tabs: ["false", "true"], pager: "3" })
 })
 
 // A patch from elsewhere: a script click moves no focus and dismisses nothing.
@@ -135,7 +136,7 @@ check("patch: a radio keeps focus", async (page) => {
 
 check("patch: an open popover without an id stays open", async (page) => {
   await page.click("#no-id-trigger")
-  await settle()
+  await page.waitForSelector("#no-id-content", { visible: true })
   await patch(page)
   assert.equal(await text(page, "#no-id-content"), "Patched 1 times")
   assert.equal(await page.$eval("#no-id-content", (el) => el.checkVisibility()), true)
@@ -156,7 +157,8 @@ check("dialogs stay inside a phone screen without a host box-sizing reset", asyn
       document.getElementById(id).dispatchEvent(new CustomEvent("lantern:dialog:open"))
     }, id)
     await settle()
-    const [left, right] = await page.$eval(`#${id} [role$="dialog"]`, (el) => {
+    const [left, right] = await page.$eval(`#${id} [role$="dialog"]`, async (el) => {
+      await Promise.all(el.getAnimations().map(({ finished }) => finished)) // the sheet slides in
       const box = el.getBoundingClientRect()
       return [box.left, box.right]
     })
@@ -172,6 +174,7 @@ for (const [container, opener, panel] of [
   ["layers", "#in-modal-who", '#in-modal-who-ac [data-part="panel"]'],
   ["layers", "#in-modal-search", '#in-modal-search-select [data-part="panel"]'],
   ["layers", "#in-modal-select", '#in-modal-select-select [data-part="content"]'],
+  ["sheet", '#in-sheet-date-picker [data-part="toggle"]', "#in-sheet-date-calendar"],
   ["command", "#in-command", '#in-command-select [data-part="content"]'],
 ]) {
   check(`Escape closes ${opener} first, then #${container}`, async (page) => {
@@ -226,7 +229,8 @@ check("patch: an open menubar menu stays open, in place and usable", async (page
 check("theme: the shadcn preset stays readable when only the OS is dark", async (page) => {
   await page.evaluate(() => document.documentElement.setAttribute("data-lantern-theme", "shadcn"))
   await settle()
-  const { button, text, scheme } = await page.evaluate(() => {
+  const { button, text, scheme } = await page.evaluate(async () => {
+    await Promise.all(document.querySelector("#solid").getAnimations().map(({ finished }) => finished))
     // Any CSS colour to its luminance, through a pixel on the white page.
     const luminance = (color) => {
       const ctx = document.createElement("canvas").getContext("2d")

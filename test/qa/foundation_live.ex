@@ -90,7 +90,7 @@ defmodule LanternUI.QA.FoundationLive do
       </.menubar_menu>
     </.menubar>
     <.sheet id="sheet" title="Sheet">
-      <p>Sheet</p>
+      <.date_picker id="in-sheet-date" name="in_sheet_date" label="Date" />
     </.sheet>
     <.side_panel_toggle id="panel-toggle" panel_id="tick" panel_key="qa" open label="Panel" />
     <.button id="solid" variant="solid">Save</.button>
@@ -103,6 +103,10 @@ defmodule LanternUI.QA.FoundationLive do
     </.radio>
     <.slider id="slider" name="slider" value={if @other?, do: 70, else: 20} controlled />
     <.slider id="free-slider" name="free" value={20} label={"Free #{@tick}"} />
+    <.tabs_list id="tabs" active_tab={if @other?, do: "b", else: "a"} controlled>
+      <:tab name="a">A</:tab>
+      <:tab name="b">B</:tab>
+    </.tabs_list>
     <.accordion id="accordion" value={if @other?, do: ["b"], else: ["a"]} controlled>
       <.accordion_item id="a">
         <:header>A</:header><:panel>Panel A</:panel>
