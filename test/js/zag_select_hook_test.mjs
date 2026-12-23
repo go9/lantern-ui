@@ -74,7 +74,7 @@ function fixture({
         </button>
       </div>
       <div data-scope="select" data-part="positioner">
-        <div data-scope="select" data-part="content" role="listbox" hidden tabindex="-1">
+        <div data-scope="select" data-part="content" role="listbox" aria-labelledby="${id}" hidden tabindex="-1">
           <div>${itemButtons}</div>
         </div>
       </div>
@@ -325,13 +325,13 @@ test("multiple with max: picks past the cap are reverted", async () => {
 })
 
 test("listbox is named by the trigger, not zag's absent label part", async () => {
-  const { el, component } = mount(fixture({ extraRoot: `data-labelled-by="status"` }), {
+  const { el, component } = mount(fixture(), {
     rootId: "status-select",
   })
   await sleep()
 
   // Zag's content props point aria-labelledby at a label part lantern does
-  // not render; render() re-points it at the trigger instead.
+  // not render; the server's own name must survive them.
   assert.equal(el.querySelector('[data-part="content"]').getAttribute("aria-labelledby"), "status")
   assert.ok(component())
 })

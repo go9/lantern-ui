@@ -480,7 +480,11 @@ export class Component {
     this.machine.stop()
   }
 
-  spreadProps = (el, props) => {
+  spreadProps = (el, { "aria-labelledby": labelledBy, ...props }) => {
+    // Lantern renders no Zag `label` part: pointing at one would drop the name the server gave.
+    if (labelledBy && !labelledBy.endsWith(`:${this.machine.scope.id}:label`)) {
+      props["aria-labelledby"] = labelledBy
+    }
     const ownId = this.spreads.get(el)?.ownId ?? !el.id
     const cleanup = spreadProps(el, props, this.machine.scope.id)
     this.spreads.set(el, { cleanup, props, ownId })

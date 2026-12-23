@@ -27,6 +27,7 @@ All notable changes to this project are documented here. The format follows
 - Dialogs, sheets and the command palette fit a phone without a host `box-sizing` reset.
 - Pressed buttons fill only the bookmark icon.
 - Charts escape every value in the hover layer, survive emptied data and clean up on destroy. `theme` removes its listener and no longer injects a `<style>`.
+- A labelled `slider` keeps its accessible name; `radio` and `select` no longer point at a label that does not exist.
 - The Hex package ships `LICENSE` and `THIRD_PARTY_NOTICES.md`.
 
 ## [0.11.0] - 2026-11-30

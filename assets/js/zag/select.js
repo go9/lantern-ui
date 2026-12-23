@@ -178,11 +178,6 @@ export class LanternSelect extends Component {
     const contentEl = this.el.querySelector(part("content"))
     if (contentEl) {
       this.spreadProps(contentEl, this.api.getContentProps())
-      // Zag points the listbox at a `label` part we do not render (lantern
-      // labels with a plain `<label for>`). Name it by the trigger instead —
-      // always present under a stable id — and re-assert after every spread.
-      const labelledBy = getString(this.el, "labelledBy")
-      if (labelledBy) contentEl.setAttribute("aria-labelledby", labelledBy)
       this.applyItemProps()
     }
 

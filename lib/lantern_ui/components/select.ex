@@ -229,7 +229,6 @@ defmodule LanternUI.Components.Select do
         data-value={if @controlled, do: @value_json}
         data-default-value={unless @controlled, do: @default_json}
         data-trigger-id={@id}
-        data-labelled-by={@id}
         data-placeholder={@placeholder}
         data-invalid={@errors != [] || nil}
         data-multiple={@multiple || nil}

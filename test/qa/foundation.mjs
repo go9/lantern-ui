@@ -139,6 +139,20 @@ for (const [name, selector, keys] of [
   })
 }
 
+check("names: every label a widget points at exists", async (page) => {
+  const dangling = await page.$$eval("[phx-hook] [aria-labelledby], [phx-hook][aria-labelledby]", (els) =>
+    els
+      .filter((el) => el.checkVisibility())
+      .filter((el) => el.getAttribute("aria-labelledby").split(" ").some((id) => !document.getElementById(id)))
+      .map((el) => `${el.closest("[phx-hook]").id} ${el.dataset.part}: ${el.getAttribute("aria-labelledby")}`))
+  assert.deepEqual(dangling, [])
+})
+
+check("names: a labelled slider has an accessible name", async (page) => {
+  const thumb = await page.$("#c-slider-slider [role=slider]")
+  assert.equal((await page.accessibility.snapshot({ root: thumb })).name, "Volume")
+})
+
 check("patch: an open dropdown stays open and keeps the keyboard", async (page) => {
   await page.focus("#dropdown [data-part=trigger] button")
   await page.keyboard.press("Enter")
