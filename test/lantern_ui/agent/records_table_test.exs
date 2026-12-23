@@ -148,4 +148,58 @@ defmodule LanternUI.Agent.RecordsTableTest do
     assert Floki.attribute(html, "[title]", "title") == ["Local, Gelato"]
     assert Floki.attribute(html, "span > span", "data-color") == ["3"]
   end
+
+  test "in a form nothing in it submits" do
+    buttons = Floki.find(table(), "button")
+    assert length(buttons) > 5
+    assert Enum.uniq(Floki.attribute(buttons, "type")) == ["button"]
+    assert length(Floki.attribute(buttons, "type")) == length(buttons)
+  end
+
+  test "a column without a key sorts by its label" do
+    assigns = %{__changed__: nil}
+
+    html =
+      ~H"""
+      <RecordsTable.records_table label="c" rows={[]} on_sort="sort" sort_by="Company">
+        <:col label="Company" sortable>x</:col>
+      </RecordsTable.records_table>
+      """
+      |> rendered_to_string()
+      |> Floki.parse_fragment!()
+
+    assert Floki.attribute(html, ".lui-agent-records-sort", "phx-value-by") == ["Company"]
+    assert Floki.attribute(html, "th[aria-sort]", "aria-sort") == ["ascending"]
+  end
+
+  test "says so when there are no rows, and calculates nothing" do
+    assert words(table(), ".lui-empty") == ""
+    assert words(table(rows: []), ".lui-empty") == "Nothing here yet"
+    assert Floki.find(table(rows: []), "tfoot") == []
+  end
+
+  test "an id of a row never meets one of the table" do
+    rows = for id <- ~w(options new rivals-menu), do: %{id: id, name: id, rivals: nil}
+    ids = table(rows: rows) |> Floki.attribute("[id]", "id")
+    assert ids == Enum.uniq(ids)
+  end
+
+  test "two without an id have ids of their own" do
+    assigns = %{__changed__: nil}
+
+    ids =
+      ~H"""
+      <RecordsTable.records_table :for={_ <- 1..2} label="c" rows={[%{id: 1, name: "A"}]}>
+        <:col label="Company" key="name">x</:col>
+        <:menu key="name">x</:menu>
+        <:new_col on_click="add">File</:new_col>
+      </RecordsTable.records_table>
+      """
+      |> rendered_to_string()
+      |> Floki.parse_fragment!()
+      |> Floki.attribute("[id]", "id")
+
+    assert length(ids) >= 16
+    assert ids == Enum.uniq(ids)
+  end
 end

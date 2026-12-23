@@ -12,6 +12,7 @@ defmodule LanternUI.Agent.RecordsTable do
 
   alias LanternUI.Agent.Parts
   alias LanternUI.Class
+  alias LanternUI.Components.EmptyState
   alias LanternUI.Components.Popover
   alias LanternUI.Shared
 
@@ -87,7 +88,11 @@ defmodule LanternUI.Agent.RecordsTable do
 
   slot :col, required: true, doc: "One column. Its content is the cell, and it gets the row." do
     attr(:label, :string, required: true, doc: "The heading.")
-    attr(:key, :string, doc: "Its name for `sort_by`, `:menu` and `:foot`.")
+
+    attr(:key, :string,
+      doc: "Its name for `sort_by`, `:menu` and `:foot`. The `label` without it."
+    )
+
     attr(:icon, :string, doc: "Icon before the heading.")
     attr(:width, :integer, doc: "Pixels to start with. 200 without it, and 270 for the first.")
     attr(:sortable, :boolean, doc: "Show the arrow that sorts.")
@@ -107,6 +112,8 @@ defmodule LanternUI.Agent.RecordsTable do
     attr(:on_click, :any, required: true, doc: "Event or `JS` command.")
   end
 
+  slot(:empty, doc: "What to show when there are no rows.")
+
   def records_table(assigns) do
     selected = MapSet.new(assigns.selected || [], &to_string/1)
     ids = MapSet.new(assigns.rows, &to_string(&1.id))
@@ -114,7 +121,12 @@ defmodule LanternUI.Agent.RecordsTable do
 
     cols =
       for {col, i} <- Enum.with_index(assigns.col),
-          do: Map.merge(col, %{width: col[:width] || if(i == 0, do: 270, else: 200), index: i})
+          do:
+            Map.merge(col, %{
+              key: col[:key] || col.label,
+              width: col[:width] || if(i == 0, do: 270, else: 200),
+              index: i
+            })
 
     assigns =
       assigns
@@ -145,7 +157,7 @@ defmodule LanternUI.Agent.RecordsTable do
           <colgroup>
             <col
               :for={col <- @cols}
-              data-key={col[:key] || col.label}
+              data-key={col.key}
               data-width={col.width}
               style={"width: #{col.width}px"}
             />
@@ -157,43 +169,74 @@ defmodule LanternUI.Agent.RecordsTable do
                 :for={col <- @cols}
                 id={@id}
                 col={col}
-                menu={Enum.find(@menu, &(&1.key == col[:key]))}
-                dir={col[:key] && col[:key] == @sort_by && (@sort_dir || "asc")}
+                menu={Enum.find(@menu, &(&1.key == col.key))}
+                dir={col.key == @sort_by && (@sort_dir || "asc")}
                 on_sort={@on_sort}
               >
-                <.box
-                  :if={col.index == 0 && @on_select}
-                  aria-label={"Select all #{@label}"}
-                  checked={@all?}
-                  data-some={@some?}
-                  phx-click={@on_select}
-                  phx-value-all={to_string(!@all?)}
-                />
+                <label :if={col.index == 0 && @on_select}>
+                  <input
+                    type="checkbox"
+                    aria-label={"Select all #{@label}"}
+                    checked={@all?}
+                    data-some={@some?}
+                    phx-click={@on_select}
+                    phx-value-all={to_string(!@all?)}
+                  />
+                </label>
               </.column>
               <th><.tools id={@id} new_col={@new_col} on_select={@on_select} /></th>
             </tr>
           </thead>
           <tbody>
-            <tr :for={row <- @rows} :key={row.id} id={"#{@id}-#{row.id}"} phx-no-format><th scope="row"><div><.box
-              :if={@on_select}
-              aria-label={"Select #{row.name}"}
-              checked={to_string(row.id) in @chosen}
-              phx-click={@on_select}
-              phx-value-id={row.id}
-            /><i aria-hidden="true">{String.first(row.name)}</i><span>{render_slot(hd(@cols), row)}</span></div></th><td
-              :for={col <- tl(@cols)}
-            ><span :if={pending?(col, row)} class="lui-agent-records-pending">Calculating…</span>{if !pending?(col, row), do: render_slot(col, row)}</td><td></td></tr>
+            <tr
+              :for={row <- @rows}
+              :key={row.id}
+              id={"#{@id}-row-#{row.id}"}
+              phx-no-format
+            ><.name row={row} col={@col} chosen={to_string(row.id) in @chosen} on_select={@on_select}
+            /><td :for={col <- tl(@col)}><.value row={row} col={col} /></td><td></td></tr>
           </tbody>
-          <tfoot :if={@foot != []}>
+          <tfoot :if={@foot != [] && @rows != []}>
             <tr>
-              <td :for={col <- @cols}>{render_slot(Enum.filter(@foot, &(&1.key == col[:key])))}</td>
+              <td :for={col <- @cols}>{render_slot(Enum.filter(@foot, &(&1.key == col.key)))}</td>
               <td></td>
             </tr>
           </tfoot>
         </table>
+        <%= if @rows == [] do %>
+          {render_slot(@empty)}
+          <EmptyState.empty_state :if={@empty == []} icon="inbox" title="Nothing here yet" />
+        <% end %>
       </div>
     </div>
     """
+  end
+
+  # The rows take `@col` as it came, and no spaces between tags: LiveView sends less.
+  attr(:row, :map, required: true)
+  attr(:col, :list, required: true)
+  attr(:chosen, :boolean, required: true)
+  attr(:on_select, :any, required: true)
+
+  defp name(assigns) do
+    ~H"""
+    <th scope="row" phx-no-format><div><label :if={@on_select}><input
+      type="checkbox"
+      aria-label={"Select #{@row.name}"}
+      checked={@chosen}
+      phx-click={@on_select}
+      phx-value-id={@row.id}
+    /></label><i aria-hidden="true">{String.first(@row.name)}</i><span>{render_slot(hd(@col), @row)}</span></div></th>
+    """
+  end
+
+  attr(:row, :map, required: true)
+  attr(:col, :map, required: true)
+
+  defp value(assigns) do
+    if pending?(assigns.col, assigns.row),
+      do: ~H|<span class="lui-agent-records-pending">Calculating…</span>|,
+      else: ~H"{render_slot(@col, @row)}"
   end
 
   attr(:id, :string, required: true)
@@ -283,7 +326,7 @@ defmodule LanternUI.Agent.RecordsTable do
         class="lui-agent-records-menu"
       >
         <:toggle>
-          <.button size="icon-sm" variant="ghost" aria-label="New column"><.icon name="plus" /></.button>
+          <.button type="button" size="icon-sm" variant="ghost" aria-label="New column"><.icon name="plus" /></.button>
         </:toggle>
         <Parts.glide id={"#{@id}-new-items"}>
           <.dropdown_header>New column</.dropdown_header>
@@ -299,7 +342,7 @@ defmodule LanternUI.Agent.RecordsTable do
       </.dropdown>
       <.dropdown id={"#{@id}-options"} placement="bottom-end" class="lui-agent-records-menu">
         <:toggle>
-          <.button size="icon-sm" variant="ghost" aria-label="Table options"><.icon name="ellipsis-horizontal" /></.button>
+          <.button type="button" size="icon-sm" variant="ghost" aria-label="Table options"><.icon name="ellipsis-horizontal" /></.button>
         </:toggle>
         <Parts.glide id={"#{@id}-options-items"}>
           <.dropdown_button data-glide-row data-widths="0.8">
@@ -322,14 +365,6 @@ defmodule LanternUI.Agent.RecordsTable do
     """
   end
 
-  attr(:rest, :global, include: ~w(checked))
-
-  defp box(assigns) do
-    ~H"""
-    <label><input type="checkbox" {@rest} /></label>
-    """
-  end
-
   defp pending?(%{pending: pending}, row) when is_function(pending, 1), do: pending.(row)
   defp pending?(_col, _row), do: false
 
@@ -342,7 +377,7 @@ defmodule LanternUI.Agent.RecordsTable do
   attr(:tags, :list,
     required: true,
     doc:
-      "Names, or `{name, color}`. The color is one of Lantern's, or 1 to 6 from its charts for tags that are just different."
+      "Names, or `{name, color}`. The color is one of Lantern's, `cyan`, or 1 to 6 from its charts for tags that are just different."
   )
 
   attr(:class, :any, default: nil, doc: "Extra classes.")

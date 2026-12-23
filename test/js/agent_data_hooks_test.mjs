@@ -42,10 +42,25 @@ test("records: arrows change one column, stop at its limits, and a patch keeps t
   h.hook.updated()
   assert.equal(widths()[1], "236px")
   assert.equal(handle.getAttribute("aria-valuenow"), "236")
+  key(handle, "ArrowLeft")
+  assert.equal(widths()[1], "220px")
   key(handle, "Home")
   assert.equal(widths()[1], "120px")
   key(handle, "End")
   assert.equal(widths()[1], "800px")
+})
+
+test("records: a column that comes after a change of width can change too", () => {
+  const { widths, handle } = mountRecords()
+  key(handle, "ArrowRight")
+  h.el.querySelector("col:last-child").insertAdjacentHTML("beforebegin", '<col data-key="new" data-width="200">')
+  h.el.querySelector("th:last-child").insertAdjacentHTML("beforebegin", head("New"))
+  h.el.querySelectorAll("th")[2].getBoundingClientRect = () => ({ width: 200 })
+  h.hook.updated()
+  const added = h.el.querySelectorAll("[role=separator]")[2]
+  key(added, "ArrowRight")
+  assert.deepEqual(widths(), ["300px", "236px", "216px", "100px"])
+  assert.equal(added.getAttribute("aria-valuenow"), "216")
 })
 
 test("records: compact columns and back", () => {

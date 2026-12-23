@@ -58,9 +58,9 @@ export const LanternAgentRecords = {
   },
   // The table fills its box until the first change. From then on one column changes and no other does.
   hold() {
-    if (this.widths) return
     const cells = this.table.tHead.rows[0].cells
-    this.widths = Object.fromEntries(this.columnKeys().map((key, i) => [key, cells[i].getBoundingClientRect().width]))
+    const shown = this.columnKeys().map((key, i) => [key, cells[i].getBoundingClientRect().width])
+    this.widths = { ...Object.fromEntries(shown), ...this.widths }
   },
   resize(key, handle, width) {
     const min = Number(handle.getAttribute("aria-valuemin"))

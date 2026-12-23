@@ -398,14 +398,16 @@ defmodule Rubric.Measure do
     <.records_table
       id="rt"
       label="Companies"
-      rows={for i <- 1..50, do: %{id: i, name: "Company #{i}"}}
+      rows={
+        for i <- 1..50, do: %{id: i, name: "Company #{i}", note: if(i == 3, do: @n, else: "Note")}
+      }
       selected={[@page]}
       on_select="select"
       on_sort="sort"
     >
       <:col :let={row} label="Company" key="name" sortable>{row.name}</:col>
       <:col :let={row} label="Links">company-{row.id}.example.com</:col>
-      <:col :let={row} label="Note">{if row.id == 3, do: @n, else: "Note"}</:col>
+      <:col :let={row} label="Note">{row.note}</:col>
     </.records_table>
     """
   end
