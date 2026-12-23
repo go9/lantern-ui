@@ -11,6 +11,12 @@ All notable changes to this project are documented here. The format follows
 - `button`: `popovertarget`, `popovertargetaction`, `command`, `commandfor`, `formaction`, `formnovalidate` and `replace` are accepted without a warning.
 - `button`: every variant gets a shade darker (lighter in dark mode) while the mouse is down.
 - Tokens `--lantern-danger-fg` (now also per mode) and `--lantern-info-fg`: the text on a solid fill.
+- `stat_card` and `stat_grid`: `navigate`, `patch` and global attributes.
+- `alert`: `closable` shows the close button, which is 24px and has a focus ring.
+- `loading`: `variant="dots"`.
+- `time_series_chart` draws every chart: `line`, `area`, `stacked_area`, `bar`, `stacked_bar` and `points`. A click in the legend hides a series, a stack says its total, and annotations are in the table for screen readers.
+- `chart_card`: a `:heading` slot, for a title that is not an `h2`.
+- Token `--lantern-promo`, the violet of a `promo` badge, alert and stat.
 
 ### Changed
 - `button`: `color` shows in every variant. An `outline` or `ghost` `danger` button has red text, and the outline a red border; it looked like a neutral one.
@@ -26,6 +32,22 @@ All notable changes to this project are documented here. The format follows
 - `shadcn` preset: `--muted-foreground` and `--destructive` are a step stronger than shadcn's own, which miss 4.5:1 on `--muted`.
 - The theme sets `color-scheme`, so scrollbars and native controls are dark on a dark page.
 - Removed CSS of the old table toolbar that no component renders: `.lui-dt-toolbar`, `-chrome`, `-tabsrow`, `-viewtoggle`, `-filter`, `-clearfilters`, `-resetfilters`, `-viewrow`, `-savedviews`, `.lui-vt*`, `.lui-td-empty` and `.lui-date-range-popover`.
+- `alert` has `role="alert"` only for `danger`, and `role="status"` for the rest.
+- `stat_card` and `stat_grid`: `color` replaces `tone`, and tints the card.
+- `badge`: `info` is blue, and `outline` shows its color. `promo` is the same violet on badges, alerts and stats.
+- `kbd` is 22px high (`size="md"`) and in the font of the page, `outline` or `ghost`.
+- `empty_state`: an `error` has a red icon.
+- An optional attribute that is `nil` has its default, in the basic components and in charts.
+- Charts: the six colors are easier to tell apart, and an area has the color of its series instead of green or red. Labels are short and say the year or the time when they need it. One new value sends its row and its series, not the whole chart.
+- `time_series_chart` raises for a `y` that is not a number and for an unknown `type`, and says which. It drew nothing, or a line.
+- `sparkline` keeps the place of a `nil` and breaks the line there.
+- The script for charts loads when a page has one.
+
+### Deprecated
+- `area_chart` and `line_chart`: use `time_series_chart`. `alert` `hide_close`, `stat_card` `href` inside the app, `sparkline` `color` and the chart's `select_event` and `hover_event` also warn; `docs/UPGRADING.md` says what to write.
+
+### Removed
+- `bar_chart`, `chart_settings`, `kbd_group`, and the hooks `ChartHover` and `LineHover`. See `docs/UPGRADING.md`.
 
 ### Fixed
 - `button`: text on a `soft` button, and on a hovered one of any variant, reaches 4.5:1.
@@ -35,7 +57,15 @@ All notable changes to this project are documented here. The format follows
 - Text and icon buttons side by side in running text line up.
 - A `tooltip` around a button or link is one tab stop, not two.
 - `dropdown` opened by an icon button always announces its menu on the button. Depending on load order the tooltip around it got the attributes.
-- `kbd` `solid`, the Apply and Save buttons of `data_table` and the empty `media_tile` read colors that only the Tailwind file declares. Without it a solid key was black on black.
+- The Apply and Save buttons of `data_table` and the empty `media_tile` read colors that only the Tailwind file declares.
+- Long words wrap in `card`, `stat_card`, `separator`, `description_list`, `empty_state` and `chart_card` instead of widening the page. A long `badge` ends in "…".
+- `avatar`: a photo fills the shape.
+- `skeleton`: a circle stays round in a row.
+- `card`: actions are centered on the title, and two of them leave room for it.
+- `separator`: a vertical one has a height anywhere, and a screen reader reads the label.
+- `icon` sits on the line of the text beside it.
+- `loading` says its label once.
+- Escape in a chart inside a dialog closes the values, not also the dialog.
 
 ## [0.12.0] - 2026-12-22
 
