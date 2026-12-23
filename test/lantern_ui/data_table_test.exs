@@ -765,7 +765,7 @@ defmodule LanternUI.DataTableTest do
 
     # The label of whichever tab is marked selected.
     defp selected_tab(html) do
-      Regex.scan(~r/aria-selected="(true|false)">\s*(\w+)/, html)
+      Regex.scan(~r/aria-selected="(true|false)"[^>]*>\s*(\w+)/, html)
       |> Enum.find_value(fn [_, sel, label] -> sel == "true" && label end)
     end
 
