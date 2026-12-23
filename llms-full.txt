@@ -594,135 +594,115 @@ Slots:
 
 ### LanternUI.Components.DataTable
 
-The admin data table — one Flop-driven table.
+`data_table/1` shows rows that people sort, search, filter, select and page through.
 
 #### `data_table/1`
 
-The admin data table — one Flop-driven table.
+Shows one page of rows, with the controls that the slots and attributes ask for.
 
-- `active_filters_label` (:string, default "Active filters") — Accessible label for the active filter chips.
-- `active_saved_view` (:string) — Id or name of the currently active saved view.
-- `active_view` (:string) — The layout to render (`table`, `list` or `cards`); falls back to the first available.
-- `all_matching?` (:boolean, default false) — Whether all results matching the current query are selected.
-- `apply_label` (:string, default "Apply") — Label for applying filter changes.
-- `available_views` (:list) — Available layout views, equivalent to `views`; intersected with layouts supplied by slots.
-- `bordered` (:boolean, default true) — Render the table chrome inside one bordered card.
-- `card_layout` (:string, values: row, tile, default "row") — `row` puts row actions beside the card body; `tile` lays the selection checkbox and row actions over the card's top corners (image-first tiles).
-- `class` (:any) — Extra classes merged onto the root element.
-- `clear_filters_label` (:string, default "Clear filters") — Label for clearing active filters.
-- `clear_label` (:string, default "Clear") — Bulk selection clear action label.
-- `column_settings` (:boolean, default true) — Offer the column-visibility and density controls.
-- `current_id` (:any) — Id of the row to mark as the current one (`aria-current="true"` and a highlight), e.g.
-- `density` (:string, values: compact, comfortable, default "comfortable") — Initial table row density.
-- `display_event` (:string) — Optional event receiving hidden_columns and density changes.
-- `excluded_ids` (:any, default MapSet.new([])) — MapSet of matching row ids explicitly excluded while `all_matching?` is true.
-- `expand_aria_label` (:string, default "Expand table") — Accessible label for the expand control.
-- `expand_label` (:string, default "Expand table") — Tooltip shown on the expand control.
-- `expandable` (:boolean, default false) — Render an Expand control and enable the Shift+E / Escape shortcuts.
-- `expanded` (:boolean, default false) — URL-owned expanded state; set from handle_params when `expand=1`.
-- `expanded_aria_label` (:string, default "Exit expand") — Accessible label for the control while the table is expanded.
-- `expanded_label` (:string, default "Exit expand") — Tooltip text shown while the table is expanded.
-- `fill` (:boolean, default false) — Stretch to the parent's height (the parent must be a flex column with a definite height).
-- `filters_label` (:string, default "Filters") — Label for the filters popover.
-- `flush` (:boolean, default false) — Drop the panel chrome — border, radius, shadow, raised surface — and pull the header, toolbar, cells and pagination out to the page gutter, so the table reads as the page rather than as a card sitting on it.
-- `group` (:list) — Ordered {label, rows} bands, replacing rows.
-- `hidden_columns` (:list, default []) — Initially hidden table column keys (field names or column-N keys).
-- `id` (:string, required) — Stable DOM id for the table root and chrome.
-- `info_modal_id` (:string) — modal id the title's info button opens (LanternUI.open_dialog)
-- `load_view_label` (:string, default "Load saved view") — Label for opening saved views.
-- `meta` (:map, required) — Flop.Meta (or same-shaped map)
-- `page_size_options` (:list, default [10, 25, 50, 100]) — Choices for the page-size control.
-- `pagination` (:boolean, default true) — Render the pagination bar.
-- `path` (:string, required) — base path for sort/pagination patches
-- `quick_filters_label` (:string, default "Quick filters") — Accessible label for the quick filter tabs.
-- `reset_label` (:string, default "Reset") — Label for resetting filter controls.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `row_click` (:any) — row -> `Phoenix.LiveView.JS` fn; the whole row runs the command on click or Enter (clicks on interactive children are ignored).
-- `row_expanded` (:any) — row -> boolean fn; whether the row's `:row_detail` is shown.
-- `row_id` (:any) — row -> id fn; defaults to & &1.id
-- `row_navigate` (:any) — row -> path fn; makes the whole row a `navigate` link (list and table views).
-- `row_patch` (:any) — row -> path fn; like `row_navigate` but a `patch` link.
-- `row_toggle` (:any) — row -> `Phoenix.LiveView.JS` fn; adds a leading toggle button (`aria-expanded`) per row that reveals the `:row_detail` slot.
-- `rows` (:list, default []) — Current page of row structs/maps to render.
-- `save_view_label` (:string, default "Save current view") — Label for saving the current view.
-- `saved_view_event` (:string) — Optional LiveView event for generic saved-view actions.
-- `saved_views_label` (:string, default "Saved views") — Heading for saved-view event hooks.
-- `search_field` (:atom) — Flop filter field the built-in search box binds to
-- `search_op` (:string, default "ilike") — Flop op for the search filter
-- `search_placeholder` (:string, default "Search…") — Placeholder for the toolbar search input.
-- `select_all_label` (:string, default "Select all %{count}") — Action to select every result matching the current query; `%{count}` is replaced.
-- `selected_ids` (:any, default MapSet.new([])) — MapSet (or enumerable) of selected row ids.
-- `selection_label` (:string, default "%{count} selected") — Bulk selection summary; `%{count}` is replaced with the selected count.
-- `show_checkboxes` (:boolean, default true) — Show row selection checkboxes and bulk bar.
-- `subtitle` (:string) — Secondary line under the table title.
-- `target` (:any) — LiveView target for selection and bulk events.
-- `title` (:string) — Optional table heading above the toolbar.
-- `view_label` (:string, default "View") — Label for the display and view switcher.
-- `views` (:list) — Allowed views, as strings.
+- `active_filters_label` (:string, default "Active filters") — Name of the row of applied filters for screen readers.
+- `active_view` (:string) — Layout to show: `table`, `list` or `cards`.
+- `all_matching?` (:boolean, default false) — Every result is selected, on all pages, except `excluded_ids`.
+- `card_layout` (:string, values: row, tile, default "row") — `tile` puts the checkbox and the row actions on top of the card, for cards with a picture.
+- `class` (:any) — Extra classes.
+- `clear_label` (:string, default "Clear") — Text of the button that selects nothing.
+- `column_settings` (:boolean, default false) — Adds a button to show and hide every column but the first.
+- `current_id` (:any) — Id of the row that the page is about.
+- `density` (:string, values: compact, comfortable, default "comfortable") — Height of the rows.
+- `excluded_ids` (:any, default []) — Ids left out of `all_matching?`.
+- `expandable` (:boolean, default false) — Adds a button, and Shift+E, that give the table the whole window (`expand=1`).
+- `expanded` (:boolean, default false) — The query has `expand=1`.
+- `fill` (:boolean, default false) — Fills the height of a flex column, and only the rows scroll.
+- `filters_label` (:string, default "Filters") — Text of the filter button.
+- `flush` (:boolean, default false) — No border and no side padding, for a table that is the page.
+- `group` (:list) — Rows in labelled bands, instead of `rows`: `[{"Pinned", @pinned}, {"Others", @others}]`.
+- `id` (:string, required) — Id of the table.
+- `meta` (:map, required) — The `Flop.Meta` of the rows, or a map like it.
+- `page_size_options` (:list, default [10, 25, 50, 100]) — Page sizes to choose from.
+- `pagination` (:boolean, default true) — The bar with the number of results, the page size and the pages.
+- `path` (:string, required) — Path that sorting, filtering and paging patch.
+- `quick_filters_label` (:string, default "Quick filters") — Name of the `:tab` row for screen readers.
+- `rest` (:global) — HTML and `phx-*` attributes for the outer element.
+- `row_click` (:any) — Function from a row to a `JS` command, run on click and Enter, for rows without a link.
+- `row_expanded` (:any) — Function from a row to whether its `:row_detail` is open.
+- `row_id` (:any) — Function from a row to its id.
+- `row_navigate` (:any) — Function from a row to a path.
+- `row_patch` (:any) — Like `row_navigate`, but patches this LiveView.
+- `row_toggle` (:any) — Function from a row to a `JS` command that opens and closes its `:row_detail`.
+- `rows` (:any, default []) — The rows of this page: a list or a stream.
+- `search_field` (:atom) — Adds a search box that filters on this field.
+- `search_op` (:string, default "ilike") — Flop operator of the search.
+- `search_placeholder` (:string, default "Search…") — Placeholder and name of the box.
+- `select_all_label` (:string, default "Select all %{count}") — Text of the button that selects every result, with `%{count}`.
+- `selected_ids` (:any, default []) — Ids of the selected rows, a `MapSet` or a list.
+- `selection_label` (:string, default "%{count} selected") — Text of the selection bar, with `%{count}`.
+- `show_checkboxes` (:boolean) — Checkboxes to select rows, in every layout.
+- `subtitle` (:string) — One line under the title.
+- `target` (:any) — `phx-target` of the selection, bulk and placeholder events.
+- `title` (:string) — Heading of the table.
+- `views` (:list) — Layouts to offer.
 Slots:
-- `:bulk_action` — Action shown in the bulk bar when rows are selected.
-  - `label` — Button label for the bulk action.
-  - `icon` — Optional leading icon name.
-  - `event` — phx-click event name fired to target.
-  - `color` — Button color token (e.g.
-- `:card` — per-row card rendering for the cards view; enables the view toggle
-- `:col` — One data column; body is rendered per row via :let.
-  - `label` — Header label for the column.
-  - `field` — Flop sort field when sortable.
-  - `sortable` — Enable sort patch links on the header.
-  - `class` — Extra classes on the header cell.
-  - `td_class` — Extra classes on body cells for this column.
-  - `hide_below` — Drop the column when the table is narrower than "sm" (40rem), "md" (48rem) or "lg" (64rem).
-- `:empty` — Empty-state content when there are no rows.
-- `:filter` — Toolbar filter control bound to a Flop field.
-  - `field` — Flop filter field atom.
-  - `label` — Accessible/visible label for the control.
-  - `type` — 
-  - `op` — Flop filter op (e.g.
-  - `options` — Select options as values or {label, value} tuples.
-  - `prompt` — Blank/prompt option label for select filters.
-  - `placeholder` — Placeholder for text filters.
-  - `multiple` — multi-select filter (Flop op: in)
-  - `searchable` — search box in the filter's listbox
-- `:header_action` — Actions rendered in the title row (right side).
-- `:list_item` — per-row simple list rendering; enables the list view
-- `:overview` — Arbitrary collapsible overview content above the table.
-- `:placeholder` — Full-width add/intent row after the records.
-  - `label` — Accessible name and visible add/intent copy.
-  - `kbd` — Optional keycap hint; binds window keydown with event.
-  - `icon` — Leading icon name; defaults to plus.
-  - `navigate` — LiveView navigate target for the control.
-  - `patch` — LiveView patch target for the control.
-  - `href` — External/full-page href for the control.
-  - `event` — phx-click event name fired to target.
-- `:row_action` — Per-row trailing actions cell; receives the row via :let.
-- `:row_detail` — Full-width detail under an expanded row (needs `row_toggle`); receives the row via :let.
-- `:stat` — Overview metric card above the table.
-  - `label` — Stat caption under or beside the value.
-  - `value` — Primary metric value to display.
-  - `icon` — Optional heroicon name shown top-right of the label row.
-  - `subtitle` — Optional muted caption under the value.
-  - `href` — Optional link target wrapping the stat.
-  - `class` — Extra classes on this stat card.
-- `:tab` — Filter preset tab in the table chrome.
-  - `label` — Tab label text.
-  - `count` — Optional badge count beside the label.
-  - `filters` — Flop filter preset, e.g.
-- `:toolbar` — Extra controls in the filter/search toolbar.
-- `:view` — A saved view with a name and optional id and params.
-  - `id` — Saved view identifier emitted with the apply event.
-  - `name` — Visible saved view name.
-  - `params` — Saved view parameters supplied to the consumer event.
+- `:bulk_action` — A button for the selected rows.
+  - `label` — Text.
+  - `event` — `phx-click` event.
+  - `icon` — Icon before the text.
+  - `color` — Color of the button, such as `danger`.
+- `:card` — A row as a card.
+- `:col` — A column.
+  - `label` — Text of the header.
+  - `field` — Field to sort by.
+  - `sortable` — The header sorts by `field`.
+  - `numeric` — Lines up numbers on the right.
+  - `hide_below` — Hides the column when the table is narrower than `sm` (40rem), `md` (48) or `lg` (64).
+  - `class` — Extra classes for the header.
+  - `td_class` — Extra classes for the cells.
+- `:empty` — Shown when there are no rows.
+- `:filter` — A field in the filter panel.
+  - `field` — Field to filter on.
+  - `label` — Name of the field.
+  - `type` — `:select` (default), `:text`, `:range` for numbers or `:date_range` for a date field.
+  - `op` — Flop operator.
+  - `options` — Choices of a select: values or `{label, value}`.
+  - `prompt` — Text of a select without a choice.
+  - `placeholder` — Placeholder of a text field.
+  - `multiple` — Several choices (operator `in`).
+  - `searchable` — A search box in the choices.
+- `:header_action` — Buttons next to the title.
+- `:list_item` — A row as a line of a plain list.
+- `:overview` — Content above the table that people can fold away.
+- `:placeholder` — A last row that adds one, as in `table_placeholder_row`.
+  - `label` — Text.
+  - `event` — `phx-click` event.
+  - `kbd` — Shortcut shown after the text.
+  - `icon` — Icon before the text.
+  - `navigate` — Go to another LiveView.
+  - `patch` — Change the URL of this LiveView.
+  - `href` — Load a page, here or on another site.
+- `:row_action` — The end of each row, usually a `row_menu`.
+- `:row_detail` — Full width under a row that `row_expanded` opens.
+- `:stat` — A number in the overview.
+  - `label` — What it counts.
+  - `value` — The number.
+  - `icon` — Icon next to the label.
+  - `subtitle` — One line under the number.
+  - `href` — Makes it a link.
+  - `class` — Extra classes.
+- `:tab` — A set of filters, one click away.
+  - `label` — Text.
+  - `count` — Number of results.
+  - `filters` — Its filters: `[%{field: "status", value: "paid"}]`.
+- `:toolbar` — More controls in the toolbar.
 
 #### `row_menu/1`
 
-The standard per-row menu for a `:row_action` slot: a ⋮ trigger with an accessible name and a 40px hit target, opening a dropdown of the given items.
+A menu with the actions of one row, behind a button at its end.
 
-- `class` (:any) — Classes for the menu panel.
-- `id` (:string, required) — Stable DOM id for the dropdown.
-- `label` (:string, default "Row actions") — Accessible name of the trigger.
+- `class` (:any) — Extra classes for the menu.
+- `id` (:string, required) — Id of the menu, different in each row.
+- `label` (:string, default "Row actions") — Name of the button for screen readers.
+- `rest` (:global) — HTML and `phx-*` attributes for the outer element.
 Slots:
-- `:inner_block` (required) — Menu items.
+- `:inner_block` (required) — The items: `dropdown_button` and `dropdown_link`.
 
 ### LanternUI.Components.DatePicker
 
@@ -2512,64 +2492,64 @@ Toggle switch for binary settings.
 
 ### LanternUI.Components.Table
 
-Presentational table family — the styled substrate `data_table` composes.
+A table that you write row by row: `table/1` around `table_head/1` and `table_body/1`, with a `table_row/1` for each row.
 
 #### `table/1`
 
-Presentational table family — the styled substrate `data_table` composes.
+The frame.
 
-- `class` (:any) — Extra classes merged onto the root element.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
+- `class` (:any) — Extra classes for the frame.
+- `rest` (:global) — HTML and `phx-*` attributes for the frame.
 Slots:
-- `:inner_block` (required) — table_head and table_body children.
+- `:inner_block` (required) — A `table_head` and a `table_body`.
 
 #### `table_body/1`
 
-Presentational table family — the styled substrate `data_table` composes.
+The rows.
 
-- `class` (:any) — Extra classes merged onto the root element.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
+- `class` (:any) — Extra classes.
+- `rest` (:global) — HTML and `phx-*` attributes for the `tbody`.
 Slots:
-- `:inner_block` (required) — table_row children.
+- `:inner_block` (required) — The rows.
 
 #### `table_head/1`
 
-Presentational table family — the styled substrate `data_table` composes.
+The header row.
 
-- `class` (:any) — Extra classes merged onto the root element.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
+- `class` (:any) — Extra classes.
+- `rest` (:global) — HTML and `phx-*` attributes for the `thead`.
 Slots:
-- `:col` — Header cell content for one column.
-  - `class` — Extra classes on this header cell.
-- `:inner_block` — Optional raw thead row content after :col cells.
+- `:col` — The header of one column.
+  - `numeric` — Lines up with cells that are `numeric`.
+  - `class` — Extra classes.
+- `:inner_block` — `th` elements of your own, after the columns.
 
 #### `table_placeholder_row/1`
 
-Presentational table family — the styled substrate `data_table` composes.
+A last row that is one button, to add a row or to show more of them.
 
-- `class` (:any) — Extra classes merged onto the row.
-- `colspan` (:integer, default 1) — Number of columns this intent row spans (match the header).
-- `href` (:any) — External/full-page href; the control renders as a link.
-- `icon` (:string, default "plus") — Leading icon name; pass nil to hide.
-- `kbd` (:string) — Optional keycap hint; binds window keydown with phx-click.
-- `label` (:string, required) — Accessible name and visible add/intent copy.
-- `navigate` (:string) — LiveView navigate target; the control renders as a link.
-- `patch` (:string) — LiveView patch target; the control renders as a link.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through to the control.
-Slots:
-- `:inner_block` — Optional control contents; defaults to icon, label, and keycap.
+- `class` (:any) — Extra classes for the `tr`.
+- `colspan` (:integer, default 1) — The number of columns in the table.
+- `href` (:string) — Load a page, here or on another site.
+- `icon` (:string, default "plus") — Icon before the text.
+- `kbd` (:string) — Shortcut shown after the text.
+- `label` (:string, required) — Text.
+- `navigate` (:string) — Go to another LiveView.
+- `patch` (:string) — Change the URL of this LiveView.
+- `rest` (:global) — HTML and `phx-*` attributes for the button.
 
 #### `table_row/1`
 
-Presentational table family — the styled substrate `data_table` composes.
+One row, with its cells in the order of the columns.
 
-- `class` (:any) — Extra classes merged onto the root element.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `selected` (:boolean, default false) — Highlight the row as selected.
+- `class` (:any) — Extra classes.
+- `rest` (:global) — HTML and `phx-*` attributes for the `tr`.
+- `selected` (:boolean, default false) — Tints the row.
 Slots:
-- `:cell` — One body cell in column order.
-  - `class` — Extra classes on this cell.
-- `:inner_block` — Optional raw row content after :cell cells.
+- `:cell` — One cell.
+  - `numeric` — Lines up numbers on the right.
+  - `class` — Extra classes.
+- `:inner_block` — `td` elements of your own, after the cells.
 
 ### LanternUI.Components.Tabs
 
@@ -2972,7 +2952,6 @@ From `docs/recipes.md` (Flat ticket list with toolbar):
   title="Tickets"
   fill
   views={["list"]}
-  show_checkboxes={false}
   search_field={:title}
   data-lantern-list-nav
 >
@@ -3008,7 +2987,7 @@ From `docs/recipes.md` (Pinned project bands with shared table/grid sorting):
 
 ```heex
 <.data_table id="projects" group={[{"Pinned", @pinned}, {"All projects", @others}]}
-  meta={@meta} path="/projects" active_view={@view} column_settings={false}>
+  meta={@meta} path="/projects" active_view={@view}>
   <:col :let={row} field={:name} label="Project" sortable>{row.name}</:col>
   <:col :let={row} field={:tickets} label="Tickets" sortable>{row.tickets}</:col>
   <:card :let={row}>{row.name}</:card>
@@ -3034,7 +3013,6 @@ From `docs/recipes.md` (Flat table with placeholder row):
   fill
   row_navigate={& &1.href}
   search_field={:name}
-  show_checkboxes={false}
 >
   <:filter
     field={:kind}
@@ -3056,7 +3034,7 @@ From `docs/recipes.md` (Flat table with placeholder row):
       </:meta>
     </.list_row>
   </:card>
-  <:placeholder label="Add entity" kbd="A" event="add_entity" />
+  <:placeholder label="Add entity" event="add_entity" />
 </.data_table>
 ```
 
@@ -3484,7 +3462,6 @@ From `docs/recipes.md` (Block 3: flat index table with filter chips):
       path="/tickets"
       fill
       views={["list"]}
-      show_checkboxes={false}
       search_field={:title}
       row_navigate={& &1.href}
       data-lantern-list-nav

@@ -121,8 +121,8 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.DataTable
 
-- `data_table/1` — The admin data table — one Flop-driven table.
-- `row_menu/1` — The standard per-row menu for a `:row_action` slot: a ⋮ trigger with an accessible name and a 40px hit target, opening a dropdown of the given items.
+- `data_table/1` — Shows one page of rows, with the controls that the slots and attributes ask for.
+- `row_menu/1` — A menu with the actions of one row, behind a button at its end.
 
 ### LanternUI.Components.DatePicker
 
@@ -397,11 +397,11 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Table
 
-- `table/1` — Presentational table family — the styled substrate `data_table` composes.
-- `table_body/1` — Presentational table family — the styled substrate `data_table` composes.
-- `table_head/1` — Presentational table family — the styled substrate `data_table` composes.
-- `table_placeholder_row/1` — Presentational table family — the styled substrate `data_table` composes.
-- `table_row/1` — Presentational table family — the styled substrate `data_table` composes.
+- `table/1` — The frame.
+- `table_body/1` — The rows.
+- `table_head/1` — The header row.
+- `table_placeholder_row/1` — A last row that is one button, to add a row or to show more of them.
+- `table_row/1` — One row, with its cells in the order of the columns.
 
 ### LanternUI.Components.Tabs
 
@@ -552,7 +552,6 @@ From `docs/recipes.md` (Flat ticket list with toolbar):
   title="Tickets"
   fill
   views={["list"]}
-  show_checkboxes={false}
   search_field={:title}
   data-lantern-list-nav
 >
@@ -588,7 +587,7 @@ From `docs/recipes.md` (Pinned project bands with shared table/grid sorting):
 
 ```heex
 <.data_table id="projects" group={[{"Pinned", @pinned}, {"All projects", @others}]}
-  meta={@meta} path="/projects" active_view={@view} column_settings={false}>
+  meta={@meta} path="/projects" active_view={@view}>
   <:col :let={row} field={:name} label="Project" sortable>{row.name}</:col>
   <:col :let={row} field={:tickets} label="Tickets" sortable>{row.tickets}</:col>
   <:card :let={row}>{row.name}</:card>
@@ -614,7 +613,6 @@ From `docs/recipes.md` (Flat table with placeholder row):
   fill
   row_navigate={& &1.href}
   search_field={:name}
-  show_checkboxes={false}
 >
   <:filter
     field={:kind}
@@ -636,7 +634,7 @@ From `docs/recipes.md` (Flat table with placeholder row):
       </:meta>
     </.list_row>
   </:card>
-  <:placeholder label="Add entity" kbd="A" event="add_entity" />
+  <:placeholder label="Add entity" event="add_entity" />
 </.data_table>
 ```
 
@@ -1064,7 +1062,6 @@ From `docs/recipes.md` (Block 3: flat index table with filter chips):
       path="/tickets"
       fill
       views={["list"]}
-      show_checkboxes={false}
       search_field={:title}
       row_navigate={& &1.href}
       data-lantern-list-nav
