@@ -1,5 +1,22 @@
 # Upgrade guide
 
+## Unreleased date fields
+
+These did nothing, or can be written another way, and are gone. The compiler warns where you use one.
+
+| Gone | Write instead |
+|---|---|
+| `display_format` on `date_picker`, `date_time_picker` and `date_range_picker` | `format="dd.mm.yyyy"`, or `config :lantern_ui, date_format: "dd.mm.yyyy 24h"` for the whole app |
+| `time_format` on `date_time_picker` | `format="24h"` |
+| `nullable` on `datetime_field` | Nothing. A field can always be cleared; `required` refuses an empty one |
+| `navigation` on `date_range_picker` | Nothing. The calendar has lists of months and years |
+| `placeholder` on `date_range_picker` | Nothing. The fields show their format |
+| Slots `inner_prefix` and `inner_suffix` on the pickers | `datetime_field` with its `suffix` slot, or text in `label` or `help_text` |
+| Slots `outer_prefix` and `outer_suffix` on the pickers | Your own markup before and after the picker |
+
+`date_range_picker` has one calendar for both days, and one button. Without an `id` its root gets
+one made from the start field.
+
 ## Unreleased table View control
 
 `data_table` now presents column visibility, density, layout choices, and optional
