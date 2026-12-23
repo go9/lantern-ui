@@ -259,6 +259,26 @@ defmodule LanternUI.StatTest do
     assert log =~ "use navigate instead"
   end
 
+  test "a download or another tab stays a plain link" do
+    :persistent_term.erase({LanternUI.Deprecated, :stat_href})
+
+    log =
+      ExUnit.CaptureLog.capture_log(fn ->
+        html =
+          render(fn assigns ->
+            ~H"""
+            <Stat.stat_card label="A" value="1" href="/export.csv" download />
+            <Stat.stat_card label="B" value="2" href="/report" target="_blank" />
+            """
+          end)
+
+        assert html |> Floki.parse_fragment!() |> Floki.attribute("data-phx-link") == []
+        assert html =~ " download"
+      end)
+
+    refute log =~ "navigate"
+  end
+
   test "id and color reach the card, linked or not" do
     html =
       render(fn assigns ->

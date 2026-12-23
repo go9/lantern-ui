@@ -138,8 +138,9 @@ defmodule LanternUI.Components.Stat do
   end
 
   # Until 1.0, a `href` with an app path keeps navigating inside the LiveView, as it always did.
+  # A download or another tab is the browser's work.
   defp legacy_href(%{href: "/" <> path, navigate: nil, patch: nil} = assigns) do
-    if String.starts_with?(path, "/") do
+    if String.starts_with?(path, "/") || assigns.rest[:download] || assigns.rest[:target] do
       assigns
     else
       Deprecated.once(
