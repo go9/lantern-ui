@@ -121,7 +121,7 @@ defmodule LanternUI.QA.NavigationLive do
     ~H"""
     <.settings_page
       title={"Workspace" <> String.duplicate("x", 80)}
-      subtitle={String.duplicate("y", 80)}
+      description={String.duplicate("y", 80)}
     >
       <.settings_section title={String.duplicate("z", 80)} description={String.duplicate("d", 80)}>
         <.table>
@@ -137,7 +137,7 @@ defmodule LanternUI.QA.NavigationLive do
       </.settings_section>
       <.danger_zone title={String.duplicate("g", 80)}>
         <.danger_zone_item title={String.duplicate("t", 80)} description={String.duplicate("e", 80)}>
-          <:action><.button>Delete</.button></:action>
+          <:actions><.button>Delete</.button></:actions>
         </.danger_zone_item>
       </.danger_zone>
     </.settings_page>

@@ -41,7 +41,7 @@ defmodule LanternUI.Agent.AgentAsk do
       <.agent_ask
         id={"ask-\#{@ask.id}"}
         title="Let Scoop Ops read your design files"
-        submit="Connect"
+        submit_label="Connect"
         decline="Not now"
         state={@ask.state}
         note={@ask.note}
@@ -57,7 +57,7 @@ defmodule LanternUI.Agent.AgentAsk do
   With `state="working"` the buttons give way to the `note`, and with `state="done"` the
   `note` turns green and the fields are gone.
 
-  An `:action` stands after the other buttons. As a submit button with the name `action` it puts
+  `:actions` stand after the other buttons. As a submit button with the name `action` it puts
   the question off: the form then sends it with the answer so far, which does not count:
 
       <.agent_ask
@@ -70,11 +70,11 @@ defmodule LanternUI.Agent.AgentAsk do
         error={@error}
         on_submit="answer"
       >
-        <:action>
+        <:actions>
           <.button type="submit" name="action" value="later" size="sm" variant="ghost" formnovalidate>
             Later
           </.button>
-        </:action>
+        </:actions>
       </.agent_ask>
 
   With `press` one press on an option answers, and the recommended one comes first. An option with
@@ -159,7 +159,7 @@ defmodule LanternUI.Agent.AgentAsk do
     doc: "For `file`: `@uploads.name`. Without it the form posts the file to `action`."
   )
 
-  attr(:help, :string,
+  attr(:help_text, :string,
     default: nil,
     doc: "For `text` and `secret`: a line under the field, such as where it goes."
   )
@@ -182,7 +182,7 @@ defmodule LanternUI.Agent.AgentAsk do
     doc: "What goes on or what was done. Screen readers hear it."
   )
 
-  attr(:submit, :string, default: nil, doc: "Text of the main button.")
+  attr(:submit_label, :string, default: nil, doc: "Text of the main button.")
 
   attr(:decline, :string,
     default: nil,
@@ -231,7 +231,7 @@ defmodule LanternUI.Agent.AgentAsk do
     attr(:label, :string, doc: "That word. `Details` without it.")
   end
 
-  slot(:action, doc: "Links and buttons of your own after the others.")
+  slot(:actions, doc: "Links and buttons of your own after the others.")
 
   slot :evidence, doc: "What made the agent ask, as lines on a small sheet at the side." do
     attr(:title, :string, doc: "Where it was seen.")
@@ -249,7 +249,7 @@ defmodule LanternUI.Agent.AgentAsk do
     assigns =
       assigns
       |> assign(type: type, state: assigns.state || "waiting", yes: yes, no: no)
-      |> assign(submit: assigns.submit || Shared.translate(submit))
+      |> assign(submit_label: assigns.submit_label || Shared.translate(submit))
       |> assign(decline: assigns.decline || (decline && Shared.translate(decline)))
 
     assigns =
@@ -332,7 +332,7 @@ defmodule LanternUI.Agent.AgentAsk do
     max: ~w(choices),
     upload: ~w(file),
     confirm_word: ~w(secret),
-    help: ~w(text secret)
+    help_text: ~w(text secret)
   ]
 
   defp check!(type, assigns) do
@@ -528,7 +528,7 @@ defmodule LanternUI.Agent.AgentAsk do
           autocomplete="off"
         />
         <.button type="submit" size="sm" variant="solid" class="lui-agent-btn lui-agent-go">
-          {@submit}
+          {@submit_label}
         </.button>
       </div>
     </div>
@@ -600,10 +600,10 @@ defmodule LanternUI.Agent.AgentAsk do
       autocomplete="off"
       aria-label={String.replace(@title, "`", "")}
       aria-invalid={@error && "true"}
-      aria-describedby={described(@id, @error, @help)}
+      aria-describedby={described(@id, @error, @help_text)}
       required={!!@confirm_word}
     />
-    <p :if={@help} id={"#{@id}-help"} class="lui-agent-ask-help">{@help}</p>
+    <p :if={@help_text} id={"#{@id}-help"} class="lui-agent-ask-help">{@help_text}</p>
     <.input
       :if={@type == "secret" && @confirm_word}
       id={"#{@id}-confirm"}
@@ -656,7 +656,7 @@ defmodule LanternUI.Agent.AgentAsk do
       data-off={@disabled_reason && ""}
       aria-describedby={@disabled_reason && "#{@id}-off"}
     >
-      {@submit}
+      {@submit_label}
     </.button>
     <.button
       :if={@no}
@@ -684,7 +684,7 @@ defmodule LanternUI.Agent.AgentAsk do
     >
       {@comment}
     </.button>
-    {render_slot(@action)}
+    {render_slot(@actions)}
     <p :if={@disabled_reason} id={"#{@id}-off"} class="lui-agent-ask-help">{@disabled_reason}</p>
     <%!-- Only shown inside agent_asks. --%>
     <button
@@ -751,7 +751,7 @@ defmodule LanternUI.Agent.AgentAsk do
       |> assign(
         :label,
         assigns.label ||
-          Shared.translate(if(length(assigns.ask) == 1, do: "question", else: "questions"))
+          Shared.translate({"question", "questions"}, count: length(assigns.ask))
       )
 
     ~H"""

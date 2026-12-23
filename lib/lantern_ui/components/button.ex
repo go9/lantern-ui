@@ -185,7 +185,7 @@ defmodule LanternUI.Components.Button do
       aria-disabled={@reason && "true"}
       aria-pressed={if is_boolean(@pressed), do: to_string(@pressed)}
       aria-label={@label}
-      {@rest}
+      {Map.delete(@rest, :"aria-label")}
     >
       {content(assigns)}
     </button>
@@ -199,7 +199,7 @@ defmodule LanternUI.Components.Button do
       patch={@patch}
       href={@href}
       aria-label={@label}
-      {@rest}
+      {Map.delete(@rest, :"aria-label")}
     >
       {content(assigns)}
     </.link>
@@ -215,7 +215,7 @@ defmodule LanternUI.Components.Button do
       aria-disabled="true"
       tabindex={@reason && "0"}
       aria-label={@label}
-      {Map.reject(@rest, fn {name, _} -> String.starts_with?(to_string(name), ~w(phx- on)) end)}
+      {Map.reject(@rest, fn {name, _} -> String.starts_with?(to_string(name), ~w(phx- on aria-label)) end)}
     >
       {content(assigns)}
     </a>

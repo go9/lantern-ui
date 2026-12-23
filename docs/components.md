@@ -20,7 +20,7 @@ widths without caller breakpoints.
 
 <.stat_grid aria-label="Store health">
   <:stat label="Products" value={@product_count} />
-  <:stat label="Low stock" value={@low_stock_count} subtitle="Needs attention" />
+  <:stat label="Low stock" value={@low_stock_count} description="Needs attention" />
   <:stat label="Orders" value={@order_count} />
   <:stat label="Revenue" value={@formatted_revenue} />
 </.stat_grid>
@@ -28,7 +28,7 @@ widths without caller breakpoints.
 
 `stat_card/1` requires `label` and `value`. Every `stat_grid/1` `:stat` slot
 requires `label`; provide its metric through either the `value` attribute or
-inner slot content, as shown above. `subtitle`, host heroicon `icon`, `href`,
+inner slot content, as shown above. `description`, host heroicon `icon`, `href`,
 and `class` are optional. Cards without `href` render as non-interactive
 `div`s; cards with `href` render as links. Calculations, formatting, trends,
 charts, and navigation state remain caller-owned.
@@ -58,7 +58,7 @@ when the user enables reduced motion.
 
 ```heex
 <.accordion id="faq" prevent_all_closed>
-  <.accordion_item id="shipping" expanded>
+  <.accordion_item id="shipping" open>
     <:header>Where do you ship?</:header>
     <:panel>Worldwide.</:panel>
   </.accordion_item>
@@ -88,9 +88,9 @@ and Escape closes while restoring focus to the trigger.
   <:cancel>
     <.button phx-click={LanternUI.close("delete-project")}>Cancel</.button>
   </:cancel>
-  <:action>
+  <:actions>
     <.button color="danger" phx-click="delete-project">Delete project</.button>
-  </:action>
+  </:actions>
 </.alert_dialog>
 ```
 

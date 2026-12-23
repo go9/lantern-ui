@@ -96,15 +96,15 @@ defmodule LanternUI.QA.RecipePagesLive do
       <.skeleton :if={@state == "loading"} label="Loading projects" style="height: 10rem" />
       <.empty_state :if={@state == "empty"} kind="first_use" title="No projects yet">
         Connect a repository and Flicker starts indexing it.
-        <:action><.button size="sm" variant="solid">New project</.button></:action>
+        <:actions><.button size="sm" variant="solid">New project</.button></:actions>
       </.empty_state>
       <.empty_state :if={@state == "nomatch"} kind="no_match" title="No projects match">
         Nothing matches “zeta” with these filters.
-        <:action><.button size="sm" variant="outline">Clear filters</.button></:action>
+        <:actions><.button size="sm" variant="outline">Clear filters</.button></:actions>
       </.empty_state>
       <.empty_state :if={@state == "error"} kind="error" title="Projects did not load">
         Check your connection and try again.
-        <:action><.button size="sm" variant="outline">Retry</.button></:action>
+        <:actions><.button size="sm" variant="outline">Retry</.button></:actions>
       </.empty_state>
       <.data_table
         :if={@state == "rows"}
@@ -216,9 +216,9 @@ defmodule LanternUI.QA.RecipePagesLive do
             title="Remove Atlas"
             description="Deletes its index and revokes its keys. This cannot be undone."
           >
-            <:action>
+            <:actions>
               <.button size="sm" variant="outline" color="danger">Remove project</.button>
-            </:action>
+            </:actions>
           </.danger_zone_item>
         </.danger_zone>
       </.settings_page>
@@ -272,15 +272,15 @@ defmodule LanternUI.QA.RecipePagesLive do
     <.page_container>
       <.empty_state kind="first_use" title="No keys yet">
         Create a key so agents can reach this project.
-        <:action><.button size="sm" variant="solid">New key</.button></:action>
+        <:actions><.button size="sm" variant="solid">New key</.button></:actions>
       </.empty_state>
       <.empty_state kind="no_match" title="No results">
         Nothing matches these filters.
-        <:action><.button size="sm" variant="outline">Clear filters</.button></:action>
+        <:actions><.button size="sm" variant="outline">Clear filters</.button></:actions>
       </.empty_state>
       <.empty_state kind="error" title="Keys did not load">
         Try again in a moment.
-        <:action><.button size="sm" variant="outline">Retry</.button></:action>
+        <:actions><.button size="sm" variant="outline">Retry</.button></:actions>
       </.empty_state>
       <.empty_state kind="restricted" title="You cannot see keys">
         Ask an organisation admin for access.

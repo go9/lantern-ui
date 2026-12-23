@@ -190,6 +190,7 @@ test("legacy overlay panel (trackPosition) enters the top layer on open and leav
 
   h.hook.show()
   assert.deepEqual(log.at(-1), ["show", "panel"])
+  await sleep(50) // the placement code loads on demand
   assert.equal(h.document.getElementById("panel").style.position, "fixed")
 
   h.hook.hide()

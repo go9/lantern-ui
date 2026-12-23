@@ -39,7 +39,7 @@ defmodule LanternUI.StatTest do
         <Stat.stat_card
           label="Shipped"
           value={128}
-          subtitle="Last 24 hours"
+          description="Last 24 hours"
           icon="hero-truck"
           navigate="/orders?status=shipped"
           class="dashboard-stat"

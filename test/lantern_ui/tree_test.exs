@@ -20,7 +20,7 @@ defmodule LanternUI.TreeTest do
         id="envs"
         label="Environments"
         current_id="prod-api"
-        expanded_ids={["prod"]}
+        open_ids={["prod"]}
         on_select="tree_select"
         on_toggle="tree_toggle"
         class="root-extra"
@@ -46,7 +46,7 @@ defmodule LanternUI.TreeTest do
 
   defp basic(assigns) do
     ~H"""
-    <Tree.tree :let={t} id="envs" label="Environments" current_id="prod-api" expanded_ids={["prod"]}>
+    <Tree.tree :let={t} id="envs" label="Environments" current_id="prod-api" open_ids={["prod"]}>
       <Tree.tree_item tree={t} id="prod" label="Production">
         <Tree.tree_item tree={t} id="prod-api" label="api" />
         <Tree.tree_item tree={t} id="prod-web" label="web" />
@@ -117,7 +117,7 @@ defmodule LanternUI.TreeTest do
       html =
         render(fn assigns ->
           ~H"""
-          <Tree.tree :let={t} id="envs" label="Environments" expanded_ids={[]}>
+          <Tree.tree :let={t} id="envs" label="Environments" open_ids={[]}>
             <Tree.tree_item tree={t} id="prod" label="Production">
               <Tree.tree_item tree={t} id="prod-api" label="api" />
             </Tree.tree_item>
@@ -221,7 +221,7 @@ defmodule LanternUI.TreeTest do
         render(
           fn assigns ->
             ~H"""
-            <Tree.tree :let={t} id="x" label="X" current_id={@current} expanded_ids={nil}>
+            <Tree.tree :let={t} id="x" label="X" current_id={@current} open_ids={nil}>
               <Tree.tree_item tree={t} id="a" label="A" disabled={nil} state={nil} />
             </Tree.tree>
             """

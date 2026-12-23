@@ -48,7 +48,7 @@ defmodule LanternUI.QA.StatsLive do
             id="stat-neutral"
             label="Total Visitors"
             value="128,490"
-            subtitle="Trailing 30 days"
+            description="Trailing 30 days"
             color="neutral"
             sparkline_series={[40, 45, 42, 50, 48, 55, 60]}
           />
@@ -56,7 +56,7 @@ defmodule LanternUI.QA.StatsLive do
             id="stat-info"
             label="New Signups"
             value="1,420"
-            subtitle="+8.4% vs last week"
+            description="+8.4% vs last week"
             color="info"
             sparkline_series={[10, 14, 18, 15, 22, 28, 35]}
           />
@@ -64,7 +64,7 @@ defmodule LanternUI.QA.StatsLive do
             id="stat-success"
             label="Gross Revenue"
             value="$42,850"
-            subtitle="+14.2% growth"
+            description="+14.2% growth"
             color="success"
             sparkline_series={[20, 24, 22, 30, 38, 42, 52]}
           />
@@ -72,7 +72,7 @@ defmodule LanternUI.QA.StatsLive do
             id="stat-warning"
             label="Avg Response Time"
             value="240ms"
-            subtitle="Slight degradation"
+            description="Slight degradation"
             color="warning"
             sparkline_series={[180, 190, 210, 205, 230, 240]}
           />
@@ -80,7 +80,7 @@ defmodule LanternUI.QA.StatsLive do
             id="stat-danger"
             label="Error Rate"
             value="2.84%"
-            subtitle="+1.2% spike"
+            description="+1.2% spike"
             color="danger"
             sparkline_series={[0.8, 1.1, 0.9, 1.4, 2.2, 2.84]}
           />
@@ -88,7 +88,7 @@ defmodule LanternUI.QA.StatsLive do
             id="stat-promo"
             label="Conversion Rate"
             value="6.4%"
-            subtitle="Promo tier active"
+            description="Promo tier active"
             color="promo"
             sparkline_series={[2.1, 2.5, 3.2, 4.0, 5.2, 6.4]}
           />
@@ -104,7 +104,7 @@ defmodule LanternUI.QA.StatsLive do
             id="stat-custom-success"
             label="Daily Orders"
             value="342"
-            subtitle="+18.5% today"
+            description="+18.5% today"
             color="success"
           >
             <:sparkline>
@@ -120,7 +120,7 @@ defmodule LanternUI.QA.StatsLive do
             id="stat-custom-danger"
             label="Failed Deliveries"
             value="3"
-            subtitle="Requires review"
+            description="Requires review"
             color="danger"
           >
             <:sparkline>
@@ -136,7 +136,7 @@ defmodule LanternUI.QA.StatsLive do
             id="stat-linked"
             label="Open Pull Requests"
             value="14"
-            subtitle="Click to view repository"
+            description="Click to view repository"
             href="#pr-link"
             color="info"
           >

@@ -7,18 +7,8 @@ defmodule LanternUI.TranslateTest do
   import Phoenix.Component
   import Phoenix.LiveViewTest
 
-  def translate("Close"), do: "Schließen"
-  def translate("Actions"), do: "Aktionen"
-
-  def mark(text), do: "[" <> text <> "]"
-
-  defp use_translator(function) do
-    Application.put_env(:lantern_ui, :translate, {__MODULE__, function})
-    on_exit(fn -> Application.delete_env(:lantern_ui, :translate) end)
-  end
-
   test "an app translates the texts of the popups in one place" do
-    use_translator(:translate)
+    LanternUI.TestGettext.use("de")
     assigns = %{}
 
     html =
@@ -33,7 +23,7 @@ defmodule LanternUI.TranslateTest do
   end
 
   test "every text of the agent components is translated" do
-    use_translator(:mark)
+    LanternUI.TestGettext.use()
     soon = DateTime.add(DateTime.utc_now(), 60)
 
     changes =
@@ -213,7 +203,7 @@ defmodule LanternUI.TranslateTest do
   end
 
   test "every text inside a component is translated" do
-    use_translator(:mark)
+    LanternUI.TestGettext.use()
 
     meta = %{
       flop: %{page_size: 10},
@@ -296,6 +286,32 @@ defmodule LanternUI.TranslateTest do
       """)
 
     assert untranslated(html) == []
+  end
+
+  test "a language has its own form for each number, and errors come from the errors of the app" do
+    LanternUI.TestGettext.use("pl")
+
+    for {count, bar} <- [{1, "1 element"}, {2, "2 elementy"}, {5, "5 elementów"}] do
+      assigns = %{count: count}
+
+      assert rendered_to_string(~H|<.selection_bar count={@count}>x</.selection_bar>|) =~
+               "Zaznaczono #{bar}"
+    end
+
+    error = {"should be at least %{count} character(s)", count: 3, kind: :min, fields: [:name]}
+    form = to_form(%{"name" => "x"}, as: :user, errors: [name: error], action: :validate)
+    assigns = %{form: form}
+    assert rendered_to_string(~H|<.input field={@form[:name]} />|) =~ "co najmniej 3 znaki"
+  end
+
+  test "English has a form for one" do
+    assert LanternUI.Shared.translate({"1 file", "%{count} files"}, count: 1) == "1 file"
+    assert LanternUI.Shared.translate({"1 file", "%{count} files"}, count: 0) == "0 files"
+  end
+
+  test "the file with all words is up to date" do
+    assert File.read!(LanternUI.Words.path()) == LanternUI.Words.pot(),
+           ~s|run MIX_ENV=test mix run -e "LanternUI.Words.write()"|
   end
 
   # Also what a hook writes.

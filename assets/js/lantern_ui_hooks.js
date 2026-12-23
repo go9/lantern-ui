@@ -10,8 +10,7 @@
 // `npm run build`. Data-attribute behaviours (list nav, persist)
 // install themselves on import — no page-local hook.
 
-import { computePosition, flip, offset, shift, size, autoUpdate } from "@floating-ui/dom"
-import { claimEscape, enterLayer, isComposing, leaveLayer, raiseToasts, topLayer, FLOATING } from "./layer.js"
+import { claimEscape, enterLayer, isComposing, leaveLayer, raiseToasts, topLayer } from "./layer.js"
 import { showOpenTab } from "./show_open_tab.js"
 import { installBehaviours } from "./behaviours.js"
 import { lazyHook, send } from "./lazy.js"
@@ -26,7 +25,7 @@ const ChartInteraction = lazyHook(() => import("./hooks/charts.js").then((m) => 
 // Shared substrate for LanternUI's interactive components (popover, dropdown,
 // select, date picker). Three pieces:
 //
-//   position(anchor, floating, opts) — @floating-ui/dom flip+shift placement
+//   position(anchor, floating, opts) — @floating-ui/dom flip+shift placement, on demand
 //   trapFocus(container)             — dialog-style focus containment
 //   onDismiss(el, cb)                — Escape / outside-click dismissal
 //
@@ -37,53 +36,27 @@ const ChartInteraction = lazyHook(() => import("./hooks/charts.js").then((m) => 
 // live-tracks the trigger, but never wider than the room on screen.
 const TRIGGER_WIDTH = "min(var(--reference-width, 0px), var(--available-width, 100vw))"
 
-// Position `floating` relative to `anchor` via @floating-ui/dom (flip + shift).
-// Placement is "bottom-start" | "bottom-end" | "top-start" | "top-end". Returns
-// a promise of the chosen placement. `trackPosition` keeps it attached while
-// the overlay is open (scroll / resize / layout).
-function position(anchor, floating, { placement = "bottom-start" } = {}) {
-  if (!anchor || !floating) return Promise.resolve(placement)
-  // Fix before measuring. A panel still in normal flow takes space next to its
-  // trigger and the first open lands in the wrong place (see the previous
-  // hand-rolled position()). Zeroing offsets first stops a stale one near the
-  // viewport edge from squeezing shrink-to-fit.
-  floating.style.position = "fixed"
-  floating.style.top = "0px"
-  floating.style.left = "0px"
-  const padding = FLOATING.overflowPadding
-  return computePosition(anchor, floating, {
-    placement,
-    strategy: FLOATING.strategy,
-    middleware: [
-      offset(FLOATING.gutter),
-      flip({ padding }),
-      shift({ padding }),
-      // Cap the panel to the room left on the chosen side; it scrolls inside.
-      size({
-        padding,
-        apply({ availableHeight, availableWidth, rects }) {
-          floating.style.setProperty("--reference-width", `${Math.round(rects.reference.width)}px`)
-          floating.style.setProperty("--available-height", `${Math.max(Math.floor(availableHeight), 96)}px`)
-          floating.style.setProperty("--available-width", `${Math.floor(availableWidth)}px`)
-        },
-      }),
-    ],
-  }).then(({ x, y, placement: placed }) => {
-    floating.style.left = `${x}px`
-    floating.style.top = `${y}px`
-    return placed
-  })
+// The placement code loads with the first component that floats something, and not with every page.
+const floating = () => import("./floating.js")
+
+function position(...args) {
+  return floating().then((m) => m.position(...args))
 }
 
-// Keeps `floating` attached to `anchor` while open: top layer (never clipped by
+// Keeps `panel` attached to `anchor` while open: top layer (never clipped by
 // an ancestor), re-placed on scroll of any ancestor, resize, and layout shift
 // (including LiveView patches that move the trigger). Returns the cleanup.
-function trackPosition(anchor, floating, opts) {
-  enterLayer(floating)
-  const stop = autoUpdate(anchor, floating, () => position(anchor, floating, opts))
+function trackPosition(anchor, panel, opts) {
+  let stop
+  let closed = false
+  enterLayer(panel)
+  floating().then((m) => {
+    if (!closed) stop = m.autoUpdate(anchor, panel, () => m.position(anchor, panel, opts))
+  })
   return () => {
-    stop()
-    leaveLayer(floating)
+    closed = true
+    stop?.()
+    leaveLayer(panel)
   }
 }
 
@@ -165,6 +138,7 @@ function onDismiss(el, cb, { anchor = null } = {}) {
 // date picker) extend this shape or use the primitives directly.
 const LanternOverlayLegacy = {
   mounted() {
+    floating()
     this.trigger = this.el.querySelector('[data-part="trigger"]')
     this.panel = this.el.querySelector('[data-part="panel"]')
     if (!this.trigger || !this.panel) return
@@ -211,7 +185,7 @@ const LanternOverlay = lazyHook(() => import("./zag/popover.js").then((m) => m.L
 // The date scripts load with the first calendar or date field of a page.
 const LanternCalendar = lazyHook(() => import("./hooks/dates.js").then((m) => m.LanternCalendar))
 const LanternDatetimeField = lazyHook(() => import("./hooks/dates.js").then((m) => m.LanternDatetimeField))
-const LanternPicker = lazyHook(() => import("./hooks/dates.js").then((m) => m.LanternPicker).then((hook) => ({ ...hook, ...runtime })))
+const LanternPicker = lazyHook(() => floating() && import("./hooks/dates.js").then((m) => m.LanternPicker).then((hook) => ({ ...hook, ...runtime })))
 
 // App-shell sidebar. Two independent states:
 //
@@ -691,6 +665,7 @@ function markActive(input, items, active) {
 // value: the hook owns it until the server sends another `data-value`.
 const LanternAutocomplete = {
   mounted() {
+    floating()
     this.open = false
     this.active = null // value of the marked option, so that it survives a patch
     this.typed = false // after typing the first result is marked, until people move the mark
@@ -1585,6 +1560,7 @@ const menuNav = (key, items) => {
 
 const LanternMenubar = {
   mounted() {
+    floating()
     this.openTrigger = null
     this.cleanup = []
 
@@ -2006,6 +1982,7 @@ const LanternActionBar = {
 // icon and has no larger one.
 const LanternThumbnail = {
   mounted() {
+    floating()
     this.el.addEventListener("mouseenter", () => this.show())
     this.el.addEventListener("mouseleave", () => this.hide())
     this.el.addEventListener("focus", () => this.show())

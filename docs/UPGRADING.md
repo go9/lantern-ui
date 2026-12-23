@@ -8,7 +8,41 @@ The compiler warns about each removed attribute or slot, and about a removed val
 write it as a plain string. What still works until 1.0 warns too.
 
 An optional attribute that is `nil` has its default. The words that Lantern writes itself, such as
-"Close", can be translated: see `config :lantern_ui, :translate` in the `LanternUI` module.
+"Close", can be translated: see "Other languages" in the `LanternUI` module.
+
+### One name for one thing
+
+The names on the left are gone. This prints each place in your app that still uses one, with its
+file and line:
+
+```sh
+mix compile --force 2>&1 | grep -E -A5 'undefined (attribute|slot)'
+```
+
+It cannot see attributes that you pass as a map, such as `{@attrs}`, or the `options` of a `select`. On the rows with "turns
+around", also change the value: `x={true}` becomes `open={false}`, and `x={@y}` becomes
+`open={!@y}`.
+
+| Component | Before | Now |
+|---|---|---|
+| `alert`, `collapsible`, `data_table`, `list_row`, `nav_item`, `settings_page`, `stat_card` | `subtitle` | `description` |
+| `:stat` of `data_table` and `stat_grid` | `subtitle` | `description` |
+| `setting` | `help` | `description` |
+| `search`, `diff_table` | `hint` | `description` |
+| `:field` of `credential_setup`, `:option` of `automation_sentence` | `hint` | `description` |
+| `options` of `select` | `%{hint: "…"}` | `%{description: "…"}` |
+| `agent_ask` | `help` | `help_text` |
+| `accordion_item`, `nav_item`, `navlink` | `expanded` | `open` |
+| `tree` | `expanded_ids` | `open_ids` |
+| `board_column` | `collapsed` | `open`, **turns around** |
+| `code_block` | `folded` | `open`, **turns around** |
+| `agent_ask`, `approval_card`, `credential_setup` | `submit` | `submit_label` |
+| `select` | `search_no_results_text` | `no_results_text` |
+| `search` | `empty` | `no_results_text` |
+| `time_series_chart`, `area_chart`, `line_chart` | `empty_message` | `empty` |
+| `media_tile` | `empty_text` | `empty` |
+| `autocomplete` | `<:empty_state>` | `<:empty>` |
+| `agent_ask`, `alert_dialog`, `danger_zone_item`, `drop_zone`, `empty_state`, `list_row` | `<:action>` | `<:actions>` |
 
 ### Parts that are gone
 
@@ -52,7 +86,7 @@ smaller library to learn and to download.
 
 | Before | Now |
 |---|---|
-| `mix lantern_ui.install_skills` | `mix lantern.install_skills`. The old name works in 0.13 and warns, then it goes. It installs one skill, `lantern-page`, in `.claude/skills` and `.agents/skills`, and fails when your `AGENTS.md` or `CLAUDE.md` names a skill that is not there |
+| `lantern_ui.install_skills` | `mix lantern.install_skills`. The old name works in 0.13 and warns, then it goes. It installs one skill, `lantern-page`, in `.claude/skills` and `.agents/skills`, and fails when your `AGENTS.md` or `CLAUDE.md` names a skill that is not there |
 | the skills `phoenix-page-design` and `lantern-recipes` | `lantern-page`. Delete the two folders |
 | the table of all components in `AGENTS.md` | `mix lantern.inventory` writes `COMPONENTS.md`: your own components, then those of Lantern |
 | `docs/page-recipes.md`, and the dashboard, index, detail and settings blocks | `mix lantern.gen.page` writes these pages |
@@ -65,6 +99,7 @@ smaller library to learn and to download.
 | `on_change` of `select` sends `"id" => "role-select"` | it sends the id that you gave: `"role"`. `lantern:select:set-value` takes that one too |
 | the "…" menu of an `action_bar` or `page_shell` repeats every action | it has only those without a button beside it, and it is gone when all have one |
 | `<Layouts.flash_group>` for the notice about a lost connection | `toast_group` has it. Keep only one of the two |
+| `<.toast_group>` without an `id` had `lantern-toasts` | it has a generated one, so two groups do not clash. Write `id="toasts"` in your layout: then toasts stay when the page connects again |
 | `data-confirm` inside `alert_dialog confirm=` | `data-answer`. The old name opened the browser's own question on every click |
 | `mix lantern.lint` | it also finds a title that is there twice, a card in a card, two solid buttons, a form without an `id`, and a click that only shows or hides something. `allow_rules` in `.lantern-lint.json` turns a rule off for a file |
 
@@ -178,7 +213,7 @@ What changed without a new attribute:
 | The hidden columns that a browser had saved | Nothing: people hide them once more |
 | `available_views` | `views` |
 | `info_modal_id` | A button in `:header_action` |
-| `apply_label`, `reset_label`, `clear_filters_label`, `expand_label`, `expanded_label`, `expand_aria_label`, `expanded_aria_label` | `config :lantern_ui, :translate` |
+| `apply_label`, `reset_label`, `clear_filters_label`, `expand_label`, `expanded_label`, `expand_aria_label`, `expanded_aria_label` | `config :lantern_ui, gettext: MyAppWeb.Gettext` |
 | `bordered` | `flush` for a table without a border |
 | `DataTable.sort_direction/2` | Your own `aria-sort`, in a table of your own |
 | The content of `table_placeholder_row` | `label`, `icon` and `kbd` |
@@ -312,7 +347,7 @@ What works differently:
 | `<.tabs_list controlled>` | removed: `active_tab` alone does it |
 | the `LanternPagination` hook, arrow keys in the pager | removed: drop the import. Tab moves through the pager, as in every row of links |
 | `<.settings_form>` without an `id` | `id` is required: LiveView finds the form by it after a reconnect. It is on the `form` now, and the section inside is `<id>-section` |
-| `<.accordion value={...}>` without `on_change` stays as the server set it | people open and close it, and your next change of `value` wins. So does a change of `expanded` on `nav_item`, `collapsed` on `app_shell` and `size` on `split_pane` |
+| `<.accordion value={...}>` without `on_change` stays as the server set it | people open and close it, and your next change of `value` wins. So does a change of `open` on `nav_item`, `collapsed` on `app_shell` and `size` on `split_pane` |
 | your own code that keeps the sidebar's scroll position and open groups | delete it: `app_shell` does it. It has a second inline script, so a Content-Security-Policy with hashes needs the new one from the `LanternUI.Components.Layout` docs |
 | a breadcrumb of more than four steps shows them all | the middle ones are in a "…" menu |
 | `.lui-navlink-active`, and `active` on a `<.navlink>` with `:item`s | `.lui-navlink[aria-current]`, and `active` on the `:item` |

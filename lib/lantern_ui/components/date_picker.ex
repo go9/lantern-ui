@@ -13,15 +13,8 @@ defmodule LanternUI.Components.DatePicker do
   between them, and a clock of 12 or 24 hours. The default is `mm/dd/yyyy 12h`. The `format` of a
   component changes one or both halves for that field. The form gets the same value either way.
 
-  ## Other languages
-
-  `config :lantern_ui, :translate`, described in `LanternUI`, gets these texts: the months
-  `January` to `December`, the days `Sunday` to `Saturday` and `Su` to `Sa`, `%B %Y` and `%A, %B %-d, %Y` (how
-  a month and a day are written: name, name of the month, day, year), `month`, `day`, `year`,
-  `hour`, `minute`, `second`, `millisecond`, `empty`, `Date`, `Time`, `Date and time`, `Clear`,
-  `Today`, `Open calendar`, `Choose a date`, `Previous month`, `Next month`, and `Fill in every
-  part, or clear the field.` For a period also `to`, `First day`, `Last day` and `Choose the first
-  and the last day`.
+  In another language (see `LanternUI`), `%B %Y` and `%A, %B %-d, %Y` are how a month and a day are
+  written: name of the day, name of the month, day, year.
   """
 
   use Phoenix.Component

@@ -25,7 +25,7 @@ defmodule <%= @module %> do
         <.skeleton :if={!@page.ok? and !@page.failed} label="Loading" style="height: 20rem" />
 
         <.empty_state :if={@page.failed} kind="error" title="This list did not load">
-          <:action><.button phx-click="retry">Try again</.button></:action>
+          <:actions><.button phx-click="retry">Try again</.button></:actions>
         </.empty_state>
 
         <.data_table
@@ -54,7 +54,7 @@ defmodule <%= @module %> do
           </:col>
           <:empty>
             <.empty_state :if={@params["filters"]} kind="no_match" title="Nothing matches">
-              <:action><.button patch={~p"<%= @path %>"}>Clear filters</.button></:action>
+              <:actions><.button patch={~p"<%= @path %>"}>Clear filters</.button></:actions>
             </.empty_state>
             <.empty_state :if={!@params["filters"]} kind="first_use" title="Nothing here yet" />
           </:empty>

@@ -5,7 +5,7 @@ defmodule LanternUI.Components.Tree do
   No drag-and-drop.
 
       <.tree :let={t} id="envs" label="Environments" current_id={@current_id}
-        expanded_ids={@expanded_ids} on_select="tree_select" on_toggle="tree_toggle">
+        open_ids={@expanded_ids} on_select="tree_select" on_toggle="tree_toggle">
         <.tree_item tree={t} id="prod" label="Production">
           <.tree_item tree={t} id="prod-api" label="api" />
           <.tree_item tree={t} id="prod-web" label="web" />
@@ -15,7 +15,7 @@ defmodule LanternUI.Components.Tree do
 
   Every item, at any depth, takes the state that `tree/1` hands out with `:let`.
 
-  The server owns `current_id` and `expanded_ids` (and therefore `aria-current`,
+  The server owns `current_id` and `open_ids` (and therefore `aria-current`,
   `aria-expanded`, and which groups are `hidden`). `current_id` is the node the
   app is showing — it stays put while the keyboard moves. The `LanternTree` hook
   owns roving tabindex (the first enabled item when nothing is current),
@@ -44,7 +44,7 @@ defmodule LanternUI.Components.Tree do
     doc: "Id of the node the app is showing (`aria-current`). Distinct from keyboard focus."
   )
 
-  attr(:expanded_ids, :list,
+  attr(:open_ids, :list,
     default: [],
     doc: "Ids of expanded parent nodes. Collapsed groups stay in the DOM with `hidden`."
   )
@@ -85,7 +85,7 @@ defmodule LanternUI.Components.Tree do
   @doc """
   Renders the tree. `:empty` says what will be here while there are no items.
 
-      <.tree :let={t} id="files" label="Files" current_id="readme" expanded_ids={["lib"]}>
+      <.tree :let={t} id="files" label="Files" current_id="readme" open_ids={["lib"]}>
         <.tree_item tree={t} id="lib" label="lib">
           <.tree_item tree={t} id="app" label="app.ex" />
         </.tree_item>
@@ -95,7 +95,7 @@ defmodule LanternUI.Components.Tree do
 
   In a tree of thousands, give a closed folder no children, and say that it has them:
 
-      <.tree :let={t} id="disk" label="Disk" expanded_ids={@open} on_toggle="toggle">
+      <.tree :let={t} id="disk" label="Disk" open_ids={@open} on_toggle="toggle">
         <.tree_item :for={folder <- @folders} tree={t} id={folder.id} label={folder.name} parent>
           <.tree_item :for={file <- folder.id in @open && folder.files || []} tree={t} id={file.id} label={file.name} />
         </.tree_item>
@@ -105,9 +105,9 @@ defmodule LanternUI.Components.Tree do
     assigns =
       assign(assigns, :state, %{
         current_id: assigns.current_id && to_string(assigns.current_id),
-        expanded_ids: MapSet.new(assigns.expanded_ids || [], &to_string/1),
+        open_ids: MapSet.new(assigns.open_ids || [], &to_string/1),
         changed:
-          for(key <- [:inner_block, :current_id, :expanded_ids], changed?(assigns, key), do: key)
+          for(key <- [:inner_block, :current_id, :open_ids], changed?(assigns, key), do: key)
       })
 
     ~H"""
@@ -201,7 +201,7 @@ defmodule LanternUI.Components.Tree do
 
   With `checked` it has a checkbox. A press on it, or Space, sends `on_check` and not `on_select`:
 
-      <.tree :let={t} id="sources" label="Sources" expanded_ids={["docs"]} on_check="include">
+      <.tree :let={t} id="sources" label="Sources" open_ids={["docs"]} on_check="include">
         <.tree_item tree={t} id="docs" label="docs" checked={:mixed}>
           <.tree_item tree={t} id="intro.md" label="intro.md" mono checked>
             <:trailing width="4rem">2 KB</:trailing>
@@ -225,7 +225,7 @@ defmodule LanternUI.Components.Tree do
       if is_nil(assigns.parent), do: children?(assigns.inner_block), else: assigns.parent
 
     assigns = assign(assigns, :to, Map.take(assigns, [:navigate, :patch, :href]))
-    expanded = has_children and to_string(id) in tree.expanded_ids
+    expanded = has_children and to_string(id) in tree.open_ids
     current = tree.current_id == to_string(id)
 
     # `tree` comes from `:let`, so LiveView marks the whole item as changed. When
@@ -233,7 +233,7 @@ defmodule LanternUI.Components.Tree do
     if match?(%{tree: _}, changed) and :inner_block not in tree.changed do
       %{assigns | __changed__: Map.take(changed, [:inner_block])}
       |> Map.merge(%{has_children: has_children, expanded: expanded, current: current})
-      |> mark(:expanded, has_children and :expanded_ids in tree.changed)
+      |> mark(:expanded, has_children and :open_ids in tree.changed)
       |> mark(:current, :current_id in tree.changed)
     else
       assign(assigns, has_children: has_children, expanded: expanded, current: current)

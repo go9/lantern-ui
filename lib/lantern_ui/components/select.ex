@@ -74,8 +74,8 @@ defmodule LanternUI.Components.Select do
   attr(:options, :list,
     default: [],
     doc:
-      "Values, `{label, value}` tuples, `%{label, value, keywords, hint}` maps, or `{group, options}`. " <>
-        "The `hint` is a few words at the end of the row."
+      "Values, `{label, value}` tuples, `%{label, value, keywords, description}` maps, or `{group, options}`. " <>
+        "The `description` is a few words at the end of the row."
   )
 
   attr(:value, :any, default: nil, doc: "The chosen value, or a list of them with `multiple`.")
@@ -121,7 +121,7 @@ defmodule LanternUI.Components.Select do
     doc: "Placeholder and accessible name of the search box. Without it: `Search…`."
   )
 
-  attr(:search_no_results_text, :string,
+  attr(:no_results_text, :string,
     default: nil,
     doc: "Shown when the search finds nothing. Without it: `No results`."
   )
@@ -185,7 +185,7 @@ defmodule LanternUI.Components.Select do
       ref: assigns.id,
       placeholder: assigns.placeholder || Shared.translate("Select…"),
       search_input_placeholder: assigns.search_input_placeholder || Shared.translate("Search…"),
-      search_no_results_text: assigns.search_no_results_text || Shared.translate("No results")
+      no_results_text: assigns.no_results_text || Shared.translate("No results")
     )
     |> field()
   end
@@ -373,7 +373,7 @@ defmodule LanternUI.Components.Select do
               <% end %>
             </div>
             <p :if={@search?} class="lui-select-noresults" role="status" hidden>
-              {@search_no_results_text}
+              {@no_results_text}
             </p>
           </div>
         </div>
@@ -393,7 +393,7 @@ defmodule LanternUI.Components.Select do
       data-value={@option.value}
       data-label={@slot != [] && @option.label}
       data-keywords={@option.keywords}
-      data-hint={@option[:hint]}
+      data-description={@option[:description]}
       aria-selected={to_string(@option.selected)}
     >
       <%= if @slot == [] do %>

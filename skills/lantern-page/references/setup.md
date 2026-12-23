@@ -36,7 +36,7 @@ def app(assigns) do
     </:sidebar>
     {render_slot(@inner_block)}
   </.app_shell>
-  <.toast_group flash={@flash} />
+  <.toast_group id="toasts" flash={@flash} />
   """
 end
 ```

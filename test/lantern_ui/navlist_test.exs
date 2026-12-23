@@ -52,7 +52,7 @@ defmodule LanternUI.NavlistTest do
 
       group =
         doc(~H"""
-        <.navlink expanded={@expanded?}>
+        <.navlink open={@expanded?}>
           Settings
           <:item navigate="/general" active={@active?}>General</:item>
           <:item navigate="/team">Team</:item>

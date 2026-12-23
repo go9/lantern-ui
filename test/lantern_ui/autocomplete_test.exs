@@ -161,7 +161,7 @@ defmodule LanternUI.AutocompleteTest do
         <:inner_prefix>before</:inner_prefix>
         <:inner_suffix>after</:inner_suffix>
         <:option :let={{label, value}}><b>{label}</b> {value}</:option>
-        <:empty_state>Add one</:empty_state>
+        <:empty>Add one</:empty>
       </.autocomplete>
       """)
 

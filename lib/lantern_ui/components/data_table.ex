@@ -202,7 +202,7 @@ defmodule LanternUI.Components.DataTable do
       "Heading of the table, on a page with more than the table. The title of the page is in `page_shell/1`."
   )
 
-  attr(:subtitle, :string, default: nil, doc: "One line under the title.")
+  attr(:description, :string, default: nil, doc: "One line under the title.")
   attr(:search_field, :atom, default: nil, doc: "Adds a search box that filters on this field.")
   attr(:search_op, :string, default: "ilike", doc: "Flop operator of the search.")
 
@@ -354,7 +354,7 @@ defmodule LanternUI.Components.DataTable do
     attr(:label, :string, doc: "What it counts.")
     attr(:value, :any, doc: "The number. The content of the slot replaces it.")
     attr(:icon, :string, doc: "Icon next to the label.")
-    attr(:subtitle, :string, doc: "One line under the number.")
+    attr(:description, :string, doc: "One line under the number.")
     attr(:href, :string, doc: "Makes it a link.")
     attr(:class, :any, doc: "Extra classes.")
   end
@@ -457,7 +457,7 @@ defmodule LanternUI.Components.DataTable do
             label={stat[:label]}
             value={if stat[:inner_block], do: render_slot(stat), else: stat[:value]}
             icon={stat[:icon]}
-            subtitle={stat[:subtitle]}
+            description={stat[:description]}
             navigate={stat[:href]}
             class={stat[:class]}
           />
@@ -472,7 +472,7 @@ defmodule LanternUI.Components.DataTable do
     <div :if={@title || @header_action != []} class="lui-dt-header">
       <div :if={@title} class="lui-dt-titles">
         <h2 class="lui-dt-title">{@title}</h2>
-        <p :if={@subtitle} class="lui-dt-subtitle">{@subtitle}</p>
+        <p :if={@description} class="lui-dt-subtitle">{@description}</p>
       </div>
       <div class="lui-dt-header-actions">{render_slot(@header_action)}</div>
     </div>
@@ -920,7 +920,8 @@ defmodule LanternUI.Components.DataTable do
     ~H"""
     <div :if={@selected > 0 && !@empty?} class="lui-dt-bulkbar">
       <span class="lui-dt-bulkcount" role="status">{count(
-        @selection_label || Shared.translate("%{count} selected"),
+        @selection_label,
+        "%{count} selected",
         @selected
       )}</span>
       <button
@@ -931,7 +932,7 @@ defmodule LanternUI.Components.DataTable do
         phx-value-table={@id}
         phx-target={@target}
       >
-        {count(@select_all_label || Shared.translate("Select all %{count}"), total(@meta))}
+        {count(@select_all_label, "Select all %{count}", total(@meta))}
       </button>
       <Button.button
         type="button"
@@ -1488,7 +1489,8 @@ defmodule LanternUI.Components.DataTable do
   # `Map.get`: a `Flop.Meta` is a struct.
   defp total(meta), do: Map.get(meta, :total_count) || 0
 
-  defp count(label, count), do: String.replace(label, "%{count}", to_string(count))
+  defp count(nil, text, count), do: Shared.translate(text, count: count)
+  defp count(label, _text, count), do: String.replace(label, "%{count}", to_string(count))
 
   defp name(filter), do: filter[:label] || to_string(filter.field)
 

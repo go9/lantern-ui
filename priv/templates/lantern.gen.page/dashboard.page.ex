@@ -44,7 +44,7 @@ defmodule <%= @module %> do
           <.skeleton :if={!@report.ok? and !@report.failed} label="Loading" style="height: 20rem" />
 
           <.empty_state :if={@report.failed} kind="error" title="The numbers did not load">
-            <:action><.button phx-click="retry">Try again</.button></:action>
+            <:actions><.button phx-click="retry">Try again</.button></:actions>
           </.empty_state>
 
           <.empty_state

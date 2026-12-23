@@ -27,9 +27,9 @@ defmodule LanternUI.Components.Collapsible do
         Paid, packed and shipped.
       </.collapsible>
 
-  `subtitle` says in short what is inside, and `:trailing` stands at the end of the line:
+  `description` says in short what is inside, and `:trailing` stands at the end of the line:
 
-      <.collapsible subtitle="3 people and 2 teams">
+      <.collapsible description="3 people and 2 teams">
         <:header><.icon name="eye" />Who may read it</:header>
         <:trailing><.badge size="sm" color="warning">1 changed</.badge></:trailing>
         Mira, Jonas and Ada.
@@ -48,7 +48,7 @@ defmodule LanternUI.Components.Collapsible do
     doc: "A box, or only a line of text."
   )
 
-  attr(:subtitle, :string,
+  attr(:description, :string,
     default: nil,
     doc: "Grey words after the header. They end in … when there is no room."
   )
@@ -81,7 +81,7 @@ defmodule LanternUI.Components.Collapsible do
     >
       <summary class="lui-accordion-trigger">
         <span class="lui-accordion-title">{render_slot(@header)}</span>
-        <span :if={@subtitle} class="lui-accordion-subtitle">{@subtitle}</span>
+        <span :if={@description} class="lui-accordion-subtitle">{@description}</span>
         <span :if={@trailing != []} class="lui-accordion-trailing">{render_slot(@trailing)}</span>
         <span class="lui-accordion-icon" aria-hidden="true"></span>
       </summary>

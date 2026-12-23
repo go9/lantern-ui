@@ -1,5 +1,5 @@
 /* The canvas of Lantern, as high as its steps, with room for the kind of the first. One too wide for
- * its place starts at the first step, and people move it. */
+ * its place starts at the first step, and people move it. A phone shows all of it. */
 .lui-agent-flow { --lui-agent-hue: var(--lui-agent-accent); border-radius: var(--lantern-radius-lg); background: var(--lantern-surface); box-shadow: var(--lui-agent-shadow-hairline); font-family: var(--lantern-font); }
 .lui-agent-flow .lui-flow { height: auto; container-type: inline-size; border: 0; background: none; }
 .lui-agent-flow .lui-flow-view {
@@ -12,6 +12,11 @@
   background: radial-gradient(var(--lantern-border-strong) 1px, transparent 1.25px) calc(var(--x) * var(--d)) var(--y) / calc(22 * var(--u)) calc(22 * var(--u));
 }
 .lui-agent-flow .lui-flow-tools [aria-label] { display: none; } /* The keys and a pinch still zoom. */
+
+/* On a phone all of it, a little smaller. */
+@container (max-width: 480px) {
+  .lui-agent-flow .lui-flow-view { --z: min(tan(atan2(100cqw, var(--gw) * 1px)), 1); height: calc((var(--gh) + 14) * var(--u)); }
+}
 
 /* The line goes all the way to the card, without an arrow. */
 .lui-agent-flow .lui-flow-lines { stroke: var(--lantern-border-strong); stroke-width: 1.25; }

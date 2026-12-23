@@ -8,10 +8,20 @@ check() {
   if [ "$bytes" -le "$limit" ]; then answer=yes; else answer=NO; status=1; fi
   echo "A4 $*: $bytes B, limit $limit B -> $answer"
 }
-check 28000 lantern_ui_hooks.js
+# A file and what it imports right away, each once. The rest loads on demand.
+first() {
+  local todo=("$1") seen=" " file
+  while [ ${#todo[@]} -gt 0 ]; do
+    file=${todo[0]}; todo=("${todo[@]:1}")
+    [[ $seen == *" $file "* ]] && continue
+    seen+="$file "; echo "$file"
+    # All chunks are in one folder, and name each other as ./x.js.
+    todo+=($(grep -oE '(from|import)"[^"]+"' "$file" | cut -d'"' -f2 | sed 's|^.*/|chunks/|'))
+  done
+}
+check 28000 $(first lantern_ui_hooks.js)
 check 59000 lantern_ui.css lantern_ui_theme.css
-# With the chunks it imports right away. The components load on demand.
-check 12000 lantern_ui_agent.js $(grep -oE 'import[^(]{0,200}"\./chunks/[^"]+"' lantern_ui_agent.js | grep -oE 'chunks/[^"]+')
+check 12000 $(first lantern_ui_agent.js)
 check 30000 lantern_ui_agent.css
 check 3000 lantern_ui_preset_beautiful.css
 exit $status

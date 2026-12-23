@@ -142,6 +142,7 @@ defmodule Rubric.Measure do
       # 10 cards and 9 lines
       {"flowchart", 19, one_card: %{n: "two"}, selected: %{v: "s3"}},
       {"editable", 0, value: %{n: "two"}, error: %{errors: ["is invalid"]}},
+      {"env_input", 0, help: %{n: "two"}, error: %{errors: ["is invalid"]}},
       {"field_rows", 5, one_item: %{n: "two"}, disabled: %{on: true}},
       {"selection_bar", 0, count: %{page: 2}},
       {"status_dot", 0, text: %{n: "two"}},
@@ -435,7 +436,7 @@ defmodule Rubric.Measure do
       <:title>Delete?</:title>
       <:description>Body {@n}</:description>
       <:cancel>Cancel</:cancel>
-      <:action>Delete</:action>
+      <:actions>Delete</:actions>
     </.alert_dialog>
     """
   end
@@ -660,7 +661,7 @@ defmodule Rubric.Measure do
       state={if @v == "checking", do: "checking", else: "editing"}
       on_submit="go"
     >
-      <:field name="token" label="Bot token" hint="Permissions" prefix="xoxb-" error={@n} />
+      <:field name="token" label="Bot token" description="Permissions" prefix="xoxb-" error={@n} />
       <:field name="secret" label="Signing secret" pattern="[a-f0-9]{32}" />
     </.credential_setup>
     """
@@ -935,6 +936,10 @@ defmodule Rubric.Measure do
     ~H"""
     <.selection_bar count={@page} on_clear="clear"><.button>Archive</.button></.selection_bar>
     """
+  end
+
+  defp html("env_input", assigns) do
+    ~H|<.env_input id="env" name="env" label="Variables" help_text={@n} errors={@errors} />|
   end
 
   defp html("field_rows", assigns) do

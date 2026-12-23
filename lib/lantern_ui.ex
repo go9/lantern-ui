@@ -1,9 +1,10 @@
 defmodule LanternUI do
   @moduledoc """
-  LanternUI — a dev-tool-native, open-source component system for Phoenix LiveView.
+  Components for whole Phoenix LiveView apps: forms, tables, overlays, charts and page layout, and
+  in `LanternUI.Agent` the parts of an AI agent.
 
-  Server-rendered HEEx/SVG components with thin JS hooks and no React or JS UI
-  libraries. Built for embeddable developer tools.
+  They are rendered on the server, with plain CSS and small hooks that load when a page needs them.
+  No React, and no Tailwind needed. The README has the install steps.
 
   ## Usage
 
@@ -21,25 +22,25 @@ defmodule LanternUI do
 
   ## Theming
 
-  Components read every value from `--lantern-*` CSS variables, each chained to a
-  host token then a hard fallback, so they match a host design system
-  automatically and still render standalone via the optional theme + tokens in
-  `priv/static/lantern_ui.css` (light/dark + a `data-lantern-density="compact"`
-  dev-tool mode). See the README for installation and JS hook setup.
+  Components take every color, size and font from `--lantern-*` CSS variables, light and dark. In an
+  app with Tailwind these follow its theme. `data-lantern-density="compact"` on an element makes
+  what is inside smaller. See the page on theming.
 
   ## Other languages
 
   The words that Lantern writes itself, such as "Close" and the names of the months, are English.
-  Name a function that gets such a text and returns it in the language of the page:
+  For another language, name the Gettext module of your app in `config/config.exs`:
 
-      config :lantern_ui, :translate, {MyAppWeb.CoreComponents, :translate_ui}
+      config :lantern_ui, gettext: MyAppWeb.Gettext
 
-      def translate_ui(text), do: Gettext.gettext(MyAppWeb.Gettext, text)
+  Lantern then shows them in the language of the page, from the domain `lantern_ui`, and the
+  errors of a form field from the domain `errors`, where Phoenix has them. All its words are in one
+  file. Copy it, make the files of your languages, and translate those:
 
-  `mix gettext.extract` cannot see these texts, so add them yourself: those that
-  `LanternUI.Components.DatePicker` lists, and the ones this prints:
+      cp deps/lantern_ui/priv/gettext/lantern_ui.pot priv/gettext/
+      mix gettext.merge priv/gettext --locale de
 
-      grep -rhoE 'translate\("[^"]+"' deps/lantern_ui/lib | sort -u
+  Do both again after an update of Lantern, to get the new words.
 
   An attribute such as `save_label` of `settings_form` replaces one of them in one place.
   """

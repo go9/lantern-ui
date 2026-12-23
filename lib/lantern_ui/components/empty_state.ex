@@ -11,7 +11,7 @@ defmodule LanternUI.Components.EmptyState do
 
       <.empty_state icon="folder-open" title="No files yet">
         Files you upload show up here.
-        <:action><.button size="sm">Upload</.button></:action>
+        <:actions><.button size="sm">Upload</.button></:actions>
       </.empty_state>
 
   `kind` picks the icon for the usual cases: `first_use` (offer to create), `no_match` (offer to
@@ -37,7 +37,7 @@ defmodule LanternUI.Components.EmptyState do
   attr(:class, :any, default: nil, doc: "Extra classes.")
   attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
   slot(:inner_block, doc: "One sentence under the title.")
-  slot(:action, doc: "A button or link.")
+  slot(:actions, doc: "A button or link.")
 
   @kind_icons %{
     "first_use" => "inbox",
@@ -66,8 +66,8 @@ defmodule LanternUI.Components.EmptyState do
       <% end %>
       <p class="lui-empty-title">{@title}</p>
       <div :if={@inner_block != []} class="lui-empty-desc">{render_slot(@inner_block)}</div>
-      <div :if={@action != []} class="lui-empty-actions">
-        <span :for={a <- @action}>{render_slot(a)}</span>
+      <div :if={@actions != []} class="lui-empty-actions">
+        <span :for={a <- @actions}>{render_slot(a)}</span>
       </div>
     </div>
     """

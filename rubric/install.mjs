@@ -1,12 +1,13 @@
-// GA1, A1, A2 and A3: does what the README says, and nothing else, in a new Phoenix app.
+// GA1, A1, A2, A3 and A4: does what the README says, and nothing else, in a new Phoenix app.
 // usage: node rubric/install.mjs [folder for screenshots]
 // Needs the phx_new archive, CHROME_PATH, and Postgres with Phoenix's default login (PGPORT if not 5432).
 // CACHE keeps the app's deps and build between runs.
 import assert from "node:assert/strict"
 import { execFileSync, spawn } from "node:child_process"
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs"
+import { gzipSync } from "node:zlib"
 import { tmpdir } from "node:os"
-import { join, resolve } from "node:path"
+import { dirname, join, resolve } from "node:path"
 import puppeteer from "puppeteer-core"
 
 const repo = resolve(import.meta.dirname, "..")
@@ -47,7 +48,9 @@ function followReadme() {
     "assets/css/app.css, below": (code) => edit("assets/css/app.css", (s) => s.replace(/^@import "tailwindcss".*\n/m, `$&${code}`)),
     "assets/js/app.js, below": (code) => edit("assets/js/app.js", (s) => s.replace(/^import topbar.*\n/m, `$&${code}`)),
     "assets/js/app.js, in place": (code) => edit("assets/js/app.js", (s) => s.replace(/^  hooks: .*\n/m, code)),
-    "lib/my_app_web/live/signup_live.ex": (code) => writeFileSync(join(app, "lib/my_app_web/live/signup_live.ex"), code),
+    "config/config.exs, in place": (code) => edit("config/config.exs", (s) => s.replace(/^ *~w\(js\/app\.js .*\n/m, code)),
+    "root.html.heex, in place": (code) => edit("lib/my_app_web/components/layouts/root.html.heex", (s) => s.replace(/^ *<script defer .*\n/m, code)),
+    "lib/my_app_web/live/team_live.ex": (code) => writeFileSync(join(app, "lib/my_app_web/live/team_live.ex"), code),
     "lib/my_app_web/router.ex, below": (code) => edit("lib/my_app_web/router.ex", (s) => s.replace(/^ *get "\/", .*\n/m, `$&${code}`)),
   }
   for (const code of blocks) {
@@ -57,6 +60,24 @@ function followReadme() {
     delete places[place]
   }
   assert.deepEqual(Object.keys(places), [], "the README lost a step")
+}
+
+// What a browser downloads for the first page: app.js and what it imports right away, compressed.
+function firstLoad() {
+  run(app, "mix", "assets.deploy")
+  const files = new Set()
+  const add = (file) => {
+    if (files.has(file)) return
+    files.add(file)
+    // An `import(...)` with a bracket loads on demand.
+    for (const [, path] of readFileSync(file, "utf8").matchAll(/(?:from|import)"(\.[^"]+)"/g)) add(resolve(dirname(file), path))
+  }
+  add(join(app, "priv/static/assets/js/app.js"))
+  const bytes = [...files].reduce((sum, file) => sum + gzipSync(readFileSync(file), { level: 9 }).length, 0)
+  run(app, "mix", "phx.digest.clean", "--all")
+  rmSync(join(app, "priv/static/assets"), { recursive: true })
+  run(app, "mix", "assets.build")
+  return bytes
 }
 
 async function withServer(work) {
@@ -122,27 +143,34 @@ async function difference(one, two) {
   return result
 }
 
-async function signup() {
+async function team() {
   const page = await browser.newPage()
   await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "light" }])
   const errors = []
   page.on("pageerror", (error) => errors.push(error.message))
   page.on("console", (message) => message.type() === "error" && errors.push(message.text()))
   await page.setViewport({ width: 1280, height: 900 })
-  await page.goto(`${base}/signup`, { waitUntil: "networkidle2" })
-  const text = (wanted) => page.waitForFunction((wanted) => document.body.innerText.includes(wanted), { timeout: 5000 }, wanted)
+  await page.goto(`${base}/team`, { waitUntil: "networkidle2" })
+  const text = (wanted) => page.waitForFunction((wanted) => document.querySelector("main").innerText.includes(wanted), { timeout: 5000 }, wanted)
+  const first = (email) => page.waitForFunction((email) => document.querySelector("tbody td").innerText.trim() === email, { timeout: 5000 }, email)
 
-  await page.click('#signup button[type="submit"]')
+  await first("joe@example.com")
+  await page.click('th a[href*="email"]')
+  await first("kim@example.com")
+  await page.click('[phx-click*="invite"]')
+  await page.waitForSelector("#invite-form", { visible: true })
+  await page.click('button[form="invite-form"]')
   await text("can't be blank")
-  await page.screenshot({ path: join(shots, "signup-error.png") })
-  await page.type("#signup_email", "ada@example.com")
-  await page.click("#signup_plan")
-  await page.waitForSelector('[data-part="item"][data-value="team"]', { visible: true })
-  await page.click('[data-part="item"][data-value="team"]')
-  await page.waitForFunction(() => new FormData(document.querySelector("#signup")).get("signup[plan]") === "team")
-  await page.click('#signup button[type="submit"]')
-  await text("Saved ada@example.com")
-  await page.screenshot({ path: join(shots, "signup-saved.png") })
+  await page.screenshot({ path: join(shots, "team-error.png") })
+  await page.type("#invite_email", "ada@example.com")
+  await page.click("#invite_role")
+  await page.waitForSelector('[data-part="item"][data-value="member"]', { visible: true })
+  await page.click('[data-part="item"][data-value="member"]')
+  await page.waitForFunction(() => new FormData(document.querySelector("#invite-form")).get("invite[role]") === "member")
+  await page.click('button[form="invite-form"]')
+  await text("ada@example.com")
+  await page.waitForSelector("#invite-form", { hidden: true })
+  await page.screenshot({ path: join(shots, "team-saved.png") })
   assert.deepEqual(errors, [], "browser console errors")
   await page.close()
 }
@@ -193,6 +221,7 @@ try {
 `))
   run(app, "mix", "setup")
   let before
+  const bytes = firstLoad()
   await withServer(async () => (before = await photograph()))
 
   rmSync(join(app, "deps/lantern_ui"), { recursive: true, force: true })
@@ -201,11 +230,14 @@ try {
   run(app, "mix", "deps.get")
   run(app, "mix", "compile", "--warnings-as-errors")
   console.log("A1 generated pages and Lantern compile without a warning -> yes")
-  run(app, "mix", "assets.build")
+  const grown = firstLoad() - bytes
+  const promised = 1000 * readFileSync(join(repo, "README.md"), "utf8").match(/(\d+) KB \(compressed\)/)[1]
+  assert.ok(Math.abs(grown - promised) < 1000, `the README says ${promised} B, measured: ${grown} B`)
+  console.log(`A4 JavaScript of the first page in a new app: ${bytes} B, with Lantern ${grown} B more, limit 24000 B -> ${grown <= 24000 ? "yes" : "no"}`)
 
   await withServer(async () => {
-    await signup()
-    console.log(`GA1 the README form shows an error and saves, 0 console errors -> yes (${shots}/signup-*.png)`)
+    await team()
+    console.log(`GA1 the README page sorts, its dialog shows an error, saves and closes, 0 console errors -> yes (${shots}/team-*.png)`)
     const after = await photograph()
     const changed = []
     for (const [name, image] of Object.entries(before)) {
@@ -218,7 +250,7 @@ try {
 
   const { count, amount } = await gallery()
   console.log(`A2 components without Tailwind against inside the app: ${(amount * 100).toFixed(2)} % (compare -metric AE), limit 0.5 % -> ${amount <= 0.005 ? "yes" : "no"}. Pixels that differ at all: ${(count * 100).toFixed(2)} %`)
-  if (amount > 0.005) process.exitCode = 1
+  if (amount > 0.005 || grown > 24000) process.exitCode = 1
 } finally {
   await browser.close()
   if (cache && existsSync(join(app, "_build"))) {

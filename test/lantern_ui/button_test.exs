@@ -240,6 +240,18 @@ defmodule LanternUI.ButtonTest do
       assert Floki.find(doc, ".lui-btn kbd") == []
     end
 
+    test "an aria-label is written once" do
+      assigns = %{}
+
+      for button <- [
+            ~H|<.button aria-label="Go">x</.button>|,
+            ~H|<.button aria-label="Go" href="/">x</.button>|,
+            ~H|<.button aria-label="Go" href="/" disabled>x</.button>|
+          ] do
+        assert button |> rendered_to_string() |> String.split("aria-label=") |> length() == 2
+      end
+    end
+
     test "on a text size the shortcut follows the text and is not read out" do
       assigns = %{}
       doc = parse(~H|<.button label="Approve ticket" kbd="A">Approve</.button>|)

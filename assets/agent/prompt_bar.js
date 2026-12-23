@@ -217,8 +217,6 @@ export const LanternAgentPrompt = {
     if (this.typed !== typed) {
       this.typed = typed
       this.lost = false
-      const empty = menu.querySelector('[data-part="empty"]')
-      empty.textContent = empty.dataset.text.replace("%{query}", () => query)
       this.list.point(this.filter())
     } else {
       this.filter()

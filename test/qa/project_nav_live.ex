@@ -106,7 +106,7 @@ defmodule LanternUI.QA.ProjectNavLive do
               icon="folder"
               navigate={path(assigns, id)}
               storage_key={key(assigns, "project-#{id}")}
-              expanded={id == @project}
+              open={id == @project}
             >
               <:action
                 label={if id in @pinned, do: "Unpin #{name(id)}", else: "Pin #{name(id)}"}

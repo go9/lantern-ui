@@ -542,8 +542,8 @@ defmodule LanternUI.Components.Layout do
 
   Pass a `:subnav` slot of nested `nav_item`s to make it an expandable section:
   the item becomes a toggle with a chevron, and the subnav
-  slides open/closed client-side. `expanded` opens it from the server
-  (e.g. `expanded={@in_this_section?}`), and an open one stays open on the next
+  slides open/closed client-side. `open` opens it from the server
+  (e.g. `open={@in_this_section?}`), and an open one stays open on the next
   page. The subnav is hidden on the icon rail, and a closed subnav's links are
   out of the tab order.
 
@@ -567,7 +567,7 @@ defmodule LanternUI.Components.Layout do
   As the button of a `popover` or a `dropdown` it opens a switcher or the menu of an account:
 
       <.popover>
-        <.nav_item label={@org.name} subtitle="Business plan">
+        <.nav_item label={@org.name} description="Business plan">
           <:leading><.avatar size="sm" shape="square" initials="AC" /></:leading>
           <:trailing><.icon name="chevron-up-down" /></:trailing>
         </.nav_item>
@@ -597,7 +597,7 @@ defmodule LanternUI.Components.Layout do
 
   attr(:label, :string, required: true, doc: "Nav label; becomes the collapsed-rail tooltip.")
 
-  attr(:expanded, :boolean,
+  attr(:open, :boolean,
     default: false,
     doc: "Whether the `:subnav` is open, until a person toggles it. A change wins again."
   )
@@ -623,7 +623,7 @@ defmodule LanternUI.Components.Layout do
     doc: "Color of the `badge`, such as `danger` for what waits for this person."
   )
 
-  attr(:subtitle, :string, default: nil, doc: "A second, quiet line under the label.")
+  attr(:description, :string, default: nil, doc: "A second, quiet line under the label.")
   attr(:active, :boolean, default: false, doc: "Highlight as the current page.")
   attr(:navigate, :string, default: nil, doc: "LiveView navigate target; renders as a link.")
   attr(:patch, :string, default: nil, doc: "LiveView patch target; renders as a link.")
@@ -685,11 +685,11 @@ defmodule LanternUI.Components.Layout do
           type="button"
           class="lui-nav-disclosure"
           aria-label={@disclosure_label || Shared.translate("Toggle %{name}", name: @label)}
-          aria-expanded={to_string(!!@expanded)}
+          aria-expanded={to_string(!!@open)}
           aria-controls={@panel_id}
-          data-expanded={@expanded || nil}
+          data-expanded={@open || nil}
           data-storage-key={@storage_key}
-          data-default-expanded={to_string(!!@expanded)}
+          data-default-expanded={to_string(!!@open)}
           data-part="nav-disclosure"
           phx-click={toggle_disclosure()}
         >
@@ -701,11 +701,11 @@ defmodule LanternUI.Components.Layout do
         :if={!@link?}
         type="button"
         class={Class.merge(["lui-nav-item", @active && "lui-nav-item-active", @class])}
-        aria-expanded={to_string(!!@expanded)}
+        aria-expanded={to_string(!!@open)}
         aria-controls={@panel_id}
-        data-expanded={@expanded || nil}
+        data-expanded={@open || nil}
         data-storage-key={@storage_key}
-        data-default-expanded={to_string(!!@expanded)}
+        data-default-expanded={to_string(!!@open)}
         data-part="nav-disclosure"
         phx-click={toggle_disclosure()}
         {@rest}
@@ -763,10 +763,10 @@ defmodule LanternUI.Components.Layout do
     ~H"""
     <.nav_item_icon :if={@icon} name={@icon} />
     <span :if={@leading != []} class="lui-nav-item-icon" aria-hidden="true">{render_slot(@leading)}</span>
-    <%= if @subtitle do %>
+    <%= if @description do %>
       <span class="lui-nav-item-text">
         <span class="lui-nav-item-label">{@label}</span>
-        <span class="lui-nav-item-subtitle">{@subtitle}</span>
+        <span class="lui-nav-item-subtitle">{@description}</span>
       </span>
     <% else %>
       <span class="lui-nav-item-label">{@label}</span>
@@ -1058,7 +1058,6 @@ defmodule LanternUI.Components.Layout do
   never depends on margin collapsing or host utilities for its rhythm.
 
       <.stack gap="lg">
-        <.page_header title="Settings" />
         <.card title="Profile">…</.card>
         <.card title="Notifications">…</.card>
       </.stack>

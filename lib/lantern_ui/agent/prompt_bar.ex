@@ -231,7 +231,7 @@ defmodule LanternUI.Agent.PromptBar do
       data-paste-name={@paste_as_file && Shared.translate("Pasted text.txt")}
       data-too-long={
         @max_length &&
-          Shared.translate("%{count} characters too many. The limit is %{limit}.")
+          Shared.translate("Characters too many: %{count}. The limit is %{limit}.")
       }
       {@rest}
     >
@@ -455,7 +455,7 @@ defmodule LanternUI.Agent.PromptBar do
     >
       <span class="lui-agent-glide-mark" aria-hidden="true"></span>
       <div id={"#{@id}-list"} role="listbox" aria-label={@label}>{render_slot(@inner_block)}</div>
-      <p data-part="empty" data-text={Shared.translate("No matches for “%{query}”")} hidden></p>
+      <p data-part="empty" hidden>{Shared.translate("No results")}</p>
       <p class="lui-agent-prompt-hint">{@hint}</p>
     </div>
     """
@@ -710,7 +710,7 @@ defmodule LanternUI.Agent.PromptBar do
                 <span>{model[:description]}</span>
               </div>
             </div>
-            <p data-part="empty" hidden>{Shared.translate("No model matches.")}</p>
+            <p data-part="empty" hidden>{Shared.translate("No results")}</p>
             <.radios
               :if={@levels != []}
               name={"#{@id}-level"}

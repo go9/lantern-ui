@@ -4,10 +4,10 @@ defmodule LanternUI.Components.Accordion do
   `accordion_item/1`, the WAI-ARIA APG accordion pattern. For one section on its own use
   `collapsible/1`.
 
-  The server renders every panel and the items marked `expanded` are open. The
+  The server renders every panel and the items marked `open` are open. The
   `LanternAccordion` hook (a `@zag-js/accordion` machine, loaded on demand) does the
   toggling and the arrow, Home and End keys, and keeps what is open across patches.
-  When the server changes `value` or an `expanded`, that wins.
+  When the server changes `value` or an `open`, that wins.
   """
   use Phoenix.Component
 
@@ -18,7 +18,7 @@ defmodule LanternUI.Components.Accordion do
   Sections that open and close in place. One is open at a time unless `multiple`.
 
       <.accordion id="faq">
-        <.accordion_item id="faq-plans" expanded>
+        <.accordion_item id="faq-plans" open>
           <:header>Can I change plans later?</:header>
           <:panel>Yes. The price changes from the next invoice.</:panel>
         </.accordion_item>
@@ -29,11 +29,11 @@ defmodule LanternUI.Components.Accordion do
       </.accordion>
 
   `value` lets the server open and close items: assign another list, and they follow.
-  People can still open and close them, and `on_change` tells you. Keep `expanded` too,
+  People can still open and close them, and `on_change` tells you. Keep `open` too,
   for the first paint before JavaScript connects.
 
       <.accordion id="checkout" value={@open} on_change="toggle">
-        <.accordion_item id="address" expanded={"address" in @open}>
+        <.accordion_item id="address" open={"address" in @open}>
           <:header>Address</:header>
           <:panel>Street and city.</:panel>
         </.accordion_item>
@@ -57,7 +57,7 @@ defmodule LanternUI.Components.Accordion do
     default: nil,
     doc:
       "Ids of the open items. A new list wins over what a person opened; `[]` closes all. " <>
-        "`nil` leaves it to `expanded`."
+        "`nil` leaves it to `open`."
   )
 
   attr(:on_change, :string,
@@ -114,7 +114,7 @@ defmodule LanternUI.Components.Accordion do
 
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the item root.")
 
-  attr(:expanded, :boolean,
+  attr(:open, :boolean,
     default: false,
     doc: "Whether the item is open, until a person toggles it."
   )
@@ -144,7 +144,7 @@ defmodule LanternUI.Components.Accordion do
       data-scope="accordion"
       data-part="item"
       data-value={@id}
-      data-expanded={@expanded}
+      data-expanded={@open}
       {@rest}
     >
       <h3 class="lui-accordion-header">
@@ -154,7 +154,7 @@ defmodule LanternUI.Components.Accordion do
           class={Class.merge(["lui-accordion-trigger", @header_classes])}
           data-scope="accordion"
           data-part="item-trigger"
-          aria-expanded={to_string(!!@expanded)}
+          aria-expanded={to_string(!!@open)}
           aria-controls={"#{@id}-panel"}
         >
           <span class="lui-accordion-title">{render_slot(@header)}</span>
@@ -168,7 +168,7 @@ defmodule LanternUI.Components.Accordion do
         data-part="item-content"
         role="region"
         aria-labelledby={"#{@id}-trigger"}
-        hidden={!@expanded}
+        hidden={!@open}
       >
         <div class={Class.merge(["lui-accordion-body", @panel_classes])}>{render_slot(@panel)}</div>
       </div>

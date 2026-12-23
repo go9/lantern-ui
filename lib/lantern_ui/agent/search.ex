@@ -77,12 +77,12 @@ defmodule LanternUI.Agent.Search do
     doc: "How many show before anything is typed. Without effect with `on_search`."
   )
 
-  attr(:empty, :string,
+  attr(:no_results_text, :string,
     default: nil,
-    doc: "Shown when nothing matches. `No results found` without it."
+    doc: "Shown when nothing matches. Without it: `No results`."
   )
 
-  attr(:hint, :string,
+  attr(:description, :string,
     default: nil,
     doc: "What to do then, on a second line. `Adjust your search to try again` without it."
   )
@@ -113,8 +113,10 @@ defmodule LanternUI.Agent.Search do
       assigns
       |> Shared.put_id(assigns.id, "search")
       |> assign(placeholder: placeholder, label: assigns.label || placeholder)
-      |> assign(empty: assigns.empty || Shared.translate("No results found"))
-      |> assign(hint: assigns.hint || Shared.translate("Adjust your search to try again"))
+      |> assign(no_results_text: assigns.no_results_text || Shared.translate("No results"))
+      |> assign(
+        description: assigns.description || Shared.translate("Adjust your search to try again")
+      )
       |> assign(limit: assigns.limit || 5)
       |> assign(
         :groups,
@@ -184,8 +186,8 @@ defmodule LanternUI.Agent.Search do
       </div>
       <div class="lui-agent-search-empty" data-part="empty" hidden={@result != []}>
         <span aria-hidden="true"><.icon name="magnifying-glass" /></span>
-        <b>{@empty}</b>
-        <span>{@hint}</span>
+        <b>{@no_results_text}</b>
+        <span>{@description}</span>
       </div>
       <span id={"#{@id}-status"} class="lui-sr-only" role="status" phx-update="ignore"></span>
     </div>

@@ -194,8 +194,7 @@ defmodule LanternUI.Agent.StreamingText do
     ]
   end
 
-  defp sources(1), do: Shared.translate("1 source")
-  defp sources(count), do: Shared.translate("%{count} sources", count: count)
+  defp sources(count), do: Shared.translate({"1 source", "%{count} sources"}, count: count)
 
   defp host(nil), do: nil
   defp host(href), do: String.replace_prefix(URI.parse(href).host || href, "www.", "")

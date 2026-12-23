@@ -257,12 +257,19 @@ defmodule LanternUI.Agent.ApprovalExpired do
   defp waiting(at) do
     seconds = div(left(at), 1000)
 
-    {text, count} =
-      if seconds < 90,
-        do: {"Waiting for an answer. Expires in %{count} seconds.", seconds},
-        else: {"Waiting for an answer. Expires in %{count} minutes.", round(seconds / 60)}
-
-    Shared.translate(text, count: count)
+    if seconds < 90,
+      do:
+        Shared.translate(
+          {"Waiting for an answer. Expires in %{count} second.",
+           "Waiting for an answer. Expires in %{count} seconds."},
+          count: seconds
+        ),
+      else:
+        Shared.translate(
+          {"Waiting for an answer. Expires in %{count} minute.",
+           "Waiting for an answer. Expires in %{count} minutes."},
+          count: round(seconds / 60)
+        )
   end
 
   defp news(%{state: "sending"} = assigns), do: assigns.note || Shared.translate("Sending…")

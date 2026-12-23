@@ -48,7 +48,7 @@ defmodule LanternUI.Components.Settings do
     doc: "A heading, for a page without `page_shell/1`, which already shows its title."
   )
 
-  attr(:subtitle, :string, default: nil, doc: "One supporting line under the title.")
+  attr(:description, :string, default: nil, doc: "One supporting line under the title.")
 
   attr(:layout, :string,
     default: "split",
@@ -101,10 +101,10 @@ defmodule LanternUI.Components.Settings do
       data-has-nav={@nav != [] && "true"}
       {@rest}
     >
-      <header :if={@title || @subtitle || @actions != []} class="lui-settings-page-header">
+      <header :if={@title || @description || @actions != []} class="lui-settings-page-header">
         <div class="lui-settings-page-text">
           <h2 :if={@title} class="lui-settings-page-title">{@title}</h2>
-          <p :if={@subtitle} class="lui-settings-page-subtitle">{@subtitle}</p>
+          <p :if={@description} class="lui-settings-page-subtitle">{@description}</p>
         </div>
         <div :if={@actions != []} class="lui-settings-page-actions">{render_slot(@actions)}</div>
       </header>
@@ -302,7 +302,7 @@ defmodule LanternUI.Components.Settings do
       <.setting
         for="digest"
         label="Weekly digest"
-        help="Every Monday at 9."
+        description="Every Monday at 9."
         on_change="save-setting"
         saved={@saved == "digest"}
         error={@errors["digest"]}
@@ -331,7 +331,7 @@ defmodule LanternUI.Components.Settings do
   attr(:for, :string, default: nil, doc: "The `id` of the control inside. `on_change` needs it.")
   attr(:label, :string, required: true, doc: "What the setting is.")
   attr(:hint, :string, default: nil, doc: "An explanation behind an \"i\" beside the label.")
-  attr(:help, :string, default: nil, doc: "One line under the label.")
+  attr(:description, :string, default: nil, doc: "One line under the label.")
   attr(:on_change, :any, default: nil, doc: "Event for a change, with `for` in `\"setting\"`.")
 
   attr(:saved, :any,
@@ -401,8 +401,8 @@ defmodule LanternUI.Components.Settings do
     """
   end
 
-  defp notes(%{help: help, disabled: disabled, disabled_reason: reason}),
-    do: Enum.filter([help, disabled && reason], & &1)
+  defp notes(%{description: description, disabled: disabled, disabled_reason: reason}),
+    do: Enum.filter([description, disabled && reason], & &1)
 
   defp setting_label(assigns) do
     ~H"""
@@ -419,7 +419,7 @@ defmodule LanternUI.Components.Settings do
 
       <.danger_zone>
         <.danger_zone_item title="Delete account" description="Removes all data.">
-          <:action><.button variant="solid" color="danger">Delete</.button></:action>
+          <:actions><.button variant="solid" color="danger">Delete</.button></:actions>
         </.danger_zone_item>
       </.danger_zone>
   """
@@ -448,14 +448,14 @@ defmodule LanternUI.Components.Settings do
   One row of a `danger_zone/1`: what happens on the left, the button on the right.
 
       <.danger_zone_item title="Archive the project" description="People can still read it.">
-        <:action><.button>Archive</.button></:action>
+        <:actions><.button>Archive</.button></:actions>
       </.danger_zone_item>
   """
   attr(:title, :string, required: true, doc: "What the action does.")
   attr(:description, :string, default: nil, doc: "Its consequence, in one line.")
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
   attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
-  slot(:action, required: true, doc: "The destructive control (e.g. a danger button).")
+  slot(:actions, required: true, doc: "The destructive control (e.g. a danger button).")
 
   def danger_zone_item(assigns) do
     ~H"""
@@ -464,7 +464,7 @@ defmodule LanternUI.Components.Settings do
         <div class="lui-danger-zone-item-title">{@title}</div>
         <p :if={@description} class="lui-danger-zone-item-desc">{@description}</p>
       </div>
-      <div class="lui-danger-zone-item-action">{render_slot(@action)}</div>
+      <div class="lui-danger-zone-item-action">{render_slot(@actions)}</div>
     </div>
     """
   end

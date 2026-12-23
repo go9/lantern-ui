@@ -58,7 +58,7 @@ defmodule LanternUI.GeneratedIdTest do
       </section>
       <section data-case="accordion">
         <.accordion class={"c-#{@tick}"}>
-          <.accordion_item expanded={@tick > 0}>
+          <.accordion_item open={@tick > 0}>
             <:header>{@tick}</:header><:panel>{@tick}</:panel>
           </.accordion_item>
         </.accordion>

@@ -22,7 +22,7 @@ defmodule LanternUI.QA.SettingsLive do
         <:sidebar>
           <.nav_group :if={@nav != "navlist"} label="Workspace">
             <.nav_item label="Dashboard" icon="chart-bar" navigate="/qa" />
-            <.nav_item label="User settings" icon="adjustments-horizontal" expanded active>
+            <.nav_item label="User settings" icon="adjustments-horizontal" open active>
               <:subnav>
                 <.nav_item label="General" patch="/settings" active={@tab == "general"} />
                 <.nav_item
@@ -49,7 +49,7 @@ defmodule LanternUI.QA.SettingsLive do
         <.page_shell id="qa-settings-shell" title="User settings">
           <.settings_page
             title="Account & user management"
-            subtitle="Manage your account settings and preferences."
+            description="Manage your account settings and preferences."
           >
             <:tabs>
               <.tabs_list id="qa-settings-tabs" active_tab={@tab} aria-label="Settings">
@@ -114,7 +114,7 @@ defmodule LanternUI.QA.SettingsLive do
                 title="Delete account"
                 description="Removes your account and all of its data."
               >
-                <:action><.button variant="solid" color="danger">Delete</.button></:action>
+                <:actions><.button variant="solid" color="danger">Delete</.button></:actions>
               </.danger_zone_item>
             </.danger_zone>
           </.settings_page>

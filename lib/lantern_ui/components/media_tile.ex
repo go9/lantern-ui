@@ -72,7 +72,7 @@ defmodule LanternUI.Components.MediaTile do
     doc: "Event sent with `%{\"id\" => id, \"selected\" => selected?}`, the new state."
   )
 
-  attr(:empty_text, :string,
+  attr(:empty, :string,
     default: nil,
     doc: "Text of a tile without a picture. Without it: `No image`."
   )
@@ -132,7 +132,7 @@ defmodule LanternUI.Components.MediaTile do
           <%!-- With any other slot the inner block is not [], so the CSS hides this after a picture. --%>
           <div class="lui-media-tile-empty">
             <Icon.icon name="photo" />
-            {@empty_text || Shared.translate("No image")}
+            {@empty || Shared.translate("No image")}
           </div>
         <% end %>
         <div :if={@banner != []} class="lui-media-tile-banner">{render_slot(@banner)}</div>

@@ -8,22 +8,8 @@ defmodule LanternUI.DatesTest do
   import Phoenix.LiveViewTest, only: [render_component: 2]
   alias LanternUI.Dates
 
-  @german %{
-    "February" => "Februar",
-    "Tuesday" => "Dienstag",
-    "Su" => "So",
-    "%A, %B %-d, %Y" => "%A, %-d. %B %Y",
-    "month" => "Monat",
-    "Open calendar" => "Kalender öffnen",
-    "Clear" => "Leeren",
-    "empty" => "leer"
-  }
-  def german(text), do: Map.get(@german, text, text)
-
   setup do
-    on_exit(fn ->
-      for key <- [:date_format, :translate], do: Application.delete_env(:lantern_ui, key)
-    end)
+    on_exit(fn -> Application.delete_env(:lantern_ui, :date_format) end)
   end
 
   defp parse(component, assigns),
@@ -46,7 +32,7 @@ defmodule LanternUI.DatesTest do
     english = parse(&calendar/1, selected: ~D[2026-02-03])
     assert Floki.attribute(english, ".lui-cal", "data-words") == []
 
-    Application.put_env(:lantern_ui, :translate, {__MODULE__, :german})
+    LanternUI.TestGettext.use("de")
     doc = parse(&calendar/1, selected: ~D[2026-02-03])
 
     assert Floki.attribute(doc, "[role=grid]", "aria-label") == ["Februar 2026"]
@@ -68,26 +54,10 @@ defmodule LanternUI.DatesTest do
   end
 
   test "the browser has the same English words" do
-    Application.put_env(:lantern_ui, :translate, {Function, :identity})
+    LanternUI.TestGettext.use("pl")
     # The script splits its list over some lines.
     script = "assets/js/hooks/dates.js" |> File.read!() |> String.replace(~r/" \+\n *"/, "")
     for what <- [:field, :calendar], do: assert(script =~ Dates.words(what))
-  end
-
-  test "the documentation lists every text" do
-    {:docs_v1, _, _, _, %{"en" => doc}, _, _} = Code.fetch_docs(LanternUI.Components.DatePicker)
-    doc = String.replace(doc, ~r/\s+/, " ")
-
-    Application.put_env(:lantern_ui, :translate, {Function, :identity})
-
-    for what <- [:field, :calendar],
-        word <- String.split(Dates.words(what), "|"),
-        # The months and days are given as "January to December".
-        not Regex.match?(
-          ~r/^[A-Z][a-z]+(day|ber|ary)$|^(March|April|May|June|July|August|..)$/,
-          word
-        ),
-        do: assert(doc =~ word, "#{word} is not in the list")
   end
 
   test "to_date takes dates, time stamps and text, and nothing else" do

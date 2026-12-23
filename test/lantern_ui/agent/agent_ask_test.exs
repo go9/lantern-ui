@@ -15,7 +15,7 @@ defmodule LanternUI.Agent.AgentAskTest do
     error: nil,
     state: nil,
     note: nil,
-    submit: nil,
+    submit_label: nil,
     decline: nil,
     on_submit: nil,
     focus_next: nil,
@@ -48,7 +48,7 @@ defmodule LanternUI.Agent.AgentAskTest do
 
     assert buttons(html(type: "yes_no")) == [{"answer", "yes", "Yes"}, {"answer", "no", "No"}]
 
-    assert buttons(html(submit: "Connect", decline: "Not now")) == [
+    assert buttons(html(submit_label: "Connect", decline: "Not now")) == [
              {"answer", "approve", "Connect"},
              {"answer", "decline", "Not now"}
            ]
@@ -119,7 +119,7 @@ defmodule LanternUI.Agent.AgentAskTest do
   end
 
   test "a secret can want a word first, and says where it goes" do
-    html = html(type: "secret", confirm_word: "pre-prod.eu", help: "Saved in pre-prod")
+    html = html(type: "secret", confirm_word: "pre-prod.eu", help_text: "Saved in pre-prod")
     assert Floki.attribute(html, "[name=confirm]", "pattern") == ["pre-prod\\.eu"]
     assert Floki.attribute(html, "[type=password]", "aria-describedby") == ["q-help"]
     assert [_] = Floki.find(html, "[type=password][required]")
@@ -140,7 +140,7 @@ defmodule LanternUI.Agent.AgentAskTest do
         waiting_since={@since}
       >
         <:details label="More">Long text</:details>
-        <:action><a href="/run">View</a></:action>
+        <:actions><a href="/run">View</a></:actions>
       </.agent_ask>
       """)
 
@@ -191,7 +191,7 @@ defmodule LanternUI.Agent.AgentAskTest do
     html =
       parse(~H"""
       <.agent_ask id="q" type="text" title="May I?">
-        <:action><button type="submit" name="action" value="later">Later</button></:action>
+        <:actions><button type="submit" name="action" value="later">Later</button></:actions>
       </.agent_ask>
       """)
 
@@ -204,7 +204,7 @@ defmodule LanternUI.Agent.AgentAskTest do
           {[type: "text", decline: "No"], ~r/`decline`.*approve/},
           {[type: "choice", comment: "Add"], ~r/`comment`/},
           {[type: "choice", min: 2], ~r/`min`.*choices/},
-          {[type: "choice", help: "Pick well"], ~r/`help`/},
+          {[type: "choice", help_text: "Pick well"], ~r/`help_text`/},
           {[type: "choice", press: true, disabled_reason: "Wait"], ~r/`disabled_reason`/},
           {[comment: "Add", submit_reason: "Why?"], ~r/`submit_reason`/}
         ],

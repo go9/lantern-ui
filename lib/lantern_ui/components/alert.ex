@@ -25,7 +25,7 @@ defmodule LanternUI.Components.Alert do
   `variant="edge"` is a card with a colored edge, for something that holds up a whole page. It has
   no icon. Its text can be long, and `:actions` hold what to do about it:
 
-      <.alert variant="edge" color="danger" title="Why it stopped" subtitle="Nothing was sent.">
+      <.alert variant="edge" color="danger" title="Why it stopped" description="Nothing was sent.">
         The address is not complete.
         <:actions><.button size="sm">Change the address</.button></:actions>
       </.alert>
@@ -40,7 +40,7 @@ defmodule LanternUI.Components.Alert do
 
   attr(:title, :string, default: nil, doc: "The message in a few words.")
 
-  attr(:subtitle, :string,
+  attr(:description, :string,
     default: nil,
     doc: "A second line under the title. With `edge`, a small one under the text."
   )
@@ -125,8 +125,8 @@ defmodule LanternUI.Components.Alert do
 
       <div class="lui-alert-body">
         <strong :if={@title} class="lui-alert-title">{@title}</strong>
-        <p :if={@subtitle} class="lui-alert-subtitle">{@subtitle}</p>
-        <%= if @title || @subtitle || @actions == [] do %>
+        <p :if={@description} class="lui-alert-subtitle">{@description}</p>
+        <%= if @title || @description || @actions == [] do %>
           {render_slot(@inner_block)}
           <div :if={@actions != []} class="lui-alert-actions">{render_slot(@actions)}</div>
         <% else %>

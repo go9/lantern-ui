@@ -367,7 +367,7 @@ defmodule LanternUI.LayoutTest do
       html =
         render(fn assigns ->
           ~H"""
-          <Layout.nav_item label="Org Settings" icon="hero-cog-6-tooth" expanded>
+          <Layout.nav_item label="Org Settings" icon="hero-cog-6-tooth" open>
             <:subnav>
               <Layout.nav_item label="General" navigate="/s/general" active />
               <Layout.nav_item label="eBay" navigate="/s/ebay" />
@@ -542,7 +542,7 @@ defmodule LanternUI.LayoutTest do
       doc =
         render(fn assigns ->
           ~H"""
-          <Layout.nav_item id="factory" label="Factory" storage_key="u1:o2:factory" expanded>
+          <Layout.nav_item id="factory" label="Factory" storage_key="u1:o2:factory" open>
             <:subnav><Layout.nav_item label="Work" navigate="/w" /></:subnav>
           </Layout.nav_item>
           """

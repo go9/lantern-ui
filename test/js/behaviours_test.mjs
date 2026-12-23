@@ -171,7 +171,7 @@ test("j/k in an input inside the list do not move focus", () => {
   }
 })
 
-test("split bundle shares floating-ui in one chunk and keeps the public import surface", async () => {
+test("split bundle shares floating-ui in one chunk, on demand, and keeps the public import surface", async () => {
   const { readFile, readdir } = await import("node:fs/promises")
   const bundle = await readFile(new URL("../../priv/static/lantern_ui_hooks.js", import.meta.url), "utf8")
   const zagEntries = ["select", "tooltip", "popover", "dialog", "sheet", "menu", "accordion", "tabs"]
@@ -180,7 +180,7 @@ test("split bundle shares floating-ui in one chunk and keeps the public import s
       readFile(new URL(`../../priv/static/zag/${name}.js`, import.meta.url), "utf8")
     )
   )
-  const source = await readFile(new URL("../../assets/js/lantern_ui_hooks.js", import.meta.url), "utf8")
+  const source = await readFile(new URL("../../assets/js/floating.js", import.meta.url), "utf8")
   const chunks = await readdir(new URL("../../priv/static/chunks/", import.meta.url))
 
   // Source still reaches floating-ui through the npm package…
@@ -200,6 +200,7 @@ test("split bundle shares floating-ui in one chunk and keeps the public import s
     if (/getClippingRect|computePosition/.test(text)) shared.push(chunk)
   }
   assert.equal(shared.length, 1)
+  assert.ok(!bundle.includes(shared[0]), "the first load has no floating-ui")
   // Every Zag entry stays dynamically imported (on demand, never in main).
   for (const name of zagEntries) {
     assert.match(bundle, new RegExp(`import\\("\\./zag/${name}\\.js"\\)`))

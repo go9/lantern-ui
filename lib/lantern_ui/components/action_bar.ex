@@ -106,7 +106,7 @@ defmodule LanternUI.Components.ActionBar do
         tone_slots
         role={if @notice_data.color == "danger" and not @dismissed, do: "alert", else: "status"}
         title={@notice_data.title}
-        subtitle={@notice_data.body}
+        description={@notice_data.body}
         closable
         phx-hook={!@on_dismiss && "LanternActionBar"}
         dismiss_label={@dismiss_label || Shared.translate("Dismiss notice")}

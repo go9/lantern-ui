@@ -89,6 +89,9 @@ defmodule LanternUI.Components.FlowCanvas do
 
   The canvas is as high as its boxes need, between 18rem and 35rem. Give it a height of its own
   with `class`.
+
+  A phone shows all boxes at first, however small, and people zoom in. With `direction="down"` a
+  long chain stays readable there.
   """
   attr(:id, :string, required: true, doc: "DOM id.")
   attr(:label, :string, required: true, doc: "What the canvas shows, for screen readers.")
@@ -108,7 +111,9 @@ defmodule LanternUI.Components.FlowCanvas do
 
   attr(:start_at, :list,
     default: [],
-    doc: "Ids of the boxes to show first when the canvas is too small for all of them."
+    doc:
+      "Ids of the boxes to show first when the canvas is too small for all of them. " <>
+        "A phone shows them all."
   )
 
   attr(:on_select, :string,
@@ -240,66 +245,17 @@ defmodule LanternUI.Components.FlowCanvas do
           data-part="world"
           phx-mounted={JS.ignore_attributes("data-ready")}
         >
-          <svg class="lui-flow-lines" marker-end={"url(##{@id}-arrow)"} aria-hidden="true">
-            <marker
-              id={"#{@id}-arrow"}
-              refX="6"
-              refY="4"
-              markerWidth="8"
-              markerHeight="8"
-              orient="auto"
-            >
-              <path d="M1 1 6 4 1 7" />
-            </marker>
-            <g
-              :for={line <- @lines}
-              :key={line.key}
-              data-source={line.source}
-              data-target={line.target}
-              data-line={line.line}
-              data-lit={line.lit}
-            >
-              <path d={line.path} />
-              <path :if={line.cut} class="lui-flow-hit" d={line.path} />
-              <text :if={line.label} x={line.x} y={line.y}>{line.label}</text>
-            </g>
-          </svg>
-          <div
+          <.edges id={@id} lines={@lines} />
+          <.box
             :for={box <- @boxes}
             :key={box.id}
-            id={"#{@id}-node-#{box.id}"}
-            class="lui-flow-node"
-            data-node={box.id}
-            data-label={box.label}
-            data-output={box.output}
-            data-accepts={box.accepts}
-            data-placed={box.placed}
-            data-selected={box.selected}
-            data-muted={box.muted}
-            style={"--x:#{box.x};--y:#{box.y};--w:#{box.w};--h:#{box.h}"}
-          >
-            <button
-              type="button"
-              class="lui-flow-box"
-              data-part="box"
-              aria-label={box.label}
-              aria-pressed={@on_select && to_string(box.selected)}
-            />
-            <div :if={@title != []} class="lui-flow-content lui-flow-title">
-              {render_slot(@title, box.node)}
-            </div>
-            <div class="lui-flow-content">
-              {if @node == [], do: if(@title == [], do: box.label), else: render_slot(@node, box.node)}
-            </div>
-            <i :if={@joins && box.accepts} class="lui-flow-in" data-part="input" />
-            <button
-              :if={@joins && box.output}
-              type="button"
-              class="lui-flow-out"
-              data-part="output"
-              aria-label={Shared.translate("Connect %{from}", from: box.label)}
-            />
-          </div>
+            id={@id}
+            box={box}
+            title={@title}
+            node={@node}
+            selectable={!!@on_select}
+            joins={@joins}
+          />
           <svg id={"#{@id}-draft"} class="lui-flow-lines" phx-update="ignore" aria-hidden="true">
             <path data-part="draft" />
           </svg>
@@ -324,6 +280,69 @@ defmodule LanternUI.Components.FlowCanvas do
         lines={@lines}
         moves={!@readonly}
         cuts={@cuts}
+      />
+    </div>
+    """
+  end
+
+  # The lines between the boxes, each with its label.
+  defp edges(assigns) do
+    ~H"""
+    <svg class="lui-flow-lines" marker-end={"url(##{@id}-arrow)"} aria-hidden="true">
+      <marker id={"#{@id}-arrow"} refX="6" refY="4" markerWidth="8" markerHeight="8" orient="auto">
+        <path d="M1 1 6 4 1 7" />
+      </marker>
+      <g
+        :for={line <- @lines}
+        :key={line.key}
+        data-source={line.source}
+        data-target={line.target}
+        data-line={line.line}
+        data-lit={line.lit}
+      >
+        <path d={line.path} />
+        <path :if={line.cut} class="lui-flow-hit" d={line.path} />
+        <text :if={line.label} x={line.x} y={line.y}>{line.label}</text>
+      </g>
+    </svg>
+    """
+  end
+
+  # A box: the button that is as large as it, what the caller puts in it, and its two handles.
+  defp box(assigns) do
+    ~H"""
+    <div
+      id={"#{@id}-node-#{@box.id}"}
+      class="lui-flow-node"
+      data-node={@box.id}
+      data-label={@box.label}
+      data-output={@box.output}
+      data-accepts={@box.accepts}
+      data-placed={@box.placed}
+      data-selected={@box.selected}
+      data-muted={@box.muted}
+      style={"--x:#{@box.x};--y:#{@box.y};--w:#{@box.w};--h:#{@box.h}"}
+    >
+      <button
+        type="button"
+        class="lui-flow-box"
+        data-part="box"
+        aria-label={@box.label}
+        aria-pressed={@selectable && to_string(@box.selected)}
+      />
+      <div :if={@title != []} class="lui-flow-content lui-flow-title">
+        {render_slot(@title, @box.node)}
+      </div>
+      <div class="lui-flow-content">
+        {if @node == [], do: if(@title == [], do: @box.label), else: render_slot(@node, @box.node)}
+      </div>
+      <i :if={@joins && @box.accepts} class="lui-flow-in" data-part="input" />
+      <button
+        :if={@joins && @box.output}
+        type="button"
+        class="lui-flow-out"
+        data-part="output"
+        aria-label={Shared.translate("Connect %{from}", from: @box.label)}
       />
     </div>
     """

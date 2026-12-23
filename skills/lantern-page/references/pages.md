@@ -55,7 +55,7 @@ Every page is `<Layouts.app>` around one `<.page_shell>`, which has the title, t
 | how long ago, a date, a time | `relative_time`, with `format` for the date or the time | text that you format on the server, which does not know the time zone of the reader |
 | a text to copy | `copy_button`, `copy_field` | a hook of your own |
 | a key that is shown once | `secret_dialog` with `LanternUI.show_secret/3` | an assign, which stays in the page |
-| a word that needs explaining | `hint` of `setting`, `settings_section` or `page_section`; else `info_tip` | a paragraph under each field |
+| a word that needs explaining | `hint` of `setting` or `settings_section`; else `info_tip` | a paragraph under each field |
 | HTML from an editor or from Markdown | `prose` | a class for each heading |
 | what few people need | `collapsible` | a click that shows and hides it |
 | boxes with lines between them | `flow_canvas` | a drawing library |

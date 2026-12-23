@@ -13,8 +13,8 @@ defmodule LanternUI.Components.DiffViewer do
   alias LanternUI.Shared
   alias Phoenix.LiveView.JS
 
-  defp unchanged(1), do: Shared.translate("1 unchanged line")
-  defp unchanged(n), do: Shared.translate("%{count} unchanged lines", count: n)
+  defp unchanged(n),
+    do: Shared.translate({"1 unchanged line", "%{count} unchanged lines"}, count: n)
 
   defp summary(rows, old, new) do
     count = fn kind -> Enum.count(rows, &(&1.kind == kind)) end
@@ -27,11 +27,10 @@ defmodule LanternUI.Components.DiffViewer do
     )
   end
 
-  defp more(1), do: Shared.translate("1 more changed line")
-  defp more(n), do: Shared.translate("%{count} more changed lines", count: n)
+  defp more(n),
+    do: Shared.translate({"1 more changed line", "%{count} more changed lines"}, count: n)
 
-  defp lines(1), do: Shared.translate("1 line")
-  defp lines(n), do: Shared.translate("%{count} lines", count: n)
+  defp lines(n), do: Shared.translate({"1 line", "%{count} lines"}, count: n)
 
   # A longer unchanged part does not open, because its lines are not in the page.
   @max_fold 500

@@ -48,7 +48,7 @@ defmodule LanternUI.StepsTest do
 
     doc =
       parse(~H"""
-      <.collapsible subtitle="3 people">
+      <.collapsible description="3 people">
         <:header>Readers</:header>
         <:trailing>new</:trailing>
         Mira

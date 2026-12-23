@@ -13,7 +13,7 @@ In a Phoenix 1.8 app called `my_app`:
 
 ```elixir
 # mix.exs, in deps. Then run: mix deps.get
-{:lantern_ui, "~> 0.12"},
+{:lantern_ui, "~> 0.13"},
 ```
 
 ```css
@@ -32,58 +32,110 @@ import LanternHooks from "../../deps/lantern_ui/priv/static/lantern_ui_hooks.js"
   hooks: {...colocatedHooks, ...LanternHooks},
 ```
 
+```elixir
+      # config/config.exs, in place of the `~w(js/app.js` line: adds --format=esm --splitting
+      ~w(js/app.js --bundle --format=esm --splitting --target=es2022 --outdir=../priv/static/assets/js --external:/fonts/* --external:/images/* --alias:@=.),
+```
+
+```heex
+    <%!-- lib/my_app_web/components/layouts/root.html.heex, in place of the `<script defer` line: type="module" --%>
+    <script defer phx-track-static type="module" src={~p"/assets/js/app.js"}>
+```
+
+With the last two steps the script of a component loads when a page shows it, and Lantern adds
+20 KB (compressed) to the first page. Without them everything still works, but it adds 113 KB.
+
 Components for apps with an AI agent (what it is doing, what it asks, what it changed) are a part of
 their own: see [`LanternUI.Agent`](https://hexdocs.pm/lantern_ui/LanternUI.Agent.html).
 
-## A first form
+## A first page
 
-`button`, `input` and a few others are also in the `CoreComponents` that Phoenix generates. The
-`import ... only: []` line leaves those out of this page, so `mix phx.gen.live` pages keep working.
+A table that sorts, and a dialog with a form. `button`, `input` and a few others are also in the
+`CoreComponents` that Phoenix generates. The `import ... only: []` line leaves those out of this
+page, so `mix phx.gen.live` pages keep working.
 
 ```elixir
-# lib/my_app_web/live/signup_live.ex
-defmodule MyAppWeb.SignupLive do
+# lib/my_app_web/live/team_live.ex
+defmodule MyAppWeb.TeamLive do
   use MyAppWeb, :live_view
   import MyAppWeb.CoreComponents, only: []
   use LanternUI
 
-  def mount(_params, _session, socket), do: {:ok, assign_form(socket, signup(%{}))}
+  def mount(_params, _session, socket) do
+    people = [%{email: "joe@example.com", role: "admin"}, %{email: "kim@example.com", role: "member"}]
+    {:ok, socket |> assign(people: people) |> assign_form(invite(%{}))}
+  end
 
-  def handle_event("validate", %{"signup" => params}, socket),
-    do: {:noreply, assign_form(socket, %{signup(params) | action: :validate})}
+  def handle_params(params, _uri, socket),
+    do: {:noreply, assign(socket, sort: params["sort"] || "email")}
 
-  def handle_event("save", %{"signup" => params}, socket) do
-    case Ecto.Changeset.apply_action(signup(params), :insert) do
-      {:ok, signup} -> {:noreply, put_flash(socket, :info, "Saved #{signup.email}")}
-      {:error, changeset} -> {:noreply, assign_form(socket, changeset)}
+  def handle_event("validate", %{"invite" => params}, socket),
+    do: {:noreply, assign_form(socket, %{invite(params) | action: :validate})}
+
+  def handle_event("save", %{"invite" => params}, socket) do
+    case Ecto.Changeset.apply_action(invite(params), :insert) do
+      {:ok, person} ->
+        socket = socket |> update(:people, &[person | &1]) |> assign_form(invite(%{}))
+        {:noreply, LanternUI.close(socket, "invite")}
+
+      {:error, changeset} ->
+        {:noreply, assign_form(socket, changeset)}
     end
   end
 
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash}>
-      <.form for={@form} id="signup" phx-change="validate" phx-submit="save">
-        <.input field={@form[:email]} label="Email" />
-        <.select field={@form[:plan]} label="Plan" options={[{"Free", "free"}, {"Team", "team"}]} />
-        <.button type="submit" variant="solid">Save</.button>
-      </.form>
+      <.page_section title="Team">
+        <:actions>
+          <.button variant="solid" phx-click={LanternUI.open("invite")}>Invite</.button>
+        </:actions>
+        <.table>
+          <.table_head sort={@sort} patch_fn={&~p"/team?sort=#{&1}"}>
+            <:col sort="email">Email</:col>
+            <:col sort="role">Role</:col>
+          </.table_head>
+          <.table_body>
+            <.table_row :for={person <- sorted(@people, @sort)}>
+              <:cell>{person.email}</:cell>
+              <:cell>{person.role}</:cell>
+            </.table_row>
+          </.table_body>
+        </.table>
+      </.page_section>
+
+      <.modal id="invite" title="Invite a person">
+        <.form for={@form} id="invite-form" phx-change="validate" phx-submit="save">
+          <.stack>
+            <.input field={@form[:email]} label="Email" />
+            <.select field={@form[:role]} label="Role" options={[{"Admin", "admin"}, {"Member", "member"}]} />
+          </.stack>
+        </.form>
+        <:footer>
+          <.button type="submit" form="invite-form" variant="solid">Send</.button>
+        </:footer>
+      </.modal>
     </Layouts.app>
     """
   end
 
-  defp assign_form(socket, changeset), do: assign(socket, form: to_form(changeset, as: :signup))
+  defp sorted(people, "-" <> field), do: people |> sorted(field) |> Enum.reverse()
+  defp sorted(people, "role"), do: Enum.sort_by(people, & &1.role)
+  defp sorted(people, _email), do: Enum.sort_by(people, & &1.email)
 
-  defp signup(params) do
-    {%{}, %{email: :string, plan: :string}}
-    |> Ecto.Changeset.cast(params, [:email, :plan])
-    |> Ecto.Changeset.validate_required([:email, :plan])
+  defp assign_form(socket, changeset), do: assign(socket, form: to_form(changeset, as: :invite))
+
+  defp invite(params) do
+    {%{}, %{email: :string, role: :string}}
+    |> Ecto.Changeset.cast(params, [:email, :role])
+    |> Ecto.Changeset.validate_required([:email, :role])
   end
 end
 ```
 
 ```elixir
     # lib/my_app_web/router.ex, below `get "/", PageController, :home`
-    live "/signup", SignupLive
+    live "/team", TeamLive
 ```
 
 ## More

@@ -181,7 +181,7 @@ defmodule LanternUI.Components.FilterBar do
             <% end %>
           </div>
           <p class="lui-command-empty" data-part="empty" role="status" hidden>
-            {Shared.translate("No matches")}
+            {Shared.translate("No results")}
           </p>
         </:content>
       </.popover>

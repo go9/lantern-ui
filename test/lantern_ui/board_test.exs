@@ -35,7 +35,7 @@ defmodule LanternUI.BoardTest do
         count="90+"
         accepts={["new"]}
         shortcut="s"
-        collapsed={@collapsed}
+        open={!@collapsed}
         on_collapse="toggle"
         empty="Nothing sent"
       />
