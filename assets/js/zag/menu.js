@@ -45,7 +45,10 @@ export class LanternMenuMachine extends Component {
       const value = item.dataset.value || item.id || `item-${(this.lastItem = (this.lastItem ?? 0) + 1)}`
       // The server says what is disabled. Zag only needs the mark to skip the item, and would
       // keep its own copy after the server enables it.
-      if ("disabled" in item) item.toggleAttribute("data-disabled", item.disabled || item.hidden)
+      // CSS may hide an item, as in the action bar. A link says it in ARIA; one with a
+      // reason to read (`data-keep-open`) can be reached.
+      const hidden = getComputedStyle(item).display === "none"
+      item.toggleAttribute("data-disabled", hidden || item.disabled || item.matches("a[aria-disabled=true]:not([data-keep-open])"))
       const disabled = item.hasAttribute("data-disabled")
       const closeOnSelect = !item.hasAttribute("data-keep-open")
       const { id, role, "aria-disabled": _aria, "data-disabled": _data, ...props } =

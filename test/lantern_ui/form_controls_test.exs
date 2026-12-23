@@ -437,6 +437,9 @@ defmodule LanternUI.FormControlsTest do
   # The least each component needs besides its slot.
   defp base(:input), do: %{name: "n", type: "text"}
   defp base(:radio), do: %{name: "n", radio: [%{__slot__: :radio, value: "a"}]}
+  defp base(:checkbox_group), do: %{name: "n", checkbox: [%{__slot__: :checkbox, value: "a"}]}
+
+  defp base(:switch_row), do: %{name: "n", label: "n"}
 
   defp base(name) when name in [:textarea, :checkbox, :switch, :color_input, :slider],
     do: %{name: "n"}

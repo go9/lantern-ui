@@ -6,6 +6,7 @@ defmodule LanternUI.Components.Sortable do
   use Phoenix.Component
 
   alias LanternUI.Class
+  alias LanternUI.Components.Button
   alias LanternUI.Components.Icon
   alias LanternUI.Deprecated
   alias LanternUI.Shared
@@ -100,6 +101,92 @@ defmodule LanternUI.Components.Sortable do
       ></span>
       {render_slot(@inner_block)}
     </div>
+    """
+  end
+
+  @doc """
+  An item of a `sortable/1`, drawn as a card: a grip, its place, what it is, and controls.
+
+      <.sortable id="steps" key="steps" aria-label="Steps" on_drop="move" reorder>
+        <.sortable_item :for={{step, n} <- Enum.with_index(@steps, 1)} id={"step-\#{step.id}"}
+          value={step.id} position={n} label={step.name}>
+          <strong>{step.name}</strong>
+          <p>{step.text}</p>
+          <:actions><.switch name="on" checked={step.on} aria-label={step.name} /></:actions>
+          <:footer>
+            <.badge size="sm">Draft</.badge>
+            <.move_buttons label={step.name} />
+          </:footer>
+        </.sortable_item>
+      </.sortable>
+  """
+  attr(:id, :string, required: true, doc: "DOM id.")
+  attr(:value, :any, required: true, doc: "What `ids` and `before_id` say for this item.")
+  attr(:label, :string, required: true, doc: "What it is, for screen readers.")
+  attr(:position, :integer, default: nil, doc: "Its place, as a number in front of it.")
+  attr(:locked, :boolean, default: false, doc: "It stays where it is, and shows a lock.")
+  attr(:class, :any, default: nil, doc: "Extra classes.")
+  attr(:rest, :global, doc: "HTML attributes.")
+  slot(:inner_block, required: true, doc: "What it is, in a line or two.")
+  slot(:actions, doc: "A control at the end of the first line, such as a `switch`.")
+  slot(:footer, doc: "A second line with small controls. `move_buttons` go to its end.")
+
+  def sortable_item(assigns) do
+    ~H"""
+    <div
+      id={@id}
+      class={Class.merge(["lui-sortable-item", @class])}
+      role="group"
+      aria-label={@label}
+      data-part={!@locked && "item"}
+      data-id={!@locked && @value}
+      draggable={!@locked && "true"}
+      tabindex={!@locked && "0"}
+      {@rest}
+    >
+      <div class="lui-sortable-item-line">
+        <Icon.icon :if={@locked} name="lock-closed" />
+        <span :if={!@locked} class="lui-sortable-grip" aria-hidden="true"></span>
+        <span :if={@position} class="lui-sortable-place">{@position}</span>
+        <div class="lui-sortable-item-body">{render_slot(@inner_block)}</div>
+        {render_slot(@actions)}
+      </div>
+      <div :if={@footer != []} class="lui-sortable-item-foot">{render_slot(@footer)}</div>
+    </div>
+    """
+  end
+
+  @doc """
+  Up and down buttons for the item around them, for people who cannot drag or do not know the
+  keys. They send `on_drop` of the list, as a drag does.
+
+      <.move_buttons label={@step.name} />
+  """
+  attr(:label, :string, required: true, doc: "What moves, for the names of the buttons.")
+  attr(:class, :any, default: nil, doc: "Extra classes.")
+
+  def move_buttons(assigns) do
+    ~H"""
+    <span class={Class.merge(["lui-move-buttons", @class])}>
+      <Button.button
+        type="button"
+        size="icon-sm"
+        variant="ghost"
+        data-step="-1"
+        label={Shared.translate("Move %{item} up", item: @label)}
+      >
+        <Icon.icon name="arrow-up" />
+      </Button.button>
+      <Button.button
+        type="button"
+        size="icon-sm"
+        variant="ghost"
+        data-step="1"
+        label={Shared.translate("Move %{item} down", item: @label)}
+      >
+        <Icon.icon name="arrow-down" />
+      </Button.button>
+    </span>
     """
   end
 

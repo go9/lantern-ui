@@ -29,6 +29,16 @@ defmodule LanternUI.Components.Progress do
         <:part label="Failed" value={4} color="danger" navigate="/imports/1?only=failed" />
         <:part label="Waiting" value={20} color="neutral" />
       </.progress>
+
+  One bar for several things: a part is as wide as its `value`, filled as far as it is `done`.
+  With `legend="none"` the parts themselves are the links or buttons, and hovering one names it:
+
+      <.progress label="Folders" legend="none">
+        <:part label="Photos" value={80} done={60} failed={5} on_click="open" />
+        <:part label="Notes" value={20} done={20} on_click="open" />
+      </.progress>
+
+  With `legend="below"` every part has its word under it, such as the steps of a job.
   """
   attr(:shape, :string, default: "bar", values: ~w(bar ring), doc: "A track or a circle.")
   attr(:value, :any, default: nil, doc: "Amount done, a number from 0 to `max`.")
@@ -65,16 +75,29 @@ defmodule LanternUI.Components.Progress do
     doc: "Name for screen readers. A bar without one is called \"Progress\"."
   )
 
+  attr(:legend, :string,
+    default: "list",
+    values: ~w(list below none),
+    doc: "Where the parts are named: a list with numbers, a word under each, or only on hover."
+  )
+
   attr(:class, :any, default: nil, doc: "Extra classes.")
   attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
 
   slot :part, doc: "A named part of the bar, with its number in the legend. Replaces `value`." do
     attr(:label, :string, required: true, doc: "What it is.")
     attr(:value, :integer, required: true, doc: "How many.")
+
+    attr(:done, :integer,
+      doc: "How many of `value` are done: the part fills as far. Full when left out."
+    )
+
+    attr(:failed, :integer, doc: "How many of `value` failed, in red after `done`.")
     attr(:color, :string, doc: "As `color`. The label says the same: color alone is not enough.")
     attr(:navigate, :string, doc: "Go to another LiveView.")
     attr(:patch, :string, doc: "Change the URL of this LiveView.")
     attr(:href, :string, doc: "Load a page.")
+    attr(:on_click, :any, doc: "Event, sent with the `label`, or a `JS` command.")
   end
 
   slot(:inner_block, doc: "Ring only: text beside it.")
@@ -134,33 +157,89 @@ defmodule LanternUI.Components.Progress do
       class={Class.merge(["lui-progress-parts", @class])}
       role="group"
       aria-label={@label || Shared.translate("Progress")}
+      data-legend={@legend}
       {@rest}
     >
-      <div class="lui-progress" data-size={@size} aria-hidden="true">
+      <div :if={@legend == "list"} class="lui-progress" data-size={@size} aria-hidden="true">
         <div
           :for={part <- @part}
           :if={(part.value || 0) > 0}
-          class="lui-progress-fill lui-progress-part"
+          class="lui-progress-part"
           data-color={part[:color] || "accent"}
           style={"width: #{part.value * 100 / @total}%"}
         >
+          <.fill part={part} />
         </div>
       </div>
-      <ul>
-        <li :for={part <- @part} class="lui-progress-part" data-color={part[:color] || "accent"}>
-          <.link
-            :if={part[:navigate] || part[:patch] || part[:href]}
-            navigate={part[:navigate]}
-            patch={part[:patch]}
-            href={part[:href]}
-          >{part.label} <b>{part.value || 0}</b></.link>
-          <span :if={!(part[:navigate] || part[:patch] || part[:href])}>
-            {part.label} <b>{part.value || 0}</b>
-          </span>
+      <ul data-size={@legend != "list" && @size}>
+        <li
+          :for={part <- @part}
+          :if={@legend == "list" || (part.value || 0) > 0}
+          class="lui-progress-part"
+          data-color={part[:color] || "accent"}
+          title={@legend == "none" && words(part)}
+          style={@legend != "list" && "width: #{part.value * 100 / @total}%"}
+        >
+          <.part_link part={part}>
+            <span :if={@legend != "list"} class="lui-progress-bar" aria-hidden="true"><.fill part={
+              part
+            } /></span>
+            <span :if={@legend != "list"} class={@legend == "none" && "lui-sr-only"}>
+              {if @legend == "none", do: words(part), else: part.label}
+            </span>
+            <%= if @legend == "list" do %>
+              {part.label} <b>{amount(part)}</b>
+            <% end %>
+          </.part_link>
         </li>
       </ul>
     </div>
     """
+  end
+
+  defp fill(assigns) do
+    ~H"""
+    <i :for={{failed?, width} <- fills(@part)} data-failed={failed?} style={"width: #{width}%"}></i>
+    """
+  end
+
+  defp fills(%{value: value} = part) do
+    if part[:done] || part[:failed],
+      do: [{false, (part[:done] || 0) * 100 / value}, {true, (part[:failed] || 0) * 100 / value}],
+      else: [{false, 100}]
+  end
+
+  defp part_link(assigns) do
+    ~H"""
+    <button
+      :if={@part[:on_click]}
+      type="button"
+      phx-click={@part.on_click}
+      phx-value-label={@part.label}
+    >
+      {render_slot(@inner_block)}
+    </button>
+    <.link
+      :if={!@part[:on_click] && (@part[:navigate] || @part[:patch] || @part[:href])}
+      navigate={@part[:navigate]}
+      patch={@part[:patch]}
+      href={@part[:href]}
+    >{render_slot(@inner_block)}</.link>
+    <span :if={!(@part[:on_click] || @part[:navigate] || @part[:patch] || @part[:href])}>
+      {render_slot(@inner_block)}
+    </span>
+    """
+  end
+
+  defp amount(part),
+    do: if(part[:done], do: "#{part.done} / #{part.value}", else: part.value || 0)
+
+  defp words(part) do
+    words = "#{part.label}: #{amount(part)}"
+
+    if (part[:failed] || 0) > 0,
+      do: words <> ", " <> Shared.translate("%{count} failed", count: part.failed),
+      else: words
   end
 
   defp bar(assigns) do

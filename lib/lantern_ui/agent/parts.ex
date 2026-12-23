@@ -146,12 +146,13 @@ defmodule LanternUI.Agent.Parts do
 
   @doc """
   Copies the text of the element with the id `from`, or its `data-lui-copy`, and shows a check for a
-  moment. Without a block it is only an icon.
+  moment. Without a block it is only an icon. With `download`, a file name, it saves the text.
   """
   attr(:id, :string, required: true)
   attr(:label, :string, required: true)
   attr(:from, :string, required: true)
   attr(:class, :any, default: nil)
+  attr(:download, :string, default: nil)
   slot(:inner_block)
 
   def copy(assigns) do
@@ -167,10 +168,13 @@ defmodule LanternUI.Agent.Parts do
       phx-hook="LanternAgentCopy"
       phx-mounted={JS.ignore_attributes("data-copied")}
       data-from={@from}
-      data-copied-text={Shared.translate("Copied")}
+      data-download={@download}
+      data-copied-text={if @download, do: Shared.translate("Saved"), else: Shared.translate("Copied")}
       data-failed-text={Shared.translate("Could not copy")}
     >
-      <Icon.icon name="square-2-stack" /><Icon.icon name="check" />{render_slot(@inner_block)}
+      <Icon.icon name={if @download, do: "arrow-down-tray", else: "square-2-stack"} /><Icon.icon name="check" />{render_slot(
+        @inner_block
+      )}
     </Button.button>
     <span id={"#{@id}-status"} class="lui-sr-only" role="status"></span>
     """
@@ -209,6 +213,26 @@ defmodule LanternUI.Agent.Parts do
       _ -> []
     end
   end
+
+  @doc """
+  What `<.link>` takes for the `navigate`, `patch` or `href` of a row: `[navigate: "/a"]`, or `[]`
+  without one. An address that a browser would run, or that `<.link>` refuses with an error,
+  such as `javascript:`, is none: it may come from people.
+  """
+  def destination(row) do
+    Enum.find_value([:navigate, :patch, :href], [], fn key ->
+      if to = safe(key, row[key]), do: [{key, to}]
+    end)
+  end
+
+  # A path or a query, where a colon is only text, or one of a few schemes.
+  defp safe(:href, to) when is_binary(to),
+    do: if(to =~ ~r/\A(https?:|ftps?:|mailto:|tel:|[^:\/?#]*([\/?#]|\z))/, do: to)
+
+  defp safe(_live, to) when is_binary(to),
+    do: if(to =~ ~r/\A(https?:|[^:\/?#]*([\/?#]|\z))/, do: to)
+
+  defp safe(_key, to), do: to
 
   @doc """
   A list whose highlight glides to the row under the pointer or the focus. Each row has

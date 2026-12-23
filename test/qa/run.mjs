@@ -22,7 +22,7 @@ const CHROME = process.env.CHROME_PATH || "/Applications/Google Chrome.app/Conte
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const arg = (n) => process.argv.find((a) => a.startsWith(`--${n}=`))?.split("=")[1]?.split(",")
 
-const CTXS = arg("ctx") || "plain card card_transform scroll table modal sheet side_panel scroll_area data_table edge_br edge_bl sticky tall patch nested".split(" ")
+const CTXS = arg("ctx") || "plain card card_transform scroll table modal sheet side_panel data_table edge_br edge_bl sticky tall patch nested".split(" ")
 const CMPS = arg("cmp") || "select select_search dropdown menu popover tooltip autocomplete date_picker command user_menu".split(" ")
 const VWS = (arg("vw") || ["1440", "390"]).map(Number)
 const WIDE_TABLE_ONLY = process.argv.includes("--page-shell-wide-table")
@@ -546,8 +546,8 @@ if (VWS.includes(390)) {
 }
 
 // The shell contract is tested at each promotion boundary with both the
-// default root size and a 62.5% root size. JS and CSS use CSS pixels, so the
-// visible inline count must continue to match data-promoted under either size.
+// default root size and a 62.5% root size. The container queries use CSS
+// pixels, so the visible inline count must not depend on the root size.
 if (!WIDE_TABLE_ONLY) {
   for (const vw of SHELL_VWS) {
     for (const ctx of ["page_shell", "action_bar"]) {
@@ -640,14 +640,12 @@ if (!WIDE_TABLE_ONLY) {
           const promotion = await page.evaluate(() => {
             const bar = document.querySelector("[data-action-bar]")
             const width = bar.getBoundingClientRect().width
-            const promoted = bar.dataset.promoted
             const visible = [...bar.querySelectorAll("[data-part='inline-actions'] > .lui-action-bar-action")]
               .filter((action) => getComputedStyle(action).display !== "none").length
-            const expected = width > 1100 ? "3" : width >= 740 ? "2" : "1"
-            return { width, promoted, visible, expected }
+            const expected = width > 1100 ? 3 : width >= 740 ? 2 : 1
+            return { width, visible, expected }
           })
-          if (promotion.promoted !== promotion.expected) row.problems.push(`${rootSize} promotion tier ${promotion.promoted} != ${promotion.expected} at ${Math.round(promotion.width)}px`)
-          if (promotion.visible !== Number(promotion.promoted)) row.problems.push(`${rootSize} visible inline count ${promotion.visible} != data-promoted ${promotion.promoted}`)
+          if (promotion.visible !== promotion.expected) row.problems.push(`${rootSize} visible inline count ${promotion.visible} != ${promotion.expected} at ${Math.round(promotion.width)}px`)
           row[`promotion_${rootSize}`] = promotion
         }
 
@@ -921,9 +919,9 @@ if (!WIDE_TABLE_ONLY) {
       await page.waitForSelector("[data-action-bar-notice]", { timeout: 4000 })
       const trigger = await page.waitForSelector(".lui-action-bar-more-trigger", { timeout: 4000 })
       await trigger.click()
-      // Wait for the menu to be open: its first shown item has a box (items with a button beside the menu are hidden).
+      // Wait for the menu to be open: an item has a box (one with a button beside the menu has none).
       await page.waitForFunction(
-        () => (document.querySelector(".lui-action-bar-menu [data-action-id]:not([hidden])")?.getBoundingClientRect().height ?? 0) > 0,
+        () => [...document.querySelectorAll(".lui-action-bar-menu [data-action-id]")].some((item) => item.getBoundingClientRect().height),
         { timeout: 4000 },
       )
       const menu = await page.evaluate((expected) => {
@@ -1007,9 +1005,9 @@ if (!WIDE_TABLE_ONLY) {
           const bar = document.querySelector(".lui-page-strip .lui-action-bar")
           const barWidth = r(bar).width
           const tier = barWidth > 1100 ? 3 : barWidth >= 740 ? 2 : 1
-          const inlineVisible = [...bar.querySelectorAll(".lui-action-bar-action:not([data-promoted-index='0'])")]
+          const inlineVisible = [...bar.querySelectorAll(".lui-action-bar-action")]
             .filter((el) => r(el).width > 0).length
-          const promotable = [...bar.querySelectorAll(".lui-action-bar-action:not([data-promoted-index='0'])")].length
+          const promotable = [...bar.querySelectorAll(".lui-action-bar-action")].length
           const crumbs = [...document.querySelectorAll("[data-page-shell] nav.lui-breadcrumb .lui-breadcrumb-item")]
           const visibleCrumbs = crumbs.filter((el) => r(el).width > 0).length
           // The strip's own middle point must hit the strip, so nothing scrolled
@@ -1030,7 +1028,6 @@ if (!WIDE_TABLE_ONLY) {
             breadcrumbs: document.querySelectorAll("[data-page-shell] nav.lui-breadcrumb").length,
             titles: document.querySelectorAll("[data-page-shell] h1[data-page-title]").length,
             actionRegions: document.querySelectorAll("[data-page-actions]").length,
-            promoted: bar.getAttribute("data-promoted"),
             tier,
             inlineVisible,
             promotable,
@@ -1057,7 +1054,6 @@ if (!WIDE_TABLE_ONLY) {
         if (m.breadcrumbs !== 1) row.problems.push(`expected one breadcrumb trail, found ${m.breadcrumbs}`)
         if (m.titles !== 1) row.problems.push(`expected one h1, found ${m.titles}`)
         if (m.actionRegions !== 1) row.problems.push(`expected one actions region, found ${m.actionRegions}`)
-        if (m.promoted !== String(m.tier)) row.problems.push(`data-promoted ${m.promoted} does not match width tier ${m.tier}`)
         if (m.inlineVisible > m.tier) row.problems.push(`${m.inlineVisible} inline actions visible above tier ${m.tier}`)
         if (m.stripWidth <= 640 && !m.foldMenuVisible) row.problems.push("narrow strip did not fold breadcrumbs")
         if (m.stripWidth <= 640 && m.visibleCrumbs > 2) row.problems.push(`narrow strip shows ${m.visibleCrumbs} crumbs`)

@@ -4,18 +4,19 @@ defmodule LanternUI.Shared do
   use Phoenix.Component
 
   alias LanternUI.Components.Form
+  alias LanternUI.Deprecated
   alias Phoenix.Component
   alias Phoenix.HTML.FormField
   alias Phoenix.LiveView.JS
 
   # Zag writes these after mount, so a patch must not put the stale server copy
   # back. Deliberately not listed: form state (`value`, `selected`),
-  # `aria-describedby` (server-owned errors) and `data-value` (server-owned).
+  # `aria-describedby` (server-owned errors), `aria-label` and `data-value` (server-owned).
   @part_attrs ~w(
     data-state data-orientation dir id data-disabled data-readonly
     data-invalid data-required data-open data-focus data-focus-visible
     data-active data-hover data-placement data-highlighted
-    aria-expanded aria-controls aria-haspopup aria-labelledby aria-label
+    aria-expanded aria-controls aria-haspopup aria-labelledby
     aria-modal aria-selected aria-checked aria-disabled aria-multiselectable
     aria-valuemin aria-valuemax aria-valuenow aria-valuetext
     disabled hidden role tabindex style
@@ -121,6 +122,25 @@ defmodule LanternUI.Shared do
     Form.translate_error({text, values})
   end
 
+  @doc """
+  Until 1.0, a `href` with an app path keeps navigating inside the LiveView in a component that
+  always did that. A download or another tab is the browser's work.
+  """
+  def legacy_href(%{href: "/" <> path, navigate: nil, patch: nil} = assigns, component) do
+    if String.starts_with?(path, "/") || assigns.rest[:download] || assigns.rest[:target] do
+      assigns
+    else
+      Deprecated.once(
+        {:href, component},
+        ~s|#{component}/1: href="/#{path}" navigates inside the LiveView only until 1.0; use navigate instead|
+      )
+
+      assign(assigns, navigate: assigns.href, href: nil)
+    end
+  end
+
+  def legacy_href(assigns, _component), do: assigns
+
   # These describe a dialog, not the element around it.
   @dialog_attrs [:role, :"aria-label", :"aria-labelledby", :"aria-describedby"]
 
@@ -197,4 +217,9 @@ defmodule LanternUI.Shared do
       ids -> Enum.join(ids, " ")
     end
   end
+
+  @doc "The arrow in the header of a column, from its `aria-sort`."
+  def sort_arrow("ascending"), do: "↑"
+  def sort_arrow("descending"), do: "↓"
+  def sort_arrow("none"), do: "↕"
 end

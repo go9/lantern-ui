@@ -39,12 +39,52 @@ defmodule LanternUI.Components.FileUpload do
         on_cancel="cancel-upload"
         error_text={&if(&1 == :too_large, do: "Choose a photo under 8 MB.")}
       />
+
+  To make a whole list take files, put it inside with `variant="wrap"`. It shows where to drop only
+  while files are over it. A button anywhere on the page opens the dialog to choose:
+
+      <form id="files-form" phx-change="validate"></form>
+      <.button phx-click={JS.dispatch("click", to: "#\#{@uploads.photos.ref}")}>Upload</.button>
+      <.file_upload variant="wrap" form="files-form" upload={@uploads.photos} on_cancel="cancel-upload">
+        <.table>…</.table>
+      </.file_upload>
+
+  ### Straight to your storage
+
+  Lantern has an uploader that sends each file with a `PUT` to an address your server signed, such as
+  one of S3. Name it where the page starts:
+
+      import LanternHooks, { LanternPut } from "../../deps/lantern_ui/priv/static/lantern_ui_hooks.js"
+      new LiveSocket("/live", Socket, { hooks: LanternHooks, uploaders: { LanternPut } })
+
+  and give the address in `allow_upload(:photos, external: &sign/2, …)`. `headers` can stay out:
+
+      defp sign(entry, socket) do
+        url = MyStorage.signed_url(:put, entry.uuid)
+        {:ok, %{uploader: "LanternPut", url: url, headers: %{"content-type" => entry.client_type}}, socket}
+      end
+
+  A refused file has the error `:external_client_failure`. When the storage does not allow your site
+  (CORS), the console of the browser says so.
   """
   attr(:upload, Phoenix.LiveView.UploadConfig, required: true, doc: "One of `@uploads`.")
 
   attr(:on_cancel, :any,
     required: true,
     doc: "Event name, or a `JS.push/2`, for the button that takes a file away."
+  )
+
+  attr(:variant, :string,
+    default: "area",
+    values: ~w(area button wrap),
+    doc:
+      "`button` is only a button, for one more picture or a new logo. `wrap` goes around your own " <>
+        "content, such as a list of files."
+  )
+
+  attr(:form, :string,
+    default: nil,
+    doc: "Id of the form of the upload, when it cannot be around the area."
   )
 
   attr(:id, :string, default: nil, doc: "DOM id. From the upload, when left out.")
@@ -63,7 +103,7 @@ defmodule LanternUI.Components.FileUpload do
   attr(:disabled, :boolean, default: false, doc: "Takes no more files.")
   attr(:class, :any, default: nil, doc: "Extra classes.")
   attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
-  slot(:inner_block, doc: "Text in the area, in place of “Drop files here, or choose”.")
+  slot(:inner_block, doc: "Text in the area or on the button, or the content of `wrap`.")
 
   def file_upload(assigns) do
     upload = assigns.upload
@@ -81,12 +121,24 @@ defmodule LanternUI.Components.FileUpload do
       id={@id || "#{@upload.ref}-upload"}
       class={Class.merge(["lui-field lui-file-upload", @class])}
       phx-hook="LanternFileUpload"
-      phx-drop-target={@upload.ref}
+      phx-drop-target={!@disabled && @upload.ref}
       {@rest}
     >
       <Form.label :if={@label} for={@upload.ref}>{@label}</Form.label>
-      <label class="lui-drop-zone">
-        <.live_file_input upload={@upload} class="lui-sr-only" disabled={@disabled} />
+      <label :if={@variant == "button"} class="lui-btn" data-variant="outline" data-size="sm">
+        <.live_file_input upload={@upload} form={@form} class="lui-sr-only" disabled={@disabled} />
+        <Icon.icon name="arrow-up-tray" />
+        {render_slot(@inner_block) || Shared.translate("Upload")}
+      </label>
+      <div :if={@variant == "wrap"} class="lui-file-upload-wrap">
+        <.live_file_input upload={@upload} form={@form} hidden disabled={@disabled} />
+        {render_slot(@inner_block)}
+        <div class="lui-file-upload-over" aria-hidden="true">
+          {Shared.translate("Drop to upload")}
+        </div>
+      </div>
+      <label :if={@variant not in ~w(button wrap)} class="lui-drop-zone">
+        <.live_file_input upload={@upload} form={@form} class="lui-sr-only" disabled={@disabled} />
         <Icon.icon name="arrow-up-tray" class="lui-drop-zone-icon" />
         <span class="lui-drop-zone-label">
           {render_slot(@inner_block) || prompt(@upload)}

@@ -137,7 +137,25 @@
   .lui-badge[data-color="success"] { --lui-badge-c-soft: var(--lantern-tone-success-bg); }
   .lui-badge[data-color="warning"] { --lui-badge-c-soft: var(--lantern-tone-warning-bg); }
   .lui-badge[data-color="danger"] { --lui-badge-c-soft: var(--lantern-tone-danger-bg); }
-  .lui-alert { --lui-alert-bg: var(--lui-slot); }
+  .lui-badge[data-size="md"] { height: 1.25rem; font-size: 0.75rem; font-weight: 500; }
+  .lui-badge[data-variant="outline"] { border-color: var(--lantern-border); background: transparent; }
+  /* A card with a mark. Only danger has colored words. */
+  .lui-alert:not([data-variant]) { --lui-alert-bg: var(--lantern-surface-raised); padding: 0.75rem 1rem; border-color: var(--lantern-border); border-radius: var(--lantern-radius-lg); }
+  .lui-alert-body { font-size: var(--lantern-text); }
+  .lui-alert[data-color="danger"]:not([data-variant]) :is(.lui-alert-title, .lui-alert-body) { color: var(--lantern-danger); }
+  /* As big as text on a phone, also where the browser does not zoom in. */
+  @media (max-width: 48rem) { :is(.lui-input, .lui-textarea, .lui-select-native) { font-size: 1rem !important; } }
+  /* No ground behind the row: only the chosen one is raised. The 1px keeps its edge in view. */
+  .lui-tabs-list[data-variant="segmented"] { padding: 1px; border: 0; background: none; }
+  .lui-tabs-list[data-variant="segmented"] .lui-tab-active { box-shadow: var(--lui-card-shadow); }
+  /* A dark line under the open tab only; a count is a quiet word. */
+  .lui-tabs-list[data-variant="underline"] { width: auto; box-shadow: none; }
+  .lui-tabs-list[data-variant="underline"] .lui-tab { border-radius: 0; }
+  .lui-tabs-list[data-variant="underline"] .lui-tab-active { border-bottom-color: var(--lantern-fg); }
+  .lui-tabs-list[data-variant="underline"] .lui-badge { height: auto; padding: 0; border: 0; background: none; color: var(--lantern-fg-muted); }
+  .lui-field[data-size="md"] .lui-textarea { padding: 0.5rem 0.75rem; }
+  /* A table has a line around it, not a shadow. */
+  .lui-table-wrap:not(.lui-datatable *), .lui-datatable:not(.lui-datatable-flush) { border-width: 1px; border-radius: var(--lantern-radius-md); }
 }
 
 /* The sidebar goes up to the top of the window, with the brand in it, and the bar starts beside it. */

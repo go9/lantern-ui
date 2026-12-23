@@ -45,7 +45,7 @@ defmodule LanternUI.Components.Layout do
           </.nav_group>
         </:sidebar>
         <:sidebar_footer>
-          <.nav_link label="Documentation" icon="book-open" href="/docs" />
+          <.nav_link label="Documentation" icon="document" href="/docs" />
         </:sidebar_footer>
         <.page_shell id="home" title="Dashboard">Today's numbers.</.page_shell>
       </.app_shell>
@@ -62,6 +62,11 @@ defmodule LanternUI.Components.Layout do
     doc: "Folded to the icon rail, until the person chooses otherwise. Changing it wins again."
   )
 
+  attr(:toggle_key, :string,
+    default: nil,
+    doc: "A letter that folds the sidebar together with ⌘ or Ctrl, such as `b`."
+  )
+
   attr(:compact, :boolean, default: false, doc: "Opt in to the slim shell topline height.")
 
   attr(:inset, :boolean,
@@ -72,8 +77,9 @@ defmodule LanternUI.Components.Layout do
   )
 
   attr(:nav_label, :string,
-    default: "Navigation",
-    doc: "Accessible name of the sidebar, and of the mobile drawer dialog."
+    default: nil,
+    doc:
+      "Accessible name of the sidebar, and of the mobile drawer dialog. Without it: `Navigation`."
   )
 
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
@@ -143,6 +149,7 @@ defmodule LanternUI.Components.Layout do
       phx-hook="LanternSidebar"
       data-collapsed={@collapsed || nil}
       data-default-collapsed={to_string(!!@collapsed)}
+      data-toggle-key={@collapsible? && @toggle_key}
       data-compact={@compact || nil}
       data-inset={@inset || nil}
       {@rest}
@@ -278,8 +285,8 @@ defmodule LanternUI.Components.Layout do
   attr(:on_dismiss, :string, default: nil, doc: "LiveView event for notice dismissal.")
 
   attr(:breadcrumb_label, :string,
-    default: "Breadcrumb",
-    doc: "Accessible name for the breadcrumb navigation."
+    default: nil,
+    doc: "Accessible name for the breadcrumb navigation. Without it: `Breadcrumb`."
   )
 
   attr(:home, :string,
@@ -288,25 +295,26 @@ defmodule LanternUI.Components.Layout do
   )
 
   attr(:home_label, :string,
-    default: "Home",
-    doc: "Accessible name for the home crumb."
+    default: nil,
+    doc: "Accessible name for the home crumb. Without it: `Home`."
   )
 
   attr(:home_title, :string, default: nil, doc: "Tooltip for the home crumb.")
 
   attr(:more_breadcrumbs_label, :string,
-    default: "More breadcrumbs",
-    doc: "Accessible label for the menu of folded breadcrumbs."
+    default: nil,
+    doc:
+      "Accessible label for the strip's folded breadcrumb menu (`layout=\"strip\"`). Without it: `More breadcrumbs`."
   )
 
   attr(:more_actions_label, :string,
-    default: "More actions",
-    doc: "Accessible label for the overflow action menu."
+    default: nil,
+    doc: "Accessible label for the overflow action menu. Without it: `More actions`."
   )
 
   attr(:dismiss_label, :string,
-    default: "Dismiss notice",
-    doc: "Accessible label for the notice dismiss control."
+    default: nil,
+    doc: "Accessible label for the notice dismiss control. Without it: `Dismiss notice`."
   )
 
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the page shell.")
@@ -323,11 +331,6 @@ defmodule LanternUI.Components.Layout do
         :more_breadcrumbs_label,
         assigns.more_breadcrumbs_label || Shared.translate("More breadcrumbs")
       )
-      |> assign(
-        :more_actions_label,
-        assigns.more_actions_label || Shared.translate("More actions")
-      )
-      |> assign(:dismiss_label, assigns.dismiss_label || Shared.translate("Dismiss notice"))
 
     assigns =
       assign(
@@ -561,6 +564,20 @@ defmodule LanternUI.Components.Layout do
   always on touch screens, and does not close the mobile drawer. When the action
   removes its own row, the hook moves focus to the same place in the list.
 
+  As the button of a `popover` or a `dropdown` it opens a switcher or the menu of an account:
+
+      <.popover>
+        <.nav_item label={@org.name} subtitle="Business plan">
+          <:leading><.avatar size="sm" shape="square" initials="AC" /></:leading>
+          <:trailing><.icon name="chevron-up-down" /></:trailing>
+        </.nav_item>
+        <:content>
+          <.search id="orgs" placeholder="Find an organization">
+            <:result :for={org <- @orgs} navigate={"/\#{org.slug}"}>{org.name}</:result>
+          </.search>
+        </:content>
+      </.popover>
+
       <.nav_item
         id="project-acme"
         label="Acme"
@@ -600,6 +617,13 @@ defmodule LanternUI.Components.Layout do
         "a badge reading `0` is a badge saying there is nothing to see."
   )
 
+  attr(:badge_color, :string,
+    default: nil,
+    values: [nil | ~w(neutral primary accent info success warning danger promo)],
+    doc: "Color of the `badge`, such as `danger` for what waits for this person."
+  )
+
+  attr(:subtitle, :string, default: nil, doc: "A second, quiet line under the label.")
   attr(:active, :boolean, default: false, doc: "Highlight as the current page.")
   attr(:navigate, :string, default: nil, doc: "LiveView navigate target; renders as a link.")
   attr(:patch, :string, default: nil, doc: "LiveView patch target; renders as a link.")
@@ -623,6 +647,8 @@ defmodule LanternUI.Components.Layout do
     doc: "Accessible name of the split row's chevron button. Defaults to \"Toggle <label>\"."
   )
 
+  slot(:leading, doc: "Your own icon or an avatar instead of `icon`. Hidden from screen readers.")
+  slot(:trailing, doc: "A mark at the end of the row, such as an icon. Not on the icon rail.")
   slot(:subnav, doc: "Nested nav_items. When present the item becomes an expandable section.")
 
   slot :action, doc: "Trailing icon button on the row (e.g. pin), a sibling of the link." do
@@ -653,9 +679,7 @@ defmodule LanternUI.Components.Layout do
           aria-current={@active && "page"}
           {@rest}
         >
-          <.nav_item_icon :if={@icon} name={@icon} />
-          <span class="lui-nav-item-label">{@label}</span>
-          <span :if={@badge} class="lui-nav-item-badge">{@badge}</span>
+          {nav_item_body(assigns)}
         </.link>
         <button
           type="button"
@@ -686,9 +710,7 @@ defmodule LanternUI.Components.Layout do
         phx-click={toggle_disclosure()}
         {@rest}
       >
-        <.nav_item_icon :if={@icon} name={@icon} />
-        <span class="lui-nav-item-label">{@label}</span>
-        <span :if={@badge} class="lui-nav-item-badge">{@badge}</span>
+        {nav_item_body(assigns)}
         <Icon.icon name="chevron-right" class="lui-nav-sub-chevron" />
       </button>
       <div id={@panel_id} class="lui-nav-sub-panel" data-part="nav-subpanel">
@@ -701,17 +723,7 @@ defmodule LanternUI.Components.Layout do
   def nav_item(%{action: [_ | _]} = assigns) do
     ~H"""
     <div id={@id} class="lui-nav-row" data-part="nav-row">
-      <.nav_item
-        label={@label}
-        icon={@icon}
-        badge={@badge}
-        active={@active}
-        navigate={@navigate}
-        patch={@patch}
-        href={@href}
-        class={@class}
-        {@rest}
-      />
+      {nav_item(assign(assigns, id: nil, action: []))}
       <.nav_item_actions id={@id} action={@action} />
     </div>
     """
@@ -726,9 +738,7 @@ defmodule LanternUI.Components.Layout do
       aria-current={@active && "page"}
       {@rest}
     >
-      <.nav_item_icon :if={@icon} name={@icon} />
-      <span class="lui-nav-item-label">{@label}</span>
-      <span :if={@badge} class="lui-nav-item-badge">{@badge}</span>
+      {nav_item_body(assigns)}
     </button>
     """
   end
@@ -744,10 +754,32 @@ defmodule LanternUI.Components.Layout do
       aria-current={@active && "page"}
       {@rest}
     >
-      <.nav_item_icon :if={@icon} name={@icon} />
-      <span class="lui-nav-item-label">{@label}</span>
-      <span :if={@badge} class="lui-nav-item-badge">{@badge}</span>
+      {nav_item_body(assigns)}
     </.link>
+    """
+  end
+
+  defp nav_item_body(assigns) do
+    ~H"""
+    <.nav_item_icon :if={@icon} name={@icon} />
+    <span :if={@leading != []} class="lui-nav-item-icon" aria-hidden="true">{render_slot(@leading)}</span>
+    <%= if @subtitle do %>
+      <span class="lui-nav-item-text">
+        <span class="lui-nav-item-label">{@label}</span>
+        <span class="lui-nav-item-subtitle">{@subtitle}</span>
+      </span>
+    <% else %>
+      <span class="lui-nav-item-label">{@label}</span>
+    <% end %>
+    <span
+      :if={@badge}
+      class={["lui-nav-item-badge", @badge_color && "lui-badge"]}
+      data-color={@badge_color}
+      data-variant={@badge_color && "soft"}
+    >{@badge}</span>
+    <span :if={@trailing != []} class="lui-nav-item-trailing" aria-hidden="true">
+      {render_slot(@trailing)}
+    </span>
     """
   end
 

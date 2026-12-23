@@ -93,4 +93,39 @@ defmodule LanternUI.CopyButtonTest do
     html = parse(~H|<.copy_field value="sk_live_1" secret />|)
     assert length(Floki.find(html, "[data-part=show] svg")) == 2
   end
+
+  test "with on_reveal the page has no value, but both buttons work" do
+    assigns = %{}
+    html = parse(~H|<.copy_field label="Password" on_reveal="reveal" phx-value-id="7" />|)
+
+    assert attribute(html, "[phx-hook=LanternSecret]", "data-reveal") == "reveal"
+    assert attribute(html, "[phx-hook=LanternSecret]", "phx-value-id") == "7"
+    assert attribute(html, ".lui-copy", "data-value") == ""
+    assert Floki.attribute(html, "button", "disabled") == []
+  end
+
+  test "show_secret goes to the browser and leaves no trace in the assigns" do
+    socket = LanternUI.show_secret(%Phoenix.LiveView.Socket{}, "new-key", "sk_1")
+
+    assert socket.private.live_temp.push_events == [
+             ["lantern:secret", %{id: "new-key", value: "sk_1"}]
+           ]
+
+    refute inspect(socket.assigns) =~ "sk_1"
+  end
+
+  test "a secret_dialog closes only with its button" do
+    assigns = %{}
+
+    html =
+      parse(~H"""
+      <LanternUI.Components.SecretDialog.secret_dialog id="new-key" title="Copy your key">
+        Only once.
+      </LanternUI.Components.SecretDialog.secret_dialog>
+      """)
+
+    assert Floki.find(html, "[data-prevent-closing]") != []
+    assert Floki.find(html, "#new-key-secret-value[phx-update=ignore]") |> Floki.text() == ""
+    assert Floki.find(html, ".lui-modal-footer button") |> Floki.text() =~ "I have copied it"
+  end
 end

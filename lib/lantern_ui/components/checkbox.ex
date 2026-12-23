@@ -122,6 +122,77 @@ defmodule LanternUI.Components.Checkbox do
     """
   end
 
+  @doc """
+  Several boxes that together are one list in the form. A `field`, or `name` and `value`:
+
+      <.checkbox_group field={@form[:scopes]} label="What the key may do">
+        <:checkbox value="read" label="Read" description="See orders and customers." />
+        <:checkbox value="write" label="Write" description="Change orders." />
+      </.checkbox_group>
+
+  The form sends a list with the values that are on. With none it sends `[""]`, which Ecto takes
+  as an empty list. For a few short words there is `toggle_group`.
+  """
+  attr(:field, Phoenix.HTML.FormField,
+    default: nil,
+    doc: "Form field; derives id, name, value, and errors."
+  )
+
+  attr(:id, :any, default: nil, doc: "Element id; derived from field when omitted.")
+  attr(:name, :string, default: nil, doc: "Name in the form, without `[]`.")
+  attr(:value, :list, default: nil, doc: "The values that are on.")
+  attr(:label, :string, default: nil, doc: "Label above the boxes, and name of the group.")
+  attr(:description, :string, default: nil, doc: "Helper text under the label.")
+  attr(:errors, :list, default: [], doc: "Validation messages; derived from field when used.")
+  attr(:disabled, :boolean, default: false, doc: "Render disabled and non-interactive.")
+  attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
+  attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
+
+  slot :checkbox, required: true, doc: "One box. What you put inside it shows after the label." do
+    attr(:value, :any, required: true, doc: "Sent when it is on.")
+    attr(:label, :string, doc: "Text beside the box.")
+    attr(:sublabel, :string, doc: "Secondary label.")
+    attr(:description, :string, doc: "Helper text under the label.")
+    attr(:disabled, :boolean, doc: "Disable this box only.")
+  end
+
+  def checkbox_group(%{field: %Phoenix.HTML.FormField{}} = assigns),
+    do: assigns |> Shared.assign_field() |> checkbox_group()
+
+  def checkbox_group(assigns) do
+    on = assigns.value |> List.wrap() |> Enum.map(&to_string/1)
+    assigns = assigns |> Shared.assign_errors() |> assign(:on, on)
+
+    ~H"""
+    <fieldset
+      id={@id}
+      class={Class.merge(["lui-radio-group", @class])}
+      {Shared.described(@id, @errors, @description, nil, @rest)}
+      {@rest}
+    >
+      <legend :if={@label} class="lui-label">{@label}</legend>
+      <p :if={@description} id={@id && "#{@id}-description"} class="lui-description">
+        {@description}
+      </p>
+      <input type="hidden" name={"#{@name}[]"} value="" disabled={@disabled} />
+      <div :for={{box, index} <- Enum.with_index(@checkbox)} class="lui-checkbox-group-item">
+        <.checkbox
+          id={@id && "#{@id}-#{index}"}
+          name={"#{@name}[]"}
+          checked_value={box.value}
+          checked={to_string(box.value) in @on}
+          label={box[:label]}
+          sublabel={box[:sublabel]}
+          description={box[:description]}
+          disabled={!!(@disabled || box[:disabled])}
+        />
+        {box[:inner_block] && render_slot(box)}
+      </div>
+      <Shared.field_footer id={@id} errors={@errors} help_text={nil} />
+    </fieldset>
+    """
+  end
+
   @doc false
   # `tags[]` is one of several boxes: each posts its value when it is ticked, and else nothing.
   def list?(name), do: String.ends_with?(to_string(name), "[]")

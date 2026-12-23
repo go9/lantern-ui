@@ -124,8 +124,15 @@ defmodule LanternUI.Charts do
     doc: "The values as a table: for screen readers only, or also under a button for everyone."
   )
 
-  attr(:empty_message, :string, default: "No data", doc: "Shown when there is nothing to draw.")
-  attr(:aria_label, :string, default: "Chart", doc: "What the chart shows, for screen readers.")
+  attr(:empty_message, :string,
+    default: nil,
+    doc: "Shown when there is nothing to draw. Without it: `No data`."
+  )
+
+  attr(:aria_label, :string,
+    default: nil,
+    doc: "What the chart shows, for screen readers. Without it: `Chart`."
+  )
 
   attr(:on_select, :string, default: nil, doc: "Event for a click, a tap or Enter on an `x`.")
   attr(:on_hover, :string, default: nil, doc: "Event when a reader rests on an `x`.")
@@ -176,7 +183,7 @@ defmodule LanternUI.Charts do
         grid={@grid}
         axes={@axes}
         disclosure={one_of(:data_table, @data_table) == "disclosure"}
-        empty_message={@empty_message}
+        empty_message={@empty_message || Shared.translate("No data")}
       />
     </div>
     """
@@ -542,7 +549,17 @@ defmodule LanternUI.Charts do
   It is drawn in the color of `--lantern-chart-1`. Give it a `color` in `style` for another one:
 
       <.sparkline series={@errors} style="color: var(--lantern-danger)" />
+
+  For counts per day, `variant="bar"` starts at zero and leaves no doubt about an empty day:
+
+      <.sparkline variant="bar" height={24} series={[3, 0, 5, 2, 8]} aria_label="Orders per day" />
   """
+  attr(:variant, :string,
+    default: "line",
+    values: ~w(line bar),
+    doc: "A line, or a bar for each."
+  )
+
   attr(:series, :list,
     default: [],
     doc: "The numbers, from left to right. A nil keeps its place and breaks the line."
@@ -567,11 +584,15 @@ defmodule LanternUI.Charts do
     Deprecated.warn_attrs(:sparkline, %{color: color}, color: ~s|style="color: ..."|)
 
     rest = if color, do: Map.put_new(rest, :style, "color:#{color}"), else: rest
-    assigns = assign(assigns, line: Plot.sparkline(assigns.series || []), rest: rest)
+    series = assigns.series || []
+    bars = assigns.variant == "bar" && Plot.sparkbars(series)
+
+    assigns =
+      assign(assigns, bars: bars, line: !bars && Plot.sparkline(series), rest: rest)
 
     ~H"""
     <svg
-      :if={@line}
+      :if={@bars || @line}
       class={Class.merge(["lui-sparkline", @class])}
       height={@height || 40}
       role={@aria_label && "img"}
@@ -579,8 +600,22 @@ defmodule LanternUI.Charts do
       aria-hidden={!@aria_label && "true"}
       {@rest}
     >
-      <.run :for={run <- @line.runs} run={run} />
-      <circle :for={{x, y} <- @line.dots} cx={Plot.percent(x)} cy={Plot.percent(y)} r="2.5" />
+      <%!-- A zero still shows as a thin line. --%>
+      <rect
+        :for={{x, y, width, height} <- @bars || []}
+        x={Plot.percent(x)}
+        y={Plot.percent(y)}
+        width={Plot.percent(width)}
+        height={if height == 0, do: "1", else: Plot.percent(height)}
+        rx="1"
+      />
+      <.run :for={run <- (@line && @line.runs) || []} run={run} />
+      <circle
+        :for={{x, y} <- (@line && @line.dots) || []}
+        cx={Plot.percent(x)}
+        cy={Plot.percent(y)}
+        r="2.5"
+      />
     </svg>
     """
   end
@@ -666,8 +701,13 @@ defmodule LanternUI.Charts do
   )
 
   attr(:zero_baseline, :boolean, default: true, doc: "Start the axis at zero.")
-  attr(:empty_message, :string, default: "No data", doc: "Shown when there are no points.")
-  attr(:aria_label, :string, default: "Area chart", doc: "What the chart shows.")
+
+  attr(:empty_message, :string,
+    default: nil,
+    doc: "Shown when there are no points. Without it: `No data`."
+  )
+
+  attr(:aria_label, :string, default: nil, doc: "What the chart shows. Without it: `Chart`.")
   attr(:class, :any, default: nil, doc: "Extra classes.")
   attr(:rest, :global, doc: "HTML and `phx-*` attributes for the outer element.")
 
@@ -709,8 +749,13 @@ defmodule LanternUI.Charts do
 
   attr(:height, :integer, default: 200, doc: "Height of the plot in pixels.")
   attr(:value_format, :any, default: :number, doc: "As in `time_series_chart/1`.")
-  attr(:empty_message, :string, default: "No data", doc: "Shown when there are no points.")
-  attr(:aria_label, :string, default: "Line chart", doc: "What the chart shows.")
+
+  attr(:empty_message, :string,
+    default: nil,
+    doc: "Shown when there are no points. Without it: `No data`."
+  )
+
+  attr(:aria_label, :string, default: nil, doc: "What the chart shows. Without it: `Chart`.")
   attr(:class, :any, default: nil, doc: "Extra classes.")
 
   attr(:rest, :global,

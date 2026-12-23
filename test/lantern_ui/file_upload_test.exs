@@ -50,6 +50,35 @@ defmodule LanternUI.FileUploadTest do
     assert text(doc, ".lui-help") == "Up to 8 MB"
   end
 
+  test "as a button it has no area, and is still one file input" do
+    assigns = %{upload: upload()}
+
+    doc =
+      parse(~H|<.file_upload upload={@upload} on_cancel="c" variant="button">Add</.file_upload>|)
+
+    assert text(doc, "label.lui-btn") == "Add"
+    assert Floki.find(doc, ".lui-drop-zone") == []
+    assert length(Floki.find(doc, "input[type=file]")) == 1
+  end
+
+  test "around a list it adds a hidden input for a form elsewhere, and says where to drop" do
+    assigns = %{upload: upload()}
+
+    doc =
+      parse(~H"""
+      <.file_upload upload={@upload} on_cancel="c" variant="wrap" form="files">
+        <p>report.pdf</p>
+      </.file_upload>
+      """)
+
+    assert [{"input", attrs, _}] = Floki.find(doc, "input[type=file]")
+    assert {"form", "files"} in attrs
+    assert List.keymember?(attrs, "hidden", 0)
+    assert text(doc, ".lui-file-upload-wrap > p") == "report.pdf"
+    assert text(doc, ".lui-file-upload-over") == "Drop to upload"
+    assert Floki.find(doc, ".lui-drop-zone") == []
+  end
+
   test "disabled takes no files" do
     assigns = %{upload: upload()}
     doc = parse(~H|<.file_upload upload={@upload} on_cancel="cancel" disabled />|)

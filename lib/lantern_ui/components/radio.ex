@@ -22,6 +22,11 @@ defmodule LanternUI.Components.Radio do
         <:radio value="free" label="Free" description="Hobby projects" />
         <:radio value="team" label="Team" description="Collaboration" />
       </.radio>
+
+      <.radio name="kind" value={@kind} variant="segmented" label="Kind">
+        <:radio value="photo" label="Photo" />
+        <:radio value="video" label="Video" />
+      </.radio>
   """
   attr(:id, :any, default: nil, doc: "Element id; derived from field when omitted.")
   attr(:name, :string, default: nil, doc: "Shared radio name; derived from field when omitted.")
@@ -33,8 +38,8 @@ defmodule LanternUI.Components.Radio do
 
   attr(:variant, :string,
     default: "list",
-    values: ~w(list cards),
-    doc: "list is compact radios; cards is selectable panels."
+    values: ~w(list cards segmented),
+    doc: "`cards` are panels. `segmented` joins two to four short words in one control."
   )
 
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
@@ -93,31 +98,33 @@ defmodule LanternUI.Components.Radio do
       </p>
       <input :if={@name} type="hidden" name={@name} value={@unlisted || ""} disabled={@disabled} />
 
-      <label
-        :for={{opt, index} <- Enum.with_index(@radio)}
-        class="lui-radio"
-        data-disabled={@disabled || opt[:disabled] || nil}
-      >
-        <input
-          type="radio"
-          id={@id && "#{@id}-#{index}"}
-          name={@name}
-          value={to_string(opt[:value])}
-          checked={to_string(opt[:value]) == @value}
-          disabled={@disabled || opt[:disabled]}
-          class="lui-radio-input"
-          aria-invalid={@invalid? && "true"}
-        />
-        <span class="lui-radio-dot" aria-hidden="true"></span>
-        <span :if={opt[:label]} class="lui-radio-texts">
-          <span class="lui-radio-label">
-            {opt[:label]}
-            <span :if={opt[:sublabel]} class="lui-sublabel">{opt[:sublabel]}</span>
+      <div class="lui-radio-options">
+        <label
+          :for={{opt, index} <- Enum.with_index(@radio)}
+          class="lui-radio"
+          data-disabled={@disabled || opt[:disabled] || nil}
+        >
+          <input
+            type="radio"
+            id={@id && "#{@id}-#{index}"}
+            name={@name}
+            value={to_string(opt[:value])}
+            checked={to_string(opt[:value]) == @value}
+            disabled={@disabled || opt[:disabled]}
+            class="lui-radio-input"
+            aria-invalid={@invalid? && "true"}
+          />
+          <span class="lui-radio-dot" aria-hidden="true"></span>
+          <span :if={opt[:label]} class="lui-radio-texts">
+            <span class="lui-radio-label">
+              {opt[:label]}
+              <span :if={opt[:sublabel]} class="lui-sublabel">{opt[:sublabel]}</span>
+            </span>
+            <span :if={opt[:description]} class="lui-description">{opt[:description]}</span>
           </span>
-          <span :if={opt[:description]} class="lui-description">{opt[:description]}</span>
-        </span>
-        {opt[:inner_block] && render_slot(opt)}
-      </label>
+          {opt[:inner_block] && render_slot(opt)}
+        </label>
+      </div>
 
       <Shared.field_footer id={@id} errors={@errors} help_text={nil} />
     </fieldset>

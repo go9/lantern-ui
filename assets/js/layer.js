@@ -89,6 +89,20 @@ export function claimEscape(el) {
   layers.open = [...layers.open.filter((other) => other !== el && other.isConnected), el]
 }
 
+// Escape for a part of the page that has a use for it: a menu, a field to clear. `cb` returns
+// false when it has none now, and the key goes on to the dialog around it. On the window, because
+// Zag listens on the document. Returns a function that stops it.
+export function onEscape(el, cb) {
+  const onKey = (e) => {
+    if (e.key !== "Escape" || isComposing(e) || e.defaultPrevented) return
+    const top = topLayer()
+    if (top && !top.contains(el)) return
+    if (cb() !== false) e.preventDefault()
+  }
+  window.addEventListener("keydown", onKey, true)
+  return () => window.removeEventListener("keydown", onKey, true)
+}
+
 export function enterLayer(el) {
   if (!el?.isConnected) return
   // An open layer keeps its place on a re-render, unless the browser closed it meanwhile.

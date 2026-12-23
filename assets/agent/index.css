@@ -8,6 +8,7 @@
 @import "./agent_screen.css" layer(components);
 @import "./approval_card.css" layer(components);
 @import "./approval_expired.css" layer(components);
+@import "./chat.css" layer(components);
 @import "./code_block.css" layer(components);
 @import "./context_cards.css" layer(components);
 @import "./credential_setup.css" layer(components);
@@ -16,9 +17,12 @@
 @import "./filter_table.css" layer(components);
 @import "./insight_cards.css" layer(components);
 @import "./loading_state.css" layer(components);
+@import "./prompt_bar.css" layer(components);
 @import "./recommendation_card.css" layer(components);
 @import "./records_table.css" layer(components);
+@import "./search.css" layer(components);
 @import "./selection_actions.css" layer(components);
+@import "./sidebar_nav.css" layer(components);
 @import "./streaming_text.css" layer(components);
 @import "./task_plan.css" layer(components);
 @import "./task_rows.css" layer(components);

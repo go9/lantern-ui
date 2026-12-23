@@ -51,6 +51,7 @@ export const trackHeight = (el, content) => {
 
 // Moves the highlight `mark` over `row`, or fades it out where it is. Both share a positioned parent.
 export const moveMark = (mark, row) => {
+  if (row?.checkVisibility?.() === false) row = null // in a closed dialog, where it has no size
   if (row) {
     mark.style.top = `${row.offsetTop}px`
     mark.style.height = `${row.offsetHeight}px`
@@ -133,10 +134,23 @@ export const LanternAgentGlide = {
     this.el.addEventListener("pointerleave", this.rest)
     this.el.addEventListener("focusout", this.leave)
     this.rest()
+    // Also when the dialog or tab around it opens.
+    this.sizes = new ResizeObserver(() => this.updated())
+    this.sizes.observe(this.el)
   },
   updated() {
     if (!this.el.matches(":hover, :focus-within")) this.rest()
   },
+  destroyed() {
+    this.sizes.disconnect()
+  },
+}
+
+function saveText(text, name) {
+  const href = URL.createObjectURL(new Blob([text], { type: "text/plain" }))
+  Object.assign(document.createElement("a"), { href, download: name }).click()
+  setTimeout(() => URL.revokeObjectURL(href), 1000)
+  return true
 }
 
 export const LanternAgentCopy = {
@@ -145,7 +159,8 @@ export const LanternAgentCopy = {
       const source = document.getElementById(this.el.dataset.from)
       // `innerText` breaks lines as they are on screen, and code brings its own line breaks.
       const text = source.dataset.luiCopy ?? (source.tagName === "PRE" ? source.textContent : source.innerText)
-      const copied = await copyText(text, this.el)
+      const { download } = this.el.dataset
+      const copied = download ? saveText(text, download) : await copyText(text, this.el)
       if (this.gone) return
       this.say(copied, copied ? "copiedText" : "failedText")
       clearTimeout(this.timer)

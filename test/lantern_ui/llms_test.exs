@@ -38,7 +38,7 @@ defmodule LanternUI.LlmsTest do
     assert short =~ "The title of a page is in its header, once"
     assert length(String.split(short, "\n")) < 100
 
-    assert full =~ "icon_button"
+    assert full =~ "date_picker"
     assert full =~ "tabs_list"
     assert full =~ "values:"
     assert full =~ "does not exist"

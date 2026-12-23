@@ -56,14 +56,14 @@ defmodule LanternUI.QA.TableBandsLive do
           <:col :let={row} field={:name} label="Project" sortable>{row.name}</:col>
           <:col :let={row} field={:tickets} label="Tickets" sortable>{row.tickets}</:col>
           <:col :let={row} label="Index">
-            <span style="display: inline-flex; align-items: center; gap: var(--lantern-space-xs);"><.sync_glyph state={
-              row.state
-            } /> {row.state}</span>
+            <span style="display: inline-flex; align-items: center; gap: var(--lantern-space-xs);"><.badge size="sm">
+              {row.state}
+            </.badge></span>
           </:col>
           <:card :let={row}>
             <strong>{row.name}</strong>
             <p style="display: flex; align-items: center; gap: var(--lantern-space-xs);">
-              <.sync_glyph state={row.state} /> {row.state}
+              <.badge size="sm">{row.state}</.badge>
             </p>
             <span>{row.tickets} open</span>
           </:card>

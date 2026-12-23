@@ -45,4 +45,33 @@ defmodule LanternUI.Components.Avatar do
     </span>
     """
   end
+
+  @doc """
+  Several people in a small place: their avatars overlap, and a number stands for the rest.
+
+      <.avatar_group label="Ada, Tom and 3 more" more={3}>
+        <.avatar size="sm" initials="AL" />
+        <.avatar size="sm" initials="TB" />
+      </.avatar_group>
+  """
+  attr(:label, :string, required: true, doc: "Who they are, for screen readers.")
+  attr(:more, :integer, default: 0, doc: "How many there are besides the ones you show.")
+  attr(:class, :any, default: nil, doc: "Extra classes.")
+  attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
+  slot(:inner_block, required: true, doc: "The avatars.")
+
+  def avatar_group(assigns) do
+    ~H"""
+    <span
+      class={Class.merge(["lui-avatar-group", @class])}
+      role="img"
+      aria-label={@label}
+      title={@label}
+      {@rest}
+    >
+      {render_slot(@inner_block)}
+      <span :if={(@more || 0) > 0} class="lui-avatar-more">+{@more}</span>
+    </span>
+    """
+  end
 end

@@ -11,7 +11,7 @@ function listItems(list) {
   )
 }
 
-function roveList(list, target) {
+export function roveList(list, target) {
   const items = listItems(list)
   if (items.length === 0) return
   for (const item of items) item.tabIndex = item === target ? 0 : -1
@@ -19,7 +19,7 @@ function roveList(list, target) {
 }
 
 function openListItem(item) {
-  const link = item.matches("a[href]") ? item : item.querySelector("a[href]")
+  const link = item.matches("a[href]") ? item : item.querySelector(".lui-row-link, .lui-row-main") || item.querySelector("a[href]")
   if (link) {
     link.click()
     return
@@ -70,7 +70,7 @@ function storage(root) {
   }
 }
 
-function readPersist(root, key) {
+export function readPersist(root, key) {
   try {
     return storage(root)?.getItem(PERSIST_PREFIX + key) ?? null
   } catch {
@@ -78,7 +78,7 @@ function readPersist(root, key) {
   }
 }
 
-function writePersist(root, key, value) {
+export function writePersist(root, key, value) {
   try {
     storage(root)?.setItem(PERSIST_PREFIX + key, value)
   } catch {
@@ -131,6 +131,7 @@ function restoreAll(doc) {
   try {
     doc.querySelectorAll("[data-lantern-persist]").forEach(restorePersist)
     doc.querySelectorAll("[data-lantern-list-nav]").forEach(initList)
+    doc.querySelectorAll("[data-lantern-draft]").forEach(restoreDraft)
   } finally {
     applying = false
   }
@@ -158,7 +159,11 @@ export function installBehaviours(doc = typeof document === "undefined" ? null :
   doc.addEventListener("keydown", onListNavKey, true)
   doc.addEventListener("click", onPersistClick)
   doc.addEventListener("input", onColor)
+  doc.addEventListener("input", onDraft)
+  doc.defaultView?.addEventListener("phx:lantern:clear-field", ({ detail }) => clearField(doc, detail.id))
+  doc.defaultView?.addEventListener("phx:lantern:reset-field", ({ detail }) => resetField(doc.getElementById(detail.id)))
   doc.addEventListener("change", onColor)
+  doc.addEventListener("change", onSettingsNav)
   restoreAll(doc)
   // Joining puts `open` back the way the server sent it.
   doc.defaultView?.addEventListener("phx:page-loading-stop", () => restoreAll(doc))
@@ -170,6 +175,43 @@ export function installBehaviours(doc = typeof document === "undefined" ? null :
     timer = setTimeout(() => restoreAll(doc), 0)
   })
   mo.observe(doc.documentElement, { childList: true, subtree: true })
+}
+
+// What people typed in a field with a `draft`, until `LanternUI.clear_field`.
+export const draftKey = (field) => `draft:${field.dataset.lanternDraft}`
+
+function onDraft({ target }) {
+  if (target.matches?.("[data-lantern-draft]")) writePersist(target, draftKey(target), target.value)
+}
+
+function restoreDraft(field) {
+  const draft = readPersist(field, draftKey(field))
+  // Only over what the server sent. What people typed since then stays.
+  if (!draft || field.value !== field.defaultValue || draft === field.value) return
+  field.value = draft
+  field.dispatchEvent(new field.ownerDocument.defaultView.Event("input", { bubbles: true }))
+}
+
+function clearField(doc, id) {
+  const field = doc.getElementById(id)
+  if (!field) return
+  field.value = ""
+  if (field.dataset.lanternDraft) writePersist(field, draftKey(field), "")
+}
+
+// `LanternUI.reset_field`. The `select` component does it in its hook.
+function resetField(field) {
+  if (!field?.matches("input, textarea, select")) return
+  if (field.matches("select")) for (const option of field.options) option.selected = option.defaultSelected
+  else if (field.matches("[type=checkbox], [type=radio]")) field.checked = field.defaultChecked
+  else field.value = field.defaultValue
+}
+
+// The areas of a settings page as one select, for a phone: it presses the link of the same place.
+function onSettingsNav(e) {
+  if (!e.target.matches?.("[data-lantern-settings-nav]")) return
+  const links = e.target.closest(".lui-settings-page").querySelectorAll(".lui-settings-nav-item")
+  links[e.target.selectedIndex]?.click()
 }
 
 // Only what a person does counts: a patch opens and closes a `<details>` too.

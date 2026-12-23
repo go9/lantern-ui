@@ -106,6 +106,39 @@ defmodule LanternUI.Components.Form do
   end
 
   @doc """
+  What came of a save: "Saved", or why it failed. Keep it on the page, so that a screen reader
+  hears the change:
+
+      <.form_status saved={@saved} error={@error} />
+      <.form_status saved="Saved. New orders use it." />
+
+  It also reports what a click did, with a way back:
+
+      <.form_status saved="Order archived.">
+        <.button type="button" size="xs" phx-click="restore">Undo</.button>
+      </.form_status>
+  """
+  attr(:saved, :any, default: false, doc: "`true`, or your own words for it.")
+  attr(:error, :string, default: nil, doc: "Why it was not saved. It wins over `saved`.")
+  attr(:class, :any, default: nil, doc: "Extra classes.")
+  attr(:rest, :global, doc: "HTML attributes.")
+  slot(:inner_block, doc: "A button after the words. It shows only with them.")
+
+  def form_status(assigns) do
+    ~H"""
+    <div class={Class.merge(["lui-form-status", @class])} role="status" {@rest}>
+      <.error :if={@error} role="alert">{@error}</.error>
+      <span :if={@saved && !@error}>
+        <LanternUI.Components.Icon.icon name="check" /> {if is_binary(@saved),
+          do: @saved,
+          else: Shared.translate("Saved")}
+      </span>
+      {if @saved || @error, do: render_slot(@inner_block)}
+    </div>
+    """
+  end
+
+  @doc """
   A text field with its label, help and errors. Give it a form `field`, or `name` and `value`.
 
       <.input field={@form[:email]} type="email" label="Email" help_text="For receipts." />
@@ -125,6 +158,7 @@ defmodule LanternUI.Components.Form do
   attr(:description, :string, default: nil, doc: "Helper text under the label stack.")
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
   attr(:size, :string, default: "md", values: @sizes, doc: "Control density / type scale.")
+  attr(:mono, :boolean, default: false, doc: "Fixed-width text in the field, for code and keys.")
   attr(:disabled, :boolean, default: false, doc: "Render disabled and non-interactive.")
 
   attr(:field, Phoenix.HTML.FormField,
@@ -171,9 +205,14 @@ defmodule LanternUI.Components.Form do
 
   attr(:rest, :global,
     include:
-      ~w(accept autocomplete autofocus capture checked cols form inputmode list max max_rows
+      ~w(accept autocomplete autofocus capture checked cols draft form inputmode list max max_rows
                 maxlength min minlength multiple pattern placeholder readonly required rows step),
     doc: "Arbitrary HTML/`phx-*` attributes passed through."
+  )
+
+  attr(:suggestions, :list,
+    default: nil,
+    doc: "Texts to pick from while people type. They can write something else too."
   )
 
   slot(:inner_prefix, doc: "Affix inside the control, before the input.")
@@ -220,6 +259,7 @@ defmodule LanternUI.Components.Form do
       help_text={@help_text}
       errors={@errors}
       size={@size}
+      mono={@mono}
       disabled={@disabled}
       class={@class}
       rows={@rest[:rows] || 4}
@@ -270,6 +310,9 @@ defmodule LanternUI.Components.Form do
     """
   end
 
+  def input(%{suggestions: [_ | _], id: nil} = assigns),
+    do: assigns |> Shared.put_id(nil, "input") |> input()
+
   def input(assigns), do: assigns |> assign(ref: assigns.id, raw: false) |> render_input()
 
   # Private so the money clause can hand over `raw` and `ref`: re-entering the
@@ -278,7 +321,7 @@ defmodule LanternUI.Components.Form do
     assigns = Shared.assign_errors(assigns)
 
     ~H"""
-    <div class={Class.merge(["lui-field", @class])} data-size={@size || "md"}>
+    <div class={Class.merge(["lui-field", @class])} data-size={@size || "md"} data-mono={@mono}>
       <.label :if={@label} for={@id} sublabel={@sublabel}>{@label}</.label>
       <p :if={@description} id={@ref && "#{@ref}-description"} class="lui-description">
         {@description}
@@ -297,11 +340,15 @@ defmodule LanternUI.Components.Form do
             value={Phoenix.HTML.Form.normalize_value(@type, @value)}
             disabled={@disabled}
             class="lui-input"
+            list={@suggestions && "#{@id}-suggestions"}
             aria-label={!@ref && @label}
             aria-invalid={@invalid? && "true"}
             {Shared.described(@ref, @errors, @description, @help_text, @rest)}
             {@rest}
           />
+          <datalist :if={@suggestions} id={"#{@id}-suggestions"}>
+            <option :for={text <- @suggestions} value={text} />
+          </datalist>
           <input :if={@raw} type="hidden" name={@name} value={@raw} disabled={@disabled} />
           <span :for={slot <- @inner_suffix} class="lui-inner-affix">{render_slot(slot)}</span>
         </div>

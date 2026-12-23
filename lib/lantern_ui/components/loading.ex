@@ -24,7 +24,11 @@ defmodule LanternUI.Components.Loading do
     doc: "12, 16, 20, 24 or 32px."
   )
 
-  attr(:label, :string, default: "Loading", doc: "What is loading. Heard, not seen.")
+  attr(:label, :string,
+    default: nil,
+    doc: "What is loading. Heard, not seen. Without it: `Loading`."
+  )
+
   attr(:class, :any, default: nil, doc: "Extra classes.")
   attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
 

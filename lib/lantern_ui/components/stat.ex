@@ -6,8 +6,8 @@ defmodule LanternUI.Components.Stat do
   """
   use Phoenix.Component
 
-  alias LanternUI.Class
-  alias LanternUI.Deprecated
+  alias LanternUI.{Class, Shared}
+  alias LanternUI.Components.InfoTip
 
   @colors ~w(neutral info success warning danger promo)
 
@@ -27,6 +27,13 @@ defmodule LanternUI.Components.Stat do
         sparkline_series={[1, 1, 2, 3]}
         navigate="/errors"
       />
+
+  `hint` explains the number behind an "i", and what you write inside goes under it, such as
+  whether it is good:
+
+      <.stat_card label="On time" value="93%" hint="Parcels at the door before 6 pm." subtitle="Target: 90%">
+        <.badge size="sm" color="success">On target</.badge>
+      </.stat_card>
   """
   attr(:id, :string, default: nil, doc: "Element id.")
   attr(:label, :string, required: true, doc: "What the number is.")
@@ -38,6 +45,11 @@ defmodule LanternUI.Components.Stat do
   )
 
   attr(:subtitle, :string, default: nil, doc: "A quiet line under the value.")
+
+  attr(:hint, :string,
+    default: nil,
+    doc: "An explanation behind an \"i\" beside the label. Not on a card that is a link."
+  )
 
   attr(:color, :string,
     default: "neutral",
@@ -62,10 +74,11 @@ defmodule LanternUI.Components.Stat do
     doc: "HTML and `phx-*` attributes for the card or link."
   )
 
+  slot(:inner_block, doc: "Under everything else, such as a badge.")
   slot(:sparkline, doc: "Your own chart, instead of `sparkline_series`.")
 
   def stat_card(assigns) do
-    assigns = legacy_href(assigns)
+    assigns = Shared.legacy_href(assigns, "stat_card")
     # The plain card carries no color at all.
     assigns = assign(assigns, :color, assigns.color != "neutral" && assigns.color)
 
@@ -81,6 +94,13 @@ defmodule LanternUI.Components.Stat do
     >
       <div class="lui-dt-stat-head">
         <span class="lui-dt-stat-label">{@label}</span>
+        <InfoTip.info_tip
+          :if={@hint && !(@navigate || @patch || @href)}
+          id={@id && "#{@id}-hint"}
+          label={Shared.translate("About %{name}", name: @label)}
+        >
+          {@hint}
+        </InfoTip.info_tip>
         <span :if={@icon} class={["lui-dt-stat-icon", @icon]} aria-hidden="true"></span>
       </div>
       <span class="lui-dt-stat-value">{@value}</span>
@@ -98,6 +118,7 @@ defmodule LanternUI.Components.Stat do
         <% end %>
       </div>
       <span :if={@subtitle} class="lui-dt-stat-sub">{@subtitle}</span>
+      <div :if={@inner_block != []} class="lui-dt-stat-more">{render_slot(@inner_block)}</div>
     </.frame>
     """
   end
@@ -132,23 +153,6 @@ defmodule LanternUI.Components.Stat do
     """
   end
 
-  # Until 1.0, a `href` with an app path keeps navigating inside the LiveView, as it always did.
-  # A download or another tab is the browser's work.
-  defp legacy_href(%{href: "/" <> path, navigate: nil, patch: nil} = assigns) do
-    if String.starts_with?(path, "/") || assigns.rest[:download] || assigns.rest[:target] do
-      assigns
-    else
-      Deprecated.once(
-        :stat_href,
-        ~s|stat_card/1: href="/#{path}" navigates inside the LiveView only until 1.0; use navigate instead|
-      )
-
-      assign(assigns, navigate: assigns.href, href: nil)
-    end
-  end
-
-  defp legacy_href(assigns), do: assigns
-
   @doc """
   Metrics in a row that wraps. It draws nothing when it has no `:stat`.
 
@@ -166,6 +170,7 @@ defmodule LanternUI.Components.Stat do
     attr(:value, :any, doc: "The number, formatted.")
     attr(:icon, :string, doc: "A `hero-*` class from your app.")
     attr(:subtitle, :string, doc: "A quiet line under the value.")
+    attr(:hint, :string, doc: "An explanation behind an \"i\" beside the label.")
     attr(:color, :string, doc: "What the number means.")
     attr(:sparkline_series, :list, doc: "Numbers for a trend line.")
     attr(:sparkline_label, :string, doc: "Says what the trend shows.")
@@ -185,6 +190,7 @@ defmodule LanternUI.Components.Stat do
         value={if stat[:inner_block], do: render_slot(stat), else: stat[:value]}
         icon={stat[:icon]}
         subtitle={stat[:subtitle]}
+        hint={stat[:hint]}
         color={stat[:color]}
         sparkline_series={stat[:sparkline_series]}
         sparkline_label={stat[:sparkline_label]}

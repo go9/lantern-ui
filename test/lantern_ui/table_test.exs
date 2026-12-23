@@ -60,6 +60,45 @@ defmodule LanternUI.TableTest do
     assert Floki.attribute(doc, "tr", "class") == ["lui-tr lui-tr-selected", "lui-tr", "lui-tr"]
   end
 
+  test "a title or a cell to press says whether it is chosen" do
+    assigns = %{}
+
+    doc =
+      parse(~H"""
+      <.table sticky aria-busy="true">
+        <.table_head>
+          <:col>Day</:col>
+          <:col patch="/?col=am" selected>Morning</:col>
+          <:col on_click="col">Evening</:col>
+        </.table_head>
+        <.table_body>
+          <.table_row depth={2} patch={nil}>
+            <:cell>Friday</:cell>
+            <:cell on_click="pick" selected>Free</:cell>
+            <:cell on_click="pick" truncate>Taken</:cell>
+            <:cell patch="/?cell=1" colspan={3}>Open</:cell>
+            <:cell on_click={nil}>Closed</:cell>
+          </.table_row>
+        </.table_body>
+      </.table>
+      """)
+
+    assert Floki.attribute(doc, "div.lui-table-sticky", "aria-busy") == ["true"]
+
+    assert Floki.attribute(doc, "th.lui-td-selected a[data-phx-link=patch]", "href") == [
+             "/?col=am"
+           ]
+
+    assert Floki.attribute(doc, "th a", "aria-current") == ["true"]
+    assert Floki.attribute(doc, "th button[type=button]", "aria-pressed") == ["false"]
+    assert Floki.attribute(doc, "td button", "aria-pressed") == ["true", "false"]
+    assert doc |> Floki.find("td.lui-td-selected") |> Floki.text() |> String.trim() == "Free"
+    assert Floki.attribute(doc, "td[colspan='3'] a", "aria-current") == []
+    assert Floki.attribute(doc, "td:first-child > .lui-tree-cell", "style") == ["--lui-depth: 2"]
+    assert [closed] = Floki.find(doc, "td:last-child")
+    assert Floki.find(closed, "button, a") == []
+  end
+
   describe "table_placeholder_row" do
     test "is one button across the table, named by its text" do
       assigns = %{}

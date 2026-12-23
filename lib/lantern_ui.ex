@@ -41,7 +41,7 @@ defmodule LanternUI do
 
       grep -rhoE 'translate\("[^"]+"' deps/lantern_ui/lib | sort -u
 
-  A text that is an attribute, such as `save_label` of `settings_form`, you pass to the component.
+  An attribute such as `save_label` of `settings_form` replaces one of them in one place.
   """
 
   # Registry of importable component groups → module. Grows as components land
@@ -56,8 +56,9 @@ defmodule LanternUI do
     calendar: LanternUI.Components.Calendar,
     datetime_field: LanternUI.Components.DatetimeField,
     date_picker: LanternUI.Components.DatePicker,
-    date_range_popover: LanternUI.Components.DateRangePopover,
     checkbox: LanternUI.Components.Checkbox,
+    field_rows: LanternUI.Components.FieldRows,
+    selection_bar: LanternUI.Components.SelectionBar,
     modal: LanternUI.Components.Modal,
     command: LanternUI.Components.Command,
     alert_dialog: LanternUI.Components.AlertDialog,
@@ -73,21 +74,21 @@ defmodule LanternUI do
     top_shell: LanternUI.Components.TopShell,
     action_bar: LanternUI.Components.ActionBar,
     badge: LanternUI.Components.Badge,
-    provenance_badge: LanternUI.Components.ProvenanceBadge,
-    cite_chip: LanternUI.Components.CiteChip,
     host_badge: LanternUI.Components.HostBadge,
     table: LanternUI.Components.Table,
-    matrix_table: LanternUI.Components.MatrixTable,
     tabs: LanternUI.Components.Tabs,
+    prose: LanternUI.Components.Prose,
+    secret_dialog: LanternUI.Components.SecretDialog,
     select: LanternUI.Components.Select,
+    page: LanternUI.Components.Page,
     pagination: LanternUI.Components.Pagination,
     data_table: LanternUI.Components.DataTable,
     stat: LanternUI.Components.Stat,
-    funnel_line: LanternUI.Components.FunnelLine,
     switch: LanternUI.Components.Switch,
     slider: LanternUI.Components.Slider,
     radio: LanternUI.Components.Radio,
     textarea: LanternUI.Components.Textarea,
+    editable: LanternUI.Components.Editable,
     color_input: LanternUI.Components.ColorInput,
     alert: LanternUI.Components.Alert,
     autocomplete: LanternUI.Components.Autocomplete,
@@ -98,52 +99,43 @@ defmodule LanternUI do
     timeline: LanternUI.Components.Timeline,
     waterfall: LanternUI.Components.Waterfall,
     log_view: LanternUI.Components.LogView,
-    resource_list: LanternUI.Components.ResourceList,
     sheet: LanternUI.Components.Sheet,
     navlist: LanternUI.Components.Navlist,
     settings: LanternUI.Components.Settings,
-    page: LanternUI.Components.Page,
     loading: LanternUI.Components.Loading,
     list_row: LanternUI.Components.ListRow,
-    inspector: LanternUI.Components.Inspector,
-    icon_button: LanternUI.Components.IconButton,
-    segmented: LanternUI.Components.Segmented,
-    state_glyph: LanternUI.Components.StateGlyph,
+    status_glyph: LanternUI.Components.StatusGlyph,
     sortable: LanternUI.Components.Sortable,
-    progress_ring: LanternUI.Components.ProgressRing,
+    board: LanternUI.Components.Board,
     side_panel: LanternUI.Components.SidePanel,
-    cockpit_dock: LanternUI.Components.CockpitDock,
     split_pane: LanternUI.Components.SplitPane,
     progress: LanternUI.Components.Progress,
-    stage_strip: LanternUI.Components.StageStrip,
     diff_viewer: LanternUI.Components.DiffViewer,
     meter: LanternUI.Components.Meter,
-    price_cell: LanternUI.Components.PriceGrid,
-    price_cell_group: LanternUI.Components.PriceGrid,
-    price_grid: LanternUI.Components.PriceGrid,
+    price_cell: LanternUI.Components.PriceCell,
     accordion: LanternUI.Components.Accordion,
     skeleton: LanternUI.Components.Skeleton,
-    scroll_area: LanternUI.Components.ScrollArea,
     avatar: LanternUI.Components.Avatar,
     message: LanternUI.Components.Message,
     message_scroller: LanternUI.Components.MessageScroller,
     message_scroller_item: LanternUI.Components.MessageScroller,
     kbd: LanternUI.Components.Kbd,
+    info_tip: LanternUI.Components.InfoTip,
+    browser_storage: LanternUI.Components.BrowserStorage,
+    status_dot: LanternUI.Components.StatusDot,
     flow_canvas: LanternUI.Components.FlowCanvas,
-    topology_svg: LanternUI.Components.TopologySvg,
     tree: LanternUI.Components.Tree,
-    status_trail: LanternUI.Components.StatusTrail,
-    step_glyph: LanternUI.Components.StepGlyph,
-    evidence_badge: LanternUI.Components.EvidenceBadge,
-    decision_row: LanternUI.Components.DecisionRow,
-    passage: LanternUI.Components.Passage,
-    agent_rail: LanternUI.Components.AgentRail,
     relative_time: LanternUI.Components.RelativeTime,
     collapsible: LanternUI.Components.Collapsible,
     copy_button: LanternUI.Components.CopyButton,
     shortcut: LanternUI.Components.Shortcut,
+    env_input: LanternUI.Components.EnvInput,
     tags_input: LanternUI.Components.TagsInput,
+    activity_feed: LanternUI.Components.ActivityFeed,
+    steps: LanternUI.Components.Steps,
+    gantt: LanternUI.Components.Gantt,
     file_upload: LanternUI.Components.FileUpload,
+    filter_bar: LanternUI.Components.FilterBar,
     toggle_group: LanternUI.Components.ToggleGroup
   }
 
@@ -155,7 +147,7 @@ defmodule LanternUI do
   def __all__, do: Map.merge(@components, LanternUI.Agent.__components__())
 
   @doc """
-  Opens a `modal`, `alert_dialog`, `sheet` or `popover` by id, in the browser or from the server.
+  Opens a `modal`, `alert_dialog`, `sheet`, `popover`, `select` or `editable` by id, in the browser or from the server.
 
       <.button phx-click={LanternUI.open_dialog("confirm")}>Open</.button>
       {:noreply, LanternUI.open_dialog(socket, "confirm")}
@@ -179,6 +171,48 @@ defmodule LanternUI do
 
   def close_dialog(%Phoenix.LiveView.JS{} = js, id),
     do: Phoenix.LiveView.JS.dispatch(js, "lantern:dialog:close", to: "##{id}")
+
+  @doc """
+  Shows a secret one time, in the `secret_dialog` with this id.
+
+      {:noreply, LanternUI.show_secret(socket, "new-key", secret)}
+
+  Keep the secret out of the assigns. The dialog has to be on the page, also when this event
+  puts it there.
+  """
+  def show_secret(%Phoenix.LiveView.Socket{} = socket, id, value) when is_binary(value),
+    do: Phoenix.LiveView.push_event(socket, "lantern:secret", %{id: id, value: value})
+
+  @doc """
+  Empties a field by its id, also while people are in it, and forgets its `draft`.
+
+      {:noreply, socket |> assign(comments: comments) |> LanternUI.clear_field("reply")}
+
+  Without it a field that has the focus keeps its text, because LiveView does not touch it.
+  """
+  def clear_field(%Phoenix.LiveView.Socket{} = socket, id) when is_binary(id),
+    do: Phoenix.LiveView.push_event(socket, "lantern:clear-field", %{id: id})
+
+  @doc """
+  Puts a field back to what the page says, by its id. For a `switch` or a `select` that acts at
+  once, when the server refuses the change or people cancel it:
+
+      {:error, message} -> {:noreply, socket |> LanternUI.reset_field("public") |> LanternUI.send_toast(:error, message)}
+
+  Without it the choice stays as it is, because nothing changed on the page.
+  """
+  def reset_field(%Phoenix.LiveView.Socket{} = socket, id) when is_binary(id),
+    do: Phoenix.LiveView.push_event(socket, "lantern:reset-field", %{id: id})
+
+  @doc """
+  Keeps a value in the browser, for the `browser_storage` on the page with this key. `nil` forgets it.
+
+      {:noreply, LanternUI.store(socket, "news:7", ["a1", "b2"])}
+
+  The value is anything that turns into JSON.
+  """
+  def store(%Phoenix.LiveView.Socket{} = socket, key, value) when is_binary(key),
+    do: Phoenix.LiveView.push_event(socket, "lantern:store", %{key: key, value: value})
 
   @doc """
   Push a toast notification to a `LanternUI.Components.Toast.toast_group/1`.

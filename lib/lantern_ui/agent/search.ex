@@ -1,0 +1,217 @@
+defmodule LanternUI.Agent.Search do
+  @moduledoc """
+  `search/1` is a field with its results under it, for a command or a chat. For a window that
+  opens with a shortcut use Lantern's `command/1`.
+  """
+  use Phoenix.Component
+
+  import LanternUI.Components.Icon
+
+  alias LanternUI.Agent.Parts
+  alias LanternUI.Class
+  alias LanternUI.Shared
+
+  @doc """
+  It filters the results in the browser while the person types.
+
+      <.search placeholder="Search chats" on_select="open_chat">
+        <:result :for={chat <- @chats} id={"chat-" <> chat.id} value={chat.id}>{chat.title}</:result>
+      </.search>
+
+  In the LiveView:
+
+      def handle_event("open_chat", %{"value" => id}, socket), do: ...
+
+  With `on_search` you do that, for instance in the database. Results can be links:
+
+      <.search on_search="find" label="Find a ticket">
+        <:result :for={ticket <- @found} navigate={"/tickets/" <> ticket.id}>{ticket.title}</:result>
+      </.search>
+
+  In the LiveView:
+
+      def handle_event("find", %{"query" => query}, socket), do: ...
+
+  In a `popover` it is the list behind a button: of things to add, or of places to go to with
+  `navigate`. `group` puts headings between them:
+
+      <.popover id="add">
+        <.button>Add</.button>
+        <:content>
+          <.search on_select="add" multiple limit={50} placeholder="Search skills">
+            <:result :for={skill <- @skills} value={skill.id} group={skill.owner}>
+              {skill.name}
+            </:result>
+          </.search>
+        </:content>
+      </.popover>
+  """
+  attr(:id, :string, default: nil, doc: "Element id. One is generated without it.")
+  attr(:label, :string, default: nil, doc: "Name for screen readers. The placeholder without it.")
+
+  attr(:placeholder, :string,
+    default: nil,
+    doc: "Shown in the empty field. Without it: `Search…`."
+  )
+
+  attr(:on_select, :any,
+    default: nil,
+    doc: "Event or `JS` command. It gets the `value` of the chosen result."
+  )
+
+  attr(:on_search, :any,
+    default: nil,
+    doc: "Event or `JS` command that gets the `query`. You filter, and all results show."
+  )
+
+  attr(:multiple, :boolean,
+    default: false,
+    doc: "People pick several, one after the other. In a `popover` it stays open for the next."
+  )
+
+  attr(:limit, :integer,
+    default: 5,
+    doc: "How many show before anything is typed. Without effect with `on_search`."
+  )
+
+  attr(:empty, :string,
+    default: nil,
+    doc: "Shown when nothing matches. Without it: `No results found`."
+  )
+
+  attr(:hint, :string,
+    default: nil,
+    doc: "What to do then, on a second line. Without it: `Adjust your search to try again`."
+  )
+
+  attr(:class, :any, default: nil, doc: "Extra classes.")
+  attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
+
+  slot :result, doc: "One result. Its content is what people search in." do
+    attr(:id, :string,
+      doc: "Element id. With one, only new results are sent when they come in front."
+    )
+
+    attr(:value, :any, doc: "What `on_select` gets.")
+
+    attr(:group, :string,
+      doc: "Heading over this and the next results with the same one. Set `limit` as well."
+    )
+
+    attr(:navigate, :string, doc: "Go to another LiveView.")
+    attr(:patch, :string, doc: "Change the URL of this LiveView.")
+    attr(:href, :string, doc: "Load a page.")
+  end
+
+  def search(assigns) do
+    assigns =
+      assigns
+      |> Shared.put_id(assigns.id, "search")
+      |> assign(
+        label: assigns.label || assigns.placeholder || Shared.translate("Search"),
+        limit: assigns.limit || 5,
+        groups:
+          assigns.result
+          |> Enum.with_index()
+          |> Enum.chunk_by(fn {result, _} -> result[:group] end)
+          |> Enum.map(fn [{result, _} | _] = rows -> {result[:group], rows} end)
+      )
+
+    ~H"""
+    <form
+      id={@id}
+      class={Class.merge(["lui-agent-card lui-agent-search", @class])}
+      role="search"
+      aria-label={@label}
+      phx-hook="LanternAgentSearch"
+      phx-change={@on_search}
+      data-limit={!@on_search && @limit}
+      data-multiple={@multiple}
+      {@rest}
+    >
+      <div class="lui-agent-search-field">
+        <.icon name="magnifying-glass" />
+        <%!-- No patch changes what is typed here. --%>
+        <div id={"#{@id}-field"} phx-update="ignore">
+          <input
+            type="text"
+            name="query"
+            role="combobox"
+            aria-expanded="true"
+            aria-controls={"#{@id}-list"}
+            aria-autocomplete="list"
+            aria-label={@label}
+            placeholder={@placeholder || Shared.translate("Search…")}
+            autocomplete="off"
+            phx-debounce="200"
+          />
+        </div>
+        <button type="button" data-part="clear" aria-label="Clear search" hidden>
+          <.icon name="x-mark" />
+        </button>
+      </div>
+      <div class="lui-agent-glide">
+        <span class="lui-agent-glide-mark" aria-hidden="true"></span>
+        <div id={"#{@id}-list"} role="listbox" aria-label={@label}>
+          <div
+            :for={{group, rows} <- @groups}
+            class="lui-agent-search-group"
+            role={if group, do: "group", else: "presentation"}
+            aria-label={group}
+          >
+            <div :if={group} class="lui-agent-search-label" aria-hidden="true">{group}</div>
+            <.row
+              :for={{result, i} <- rows}
+              :key={result[:id] || i}
+              id={result[:id] || "#{@id}-#{i}"}
+              result={result}
+              hidden={!@on_search && i >= @limit}
+              on_select={@on_select}
+            />
+          </div>
+        </div>
+      </div>
+      <div class="lui-agent-search-empty" data-part="empty" hidden={@result != []}>
+        <span aria-hidden="true"><.icon name="magnifying-glass" /></span>
+        <b>{@empty || Shared.translate("No results found")}</b>
+        <span>{@hint || Shared.translate("Adjust your search to try again")}</span>
+      </div>
+      <span id={"#{@id}-status"} class="lui-sr-only" role="status" phx-update="ignore"></span>
+    </form>
+    """
+  end
+
+  attr(:id, :string, required: true)
+  attr(:result, :map, required: true)
+  attr(:hidden, :boolean, required: true)
+  attr(:on_select, :any, required: true)
+
+  defp row(assigns) do
+    assigns = assign(assigns, :to, Parts.destination(assigns.result))
+
+    ~H"""
+    <.link
+      :if={@to != []}
+      id={@id}
+      role="option"
+      aria-selected="false"
+      hidden={@hidden}
+      tabindex="-1"
+      data-glide-row
+      {@to}
+    ><span>{render_slot(@result)}</span></.link>
+    <div
+      :if={@to == []}
+      id={@id}
+      role="option"
+      aria-selected="false"
+      hidden={@hidden}
+      data-glide-row
+      phx-click={@on_select}
+      phx-value-value={@result[:value]}
+    >
+      <span>{render_slot(@result)}</span>
+    </div>
+    """
+  end
+end

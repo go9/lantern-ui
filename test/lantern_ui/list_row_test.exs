@@ -130,4 +130,82 @@ defmodule LanternUI.ListRowTest do
     assert text(doc, "meta") == "M"
     assert text(doc, "trailing") == "R"
   end
+
+  test "a button beside the link of a row is not inside it" do
+    assigns = %{}
+
+    row = ~H"""
+    <.list_row title="Priya" navigate="/p" id="r" data-x="1" target="_blank">
+      <:note><code>a1</code></:note>
+      <:line>Yesterday</:line>
+      <:action><.button phx-click="remove">Remove</.button></:action>
+    </.list_row>
+    """
+
+    doc = row |> rendered_to_string() |> Floki.parse_fragment!()
+    assert [{"div", attrs, _}] = doc
+    assert {"id", "r"} in attrs and {"data-x", "1"} in attrs
+    refute List.keymember?(attrs, "target", 0)
+    assert Floki.attribute(doc, "a.lui-list-row-cover", "target") == ["_blank"]
+    assert Floki.attribute(doc, "a.lui-list-row-cover", "href") == ["/p"]
+    assert Floki.find(doc, "a button") == []
+    assert doc |> Floki.find(".lui-list-row-action button") |> length() == 1
+    assert doc |> Floki.find(".lui-list-row-note code") |> Floki.text() == "a1"
+  end
+
+  test "a row that is pressed and has a button of its own sends its event from its title" do
+    assigns = %{}
+
+    row = ~H"""
+    <.list_row title="Frankfurt" pressed={false} phx-click="pick" phx-value-id="fra">
+      <:action><.button>More</.button></:action>
+    </.list_row>
+    <.list_row title="Paris" pressed phx-click="pick" />
+    """
+
+    doc = row |> rendered_to_string() |> Floki.parse_fragment!()
+    assert Floki.attribute(doc, "button.lui-list-row-cover", "phx-value-id") == ["fra"]
+    assert Floki.attribute(doc, "[aria-pressed]", "aria-pressed") == ["false", "true"]
+    assert doc |> Floki.find(".lui-list-row-check[data-checked]") |> length() == 1
+  end
+
+  test "with content the row opens, and a patch leaves it as it is" do
+    assigns = %{}
+
+    row = ~H"""
+    <.list_row title="Region" open id="q">
+      <:content>Decides the price</:content>
+    </.list_row>
+    <.list_row title="Plain"></.list_row>
+    """
+
+    doc = row |> rendered_to_string() |> Floki.parse_fragment!()
+    assert [{"details", attrs, _}] = Floki.find(doc, "details")
+    assert List.keymember?(attrs, "open", 0) and {"id", "q"} in attrs
+    assert List.keyfind(attrs, "phx-mounted", 0) |> elem(1) =~ "open"
+    assert doc |> Floki.find("details .lui-list-row-body") |> Floki.text() =~ "Decides"
+  end
+
+  test "the list holds the rows in one element, for a stream, and its empty line outside" do
+    assigns = %{}
+
+    list = ~H"""
+    <.list_rows id="keys" label="Keys" phx-update="stream" size="lg" color="danger">
+      <.list_row title="A" inactive color="danger" id="a" />
+      <:empty>None</:empty>
+      <:footer>More</:footer>
+    </.list_rows>
+    <.show_more label="2 more"><.list_row title="B" /></.show_more>
+    """
+
+    doc = list |> rendered_to_string() |> Floki.parse_fragment!()
+    assert Floki.attribute(doc, "#keys", "phx-update") == ["stream"]
+    assert Floki.attribute(doc, "#keys", "aria-label") == ["Keys"]
+    assert Floki.find(doc, "#keys .lui-list-empty") == []
+    assert Floki.attribute(doc, ".lui-list", "data-size") == ["lg"]
+    assert Floki.attribute(doc, ".lui-list", "data-color") == ["danger"]
+    assert Floki.attribute(doc, "#a", "data-inactive") != []
+    assert Floki.attribute(doc, "#a", "data-color") == ["danger"]
+    assert doc |> Floki.find("summary span") |> Enum.map(&Floki.text/1) == ["2 more", "Show less"]
+  end
 end

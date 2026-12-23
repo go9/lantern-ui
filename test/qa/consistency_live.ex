@@ -299,8 +299,7 @@ defmodule LanternUI.QA.ConsistencyLive do
         <section class="lui-consistency-section">
           <h2>Toolbar and page actions</h2>
           <div class="lui-consistency-line" data-qa-toolbar-row="date-actions-md">
-            <span class="lui-consistency-label">Date range / popover</span>
-            <.date_range_popover id="qa-consistency-date" preset="30D" trigger_label="Last 30 days" />
+            <span class="lui-consistency-label">Popover</span>
             <.popover id="qa-consistency-popover">
               <.button size="md" variant="outline" data-qa-control="popover-trigger" data-qa-size="md">View settings</.button>
               <:content>

@@ -93,6 +93,9 @@
     opacity var(--lantern-duration) var(--lantern-ease),
     scale var(--lantern-duration) var(--lantern-ease);
 }
+.lui-btn:has(> .lui-btn-count) { position: relative; }
+.lui-btn:not([data-size^="icon"]) > .lui-btn-count { position: static; }
+.lui-btn-count { position: absolute; inset-block-start: -0.3125rem; inset-inline-end: -0.3125rem; box-sizing: border-box; min-width: 1rem; height: 1rem; padding: 0 0.25rem; border-radius: 999px; background: var(--lantern-primary); color: var(--lantern-primary-fg); font-size: 0.625rem; font-weight: 600; line-height: 1rem; text-align: center; letter-spacing: 0; font-variant-numeric: tabular-nums; pointer-events: none; }
 .lui-btn[data-color="danger"]  { --lui-c: var(--lantern-danger);  --lui-c-fg: var(--lantern-danger-fg, #ffffff); }
 .lui-btn[data-color="warning"] { --lui-c: var(--lantern-warning); --lui-c-fg: var(--lantern-warning-fg, #ffffff); }
 .lui-btn[data-color="success"] { --lui-c: var(--lantern-success); --lui-c-fg: var(--lantern-success-fg, #ffffff); }
@@ -293,7 +296,7 @@
 .lui-tags button:disabled { opacity: 0.5; }
 .lui-tags ul { display: contents; }
 .lui-tags li { padding-inline-end: 0; border-radius: var(--lantern-radius-sm); }
-.lui-tags .lui-input { flex-basis: 6rem; }
+.lui-tags .lui-input { flex-basis: 6rem; font-size: var(--lui-control-font-md); }
 .lui-input {
   flex: 1;
   min-width: 0;
@@ -312,7 +315,6 @@
   color: var(--lantern-fg-muted);
   font-size: var(--lantern-text-sm);
 }
-
 
 /* ── Color input ── */
 .lui-color-wrap { flex: none; cursor: pointer; }
@@ -343,7 +345,6 @@
   border-radius: calc(var(--lantern-radius-sm) - 1px);
 }
 .lui-color-hex { flex: none; width: 9ch; font-family: var(--lantern-font-mono); text-transform: uppercase; }
-
 
 /* ── Calendar ── */
 .lui-cal {
@@ -529,6 +530,9 @@
   background: none; outline: none; color: var(--lantern-fg); font-family: inherit;
   font-size: var(--lantern-text); }
 .lui-command-input::placeholder { color: var(--lantern-fg-subtle); }
+.lui-command :is(.lui-command-header, .lui-command-list)[hidden] { display: none; }
+.lui-command-page { display: flex; flex: 1; flex-direction: column; gap: 0.75rem; min-height: 0; overflow-y: auto; padding: 0.75rem; }
+.lui-command-page > .lui-btn { align-self: flex-start; }
 .lui-command-list { flex: 1; min-height: 0; overflow-y: auto; padding: 0.35rem; }
 .lui-command-group + .lui-command-group { margin-top: 0.25rem; }
 .lui-command-group:not(:has(.lui-command-item:not([hidden]))) { display: none; }
@@ -569,6 +573,222 @@
 .lui-command-footer { flex: none; display: flex; align-items: center; gap: 0.75rem;
   padding: 0.5rem 0.85rem; border-top: 1px solid var(--lantern-border);
   color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm); }
+
+/* ── Filter bar ── */
+.lui-filter-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; min-width: 0; }
+.lui-filter-bar-chip { display: inline-flex; align-items: center; gap: 0.25rem; max-width: 100%; box-sizing: border-box;
+  height: 1.75rem; padding: 0 0.125rem 0 0.5rem; border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius-md);
+  background: var(--lantern-surface); color: var(--lantern-fg); font-size: var(--lantern-text-sm); white-space: nowrap; }
+.lui-filter-bar-chip > span { color: var(--lantern-fg-muted); }
+.lui-filter-bar-chip > b { max-width: 12rem; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+:is(.lui-filter-bar-chip, .lui-filter-bar-field) button { display: grid; place-items: center; flex: none; width: 1.5rem; height: 1.5rem;
+  padding: 0; border: 0; border-radius: var(--lantern-radius-sm); background: none; color: var(--lantern-fg-muted); cursor: pointer; }
+:is(.lui-filter-bar-chip, .lui-filter-bar-field) button[hidden] { display: none; }
+:is(.lui-filter-bar-chip, .lui-filter-bar-field) button:hover { background: var(--lantern-surface-hover); color: var(--lantern-fg); }
+:is(.lui-filter-bar-chip, .lui-filter-bar-field) button:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: -1px; }
+.lui-filter-bar-panel { width: 15rem; }
+.lui-filter-bar-field { display: flex; align-items: center; gap: 0.25rem; height: 2.25rem; padding: 0 0.6rem;
+  border-bottom: 1px solid var(--lantern-border); }
+.lui-filter-bar-field > div { display: flex; flex: 1; min-width: 0; height: 100%; }
+.lui-filter-bar-field button { margin-left: -0.375rem; }
+.lui-filter-bar-panel .lui-command-list { max-height: 18rem; }
+.lui-filter-bar-panel .lui-command-item { padding-block: 0.375rem; }
+.lui-filter-bar-panel .lui-command-item-label { flex: 1; min-width: 0; }
+.lui-filter-bar-panel .lui-icon { flex: none; color: var(--lantern-fg-muted); }
+.lui-filter-bar-count { color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm); font-variant-numeric: tabular-nums; }
+.lui-filter-bar-panel .lui-command-empty { margin: 0; }
+@media (pointer: coarse) {
+  .lui-filter-bar-chip { height: 2.25rem; }
+  .lui-filter-bar-chip button { width: 2rem; height: 2rem; }
+}
+
+/* ── Gantt: `--a` is the start of the time on screen, `--s` its length, `--f` and `--t` are a bar's ── */
+.lui-gantt { --lui-gantt-head: min(22.5rem, 40cqi); container-type: inline-size; --lui-gantt-line: color-mix(in oklab, var(--lantern-border) 60%, transparent);
+  display: flex; flex-direction: column; min-width: 0; min-height: 0; color: var(--lantern-fg);
+  font-family: var(--lantern-font); font-size: var(--lantern-text); }
+.lui-gantt-bar-top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; flex: none;
+  padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--lantern-border); }
+.lui-gantt-actions { display: flex; flex: 1 1 auto; align-items: center; gap: 0.5rem; min-width: 0; }
+.lui-gantt-zoom { display: flex; align-items: center; gap: 0.125rem; }
+.lui-gantt-zoom [aria-pressed="true"] { background: var(--lui-hover, var(--lantern-surface-hover)); color: var(--lantern-fg); }
+.lui-gantt-legend { display: grid; gap: 0.375rem; width: 17.5rem; max-width: 100%; box-sizing: border-box; margin: 0; padding: 0.875rem;
+  list-style: none; color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm); }
+.lui-gantt-legend li { display: flex; align-items: center; gap: 0.5rem; }
+.lui-gantt-legend .lui-gantt-bar { position: static; flex: none; width: 1.625rem; height: 0.75rem; margin: 0; }
+.lui-gantt-legend .lui-gantt-pin { position: static; flex: none; width: 1.625rem; transform: none; box-shadow: none; height: 0.75rem; }
+.lui-gantt-map { position: relative; flex: none; height: 1.875rem; margin-inline-start: var(--lui-gantt-head); overflow: hidden; cursor: pointer;
+  touch-action: none; background: var(--lantern-surface-sunken); border-bottom: 1px solid var(--lantern-border); }
+.lui-gantt-map:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: -2px; }
+.lui-gantt-map i { position: absolute; bottom: 0; width: 2px; height: 0.625rem; background: var(--lui-gantt-c); }
+.lui-gantt-map i[data-color] { height: 1rem; }
+.lui-gantt-map b { position: absolute; top: 0; bottom: 0; box-sizing: border-box; min-width: 0.375rem; border: 1px solid var(--lantern-accent);
+  border-radius: 0.125rem; background: color-mix(in oklab, var(--lantern-accent) 15%, transparent); }
+.lui-gantt-axis { display: flex; flex: none; height: 1.625rem; overflow-y: hidden; scrollbar-gutter: stable;
+  border-bottom: 1px solid var(--lantern-border); color: var(--lantern-fg-muted); font-size: var(--lantern-text-caption); }
+.lui-gantt-axis > div { position: relative; flex: 1; min-width: 0; overflow: hidden; }
+.lui-gantt-axis > div > span { position: absolute; top: 0.25rem; transform: translateX(-50%); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.lui-gantt-axis [data-now] { color: var(--lantern-accent-text, var(--lantern-accent)); font-weight: 600; }
+.lui-gantt-head { display: flex; flex: none; align-items: center; gap: 0.25rem; box-sizing: border-box; width: var(--lui-gantt-head); min-width: 0;
+  padding: 0.375rem 0.75rem; border-inline-end: 1px solid var(--lantern-border); }
+.lui-gantt-rows { flex: 1; min-height: 0; margin: 0; padding: 0; overflow-y: auto; scrollbar-gutter: stable; list-style: none; }
+.lui-gantt-rows:has(> li) ~ .lui-gantt-empty, .lui-gantt-rows:not(:has(> li)):has(~ .lui-gantt-empty) { display: none; }
+.lui-gantt-empty { padding: 3rem 1rem; color: var(--lantern-fg-muted); text-align: center; }
+.lui-gantt-row { display: flex; border-bottom: 1px solid var(--lantern-border); }
+.lui-gantt-row:hover { background: var(--lantern-surface-hover); }
+.lui-gantt-row[data-depth]:not([data-depth="0"]) .lui-gantt-head { padding-inline-start: 1.875rem; }
+.lui-gantt-heading { padding: 0.375rem 0.75rem; border-bottom: 1px solid var(--lantern-border); color: var(--lantern-fg-muted);
+  font-size: var(--lantern-text-caption); font-weight: 500; }
+.lui-gantt-head .lui-btn .lui-icon { transition: transform var(--lantern-duration) var(--lantern-ease); }
+.lui-gantt-head [aria-expanded="true"] .lui-icon { transform: rotate(90deg); }
+.lui-gantt-name { flex: 1; min-width: 0; }
+.lui-gantt-name > :is(a, span) { display: block; overflow: hidden; color: inherit; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
+.lui-gantt-name > a:hover { text-decoration: underline; }
+.lui-gantt-name[data-strong] > :is(a, span) { font-weight: 500; }
+.lui-gantt-name[data-muted] > :is(a, span) { color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm); }
+.lui-gantt-status { overflow: hidden; color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm); text-overflow: ellipsis; white-space: nowrap; }
+.lui-gantt-trailing { flex: none; align-self: flex-start; color: var(--lantern-fg-muted); font-size: var(--lantern-text-caption); font-variant-numeric: tabular-nums; }
+.lui-gantt-track { position: relative; flex: 1; min-width: 0; min-height: 2.875rem; overflow: hidden; cursor: grab; touch-action: pan-y; user-select: none;
+  background: linear-gradient(to right, var(--lui-gantt-line) 1px, transparent 1px) var(--grid-at, -1px) 0 / var(--grid, 100%) 100%; }
+.lui-gantt-track:active { cursor: grabbing; }
+.lui-gantt-track::after { content: ""; position: absolute; top: 0; bottom: 0; left: calc((var(--now) - var(--a)) / var(--s) * 100%); width: 2px;
+  background: var(--lantern-accent); pointer-events: none; }
+.lui-gantt { --lui-gantt-c: var(--lantern-fg-subtle); }
+.lui-gantt [data-color="primary"] { --lui-gantt-c: var(--lantern-primary); }
+.lui-gantt [data-color="accent"] { --lui-gantt-c: var(--lantern-accent); }
+.lui-gantt [data-color="info"] { --lui-gantt-c: var(--lantern-info); }
+.lui-gantt [data-color="success"] { --lui-gantt-c: var(--lantern-success); }
+.lui-gantt [data-color="warning"] { --lui-gantt-c: var(--lantern-warning); }
+.lui-gantt [data-color="danger"] { --lui-gantt-c: var(--lantern-danger); }
+.lui-gantt-bar { --bf: var(--f); --bt: var(--t); position: absolute; top: 50%; left: calc((var(--f) - var(--a)) / var(--s) * 100%); display: block; height: 1rem; margin-top: -0.5rem;
+  width: max(0.25rem, calc((var(--t) - var(--f)) / var(--s) * 100%)); overflow: hidden; border-radius: 0.25rem;
+  background: var(--lui-gantt-c); color: var(--lantern-surface); }
+.lui-gantt-bar[data-size="sm"] { height: 0.375rem; margin-top: -0.1875rem; border-radius: 0.125rem; }
+.lui-gantt-bar[data-variant="soft"] { background: color-mix(in oklab, var(--lui-gantt-c) 40%, var(--lantern-surface)); color: var(--lantern-fg); }
+.lui-gantt-bar[data-variant="striped"] { color: var(--lantern-fg); background: repeating-linear-gradient(-45deg,
+  color-mix(in oklab, var(--lui-gantt-c) 60%, var(--lantern-surface)) 0 5px, color-mix(in oklab, var(--lui-gantt-c) 28%, var(--lantern-surface)) 5px 10px); }
+.lui-gantt-bar[data-variant="outline"] { box-shadow: inset 0 0 0 1px var(--lui-gantt-c); color: var(--lantern-fg);
+  background: color-mix(in oklab, var(--lui-gantt-c) 14%, var(--lantern-surface)); }
+a.lui-gantt-bar:hover { filter: brightness(1.08); }
+a:is(.lui-gantt-bar, .lui-gantt-pin):focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: 1px; }
+.lui-gantt-bar > span { position: absolute; top: 0; bottom: 0; box-sizing: border-box; container-type: inline-size;
+  left: calc((var(--f) - var(--bf)) / (var(--bt) - var(--bf)) * 100%); width: calc((var(--t) - var(--f)) / (var(--bt) - var(--bf)) * 100%);
+  border-inline-end: 1px solid color-mix(in oklab, currentColor 40%, transparent); }
+.lui-gantt-bar > span:last-child { border: 0; }
+.lui-gantt-bar > span > span { display: block; padding-inline-start: 0.25rem; overflow: hidden; font-size: var(--lantern-text-caption, 0.75rem);
+  font-weight: 600; line-height: 1rem; text-overflow: ellipsis; white-space: nowrap; }
+@container (max-width: 3rem) { .lui-gantt-bar > span > span { display: none; } }
+.lui-gantt-pin { position: absolute; z-index: 1; top: 50%; left: clamp(0.9375rem, calc((var(--f) - var(--a)) / var(--s) * 100%), calc(100% - 0.9375rem));
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.125rem; box-sizing: border-box; height: 1.25rem; padding: 0 0.375rem 0 0.25rem;
+  transform: translate(-50%, -50%); border-radius: 999px; background: var(--lui-gantt-c); box-shadow: 0 0 0 2px var(--lantern-surface);
+  color: var(--lantern-surface); font-size: var(--lantern-text-caption, 0.75rem); font-weight: 700; font-variant-numeric: tabular-nums; text-decoration: none; }
+.lui-gantt-pin[hidden] { display: none; }
+.lui-gantt-pin .lui-icon { width: 0.75rem; height: 0.75rem; stroke-width: 2.25; }
+.lui-gantt-tip { position: fixed; inset: auto; margin: 0; max-width: 16rem; white-space: pre-line; pointer-events: none; }
+.lui-gantt-tip::first-line { font-weight: 600; }
+.lui-gantt .lui-gantt-tip:not(:popover-open) { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .lui-gantt-bar[data-live] { animation: lui-skeleton-pulse 2s ease-in-out infinite; }
+}
+@media (max-width: 767px) {
+  .lui-gantt { --lui-gantt-head: 0rem; }
+  .lui-gantt-axis > .lui-gantt-head { display: none; }
+  .lui-gantt-row { flex-direction: column; }
+  .lui-gantt-row > .lui-gantt-head { width: 100%; border: 0; }
+  .lui-gantt-track { flex: none; min-height: 1.75rem; }
+}
+
+/* ── Board ── */
+.lui-board { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; min-height: 0; color: var(--lantern-fg); font-size: var(--lantern-text); }
+.lui-board > [data-part="columns"] { display: flex; flex: 1; gap: 0.75rem; min-height: 0; overflow-x: auto; }
+.lui-board-column { display: flex; flex: 1 0 var(--lui-board-column, 14rem); flex-direction: column; min-width: 0; min-height: 0; box-sizing: border-box;
+  border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius-md); background: color-mix(in srgb, var(--lantern-surface-sunken) 50%, transparent); }
+.lui-board-column:has(> [data-drop-active]) { outline: 2px solid var(--lantern-ring); outline-offset: -1px; }
+.lui-board-column > header { display: flex; flex: none; align-items: center; gap: 0.5rem; min-height: 2rem; padding-inline: 0.75rem 0.375rem; font-size: var(--lantern-text-caption); }
+.lui-board-column > header h3 { margin: 0; font: inherit; font-weight: 500; }
+.lui-board-column > header > :is([data-part="count"], h3:not(:has(+ [data-part="count"]))) { margin-inline-end: auto; }
+.lui-board-column [data-part="count"], .lui-board > nav span { color: var(--lantern-fg-muted); font-variant-numeric: tabular-nums; }
+.lui-board-column > .lui-sortable { flex: 1; min-height: 4rem; overflow-y: auto; }
+.lui-board-column ol { display: flex; flex-direction: column; gap: 0.375rem; margin: 0; padding: 0.375rem; list-style: none; }
+.lui-board-column ol:has(> li) + p, .lui-board-column ol:not(:has(> li)) { display: none; }
+.lui-board-column .lui-sortable > p, .lui-board-column > footer { margin: 0; padding: 0.375rem 0.75rem 0.5rem; color: var(--lantern-fg-muted); font-size: var(--lantern-text-caption); }
+.lui-board-column[data-collapsed] { flex: none; width: 2.5rem; }
+.lui-board-column[data-collapsed] > header { flex-direction: column; padding: 0.375rem 0; }
+.lui-board-column[data-collapsed] > header h3 { order: 1; writing-mode: vertical-rl; color: var(--lantern-fg-muted); }
+.lui-board-column[data-collapsed] > header > :last-child:not(h3, [data-part]) { order: -1; }
+.lui-board-column[data-collapsed] > header > * { margin: 0 !important; }
+.lui-board-column[data-collapsed] :is([data-stand-in], [data-part="gap"]) { display: none; }
+.lui-board-card { position: relative; box-sizing: border-box; padding: 0.375rem 0.625rem; border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius-md); background: var(--lantern-surface-raised); box-shadow: var(--lantern-shadow-sm); }
+.lui-board-card:has(> :is(a, button)):hover { background: color-mix(in srgb, var(--lantern-surface-raised) 60%, var(--lantern-surface-hover)); }
+.lui-board-card[data-color] { border-inline-start: 2px solid var(--lui-c); }
+.lui-board-card[data-color="primary"] { --lui-c: var(--lantern-primary); }
+.lui-board-card[data-color="accent"] { --lui-c: var(--lantern-accent); }
+.lui-board-card[data-color="info"] { --lui-c: var(--lantern-info); }
+.lui-board-card[data-color="success"] { --lui-c: var(--lantern-success); }
+.lui-board-card[data-color="warning"] { --lui-c: var(--lantern-warning); }
+.lui-board-card[data-color="danger"] { --lui-c: var(--lantern-danger); }
+.lui-board-card[data-color="promo"] { --lui-c: var(--lantern-promo); }
+.lui-board-card[aria-busy="true"] { opacity: 0.6; }
+.lui-board-card > div { display: flex; align-items: center; gap: 0.5rem; min-height: 1.25rem; color: var(--lantern-fg-muted); font-size: var(--lantern-text-caption); }
+.lui-board-card > div:first-child > :last-child:not(:only-child), .lui-board-card > div > .lui-btn { margin-inline-start: auto; }
+.lui-board-card > div > :is(a, button, .lui-btn) { position: relative; z-index: 1; }
+.lui-board-card > [data-part="main"] { display: -webkit-box; overflow: hidden; width: 100%; padding: 0; border: 0; -webkit-box-orient: vertical; -webkit-line-clamp: 2; background: none; color: inherit; font: inherit; line-height: 1.43; text-align: start; text-decoration: none; overflow-wrap: anywhere; cursor: inherit; }
+.lui-board-card > :is(a, button)[data-part="main"] { outline: 0; cursor: pointer; }
+.lui-board-card > :is(a, button)[data-part="main"]::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.lui-board-card:has(> [data-part="main"]:focus-visible) { outline: 2px solid var(--lantern-ring); outline-offset: 1px; }
+.lui-board-card[data-fresh] { animation: lui-board-fresh 3s ease-in; }
+@keyframes lui-board-fresh { from, 70% { box-shadow: 0 0 0 2px var(--lantern-ring); } }
+.lui-board > nav { display: none; }
+@media (max-width: 639px) {
+  .lui-board > nav { display: flex; flex: none; gap: 0.25rem; overflow-x: auto; scrollbar-width: none; }
+  .lui-board > nav button { flex: none; min-height: 2.25rem; padding: 0 0.75rem; border: 0; border-radius: var(--lantern-radius-md); background: none; color: var(--lantern-fg-muted); font: inherit; font-weight: 500; cursor: pointer; }
+  .lui-board > nav button[aria-current] { background: var(--lantern-surface-sunken); color: var(--lantern-fg); }
+  .lui-board > nav button:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: -2px; }
+  .lui-board > [data-part="columns"] { scroll-snap-type: x mandatory; scrollbar-width: none; scroll-behavior: smooth; }
+  /* Held at the edge, a card pulls the next column in. */
+  .lui-board > [data-part="columns"]:has([data-part="held"]) { scroll-snap-type: none; scroll-behavior: auto; }
+  .lui-board-column { flex: none; width: 100%; scroll-snap-align: start; }
+}
+@media (prefers-reduced-motion: reduce) { .lui-board > [data-part="columns"] { scroll-behavior: auto; } }
+
+/* ── Activity feed ── */
+.lui-activity { position: relative; min-height: 0; overflow-y: auto; padding: 0 var(--lantern-space-lg) var(--lantern-space-md); background: var(--lui-ground, var(--lantern-surface)); color: var(--lantern-fg); font-size: var(--lantern-text); line-height: 1.43; }
+.lui-activity:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: -2px; }
+.lui-activity ol { margin: 0; padding: 0; list-style: none; }
+.lui-activity-heading { position: sticky; top: 0; z-index: 1; display: flex; align-items: baseline; gap: 0.5rem; padding: 0.75rem 0 0.25rem; background: inherit; color: var(--lantern-fg-muted); font-size: var(--lantern-text-caption); line-height: 1.34; }
+.lui-activity-lines, .lui-activity-section { background: inherit; }
+.lui-activity-heading h3 { margin: 0; font: inherit; font-weight: 600; }
+.lui-activity-heading > span { margin-inline-start: auto; font-variant-numeric: tabular-nums; }
+.lui-activity-item { display: flex; align-items: flex-start; gap: 0.5rem; margin-top: 0.125rem; padding-block: 0.25rem; }
+.lui-activity-icon { display: flex; flex: none; width: 0.875rem; height: 0.875rem; margin-top: 0.1875rem; color: var(--lantern-fg-muted); }
+.lui-activity-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.lui-activity-text > code { display: block; overflow: hidden; color: var(--lantern-fg-muted); font-family: var(--lantern-font-mono); font-size: var(--lantern-text-caption); line-height: 1.34; text-overflow: ellipsis; white-space: nowrap; }
+.lui-activity-item > time { flex: none; padding-top: 0.125rem; color: var(--lantern-fg-muted); font-size: var(--lantern-text-caption); line-height: 1.34; font-variant-numeric: tabular-nums; }
+.lui-activity-item[data-muted] .lui-activity-text > div { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 4; color: var(--lantern-fg-muted); white-space: pre-line; }
+.lui-activity-item[data-highlighted] { margin-inline: -0.375rem; padding-inline: 0.375rem; border-radius: var(--lantern-radius-sm); background: color-mix(in srgb, var(--lantern-primary) 6%, transparent); }
+span.lui-activity-icon > * { width: 100%; height: 100%; }
+.lui-activity-item[data-color="success"] > .lui-activity-icon { color: var(--lantern-success); }
+.lui-activity-item[data-color="warning"] > .lui-activity-icon { color: var(--lantern-warning); }
+.lui-activity-item[data-color="danger"] > .lui-activity-icon, .lui-activity-item[data-color="danger"] .lui-activity-text > div { color: var(--lantern-danger); }
+.lui-activity-empty { padding-block: 1.5rem; color: var(--lantern-fg-muted); text-align: center; }
+.lui-activity-lines:has(> li) + .lui-activity-empty { display: none; }
+
+/* ── Steps ── */
+.lui-steps { display: flex; flex-wrap: wrap; gap: 0.25rem 0; margin: 0; padding: 0; list-style: none; font-size: var(--lantern-text-caption); line-height: 1.34; }
+.lui-steps > li { position: relative; display: flex; align-items: center; gap: 0.375rem; color: var(--lantern-fg); }
+.lui-steps > li:not(:last-child)::after { content: ""; width: 0.625rem; height: 1px; margin-inline: 0.375rem 0.75rem; background: var(--lantern-border-strong, var(--lantern-border)); }
+.lui-steps > li[aria-current] { font-weight: 500; }
+.lui-steps > li[data-state="todo"] { color: var(--lantern-fg-muted); }
+.lui-steps > li[data-state="failed"] { color: var(--lantern-danger); }
+.lui-steps-mark { --lui-c: var(--lantern-border-strong, var(--lantern-border)); display: grid; place-items: center; flex: none; box-sizing: border-box; width: 0.875rem; height: 0.875rem; border: 1px solid var(--lui-c); border-radius: 50%; font-size: 0.5625rem; font-weight: 600; line-height: 1; }
+.lui-steps-mark .lui-icon { width: 0.625rem; height: 0.625rem; stroke-width: 3; }
+[data-state="current"] > .lui-steps-mark { --lui-c: var(--lantern-primary); }
+[data-state="done"] > .lui-steps-mark { --lui-c: var(--lantern-success); background: var(--lui-c); color: var(--lantern-success-fg, #ffffff); }
+[data-state="waiting"] > .lui-steps-mark { --lui-c: var(--lantern-warning); background: var(--lui-c); }
+[data-state="failed"] > .lui-steps-mark { --lui-c: var(--lantern-danger); background: var(--lui-c); color: var(--lantern-danger-fg, #ffffff); }
+[data-state="stopped"] > .lui-steps-mark { --lui-c: var(--lantern-fg-muted); background: var(--lui-c); }
+.lui-steps-mark[data-pulse] { animation: lui-skeleton-pulse 2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .lui-steps-mark[data-pulse] { animation: none; } }
+@media (forced-colors: active) { .lui-steps-mark { forced-color-adjust: none; } }
 
 /* ── Alert dialog ── */
 .lui-alert-dialog { max-width: 26rem; }
@@ -618,58 +838,6 @@
 .lui-date-range-sep { color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm); }
 @media (max-width: 30rem) { .lui-date-range-row { flex-direction: column; align-items: stretch; } }
 
-/* ── Date range popover ── */
-.lui-date-range-popover__panel { width: 18rem; }
-.lui-date-range-popover__form { display: flex; flex-direction: column; gap: 0.75rem; padding: 0.75rem; }
-.lui-date-range-popover__presets {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.375rem;
-}
-.lui-date-range-popover__preset-pill {
-  display: flex; align-items: center; justify-content: center;
-  padding: 0.35rem 0.25rem; font-size: var(--lantern-text-xs, 0.75rem); font-weight: 500;
-  border-radius: var(--lantern-radius-sm); border: 1px solid var(--lantern-border);
-  background: var(--lantern-surface); color: var(--lantern-fg-muted);
-  cursor: pointer;
-}
-.lui-date-range-popover__preset-pill:hover {
-  background: var(--lantern-surface-hover); color: var(--lantern-fg);
-}
-.lui-date-range-popover__preset-pill.is-active {
-  background: var(--lantern-primary); color: var(--lantern-primary-fg);
-  border-color: var(--lantern-primary); font-weight: var(--lui-weight-strong, 600);
-}
-.lui-date-range-popover__inputs {
-  display: flex; align-items: flex-end; gap: 0.375rem;
-  font-size: var(--lantern-text-xs, 0.75rem); color: var(--lantern-fg-muted);
-}
-.lui-date-range-popover__sep { padding-bottom: 0.4rem; }
-.lui-date-range-popover__field {
-  flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.2rem; font-weight: 500;
-}
-.lui-date-range-popover__input {
-  width: 100%; min-height: 1.85rem; padding: 0.2rem 0.35rem;
-  font-family: inherit; font-size: var(--lantern-text-xs, 0.75rem);
-  background: var(--lantern-surface); color: var(--lantern-fg);
-  border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius-sm);
-  outline: none; box-sizing: border-box;
-}
-.lui-date-range-popover__input:focus {
-  border-color: var(--lantern-ring); box-shadow: 0 0 0 1px var(--lantern-ring);
-}
-.lui-date-range-popover__input[aria-invalid="true"] { border-color: var(--lantern-danger); }
-.lui-date-range-popover__input:disabled { opacity: 0.6; cursor: not-allowed; }
-.lui-date-range-popover__compare {
-  display: flex; align-items: center; gap: 0.5rem;
-  font-size: var(--lantern-text-xs, 0.75rem); color: var(--lantern-fg-muted);
-  cursor: pointer;
-}
-.lui-date-range-popover__compare input[type="checkbox"] {
-  accent-color: var(--lantern-primary);
-}
-.lui-date-range-popover__actions {
-  display: flex; justify-content: flex-end;
-}
-
 /* ── Popover and dropdown ── */
 .lui-popover, .lui-dropdown { display: inline-block; position: relative; }
 .lui-popover-panel, .lui-dropdown-menu { box-sizing: border-box; z-index: var(--lantern-z-popover, 70);
@@ -680,6 +848,10 @@
   --lantern-popover-shift: calc(var(--lantern-popover-nudge, 0.25rem) * -1);
   transform-origin: var(--transform-origin, top);
   animation: lui-popover-in var(--lantern-duration) var(--lantern-ease); }
+/* A list gives no width of its own. The panel is its frame. */
+:where(.lui-popover-panel:has(> .lui-list)) { width: min(20rem, calc(100vw - 2rem)); }
+.lui-popover-panel > .lui-list { border: 0; border-radius: 0; background: none; box-shadow: none; }
+.lui-popover-panel > .lui-list:not(:last-child) { border-bottom: 1px solid var(--lantern-border); }
 .lui-popover[data-placement^="top"] .lui-popover-panel {
   --lantern-popover-shift: var(--lantern-popover-nudge, 0.25rem);
   transform-origin: var(--transform-origin, bottom); }
@@ -698,7 +870,6 @@
   font-family: inherit; color: var(--lantern-fg); border-radius: var(--lantern-radius-sm);
   cursor: pointer; }
 /* Set by the hook, for the mouse and the arrow keys: never two at a time. */
-.lui-dropdown-item[hidden] { display: none; }
 .lui-dropdown-item[data-highlighted] { background: var(--lui-hover, var(--lantern-surface-sunken)); }
 .lui-dropdown-item:is([disabled], [data-disabled]) { opacity: 0.5; pointer-events: none; }
 .lui-dropdown-item[data-danger] { color: var(--lantern-danger); }
@@ -833,7 +1004,7 @@ button.lui-breadcrumb-link { cursor: pointer; }
   height: var(--lantern-top-shell-h); border-bottom: 1px solid var(--lantern-border);
   background: color-mix(in oklab, var(--lantern-surface) 86%, transparent);
   -webkit-backdrop-filter: saturate(1.4) blur(14px); backdrop-filter: saturate(1.4) blur(14px); }
-.lui-top-bar-inner, .lui-top-sub-inner, .lui-top-main { width: 100%; margin: 0 auto;
+.lui-top-bar-inner, .lui-top-sub-inner, .lui-top-main { box-sizing: border-box; width: 100%; margin: 0 auto;
   padding-left: var(--lantern-space-lg, 1.5rem); padding-right: var(--lantern-space-lg, 1.5rem); }
 .lui-top-bar-inner { height: 100%; display: flex; align-items: center; gap: 1rem; }
 .lui-top[data-width="prose"] :is(.lui-top-sub-inner, .lui-top-main) { max-width: 46rem; }
@@ -1076,6 +1247,11 @@ button.lui-breadcrumb-link { cursor: pointer; }
 @media (max-width: 48rem) { .lui-page-container { padding-inline: var(--lantern-space-lg, 1rem); } }
 /* Under a page's own title row, the app shell has the gutters already. */
 .lui-app-main .lui-page-shell:not(.lui-page-shell-bare) .lui-page-container { padding: 0; }
+.lui-auth-shell { display: flex; flex-direction: column; gap: 1.5rem; box-sizing: border-box; width: 100%; max-width: 26rem; min-height: 100svh; margin-inline: auto; padding: clamp(4rem, 12vh, 6rem) 1rem 2rem; }
+.lui-auth-shell-head { display: flex; flex-direction: column; gap: 0.25rem; }
+.lui-auth-shell-head > .lui-page-heading-title { font-size: 1.125rem; }
+.lui-auth-shell-logo { margin-bottom: 0.5rem; }
+.lui-auth-shell-foot { padding-top: 1rem; border-top: 1px solid var(--lantern-border); color: var(--lantern-fg-muted); font-size: 0.75rem; line-height: 1.4; }
 .lui-page-heading { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--lantern-space-sm) var(--lantern-space-lg); }
 .lui-page-heading-text { min-width: 0; flex: 1 1 14rem; }
 .lui-page-heading-title {
@@ -1088,6 +1264,10 @@ button.lui-breadcrumb-link { cursor: pointer; }
 .lui-page-section-head { display: flex; align-items: center; justify-content: space-between; gap: var(--lantern-space-md); }
 .lui-page-section-text { min-width: 0; }
 .lui-page-section-title { margin: 0; font-size: var(--lantern-text); font-weight: var(--lui-weight-strong, 550); line-height: 1.3; color: var(--lantern-fg); }
+.lui-page-section-count { margin-inline-start: 0.25rem; color: var(--lantern-fg-subtle); font-weight: 400; font-variant-numeric: tabular-nums; }
+.lui-page-section[data-size="sm"] { gap: var(--lantern-space-xs, 0.25rem); }
+.lui-page-section[data-size="sm"] > .lui-page-section-head { min-height: 1.5rem; }
+.lui-page-section[data-size="sm"] > .lui-page-section-head .lui-page-section-title { color: var(--lantern-fg-muted); font-size: 0.75rem; font-weight: 500; }
 .lui-page-section-desc { margin: 0.125rem 0 0; font-size: var(--lantern-text-sm); line-height: 1.4; color: var(--lantern-fg-muted); }
 .lui-page-section-actions { display: flex; flex: none; gap: var(--lantern-space-sm); }
 
@@ -1138,7 +1318,6 @@ a.lui-settings-nav-item:hover { background: var(--lui-nav-fill, var(--lantern-su
 .lui-form-group-legend { padding: 0; }
 .lui-form-group-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--lantern-space-md); }
 @media (min-width: 40rem) { .lui-form-group[data-columns="2"] .lui-form-group-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.lui-form-stack { display: flex; flex-direction: column; gap: calc(var(--lantern-space-lg) * 1.5); min-width: 0; }
 .lui-form-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--lantern-space-sm); }
 
 /* ── Page shell ── */
@@ -1230,7 +1409,7 @@ a.lui-settings-nav-item:hover { background: var(--lui-nav-fill, var(--lantern-su
 }
 .lui-action-bar-notice,
 .lui-action-bar-actions { pointer-events: auto; }
-.lui-action-bar-notice {
+.lui-action-bar > .lui-action-bar-notice {
   box-sizing: border-box;
   display: flex;
   align-items: center;
@@ -1264,7 +1443,7 @@ a.lui-settings-nav-item:hover { background: var(--lui-nav-fill, var(--lantern-su
 }
 .lui-action-bar-notice .lui-alert-title { flex: none; }
 .lui-action-bar-notice .lui-alert-subtitle { flex: 1 1 auto; }
-.lui-action-bar-notice .lui-alert-close { flex: none; width: 1.5rem; height: 1.5rem; }
+.lui-action-bar-notice .lui-alert-close { flex: none; width: 1.5rem; height: 1.5rem; margin-block: 0; }
 .lui-action-bar-actions {
   display: flex;
   align-items: center;
@@ -1275,34 +1454,28 @@ a.lui-settings-nav-item:hover { background: var(--lui-nav-fill, var(--lantern-su
 }
 .lui-action-bar-inline { display: flex; align-items: center; gap: 0.375rem; }
 .lui-action-bar-action { display: inline-flex; flex: none; }
-.lui-action-bar-action[data-promoted-index="0"] { display: none; }
-/* Before the hook runs, container queries mirror the hook's CSS-pixel tiers. */
-.lui-action-bar:not([data-promoted]) .lui-action-bar-inline > :nth-child(n + 4) { display: none; }
-.lui-action-bar[data-promoted="3"] .lui-action-bar-inline > :nth-child(n + 4) { display: none; }
-.lui-action-bar[data-promoted="2"] .lui-action-bar-inline > :nth-child(n + 3) { display: none; }
-.lui-action-bar[data-promoted="1"] .lui-action-bar-inline > :nth-child(n + 2) { display: none; }
-/* Every action has its button. */
-.lui-action-bar:is([data-promoted="3"], :not([data-promoted])) .lui-action-bar-menu:is([data-fits="2"], [data-fits="3"]),
-.lui-action-bar[data-promoted="2"] .lui-action-bar-menu[data-fits="2"] { display: none; }
 .lui-action-bar-label { white-space: nowrap; }
 .lui-action-bar-menu { display: inline-flex; flex: none; pointer-events: auto; }
-.lui-action-bar-menu-item { display: flex; align-items: flex-start; gap: 0.5rem; }
-.lui-action-bar-menu-item > .lui-icon { margin-top: 0.1rem; }
-.lui-action-bar-menu-copy { display: flex; flex-direction: column; min-width: 0; }
-.lui-action-bar-menu-copy small { color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm); }
 
 @container lui-action-bar (max-width: 1100px) {
-  .lui-action-bar:not([data-promoted]) .lui-action-bar-inline > :nth-child(n + 3) { display: none; }
-  .lui-action-bar:not([data-promoted]) .lui-action-bar-menu[data-fits="3"] { display: inline-flex; }
+  .lui-action-bar-inline > :nth-child(n + 3) { display: none; }
 }
 @container lui-action-bar (max-width: 739.999px) {
-  .lui-action-bar:not([data-promoted]) .lui-action-bar-inline > :nth-child(n + 2) { display: none; }
-  .lui-action-bar:not([data-promoted]) .lui-action-bar-menu[data-fits="2"] { display: inline-flex; }
-  .lui-action-bar-action[data-has-icon="true"] .lui-action-bar-label { display: none; }
-  .lui-action-bar-notice { width: auto; min-width: 0; max-width: min(55%, 16rem); padding: 0.25rem 0.45rem; }
+  .lui-action-bar-inline > :nth-child(n + 2) { display: none; }
+  .lui-action-bar-inline .lui-icon + .lui-action-bar-label { display: none; }
+  .lui-action-bar > .lui-action-bar-notice { max-width: min(55%, 16rem); }
   .lui-action-bar-notice .lui-alert-title { flex: 1 1 auto; }
   .lui-action-bar-notice .lui-alert-subtitle { display: none; }
   .lui-action-bar-notice .lui-alert-close { margin-left: auto; }
+}
+/* The menu has what is not beside it, and goes when that is nothing. */
+.lui-action-bar-menu [data-button="1"]:not(:has(.lui-icon)) { display: none; }
+@container lui-action-bar (min-width: 740px) {
+  .lui-action-bar-menu[data-fits="2"],
+  .lui-action-bar-menu :is([data-button="1"], [data-button="2"]) { display: none; }
+}
+@container lui-action-bar (min-width: 1100.001px) {
+  .lui-action-bar-menu[data-fits="3"], .lui-action-bar-menu [data-button="3"] { display: none; }
 }
 
 @media (max-width: 46.1875rem) {
@@ -1431,7 +1604,16 @@ a.lui-settings-nav-item:hover { background: var(--lui-nav-fill, var(--lantern-su
    `.hero-*` class regardless of source order. Scoped to the mask marker so
    lantern's SVG icons (sized by font-size) are untouched. */
 .lui-nav-item-icon.lui-nav-item-icon-mask { width: 1.15rem; height: 1.15rem; }
-.lui-nav-item-label { overflow: hidden; text-overflow: ellipsis; }
+/* An icon of the app's own. An avatar keeps its size. */
+.lui-nav-item-icon:not(svg, .lui-nav-item-icon-mask) { display: inline-flex; }
+.lui-nav-item-icon > svg { width: 1rem; height: 1rem; }
+.lui-nav-item-label, .lui-nav-item-subtitle { overflow: hidden; text-overflow: ellipsis; }
+.lui-nav-item-text { display: grid; min-width: 0; }
+.lui-nav-item-subtitle { font-size: var(--lantern-text-xs, 0.75rem); font-weight: 400; color: var(--lantern-fg-muted); }
+.lui-nav-item-trailing { display: inline-flex; flex: none; margin-left: auto; color: var(--lantern-fg-subtle); }
+.lui-nav-item-badge ~ .lui-nav-item-trailing { margin-left: 0; }
+/* As the button of a switcher it is as wide as the other rows. */
+.lui-app-sidebar :is(.lui-popover, .lui-dropdown):has(> [data-part="trigger"] > .lui-nav-item) { display: block; width: 100%; }
 
 /* A count on a nav item. `margin-left: auto` parks it at the end of the row so
    several of them line up down the nav, and `flex-shrink: 0` means a long label
@@ -1443,6 +1625,7 @@ a.lui-settings-nav-item:hover { background: var(--lui-nav-fill, var(--lantern-su
   font-size: var(--lantern-text-sm); font-weight: 500; line-height: 1.25rem; text-align: center;
   font-variant-numeric: tabular-nums; align-self: center;
   background: var(--lui-nav-mark, var(--lantern-accent-soft)); color: var(--lantern-fg); }
+.lui-nav-item-badge.lui-badge { justify-content: center; padding: 0 0.3rem; }
 
 /* Expandable nav_item (`:subnav` slot): a toggle with a chevron over a
    grid-rows-based slide panel — client-side via JS.toggle_attribute on
@@ -1510,11 +1693,12 @@ a.lui-settings-nav-item:hover { background: var(--lui-nav-fill, var(--lantern-su
 /* Collapsed rail: hide text, center icons, flip the collapse chevron. Desktop
    only — the mobile drawer has room for the full labels. */
 @media (min-width: 769px) {
-  .lui-app[data-collapsed] .lui-nav-item-icon ~ .lui-nav-item-label { position: absolute; width: 1px; height: 1px;
+  .lui-app[data-collapsed] .lui-nav-item-icon ~ :is(.lui-nav-item-label, .lui-nav-item-text) { position: absolute; width: 1px; height: 1px;
     overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .lui-app[data-collapsed] .lui-nav-group-label,
   .lui-app[data-collapsed] .lui-brand-name,
   .lui-app[data-collapsed] .lui-nav-sub-chevron,
+  .lui-app[data-collapsed] .lui-nav-item-trailing,
   .lui-app[data-collapsed] .lui-collapse-label { display: none; }
   /* On the rail, don't expand the subnav panel, and drop the row's chevron
      and actions: the rail shows one icon per row. */
@@ -1529,10 +1713,10 @@ a.lui-settings-nav-item:hover { background: var(--lui-nav-fill, var(--lantern-su
   /* On the rail a count has nowhere to sit and nothing to sit beside, so it
      becomes a dot on the icon. The number stays in the markup for anyone
      reading the tooltip or the accessibility tree. */
-  .lui-app[data-collapsed] .lui-nav-item-badge { position: absolute;
-    top: 0.2rem; right: 0.85rem; margin-left: 0; min-width: 0; padding: 0;
+  .lui-app[data-collapsed] .lui-nav-item .lui-nav-item-badge { position: absolute;
+    top: 0.2rem; right: 0.4rem; margin-left: 0; min-width: 0; padding: 0;
     width: 0.5rem; height: 0.5rem; font-size: 0; line-height: 0;
-    background: var(--lui-nav-fg, var(--lantern-accent-soft));
+    background: var(--lui-badge-c, var(--lui-nav-fg, var(--lantern-accent-soft)));
     box-shadow: 0 0 0 2px var(--lui-sidebar-bg, var(--lantern-surface)); }
   .lui-app[data-collapsed] .lui-collapse-btn { justify-content: center; }
   .lui-app[data-collapsed] .lui-collapse-icon { transform: rotate(180deg); }
@@ -1591,9 +1775,12 @@ a.lui-settings-nav-item:hover { background: var(--lui-nav-fill, var(--lantern-su
   border-radius: 999px; border: 1px solid transparent; }
 .lui-badge:has(> span) { min-width: 0; max-width: 100%; }
 .lui-badge > span { min-width: 0; overflow-x: clip; text-overflow: ellipsis; }
-.lui-provenance-badge { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--lantern-space-xs); }
 .lui-badge[data-size="sm"] { font-size: 0.6875rem; padding: 0 0.5rem; height: 1.125rem; }
 .lui-badge[data-size="lg"] { font-size: 0.8125rem; padding: 0 0.7rem; height: 1.5rem; }
+/* One digit is a circle, and more make it wider. */
+.lui-badge[data-count][data-size] { justify-content: center; box-sizing: border-box; min-width: 1.25rem; padding: 0 0.25rem; font-variant-numeric: tabular-nums; }
+.lui-badge[data-count][data-size="sm"] { min-width: 1.125rem; }
+.lui-badge[data-count][data-size="lg"] { min-width: 1.5rem; }
 .lui-badge[data-variant="soft"], .lui-badge[data-variant="outline"] { color: color-mix(in oklab, var(--lui-badge-c) 70%, var(--lantern-fg)); }
 .lui-badge[data-variant="soft"] { background: var(--lui-badge-c-soft); }
 .lui-badge[data-variant="solid"] { background: var(--lui-badge-c); color: var(--lui-badge-c-fg); }
@@ -1612,7 +1799,7 @@ a.lui-settings-nav-item:hover { background: var(--lui-nav-fill, var(--lantern-su
 
 /* ── Table ── */
 /* Positioned, so hidden labels in the cells stay inside the scroller. */
-.lui-table-wrap { border: var(--lui-panel-border-width, 1px) solid var(--lantern-border); border-radius: var(--lui-table-radius, var(--lantern-radius));
+.lui-table-wrap { box-sizing: border-box; width: 100%; border: var(--lui-panel-border-width, 1px) solid var(--lantern-border); border-radius: var(--lui-table-radius, var(--lantern-radius));
   overflow-x: auto; overflow-y: clip; background: var(--lui-table-bg, var(--lantern-surface-raised));
   box-shadow: var(--lui-table-shadow, none); container-type: inline-size; position: relative; }
 /* The edge that hides more columns or tabs fades out. What fits has no fade. */
@@ -1696,9 +1883,10 @@ a.lui-settings-nav-item:hover { background: var(--lui-nav-fill, var(--lantern-su
 .lui-tabs-list[data-variant="underline"] .lui-tab-active { color: var(--lantern-fg);
   border-bottom-color: var(--lantern-accent); font-weight: var(--lui-weight-strong, 600); }
 .lui-tab .lui-badge { margin-left: 0.1rem; }
-.lui-tab-active .lui-badge { color: var(--lantern-accent); }
+.lui-tab-active .lui-badge[data-color="neutral"] { color: var(--lantern-accent); }
 .lui-tab-closable { flex: none; position: relative; display: inline-flex; height: 100%; }
 .lui-tabs-list[data-size] .lui-tab-closable > .lui-tab { padding-inline-end: 1.75rem; }
+.lui-tab-closable > .lui-tab > span:not([class]) { overflow: hidden; max-width: 10rem; text-overflow: ellipsis; }
 .lui-tab-close { position: absolute; inset-inline-end: 0.125rem; inset-block: 0; margin-block: auto; }
 .lui-tab-close, .lui-tags button { display: grid; flex: none; place-items: center; width: 1.5rem; height: 1.5rem; padding: 0; border: 0; background: none; cursor: pointer;
   color: var(--lantern-fg-muted); font-size: 0.75rem; border-radius: var(--lantern-radius-sm); }
@@ -1847,6 +2035,8 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
   font-size: 1.2rem; font-weight: var(--lui-weight-strong, 650); letter-spacing: -0.02em;
   color: var(--lantern-fg); font-variant-numeric: tabular-nums; }
 .lui-dt-stat-sub { font-size: var(--lantern-text-sm); color: var(--lantern-fg-muted); margin-top: 0.1rem; }
+.lui-dt-stat-head > .lui-info-tip { margin-inline: -0.25rem auto; }
+.lui-dt-stat-more { margin-top: 0.25rem; }
 .lui-dt-stat-sparkline { margin-top: 0.35rem; width: 100%; height: 1.75rem; color: var(--lui-stat-c, var(--lantern-chart-1)); }
 .lui-dt-stat-sparkline svg { display: block; width: 100%; height: 100%; }
 .lui-dt-stat[data-color="info"] { --lui-stat-c: var(--lantern-info); --lui-stat-bg: var(--lantern-tone-info-bg); }
@@ -2337,6 +2527,12 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
 .lui-alert[data-color="danger"] { --lui-alert-c: var(--lantern-danger); --lui-slot: var(--lantern-tone-danger-bg); }
 .lui-alert[data-color="promo"] { --lui-alert-c: var(--lantern-accent-text, var(--lantern-promo)); --lui-slot: var(--lantern-tone-promo-bg); }
 .lui-alert[data-tone-slots], .lui-alert[data-color="promo"] { --lui-alert-bg: var(--lui-slot); }
+.lui-alert[data-variant="edge"] { padding: var(--lantern-space-lg); border-color: var(--lantern-border); border-inline-start: 3px solid var(--lui-alert-c); --lui-alert-bg: var(--lantern-surface-raised); }
+.lui-alert[data-variant="edge"][data-color="danger"] { --lui-alert-bg: color-mix(in oklab, var(--lui-alert-c) 5%, var(--lantern-surface-raised)); }
+.lui-alert[data-variant="edge"] > .lui-alert-body { gap: 0.25rem; font-size: 0.875rem; line-height: 1.25rem; color: var(--lantern-fg); }
+.lui-alert[data-variant="edge"] .lui-alert-title { font-size: inherit; font-weight: 500; }
+.lui-alert[data-variant="edge"] .lui-alert-subtitle { order: 1; font-size: 0.75rem; line-height: 1rem; color: var(--lantern-fg-muted); }
+.lui-alert-actions { order: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.5rem; }
 .lui-alert[hidden] { display: none !important; }
 .lui-alert-icon { display: inline-flex; color: var(--lui-alert-c); line-height: 0; margin-top: 0.1rem; }
 .lui-alert-icon .lui-icon { width: 1.15rem; height: 1.15rem; }
@@ -2644,6 +2840,7 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
   gap: 0.6rem;
   padding: 0.4rem 0.5rem;
   border-radius: var(--lantern-radius-sm);
+  font-family: inherit;
   font-size: var(--lantern-text-sm, 0.8125rem);
   font-weight: var(--lui-nav-weight, 500);
   line-height: 1.3;
@@ -2661,8 +2858,9 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
   color: var(--lantern-fg);
   background: var(--lui-nav-fill, var(--lantern-surface-sunken));
 }
-.lui-navlink-active,
-.lui-navlink-active:hover {
+.lui-navlink[aria-current],
+.lui-navlink[aria-current]:hover,
+.lui-navlink-group:not([open]):has([aria-current]) > .lui-navlink {
   font-weight: var(--lui-weight-strong, 600);
   color: var(--lui-nav-fg, color-mix(in oklab, var(--lantern-accent) 75%, var(--lantern-fg)));
   background: var(--lui-nav-fill, var(--lantern-accent-soft));
@@ -2674,7 +2872,6 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
   color: color-mix(in oklab, var(--lantern-accent) 75%, var(--lantern-fg));
 }
 .lui-log-line[data-severity="error"] .lui-log-line-body,
-.lui-matrix-cell[data-state="failed"] .lui-matrix-state,
 .lui-tree-item[data-state="error"] > .lui-tree-row,
 .lui-tree-item[data-state="error"] > .lui-tree-row .lui-tree-trailing {
   color: color-mix(in oklab, var(--lantern-danger) 75%, var(--lantern-fg));
@@ -2689,8 +2886,6 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
 .lui-navlink-group > summary { list-style: none; }
 .lui-accordion-trigger::-webkit-details-marker,
 .lui-navlink-group > summary::-webkit-details-marker { display: none; }
-.lui-navlink-group > summary.lui-navlink-active { background: none; }
-.lui-navlink-group > summary.lui-navlink-active:hover { background: var(--lui-nav-fill, var(--lantern-surface-sunken)); }
 .lui-navlink-chevron {
   margin-left: auto; font-size: 0.75rem; flex-shrink: 0; color: var(--lantern-fg-subtle);
   transition: transform var(--lantern-duration) var(--lantern-ease);
@@ -2789,10 +2984,25 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
 
 .lui-progress-parts { display: grid; gap: 0.5rem; }
 .lui-progress-parts > .lui-progress { display: flex; gap: 2px; }
-.lui-progress-parts .lui-progress-fill { border-radius: 0; }
+.lui-progress-parts > .lui-progress > div, .lui-progress-bar { display: flex; overflow: hidden; }
+.lui-progress-part i { background: var(--lui-c, var(--lantern-accent)); transition: width var(--lantern-duration) var(--lantern-ease); }
+.lui-progress-part i[data-failed] { background: var(--lantern-danger); }
+.lui-progress-bar { height: 0.5rem; border-radius: 2px; background: color-mix(in oklab, var(--lantern-fg) 12%, transparent); }
+[data-size="sm"] > * > * > .lui-progress-bar { height: 0.375rem; }
+[data-size="lg"] > * > * > .lui-progress-bar { height: 0.75rem; }
 .lui-progress-parts ul { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0; padding: 0; list-style: none;
   font-size: var(--lantern-text-sm); color: var(--lantern-fg-muted); }
-.lui-progress-parts li::before { content: ""; display: inline-block; width: 0.5rem; height: 0.5rem; margin-inline-end: 0.375rem;
+.lui-progress-parts:not([data-legend="list"]) > ul { flex-wrap: nowrap; gap: 2px; }
+.lui-progress-parts[data-legend="below"] > ul { gap: 0.25rem; }
+.lui-progress-parts:not([data-legend="list"]) li { box-sizing: border-box; min-width: 2%; }
+.lui-progress-parts:not([data-legend="list"]) li > * { display: block; width: 100%; }
+.lui-progress-parts[data-legend="below"] .lui-progress-bar + span { display: block; margin-top: 0.25rem; overflow: hidden; font-size: var(--lantern-text-caption); text-overflow: ellipsis; white-space: nowrap; }
+.lui-progress-parts button { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.lui-progress-parts:not([data-legend="list"]) :is(a, button) { margin-block: -0.5rem; padding-block: 0.5rem; }
+.lui-progress-parts :is(a, button):focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: 2px; border-radius: 2px; }
+.lui-progress-parts :is(a, button):hover .lui-progress-bar { filter: brightness(1.1); }
+.lui-progress-parts[data-legend="list"] button { text-decoration: underline; }
+.lui-progress-parts[data-legend="list"] li::before { content: ""; display: inline-block; width: 0.5rem; height: 0.5rem; margin-inline-end: 0.375rem;
   border-radius: 50%; background: var(--lui-c, var(--lantern-accent)); }
 .lui-progress-parts a { color: inherit; }
 .lui-progress-parts b { font-weight: var(--lui-weight-strong, 600); color: var(--lantern-fg); font-variant-numeric: tabular-nums; }
@@ -2827,7 +3037,7 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lui-progress-fill {
+  .lui-progress-fill, .lui-progress-part i {
     transition: none;
   }
   .lui-progress[data-shimmer="true"] .lui-progress-fill::after,
@@ -2856,7 +3066,7 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
 
 .lui-meter-fill {
   height: 100%;
-  min-width: 0.5rem;
+  min-width: 0.25rem;
   border-radius: inherit;
   background: var(--lantern-accent);
   transition: width var(--lantern-duration) var(--lantern-ease);
@@ -2871,10 +3081,7 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
   }
 }
 
-/* ── Price grid ──
- * Priced, selectable permutation cells (price_cell / price_cell_group /
- * price_grid): a label over its price, a hairline at rest, the accent fill
- * when selected. */
+/* ── Price cells: a label over its price, filled with the accent when selected ── */
 .lui-price-group { display: flex; flex-direction: column; gap: 0.375rem; min-width: 0; }
 .lui-price-caption {
   margin: 0;
@@ -2886,6 +3093,7 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
 }
 .lui-price-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .lui-price-cell {
+  position: relative;
   display: inline-flex;
   flex-direction: column;
   align-items: center;
@@ -2912,9 +3120,8 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
   background: var(--lantern-accent);
   color: var(--lantern-on-accent, var(--lantern-primary-fg, #fff));
 }
-.lui-price-cell[data-selected] .lui-price-cell-price { color: inherit; opacity: 0.85; }
+.lui-price-cell[data-selected] .lui-price-cell-price { color: inherit; }
 /* Held copies: an outline and a corner count, readable on the selected fill too. */
-.lui-price-cell { position: relative; }
 .lui-price-cell[data-counted]:not([data-selected]) { border-color: var(--lantern-success); box-shadow: inset 0 0 0 1px var(--lantern-success); }
 .lui-price-cell-count {
   position: absolute; top: -0.4375rem; right: -0.375rem;
@@ -2923,42 +3130,6 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
   font-size: 0.625rem; font-weight: var(--lui-weight-strong, 700); line-height: 1rem; font-variant-numeric: tabular-nums;
   pointer-events: none;
 }
-/* Grid cells: the row/column headers name the permutation, the cell shows its price. */
-.lui-price-cell-compact { width: 3.625rem; height: 2.125rem; padding: 0 0.25rem; }
-.lui-price-cell-compact .lui-price-cell-label {
-  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
-}
-.lui-price-cell-compact .lui-price-cell-price { font-size: var(--lantern-text-sm); font-weight: var(--lui-weight-strong, 600); color: inherit; }
-.lui-price-grid-scroll { overflow-x: auto; }
-/* The table's scroll cue: the edge hiding more columns fades out. */
-@supports (animation-timeline: scroll()) {
-  .lui-price-grid-scroll {
-    animation: lui-table-scroll-fade linear both;
-    animation-timeline: scroll(self inline);
-    mask-image: linear-gradient(to right, transparent, #000 var(--lui-fade-start),
-      #000 calc(100% - var(--lui-fade-end)), transparent);
-  }
-}
-.lui-price-grid { border-collapse: separate; border-spacing: 0.3125rem; margin: -0.3125rem; }
-.lui-price-grid th {
-  padding: 0;
-  font-size: var(--lantern-text-xs);
-  font-weight: var(--lui-weight-strong, 600);
-  color: var(--lantern-fg-muted);
-  white-space: nowrap;
-}
-.lui-price-grid th[scope="col"] { text-align: center; }
-/* Row headers stay put while the grades scroll (the app's fixed company column). */
-.lui-price-grid th[scope="row"] {
-  position: sticky;
-  left: 0;
-  z-index: 1;
-  text-align: left;
-  padding-right: 0.25rem;
-  background: var(--lui-price-grid-bg, var(--lantern-surface));
-  box-shadow: 0.3125rem 0 0 var(--lui-price-grid-bg, var(--lantern-surface));
-}
-.lui-price-grid td { padding: 0; }
 @media (prefers-reduced-motion: reduce) { .lui-price-cell { transition: none; } }
 
 /* ── Accordion ── */
@@ -3002,6 +3173,11 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
 }
 
 .lui-accordion-title { flex: 1; min-width: 0; }
+.lui-accordion-title:has(+ .lui-accordion-subtitle) { flex: none; max-width: 70%; }
+.lui-accordion-title > .lui-icon { width: 1rem; height: 1rem; margin-inline-end: 0.5rem; vertical-align: -0.1875rem; color: var(--lantern-fg-muted); }
+.lui-accordion-subtitle { flex: 1; min-width: 0; overflow: hidden; color: var(--lantern-fg-muted); font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+.lui-accordion-trailing { flex: none; }
+.lui-accordion-trigger:has(> .lui-accordion-subtitle) + .lui-accordion-body { padding-top: 0.75rem; border-top: 1px solid var(--lantern-border); }
 
 .lui-accordion-icon {
   width: 0.4em;
@@ -3051,8 +3227,10 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
 .lui-message-scroller-viewport { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--lantern-border) transparent; }
 .lui-message-scroller-viewport::-webkit-scrollbar { width: 0.5rem; }
 .lui-message-scroller-viewport::-webkit-scrollbar-thumb { background: var(--lantern-border); border-radius: 999px; }
+.lui-message-scroller-earlier { align-self: center; }
 .lui-message-scroller-content { display: flex; flex-direction: column; gap: var(--lantern-space-md, 0.75rem); padding: var(--lantern-space-md, 0.75rem) var(--lantern-space-md, 0.75rem) var(--lantern-chat-scroller-padding-bottom); }
 .lui-message-scroller-item { content-visibility: auto; contain-intrinsic-size: auto var(--lantern-chat-item-intrinsic-height); }
+.lui-message-scroller-content[data-measure] .lui-message-scroller-item { content-visibility: visible; }
 .lui-message-scroller-raft { position: absolute; inset-inline: 0; bottom: var(--lantern-space-md, 0.75rem); display: flex; justify-content: center; pointer-events: none; }
 /* Keep visibility delayed until the fade-out finishes, then hide the button. */
 .lui-message-scroller-button { cursor: pointer; pointer-events: auto; display: inline-flex; align-items: center; gap: var(--lantern-space-xs, 0.25rem); padding: var(--lantern-space-xs, 0.25rem) var(--lantern-space-sm, 0.5rem); background: var(--lantern-surface-raised); border: 1px solid var(--lantern-border); color: var(--lantern-fg); box-shadow: var(--lantern-shadow); border-radius: 999px; opacity: 0; visibility: hidden; transform: translateY(var(--lantern-chat-button-offset)); transition: opacity var(--lantern-duration) var(--lantern-ease), transform var(--lantern-duration) var(--lantern-ease), visibility var(--lantern-chat-button-visibility-duration) linear var(--lantern-duration); }
@@ -3099,37 +3277,6 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
   .lui-skeleton {
     animation: none;
   }
-}
-
-/* ── ScrollArea ──
- * Native overflow scrolling with a themed scrollbar. `scrollbar-width` /
- * `scrollbar-color` where supported; `::-webkit-scrollbar` for WebKit. The
- * browser still owns wheel/touch/momentum and hides the bar when nothing
- * overflows. */
-.lui-scroll-area {
-  --lui-sb-thumb: var(--lantern-scrollbar-thumb, var(--lantern-border-strong, var(--lantern-border)));
-  --lui-sb-track: var(--lantern-scrollbar-track, transparent);
-  --lui-sb-size: var(--lantern-scrollbar-size, 0.5rem);
-  overflow: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--lui-sb-thumb) var(--lui-sb-track);
-}
-.lui-scroll-area[data-orientation="vertical"]   { overflow: hidden auto; }
-.lui-scroll-area[data-orientation="horizontal"] { overflow: auto hidden; }
-
-.lui-scroll-area:focus-visible {
-  outline: none;
-  box-shadow: inset 0 0 0 2px var(--lantern-ring-soft);
-}
-
-.lui-scroll-area::-webkit-scrollbar {
-  width: var(--lui-sb-size);
-  height: var(--lui-sb-size);
-}
-.lui-scroll-area::-webkit-scrollbar-track { background: var(--lui-sb-track); }
-.lui-scroll-area::-webkit-scrollbar-thumb {
-  background: var(--lui-sb-thumb);
-  border-radius: 9999px;
 }
 
 /* ── Timeline ──
@@ -3311,115 +3458,6 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
   }
 }
 
-/* ── Resource list ──
- * Rows with lines between them, or a grid of cards. */
-.lui-resource-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.lui-resource-list[data-layout="list"] {
-  display: flex;
-  flex-direction: column;
-}
-
-/* Separators only between rows (no leading or trailing rule) */
-.lui-resource-list[data-layout="list"] > .lui-resource-list-item + .lui-resource-list-item {
-  border-top: 1px solid var(--lantern-border);
-}
-
-.lui-resource-list[data-layout="grid"] {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
-  gap: 0.75rem;
-}
-
-.lui-resource-list[data-layout="grid"] > .lui-resource-list-item {
-  border: var(--lui-panel-border-width, 1px) solid var(--lantern-border);
-  border-radius: var(--lantern-radius);
-  box-shadow: var(--lui-card-shadow, none);
-  background: var(--lantern-surface-raised, var(--lantern-surface));
-  min-width: 0;
-}
-
-.lui-resource-list-row {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  min-width: 0;
-  box-sizing: border-box;
-  color: inherit;
-  text-decoration: none;
-  font-family: inherit;
-}
-
-.lui-resource-list[data-layout="list"] .lui-resource-list-row {
-  padding: 0.75rem 0.5rem;
-  min-height: 3rem;
-}
-
-.lui-resource-list[data-layout="grid"] .lui-resource-list-row {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0.625rem;
-  padding: 1rem;
-  height: 100%;
-}
-
-.lui-resource-list-row:hover {
-  background: var(--lantern-surface-hover);
-}
-
-a.lui-resource-list-row:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--lantern-ring-soft);
-  border-radius: var(--lantern-radius-sm);
-}
-
-.lui-resource-list[data-layout="grid"] a.lui-resource-list-row:focus-visible {
-  border-radius: var(--lantern-radius);
-}
-
-.lui-resource-list-main {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.125rem;
-}
-
-.lui-resource-list-title,
-.lui-resource-list-subtitle {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--lantern-text);
-  font-weight: var(--lui-weight-strong, 600);
-  color: var(--lantern-fg);
-  line-height: 1.35;
-}
-.lui-resource-list-subtitle {
-  font-size: var(--lantern-text-sm);
-  font-weight: inherit;
-  color: var(--lantern-fg-muted);
-}
-.lui-resource-list-subtitle[data-mono="true"] {
-  font-family: var(--lantern-font-mono);
-}
-
-.lui-resource-list-meta {
-  flex-shrink: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.375rem;
-}
-
-.lui-resource-list[data-layout="list"] .lui-resource-list-meta {
-  margin-left: auto;
-}
-
 /* ── Waterfall ──
  * Horizontal spans on ONE shared axis. Two columns: a fixed label column and a
  * track column whose width is identical on the ruler, on the gridline layer,
@@ -3440,7 +3478,7 @@ a.lui-resource-list-row:focus-visible {
 
 .lui-waterfall-ruler,
 .lui-waterfall-body,
-.lui-waterfall-lane-inner {
+.lui-waterfall-row {
   display: grid;
   grid-template-columns: var(--lui-waterfall-label-w) minmax(0, 1fr);
   column-gap: var(--lui-waterfall-gap);
@@ -3530,7 +3568,7 @@ a.lui-resource-list-row:focus-visible {
   min-width: 0;
 }
 
-.lui-waterfall-lane-inner {
+.lui-waterfall-row {
   /* Same containment reason as `.lui-log-view`: the lane's `.lui-sr-only`
      state label must not escape to the initial containing block. */
   position: relative;
@@ -3540,21 +3578,21 @@ a.lui-resource-list-row:focus-visible {
   text-decoration: none;
 }
 
-a.lui-waterfall-lane-inner:hover {
+a.lui-waterfall-row:hover {
   background: var(--lantern-surface-hover);
 }
 
-a.lui-waterfall-lane-inner:focus-visible {
+a.lui-waterfall-row:focus-visible {
   outline: 2px solid var(--lantern-ring);
   outline-offset: -2px;
 }
 
-.lui-waterfall-lane[data-selected="true"] > .lui-waterfall-lane-inner {
+.lui-waterfall-lane[data-selected="true"] > .lui-waterfall-row {
   background: var(--lantern-surface-hover);
   box-shadow: inset 2px 0 0 0 var(--lantern-accent);
 }
 
-.lui-waterfall-lane-label {
+.lui-waterfall-label {
   display: flex;
   flex-direction: column;
   gap: 0.0625rem;
@@ -3595,7 +3633,7 @@ a.lui-waterfall-lane-inner:focus-visible {
   white-space: nowrap;
 }
 
-.lui-waterfall-lane-track {
+.lui-waterfall-track {
   position: relative;
   display: block;
   height: var(--lui-waterfall-lane-h);
@@ -3617,23 +3655,19 @@ a.lui-waterfall-lane-inner:focus-visible {
   position: absolute;
   top: 0.25rem;
   bottom: 0.25rem;
-  display: flex;
-  align-items: center;
+  box-sizing: border-box;
   padding: 0 0.375rem;
-  border-radius: var(--lantern-radius-sm);
-  background: var(--lantern-surface-sunken);
-  color: var(--lantern-fg-muted);
-  overflow: hidden;
-}
-
-.lui-waterfall-bar-label {
   font-family: var(--lantern-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 0.6875rem;
-  line-height: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: calc(var(--lui-waterfall-lane-h) - 0.5rem);
+  /* A label wider than its bar goes past it, towards the middle of the axis. */
+  display: flex;
   white-space: nowrap;
+  border-radius: var(--lantern-radius-sm);
+  background: var(--lantern-surface-sunken);
+  color: var(--lantern-fg);
 }
+.lui-waterfall-bar[data-late] { justify-content: flex-end; }
 
 /* Queued: pinned to the right edge, dashed, no position claimed on the axis. */
 .lui-waterfall-bar[data-queued="true"] {
@@ -3641,12 +3675,11 @@ a.lui-waterfall-lane-inner:focus-visible {
   left: auto;
   border: 1px dashed var(--lantern-border-strong);
   background: transparent;
-  color: var(--lantern-fg-subtle);
+  color: var(--lantern-fg-muted);
 }
 
 .lui-waterfall-lane[data-status="done"] .lui-waterfall-bar:not([data-queued]) {
   background: color-mix(in oklab, var(--lantern-success) 22%, transparent);
-  color: var(--lantern-success);
 }
 /* Active work gets its own token: hosts whose accent resolves near danger red
  * (an orange-red) override it so "running" never reads as "failing".
@@ -3657,15 +3690,12 @@ a.lui-waterfall-lane-inner:focus-visible {
     var(--lui-waterfall-active, var(--lantern-accent)) 22%,
     transparent
   );
-  color: var(--lui-waterfall-active, var(--lantern-accent));
 }
 .lui-waterfall-lane[data-status="danger"] .lui-waterfall-bar:not([data-queued]) {
   background: color-mix(in oklab, var(--lantern-danger) 22%, transparent);
-  color: var(--lantern-danger);
 }
 .lui-waterfall-lane[data-status="warning"] .lui-waterfall-bar:not([data-queued]) {
   background: color-mix(in oklab, var(--lantern-warning) 25%, transparent);
-  color: var(--lantern-warning);
 }
 .lui-waterfall-lane[data-status="pending"] .lui-waterfall-bar:not([data-queued]) {
   background: var(--lantern-surface-sunken);
@@ -3680,6 +3710,7 @@ a.lui-waterfall-lane-inner:focus-visible {
   inset-block: 0;
   right: 0;
   width: 1.5rem;
+  border-radius: inherit;
   background: linear-gradient(
     to right,
     transparent,
@@ -3711,9 +3742,10 @@ a.lui-waterfall-lane-inner:focus-visible {
 
 /* A column nothing uses takes no width. */
 .lui-log-view:not(:has(.lui-log-line-at)) { --lui-log-view-gutter-w: 0rem; }
-.lui-log-view:not(:has(.lui-log-line-channel)) { --lui-log-view-channel-w: 0rem; }
+.lui-log-view:has(.lui-log-line-icon) { --lui-log-view-channel-w: 0.875rem; }
+.lui-log-view:not(:has(.lui-log-line-channel, .lui-log-line-icon)) { --lui-log-view-channel-w: 0rem; }
 /* A long line is as wide as its text, so the view can scroll to the end. */
-.lui-log-view:not([data-wrap]) .lui-log-line { width: max-content; min-width: 100%; }
+.lui-log-view:not([data-wrap], [data-truncate]) .lui-log-line { width: max-content; min-width: 100%; }
 
 .lui-log-view-header {
   position: sticky;
@@ -3739,6 +3771,9 @@ a.lui-waterfall-lane-inner:focus-visible {
 
 .lui-log-view-actions {
   display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   gap: 0.375rem;
 }
@@ -3761,7 +3796,7 @@ a.lui-waterfall-lane-inner:focus-visible {
   display: grid;
   grid-template-columns:
     var(--lui-log-view-gutter-w) var(--lui-log-view-channel-w)
-    minmax(0, 1fr) auto;
+    minmax(0, 1fr) auto auto;
   column-gap: 0.75rem;
   align-items: baseline;
   padding: 0.1875rem 0.75rem;
@@ -3807,6 +3842,18 @@ a.lui-waterfall-lane-inner:focus-visible {
   overflow-wrap: anywhere;
 }
 .lui-log-view[data-wrap="true"] .lui-log-line-body[data-markup] { white-space: normal; }
+
+.lui-log-view[data-truncate] .lui-log-line-body { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The browser skips lines that are off screen. */
+.lui-log-view[data-truncate] .lui-log-line { content-visibility: auto; contain-intrinsic-block-size: auto 1.5rem; }
+.lui-log-line-icon { grid-column: 2; align-self: center; display: flex; color: var(--lantern-fg-muted); }
+.lui-log-line-icon > * { width: 0.875rem; height: 0.875rem; }
+.lui-log-view-empty { margin: 0; padding: 0.75rem; color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm); }
+.lui-log-view-lines:has(> li) + .lui-log-view-empty { display: none; }
+/* A line that opens says so at its end. */
+.lui-log-line-details > summary::after { content: ""; grid-column: 5; align-self: center; width: 0.3125rem; height: 0.3125rem;
+  margin-inline-end: 0.125rem; border: solid var(--lantern-fg-muted); border-width: 1.5px 1.5px 0 0; rotate: 45deg; }
+.lui-log-line-details[open] > summary::after { rotate: 135deg; }
 
 .lui-log-line-details > summary {
   cursor: pointer;
@@ -3901,8 +3948,8 @@ a.lui-waterfall-lane-inner:focus-visible {
 /* ── card ──────────────────────────────────────────────────────────────────
    A titled surface. The head is only drawn when there is something to put in
    it, so a bare <.card> is just a padded panel. */
-.lui-card { display: flex; flex-direction: column; min-width: 0; overflow-wrap: break-word;
-  background: var(--lantern-surface-raised);
+.lui-card { --lui-ground: var(--lantern-surface-raised); display: flex; flex-direction: column; min-width: 0; overflow-wrap: break-word;
+  background: var(--lui-ground);
   border: var(--lui-panel-border-width, 1px) solid var(--lantern-border); border-radius: var(--lantern-radius-lg);
   box-shadow: var(--lui-card-shadow, none); }
 .lui-card-head { display: flex; flex-wrap: wrap; align-items: flex-start;
@@ -3945,7 +3992,7 @@ a.lui-waterfall-lane-inner:focus-visible {
 .lui-dl-cols-1 { grid-template-columns: minmax(0, 1fr); }
 .lui-dl-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .lui-dl-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.lui-dl-row, .lui-property-row { min-width: 0; overflow-wrap: anywhere; }
+.lui-dl-row { min-width: 0; overflow-wrap: anywhere; }
 /* A dense row has no box of its own, so its label and value take the whole row. */
 .lui-dl-wide, .lui-dl-dense .lui-dl-wide > * { grid-column: 1 / -1; }
 .lui-dl-label { font-size: var(--lantern-text-sm); font-weight: 500;
@@ -4057,7 +4104,7 @@ a.lui-waterfall-lane-inner:focus-visible {
 .lui-list-row-line { display: flex; }
 .lui-list-row-line > span { overflow: hidden; text-overflow: ellipsis; }
 .lui-list-row-line > .lui-list-row-parent { flex-shrink: 0; max-width: 50%; }
-.lui-list-row-subtitle { font-size: var(--lantern-text-sm); color: var(--lantern-fg-muted); }
+.lui-list-row-subtitle { font-size: var(--lantern-text-caption, 0.75rem); color: var(--lantern-fg-muted); }
 .lui-list-row-meta,
 .lui-list-row-trailing {
   display: inline-flex;
@@ -4067,25 +4114,72 @@ a.lui-waterfall-lane-inner:focus-visible {
   font-size: var(--lantern-text-sm);
   color: var(--lantern-fg-muted);
 }
+.lui-list-row-note { min-width: 2rem; margin-left: 0.5rem; font-weight: 400; color: var(--lantern-fg-muted); }
+.lui-list-row :is(.lui-list-row-note, .lui-list-row-subtitle) code { font-family: var(--lantern-font-mono); font-size: var(--lantern-text-sm); }
+.lui-list-row[data-color="danger"] .lui-list-row-name { color: var(--lantern-danger); }
+.lui-list-row[data-inactive] { color: var(--lantern-fg-muted); }
+.lui-list-row[data-inactive] .lui-list-row-name { text-decoration: line-through; }
+.lui-list-row-action { display: inline-flex; flex-shrink: 0; align-items: center; gap: 0.375rem; }
+/* The control of the row covers it; what else can be pressed lies above that. */
+.lui-list-row:has(.lui-list-row-cover) { position: relative; }
+.lui-list-row-cover { padding: 0; border: 0; background: none; font: inherit; font-weight: 500; color: inherit; text-align: left;
+  text-decoration: none; cursor: pointer; overflow: hidden; text-overflow: ellipsis; }
+.lui-list-row-cover::after { content: ""; position: absolute; inset: 0; }
+.lui-list-row-cover:focus-visible { outline: none; }
+.lui-list-row-cover:focus-visible::after { box-shadow: inset 0 0 0 2px var(--lantern-ring); border-radius: inherit; }
+.lui-list-row:has(.lui-list-row-cover) :is(.lui-list-row-action, .lui-list-row-title a:not(.lui-list-row-cover)) { position: relative; z-index: 1; }
+.lui-list-row-check { flex: none; display: inline-grid; place-items: center; width: 1rem; height: 1rem; box-sizing: border-box;
+  border: 1px solid var(--lantern-border-strong); border-radius: var(--lantern-radius-sm); }
+.lui-list-row-check > .lui-icon { width: 0.75rem; height: 0.75rem; visibility: hidden; }
+.lui-list-row-check[data-checked] { background: var(--lantern-primary); border-color: var(--lantern-primary); color: var(--lantern-primary-fg); }
+.lui-list-row-check[data-checked] > .lui-icon { visibility: visible; }
+/* A row that opens. */
+summary.lui-list-row { cursor: pointer; list-style: none; }
+summary.lui-list-row::-webkit-details-marker, .lui-show-more > summary::-webkit-details-marker { display: none; }
+.lui-list-fold + :is(.lui-list-row, .lui-list-fold), .lui-list-row + .lui-list-fold { box-shadow: inset 0 1px 0 var(--lantern-border); }
+.lui-list-row-chevron { flex: none; width: 1rem; height: 1rem; color: var(--lantern-fg-subtle); transition: rotate var(--lantern-duration) var(--lantern-ease); }
+[open] > summary > .lui-list-row-chevron { rotate: 180deg; }
+/* Open, the title has room for all of its words. */
+[open] > summary.lui-list-row { height: auto; min-height: var(--lui-list-row-h, 2.25rem); padding-block: 0.375rem; }
+[open] > summary .lui-list-row-line { white-space: normal; }
+.lui-list-row-body { padding: 0.25rem 0.75rem 0.75rem; font-size: var(--lantern-text); }
+/* A list in a row is more of the same rows, a step further in and no longer than the page. */
+.lui-list-row-body:has(> .lui-list) { padding: 0; }
+.lui-list-row-body > .lui-list { max-height: 24rem; overflow-y: auto; border-width: 1px 0 0; border-radius: 0; background: var(--lantern-surface-sunken); }
+@media (prefers-reduced-motion: reduce) { .lui-list-row-chevron { transition: none; } }
 
-.lui-inspector {
-  display: flex;
-  flex-direction: column;
-  width: 18rem;
-  flex-shrink: 0;
-  overflow-y: auto;
-  border-left: 1px solid var(--lantern-border);
-  background: var(--lantern-surface-raised);
-  font-size: var(--lantern-text-sm);
+.lui-list { --lui-list-row-h: 2.5rem; min-width: 0; overflow: hidden; border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius);
+  background: var(--lantern-surface-raised); color: var(--lantern-fg); font-size: var(--lantern-text); container-type: inline-size; }
+.lui-list[data-size="sm"] { --lui-list-row-h: 2.25rem; }
+.lui-list[data-size="lg"] { --lui-list-row-h: 2.75rem; }
+.lui-list[data-color="danger"] { border-color: color-mix(in oklab, var(--lantern-danger) 35%, var(--lantern-border)); }
+.lui-list .lui-list-row { height: auto; min-height: var(--lui-list-row-h); padding-block: 0.25rem; }
+/* The lines, also between rows that are not a list_row. */
+.lui-list-rows > * + * { box-shadow: inset 0 1px 0 var(--lantern-border); }
+.lui-list > * + :is(.lui-list-footer) { border-top: 1px solid var(--lantern-border); }
+.lui-list-empty { display: flex; align-items: center; gap: 0.5rem; min-height: var(--lui-list-row-h); box-sizing: border-box; padding: 0.25rem 0.75rem; color: var(--lantern-fg-muted); }
+.lui-list-rows:has(> *) + .lui-list-empty { display: none; }
+.lui-list-footer > .lui-btn { width: 100%; border-radius: 0; color: var(--lantern-fg-muted); }
+/* On a phone the end of the row goes under the title when there is no room for both. */
+@container (max-width: 26rem) {
+  .lui-list-row { flex-wrap: wrap; row-gap: 0.125rem; }
+  .lui-list-row > .lui-list-row-title { flex: 1 1 60%; }
 }
-.lui-inspector-section {
+.lui-show-more { font-size: var(--lantern-text); }
+.lui-show-more > summary { display: flex; align-items: center; min-height: var(--lui-list-row-h, 2rem); box-sizing: border-box; padding-inline: 0.75rem;
+  list-style: none; cursor: pointer; color: var(--lantern-fg-muted); }
+.lui-show-more > summary:hover { color: var(--lantern-fg); background: var(--lantern-surface-hover); }
+.lui-show-more > summary:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: -2px; }
+.lui-show-more[open] > summary > :first-child, .lui-show-more:not([open]) > summary > :last-child { display: none; }
+
+.lui-side-panel-section {
   padding: 0.75rem 1rem;
   border-bottom: 1px solid var(--lantern-border);
 }
-.lui-inspector-section:last-child {
+.lui-side-panel-section:last-child {
   border-bottom: 0;
 }
-.lui-inspector-heading {
+.lui-side-panel-title {
   margin: 0 0 0.5rem;
   font-size: var(--lantern-text-sm);
   font-weight: 500;
@@ -4093,17 +4187,17 @@ a.lui-waterfall-lane-inner:focus-visible {
   text-transform: var(--lui-label-case, uppercase);
   color: var(--lantern-fg-subtle);
 }
-.lui-inspector-list {
+.lui-dl-dense {
   display: grid;
   grid-template-columns: 6rem minmax(0, 1fr);
   gap: 0.35rem 0.75rem;
   margin: 0;
   align-items: center;
 }
-.lui-property-row {
+.lui-dl-dense .lui-dl-row {
   display: contents;
 }
-.lui-property-label {
+.lui-dl-dense .lui-dl-label {
   margin: 0;
   min-height: 1.75rem;
   color: var(--lantern-fg-muted);
@@ -4111,7 +4205,7 @@ a.lui-waterfall-lane-inner:focus-visible {
   display: flex;
   align-items: center;
 }
-.lui-property-value {
+.lui-dl-dense .lui-dl-value {
   min-width: 0;
   margin: 0;
   min-height: 1.75rem;
@@ -4185,35 +4279,11 @@ a.lui-waterfall-lane-inner:focus-visible {
   pointer-events: none;
 }
 
-.lui-state-glyph {
-  flex-shrink: 0;
-  display: block;
-}
-.lui-state-glyph[data-size="sm"] { width: 0.75rem; height: 0.75rem; }
-.lui-state-glyph[data-size="md"] { width: 0.875rem; height: 0.875rem; }
-.lui-state-glyph[data-kind="status"][data-value="backlog"] { color: var(--lantern-fg-subtle); }
-.lui-state-glyph[data-kind="status"][data-value="todo"],
-.lui-state-glyph[data-kind="status"][data-value="selected_for_dev"] { color: var(--lantern-fg-muted); }
-.lui-state-glyph[data-kind="status"][data-value="in_progress"] { color: var(--lantern-warning); }
-.lui-state-glyph[data-kind="status"][data-value="done"] { color: var(--lantern-success); }
-.lui-state-glyph[data-kind="status"][data-value="cancelled"] { color: var(--lantern-fg-subtle); }
-.lui-state-glyph[data-kind="priority"][data-value="urgent"] { color: var(--lantern-danger); }
-.lui-state-glyph[data-kind="priority"][data-value="high"] { color: var(--lantern-warning); }
-.lui-state-glyph[data-kind="priority"][data-value="medium"] { color: var(--lantern-fg-muted); }
-.lui-state-glyph[data-kind="priority"][data-value="low"],
-.lui-state-glyph[data-kind="priority"][data-value="none"] { color: var(--lantern-fg-subtle); }
-.lui-state-glyph[data-kind="run"][data-value="queued"] { color: var(--lantern-fg-subtle); }
-.lui-state-glyph[data-kind="run"][data-value="claiming_env"] { color: var(--lantern-fg-muted); }
-.lui-state-glyph[data-kind="run"][data-value="running"] { color: var(--lantern-warning); }
-.lui-state-glyph[data-kind="run"][data-value="verifying"] { color: var(--lantern-info, var(--lantern-accent)); }
-.lui-state-glyph[data-kind="run"][data-value="passed"] { color: var(--lantern-success); }
-.lui-state-glyph[data-kind="run"][data-value="failed"] { color: var(--lantern-danger); }
-.lui-state-glyph[data-kind="run"][data-value="blocked"] { color: var(--lantern-warning); }
-.lui-state-glyph[data-kind="sync"][data-value="empty"] { color: var(--lantern-fg-subtle); }
-.lui-state-glyph[data-kind="sync"][data-value="syncing"] { color: var(--lantern-warning); }
-.lui-state-glyph[data-kind="sync"][data-value="live"] { color: var(--lantern-success); }
-.lui-state-glyph[data-kind="sync"][data-value="failed"] { color: var(--lantern-danger); }
-.lui-state-glyph[data-kind="source"] { color: var(--lantern-fg-muted); }
+.lui-glyph { display: block; flex-shrink: 0; width: 0.875rem; height: 0.875rem; color: var(--lantern-fg-muted); }
+.lui-glyph[data-size="sm"] { width: 0.75rem; height: 0.75rem; }
+.lui-status-glyph[data-value="in_progress"], .lui-priority-glyph[data-value="high"] { color: var(--lantern-warning); }
+.lui-status-glyph[data-value="done"] { color: var(--lantern-success); }
+.lui-priority-glyph[data-value="urgent"] { color: var(--lantern-danger); }
 
 .lui-progress-ring {
   display: inline-flex;
@@ -4254,17 +4324,10 @@ a.lui-waterfall-lane-inner:focus-visible {
   background: var(--lantern-surface-raised);
   font-size: var(--lantern-text-sm);
 }
-.lui-side-panel[hidden] {
-  display: none;
+.lui-side-panel[hidden] { display: none; }
+@media (max-width: 48rem) {
+  .lui-side-panel { flex: 1 1 100%; border-left: 0; border-top: 1px solid var(--lantern-border); }
 }
-.lui-cockpit-dock { width: 24rem; max-width: 100%; overflow: hidden; }
-.lui-cockpit-dock-header {
-  display: flex; align-items: center; gap: var(--lantern-space-sm, var(--lui-gap-4));
-  padding: var(--lantern-space-sm, var(--lui-gap-4)) var(--lantern-space-md, var(--lui-gap-4));
-  border-bottom: 1px solid var(--lantern-border); flex: 0 0 auto;
-}
-.lui-cockpit-dock-body { display: flex; flex-direction: column; flex: 1 1 0; min-block-size: 0; overflow-y: auto; }
-.lui-cockpit-dock-body[hidden] { display: none; }
 
 /* ── data_table row links ──
    `row_navigate` / `row_patch` render one empty anchor stretched over the row
@@ -4377,6 +4440,7 @@ a.lui-waterfall-lane-inner:focus-visible {
 .lui-time-series-chart__table :is(th, td) { padding: 5px 8px; border-bottom: 1px solid var(--lantern-border); text-align: right; }
 .lui-time-series-chart__table th:first-child { text-align: left; }
 .lui-sparkline { display: block; width: 100%; overflow: visible; color: var(--lantern-chart-1); fill: currentColor; }
+.lui-sparkline rect { fill-opacity: 0.85; }
 .lui-sparkline path { fill-opacity: .12; stroke: currentColor; stroke-width: 1.5; }
 :is(.lui-sparkline, .lui-time-series-chart__svg) path { vector-effect: non-scaling-stroke; }
 .lui-chart-card { gap: var(--lantern-space-md); overflow-wrap: anywhere; padding: var(--lantern-space-lg); }
@@ -4387,194 +4451,71 @@ a.lui-waterfall-lane-inner:focus-visible {
 
 /* Media tile */
 .lui-media-tile {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  background: var(--lantern-surface);
-  border: 1px solid var(--lantern-border);
-  border-radius: var(--lantern-radius);
+  position: relative; display: flex; flex-direction: column; min-width: 0; overflow: hidden;
+  background: var(--lantern-surface); color: var(--lantern-fg);
+  border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius);
   box-shadow: var(--lantern-shadow);
-  overflow: hidden;
-  transition: border-color var(--lantern-duration, 150ms) ease, box-shadow var(--lantern-duration, 150ms) ease;
-  color: var(--lantern-fg);
+  transition: border-color var(--lantern-duration) var(--lantern-ease), box-shadow var(--lantern-duration) var(--lantern-ease);
 }
-.lui-media-tile:hover {
-  border-color: var(--lantern-border-strong);
+.lui-media-tile:hover { border-color: var(--lantern-border-strong); }
+.lui-media-tile[data-selected] {
+  border-color: var(--lantern-primary); box-shadow: 0 0 0 1px var(--lantern-primary), var(--lantern-shadow);
 }
-.lui-media-tile[data-selected="true"] {
-  border-color: var(--lantern-primary);
-  box-shadow: 0 0 0 1px var(--lantern-primary), var(--lantern-shadow);
+/* The link and the checkbox lie over the whole tile. Controls in the slots are on top of them. */
+.lui-media-tile-link, .lui-media-tile-select { position: absolute; inset: 0; z-index: 3; }
+.lui-media-tile-select {
+  display: flex; margin: 0; padding: var(--lantern-space-xs); border: 0; background: none; cursor: pointer;
 }
-.lui-media-tile:focus-visible {
-  outline: 2px solid var(--lantern-ring);
-  outline-offset: 2px;
-}
-.lui-media-tile-linked {
-  cursor: pointer;
-}
-.lui-media-tile-link {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-}
-.lui-media-tile-link:focus-visible {
-  outline: 2px solid var(--lantern-ring);
-  outline-offset: -2px;
-}
-.lui-media-tile-linked :is(a:not(.lui-media-tile-link), button, input, select, textarea, label, summary, [role="button"], [data-tile-ignore]) {
-  position: relative;
-  z-index: 5;
-}
-.lui-media-tile-well {
-  position: relative;
-  width: 100%;
-  aspect-ratio: var(--lui-media-tile-aspect, 5 / 7);
-  background: var(--lantern-surface-sunken);
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.lui-media-tile-image {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-.lui-media-tile-image[data-fit="contain"] {
-  object-fit: contain;
-}
-.lui-media-tile-image[data-fit="fill"] {
-  object-fit: fill;
-}
-.lui-media-tile-image[data-fit="none"] {
-  object-fit: none;
-}
-.lui-media-tile-content {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.lui-media-tile-skeleton {
-  width: 100%;
-  height: 100%;
-  display: flex;
-}
-.lui-media-tile-skeleton .lui-skeleton,
-.lui-media-tile-skeleton-body {
-  width: 100%;
-  height: 100%;
-  border-radius: 0;
-}
-.lui-media-tile-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--lantern-space-xs);
-  width: 100%;
-  height: 100%;
-  padding: var(--lantern-space-md);
-  color: var(--lantern-fg-muted);
-  text-align: center;
-  background: var(--lantern-surface-sunken);
-}
-.lui-media-tile-empty-icon {
-  width: 2rem;
-  height: 2rem;
-  color: var(--lantern-fg-muted);
-  opacity: 0.7;
-}
-.lui-media-tile-empty-text {
-  font-size: var(--lantern-text-xs);
-  line-height: 1.25;
-}
-.lui-media-tile-banner {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 2;
-  pointer-events: none;
-}
-.lui-media-tile-banner > * {
-  pointer-events: auto;
-}
-.lui-media-tile-overlay {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  pointer-events: none;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: var(--lantern-space-xs);
-}
-.lui-media-tile-overlay > * {
-  pointer-events: auto;
-}
-.lui-media-tile-selection {
-  position: absolute;
-  top: var(--lantern-space-xs);
-  left: var(--lantern-space-xs);
-  z-index: 4;
+.lui-media-tile-linked .lui-media-tile-select { inset: 0 auto auto 0; z-index: 4; }
+.lui-media-tile :is(.lui-media-tile-link, .lui-media-tile-select):focus-visible {
+  outline: 2px solid var(--lantern-ring); outline-offset: -2px; border-radius: var(--lantern-radius);
 }
 .lui-media-tile-checkbox {
-  padding: 0;
-  font: inherit;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.25rem;
-  height: 1.25rem;
-  border-radius: var(--lantern-radius-sm);
-  border: 1px solid var(--lantern-border-strong);
-  background: var(--lantern-surface);
-  color: var(--lantern-primary-fg, #fff);
-  box-shadow: var(--lantern-shadow);
-  transition: all var(--lantern-duration, 150ms) ease;
+  display: grid; place-items: center; width: 1.25rem; height: 1.25rem;
+  border: 1px solid var(--lantern-border-strong); border-radius: var(--lantern-radius-sm);
+  background: var(--lantern-surface); color: var(--lantern-primary-fg, #fff);
 }
-.lui-media-tile-checkbox[data-checked="true"] {
-  background: var(--lantern-primary);
-  border-color: var(--lantern-primary);
+[aria-checked="true"] > .lui-media-tile-checkbox { border-color: var(--lantern-primary); background: var(--lantern-primary); }
+.lui-media-tile-checkbox .lui-icon { width: 0.875rem; height: 0.875rem; stroke-width: 2.5; }
+.lui-media-tile :is(a, button, input, select, textarea, label, summary):not(.lui-media-tile-link, .lui-media-tile-select) {
+  position: relative; z-index: 4; pointer-events: auto;
 }
-.lui-media-tile-check-icon {
-  width: 0.875rem;
-  height: 0.875rem;
+.lui-media-tile-well {
+  position: relative; display: flex; align-items: center; justify-content: center; width: 100%;
+  aspect-ratio: var(--lui-media-tile-aspect, 5 / 7); overflow: hidden; background: var(--lantern-surface-sunken);
 }
+.lui-media-tile-image { display: block; width: 100%; height: 100%; object-fit: cover; }
+.lui-media-tile-image[data-fit="contain"] { object-fit: contain; }
+.lui-media-tile-image[data-fit="fill"] { object-fit: fill; }
+.lui-media-tile-image[data-fit="none"] { object-fit: none; }
+.lui-media-tile-empty {
+  display: flex; flex-direction: column; align-items: center; gap: var(--lantern-space-xs);
+  padding: var(--lantern-space-md); color: var(--lantern-fg-muted); font-size: var(--lantern-text-xs); text-align: center;
+}
+.lui-media-tile-empty:not(:first-child) { display: none; }
+.lui-media-tile-empty .lui-icon { width: 2rem; height: 2rem; }
+/* No z-index on these two: it would hold the controls in them under the link. */
+.lui-media-tile-banner { position: absolute; inset: 0 0 auto; }
+.lui-media-tile-overlay {
+  position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between;
+  align-items: flex-start; padding: var(--lantern-space-xs); pointer-events: none;
+}
+.lui-media-tile-select ~ .lui-media-tile-well .lui-media-tile-overlay { align-items: flex-end; }
 .lui-media-tile-caption {
-  display: flex;
-  flex-direction: column;
-  gap: var(--lantern-space-xs);
-  padding: var(--lantern-space-sm);
-  font-size: var(--lantern-text-sm);
-  line-height: 1.35;
+  display: flex; flex-direction: column; gap: var(--lantern-space-xs); padding: var(--lantern-space-sm);
+  font-size: var(--lantern-text-sm); line-height: 1.35;
 }
 .lui-media-tile-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--lantern-space-xs);
-  padding: var(--lantern-space-xs) var(--lantern-space-sm) var(--lantern-space-sm);
-  border-top: 1px solid var(--lantern-border);
-  margin-top: auto;
-  font-size: var(--lantern-text-xs);
-  color: var(--lantern-fg-muted);
+  display: flex; align-items: center; justify-content: space-between; gap: var(--lantern-space-xs);
+  margin-top: auto; padding: var(--lantern-space-xs) var(--lantern-space-sm) var(--lantern-space-sm);
+  border-top: 1px solid var(--lantern-border); font-size: var(--lantern-text-xs); color: var(--lantern-fg-muted);
 }
 .lui-media-tile-grid {
-  display: grid;
+  display: grid; width: 100%; gap: var(--lui-media-tile-gap, var(--lantern-space-md));
   grid-template-columns: repeat(var(--lui-media-tile-columns, auto-fill), minmax(var(--lui-media-tile-min, 160px), 1fr));
-  gap: var(--lui-media-tile-gap, var(--lantern-space-md));
-  width: 100%;
 }
-@media (max-width: 40rem) {
-.lui-media-tile-caption { padding: var(--lantern-space-xs); }
-  .lui-media-tile-footer { padding: var(--lantern-space-xs); }
-}
+@media (max-width: 40rem) { .lui-media-tile :is(.lui-media-tile-caption, .lui-media-tile-footer) { padding: var(--lantern-space-xs); } }
+@media (prefers-reduced-motion: reduce) { .lui-media-tile { transition: none; } }
 
 /* ── Shared control scale ────────────────────────────────────────────────
  * Five heights: 24, 28, 32, 36 and 40px. A button or field sets --lui-h, -px,
@@ -4653,9 +4594,11 @@ a.lui-waterfall-lane-inner:focus-visible {
 }
 .lui-tabs-list[data-variant="segmented"] .lui-tab { height: 100%; border: 0; border-radius: calc(var(--lui-control-radius) - .125rem); }
 .lui-tab { gap: var(--lui-gap-4); }
+.lui-tabs-list[data-size="xs"] { height: var(--lui-control-h-xs); }
 .lui-tabs-list[data-size="sm"] { height: var(--lui-control-h-sm); }
 .lui-tabs-list[data-size="md"] { height: var(--lui-control-h-md); }
 .lui-tabs-list[data-size="lg"] { height: var(--lui-control-h-lg); }
+.lui-tabs-list[data-size="xs"] .lui-tab,
 .lui-tabs-list[data-size="sm"] .lui-tab,
 .lui-tabs-list[data-size="md"] .lui-tab,
 .lui-tabs-list[data-size="lg"] .lui-tab {
@@ -4663,6 +4606,8 @@ a.lui-waterfall-lane-inner:focus-visible {
   border-radius: calc(var(--lui-control-radius) - var(--lui-gap-4)); font-size: var(--lui-control-font-md);
   line-height: var(--lui-control-line-height);
 }
+.lui-tabs-list[data-size="xs"] .lui-tab { padding-inline: var(--lui-control-px-xs); font-size: 0.75rem; }
+.lui-tabs-list[data-size="xs"][data-variant="segmented"], .lui-tabs-list[data-size="xs"][data-variant="segmented"] .lui-tab { border-radius: 999px; }
 .lui-tabs-list[data-size="sm"] .lui-tab { padding-inline: var(--lui-control-px-sm); font-size: var(--lui-control-font-sm); }
 .lui-tabs-list[data-size="lg"] .lui-tab { padding-inline: var(--lui-control-px-lg); font-size: var(--lui-control-font-lg); }
 .lui-tabs-list[data-variant="segmented"] .lui-tab-active {
@@ -4798,22 +4743,33 @@ a.lui-waterfall-lane-inner:focus-visible {
 .lui-dt-operator { max-width:11rem; border:0; background:transparent; color:var(--lantern-fg-muted); font:inherit; font-size:var(--lantern-text-sm); }
 .lui-datatable[data-density="compact"] :is(.lui-th, .lui-td) { padding-block: calc(var(--lui-table-cell-py, 0.35rem) * 0.4); }
 .lui-dt-filterpanel-inner :is(button,input,select):focus-visible { outline:2px solid var(--lantern-ring); outline-offset:2px; }
-.lui-thumbnail { box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center; flex:none; width:var(--lui-control-h-md); height:var(--lui-control-h-md); overflow:hidden; border:1px solid var(--lantern-border); border-radius:var(--lantern-radius-sm); background:var(--lantern-surface-sunken); padding:0; vertical-align:middle; cursor:zoom-in; }
-.lui-thumbnail[data-size="md"] { width:var(--lui-control-h-lg); height:var(--lui-control-h-lg); }
-.lui-thumbnail img { display:block; width:100%; height:100%; object-fit:cover; }
-.lui-thumbnail-empty { color:var(--lantern-fg-muted); cursor:default; }
-.lui-thumbnail-empty .lui-icon { width:var(--lui-control-icon-md); height:var(--lui-control-icon-md); }
-.lui-thumbnail-cell { display:inline-flex; align-items:center; gap:var(--lui-gap-12); vertical-align:middle; min-width:0; max-width:100%; }
-.lui-thumbnail-cell-text { display:flex; flex-direction:column; min-width:0; }
-.lui-thumbnail-cell-text > * { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:break-word; }
-.lui-thumbnail-cell-sub { -webkit-line-clamp:1; color:var(--lantern-fg-muted); font-size:var(--lantern-text-sm); }
-.lui-thumbnail-fallback { display:none; }
-.lui-thumbnail[data-broken] { color:var(--lantern-fg-muted); cursor:default; }
-.lui-thumbnail[data-broken] img { display:none; }
-.lui-thumbnail[data-broken] .lui-thumbnail-fallback { display:block; width:var(--lui-control-icon-md); height:var(--lui-control-icon-md); }
-.lui-thumbnail:focus-visible { outline:var(--lui-focus-ring-width) solid var(--lui-focus-ring-color); outline-offset:var(--lui-focus-ring-offset); }
-.lui-thumbnail-preview { position:fixed; z-index:var(--lantern-z-tooltip, 80); width:min(18rem, calc(100vw - 2rem)); aspect-ratio:1; box-sizing:border-box; overflow:hidden; border:var(--lui-panel-border-width, 1px) solid var(--lantern-border-strong, var(--lantern-border)); border-radius:var(--lantern-radius); background:var(--lantern-surface-raised); padding:var(--lui-gap-4); box-shadow:var(--lantern-shadow-md); pointer-events:none; }
-.lui-thumbnail-preview img { width:100%; height:100%; object-fit:cover; border-radius:calc(var(--lantern-radius) - var(--lui-gap-4)); }
+
+/* ── Thumbnail (LanternUI.Components.Thumbnail) ─────────────────────────── */
+.lui-thumbnail {
+  display: inline-flex; align-items: center; justify-content: center; flex: none; box-sizing: border-box;
+  width: var(--lui-control-h-md); height: var(--lui-control-h-md); padding: 0; overflow: hidden;
+  border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius-sm);
+  background: var(--lantern-surface-sunken); color: var(--lantern-fg-muted); vertical-align: middle;
+}
+button.lui-thumbnail { cursor: zoom-in; }
+.lui-thumbnail[data-size="md"] { width: var(--lui-control-h-lg); height: var(--lui-control-h-lg); }
+.lui-thumbnail img { width: 100%; height: 100%; object-fit: cover; }
+.lui-thumbnail .lui-icon { width: var(--lui-control-icon-md); height: var(--lui-control-icon-md); }
+.lui-thumbnail img + .lui-icon, .lui-thumbnail[data-broken] img { display: none; }
+.lui-thumbnail[data-broken] { cursor: default; }
+.lui-thumbnail[data-broken] .lui-icon { display: block; }
+.lui-thumbnail:focus-visible { outline: var(--lui-focus-ring-width) solid var(--lui-focus-ring-color); outline-offset: var(--lui-focus-ring-offset); }
+.lui-thumbnail-preview {
+  position: fixed; inset: auto; z-index: var(--lantern-z-tooltip, 80); box-sizing: border-box; margin: 0;
+  width: min(18rem, calc(100vw - 2rem)); aspect-ratio: 1; padding: var(--lui-gap-4); overflow: hidden;
+  border: 1px solid var(--lantern-border-strong); border-radius: var(--lantern-radius);
+  background: var(--lantern-surface-raised); box-shadow: var(--lantern-shadow-md); pointer-events: none;
+}
+.lui-thumbnail-preview img { width: 100%; height: 100%; object-fit: cover; border-radius: calc(var(--lantern-radius) - var(--lui-gap-4)); }
+.lui-thumbnail-cell { display: inline-flex; align-items: center; gap: var(--lui-gap-12); min-width: 0; max-width: 100%; vertical-align: middle; }
+.lui-thumbnail-cell-text { display: flex; flex-direction: column; min-width: 0; }
+.lui-thumbnail-cell-text > * { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: break-word; }
+.lui-thumbnail-cell-sub { -webkit-line-clamp: 1; color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm); }
 
 /* ── Sortable lists + drop zone (LanternUI.Components.Sortable) ─────────── */
 .lui-drop-zone {
@@ -4879,7 +4835,8 @@ a.lui-waterfall-lane-inner:focus-visible {
   border-radius: var(--lantern-radius-sm);
   cursor: default;
 }
-.lui-tree[data-on-select] .lui-tree-row { cursor: pointer; }
+.lui-tree-row { position: relative; }
+:is(.lui-tree[data-on-select] .lui-tree-item, .lui-tree-item[aria-expanded]) > .lui-tree-row { cursor: pointer; }
 .lui-tree-item[aria-disabled="true"] > .lui-tree-row {
   color: var(--lantern-fg-muted);
   cursor: not-allowed;
@@ -4932,7 +4889,29 @@ a.lui-waterfall-lane-inner:focus-visible {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.lui-tree-label[data-mono] { font-family: var(--lantern-font-mono); font-size: var(--lantern-text-caption); }
+/* The link covers the row, and what else can be pressed lies over it. */
+a.lui-tree-label { color: inherit; text-decoration: none; }
+a.lui-tree-label::after { content: ""; position: absolute; inset: 0; }
+.lui-tree-expander, .lui-tree-check, .lui-tree-trailing :is(a, button) { position: relative; z-index: 1; }
+.lui-tree-check { flex: none; box-sizing: border-box; width: 0.875rem; height: 0.875rem; margin-inline-end: 0.125rem; cursor: pointer;
+  border: 1px solid var(--lantern-border-strong, var(--lantern-border)); border-radius: 0.25rem; background: var(--lantern-surface); }
+/* A bigger place to hit than the box shows. */
+.lui-tree-check::after { content: ""; position: absolute; inset: -0.4375rem -0.25rem; }
+.lui-tree-item:is([aria-checked="true"], [aria-checked="mixed"]) > .lui-tree-row > .lui-tree-check { border-color: var(--lantern-accent);
+  background: var(--lantern-accent); }
+.lui-tree-item[aria-checked="mixed"] > .lui-tree-row > .lui-tree-check {
+  background: linear-gradient(var(--lantern-accent-fg) 0 0) center / 0.5rem 2px no-repeat var(--lantern-accent); }
+.lui-tree-item[aria-checked="true"] > .lui-tree-row > .lui-tree-check::before { content: ""; position: absolute; left: 0.25rem; top: 0.0625rem;
+  width: 0.1875rem; height: 0.4375rem; border: solid var(--lantern-accent-fg); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+.lui-tree-item[aria-checked="false"] > .lui-tree-row > .lui-tree-label { color: var(--lantern-fg-muted); }
+.lui-tree-row:is(:hover, :focus-within) .lui-reveal, .lui-tree-item:focus > .lui-tree-row .lui-reveal { opacity: 1; }
 .lui-tree-trailing {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.25rem;
+  font-variant-numeric: tabular-nums;
   flex: none;
   color: var(--lantern-fg-muted);
   font-size: var(--lantern-text-caption);
@@ -4967,10 +4946,9 @@ a.lui-waterfall-lane-inner:focus-visible {
   .lui-reveal:focus-visible, :hover > .lui-reveal, :focus-within > .lui-reveal,
   :hover > .lui-icon-btn-tip .lui-reveal,
   :focus-within > .lui-icon-btn-tip .lui-reveal { opacity: 1; }
+  /* The name of a tree item runs to the end until its buttons show. */
+  .lui-tree-item:not(:focus) > .lui-tree-row:not(:hover, :focus-within) > .lui-tree-trailing .lui-reveal:not([aria-pressed="true"]) { position: absolute; }
 }
-.lui-state-glyph[data-kind="sync"]:is([data-value="queued"], [data-value="paused"], [data-value="off"]) { color: var(--lantern-fg-muted); }
-.lui-state-glyph[data-kind="sync"][data-value="stale"] { color: var(--lantern-warning); }
-.lui-state-glyph[data-kind="sync"][data-value="blocked"] { color: var(--lantern-danger); }
 
 /* Each card band spans the grid while its cards retain the same columns. */
 .lui-dt-card-band { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; gap: inherit; }
@@ -5000,109 +4978,8 @@ a.lui-waterfall-lane-inner:focus-visible {
   .lui-split-pane[data-mobile-pane="secondary"] > .lui-split-pane-primary { display: none; }
   .lui-split-pane > .lui-split-pane-primary, .lui-split-pane > .lui-split-pane-secondary { flex: 1 1 100%; }
 }
-
-/* Compact workflow summary. Static in all motion preferences. */
-.lui-stage-strip {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: var(--lantern-space-xs);
-  vertical-align: middle;
-}
-.lui-stage-strip-pip {
-  box-sizing: border-box;
-  flex-shrink: 0;
-  width: var(--lantern-space-md);
-  height: calc(var(--lantern-space-xs) * 1.5);
-  border-radius: var(--lantern-radius-sm);
-  background: color-mix(in srgb, var(--lantern-fg) 12%, transparent);
-}
-.lui-stage-strip-pip[data-state="done"] {
-  background: color-mix(in srgb, var(--lantern-fg) 55%, transparent);
-}
-.lui-stage-strip-pip[data-state="active"] {
-  background: color-mix(in srgb, var(--lantern-fg) 20%, transparent);
-  border: calc(var(--lantern-space-xs) / 4) solid color-mix(in srgb, var(--lantern-fg) 60%, transparent);
-}
-.lui-stage-strip-pip[data-state="waiting"] {
-  background: var(--lantern-accent);
-}
-.lui-stage-strip-pip[data-state="skipped"] {
-  background: transparent;
-  border: calc(var(--lantern-space-xs) / 4) dashed color-mix(in srgb, var(--lantern-fg) 30%, transparent);
-}
-.lui-stage-strip-pip[data-state="failed"] {
-  background: transparent;
-  border: calc(var(--lantern-space-xs) / 2) solid var(--lantern-danger);
-}
-
-/* Counted stage filters; native buttons keep keyboard and server state ownership. */
-.lui-funnel-line {
-  display: flex;
-  align-items: center;
-  gap: var(--lantern-space-xs);
-  min-width: 0;
-  max-width: 100%;
-  overflow-x: auto;
-  padding: var(--lantern-space-xs);
-  scroll-behavior: auto;
-}
-.lui-funnel-stage {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--lantern-space-xs);
-  flex-shrink: 0;
-}
-.lui-funnel-arrow { color: var(--lantern-fg-muted); }
-.lui-funnel-stage[data-overflow="false"] + .lui-funnel-stage[data-overflow="true"]::before {
-  content: "";
-  height: var(--lantern-text);
-  border-inline-start: thin solid var(--lantern-border);
-  margin-inline: var(--lantern-space-sm);
-}
-.lui-funnel-button.lui-btn {
-  color: var(--lantern-fg-muted);
-  font-weight: 400;
-  font-size: var(--lantern-text-footnote, var(--lantern-text));
-  gap: var(--lantern-space-xs);
-  padding-inline: var(--lantern-space-sm);
-  transition: none;
-}
-.lui-funnel-button.lui-btn[aria-pressed="true"] {
-  color: var(--lantern-fg);
-  background: var(--lantern-surface-sunken);
-  font-weight: 500;
-}
-.lui-funnel-count {
-  font-family: var(--lantern-font-mono);
-  font-size: var(--lantern-text-caption);
-  font-variant-numeric: tabular-nums;
-}
-/* Inline evidence references reuse button focus and native keyboard behavior. */
-.lui-btn.lui-cite-chip {
-  height: auto;
-  min-height: 0;
-  padding: 0 var(--lantern-space-xs);
-  gap: var(--lantern-space-xs);
-  vertical-align: baseline;
-  font-family: var(--lantern-font-mono);
-  font-size: var(--lantern-text-caption);
-  line-height: var(--lantern-text-caption-leading);
-  border-radius: var(--lantern-radius-sm);
-  color: var(--lantern-fg-muted);
-  background: var(--lantern-surface);
-  transition: none;
-}
-.lui-btn.lui-cite-chip:hover,
-.lui-btn.lui-cite-chip[aria-pressed="true"] {
-  color: var(--lantern-fg);
-  border-color: var(--lantern-ring);
-  background: var(--lantern-surface-sunken);
-}
-.lui-cite-chip-number { color: var(--lantern-primary); }
 /* Host identity reuses badge sizing and surface; availability is also text. */
 .lui-host-badge[data-coming-soon="true"][data-variant="soft"] { color: var(--lantern-fg-muted); }
-
 
 /* Line diff. Sign + screen-reader text carry meaning; tint is secondary. */
 .lui-diff {
@@ -5122,6 +4999,11 @@ a.lui-waterfall-lane-inner:focus-visible {
   outline: 2px solid var(--lantern-ring);
   outline-offset: -2px;
 }
+.lui-diff-head { position: sticky; top: 0; left: 0; z-index: 1; display: flex; align-items: baseline; gap: var(--lantern-space-md); padding: var(--lantern-space-sm) var(--lantern-space-md); border-bottom: 1px solid var(--lantern-border); background: var(--lantern-surface); }
+.lui-diff-head > span:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.lui-diff-head > span:last-child { flex: none; font-variant-numeric: tabular-nums; }
+.lui-diff-head ins, .lui-diff-head del { color: var(--lantern-success); text-decoration: none; }
+.lui-diff-head del { color: var(--lantern-danger); }
 .lui-diff-table {
   width: 100%;
   border-collapse: collapse;
@@ -5178,95 +5060,9 @@ a.lui-waterfall-lane-inner:focus-visible {
 .lui-diff-gap button:hover { color: var(--lantern-fg); }
 .lui-diff-gap:has([aria-expanded="false"]) ~ .lui-diff-row { display: none; }
 
-/* ── Matrix table: pinned row heads, state dot + words ── */
-.lui-matrix .lui-matrix-corner,
-.lui-matrix .lui-matrix-head { position: sticky; left: 0; z-index: 1; }
-.lui-matrix .lui-matrix-head { background: var(--lantern-surface-raised); text-align: left;
-  font-weight: 500; white-space: nowrap; }
-/* Environment lineage as a tree: a guide column per ancestor, an elbow into the row. */
-.lui-matrix-tree { display: inline-flex; align-self: stretch; vertical-align: middle; margin-right: 0.35rem; }
-.lui-matrix-guide, .lui-matrix-elbow { position: relative; width: 1rem; align-self: stretch; }
-.lui-matrix-guide[data-on]::before { content: ""; position: absolute; left: 0.5rem; top: -0.6rem; bottom: -0.6rem;
-  border-left: 1px solid var(--lantern-border-strong); }
-.lui-matrix-elbow::before { content: ""; position: absolute; left: 0.5rem; top: -0.6rem; bottom: 50%;
-  width: 0.5rem; border-left: 1px solid var(--lantern-border-strong); border-bottom: 1px solid var(--lantern-border-strong); border-bottom-left-radius: 4px; }
-.lui-matrix-elbow:not([data-last])::after { content: ""; position: absolute; left: 0.5rem; top: 50%; bottom: -0.6rem;
-  border-left: 1px solid var(--lantern-border-strong); }
-.lui-matrix .lui-tr:hover .lui-matrix-head { background: var(--lantern-surface-hover); }
-.lui-matrix-meta { display: inline; margin-left: 0.5rem; font-size: var(--lantern-text-sm); font-weight: 400; color: var(--lantern-fg-muted); }
-.lui-matrix-kind { display: block; font-size: var(--lantern-text-sm);
-  font-weight: 400; color: var(--lantern-fg-muted); }
-.lui-matrix-name { color: var(--lantern-fg); text-decoration: none; }
-/* Selection (select_event): one row and one column read as the current choice. */
-.lui-matrix-select { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: inherit; }
-.lui-matrix-select:hover { text-decoration: underline; }
-.lui-matrix-select:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: 2px; border-radius: var(--lantern-radius-sm); }
-.lui-matrix .lui-tr[data-selected] > .lui-td { background: var(--lantern-accent-soft); }
-.lui-matrix .lui-tr[data-selected] .lui-matrix-name { font-weight: var(--lui-weight-strong, 600); }
-.lui-matrix .lui-th[data-selected],
-.lui-matrix .lui-matrix-cell[data-col-selected] { background: var(--lantern-accent-soft); }
-.lui-matrix .lui-matrix-cell[data-selected] { box-shadow: inset 0 0 0 2px var(--lantern-accent); }
-a.lui-matrix-name:hover, a.lui-matrix-state:hover { text-decoration: underline; }
-.lui-matrix-state { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--lantern-fg);
-  text-decoration: none; border-radius: var(--lantern-radius-sm, 4px); }
-a.lui-matrix-state:focus-visible, a.lui-matrix-name:focus-visible {
-  outline: 2px solid var(--lantern-accent); outline-offset: 2px; }
-.lui-matrix-dot { width: 0.4rem; height: 0.4rem; border-radius: 50%; flex: none;
-  background: var(--lantern-success); }
-.lui-matrix-cell[data-state="degraded"] .lui-matrix-dot { background: var(--lantern-warning); }
-.lui-matrix-cell[data-state="failed"] .lui-matrix-dot { background: var(--lantern-danger); }
-.lui-matrix-cell[data-state="in_rule"] .lui-matrix-state,
-.lui-matrix-cell[data-state="absent"] .lui-matrix-state { color: var(--lantern-fg-muted); }
-.lui-matrix-cell[data-state="in_rule"] .lui-matrix-dot,
-.lui-matrix-cell[data-state="absent"] .lui-matrix-dot { background: transparent;
-  box-shadow: inset 0 0 0 1px var(--lantern-fg-muted); }
-/* Server-rendered dependency graph. Static in all motion preferences; panned by native scroll. */
-.lui-topology {
-  max-width: 100%;
-  overflow: auto;
-  background: var(--lantern-surface-raised);
-  border: 1px solid var(--lantern-border);
-  border-radius: var(--lantern-radius-md);
-}
-.lui-topology:focus-visible {
-  outline: 2px solid var(--lantern-accent);
-  outline-offset: -2px;
-}
-.lui-topology-svg { display: block; max-width: none; }
-.lui-topology-edge path { stroke: var(--lantern-fg-subtle); stroke-width: 1.5; }
-.lui-topology-edge[data-dashed="true"] path { stroke-dasharray: 5 4; stroke-width: 1; }
-.lui-topology-edge-chip { fill: var(--lantern-surface-raised); stroke: var(--lantern-border); stroke-width: 1; }
-.lui-topology-edge text { fill: var(--lantern-fg); font-size: 0.75rem; font-family: var(--lantern-font-mono, monospace); }
-.lui-topology-node {
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 0.1rem;
-  width: 100%;
-  height: 100%;
-  padding: 0 var(--lantern-space-md);
-  font: inherit;
-  text-align: left;
-  color: var(--lantern-fg);
-  background: var(--lantern-surface);
-  border: 1px solid var(--lantern-border-strong);
-  border-radius: var(--lantern-radius-md);
-  cursor: pointer;
-}
-.lui-topology-node:hover { background: var(--lantern-surface-hover); }
-.lui-topology-node:focus-visible { outline: 2px solid var(--lantern-accent); outline-offset: 1px; }
-.lui-topology-node[aria-pressed="true"] { border-color: var(--lantern-accent); box-shadow: inset 0 0 0 1px var(--lantern-accent); }
-.lui-topology-node[data-state="degraded"] { border-color: var(--lantern-warning); }
-.lui-topology-node[data-state="failed"] { border-color: var(--lantern-danger); }
-.lui-topology-node[data-state="absent"] { border-style: dashed; opacity: 0.6; }
-.lui-topology-node-label { font-family: var(--lantern-font-mono, monospace); font-size: 0.8125rem; }
-.lui-topology-node-detail { font-size: 0.6875rem; color: var(--lantern-fg-muted); }
-
 /* ── Flow canvas ── The first view is CSS: --z fits all boxes but stays readable, --x and --y
  * centre them or start at the first ones. Later the hook sets all three. */
-.lui-flow { --d: 1; position: relative; height: 26rem; container-type: size; contain-intrinsic-width: 60rem; overflow: clip; font-size: var(--lantern-text);
+.lui-flow { --d: 1; position: relative; height: clamp(18rem, var(--lui-flow-h, 26rem), 35rem); container-type: size; contain-intrinsic-width: 60rem; overflow: clip; font-size: var(--lantern-text);
   background: var(--lantern-surface-sunken); border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius-md); }
 .lui-flow:dir(rtl) { --d: -1; }
 .lui-flow-view {
@@ -5289,6 +5085,10 @@ a.lui-matrix-state:focus-visible, a.lui-matrix-name:focus-visible {
 .lui-flow-cut { position: absolute; inset-inline-start: 0; translate: calc((var(--x) * 1px - 50%) * var(--d)) calc(var(--y) * 1px - 50%); scale: calc(1 / var(--z)); }
 .lui-flow-node { position: absolute; inset-inline-start: 0; box-sizing: border-box; display: grid; align-items: center; width: calc(var(--w) * 1px); min-height: calc(var(--h) * 1px); padding: 0.5rem 0.875rem; translate: calc(var(--x) * var(--d) * 1px) calc(var(--y) * 1px);
   background: var(--lantern-surface-raised); border: 1px solid var(--lantern-border-strong); border-radius: var(--lantern-radius-md); box-shadow: var(--lantern-shadow); }
+.lui-flow-node[data-muted] { border-style: dashed; box-shadow: none; }
+.lui-flow-node[data-muted] > .lui-flow-content { opacity: 0.65; }
+.lui-flow-node:has(> .lui-flow-title) { align-content: start; row-gap: 0.5rem; }
+.lui-flow-title { margin: 0 -0.875rem; padding: 0 0.875rem 0.5rem; border-bottom: 1px solid var(--lantern-border); font-weight: var(--lui-weight-strong, 550); }
 .lui-flow-node:is(:hover, [data-selected], [data-can="true"]) { border-color: var(--lantern-accent); }
 .lui-flow-node:is([data-selected], [data-can="true"]) { box-shadow: 0 0 0 1px var(--lantern-accent); }
 .lui-flow-node[data-aim] { box-shadow: 0 0 0 3px var(--lantern-accent); }
@@ -5317,57 +5117,300 @@ a.lui-matrix-state:focus-visible, a.lui-matrix-name:focus-visible {
   .lui-flow:not([data-busy]) :is(.lui-flow-world[data-ready], [data-ready] .lui-flow-node, [data-ready] [data-line] path) { transition: transform 0.2s, translate 0.2s, d 0.2s; }
 }
 
-/* Epic loop pieces: status trail, step glyph, decision row, passage, agent rail. */
-.lui-status-trail { display: flex; flex-wrap: wrap; align-items: center; gap: var(--lantern-space-xs); margin: 0; padding: 0; list-style: none; font-size: var(--lantern-text-sm, 0.8125rem); color: var(--lantern-fg-muted); }
-.lui-status-trail-item { display: inline-flex; align-items: center; gap: var(--lantern-space-xs); }
-.lui-status-trail-item[data-state="current"] { color: var(--lantern-fg); font-weight: var(--lui-weight-strong, 600); }
-.lui-status-trail-item[data-state="passed"] { color: var(--lantern-fg-muted); }
-.lui-status-trail-step::before { content: "· "; }
-.lui-status-trail-modifier { color: var(--lantern-accent); }
-.lui-status-trail-sep { color: var(--lantern-fg-muted); }
-
-.lui-step-glyph { display: inline-flex; align-items: center; gap: var(--lantern-space-xs); color: var(--lantern-fg-muted); }
-.lui-step-glyph-icon { width: 14px; height: 14px; flex-shrink: 0; }
-.lui-step-glyph[data-state="running"] { color: var(--lantern-fg); }
-.lui-step-glyph[data-state="done"] { color: var(--lantern-success); }
-.lui-step-glyph[data-state="failed"] { color: var(--lantern-danger); }
-.lui-step-glyph[data-state="needs_you"] { color: var(--lantern-accent); }
-.lui-step-glyph[data-state="skipped"] { opacity: 0.6; }
-
 .lui-dt-row-toggle { display: inline-flex; align-items: center; padding: var(--lantern-space-xs); background: transparent; border: 0; color: var(--lantern-fg-muted); cursor: pointer; border-radius: var(--lantern-radius-sm); }
 .lui-dt-row-toggle:hover { color: var(--lantern-fg); }
 .lui-th-toggle, .lui-td-toggle { width: 1%; white-space: nowrap; }
 .lui-td-detail { background: var(--lantern-surface-raised); }
 
-.lui-decision-row { display: flex; flex-direction: column; gap: var(--lantern-space-xs); padding: var(--lantern-space-sm) var(--lantern-space-md); border-bottom: 1px solid var(--lantern-border); }
-.lui-decision-question { margin: 0; font-weight: var(--lui-weight-strong, 600); color: var(--lantern-fg); }
-.lui-decision-decides, .lui-decision-answer { margin: 0; color: var(--lantern-fg-muted); }
-.lui-decision-form { display: flex; flex-wrap: wrap; align-items: center; gap: var(--lantern-space-sm); }
-.lui-decision-options { display: flex; flex-wrap: wrap; gap: var(--lantern-space-sm); margin: 0; padding: 0; border: 0; }
-.lui-decision-option { display: inline-flex; align-items: center; gap: var(--lantern-space-xs); }
-.lui-decision-link { color: var(--lantern-primary); text-decoration: underline; }
-
-.lui-passage { position: relative; display: flex; align-items: flex-start; gap: var(--lantern-space-sm); padding: var(--lantern-space-xs) var(--lantern-space-sm); border-radius: var(--lantern-radius-sm); }
-.lui-passage:hover { background: color-mix(in srgb, var(--lantern-fg) 4%, transparent); }
-.lui-passage-body { flex: 1 1 auto; min-width: 0; }
-.lui-passage-comment { flex-shrink: 0; background: transparent; border: 0; color: var(--lantern-fg-muted); cursor: pointer; font-size: var(--lantern-text-sm, 0.8125rem); }
-.lui-passage-comment:hover { color: var(--lantern-fg); }
-.lui-passage-count { margin-left: var(--lantern-space-xs); color: var(--lantern-accent); }
-
 .lui-message-quote { margin: 0 0 var(--lantern-space-xs); padding-left: var(--lantern-space-sm); border-left: 2px solid; opacity: 0.85; font-size: var(--lantern-text-sm, 0.8125rem); }
 
-.lui-agent-rail { display: flex; flex-direction: column; align-items: center; gap: var(--lantern-space-sm); padding: var(--lantern-space-sm); }
-.lui-agent-rail[data-variant="top_bar"] { flex-direction: row; padding: 0; }
-.lui-agent-rail-toggle, .lui-agent-rail-more, .lui-agent-rail-ask { background: transparent; border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius); color: var(--lantern-fg); cursor: pointer; padding: var(--lantern-space-xs) var(--lantern-space-sm); font-size: var(--lantern-text-sm, 0.8125rem); }
-.lui-agent-rail-total { margin-left: var(--lantern-space-xs); color: var(--lantern-fg-muted); }
-.lui-agent-rail-list { display: flex; flex-direction: column; align-items: center; gap: var(--lantern-space-sm); }
-.lui-agent-rail-group { display: flex; flex-direction: column; align-items: center; gap: var(--lantern-space-xs); }
-.lui-agent-bubble { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; border-radius: 9999px; border: 1px solid var(--lantern-border); background: var(--lantern-surface-raised); color: var(--lantern-fg); cursor: pointer; font-size: var(--lantern-text-sm, 0.8125rem); }
-.lui-agent-bubble[data-size="sm"] { width: 1.5rem; height: 1.5rem; font-size: 0.625rem; }
-.lui-agent-bubble-dot { position: absolute; right: 0; bottom: 0; width: 0.5rem; height: 0.5rem; border-radius: 9999px; background: color-mix(in srgb, var(--lantern-fg) 30%, transparent); border: 1px solid var(--lantern-surface-raised); }
-.lui-agent-bubble[data-status="working"] .lui-agent-bubble-dot { background: var(--lantern-success); }
-.lui-agent-bubble[data-status="waiting"] .lui-agent-bubble-dot { background: var(--lantern-accent); }
-.lui-agent-bubble-count { position: absolute; top: -0.25rem; right: -0.25rem; min-width: 1rem; padding: 0 0.25rem; border-radius: 9999px; background: var(--lantern-accent); color: var(--lantern-primary-fg); font-size: 0.625rem; line-height: 1rem; text-align: center; }
+/* ── Dialog: sizes, description, footer ── */
+.lui-modal-panel[data-size="md"] { max-width: 32rem; }
+.lui-modal-panel[data-size="lg"] { max-width: 42rem; }
+.lui-modal-panel[data-size="xl"] { max-width: 48rem; }
+.lui-modal-description { margin: 0.375rem 0 1rem; color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm); line-height: 1.5; }
+.lui-modal-close + .lui-modal-title + .lui-modal-description { margin-top: -0.375rem; }
+.lui-modal-panel:has(> .lui-modal-footer) { display: flex; flex-direction: column; overflow: hidden; }
+/* Up to the edge of the window, so the ring of a field is not cut off. */
+.lui-modal-body { flex: 0 1 auto; min-height: 0; overflow-y: auto; margin-inline: -1.5rem; padding: 0.1875rem 1.5rem; }
+.lui-modal-footer { flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; margin-top: 1.25rem; }
+@media (max-width: 40rem) {
+  .lui-modal-footer { flex-direction: column-reverse; flex-wrap: nowrap; }
+  .lui-modal-footer > * { width: 100%; }
+}
+.lui-alert-dialog-form { display: flex; flex-direction: column; gap: var(--lantern-space-md); }
+
+/* ── Info tip ── */
+.lui-info-tip { display: inline-flex; vertical-align: middle; }
+.lui-info-tip-button { display: inline-flex; align-items: center; justify-content: center; width: 1.25rem; height: 1.25rem; margin: 0; padding: 0;
+  border: 0; border-radius: 999px; background: none; color: var(--lantern-fg-subtle, var(--lantern-fg-muted)); font-size: 0.875rem; cursor: pointer; }
+.lui-info-tip-button:is(:hover, [aria-expanded="true"]) { color: var(--lantern-fg); }
+.lui-info-tip-button:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: 1px; }
+@media (pointer: coarse) { .lui-info-tip-button { width: 2rem; height: 2rem; margin: -0.375rem; } }
+.lui-popover-panel.lui-info-tip-panel { width: max-content; min-width: 0; max-width: min(18rem, calc(100vw - 2rem)); padding: 0.625rem 0.75rem; font-size: var(--lantern-text-caption, 0.75rem);
+  font-weight: 400; line-height: 1.5; color: var(--lantern-fg); white-space: normal; text-align: start; }
+
+/* ── Status dot ── */
+.lui-status-dot { --lui-dot: var(--lantern-fg-subtle, var(--lantern-fg-muted)); display: inline-flex; align-items: center; gap: 0.375rem; min-width: 0; }
+.lui-status-dot[data-color="info"] { --lui-dot: var(--lantern-info); }
+.lui-status-dot[data-color="success"] { --lui-dot: var(--lantern-success); }
+.lui-status-dot[data-color="warning"] { --lui-dot: var(--lantern-warning); }
+.lui-status-dot[data-color="danger"] { --lui-dot: var(--lantern-danger); }
+.lui-status-dot-mark { position: relative; flex: none; width: 0.5em; height: 0.5em; border-radius: 50%; background: var(--lui-dot); }
+.lui-status-dot[data-pulse] > .lui-status-dot-mark::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: inherit; animation: lui-dot-pulse 2s ease-out infinite; }
+/* Without a connection nobody knows what goes on right now. */
+:is(.phx-client-error, .phx-server-error, .phx-error) .lui-status-dot[data-pulse] { --lui-dot: var(--lantern-fg-subtle, var(--lantern-fg-muted)); }
+:is(.phx-client-error, .phx-server-error, .phx-error) .lui-status-dot-mark::after { content: none !important; }
+@keyframes lui-dot-pulse { from { opacity: 0.6; } 70%, to { opacity: 0; transform: scale(2.25); } }
+@media (prefers-reduced-motion: reduce) { .lui-status-dot[data-pulse] > .lui-status-dot-mark::after { animation: none; opacity: 0.3; transform: scale(1.75); } }
+@media (forced-colors: active) { .lui-status-dot-mark { forced-color-adjust: none; } }
+
+/* ── Button: a link in a line of text ── */
+.lui-btn[data-color="neutral"] { --lui-c: var(--lantern-fg-muted); --lui-c-fg: var(--lantern-surface); }
+.lui-btn[data-variant="link"][data-variant] { height: auto; min-height: 0; padding: 0; border: 0; border-radius: var(--lantern-radius-sm); background: none; box-shadow: none; color: var(--lui-c); }
+.lui-btn[data-variant="link"]:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+.lui-btn[data-variant="link"][data-color="neutral"]:hover { color: var(--lantern-fg); }
+
+/* ── Collapsible without a box ── */
+.lui-accordion[data-variant="quiet"] { border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; }
+.lui-accordion[data-variant="quiet"] > .lui-accordion-trigger { display: inline-flex; width: auto; max-width: 100%; gap: 0.5rem; padding: 0.125rem 0; border-radius: var(--lantern-radius-sm); font-size: var(--lantern-text-caption, 0.75rem); color: var(--lantern-fg-muted); }
+.lui-accordion[data-variant="quiet"] > .lui-accordion-trigger:hover { background: none; color: var(--lantern-fg); }
+.lui-accordion[data-variant="quiet"] > .lui-accordion-body { padding: 0.375rem 0 0; font-size: var(--lantern-text-sm); }
+
+/* ── What came of a save ── */
+.lui-form-status { font-size: var(--lantern-text-sm); color: var(--lantern-fg-muted); }
+.lui-form-status:has(> .lui-btn) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.lui-form-status > span { display: inline-flex; align-items: center; gap: 0.25rem; }
+
+/* ── Settings rows and areas ── */
+.lui-settings-section-line { display: flex; align-items: center; gap: 0.25rem; min-width: 0; }
+.lui-settings-section-end { display: flex; flex: none; gap: var(--lantern-space-sm); margin-inline-start: auto; }
+.lui-settings-skeleton { max-width: 28rem; }
+.lui-settings-skeleton:last-child { max-width: 18rem; }
+.lui-setting { container: lui-setting / inline-size; min-height: 2.5rem; box-sizing: border-box; }
+.lui-setting-value { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--lantern-space-sm); min-width: 0; max-width: 100%; font-size: var(--lantern-text); color: var(--lantern-fg); overflow-wrap: anywhere; }
+.lui-settings-section-body > :is(.lui-setting, form):first-child > .lui-setting:first-child, .lui-settings-section-body > .lui-setting:first-child { padding-top: 0; }
+.lui-settings-page[data-layout="stacked"][data-panel="wide"] .lui-settings-panel { max-width: 48rem; }
+.lui-settings-nav-item { display: flex; align-items: center; gap: 0.5rem; }
+.lui-settings-nav-item > .lui-icon { flex: none; color: var(--lantern-fg-muted); }
+.lui-settings-nav-group { padding: var(--lantern-space-md) var(--lantern-space-md) 0.25rem; font-size: var(--lantern-text-xs); font-weight: var(--lui-weight-strong, 550); color: var(--lantern-fg-muted); }
+.lui-settings-nav-group:first-child { padding-top: 0; }
+.lui-settings-nav-select { display: none; }
+@media (max-width: 48rem) {
+  .lui-settings-nav:has(+ .lui-settings-nav-select) { display: none; }
+  .lui-settings-nav-select { display: block; flex-basis: 100%; }
+}
+
+/* ── Table: sort, a row that is a link, one long column, no rows ── */
+.lui-row-linked .lui-row-main.lui-row-main { position: static; color: inherit; text-decoration: none; }
+.lui-row-main::after { content: ""; position: absolute; inset: 0; }
+.lui-row-main:focus-visible { outline: none; }
+.lui-row-main:focus-visible::after { outline: 2px solid var(--lantern-ring); outline-offset: -2px; }
+.lui-td-truncate { width: 100%; }
+/* Its text asks for no width of its own, so the column takes what the others leave. */
+.lui-td-truncate > div { contain: inline-size; min-width: 8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lui-tr-empty:not(:only-child) { display: none; }
+.lui-tr-empty:hover { background: transparent; }
+.lui-tr-empty > .lui-td { padding-block: 1rem; color: var(--lantern-fg-muted); }
+/* A small control in a cell leaves the height of the row alone. */
+.lui-td:not(.lui-datatable *) :is(.lui-btn:not([data-variant="link"]), .lui-select, .lui-select-native-wrap, .lui-input-wrap, .lui-switch):not(:is(.lui-dropdown-menu, .lui-popover-panel, .lui-modal-panel, .lui-tr-placeholder) *) { margin-block: -0.3125rem; }
+
+/* ── Table: a cell to press, a row below another, a first column and a header that stay ── */
+.lui-table { --lui-td-tint: transparent; }
+.lui-table :is(.lui-td, .lui-th):has(.lui-td-press:hover) { --lui-td-tint: var(--lantern-surface-hover); }
+.lui-table .lui-td-selected.lui-td-selected { --lui-td-tint: color-mix(in oklab, var(--lantern-accent) 18%, transparent); }
+:is(.lui-td, .lui-th):is(.lui-td-selected, :has(.lui-td-press)) { background: linear-gradient(var(--lui-td-tint), var(--lui-td-tint)), var(--lui-td-base, transparent); }
+.lui-th.lui-td-selected { color: var(--lantern-fg); }
+:is(.lui-td, .lui-th):has(> .lui-td-press, > div > .lui-td-press) { position: relative; }
+.lui-td-press { font: inherit; color: inherit; text-align: inherit; text-decoration: none; padding: 0; border: 0; background: none; cursor: pointer; }
+.lui-td-press::after { content: ""; position: absolute; inset: 0; }
+.lui-td-press:focus-visible { outline: none; }
+.lui-td-press:focus-visible::after { outline: 2px solid var(--lantern-ring); outline-offset: -2px; }
+.lui-tree-branch::before { content: ""; flex: none; box-sizing: border-box; width: 0.5rem; height: 0.5lh; margin-inline-end: 0.5rem;
+  border: solid var(--lantern-fg-muted); border-width: 0 0 1px 1px; border-end-start-radius: 3px; opacity: 0.6; }
+.lui-table-wrap[aria-busy="true"] > .lui-table { opacity: 0.55; }
+.lui-table-sticky { overflow: auto; background: var(--lantern-surface-raised); mask-image: linear-gradient(to right, #000 calc(100% - var(--lui-fade-end)), transparent); }
+.lui-table-sticky > .lui-table { border-collapse: separate; border-spacing: 0; }
+.lui-table-sticky .lui-tr:hover { --lui-td-tint: var(--lantern-surface-hover); }
+.lui-table-sticky .lui-tr-selected.lui-tr-selected { --lui-td-tint: var(--lantern-accent-soft); }
+.lui-table-sticky .lui-th { position: sticky; top: 0; z-index: 2; }
+.lui-table-sticky :is(.lui-th, .lui-td):first-child { position: sticky; inset-inline-start: 0; z-index: 1; white-space: nowrap; }
+.lui-table-sticky .lui-th:first-child { z-index: 3; }
+.lui-table-sticky :is(.lui-th, .lui-td:first-child) { --lui-td-base: var(--lantern-surface-raised); background: linear-gradient(var(--lui-td-tint), var(--lui-td-tint)), var(--lui-td-base); }
+.lui-table-sticky .lui-td-truncate { width: auto; }
+.lui-table-sticky .lui-td-truncate > div { contain: none; min-width: 0; max-width: 20rem; }
+
+/* ── Secrets ── */
+.lui-copy-field[data-size="sm"] { padding: 0; border: 0; background: none; gap: 0; }
+.lui-copy-field[data-size="sm"] code { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lui-copy-field code > .lui-error { margin: 0; font-family: var(--lantern-font); }
+.lui-copy-field code > .lui-error:empty { display: none; }
+.lui-secret { display: flex; align-items: flex-start; gap: var(--lantern-space-sm); }
+.lui-secret > code { flex: 1; min-width: 0; max-height: 14rem; overflow-y: auto; box-sizing: border-box; min-height: var(--lui-control-h-md); padding: 0.375rem 0.625rem; border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius);
+  background: var(--lantern-surface-sunken); font: var(--lantern-text-sm)/1.6 var(--lantern-font-mono); white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
+.lui-secret > code:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: 1px; }
+.lui-secret-dialog .lui-modal-body { display: flex; flex-direction: column; gap: var(--lantern-space-md); }
+
+/* ── data_table: rows below rows, and a second line when it is narrow ── */
+.lui-tree-cell { display: flex; align-items: flex-start; min-width: 0; padding-inline-start: calc(var(--lui-depth) * 1.25rem); }
+.lui-tree-main { min-width: 0; }
+.lui-table:has(.lui-tree-cell > button) .lui-tree-main:first-child { padding-inline-start: 1rem; }
+.lui-tree-cell > .lui-dt-row-toggle { flex: none; width: 1.25rem; height: 1lh; margin: 0 0 0 -0.25rem; }
+.lui-tree-cell > [aria-expanded="true"] > .lui-icon { transform: rotate(90deg); }
+.lui-td-truncate .lui-tree-main { overflow: hidden; text-overflow: ellipsis; }
+.lui-dt-stacked { display: none; }
+@container (max-width: 40rem) {
+  .lui-dt-stacked { display: block; margin-top: 0.25rem; font-size: var(--lantern-text-caption, 0.75rem); color: var(--lantern-fg-muted); }
+  .lui-tree-cell { padding-inline-start: calc(var(--lui-depth) * 0.75rem); }
+}
+@media (pointer: coarse) { .lui-tree-cell > .lui-dt-row-toggle { width: 2rem; height: calc(1lh + 1rem); margin: -0.5rem -0.375rem -0.5rem -0.625rem; } }
+
+/* ── Fields: as text, and with fixed-width text ── */
+.lui-field[data-mono] :is(.lui-input, .lui-textarea) { font-family: var(--lantern-font-mono); }
+.lui-field[data-variant="text"] :is(.lui-select-toggle, .lui-input-wrap) { padding-inline: 0.5rem; border-color: transparent; background: transparent; box-shadow: none; }
+.lui-field[data-variant="text"] :is(.lui-select-toggle, .lui-input-wrap):is(:hover, [aria-expanded="true"]) { background: var(--lui-hover, var(--lantern-surface-sunken)); }
+.lui-field[data-variant="text"] .lui-input-wrap:focus-within { border-color: var(--lui-control-border, var(--lantern-border)); background: var(--lui-field-bg, var(--lantern-surface-raised)); }
+.lui-field[data-variant="text"] .lui-select-caret { display: none; }
+.lui-field[data-variant="text"] .lui-select-clear { inset-inline-end: 0.375rem; }
+.lui-select-custom, .lui-select-value:has(> *) { display: flex; align-items: center; gap: 0.375rem; flex: 1; min-width: 0; }
+.lui-select-group-label { padding: 0.5rem 0.6rem 0.25rem; font-size: var(--lantern-text-caption, 0.75rem); font-weight: 500; color: var(--lantern-fg-muted); }
+.lui-select-group:not(:has(> .lui-select-option:not([hidden]))) { display: none; }
+
+/* ── Editable: the text and its field have the same place and size ── */
+.lui-editable { min-width: 0; font-size: var(--lantern-text); color: var(--lantern-fg); }
+.lui-editable-text { display: block; margin: 0; font: inherit; letter-spacing: inherit; }
+.lui-editable-text[hidden], .lui-editable-input[hidden] { display: none; }
+.lui-editable :is(button, input) { box-sizing: border-box; margin: 0 -0.375rem; padding: 0.125rem 0.375rem; border: 1px solid transparent; border-radius: var(--lantern-radius-sm); background: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: start; }
+.lui-editable-text > button { max-width: calc(100% + 0.75rem); overflow-wrap: anywhere; white-space: normal; cursor: text; }
+.lui-editable-text > button:hover { background: var(--lui-hover, var(--lantern-surface-sunken)); }
+.lui-editable-text > [data-empty] { color: var(--lantern-fg-subtle, var(--lantern-fg-muted)); }
+.lui-editable-input { width: calc(100% + 0.75rem); }
+.lui-editable .lui-editable-input { border-color: var(--lui-control-border, var(--lantern-border)); background: var(--lantern-surface-raised); }
+.lui-editable .lui-editable-input[aria-invalid] { border-color: var(--lantern-danger); }
+.lui-editable-input[aria-busy] { opacity: 0.6; }
+.lui-editable :is(button, input):focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: 0; }
+.lui-editable > .lui-error { margin-top: 0.25rem; font-weight: 400; letter-spacing: normal; }
+
+/* ── Empty state in a frame ── */
+.lui-empty[data-framed] { padding-block: 3rem; border: 1px dashed var(--lantern-border-strong, var(--lantern-border)); border-radius: var(--lantern-radius); }
+
+/* ── Prose ── */
+.lui-prose { min-width: 0; font-size: var(--lantern-text); line-height: 1.6; color: var(--lantern-fg); overflow-wrap: anywhere; }
+.lui-prose[data-size="sm"] { font-size: var(--lantern-text-sm); }
+.lui-prose :where(p, ul, ol, blockquote, pre, table, figure, dl) { margin: 0.6em 0; }
+.lui-prose :where(h1, h2, h3, h4, h5, h6) { margin: 1.4em 0 0.5em; font-weight: var(--lui-weight-strong, 600); line-height: 1.3; }
+.lui-prose :where(h1) { font-size: 1.5em; }
+.lui-prose :where(h2) { font-size: 1.3em; }
+.lui-prose :where(h3) { font-size: 1.12em; }
+.lui-prose :where(h4, h5, h6) { font-size: 1em; }
+.lui-prose :where(ul) { list-style: disc; padding-inline-start: 1.4em; }
+.lui-prose :where(ol) { list-style: decimal; padding-inline-start: 1.6em; }
+.lui-prose :where(li) { margin: 0.2em 0; }
+.lui-prose :where(li) > :where(p, ul, ol) { margin: 0.2em 0; }
+.lui-prose :where(li)::marker { color: var(--lantern-fg-muted); }
+.lui-prose ul:has(> li > input[type="checkbox"], > li > p > input[type="checkbox"]) { list-style: none; padding-inline-start: 0; }
+.lui-prose li input[type="checkbox"] { margin: 0 0.4em 0 0; vertical-align: -0.1em; accent-color: var(--lantern-accent); }
+.lui-prose :where(a) { color: var(--lantern-accent-text, var(--lantern-primary)); text-decoration: underline; text-underline-offset: 0.2em; }
+.lui-prose :where(strong) { font-weight: 600; }
+.lui-prose :where(blockquote) { padding-inline-start: 0.9em; border-inline-start: 2px solid var(--lantern-border); color: var(--lantern-fg-muted); }
+.lui-prose :where(code, kbd) { font-family: var(--lantern-font-mono); font-size: 0.88em; }
+.lui-prose :where(:not(pre) > code) { padding: 0.1em 0.3em; border-radius: var(--lantern-radius-sm); background: var(--lantern-surface-sunken); }
+.lui-prose :where(pre) { overflow-x: auto; padding: 0.75rem; border-radius: var(--lantern-radius); background: var(--lantern-surface-sunken); line-height: 1.5; overflow-wrap: normal; }
+.lui-prose :where(table) { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
+.lui-prose :where(th, td) { padding: 0.3em 0.6em; border: 1px solid var(--lantern-border); text-align: start; overflow-wrap: normal; }
+.lui-prose :where(th) { font-weight: 500; }
+.lui-prose :where(hr) { margin: 1.2em 0; border: 0; border-top: 1px solid var(--lantern-border); }
+.lui-prose :where(img) { max-width: 100%; height: auto; border-radius: var(--lantern-radius); }
+.lui-prose > :first-child { margin-top: 0; }
+.lui-prose > :last-child { margin-bottom: 0; }
+
+/* ── Pagination in words ── */
+.lui-pagination[data-variant="simple"] { justify-content: flex-end; }
+.lui-pagination[data-variant="simple"] .lui-pagination-count { margin: 0; }
+
+/* ── Radio as one joined control ── */
+.lui-radio-options { display: contents; }
+.lui-radio-group[data-variant="segmented"] > .lui-radio-options { display: flex; align-self: flex-start; box-sizing: border-box; max-width: 100%; min-height: var(--lui-control-h-md); padding: 0.125rem;
+  border-radius: var(--lui-control-radius); background: var(--lantern-surface-sunken); }
+.lui-radio-group[data-variant="segmented"] .lui-radio { align-items: center; padding: 0 var(--lui-control-px-md); border-radius: calc(var(--lui-control-radius) - 0.125rem); color: var(--lantern-fg-muted); font-size: var(--lui-control-font-md); }
+.lui-radio-group[data-variant="segmented"] .lui-radio-dot { display: none; }
+.lui-radio-group[data-variant="segmented"] .lui-radio:not([data-disabled]):hover { color: var(--lantern-fg); }
+.lui-radio-group[data-variant="segmented"] .lui-radio:has(:checked) { background: var(--lantern-surface-raised); box-shadow: var(--lantern-shadow-sm), 0 0 0 1px light-dark(transparent, var(--lantern-border)); color: var(--lantern-fg); }
+.lui-radio-group[data-variant="segmented"] .lui-radio:has(:focus-visible) { outline: 2px solid var(--lantern-ring); outline-offset: 0; }
+@media (forced-colors: active) { .lui-radio-group[data-variant="segmented"] .lui-radio:has(:checked) { outline: 2px solid Highlight; } }
+
+/* ── Alert on one line, with its button at the end ── */
+.lui-alert-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
+.lui-alert-line > :first-child { flex: 1 1 14rem; min-width: 0; }
+.lui-alert-line > .lui-alert-actions { margin-block: -0.25rem; }
+
+/* ── Log lines with the time of the reader ── */
+.lui-log-view:has(.lui-log-line-at[datetime]) { --lui-log-view-gutter-w: 5.25rem; }
+.lui-log-line-at[datetime] { white-space: nowrap; }
+
+/* ── Selection bar ── */
+.lui-selection-bar { position: sticky; bottom: 0.5rem; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; box-sizing: border-box; padding: 0.5rem 0.5rem 0.5rem 0.75rem;
+  border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius); background: var(--lantern-surface-raised); box-shadow: var(--lantern-shadow-lg); font-size: var(--lantern-text-sm); }
+.lui-selection-bar[data-position="top"] { top: 0.5rem; bottom: auto; }
+.lui-selection-bar > [role="status"] { font-variant-numeric: tabular-nums; color: var(--lantern-fg); }
+.lui-selection-bar > fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; min-width: 0; margin: 0 0 0 auto; padding: 0; border: 0; }
+.lui-selection-bar > fieldset:disabled { opacity: 0.5; }
+
+/* ── Rows of fields ── */
+.lui-field-rows { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.5rem; min-width: 0; }
+.lui-field-rows > * { grid-column: 1 / -1; }
+.lui-field-rows > .lui-label { grid-area: 1 / 1; margin: 0; min-height: var(--lui-control-h-xs, 1.5rem); align-content: center; }
+.lui-field-rows > .lui-field-rows-add { grid-area: 1 / 2; }
+.lui-field-row { display: flex; align-items: flex-start; gap: 0.5rem; }
+.lui-field-row > :is(.lui-field, .lui-select-field) { flex: 1 1 0; }
+.lui-field-row > .lui-btn { flex: none; }
+
+/* ── A switch with fields of its own ── */
+.lui-switch-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.25rem 1rem; min-width: 0; }
+.lui-switch-row + .lui-switch-row { margin-top: 0.5rem; }
+.lui-switch-row > .lui-switch-field { flex: 0 0 9rem; }
+.lui-switch-row-fields { display: flex; flex: 1 1 16rem; gap: 0.5rem; min-width: 0; }
+.lui-switch-row-fields > * { flex: 1 1 0; }
+.lui-switch-row-off { line-height: var(--lui-control-h-md); font-size: var(--lantern-text); color: var(--lantern-fg-muted); }
+.lui-switch-row:has(> .lui-switch-field .lui-switch-input:checked) > .lui-switch-row-off,
+.lui-switch-row:has(> .lui-switch-field .lui-switch-input:not(:checked)) > .lui-switch-row-fields { display: none; }
+
+/* ── An item of a sortable list as a card ── */
+.lui-sortable:has(> .lui-sortable-item) { display: flex; flex-direction: column; gap: 0.5rem; }
+.lui-sortable-item { box-sizing: border-box; min-width: 0; padding: 0.75rem; border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius); background: var(--lantern-surface-raised); font-size: var(--lantern-text); }
+.lui-sortable-item-line { display: flex; align-items: flex-start; gap: 0.5rem; }
+.lui-sortable-item-line > * { flex: none; }
+.lui-sortable-item-line > .lui-icon { width: 1rem; height: 1lh; color: var(--lantern-fg-subtle, var(--lantern-fg-muted)); }
+.lui-sortable-grip { width: 0.625rem; height: 0.9375rem; margin: calc((1lh - 0.9375rem) / 2) 0.1875rem; color: var(--lantern-fg-subtle, var(--lantern-fg-muted)); background: radial-gradient(circle, currentColor 1px, transparent 1.5px) 0 0 / 0.3125rem 0.3125rem; }
+.lui-sortable-place { font-size: var(--lantern-text-sm); line-height: inherit; font-variant-numeric: tabular-nums; color: var(--lantern-fg-muted); }
+.lui-sortable-item-line > .lui-sortable-item-body { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.lui-sortable-item-body > p { margin: 0.25rem 0 0; font-size: var(--lantern-text-sm); color: var(--lantern-fg-muted); }
+.lui-sortable-item-body > :is(a, strong) { font-weight: 500; color: inherit; }
+.lui-sortable-item-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; margin-top: 0.5rem; font-size: var(--lantern-text-sm); color: var(--lantern-fg-muted); }
+.lui-move-buttons { display: inline-flex; gap: 0.25rem; }
+.lui-sortable-item-foot > .lui-move-buttons { margin-inline-start: auto; }
+.lui-sortable-item:not(.lui-sortable-item ~ *) [data-step="-1"], .lui-sortable-item:last-child [data-step="1"] { opacity: 0.4; }
+
+/* ── Avatars that overlap ── */
+.lui-avatar-group { display: inline-flex; align-items: center; }
+.lui-avatar-group > .lui-avatar { box-shadow: 0 0 0 2px var(--lantern-surface-raised); }
+.lui-avatar-group > .lui-avatar + .lui-avatar { margin-inline-start: -0.5rem; }
+.lui-avatar-more { margin-inline-start: 0.375rem; font-size: var(--lantern-text-sm); font-variant-numeric: tabular-nums; color: var(--lantern-fg-muted); }
+
+/* ── Upload as a button ── */
+.lui-file-upload-wrap { position: relative; }
+.lui-file-upload-over { position: absolute; z-index: 5; inset: 0; display: none; place-items: center; border: 2px solid var(--lantern-accent); border-radius: var(--lantern-radius-md);
+  background: color-mix(in srgb, var(--lantern-surface) 80%, transparent); color: var(--lantern-fg); font-weight: 600; pointer-events: none; }
+.phx-drop-target-active > .lui-file-upload-wrap > .lui-file-upload-over { display: grid; }
+.lui-file-upload > .lui-btn { align-self: flex-start; position: relative; }
+.lui-file-upload > .lui-btn:has(:focus-visible) { outline: 2px solid var(--lantern-ring); outline-offset: 2px; }
+.lui-file-upload > .lui-btn:has(:disabled) { opacity: 0.5; pointer-events: none; }
+
+/* ── Env input ── */
+.lui-env ul { display: flex; flex-wrap: wrap; gap: 0.25rem 0.375rem; margin: 0.375rem 0 0; padding: 0; list-style: none; }
+.lui-env ul[hidden] { display: none; }
+.lui-env li { max-width: 100%; padding: 0.0625rem 0.375rem; border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius-sm); font-family: var(--lantern-font-mono); font-size: var(--lantern-text-caption, 0.75rem); overflow-wrap: anywhere; }
+.lui-env li > span { color: var(--lantern-fg-muted); font-family: var(--lantern-font); }
 
 /* no iOS zoom on focus */
 @media (pointer: coarse) {

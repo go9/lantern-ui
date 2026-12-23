@@ -12,8 +12,8 @@ defmodule LanternUI.Components.Button do
   alias LanternUI.Components.Tooltip
   alias LanternUI.Shared
 
-  @colors ~w(primary danger warning success info)
-  @variants ~w(solid soft surface outline dashed ghost)
+  @colors ~w(primary neutral danger warning success info)
+  @variants ~w(solid soft surface outline dashed ghost link)
   @sizes ~w(xs sm md lg xl icon-xs icon-sm icon-md icon icon-lg icon-xl)
 
   @doc """
@@ -46,6 +46,13 @@ defmodule LanternUI.Components.Button do
 
       <.button disabled={!@owner?} disabled_reason="Only owners can publish." phx-click="publish">
         Publish
+      </.button>
+
+  `variant="link"` is text in a sentence or at the end of a line, without a box around it:
+
+      <.button variant="link" size="xs" phx-click="retry">Try again</.button>
+      <.button variant="link" color="neutral" size="xs" href="https://hex.pm" target="_blank">
+        Hex <.icon name="arrow-up-right" />
       </.button>
 
   The text stays on one line. Put text of unknown length in a `span`, and it ends in "…" when
@@ -100,6 +107,13 @@ defmodule LanternUI.Components.Button do
     doc: "State of a toggle (`aria-pressed`). Leave it out otherwise. Links ignore it."
   )
 
+  attr(:count, :integer,
+    default: nil,
+    doc:
+      "A number at the corner of an icon, or after the text, such as unread messages. " <>
+        "Nothing at 0, `99+` above 99."
+  )
+
   attr(:reveal, :boolean,
     default: false,
     doc:
@@ -127,6 +141,8 @@ defmodule LanternUI.Components.Button do
       assigns
       |> assign(:class, Class.merge(["lui-btn", assigns.reveal && "lui-reveal", assigns.class]))
       |> assign(:link?, !!(assigns.navigate || assigns.patch || assigns.href))
+      |> assign(:count, count(assigns.count))
+      |> assign(:label, assigns.label || assigns.rest[:"aria-label"])
       |> assign(:reason, reason)
       |> assign(:tip_label, icon? && assigns.label)
       |> assign(:submit?, Map.get(assigns.rest, :type, "submit") == "submit")
@@ -147,7 +163,13 @@ defmodule LanternUI.Components.Button do
     """
   end
 
+  defp count(n) when is_integer(n) and n > 0, do: if(n > 99, do: "99+", else: "#{n}")
+  defp count(_), do: nil
+
   defp control(assigns) do
+    assigns =
+      update(assigns, :label, &if(&1 && assigns.count, do: "#{&1}, #{assigns.count}", else: &1))
+
     ~H"""
     <%!-- Off, and first in the form: so Enter in a field does not submit either. --%>
     <button :if={@reason && @submit? && !@link?} type="submit" form={@form} disabled hidden></button>
@@ -204,6 +226,7 @@ defmodule LanternUI.Components.Button do
     ~H"""
     {render_slot(@inner_block)}
     <kbd :if={@inline_kbd} class="lui-icon-btn-kbd" aria-hidden="true">{@inline_kbd}</kbd>
+    <span :if={@count} class="lui-btn-count">{@count}</span>
     """
   end
 

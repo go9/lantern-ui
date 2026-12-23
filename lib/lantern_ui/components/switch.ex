@@ -131,4 +131,48 @@ defmodule LanternUI.Components.Switch do
     </div>
     """
   end
+
+  @doc """
+  A line with a switch that has fields of its own, such as the opening hours of a day. While it
+  is off, a word stands in their place:
+
+      <.form for={@form} id="hours" phx-submit="save">
+        <.inputs_for :let={day} field={@form[:hours]}>
+          <.switch_row field={day[:open]} label={day[:name].value} off="Closed">
+            <.input field={day[:from]} type="time" aria-label="From" />
+            <.input field={day[:to]} type="time" aria-label="To" />
+          </.switch_row>
+        </.inputs_for>
+      </.form>
+
+  The browser hides and shows them, so there is no event for it. The form sends them also while
+  they are hidden, and nothing that people typed is lost. For the same reason they cannot be
+  `required`: check them on the server when the switch is on.
+  """
+  attr(:field, Phoenix.HTML.FormField, default: nil, doc: "Form field of the switch.")
+  attr(:id, :any, default: nil, doc: "Element id of the switch; derived from field when omitted.")
+  attr(:name, :string, default: nil, doc: "Form name; derived from field when omitted.")
+  attr(:checked, :boolean, default: nil, doc: "On or off, without a `field`.")
+  attr(:label, :string, required: true, doc: "Text beside the switch.")
+  attr(:off, :string, default: nil, doc: "What to say while it is off.")
+  attr(:disabled, :boolean, default: false, doc: "Nobody can press the switch.")
+  attr(:class, :any, default: nil, doc: "Extra classes.")
+  slot(:inner_block, required: true, doc: "The fields.")
+
+  def switch_row(assigns) do
+    ~H"""
+    <div class={Class.merge(["lui-switch-row", @class])}>
+      <.switch
+        field={@field}
+        id={@id}
+        name={@name}
+        checked={@checked}
+        label={@label}
+        disabled={@disabled}
+      />
+      <span :if={@off} class="lui-switch-row-off">{@off}</span>
+      <div class="lui-switch-row-fields">{render_slot(@inner_block)}</div>
+    </div>
+    """
+  end
 end

@@ -43,7 +43,7 @@ export const LanternFileUpload = {
   // The row whose button was pressed went away, and its focus too. Only now is a second try a new file.
   updated() {
     if (!this.leaving || this.leaving.isConnected) return
-    if (document.activeElement === document.body) this.input.focus()
+    if (document.activeElement === document.body) (this.input.hidden ? this.el.querySelector("li button") : this.input)?.focus()
     const file = this.files.get(this.leaving.dataset.retry)
     this.leaving = null
     // A copy, because LiveView remembers the file that failed.
@@ -61,4 +61,32 @@ export const LanternFileUpload = {
     this.input.files = data.files
     this.input.dispatchEvent(new Event("input", { bubbles: true }))
   },
+}
+
+// LiveView's uploader for `meta: {uploader: "LanternPut", url, headers}`: the file goes to `url`, not to your server.
+export const put = (entries, onViewError) => {
+  for (const entry of entries) {
+    const { url, headers } = entry.meta
+    const request = new XMLHttpRequest()
+    onViewError(() => request.abort())
+    entry.onCancel?.(() => request.abort()) // LiveView before 1.2.18 has none
+    request.upload.onprogress = ({ loaded, total }) => {
+      if (entry.isCancelled()) return request.abort()
+      // 100 says that the storage has it.
+      entry.progress(Math.min(99, Math.floor((loaded / total) * 100)))
+    }
+    request.onload = () => {
+      if (request.status < 300) return entry.progress(100)
+      console.error(`LanternPut: the storage refused ${entry.file.name} with status ${request.status}`)
+      entry.error("refused")
+    }
+    request.onerror = () => {
+      const { origin } = new URL(url, location.href)
+      console.error(`LanternPut: no answer from ${origin}. Is it online, and does it allow PUT from ${location.origin} (CORS)?`)
+      entry.error("blocked")
+    }
+    request.open("PUT", url)
+    for (const [name, value] of Object.entries(headers ?? {})) request.setRequestHeader(name, value)
+    request.send(entry.file)
+  }
 }

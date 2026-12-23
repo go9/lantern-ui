@@ -236,7 +236,7 @@ defmodule LanternUI.StatTest do
   end
 
   test "an app path in href still navigates, and says to use navigate" do
-    :persistent_term.erase({LanternUI.Deprecated, :stat_href})
+    :persistent_term.erase({LanternUI.Deprecated, {:href, "stat_card"}})
 
     log =
       ExUnit.CaptureLog.capture_log(fn ->
@@ -259,7 +259,7 @@ defmodule LanternUI.StatTest do
   end
 
   test "a download or another tab stays a plain link" do
-    :persistent_term.erase({LanternUI.Deprecated, :stat_href})
+    :persistent_term.erase({LanternUI.Deprecated, {:href, "stat_card"}})
 
     log =
       ExUnit.CaptureLog.capture_log(fn ->
@@ -339,5 +339,23 @@ defmodule LanternUI.StatTest do
     assert html =~ ~s(data-color="warning")
     assert html =~ ~s(class="lui-dt-stat-sparkline")
     assert html =~ "<svg"
+  end
+
+  test "a hint and more under the number, and no button inside a link" do
+    assigns = %{}
+
+    doc =
+      ~H"""
+      <LanternUI.Components.Stat.stat_card id="plain" label="On time" value="93%" hint="Before 6 pm.">
+        On target
+      </LanternUI.Components.Stat.stat_card>
+      <LanternUI.Components.Stat.stat_card id="link" label="On time" value="93%" hint="x" href="/" />
+      """
+      |> Phoenix.LiveViewTest.rendered_to_string()
+      |> Floki.parse_fragment!()
+
+    assert Floki.attribute(doc, "#plain button", "aria-label") == ["About On time"]
+    assert doc |> Floki.find("#plain > .lui-dt-stat-more") |> Floki.text() =~ "On target"
+    assert Floki.find(doc, "#link button, #link .lui-dt-stat-more") == []
   end
 end

@@ -3,6 +3,7 @@ export const LanternConfirm = {
   mounted() {
     this.typed = ""
     this.onInput = ({ target }) => {
+      if (target !== this.input()) return
       this.typed = target.value
       this.sync()
     }
@@ -15,25 +16,30 @@ export const LanternConfirm = {
     this.closing = new window.MutationObserver(() => {
       if (!dialog.hidden) return
       this.typed = ""
+      this.el.querySelector("form").reset()
       this.sync()
     })
     this.closing.observe(dialog, { attributeFilter: ["hidden"] })
     this.sync()
   },
 
+  // Without a name to type there are only the fields of the page.
+  input() {
+    return this.el.querySelector('input[name="confirm"]')
+  },
+
   sync() {
-    const input = this.el.querySelector("input")
-    if (input.value !== this.typed) input.value = this.typed
+    const input = this.input()
+    if (input && input.value !== this.typed) input.value = this.typed
     for (const button of this.el.querySelectorAll(".lui-alert-dialog-action button")) {
-      button.setAttribute("form", input.form.id)
-      button.disabled = this.typed !== this.el.dataset.answer
+      button.setAttribute("form", this.el.querySelector("form").id)
+      if (input) button.disabled = this.typed !== this.el.dataset.answer
     }
   },
 
   updated() {
     this.sync()
-    const input = this.el.querySelector("input")
-    if (this.sent && input.ariaInvalid === "true") input.focus()
+    if (this.sent) this.el.querySelector('input[aria-invalid="true"]')?.focus()
     this.sent = false
   },
 

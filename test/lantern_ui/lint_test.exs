@@ -120,18 +120,18 @@ defmodule LanternUI.LintTest do
 
   test "flags deprecated components with their replacement", %{dir: dir} do
     File.write!(Path.join(dir, "page.heex"), """
-    <.icon_button label="Delete" />
-    <.segmented />
+    <.menu label="Actions" />
+    <.page_header title="Users" />
     """)
 
     findings = Lint.scan(dir)
 
     assert Enum.map(findings, &{&1.rule, &1.match}) == [
-             {:deprecated_component, "<.icon_button"},
-             {:deprecated_component, "<.segmented"}
+             {:deprecated_component, "<.menu"},
+             {:deprecated_component, "<.page_header"}
            ]
 
-    assert hd(findings).hint =~ "button"
+    assert hd(findings).hint =~ "dropdown"
     assert hd(findings).hint =~ "deprecated"
   end
 
@@ -272,18 +272,18 @@ defmodule LanternUI.LintTest do
 
   test "unknown attrs on strict components get did-you-mean", %{dir: dir} do
     File.write!(Path.join(dir, "page.heex"), """
-    <.thumbnail sizes="sm" />
+    <.theme presets="shadcn" />
     """)
 
     assert [
              %{
                rule: :unknown_attr,
-               match: "sizes",
+               match: "presets",
                hint: hint
              }
            ] = Lint.scan(dir)
 
-    assert hint =~ "size"
+    assert hint =~ "preset"
   end
 
   test "attrs pass through on components with :rest, and phx/data attrs are exempt", %{

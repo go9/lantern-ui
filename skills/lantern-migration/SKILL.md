@@ -35,7 +35,7 @@ Use function-and-arity exclusions only for real local collisions. Leave comment 
 | Existing UI | LanternUI |
 |---|---|
 | bespoke shell/sidebar | `app_shell`, `nav_group`, `nav_item` |
-| raw table/rows | `data_table` or `resource_list` |
+| raw table/rows | `data_table` or `list_row` |
 | hand-built breadcrumb, page title, page buttons | `page_shell`, once in each page |
 | metric cards | `stat_card`, `stat_grid`, or data-table stats |
 | empty/loading state | `empty_state`, `loading`, `skeleton` |
@@ -52,7 +52,7 @@ In flex columns, an `overflow-*` child may shrink unexpectedly. Add `shrink-0` t
 
 ## 4. Tables and records
 
-Use `data_table` for searchable/filterable/sortable/paginated data. Use `resource_list` for small resource collections without table machinery.
+Use `data_table` for searchable/filterable/sortable/paginated data. Use `list_row` for small resource collections without table machinery.
 
 A list is flat: status is a column and a filter, never a heading above rows. Only rows that the reader pinned get a band, with `group` of `data_table`. When the existing UI groups rows under headers, flatten it: status on each row, rows ordered by status and then by date, the counts in the filter.
 

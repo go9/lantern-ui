@@ -291,3 +291,38 @@ test("jumping from the keyboard moves focus to the transcript before the button 
   assert.equal(focused, viewport)
   assert.equal(viewport.scrollTop, 900)
 })
+
+test("earlier messages come in above and the reader stays where they are", () => {
+  const { hook, root, viewport, content, document } = setup()
+  viewport.scrollHeight = 500
+  const add = (y) => {
+    const item = new Element(document)
+    item.setAttribute("data-part", "item")
+    item.isConnected = true
+    item.y = y
+    item.getBoundingClientRect = () => ({ top: item.y - viewport.scrollTop, bottom: item.y + 50 - viewport.scrollTop })
+    content.append(item)
+    return item
+  }
+  viewport.getBoundingClientRect = () => ({ top: 0, bottom: 100 })
+  const [first, second] = [add(0), add(60)]
+  const earlier = new Element(document, "button")
+  earlier.setAttribute("data-part", "earlier")
+  root.append(earlier)
+
+  viewport.scrollTop = 55
+  earlier.click()
+  assert.equal(hook.following, false)
+  hook.beforeUpdate()
+  first.y += 300
+  second.y += 300
+  hook.updated()
+  assert.equal(viewport.scrollTop, 355)
+
+  // Who follows the end is not held.
+  hook.following = true
+  hook.beforeUpdate()
+  second.y += 100
+  hook.updated()
+  assert.equal(viewport.scrollTop, 355)
+})

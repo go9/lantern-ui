@@ -195,7 +195,6 @@ defmodule LanternUI.QA.FoundationLive do
     <.sheet id="sheet" title="Sheet">
       <.date_picker id="in-sheet-date" name="in_sheet_date" label="Date" />
     </.sheet>
-    <.side_panel_toggle id="panel-toggle" panel_id="tick" panel_key="qa" open label="Panel" />
     <.button id="solid" variant="solid">Save</.button>
     <.button id="pressed-other" pressed><.icon name="funnel" /></.button>
     <.button id="pressed-bookmark" pressed><.icon name="bookmark" /></.button>

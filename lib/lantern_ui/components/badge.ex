@@ -12,7 +12,7 @@ defmodule LanternUI.Components.Badge do
   A status or a count in a pill. The word has to say what the color says.
 
       <.badge color="success">Active</.badge>
-      <.badge color="danger" variant="solid" size="sm">3</.badge>
+      <.badge color="danger" variant="solid" size="sm" count>3</.badge>
 
   It stays on one line. Put text of unknown length in a `span`, and it ends in "…" when there
   is no room:
@@ -32,6 +32,7 @@ defmodule LanternUI.Components.Badge do
   )
 
   attr(:size, :string, default: "md", values: ~w(sm md lg), doc: "18, 20 or 24px high.")
+  attr(:count, :boolean, default: false, doc: "It holds a number: one digit is a circle.")
   attr(:class, :any, default: nil, doc: "Extra classes.")
   attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
   slot(:inner_block, required: true, doc: "Text, an icon or both.")
@@ -43,6 +44,7 @@ defmodule LanternUI.Components.Badge do
       data-color={@color || "neutral"}
       data-variant={@variant || "soft"}
       data-size={@size || "md"}
+      data-count={@count}
       {@rest}
     >
       {render_slot(@inner_block)}

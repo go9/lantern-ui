@@ -22,7 +22,11 @@ defmodule LanternUI.Components.CopyButton do
       <.copy_button value={@invite_url} variant="outline">Copy invite link</.copy_button>
   """
   attr(:value, :string, required: true, doc: "The text to copy. With `nil` the button is off.")
-  attr(:label, :string, default: "Copy", doc: "Name and tooltip of the button without text.")
+
+  attr(:label, :string,
+    default: nil,
+    doc: "Name and tooltip of the button without text. Without it: `Copy`."
+  )
 
   attr(:variant, :string,
     default: "ghost",
@@ -79,19 +83,53 @@ defmodule LanternUI.Components.CopyButton do
 
       <.copy_field :if={@new_key} label="API key" value={@new_key} secret />
 
-  The secret is in the page from the moment you render it. So render it once, right after
-  making it, and take it out of the assigns when people are done.
+  The secret is in the page from the moment you render it. So for one that you keep, leave out
+  the `value` and give an event. The eye and the copy button ask for the value, and only the
+  browser has it, until it hides again:
+
+      <.copy_field label="Password" on_reveal="reveal" phx-value-id={@database.id} />
+
+  The page answers it:
+
+      def handle_event("reveal", %{"id" => id}, socket) do
+        case Databases.reveal_password(socket.assigns.current_scope, id) do
+          {:ok, password} -> {:reply, %{value: password}, socket}
+          {:error, _reason} -> {:reply, %{error: "Only owners can see it."}, socket}
+        end
+      end
+
+  To show a new secret one time, use `secret_dialog`. In a cell of a table, use `size="sm"`.
   """
-  attr(:value, :string, required: true, doc: "The text to show and copy.")
+  attr(:value, :string, default: nil, doc: "The text to show and copy.")
+
+  attr(:on_reveal, :string,
+    default: nil,
+    doc: "Event that answers with `value` or `error`. For a secret without a `value`."
+  )
+
   attr(:label, :string, default: nil, doc: "What it is. Shows above it and names the buttons.")
   attr(:prompt, :string, default: nil, doc: "Sign before a command, such as `$`. Not copied.")
   attr(:secret, :boolean, default: false, doc: "Hide it until people press the eye.")
+
+  attr(:size, :string,
+    default: "md",
+    values: ~w(sm md),
+    doc: "`sm` is one line without a frame, cut off at the end."
+  )
+
   attr(:id, :string, default: nil, doc: "DOM id. Generated when left out.")
   attr(:class, :any, default: nil, doc: "Extra classes.")
-  attr(:rest, :global, doc: "HTML attributes.")
+
+  attr(:rest, :global,
+    doc: "HTML attributes. `phx-value-*` and `phx-target` go with `on_reveal`."
+  )
 
   def copy_field(assigns) do
-    assigns = Shared.put_id(assigns, assigns.id, "copy-field")
+    assigns =
+      assigns
+      |> Shared.put_id(assigns.id, "copy-field")
+      |> assign(:secret, assigns.secret || !!assigns.on_reveal)
+      |> assign(:off, is_nil(assigns.value) && !assigns.on_reveal)
 
     ~H"""
     <div
@@ -100,13 +138,15 @@ defmodule LanternUI.Components.CopyButton do
       role={@label && "group"}
       aria-label={@label}
       phx-hook={@secret && "LanternSecret"}
+      data-reveal={@on_reveal}
+      data-failed-text={@on_reveal && Shared.translate("It did not work. Try again.")}
       {@rest}
     >
       <span :if={@label} class="lui-label" aria-hidden="true">{@label}</span>
-      <div class="lui-copy-field">
+      <div class="lui-copy-field" data-size={@size || "md"}>
         <span :if={@prompt} class="lui-copy-prompt" aria-hidden="true">{@prompt}</span>
         <code :if={!@secret}>{@value}</code>
-        <code :if={@secret} phx-no-format><span data-part="secret"></span><span data-part="hidden"><span aria-hidden="true">••••••••••••</span><span class="lui-sr-only">{Shared.translate("Hidden")}</span></span></code>
+        <code :if={@secret} phx-no-format><span data-part="secret"></span><span data-part="hidden"><span aria-hidden="true">••••••••••••</span><span class="lui-sr-only">{Shared.translate("Hidden")}</span></span><span :if={@on_reveal} class="lui-error" data-part="error" role="status"></span></code>
         <Button.button
           :if={@secret}
           type="button"
@@ -114,12 +154,16 @@ defmodule LanternUI.Components.CopyButton do
           variant="ghost"
           label={named(Shared.translate("Show"), @label)}
           pressed={false}
-          disabled={is_nil(@value)}
+          disabled={@off}
           data-part="show"
         >
           <Icon.icon name="eye" /><Icon.icon name="eye-slash" />
         </Button.button>
-        <.copy_button value={@value} label={named(Shared.translate("Copy"), @label)} size="sm" />
+        <.copy_button
+          value={if @on_reveal, do: "", else: @value}
+          label={named(Shared.translate("Copy"), @label)}
+          size="sm"
+        />
       </div>
     </div>
     """

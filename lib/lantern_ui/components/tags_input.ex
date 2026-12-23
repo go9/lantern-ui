@@ -39,6 +39,13 @@ defmodule LanternUI.Components.TagsInput do
   attr(:label, :string, default: nil, doc: "Label above the field.")
   attr(:help_text, :string, default: nil, doc: "Line under the field, when there are no errors.")
   attr(:errors, :list, default: [], doc: "Error messages. The field's own, when left out.")
+
+  attr(:variant, :string,
+    default: "outline",
+    values: ~w(outline text),
+    doc: "`text` has no box until people point at it or go there."
+  )
+
   attr(:disabled, :boolean, default: false, doc: "Dims it, and sends nothing.")
   attr(:class, :any, default: nil, doc: "Extra classes.")
 
@@ -64,6 +71,7 @@ defmodule LanternUI.Components.TagsInput do
       id={"#{@id}-tags"}
       class={Class.merge(["lui-field lui-tags", @class])}
       phx-hook="LanternTags"
+      data-variant={@variant == "text" && "text"}
       data-value={Jason.encode!(@tags)}
       data-added={Shared.translate("%{tags} added")}
       data-removed={Shared.translate("%{tags} removed")}

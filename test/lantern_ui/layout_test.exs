@@ -1021,7 +1021,8 @@ defmodule LanternUI.LayoutTest do
       css = File.read!("assets/css/lantern_ui.css")
       refute css =~ ~r/\.lui-app-sidebar-links\s*\{\s*display:\s*none/
       # Only a label with an icon in front of it leaves the rail.
-      assert css =~ ".lui-app[data-collapsed] .lui-nav-item-icon ~ .lui-nav-item-label {"
+      assert css =~
+               ".lui-app[data-collapsed] .lui-nav-item-icon ~ :is(.lui-nav-item-label, .lui-nav-item-text) {"
     end
   end
 
@@ -1051,7 +1052,7 @@ defmodule LanternUI.LayoutTest do
       assert css =~ ~r/\.lui-btn\s*\{[^}]*text-decoration:\s*none/s
       # Glyph + label pairs sit in flex rows that used to butt together.
       assert css =~ ~r/\.lui-list-row-leading\s*\{[^}]*gap:/s
-      assert css =~ ~r/\.lui-property-value\s*\{[^}]*gap:/s
+      assert css =~ ~r/\.lui-dl-value\s*\{[^}]*gap:/s
       # Card footers lay status text and actions on one row.
       assert css =~ ~r/\.lui-card-foot\s*\{[^}]*justify-content:\s*space-between/s
     end

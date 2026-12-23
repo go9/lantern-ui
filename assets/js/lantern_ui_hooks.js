@@ -15,6 +15,7 @@ import { claimEscape, enterLayer, isComposing, leaveLayer, raiseToasts, topLayer
 import { showOpenTab } from "./show_open_tab.js"
 import { installBehaviours } from "./behaviours.js"
 import { lazyHook } from "./lazy.js"
+import { LanternSecretDialog } from "./hooks/secret_dialog.js"
 
 export { installBehaviours }
 
@@ -335,7 +336,8 @@ const LanternSidebar = {
         return this.persistDisclosure(disclosure, true)
       }
 
-      if (e.target.closest('[data-part="sidebar"] .lui-nav-item')) this.setNav(false)
+      // The button of a switcher opens its popup here; what people choose in it closes the drawer.
+      if (e.target.closest('[data-part="sidebar"] .lui-nav-item') && !e.target.closest('[data-part="trigger"]')) this.setNav(false)
     }
 
     this.showSidebarTooltip = (target) => {
@@ -392,10 +394,18 @@ const LanternSidebar = {
       this.setNav(false)
     }
 
+    this.onHotkey = (e) => {
+      const pressed = (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === this.el.dataset.toggleKey
+      if (!pressed || e.defaultPrevented) return
+      e.preventDefault()
+      if (this.mq.matches) this.el.querySelector('[data-part="sidebar-collapse"]')?.click()
+      else this.setNav(!this.navOpen)
+    }
     this.mq = window.matchMedia(MOBILE_NAV_MQ)
     this.onMq = () => this.mq.matches && this.setNav(false)
     this.listeners = [
       [this.el, "click", this.onClick],
+      [document, "keydown", this.onHotkey],
       [this.el, "pointerover", this.onPointerOver],
       [this.el, "pointerout", this.onPointerOut],
       [this.el, "focusin", this.onFocusIn],
@@ -624,9 +634,38 @@ function onAnswer(hook, list, mark) {
 const LanternRelativeTime = lazyHook(() => import("./hooks/relative_time.js").then((m) => m.LanternRelativeTime))
 const LanternCopy = lazyHook(() => import("./hooks/copy_button.js").then((m) => m.LanternCopy))
 const LanternSecret = lazyHook(() => import("./hooks/copy_button.js").then((m) => m.LanternSecret))
+const LanternRowTree = lazyHook(() => import("./hooks/row_tree.js").then((m) => m.LanternRowTree))
+const LanternEditable = lazyHook(() => import("./hooks/editable.js").then((m) => m.LanternEditable))
 const LanternConfirm = lazyHook(() => import("./hooks/confirm.js").then((m) => m.LanternConfirm))
+const LanternEnvInput = lazyHook(() => import("./hooks/env_input.js").then((m) => m.LanternEnvInput))
 const LanternTags = lazyHook(() => import("./hooks/tags_input.js").then((m) => m.LanternTags))
+const LanternBoard = lazyHook(() => import("./hooks/board.js").then((m) => m.LanternBoard))
 const LanternFileUpload = lazyHook(() => import("./hooks/file_upload.js").then((m) => m.LanternFileUpload))
+// An uploader for LiveView, not a hook: `new LiveSocket(…, { uploaders: { LanternPut } })`.
+export const LanternPut = (entries, onViewError) => import("./hooks/file_upload.js").then((m) => m.put(entries, onViewError))
+const LanternFilterBar = lazyHook(() => import("./hooks/filter_bar.js").then((m) => m.LanternFilterBar))
+const LanternGantt = lazyHook(() => import("./hooks/gantt.js").then((m) => m.LanternGantt))
+// browser_storage/1: sends the kept value to the page, and keeps what the page says.
+const LanternBrowserStorage = {
+  mounted() {
+    this.handleEvent("lantern:store", ({ key, value }) => {
+      if (key === this.el.dataset.key) stored(`lantern:store:${key}`, value === null ? null : JSON.stringify(value))
+    })
+    this.load()
+  },
+
+  // A new process on the server knows nothing of it.
+  reconnected() {
+    this.load()
+  },
+
+  load() {
+    const { key, onLoad } = this.el.dataset
+    const value = storedJson(`lantern:store:${key}`)
+    if (value !== null) this.pushEventTo(this.el, onLoad, { key, value })
+  },
+}
+
 const LanternShortcut = lazyHook(() => import("./hooks/shortcut.js").then((m) => m.LanternShortcut))
 
 // Only a script can set the third state of a checkbox.
@@ -1117,79 +1156,6 @@ const LanternRowClick = {
   },
 }
 
-const TILE_INTERACTIVE =
-  'a, button, input, select, textarea, label, summary, [role="button"], [data-tile-ignore]'
-
-const LanternMediaTile = {
-  mounted() {
-    this.toggle = () => {
-      if (this.el.dataset.selectable !== "true") return
-      const nextSelected = this.el.dataset.selected !== "true"
-      const eventName = this.el.dataset.tileSelect
-
-      if (eventName && this.pushEvent) {
-        this.pushEvent(eventName, { id: this.el.id, selected: nextSelected })
-      } else {
-        const checkbox = this.el.querySelector('[data-part="selection"] [role="checkbox"]')
-        if (checkbox) {
-          checkbox.setAttribute("data-checked", String(nextSelected))
-          checkbox.setAttribute("aria-checked", String(nextSelected))
-        }
-        this.el.dataset.selected = String(nextSelected)
-        this.el.setAttribute("aria-selected", String(nextSelected))
-        this.el.dispatchEvent(
-          new CustomEvent("lantern:tile:select", {
-            bubbles: true,
-            detail: { id: this.el.id, selected: nextSelected },
-          })
-        )
-      }
-    }
-
-    this.onClick = (e) => {
-      if (e.defaultPrevented || e.button !== 0) return
-      const checkbox = e.target.closest('[data-part="selection"] [role="checkbox"]')
-      if (checkbox) {
-        this.toggle()
-        return
-      }
-      const interactive = e.target.closest(TILE_INTERACTIVE)
-      if (interactive && interactive !== this.el) return
-
-      if (this.el.dataset.selectable === "true") {
-        this.toggle()
-      }
-    }
-
-    this.onKeydown = (e) => {
-      if (!e.target.closest('[data-part="selection"] [role="checkbox"]')) return
-      if (e.key === " " || e.key === "Enter") {
-        e.preventDefault()
-        this.toggle()
-      }
-    }
-
-    this.onImageError = (e) => {
-      const image = e.target.closest('[data-part="image"]')
-      if (!image) return
-      image.hidden = true
-      const empty = this.el.querySelector('[data-part="empty"]')
-      if (empty) empty.hidden = false
-      this.el.dataset.empty = "true"
-    }
-
-    this.el.addEventListener("click", this.onClick)
-    this.el.addEventListener("keydown", this.onKeydown)
-    this.el.addEventListener("error", this.onImageError, true)
-  },
-
-  destroyed() {
-    this.el.removeEventListener("click", this.onClick)
-    this.el.removeEventListener("keydown", this.onKeydown)
-    this.el.removeEventListener("error", this.onImageError, true)
-  },
-}
-
 // Runtime theming: loads persisted --lantern-* overrides and injects them as a
 // stylesheet (light overrides on :root/.light, dark overrides on .dark and the
 // system media query), so user-selected themes track the active theme instead
@@ -1365,11 +1331,12 @@ const LanternCommand = {
     this.activeIndex = -1
     this.moved = false // the first item is marked until people move the mark
     this.waiting = null // the search that is waiting for its answer
+    this.page = !!this.el.querySelector('[data-part="page"]')
     this.capture()
 
     this.el.addEventListener("click", (e) => {
       const item = e.target.closest('[data-part="item"]')
-      if (item && !item.disabled) this.select(item)
+      if (item && !item.disabled) this.select(item, e.metaKey || e.ctrlKey)
     })
     this.el.addEventListener("input", (e) => {
       if (e.target === this.input) this.search(parseInt(this.el.dataset.debounce, 10))
@@ -1429,7 +1396,12 @@ const LanternCommand = {
     if (open !== serverOpen) open ? this.show() : this.hide()
     this.filter()
     this.mark(moved)
-    if (focused && this.open) this.input.focus()
+    const page = !!this.el.querySelector('[data-part="page"]')
+    if (this.open && page !== this.page) {
+      const first = page && this.el.querySelector('[data-part="page"] :is(textarea, input, button, a)')
+      ;(first || this.input).focus()
+    } else if (focused && this.open) this.input.focus()
+    this.page = page
   },
 
   // pushEvent goes to the parent LiveView. When the palette is rendered from a
@@ -1537,14 +1509,14 @@ const LanternCommand = {
     delay ? (this.searchTimer = setTimeout(push, delay)) : push()
   },
 
-  select(item) {
+  select(item, mod) {
     // An item carrying its own phx-click is already handled by LiveView —
     // pushing on_select too would fire the consumer's handler twice.
     const event = this.el.dataset.onSelect
     if (event && !item.hasAttribute("phx-click")) {
-      this.pushTo(event, { value: item.dataset.value ?? null })
+      this.pushTo(event, { value: item.dataset.value ?? null, ...(mod && { mod }) })
     }
-    if (this.el.dataset.closeOnSelect != null) this.hide()
+    if (this.el.dataset.closeOnSelect != null && item.dataset.keepOpen == null) this.hide()
   },
 
   setActive(index) {
@@ -1557,7 +1529,7 @@ const LanternCommand = {
 
   onKey(e) {
     const items = this.items()
-    if (!this.open || !items.length || isComposing(e)) return
+    if (!this.open || this.page || !items.length || isComposing(e)) return
     const last = items.length - 1
     const at = this.activeIndex
     const to = { ArrowDown: at < last ? at + 1 : 0, ArrowUp: at > 0 ? at - 1 : last, Home: 0, End: last }[e.key]
@@ -1566,7 +1538,8 @@ const LanternCommand = {
       this.setActive(to)
     } else if (e.key === "Enter" && items[at]) {
       // A real click, so that an item's own phx-click runs too.
-      items[at].click()
+      const { metaKey, ctrlKey } = e
+      items[at].dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, metaKey, ctrlKey }))
     } else return
     e.preventDefault()
   },
@@ -2013,159 +1986,67 @@ const LanternToast = {
 // every accordion renders `data-zag`.
 const LanternAccordion = lazyHook(() => import("./zag/accordion.js").then((m) => m.LanternZagAccordion))
 
+// Hides a closed notice of an action bar, also on the next visit.
 const LanternActionBar = {
   mounted() {
-    this._syncPromotion = () => {
-      const width = this.el.getBoundingClientRect().width
-      // Keep these CSS-pixel cutoffs aligned with the action-bar container queries.
-      const promoted = width > 1100 ? 3 : width >= 740 ? 2 : 1
-      this.el.setAttribute("data-promoted", String(promoted))
-      // The menu has what is not beside it. On a phone a button with an icon has no words, so
-      // the menu says them. The arrow keys skip an item with `data-disabled`.
-      for (const item of this.el.querySelectorAll('[role="menuitem"][data-promoted-index]:not([data-promoted-index="0"])')) {
-        item.hidden = Number(item.dataset.promotedIndex) <= promoted && !(promoted === 1 && item.dataset.hasIcon)
-        item.toggleAttribute("data-disabled", item.hidden)
-      }
-    }
-
-    this._syncNoticeDismissal = () => {
-      const notice = this.el.querySelector("[data-action-bar-notice]")
-      if (!notice || this.el.dataset.dismissalEvent) return
-
-      const key = notice.dataset.dismissalKey
-      const serverDismissed = notice.dataset.serverDismissed === "true"
-      if (serverDismissed) {
-        notice.hidden = true
-        return
-      }
-
-      let stored = false
-      if (key) {
-        try {
-          stored = localStorage.getItem(`lantern:notice:${key}`) === "dismissed"
-        } catch (_) {
-          // Private browsing and storage quotas do not prevent this page from working.
-        }
-      }
-
-      notice.hidden = stored || this._fallbackDismissedKey === key
-    }
-
-    this._onDismissClick = (event) => {
-      const dismiss = event.target.closest?.("[data-part='dismiss']")
-      const notice = this.el.querySelector("[data-action-bar-notice]")
-      if (!dismiss || !notice || !notice.contains(dismiss) || this.el.dataset.dismissalEvent) return
-
-      const key = notice.dataset.dismissalKey
-      if (!key) return
-      this._fallbackDismissedKey = key
-      try {
-        localStorage.setItem(`lantern:notice:${key}`, "dismissed")
-      } catch (_) {
-        // Keep the dismissal for this mounted page even if storage is unavailable.
-      }
-      notice.hidden = true
-    }
-
-    this._syncPromotion()
-    if (typeof ResizeObserver !== "undefined") {
-      this._promotionObserver = new ResizeObserver(this._syncPromotion)
-      this._promotionObserver.observe(this.el)
-    } else {
-      this.el.ownerDocument.defaultView.addEventListener("resize", this._syncPromotion)
-    }
-
-    this.el.addEventListener("click", this._onDismissClick)
-    this._syncNoticeDismissal()
+    this.el.addEventListener("click", (e) => {
+      if (!e.target.closest("[data-part=dismiss]")) return
+      this.closed = this.el.dataset.dismissalKey // For a browser that keeps nothing.
+      stored(`lantern:notice:${this.closed}`, "dismissed")
+      this.updated()
+    })
+    this.updated()
   },
-
   updated() {
-    this._syncPromotion?.()
-    this._syncNoticeDismissal?.()
-  },
-
-  destroyed() {
-    this._promotionObserver?.disconnect()
-    this.el.ownerDocument.defaultView.removeEventListener("resize", this._syncPromotion)
-    this.el.removeEventListener("click", this._onDismissClick)
+    const key = this.el.dataset.dismissalKey
+    if (key === this.closed || stored(`lantern:notice:${key}`) === "dismissed") this.el.hidden = true
   },
 }
 
+
+// The larger image of a thumbnail, on hover and focus. An image that does not load leaves the
+// icon and has no larger one.
 const LanternThumbnail = {
   mounted() {
-    this.onShow = () => this.showPreview()
-    this.onHide = () => this.hidePreview()
-    this.onKey = (event) => { if (event.key === "Escape") this.hidePreview() }
-    this.onPosition = () => this.positionPreview()
-    this.el.addEventListener("mouseenter", this.onShow)
-    this.el.addEventListener("mouseleave", this.onHide)
-    this.el.addEventListener("focus", this.onShow)
-    this.el.addEventListener("blur", this.onHide)
-    this.el.addEventListener("keydown", this.onKey)
-    this.el.ownerDocument.defaultView.addEventListener("scroll", this.onPosition, true)
-    this.el.ownerDocument.defaultView.addEventListener("resize", this.onPosition)
-    // A source that fails to load shows the same placeholder as a missing one.
-    this.onError = () => { this.brokenSrc = this.el.dataset.previewSrc; this.markBroken() }
-    // Capture on the button: `error` does not bubble, and a patch may replace the <img>.
-    this.el.addEventListener("error", this.onError, true)
-    const img = this.el.querySelector("img")
-    if (img && img.complete && img.naturalWidth === 0) this.onError()
+    this.el.addEventListener("mouseenter", () => this.show())
+    this.el.addEventListener("mouseleave", () => this.hide())
+    this.el.addEventListener("focus", () => this.show())
+    this.el.addEventListener("blur", () => this.hide())
+    this.el.addEventListener("keydown", (e) => e.key === "Escape" && this.hide())
+    // Capture: `error` does not bubble, and a patch may replace the <img>.
+    this.el.addEventListener("error", () => this.fail(), true)
+    const img = this.img()
+    if (img.complete && img.naturalWidth === 0) this.fail()
   },
   updated() {
-    if (this.preview) this.preview.querySelector("img").src = this.el.dataset.previewSrc || ""
-    this.markBroken()
-    this.positionPreview()
+    const src = this.img().src
+    this.el.toggleAttribute("data-broken", src === this.broken)
+    if (this.preview) this.preview.firstChild.src = src
   },
-  markBroken() {
-    const broken = this.brokenSrc != null && this.brokenSrc === this.el.dataset.previewSrc
-    this.el.toggleAttribute("data-broken", broken)
+  destroyed() { this.hide() },
+  img() { return this.el.querySelector("img") },
+  fail() {
+    this.broken = this.img().src
+    this.el.setAttribute("data-broken", "")
+    this.hide()
   },
-  showPreview() {
-    if (!this.el.dataset.previewSrc || this.el.hasAttribute("data-broken")) return
-    if (!this.preview) {
-      this.preview = this.el.ownerDocument.createElement("div")
-      this.preview.className = "lui-thumbnail-preview"
-      this.preview.setAttribute("role", "img")
-      this.preview.setAttribute("aria-label", this.el.dataset.previewAlt || "Image preview")
-      const img = this.el.ownerDocument.createElement("img")
-      img.alt = ""
-      img.src = this.el.dataset.previewSrc
-      this.preview.append(img)
-      this.el.ownerDocument.body.append(this.preview)
-    }
-    this.positionPreview()
+  show() {
+    if (this.preview || this.el.hasAttribute("data-broken")) return
+    this.preview = document.createElement("div")
+    this.preview.className = "lui-thumbnail-preview"
+    this.preview.dataset.scope = "tooltip" // Escape still closes the dialog around it.
+    this.preview.setAttribute("aria-hidden", "true")
+    this.preview.append(Object.assign(document.createElement("img"), { src: this.img().src, alt: "" }))
+    document.body.append(this.preview)
+    this.untrack = trackPosition(this.el, this.preview, { placement: "right-start" })
   },
-  positionPreview() {
+  hide() {
     if (!this.preview) return
-    const win = this.el.ownerDocument.defaultView
-    const rect = this.el.getBoundingClientRect()
-    const size = this.preview.getBoundingClientRect().width
-    const gap = 8
-    const right = rect.right + gap
-    const left = rect.left - size - gap
-    if (right + size <= win.innerWidth - gap || left >= gap) {
-      this.preview.style.left = `${right + size <= win.innerWidth - gap ? right : left}px`
-      this.preview.style.top = `${Math.max(gap, Math.min(rect.top, win.innerHeight - size - gap))}px`
-    } else {
-      const below = rect.bottom + gap
-      this.preview.style.left = `${Math.max(gap, Math.min(rect.left, win.innerWidth - size - gap))}px`
-      this.preview.style.top = `${below + size <= win.innerHeight - gap ? below : Math.max(gap, rect.top - size - gap)}px`
-    }
-  },
-  hidePreview() { this.preview?.remove(); this.preview = null },
-  destroyed() {
-    this.hidePreview()
-    this.el.removeEventListener("mouseenter", this.onShow)
-    this.el.removeEventListener("mouseleave", this.onHide)
-    this.el.removeEventListener("focus", this.onShow)
-    this.el.removeEventListener("blur", this.onHide)
-    this.el.removeEventListener("keydown", this.onKey)
-    this.el.ownerDocument.defaultView.removeEventListener("scroll", this.onPosition, true)
-    this.el.ownerDocument.defaultView.removeEventListener("resize", this.onPosition)
-    this.el.removeEventListener("error", this.onError, true)
+    this.untrack()
+    this.preview.remove()
+    this.preview = null
   },
 }
-
 
 // Moves items within and between lists: see hooks/sortable.js, loaded when a page has a list.
 const LanternSortable = lazyHook(() => import("./hooks/sortable.js").then((m) => m.LanternSortable))
@@ -2176,6 +2057,7 @@ const LanternLogView = lazyHook(() => import("./hooks/log_view.js").then((m) => 
 // APG treeview. Server owns current/expanded (aria-current, aria-expanded,
 // hidden groups). The hook owns roving tabindex, aria-selected, typeahead,
 // and keyboard. Expand/select are pushed; the hook does not flip hidden.
+const OWN_CONTROL = "a, button, input, select, textarea, label, [popover]"
 const LanternTree = {
   mounted() {
     this.search = ""
@@ -2187,6 +2069,16 @@ const LanternTree = {
     this.el.addEventListener("click", this.onClick)
     this.el.addEventListener("focusin", this.onFocusIn)
     this.syncTabindex()
+    // The server owns what is open, so it hears what the reader left another way.
+    for (const [id, expanded] of Object.entries(this.kept())) {
+      const item = this.allItems().find((el) => el.dataset.id === id)
+      if (item && this.isParent(item) && this.isExpanded(item) !== expanded) this.push("onToggle", { id, expanded })
+    }
+  },
+
+  kept() {
+    const { remember } = this.el.dataset
+    return (remember && storedJson(`lui-tree:${remember}`)) || {}
   },
 
   // The focused item and its parents: a patch may hide or remove the item.
@@ -2291,13 +2183,23 @@ const LanternTree = {
   toggle(item, expanded) {
     if (!this.isParent(item)) return
     const next = expanded == null ? !this.isExpanded(item) : expanded
-    this.push("onToggle", { id: item.dataset.id, expanded: next })
+    const { id } = item.dataset
+    const { remember } = this.el.dataset
+    if (remember) stored(`lui-tree:${remember}`, JSON.stringify({ ...this.kept(), [id]: next }))
+    this.push("onToggle", { id, expanded: next })
+  },
+
+  check(item) {
+    if (item.getAttribute("aria-disabled") === "true") return
+    this.focusItem(item)
+    this.push("onCheck", { id: item.dataset.id, checked: item.getAttribute("aria-checked") !== "true" })
   },
 
   select(item) {
     if (!item || item.getAttribute("aria-disabled") === "true") return
     this.focusItem(item)
-    this.push("onSelect", { id: item.dataset.id })
+    if (this.el.dataset.onSelect) this.push("onSelect", { id: item.dataset.id })
+    else this.toggle(item)
   },
 
   handleFocusIn(e) {
@@ -2319,6 +2221,10 @@ const LanternTree = {
     if (!row || !this.el.contains(row)) return
     const item = row.closest("[data-part=\"item\"]")
     if (!item || !this.el.contains(item)) return
+    if (e.target.closest("[data-part=\"check\"]")) return this.check(item)
+    // A link, a button or a field in the row does its own work.
+    const own = e.target.closest(OWN_CONTROL)
+    if (own && row.contains(own)) return
     this.select(item)
   },
 
@@ -2364,8 +2270,12 @@ const LanternTree = {
       return
     }
     if (e.key === "Enter" || e.key === " ") {
+      if (e.target !== item && e.target.closest(OWN_CONTROL)) return
       e.preventDefault()
-      this.select(item)
+      const link = item.querySelector(':scope > [data-part="row"] a[data-part="label"]')
+      if (e.key === " " && item.hasAttribute("aria-checked")) this.check(item)
+      else if (link && item.getAttribute("aria-disabled") !== "true") link.click()
+      else this.select(item)
       return
     }
     if (e.key.length === 1 && e.key !== " ") this.typeahead(e.key)
@@ -2427,21 +2337,28 @@ export const Hooks = {
   LanternAccordion,
   LanternTableChrome,
   LanternRowClick,
-  LanternMediaTile,
-  LanternThumbnail,
+  LanternEditable,
+  LanternRowTree,
   LanternTheme,
   LanternSortable,
+  LanternThumbnail,
   LanternLogView,
   LanternTree,
   LanternMoney,
   LanternRelativeTime,
   LanternCopy,
   LanternSecret,
+  LanternSecretDialog,
   LanternConfirm,
   LanternShortcut,
+  LanternBrowserStorage,
+  LanternEnvInput,
   LanternTags,
   LanternCheckbox,
+  LanternBoard,
   LanternFileUpload,
+  LanternFilterBar,
+  LanternGantt,
 }
 export {
   ChartInteraction,
@@ -2465,21 +2382,28 @@ export {
   LanternAccordion,
   LanternTableChrome,
   LanternRowClick,
-  LanternMediaTile,
-  LanternThumbnail,
+  LanternEditable,
+  LanternRowTree,
   LanternTheme,
   LanternSortable,
+  LanternThumbnail,
   LanternLogView,
   LanternTree,
   LanternMoney,
   LanternRelativeTime,
   LanternCopy,
   LanternSecret,
+  LanternSecretDialog,
   LanternConfirm,
   LanternShortcut,
+  LanternBrowserStorage,
+  LanternEnvInput,
   LanternTags,
   LanternCheckbox,
+  LanternBoard,
   LanternFileUpload,
+  LanternFilterBar,
+  LanternGantt,
 }
 export default Hooks
 
@@ -2543,6 +2467,7 @@ const LanternMessageScroller = {
     }
     this.viewport.addEventListener("scroll", this.scroll)
     this._onRootClick = (event) => {
+      if (event.target.closest('[data-part="earlier"]')) this.following = false
       if (!event.target.closest('[data-part="jump-latest"]')) return
       // The button hides at the bottom; keep keyboard focus on the transcript.
       if (document.activeElement === this.button) this.viewport.focus({ preventScroll: true })
@@ -2582,8 +2507,24 @@ const LanternMessageScroller = {
     const right = Math.min(port.right, window.innerWidth)
     return rect.bottom > top && rect.top < bottom && rect.right > left && rect.left < right
   },
+  // A reader who is not at the end keeps their place, whatever comes in above it.
+  beforeUpdate() {
+    this.held = null
+    if (this.following) return
+    const { top } = this.viewport.getBoundingClientRect()
+    const item = [...this.content.querySelectorAll('[data-part="item"]')].find((el) => el.getBoundingClientRect().bottom > top)
+    if (item) this.held = { item, top: item.getBoundingClientRect().top }
+  },
   // A server patch resets the root's and the button's state.
   updated() {
+    const { held } = this
+    const moved = () => held.item.getBoundingClientRect().top - held.top
+    if (held?.item.isConnected && moved()) {
+      // Items out of sight have a guessed height until they were drawn once.
+      this.content.dataset.measure = ""
+      this.viewport.scrollTop += moved()
+      requestAnimationFrame(() => requestAnimationFrame(() => delete this.content.dataset.measure))
+    }
     this.updateState()
   },
   reconnected() {
@@ -2608,57 +2549,6 @@ const LanternMessageScroller = {
 
 Hooks.LanternMessageScroller = LanternMessageScroller
 export { LanternMessageScroller }
-
-// Right-hand inspector panel (#2861). Port of flicker's TicketPanel: the
-// LiveView owns `open`; this hook remembers the viewer's last choice in
-// localStorage and restores it on mount. With no stored choice the panel
-// opens on a wide viewport (≥1280px) and stays closed below.
-const LanternSidePanel = {
-  storageKey() {
-    return `lui-side-panel:${this.el.dataset.panelKey || this.el.id}`
-  },
-
-  readStored() {
-    try {
-      const stored = window.localStorage.getItem(this.storageKey())
-      if (stored === "open") return true
-      if (stored === "closed") return false
-    } catch (_e) {}
-    return null
-  },
-
-  writeStored(open) {
-    try {
-      window.localStorage.setItem(this.storageKey(), open ? "open" : "closed")
-    } catch (_e) {}
-  },
-
-  isOpen() {
-    return this.el.getAttribute("aria-pressed") === "true"
-  },
-
-  eventName() {
-    return this.el.dataset.event || "set_panel"
-  },
-
-  persistEventName() {
-    return this.el.dataset.persistEvent || "side_panel"
-  },
-
-  mounted() {
-    let open = this.readStored()
-    if (open === null) open = window.innerWidth >= 1280
-    if (open !== this.isOpen()) this.pushEvent(this.eventName(), { open })
-    this.handleEvent(this.persistEventName(), ({ open }) => this.writeStored(!!open))
-  },
-
-  updated() {
-    this.writeStored(this.isOpen())
-  },
-}
-
-Hooks.LanternSidePanel = LanternSidePanel
-export { LanternSidePanel }
 
 // Tabs / segmented control: Left/Right/Up/Down/Home/End move and activate.
 // Legacy keyboard path, kept for `role="radiogroup"` lists (Zag's tab
@@ -2716,12 +2606,10 @@ const LanternTabsLegacy = {
 // without `data-zag` stay on the legacy keyboard hook.
 const LanternTabs = lazyHook(() => import("./zag/tabs.js").then((m) => m.LanternZagTabs), LanternTabsLegacy)
 
-const LanternSegmented = LanternTabs
 
 if (typeof document !== "undefined") installBehaviours(document)
 Hooks.LanternTabs = LanternTabs
-Hooks.LanternSegmented = LanternSegmented
-export { LanternTabs, LanternSegmented }
+export { LanternTabs }
 
 // Width is local UI state. Delegate through the root so patched parts keep working.
 const LanternSplitPane = {

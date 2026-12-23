@@ -175,7 +175,7 @@ defmodule LanternUI.Components.Tabs do
     doc: "`segmented` is a pill group; `underline` is text tabs on a line."
   )
 
-  attr(:size, :string, default: "md", values: ~w(sm md lg), doc: "Tab height.")
+  attr(:size, :string, default: "md", values: ~w(xs sm md lg), doc: "Tab height. `xs` is round.")
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the list.")
   attr(:rest, :global, doc: "`aria-label` first of all, and any HTML or `phx-*` attribute.")
 
@@ -191,14 +191,12 @@ defmodule LanternUI.Components.Tabs do
     attr(:"phx-click", :string, doc: "LiveView event of a button tab.")
     attr(:"phx-value-tab", :string, doc: "Value sent as `params[\"tab\"]`; defaults to `name`.")
 
-    attr(:"phx-value-segment", :string,
-      doc: "Sent as `params[\"segment\"]` instead, for the deprecated `segmented/1`."
-    )
-
     attr(:"phx-target", :any, doc: "LiveView target for the click event.")
 
     attr(:on_close, :any,
-      doc: "Event that closes the tab. Adds a cross, and Delete on the keyboard."
+      doc:
+        "Event that closes the tab. Adds a cross, and Delete on the keyboard. " <>
+          "A long name in a `span` ends in …."
     )
   end
 
@@ -323,8 +321,7 @@ defmodule LanternUI.Components.Tabs do
       data-disabled-item={@tab[:disabled]}
       tabindex={@meta.tabindex}
       phx-click={@tab[:"phx-click"]}
-      phx-value-tab={@tab[:"phx-value-tab"] || unless(@tab[:"phx-value-segment"], do: @tab[:name])}
-      phx-value-segment={@tab[:"phx-value-segment"]}
+      phx-value-tab={@tab[:"phx-value-tab"] || @tab[:name]}
       phx-target={@tab[:"phx-target"]}
       aria-selected={unless @radio?, do: to_string(@meta.active?)}
       aria-keyshortcuts={@tab[:on_close] && "Delete"}
