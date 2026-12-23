@@ -3678,6 +3678,8 @@
   flex-direction: column;
   container-type: inline-size;
   container-name: lui-timeline;
+  /* The container has no width of its own, so in a flex row it would vanish. */
+  width: 100%;
 }
 
 .lui-timeline-item {
@@ -3708,6 +3710,7 @@
   align-items: center;
   width: var(--lui-timeline-marker-col);
   min-height: 100%;
+  color: var(--lantern-fg-muted);
 }
 
 .lui-timeline-dot {
@@ -3721,8 +3724,7 @@
   height: var(--lui-timeline-dot-size);
   margin-top: 0.35rem;
   border-radius: 9999px;
-  background: var(--lantern-border);
-  color: var(--lantern-fg-muted);
+  background: currentColor;
   box-sizing: border-box;
   overflow: hidden;
 }
@@ -3745,8 +3747,6 @@
   height: 1.25rem;
   margin-top: 0.15rem;
   background: transparent;
-  color: inherit;
-  box-shadow: none;
 }
 
 .lui-timeline-dot[data-slot="marker"] > * {
@@ -4341,7 +4341,7 @@ a.lui-waterfall-lane-inner:focus-visible {
 .lui-log-line-at {
   grid-column: 1;
   color: var(--lantern-fg-subtle);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .lui-log-line-channel {
@@ -4365,10 +4365,13 @@ a.lui-waterfall-lane-inner:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
+/* Markup comes from a template, where a new line is only layout. */
+.lui-log-line-body[data-markup] { white-space: nowrap; }
 .lui-log-view[data-wrap="true"] .lui-log-line-body {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.lui-log-view[data-wrap="true"] .lui-log-line-body[data-markup] { white-space: normal; }
 
 .lui-log-line-details > summary {
   cursor: pointer;
@@ -4396,10 +4399,14 @@ a.lui-waterfall-lane-inner:focus-visible {
   font-size: 0.75rem;
   line-height: 1.55;
   color: var(--lantern-fg-muted);
-  white-space: pre-wrap;
   overflow-wrap: anywhere;
   background: var(--lantern-surface-sunken);
   border-top: 1px solid var(--lantern-border);
+}
+.lui-log-line-detail pre {
+  margin: 0;
+  font: inherit;
+  white-space: pre-wrap;
 }
 
 .lui-log-line:hover {

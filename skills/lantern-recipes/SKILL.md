@@ -440,9 +440,12 @@ Whole pages that look finished — copy one block from the recipe index at the t
       >
         <:detail :if={event.detail}>
           <.log_view id={"event-#{event.id}-payload"} label="Payload">
-            <.log_line at={event.at} channel={event.channel} severity={event.severity}>
-              {event.detail}
-            </.log_line>
+            <.log_line
+              at={event.at}
+              channel={event.channel}
+              severity={event.severity}
+              text={event.detail}
+            />
           </.log_view>
         </:detail>
       </.timeline_item>

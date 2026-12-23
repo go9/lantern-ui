@@ -38,6 +38,21 @@ defmodule LanternUI.Shared do
 
   def put_id(assigns, key, given, _prefix), do: Component.assign(assigns, key, given)
 
+  @doc """
+  The id of a list item that people can open. Without a given id the client finds an item by its
+  place in the list. So other `content` in this place gets another id, and what was open closes
+  instead of staying open at the wrong item.
+  """
+  def put_item_id(%{id: nil, detail: []} = assigns, _prefix, _content), do: assigns
+
+  def put_item_id(assigns, prefix, content) do
+    with_id = put_id(assigns, assigns.id, prefix)
+
+    if Enum.any?(content, &Component.changed?(assigns, &1)),
+      do: Component.assign(assigns, :id, with_id.id),
+      else: with_id
+  end
+
   @doc "Unwraps a form field into `id`, `name`, `value` and translated `errors`."
   def assign_field(%{field: %FormField{} = field} = assigns) do
     errors = if Component.used_input?(field), do: field.errors, else: []

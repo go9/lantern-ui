@@ -556,9 +556,12 @@ Live demo: run the QA host and open `/table_bands`. Browser coverage:
       >
         <:detail :if={event.detail}>
           <.log_view id={"event-#{event.id}-payload"} label="Payload">
-            <.log_line at={event.at} channel={event.channel} severity={event.severity}>
-              {event.detail}
-            </.log_line>
+            <.log_line
+              at={event.at}
+              channel={event.channel}
+              severity={event.severity}
+              text={event.detail}
+            />
           </.log_view>
         </:detail>
       </.timeline_item>

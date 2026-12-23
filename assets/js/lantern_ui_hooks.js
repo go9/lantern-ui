@@ -29,7 +29,7 @@ const esc = (s) =>
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]
   )
 
-// Every Zag-driven hook, and sortable: the chunk loads on first mount, so pages that render
+// Every Zag-driven hook, sortable and log_view: the chunk loads on first mount, so pages that render
 // no such component ship no code for it. Roots without `data-zag` run `legacy`, spread
 // in (not `.call`ed across) so its `this.show()` / `this.hide()` calls resolve.
 const lazyZag = (load, legacy) => {
@@ -3787,6 +3787,9 @@ const LanternThumbnail = {
 // Moves items within and between lists: see sortable.js, loaded when a page has a list.
 const LanternSortable = lazyZag(() => import("./sortable.js").then((m) => m.LanternSortable))
 
+// Follows new lines and copies them: see log_view.js, loaded for `follow` or `copy`.
+const LanternLogView = lazyZag(() => import("./log_view.js").then((m) => m.LogView))
+
 // APG treeview. Server owns current/expanded (aria-current, aria-expanded,
 // hidden groups). The hook owns roving tabindex, aria-selected, typeahead,
 // and keyboard. Expand/select are pushed; the hook does not flip hidden.
@@ -4203,6 +4206,7 @@ export const Hooks = {
   LanternThumbnail,
   LanternTheme,
   LanternSortable,
+  LanternLogView,
   LanternTree,
   LanternMoney,
 }
@@ -4237,6 +4241,7 @@ export {
   LanternThumbnail,
   LanternTheme,
   LanternSortable,
+  LanternLogView,
   LanternTree,
   LanternMoney,
 }

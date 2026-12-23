@@ -20,9 +20,7 @@ defmodule LanternUI.LogViewTest do
     def render(assigns) do
       ~H"""
       <.log_view>
-        <.log_line :for={line <- @lines}>
-          {line}
-        </.log_line>
+        <.log_line :for={line <- @lines} text={line} />
       </.log_view>
       """
     end
@@ -283,32 +281,55 @@ defmodule LanternUI.LogViewTest do
   end
 
   describe "what a caller's template and nils do" do
-    test "newlines around the slot content are not part of the line" do
+    test "text keeps its spaces, and markup inside is laid out as usual" do
       html =
         render(
           fn assigns ->
             ~H"""
             <LogView.log_view>
-              <LogView.log_line>
-                {@text}
-              </LogView.log_line>
+              <LogView.log_line text={@text} />
               <LogView.log_line>
                 plain <b>bold</b>
                 <:detail>
-                  trace
+                  <pre>
+            one
+              two</pre>
                 </:detail>
               </LogView.log_line>
             </LogView.log_view>
             """
           end,
-          %{text: "  indented output"}
+          %{text: "  indented  output "}
         )
 
       doc = Floki.parse_fragment!(html)
+      assert html =~ ~s(<span class="lui-log-line-body">  indented  output </span>)
+      assert Floki.find(doc, ".lui-log-line-body[data-markup] b") |> Floki.text() == "bold"
+      css = File.read!("priv/static/lantern_ui.css")
+      assert css =~ ".lui-log-line-body[data-markup] { white-space: nowrap; }"
+      assert css =~ ~r/\.lui-log-line-detail pre \{[^}]*white-space: pre-wrap/
+    end
 
-      assert html =~ ~s(<span class="lui-log-line-body">  indented output</span>)
-      assert html =~ ~s(<span class="lui-log-line-body">plain <b>bold</b></span>)
-      assert Floki.find(doc, ".lui-log-line-detail") |> Floki.text() == "trace"
+    test "a header, a hook and an id only when something needs them" do
+      html =
+        render(fn assigns ->
+          ~H"""
+          <LogView.log_view><LogView.log_line text="x" /></LogView.log_view>
+          <LogView.log_view copy><LogView.log_line text="x" /></LogView.log_view>
+          <LogView.log_view follow><LogView.log_line text="x" /></LogView.log_view>
+          """
+        end)
+
+      [plain, copy, follow] = html |> Floki.parse_fragment!() |> Floki.find(".lui-log-view")
+      assert Floki.attribute(plain, "phx-hook") == []
+      assert Floki.attribute(plain, "id") == []
+      assert Floki.find(plain, ".lui-log-view-header, li[id]") == []
+      assert Floki.attribute(copy, "phx-hook") == ["LanternLogView"]
+      assert Floki.find(copy, "button[data-part=copy]") |> Floki.text() =~ "Copy"
+      assert Floki.attribute(copy, "data-follow") == []
+      assert Floki.attribute(follow, "data-follow") != []
+      assert Floki.attribute(follow, "id") != Floki.attribute(copy, "id")
+      assert Floki.find(follow, "button") == []
     end
 
     test "the view is a named tab stop, and nil options keep the defaults" do

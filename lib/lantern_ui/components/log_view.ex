@@ -1,66 +1,84 @@
 defmodule LanternUI.Components.LogView do
   @moduledoc """
-  Log lines in monospace, each with an optional time, channel, severity and
-  duration. Server-rendered; no hook.
+  `log_view/1` shows log lines in monospace. `log_line/1` is one line, with an optional time,
+  channel, severity, duration and details.
 
-  Use it for command output and run traces, which are read and not edited. Long
-  lines scroll inside the view, never the page; `wrap` breaks them instead. Give
-  the root a height and the header stays in place while the lines scroll.
-  `--lui-log-view-gutter-w` sets the width of the time column.
-
-  A line with `:detail` is a native `<details>`. `open` sets how it starts; after
-  that the browser owns it, so a patch that adds lines does not close what the
-  reader opened.
+  Use it for command output and run traces, which people read and do not edit.
   """
   use Phoenix.Component
 
-  alias LanternUI.{Class, Deprecated}
+  alias LanternUI.Class
+  alias LanternUI.Components.Button
+  alias LanternUI.Deprecated
+  alias LanternUI.Shared
   alias Phoenix.LiveView.JS
 
-  @severity_labels %{
-    "neutral" => nil,
-    "info" => "Info",
-    "success" => "Success",
-    "warning" => "Warning",
-    "error" => "Error"
-  }
+  defp word(:log), do: "Log"
+  defp word(:copy), do: "Copy"
+  defp word(:copied), do: "Copied"
+  defp word(:refused), do: "Could not copy"
+  defp word("info"), do: "Info"
+  defp word("success"), do: "Success"
+  defp word("warning"), do: "Warning"
+  defp word("error"), do: "Error"
 
   @doc """
-  Renders the view around `log_line/1` elements.
+  The view around the lines.
 
-      <.log_view id="run-trace" label="Trace">
-        <.log_line at="12:04:03" channel="bash">ls -la src</.log_line>
+      <.log_view label="Deploy" copy follow class="max-h-96">
+        <.log_line at="12:04:03" channel="bash" text="ls -la src" />
       </.log_view>
-  """
-  attr(:id, :string, default: nil, doc: "DOM id for the root element.")
 
-  attr(:label, :string,
-    default: nil,
-    doc: "Heading above the lines, and the name screen readers hear."
+  With a height the lines scroll and the header stays in place. A long line scrolls inside the
+  view, never the page. `--lui-log-view-gutter-w` sets the width of the time column.
+  """
+  attr(:id, :string, default: nil, doc: "DOM id. Generated for `follow` and `copy`.")
+  attr(:label, :string, default: nil, doc: "Heading, and the name screen readers hear.")
+  attr(:wrap, :boolean, default: false, doc: "Break long lines instead of scrolling them.")
+
+  attr(:follow, :boolean,
+    default: false,
+    doc: "Start at the last line and stay with new ones, unless people scroll up."
   )
 
-  attr(:wrap, :boolean, default: false, doc: "Break long lines instead of scrolling them.")
-  attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
-  attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
-  slot(:actions, doc: "Controls at the right of the header (filters, toggles).")
-  slot(:inner_block, required: true, doc: "One or more `log_line/1` children.")
+  attr(:copy, :boolean, default: false, doc: "Show a button that copies every line.")
+  attr(:class, :any, default: nil, doc: "Extra classes.")
+  attr(:rest, :global, doc: "HTML and `phx-*` attributes for the view.")
+  slot(:actions, doc: "Controls at the end of the header, such as a filter.")
+  slot(:inner_block, required: true, doc: "The `log_line/1` lines.")
 
   def log_view(assigns) do
+    hook = (assigns.follow || assigns.copy) && "LanternLogView"
+    assigns = if hook, do: Shared.put_id(assigns, assigns.id, "log"), else: assigns
+    # A map update, not assign/3: it follows from the two attributes, and is no change by itself.
+    assigns = Map.put(assigns, :hook, hook)
+
     ~H"""
     <div
       id={@id}
       class={Class.merge(["lui-log-view", @class])}
       data-wrap={@wrap && "true"}
+      data-follow={@follow}
+      phx-hook={@hook}
       role="group"
-      aria-label={@label || "Log"}
+      aria-label={@label || word(:log)}
       tabindex="0"
       {@rest}
     >
-      <div :if={@label || @actions != []} class="lui-log-view-header">
-        <span :if={@label} class="lui-log-view-label">{@label}</span>
-        <span :if={@actions != []} class="lui-log-view-actions">{render_slot(@actions)}</span>
+      <div :if={@label || @actions != [] || @copy} class="lui-log-view-header">
+        <span class="lui-log-view-label">{@label}</span>
+        <span class="lui-log-view-actions">
+          {render_slot(@actions)}
+          <Button.button :if={@copy} type="button" variant="ghost" size="xs" data-part="copy">
+            <span
+              role="status"
+              data-copied={word(:copied)}
+              data-refused={word(:refused)}
+            >{word(:copy)}</span>
+          </Button.button>
+        </span>
       </div>
-      <ol class="lui-log-view-lines">
+      <ol class="lui-log-view-lines" data-part="lines">
         {render_slot(@inner_block)}
       </ol>
     </div>
@@ -68,53 +86,57 @@ defmodule LanternUI.Components.LogView do
   end
 
   @doc """
-  Renders one line.
+  One line. `severity` colors it, and screen readers hear it.
 
-      <.log_line at="12:04:05" channel="bash" severity="error" meta="412 ms">
-        No such file or directory
-        <:detail>exit status 2</:detail>
-      </.log_line>
+      <.log_view>
+        <.log_line
+          id="line-7"
+          at="12:04:05"
+          channel="bash"
+          severity="error"
+          text="No such file or directory"
+          meta="412 ms"
+        >
+          <:detail><pre>exit status 2</pre></:detail>
+        </.log_line>
+      </.log_view>
+
+  `text` keeps its spaces. For a line with markup, such as a link, write it inside instead.
+
+  `detail` is folded under the line. What people opened stays open while the server adds lines.
+  For that, give lines with a `detail` an `id`, or the loop a `:key`.
   """
-  attr(:at, :string,
-    default: nil,
-    doc: "Time, already formatted; the component does not format it."
-  )
-
-  attr(:channel, :string,
-    default: nil,
-    doc: "What produced the line: a tool, stream or subsystem."
-  )
+  attr(:id, :string, default: nil, doc: "DOM id. Generated for a line with `detail`.")
+  attr(:text, :string, default: nil, doc: "The line itself.")
+  attr(:at, :string, default: nil, doc: "When, already formatted.")
+  attr(:channel, :string, default: nil, doc: "Where it comes from: a tool, stream or service.")
 
   attr(:severity, :string,
-    values: Map.keys(@severity_labels),
     default: "neutral",
-    doc: "Colors the line's edge and is read out to screen readers."
+    values: ~w(neutral info success warning error),
+    doc: "How bad it is."
   )
 
   attr(:meta, :string, default: nil, doc: "Short text at the end, usually a duration.")
-  attr(:selected, :boolean, default: false, doc: "Marks the line as the current one.")
-  attr(:open, :boolean, default: false, doc: "Start with `:detail` shown.")
-  attr(:class, :any, default: nil, doc: "Extra classes merged onto the line root.")
-  attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
-  slot(:inner_block, required: true, doc: "The line's text. Spaces inside it are kept.")
-  slot(:detail, doc: "Text folded under the line, such as a stack trace.")
+  attr(:selected, :boolean, default: false, doc: "Marks the current line.")
+  attr(:open, :boolean, default: false, doc: "Show the `detail` at first.")
+  attr(:class, :any, default: nil, doc: "Extra classes.")
+  attr(:rest, :global, doc: "HTML and `phx-*` attributes for the line.")
+  slot(:inner_block, doc: "The line as markup, instead of `text`.")
+  slot(:detail, doc: "Folded under the line. A `pre` in it keeps its line breaks.")
 
   def log_line(assigns) do
-    severity = Deprecated.string(assigns.severity, "log_line severity") || "neutral"
+    # A map update, not assign/3: an old atom value must not count as a change.
+    assigns = %{
+      assigns
+      | severity: Deprecated.string(assigns.severity, "log_line severity") || "neutral"
+    }
 
-    # A map update, not assign/3: an old atom value must not count as a change on
-    # every render, which would resend it for each line.
-    assigns =
-      %{
-        assigns
-        | severity: severity,
-          inner_block: trim_edges(assigns.inner_block),
-          detail: trim_edges(assigns.detail)
-      }
-      |> assign(:severity_label, @severity_labels[severity])
+    assigns = Shared.put_item_id(assigns, "line", [:text, :inner_block])
 
     ~H"""
     <li
+      id={@id}
       class={Class.merge(["lui-log-line", @class])}
       data-severity={@severity}
       data-selected={@selected && "true"}
@@ -128,62 +150,38 @@ defmodule LanternUI.Components.LogView do
         phx-mounted={JS.ignore_attributes(["open"])}
       >
         <summary class="lui-log-line-row">
-          <.log_line_cells
+          <.cells
             at={@at}
             channel={@channel}
-            meta={@meta}
-            severity_label={@severity_label}
+            severity={@severity}
+            text={@text}
             body={@inner_block}
+            meta={@meta}
           />
         </summary>
         <div class="lui-log-line-detail">{render_slot(@detail)}</div>
       </details>
       <div :if={@detail == []} class="lui-log-line-row">
-        <.log_line_cells
+        <.cells
           at={@at}
           channel={@channel}
-          meta={@meta}
-          severity_label={@severity_label}
+          severity={@severity}
+          text={@text}
           body={@inner_block}
+          meta={@meta}
         />
       </div>
     </li>
     """
   end
 
-  # The text is `white-space: pre`, so the newlines a template puts around slot
-  # content would draw as blank rows. Only the template's own outer text is
-  # trimmed; leading spaces in the data stay.
-  defp trim_edges(slots),
-    do: Enum.map(slots, fn slot -> %{slot | inner_block: trim(slot.inner_block)} end)
-
-  # A slot body is rendered markup or a function that returns it.
-  defp trim(fun) when is_function(fun, 2), do: fn changed, arg -> trim(fun.(changed, arg)) end
-
-  defp trim(%Phoenix.LiveView.Rendered{static: static, fingerprint: fingerprint} = rendered) do
-    static =
-      static
-      |> List.update_at(0, &String.trim_leading/1)
-      |> List.update_at(-1, &String.trim_trailing/1)
-
-    # Other statics than the template's, so another fingerprint for the client.
-    %{rendered | static: static, fingerprint: :erlang.phash2({fingerprint, :trimmed})}
-  end
-
-  defp trim(other), do: other
-
-  attr(:at, :string, required: true)
-  attr(:channel, :string, required: true)
-  attr(:meta, :string, required: true)
-  attr(:severity_label, :string, required: true)
-  attr(:body, :any, required: true)
-
-  defp log_line_cells(assigns) do
+  defp cells(assigns) do
     ~H"""
-    <span :if={@severity_label} class="lui-sr-only">{@severity_label}:</span>
+    <span :if={@severity != "neutral"} class="lui-sr-only">{word(@severity)}:</span>
     <time :if={@at} class="lui-log-line-at">{@at}</time>
     <span :if={@channel} class="lui-log-line-channel">{@channel}</span>
-    <span class="lui-log-line-body">{render_slot(@body)}</span>
+    <span :if={@text} class="lui-log-line-body">{@text}</span>
+    <span :if={!@text} class="lui-log-line-body" data-markup>{render_slot(@body)}</span>
     <span :if={@meta} class="lui-log-line-meta">{@meta}</span>
     """
   end

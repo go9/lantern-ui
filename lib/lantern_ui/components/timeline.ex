@@ -7,7 +7,10 @@ defmodule LanternUI.Components.Timeline do
   alias LanternUI.Class
   alias LanternUI.Components.Icon
   alias LanternUI.Deprecated
+  alias LanternUI.Shared
   alias Phoenix.LiveView.JS
+
+  defp word(:details), do: "Details"
 
   @doc """
   The ordered list. Each item is a `timeline_item/1`.
@@ -54,7 +57,7 @@ defmodule LanternUI.Components.Timeline do
   `at` is text you have already formatted.
 
       <.timeline>
-        <.timeline_item status="danger" label="Failed" at="10:32" title="Deploy of api">
+        <.timeline_item id="deploy-7" status="danger" label="Failed" at="10:32" title="Deploy of api">
           The health check did not answer.
           <:detail>connection refused on port 4000</:detail>
         </.timeline_item>
@@ -63,9 +66,10 @@ defmodule LanternUI.Components.Timeline do
         </.timeline_item>
       </.timeline>
 
-  `detail` is folded under the title in a native disclosure. The browser keeps it open or
-  closed while the server adds events.
+  `detail` is folded under the title. What people opened stays open while the server changes
+  the event or adds others. For that, give events with a `detail` an `id`, or the loop a `:key`.
   """
+  attr(:id, :string, default: nil, doc: "DOM id. Generated for an event with `detail`.")
   attr(:title, :string, default: nil, doc: "What happened. It ends in … when too long.")
   attr(:label, :string, default: nil, doc: "The state in words, such as \"Failed\".")
   attr(:at, :string, default: nil, doc: "When, already formatted.")
@@ -91,8 +95,15 @@ defmodule LanternUI.Components.Timeline do
       | status: Deprecated.string(assigns.status, "timeline_item status") || "neutral"
     }
 
+    assigns = Shared.put_item_id(assigns, "event", [:title])
+
     ~H"""
-    <li class={Class.merge(["lui-timeline-item", @class])} data-status={@status} {@rest}>
+    <li
+      id={@id}
+      class={Class.merge(["lui-timeline-item", @class])}
+      data-status={@status}
+      {@rest}
+    >
       <div class="lui-timeline-marker" aria-hidden="true">
         <span class="lui-timeline-dot" data-slot={@marker != [] && "marker"}>
           <%= cond do %>
@@ -114,7 +125,7 @@ defmodule LanternUI.Components.Timeline do
         >
           <summary class="lui-timeline-summary">
             <%!-- A summary with no words is a control with no name. --%>
-            <span :if={!@title && !@label} class="lui-timeline-label">Details</span>
+            <span :if={!@title && !@label} class="lui-timeline-label">{word(:details)}</span>
             <span :if={@title} class="lui-timeline-title">{@title}</span>
             <span :if={@label} class="lui-timeline-label">{@label}</span>
           </summary>
