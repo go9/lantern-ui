@@ -19,17 +19,22 @@ defmodule LanternUI.ARIAConformanceTest do
   alias LanternUI.Components.Autocomplete
   alias LanternUI.Components.Button
   alias LanternUI.Components.Command
+  alias LanternUI.Components.CopyButton
   alias LanternUI.Components.Dropdown
+  alias LanternUI.Components.FileUpload
   alias LanternUI.Components.Menu
   alias LanternUI.Components.MessageScroller
   alias LanternUI.Components.Modal
   alias LanternUI.Components.Popover
   alias LanternUI.Components.ScrollArea
   alias LanternUI.Components.Select
+  alias LanternUI.Components.Settings
   alias LanternUI.Components.Sheet
   alias LanternUI.Components.Slider
   alias LanternUI.Components.Switch
   alias LanternUI.Components.Tabs
+  alias LanternUI.Components.TagsInput
+  alias LanternUI.Components.ToggleGroup
   alias LanternUI.Components.Tooltip
   alias LanternUI.Components.Tree
 
@@ -55,6 +60,46 @@ defmodule LanternUI.ARIAConformanceTest do
   @hook_owned ["aria-expanded"]
 
   describe "conformant today (regression guard)" do
+    test "tags_input, toggle_group, file_upload: help and errors resolve" do
+      for text <- [[help_text: "Help"], [errors: ["Wrong"]]] do
+        render(fn assigns ->
+          assigns = Map.put(assigns, :text, text)
+
+          ~H"""
+          <TagsInput.tags_input name="tags" label="Tags" value={["bug"]} {@text} />
+          <ToggleGroup.toggle_group name="days" label="Days" value={["mon"]} {@text}>
+            <:toggle value="mon">Mon</:toggle>
+          </ToggleGroup.toggle_group>
+          """
+        end)
+        |> assert_conformant()
+      end
+
+      render(fn assigns ->
+        ~H"""
+        <FileUpload.file_upload
+          upload={%Phoenix.LiveView.UploadConfig{name: :f, ref: "f-ref"}}
+          on_cancel="cancel"
+          label="Files"
+        />
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "copy_field and setting: name, help and error resolve" do
+      render(fn assigns ->
+        ~H"""
+        <CopyButton.copy_field id="key" label="API key" value="abc" secret />
+        <Settings.setting for="digest" label="Digest" help="Weekly." error="Not saved" on_change="save">
+          <Switch.switch id="digest" name="digest" aria-label="Digest" />
+        </Settings.setting>
+        """
+      end)
+      # The tooltips take their name from their own text.
+      |> assert_conformant(hook_owned: ["aria-label"])
+    end
+
     test "autocomplete: combobox controls a named listbox with resolvable option ids" do
       render(fn assigns ->
         ~H"""

@@ -2,14 +2,6 @@ defmodule LanternUI.Components.Shortcut do
   @moduledoc """
   One key that does something from anywhere on the page.
 
-      <.shortcut key="c" phx-click="compose" />
-
-  It works like a button that the key presses. So `phx-click` takes everything it takes on a
-  button, and `JS.dispatch/2` can press a button that is there already:
-
-      <.shortcut key="/" phx-click={JS.focus(to: "#search")} />
-      <.shortcut key="e" phx-click={JS.dispatch("click", to: "#archive")} />
-
   The key does nothing while people type, hold Ctrl, Alt or Cmd, or have a dialog or menu open.
   A shortcut inside that dialog does work.
 
@@ -23,6 +15,16 @@ defmodule LanternUI.Components.Shortcut do
 
   alias LanternUI.Shared
 
+  @doc """
+  A hidden button that the key presses, so `phx-click` takes everything it takes on a button:
+
+      <.shortcut key="c" phx-click="compose" />
+      <.shortcut key="/" phx-click={JS.focus(to: "#search")} />
+
+  `JS.dispatch/2` can press a button that is there already:
+
+      <.shortcut key="e" phx-click={JS.dispatch("click", to: "#archive")} />
+  """
   attr(:key, :string,
     required: true,
     doc: ~s(The key: `"c"`, `"?"`, `"ArrowLeft"`. A capital letter means with Shift.)
