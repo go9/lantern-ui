@@ -49,7 +49,7 @@ defmodule LanternUI.QA.StatsLive do
             label="Total Visitors"
             value="128,490"
             subtitle="Trailing 30 days"
-            tone="neutral"
+            color="neutral"
             sparkline_series={[40, 45, 42, 50, 48, 55, 60]}
           />
           <:stat
@@ -57,7 +57,7 @@ defmodule LanternUI.QA.StatsLive do
             label="New Signups"
             value="1,420"
             subtitle="+8.4% vs last week"
-            tone="info"
+            color="info"
             sparkline_series={[10, 14, 18, 15, 22, 28, 35]}
           />
           <:stat
@@ -65,7 +65,7 @@ defmodule LanternUI.QA.StatsLive do
             label="Gross Revenue"
             value="$42,850"
             subtitle="+14.2% growth"
-            tone="success"
+            color="success"
             sparkline_series={[20, 24, 22, 30, 38, 42, 52]}
           />
           <:stat
@@ -73,7 +73,7 @@ defmodule LanternUI.QA.StatsLive do
             label="Avg Response Time"
             value="240ms"
             subtitle="Slight degradation"
-            tone="warning"
+            color="warning"
             sparkline_series={[180, 190, 210, 205, 230, 240]}
           />
           <:stat
@@ -81,7 +81,7 @@ defmodule LanternUI.QA.StatsLive do
             label="Error Rate"
             value="2.84%"
             subtitle="+1.2% spike"
-            tone="danger"
+            color="danger"
             sparkline_series={[0.8, 1.1, 0.9, 1.4, 2.2, 2.84]}
           />
           <:stat
@@ -89,7 +89,7 @@ defmodule LanternUI.QA.StatsLive do
             label="Conversion Rate"
             value="6.4%"
             subtitle="Promo tier active"
-            tone="promo"
+            color="promo"
             sparkline_series={[2.1, 2.5, 3.2, 4.0, 5.2, 6.4]}
           />
         </Stat.stat_grid>
@@ -105,7 +105,7 @@ defmodule LanternUI.QA.StatsLive do
             label="Daily Orders"
             value="342"
             subtitle="+18.5% today"
-            tone="success"
+            color="success"
           >
             <:sparkline>
               <Charts.sparkline
@@ -121,7 +121,7 @@ defmodule LanternUI.QA.StatsLive do
             label="Failed Deliveries"
             value="3"
             subtitle="Requires review"
-            tone="danger"
+            color="danger"
           >
             <:sparkline>
               <Charts.sparkline
@@ -138,7 +138,7 @@ defmodule LanternUI.QA.StatsLive do
             value="14"
             subtitle="Click to view repository"
             href="#pr-link"
-            tone="info"
+            color="info"
           >
             <:sparkline>
               <Charts.sparkline

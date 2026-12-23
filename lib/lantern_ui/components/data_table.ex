@@ -559,7 +559,7 @@ defmodule LanternUI.Components.DataTable do
               value={if stat[:inner_block], do: render_slot(stat), else: stat[:value]}
               icon={stat[:icon]}
               subtitle={stat[:subtitle]}
-              href={stat[:href]}
+              navigate={stat[:href]}
               class={stat[:class]}
             />
           </div>

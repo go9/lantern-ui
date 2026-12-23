@@ -17,14 +17,20 @@ defmodule LanternUI.Deprecated do
   """
   def warn(component, replacement, removed_in \\ "1.0")
       when is_atom(component) and is_binary(replacement) and is_binary(removed_in) do
-    key = {__MODULE__, component}
+    once(
+      component,
+      "LanternUI #{component}/1 is deprecated and will be removed in #{removed_in}; use #{replacement} instead"
+    )
+  end
+
+  @doc false
+  # For a deprecated use of a component that stays: log `message` once per node.
+  def once(key, message) do
+    key = {__MODULE__, key}
 
     unless :persistent_term.get(key, false) do
       :persistent_term.put(key, true)
-
-      Logger.warning(
-        "LanternUI #{component}/1 is deprecated and will be removed in #{removed_in}; use #{replacement} instead"
-      )
+      Logger.warning(message)
     end
 
     :ok

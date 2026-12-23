@@ -2068,29 +2068,29 @@
   gap: 1px; background: var(--lantern-border); border-top: 1px solid var(--lantern-border); }
 .lui-stat-grid { border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius-lg);
   overflow: hidden; }
-.lui-dt-stat { flex: 1 1 9.5rem; min-width: 0; display: flex; flex-direction: column; gap: 0.15rem;
+/* min-width stays auto, so a long number wraps the row instead of being cut in half. */
+.lui-dt-stat { box-sizing: border-box; flex: 1 1 6.5rem; max-width: 100%; display: flex; flex-direction: column; gap: 0.15rem;
   padding: 0.7rem 0.8rem;
   background: var(--lantern-surface-raised); text-decoration: none; }
-.lui-dt-stat:hover { background: var(--lantern-surface-hover); }
+a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--lantern-fg) 5%, transparent); }
 .lui-dt-stat:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: -2px; }
-.lui-dt-stat-static { pointer-events: none; }
 .lui-dt-stat-label { font-size: var(--lantern-text-sm); color: var(--lantern-fg-muted); }
 .lui-dt-stat-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem; }
 .lui-dt-stat-icon { flex: none; width: 1rem; height: 1rem; color: var(--lantern-fg-muted); }
-.lui-dt-stat-value { min-width: 0; max-width: 100%; overflow-wrap: anywhere;
+.lui-dt-stat-value { max-width: 100%; overflow-wrap: break-word;
   font-size: 1.2rem; font-weight: 650; letter-spacing: -0.02em;
   color: var(--lantern-fg); font-variant-numeric: tabular-nums; }
 .lui-dt-stat-sub { font-size: var(--lantern-text-sm); color: var(--lantern-fg-muted); margin-top: 0.1rem; }
-.lui-dt-stat-sparkline { margin-top: 0.35rem; width: 100%; height: 1.75rem; color: var(--lui-stat-tone-c, var(--lantern-chart-1)); }
+.lui-dt-stat-sparkline { margin-top: 0.35rem; width: 100%; height: 1.75rem; color: var(--lui-stat-c, var(--lantern-chart-1)); }
 .lui-dt-stat-sparkline svg { display: block; width: 100%; height: 100%; }
-.lui-dt-stat[data-tone="neutral"] { --lui-stat-tone-c: var(--lantern-fg-muted); --lui-stat-tone-bg: var(--lantern-tone-neutral-bg, transparent); }
-.lui-dt-stat[data-tone="info"] { --lui-stat-tone-c: var(--lantern-info, var(--lantern-fg-muted)); --lui-stat-tone-bg: var(--lantern-tone-info-bg, transparent); }
-.lui-dt-stat[data-tone="success"] { --lui-stat-tone-c: var(--lantern-success, var(--lantern-fg-muted)); --lui-stat-tone-bg: var(--lantern-tone-success-bg, transparent); }
-.lui-dt-stat[data-tone="warning"] { --lui-stat-tone-c: var(--lantern-warning, var(--lantern-fg-muted)); --lui-stat-tone-bg: var(--lantern-tone-warning-bg, transparent); }
-.lui-dt-stat[data-tone="danger"] { --lui-stat-tone-c: var(--lantern-danger, var(--lantern-fg-muted)); --lui-stat-tone-bg: var(--lantern-tone-danger-bg, transparent); }
-.lui-dt-stat[data-tone="promo"] { --lui-stat-tone-c: var(--lantern-accent-text, var(--lantern-accent, var(--lantern-fg-muted))); --lui-stat-tone-bg: var(--lantern-tone-promo-bg, transparent); }
-.lui-dt-stat[data-tone] { background: var(--lui-stat-tone-bg, var(--lantern-surface-raised)); }
-.lui-dt-stat[data-tone] .lui-dt-stat-icon { color: var(--lui-stat-tone-c); }
+.lui-dt-stat[data-color="neutral"] { --lui-stat-c: var(--lantern-fg-muted); --lui-stat-bg: var(--lantern-tone-neutral-bg, var(--lantern-surface-raised)); }
+.lui-dt-stat[data-color="info"] { --lui-stat-c: var(--lantern-info); --lui-stat-bg: var(--lantern-tone-info-bg); }
+.lui-dt-stat[data-color="success"] { --lui-stat-c: var(--lantern-success); --lui-stat-bg: var(--lantern-tone-success-bg); }
+.lui-dt-stat[data-color="warning"] { --lui-stat-c: var(--lantern-warning); --lui-stat-bg: var(--lantern-tone-warning-bg); }
+.lui-dt-stat[data-color="danger"] { --lui-stat-c: var(--lantern-danger); --lui-stat-bg: var(--lantern-tone-danger-bg); }
+.lui-dt-stat[data-color="promo"] { --lui-stat-c: var(--lantern-accent-text, var(--lantern-accent)); --lui-stat-bg: var(--lantern-tone-promo-bg); }
+.lui-dt-stat[data-color] { background: var(--lui-stat-bg, color-mix(in oklab, var(--lui-stat-c) 8%, var(--lantern-surface-raised))); }
+.lui-dt-stat[data-color] .lui-dt-stat-icon { color: var(--lui-stat-c); }
 .lui-dt-search { display: flex; align-items: center; gap: 0.45rem; height: var(--lantern-control-h);
   padding: 0 var(--lantern-control-px); min-width: 15rem; background: var(--lantern-surface);
   border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius);
