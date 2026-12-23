@@ -161,6 +161,30 @@ defmodule LanternUI.DiffViewerTest do
     assert rows.("a", "a\n") == ~w(eq add)
   end
 
+  test "after 1,000 changed lines it stops and says how many are left" do
+    text = fn word, count -> Enum.map_join(1..count, "\n", &"#{word} #{&1}") end
+
+    for mode <- ~w(unified split) do
+      doc = Floki.parse_fragment!(render(text.("old", 1500), text.("new", 1500), mode: mode))
+      assert length(Floki.find(doc, "[data-kind=del]")) == 500
+      assert length(Floki.find(doc, "[data-kind=add]")) == 500
+
+      assert Floki.text(Floki.find(doc, "tbody:last-child .lui-diff-gap")) =~
+               "2000 more changed lines"
+
+      assert Floki.attribute(doc, "#d", "aria-label") |> hd() =~
+               "1500 lines added, 1500 lines removed"
+    end
+
+    # Few on one side: the other side gets the room.
+    doc = Floki.parse_fragment!(render(text.("old", 1000), "new"))
+    assert length(Floki.find(doc, "[data-kind=del]")) == 999
+    assert length(Floki.find(doc, "[data-kind=add]")) == 1
+    assert Floki.text(doc) =~ "1 more changed line"
+
+    refute render(text.("old", 1000), nil) =~ "more changed"
+  end
+
   test "the old atom mode still splits" do
     html = render("a", "b", mode: :split)
     assert html =~ ~s(data-mode="split")

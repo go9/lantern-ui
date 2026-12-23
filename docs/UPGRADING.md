@@ -25,7 +25,7 @@ What changed without a new attribute:
   refuse a move, change nothing. A drop that changes nothing sends no event. Name each list with
   `aria-label`, for screen readers.
 - `tree`: write `:empty` always, also when there are items. It shows only when there are none.
-- `diff_viewer`: the page also has the lines of a folded part. A test that counts rows sees them.
+- `diff_viewer`: the page also has the lines of a folded part. A test that counts rows sees them. After 1,000 changed lines it stops, and says how many are left.
 - `list_row` with `phx-click` is a `button`, so it cannot hold another button.
 
 ## Unreleased table View control
