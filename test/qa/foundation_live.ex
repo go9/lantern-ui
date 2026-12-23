@@ -93,6 +93,7 @@ defmodule LanternUI.QA.FoundationLive do
       <p>Sheet</p>
     </.sheet>
     <.side_panel_toggle id="panel-toggle" panel_id="tick" panel_key="qa" open label="Panel" />
+    <.button id="solid" variant="solid">Save</.button>
     <.button id="pressed-other" pressed><.icon name="funnel" /></.button>
     <.button id="pressed-bookmark" pressed><.icon name="bookmark" /></.button>
     <button id="other" phx-click="other">Server changes every value</button>

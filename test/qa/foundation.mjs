@@ -223,6 +223,38 @@ check("patch: an open menubar menu stays open, in place and usable", async (page
   assert.equal(await page.evaluate(() => document.activeElement.textContent.trim()), "Open")
 })
 
+check("theme: the shadcn preset stays readable when only the OS is dark", async (page) => {
+  await page.evaluate(() => document.documentElement.setAttribute("data-lantern-theme", "shadcn"))
+  await settle()
+  const { button, text, scheme } = await page.evaluate(() => {
+    // Any CSS colour to its luminance, through a pixel on the white page.
+    const luminance = (color) => {
+      const ctx = document.createElement("canvas").getContext("2d")
+      for (const layer of ["white", color]) {
+        ctx.fillStyle = layer
+        ctx.fillRect(0, 0, 1, 1)
+      }
+      const [r, g, b] = [...ctx.getImageData(0, 0, 1, 1).data].map((v) =>
+        v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    const contrast = (a, b) => {
+      const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+      return (hi + 0.05) / (lo + 0.05)
+    }
+    const solid = getComputedStyle(document.querySelector("#solid"))
+    const body = getComputedStyle(document.body)
+    return {
+      button: contrast(solid.color, solid.backgroundColor),
+      text: contrast(body.color, body.backgroundColor),
+      scheme: matchMedia("(prefers-color-scheme: dark)").matches,
+    }
+  })
+  assert.equal(scheme, true)
+  assert.ok(button >= 4.5, `button contrast ${button.toFixed(2)}`)
+  assert.ok(text >= 4.5, `text contrast ${text.toFixed(2)}`)
+}, { media: [{ name: "prefers-color-scheme", value: "dark" }] })
+
 check("pressed buttons fill a bookmark, not every icon", async (page) => {
   const fill = (id) => page.$eval(`#${id} .lui-icon`, (el) => getComputedStyle(el).fill)
   assert.equal(await fill("panel-toggle"), "none")
