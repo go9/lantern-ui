@@ -47,9 +47,21 @@ defmodule LanternUI.Components.DiffViewer do
   A part without changes is folded, and people can open it when it has up to #{@max_fold} lines.
   In a line that changed a little, the words that changed are marked. Lines are plain text.
   After #{@max_changed} changed lines it stops, and says how many there are more.
+
+  When you have the changes of a file as a patch, as Git writes them, give that instead of the
+  two texts. With a height it scrolls below the name of the file:
+
+      <.diff_viewer filename="lib/shop.ex" patch={@file.patch} class="max-h-64" />
   """
-  attr(:old, :string, required: true, doc: "The text before.")
-  attr(:new, :string, required: true, doc: "The text after.")
+  attr(:old, :string, default: nil, doc: "The text before.")
+  attr(:new, :string, default: nil, doc: "The text after.")
+  attr(:patch, :string, default: nil, doc: "Or the changes of one file in the unified format.")
+
+  attr(:filename, :string,
+    default: nil,
+    doc: "Name of the file, above the changes with how many lines there are."
+  )
+
   attr(:old_label, :string, default: "Before", doc: "Name of the old text.")
   attr(:new_label, :string, default: "After", doc: "Name of the new text.")
 
@@ -65,7 +77,11 @@ defmodule LanternUI.Components.DiffViewer do
   attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
 
   def diff_viewer(assigns) do
-    parts = parts(assigns.old, assigns.new, max(assigns.context || 3, 0))
+    parts =
+      if assigns.patch,
+        do: patch_parts(assigns.patch),
+        else: parts(assigns.old, assigns.new, max(assigns.context || 3, 0))
+
     mode = Deprecated.string(assigns.mode, "diff_viewer mode") || "unified"
     old_label = assigns.old_label || Shared.translate("Before")
     new_label = assigns.new_label || Shared.translate("After")
@@ -79,6 +95,8 @@ defmodule LanternUI.Components.DiffViewer do
       |> assign(mode: mode, old_label: old_label, new_label: new_label)
       |> assign(
         summary: summary(rows, old_label, new_label),
+        added: Enum.count(rows, &(&1.kind == :add)),
+        removed: Enum.count(rows, &(&1.kind == :del)),
         changed?: changed > 0,
         more: changed - @max_changed
       )
@@ -92,10 +110,14 @@ defmodule LanternUI.Components.DiffViewer do
       class={Class.merge(["lui-diff", @class])}
       data-mode={@mode}
       role="region"
-      aria-label={@summary}
+      aria-label={if @filename, do: "#{@filename}: #{@summary}", else: @summary}
       tabindex="0"
       {@rest}
     >
+      <div :if={@filename} class="lui-diff-head">
+        <span>{@filename}</span>
+        <span aria-hidden="true"><ins>+{@added}</ins> <del>−{@removed}</del></span>
+      </div>
       <p :if={!@changed?} class="lui-diff-empty">{Shared.translate("No differences")}</p>
       <table :if={@changed?} class="lui-diff-table">
         <thead class="lui-sr-only">
@@ -212,6 +234,50 @@ defmodule LanternUI.Components.DiffViewer do
       end)
 
     parts
+  end
+
+  # What a patch leaves out between two hunks shows as a fold that does not open.
+  defp patch_parts(patch) do
+    {parts, _} =
+      ~r/^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@.*(?:\r?\n|\z)/m
+      |> Regex.split(patch, include_captures: true)
+      |> Enum.drop(1)
+      |> Enum.chunk_every(2)
+      |> Enum.flat_map_reduce(1, fn [head | body], next ->
+        [_, old_no, new_no] = Regex.run(~r/-(\d+)\S* \+(\d+)/, head)
+        old_no = String.to_integer(old_no)
+        {parts, last} = body |> Enum.join() |> hunk(old_no, String.to_integer(new_no))
+        gap = if old_no > next, do: [%{fold: next, count: old_no - next, rows: []}], else: []
+        {gap ++ parts, last}
+      end)
+
+    parts
+  end
+
+  defp hunk(body, old_no, new_no) do
+    {parts, {old_no, _}} =
+      body
+      |> String.split(~r/\r?\n/)
+      |> Enum.take_while(&(not String.starts_with?(&1, "diff --git ")))
+      |> Enum.reject(&(&1 == "" or String.starts_with?(&1, "\\")))
+      |> Enum.map(&String.split_at(&1, 1))
+      |> Enum.chunk_by(fn {sign, _} -> sign in ["+", "-"] end)
+      |> Enum.flat_map_reduce({old_no, new_no}, fn [{sign, _} | _] = lines, {old_no, new_no} ->
+        text = fn sign -> for {^sign, text} <- lines, do: text end
+
+        if sign in ["+", "-"] do
+          {dels, adds} = {text.("-"), text.("+")}
+          {dels_marked, adds_marked} = mark(dels, adds)
+          rows = rows(:del, dels_marked, old_no, nil) ++ rows(:add, adds_marked, nil, new_no)
+          {[%{fold: nil, rows: rows}], {old_no + length(dels), new_no + length(adds)}}
+        else
+          count = length(lines)
+          rows = rows(:eq, Enum.map(lines, &elem(&1, 1)), old_no, new_no)
+          {[%{fold: nil, rows: rows}], {old_no + count, new_no + count}}
+        end
+      end)
+
+    {parts, old_no}
   end
 
   # The part where it stops keeps removed and added lines, not only the removed ones.
