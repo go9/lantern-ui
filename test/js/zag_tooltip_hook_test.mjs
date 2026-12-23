@@ -137,3 +137,41 @@ test("focus on the button inside opens the tip", async () => {
   el.querySelector("button").focus()
   await waitFor(() => component().api.open === true)
 })
+
+test("Escape closes the tip, and the focus stays on the button", async () => {
+  const { el, component } = mount(fixture())
+  await sleep()
+  const { KeyboardEvent } = el.ownerDocument.defaultView
+  const button = el.querySelector("button")
+  button.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true }))
+  button.focus()
+  await waitFor(() => component().api.open === true)
+  button.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))
+  await waitFor(() => component().api.open === false)
+  assert.equal(content(el).hidden, true)
+  assert.equal(el.ownerDocument.activeElement, button)
+})
+
+for (const [name, inner] of Object.entries({ button: "<button>Hover me</button>", ...OTHERS })) {
+  test(`around ${name}, a tip whose text goes away closes and leaves nothing behind`, async () => {
+    const ctx = mount(fixture().replace("<button>Hover me</button>", inner))
+    const { el, component } = ctx
+    await sleep()
+    openTooltip(el)
+    await waitFor(() => component().api.open === true)
+
+    ctx.patch(() => (content(el).textContent = "\n  "))
+    await waitFor(() => component().api.open === false)
+    openTooltip(el)
+    await sleep(30)
+    assert.equal(component().api.open, false)
+    assert.equal(el.querySelector("[aria-describedby]"), null)
+    assert.equal(el.querySelector('[data-part="trigger"]').hasAttribute("tabindex"), false)
+
+    closeTooltip(el)
+    ctx.patch(() => (content(el).textContent = "Back"))
+    openTooltip(el)
+    await waitFor(() => component().api.open === true)
+    assert.ok(el.querySelector("[aria-describedby]"))
+  })
+}
