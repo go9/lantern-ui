@@ -6147,3 +6147,8 @@ a.lui-matrix-state:focus-visible, a.lui-matrix-name:focus-visible {
 .lui-agent-bubble[data-status="working"] .lui-agent-bubble-dot { background: var(--lantern-success); }
 .lui-agent-bubble[data-status="waiting"] .lui-agent-bubble-dot { background: var(--lantern-accent); }
 .lui-agent-bubble-count { position: absolute; top: -0.25rem; right: -0.25rem; min-width: 1rem; padding: 0 0.25rem; border-radius: 9999px; background: var(--lantern-accent); color: var(--lantern-primary-fg); font-size: 0.625rem; line-height: 1rem; text-align: center; }
+
+/* no iOS zoom on focus */
+@media (pointer: coarse) {
+  :is(input, textarea, select)[class*="lui-"], input[data-part*="search"] { font-size: 16px !important; }
+}
