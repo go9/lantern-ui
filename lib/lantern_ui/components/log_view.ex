@@ -9,6 +9,7 @@ defmodule LanternUI.Components.LogView do
 
   alias LanternUI.Class
   alias LanternUI.Components.Button
+  alias LanternUI.Components.RelativeTime
   alias LanternUI.Deprecated
   alias LanternUI.Shared
   alias Phoenix.LiveView.JS
@@ -99,7 +100,12 @@ defmodule LanternUI.Components.LogView do
   """
   attr(:id, :string, default: nil, doc: "DOM id. Generated for a line with `detail`.")
   attr(:text, :string, default: nil, doc: "The line itself.")
-  attr(:at, :string, default: nil, doc: "When, already formatted.")
+
+  attr(:at, :any,
+    default: nil,
+    doc: "When. A `DateTime` shows as the time in the reader's own zone; a string stays as it is."
+  )
+
   attr(:channel, :string, default: nil, doc: "Where it comes from: a tool, stream or service.")
 
   attr(:severity, :string,
@@ -171,7 +177,13 @@ defmodule LanternUI.Components.LogView do
     <span :if={@severity != "neutral"} class="lui-sr-only">{Shared.translate(
       String.capitalize(@severity)
     )}:</span>
-    <time :if={@at} class="lui-log-line-at">{@at}</time>
+    <RelativeTime.relative_time
+      :if={is_struct(@at)}
+      class="lui-log-line-at"
+      datetime={@at}
+      format="time"
+    />
+    <time :if={@at && !is_struct(@at)} class="lui-log-line-at">{@at}</time>
     <span :if={@channel} class="lui-log-line-channel">{@channel}</span>
     <span :if={@text} class="lui-log-line-body">{@text}</span>
     <span :if={!@text} class="lui-log-line-body" data-markup>{render_slot(@body)}</span>

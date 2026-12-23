@@ -202,6 +202,11 @@ defmodule LanternUI.Components.Form do
     doc: "Arbitrary HTML/`phx-*` attributes passed through."
   )
 
+  attr(:suggestions, :list,
+    default: nil,
+    doc: "Texts to pick from while people type. They can write something else too."
+  )
+
   slot(:inner_prefix, doc: "Affix inside the control, before the input.")
   slot(:outer_prefix, doc: "Affix outside the control, before the wrap.")
   slot(:inner_suffix, doc: "Affix inside the control, after the input.")
@@ -297,6 +302,9 @@ defmodule LanternUI.Components.Form do
     """
   end
 
+  def input(%{suggestions: [_ | _], id: nil} = assigns),
+    do: assigns |> Shared.put_id(nil, "input") |> input()
+
   def input(assigns), do: assigns |> assign(ref: assigns.id, raw: false) |> render_input()
 
   # Private so the money clause can hand over `raw` and `ref`: re-entering the
@@ -324,11 +332,15 @@ defmodule LanternUI.Components.Form do
             value={Phoenix.HTML.Form.normalize_value(@type, @value)}
             disabled={@disabled}
             class="lui-input"
+            list={@suggestions && "#{@id}-suggestions"}
             aria-label={!@ref && @label}
             aria-invalid={@invalid? && "true"}
             {Shared.described(@ref, @errors, @description, @help_text, @rest)}
             {@rest}
           />
+          <datalist :if={@suggestions} id={"#{@id}-suggestions"}>
+            <option :for={text <- @suggestions} value={text} />
+          </datalist>
           <input :if={@raw} type="hidden" name={@name} value={@raw} disabled={@disabled} />
           <span :for={slot <- @inner_suffix} class="lui-inner-affix">{render_slot(slot)}</span>
         </div>

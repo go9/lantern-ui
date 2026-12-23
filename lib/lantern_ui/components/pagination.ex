@@ -19,6 +19,11 @@ defmodule LanternUI.Components.Pagination do
   On a phone the page numbers become "3 of 20".
 
       <.pagination meta={@meta} patch_fn={&"/orders?\#{URI.encode_query(&1)}"} />
+
+  For a short list, `simple` has only Previous, "Page 2 of 5" and Next. It shows nothing while
+  there is one page:
+
+      <.pagination variant="simple" meta={%{current_page: 2, total_pages: 5}} patch_fn={&"/calls?page=\#{&1.page}"} />
   """
   attr(:meta, :map,
     required: true,
@@ -28,6 +33,13 @@ defmodule LanternUI.Components.Pagination do
   )
 
   attr(:patch_fn, :any, required: true, doc: "Builds the path for a page or page size.")
+
+  attr(:variant, :string,
+    default: "numbers",
+    values: ~w(numbers simple),
+    doc: "`simple` is Previous and Next as words, without the count, the numbers and the menu."
+  )
+
   attr(:id, :string, default: nil, doc: "Element id. The page size menu gets `<id>-size`.")
 
   attr(:page_size_options, :list, default: @sizes, doc: "Choices in the page size menu.")
@@ -50,6 +62,33 @@ defmodule LanternUI.Components.Pagination do
         total_count: Map.get(assigns.meta, :total_count)
       )
 
+    if assigns.variant == "simple", do: simple(assigns), else: numbers(assigns)
+  end
+
+  defp simple(assigns) do
+    ~H"""
+    <nav
+      :if={@total > 1}
+      id={@id}
+      class={Class.merge(["lui-pagination", @class])}
+      data-variant="simple"
+      aria-label={Shared.translate("Pagination")}
+      {@rest}
+    >
+      <.pg_link patch={@patch_fn.(%{page: max(@page - 1, 1)})} disabled={@page == 1} words>
+        {Shared.translate("Previous")}
+      </.pg_link>
+      <span class="lui-pagination-count">
+        {Shared.translate("Page %{page} of %{total}", page: @page, total: @total)}
+      </span>
+      <.pg_link patch={@patch_fn.(%{page: min(@page + 1, @total)})} disabled={@page == @total} words>
+        {Shared.translate("Next")}
+      </.pg_link>
+    </nav>
+    """
+  end
+
+  defp numbers(assigns) do
     ~H"""
     <nav
       id={@id}
@@ -125,8 +164,9 @@ defmodule LanternUI.Components.Pagination do
 
   attr(:patch, :string, required: true, doc: "Path of the page it goes to.")
   attr(:disabled, :boolean, required: true, doc: "True on the first or last page.")
-  attr(:label, :string, required: true, doc: "Accessible name of the control.")
-  slot(:inner_block, required: true, doc: "The icon.")
+  attr(:label, :string, default: nil, doc: "Accessible name of an icon.")
+  attr(:words, :boolean, default: false, doc: "It holds words, so it looks like a button.")
+  slot(:inner_block, required: true, doc: "The icon or the words.")
 
   # One element in both states, so keyboard focus survives the patch that disables it.
   # A disabled one points at the page already shown.
@@ -134,7 +174,9 @@ defmodule LanternUI.Components.Pagination do
     ~H"""
     <.link
       patch={@patch}
-      class={Class.merge(["lui-pg", @disabled && "lui-pg-disabled"])}
+      class={Class.merge([if(@words, do: "lui-btn", else: "lui-pg"), @disabled && "lui-pg-disabled"])}
+      data-variant={@words && "outline"}
+      data-size={@words && "sm"}
       aria-label={@label}
       aria-disabled={@disabled && "true"}
       tabindex={@disabled && "-1"}

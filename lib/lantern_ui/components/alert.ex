@@ -86,7 +86,10 @@ defmodule LanternUI.Components.Alert do
   attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
   slot(:icon, doc: "Your own icon in place of the color's.")
   slot(:inner_block, doc: "The message.")
-  slot(:actions, doc: "Buttons under the message.")
+
+  slot(:actions,
+    doc: "Buttons under the message, or at the end of its line when there is no `title`."
+  )
 
   def alert(assigns) do
     if assigns.hide_close != nil do
@@ -123,8 +126,15 @@ defmodule LanternUI.Components.Alert do
       <div class="lui-alert-body">
         <strong :if={@title} class="lui-alert-title">{@title}</strong>
         <p :if={@subtitle} class="lui-alert-subtitle">{@subtitle}</p>
-        {render_slot(@inner_block)}
-        <div :if={@actions != []} class="lui-alert-actions">{render_slot(@actions)}</div>
+        <%= if @title || @subtitle || @actions == [] do %>
+          {render_slot(@inner_block)}
+          <div :if={@actions != []} class="lui-alert-actions">{render_slot(@actions)}</div>
+        <% else %>
+          <div class="lui-alert-line">
+            <div>{render_slot(@inner_block)}</div>
+            <div class="lui-alert-actions">{render_slot(@actions)}</div>
+          </div>
+        <% end %>
       </div>
 
       <button

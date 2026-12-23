@@ -5163,6 +5163,30 @@ a.lui-tree-label::after { content: ""; position: absolute; inset: 0; }
 .lui-prose > :first-child { margin-top: 0; }
 .lui-prose > :last-child { margin-bottom: 0; }
 
+/* ── Pagination in words ── */
+.lui-pagination[data-variant="simple"] { justify-content: flex-end; }
+.lui-pagination[data-variant="simple"] .lui-pagination-count { margin: 0; }
+
+/* ── Radio as one joined control ── */
+.lui-radio-options { display: contents; }
+.lui-radio-group[data-variant="segmented"] > .lui-radio-options { display: flex; align-self: flex-start; box-sizing: border-box; max-width: 100%; min-height: var(--lui-control-h-md); padding: 0.125rem;
+  border-radius: var(--lui-control-radius); background: var(--lantern-surface-sunken); }
+.lui-radio-group[data-variant="segmented"] .lui-radio { align-items: center; padding: 0 var(--lui-control-px-md); border-radius: calc(var(--lui-control-radius) - 0.125rem); color: var(--lantern-fg-muted); font-size: var(--lui-control-font-md); }
+.lui-radio-group[data-variant="segmented"] .lui-radio-dot { display: none; }
+.lui-radio-group[data-variant="segmented"] .lui-radio:not([data-disabled]):hover { color: var(--lantern-fg); }
+.lui-radio-group[data-variant="segmented"] .lui-radio:has(:checked) { background: var(--lantern-surface-raised); box-shadow: var(--lantern-shadow-sm), 0 0 0 1px light-dark(transparent, var(--lantern-border)); color: var(--lantern-fg); }
+.lui-radio-group[data-variant="segmented"] .lui-radio:has(:focus-visible) { outline: 2px solid var(--lantern-ring); outline-offset: 0; }
+@media (forced-colors: active) { .lui-radio-group[data-variant="segmented"] .lui-radio:has(:checked) { outline: 2px solid Highlight; } }
+
+/* ── Alert on one line, with its button at the end ── */
+.lui-alert-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
+.lui-alert-line > :first-child { flex: 1 1 14rem; min-width: 0; }
+.lui-alert-line > .lui-alert-actions { margin-block: -0.25rem; }
+
+/* ── Log lines with the time of the reader ── */
+.lui-log-view:has(.lui-log-line-at[datetime]) { --lui-log-view-gutter-w: 5.25rem; }
+.lui-log-line-at[datetime] { white-space: nowrap; }
+
 /* no iOS zoom on focus */
 @media (pointer: coarse) {
   :is(input, textarea, select)[class*="lui-"], input[data-part*="search"] { font-size: 16px !important; }

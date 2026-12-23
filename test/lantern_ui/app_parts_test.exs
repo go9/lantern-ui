@@ -325,4 +325,68 @@ defmodule LanternUI.AppPartsTest do
     assert Floki.attribute(doc, "textarea", "data-lantern-draft") == ["a-1"]
     assert Floki.find(doc, ".lui-field[data-mono]") != []
   end
+
+  describe "pagination variant=simple" do
+    defp pager(page, total) do
+      doc(&pagination/1,
+        variant: "simple",
+        meta: %{current_page: page, total_pages: total},
+        patch_fn: &"/calls?page=#{&1.page}"
+      )
+    end
+
+    test "says where you are, and an end is off but keeps the focus" do
+      doc = pager(1, 5)
+      assert text(doc, ".lui-pagination-count") == "Page 1 of 5"
+      assert text(doc, "a[aria-disabled]") == "Previous"
+      assert Floki.attribute(doc, "a:last-child", "href") == ["/calls?page=2"]
+      assert text(pager(5, 5), "a[aria-disabled]") == "Next"
+    end
+
+    test "shows nothing for one page", do: assert(pager(1, 1) == [])
+  end
+
+  test "checkbox_group sends a list, also when none is on" do
+    doc =
+      doc(fn assigns ->
+        ~H"""
+        <.checkbox_group id="s" name="key[scopes]" value={[:read]} label="Scopes" errors={["Pick one"]}>
+          <:checkbox value={:read} label="Read" description="See orders" />
+          <:checkbox value={:write} label="Write" disabled />
+        </.checkbox_group>
+        """
+      end)
+
+    assert Floki.attribute(doc, "input", "name") == List.duplicate("key[scopes][]", 3)
+    assert Floki.attribute(doc, "input[type=hidden]", "value") == [""]
+    assert Floki.attribute(doc, "input[checked]", "value") == ["read"]
+    assert Floki.attribute(doc, "input[disabled]", "value") == ["write"]
+    assert text(doc, "legend") == "Scopes"
+    assert Floki.attribute(doc, "fieldset", "aria-describedby") == ["s-error"]
+  end
+
+  test "input suggestions are a list that the field points to" do
+    doc = doc(&input/1, name: "city", value: "", suggestions: ["Rome", "Turin"])
+    assert Floki.attribute(doc, "input", "list") == Floki.attribute(doc, "datalist", "id")
+    assert Floki.attribute(doc, "option", "value") == ["Rome", "Turin"]
+    assert Floki.find(doc(&input/1, name: "a", value: ""), "datalist, [list]") == []
+  end
+
+  test "an alert without a title has its button on the line of the message" do
+    line = doc(fn assigns -> ~H|<.alert>
+  Lost.<:actions>Again</:actions>
+</.alert>| end)
+    assert text(line, ".lui-alert-line > .lui-alert-actions") == "Again"
+    titled = doc(fn assigns -> ~H|<.alert title="Lost">
+  x<:actions>Again</:actions>
+</.alert>| end)
+    assert Floki.find(titled, ".lui-alert-line") == []
+    assert text(titled, ".lui-alert-actions") == "Again"
+  end
+
+  test "log_line shows a DateTime in the reader's zone, and a string as it is" do
+    doc = doc(&log_line/1, at: ~U[2026-12-23 14:03:22Z], text: "x")
+    assert Floki.attribute(doc, "time", "data-format") == ["time"]
+    assert text(doc(&log_line/1, at: "+2s", text: "x"), "time") == "+2s"
+  end
 end
