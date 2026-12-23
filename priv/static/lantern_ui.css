@@ -1503,12 +1503,6 @@
 @container lui-action-bar (max-width: 739.999px) {
   .lui-action-bar:not([data-promoted]) .lui-action-bar-inline > :nth-child(n + 2) { display: none; }
   .lui-action-bar-action[data-has-icon="true"] .lui-action-bar-label { display: none; }
-  .lui-action-bar-notice .lui-alert-body {
-    display: flex;
-    min-width: 0;
-    flex: 1 1 auto;
-    overflow: hidden;
-  }
   .lui-action-bar-notice { width: auto; min-width: 0; max-width: min(55%, 16rem); padding: 0.25rem 0.45rem; }
   .lui-action-bar-notice .lui-alert-title { flex: 1 1 auto; }
   .lui-action-bar-notice .lui-alert-subtitle { display: none; }
