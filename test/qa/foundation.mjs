@@ -79,6 +79,18 @@ check("select: a controlled select follows the server", async (page) => {
   assert.equal(await page.$eval('#controlled-select [data-part="hidden-select"]', (el) => el.value), "archived")
 })
 
+check("layers: a hand-rolled modal opened over the palette takes Escape first", async (page) => {
+  const hidden = () => page.evaluate(() => ["legacy", "palette"].map((id) => document.getElementById(id).hidden))
+  for (const id of ["palette", "legacy"]) {
+    await page.evaluate((el) => document.getElementById(el).dispatchEvent(new CustomEvent("lantern:dialog:open")), id)
+    await settle()
+  }
+  await page.keyboard.press("Escape")
+  assert.deepEqual(await hidden(), [true, false])
+  await page.keyboard.press("Escape")
+  assert.deepEqual(await hidden(), [true, true])
+})
+
 check("scope: a tree leaves attributes outside it to the server", async (page) => {
   await page.click("#other")
   await settle()

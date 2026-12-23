@@ -117,6 +117,9 @@ defmodule LanternUI.QA.FoundationLive do
     <.command id="palette" label="Palette" hotkey={nil}>
       <.command_item :for={name <- @results} id={"result-#{name}"} value={name}>{name}</.command_item>
     </.command>
+    <div id="legacy" phx-hook="LanternModal" data-close-on-esc="true" hidden>
+      <div data-part="panel"><button data-part="close">Legacy</button></div>
+    </div>
     <.modal id="layers">
       <.date_picker id="in-modal-date" name="in_modal_date" label="Date" />
       <.autocomplete id="in-modal-who" name="in_modal_who" options={@options} label="Who" />

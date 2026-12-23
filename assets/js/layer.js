@@ -58,13 +58,18 @@ function raiseToasts() {
 // Open panels in opening order, so one Escape closes only the last one.
 // Tooltips and toasts never own the key.
 let openLayers = []
-export const topLayer = () => openLayers.filter((el) => el.isConnected).at(-1)
+export const topLayer = () =>
+  openLayers.filter((el) => el.isConnected && el.checkVisibility?.() !== false).at(-1)
+
+export function claimEscape(el) {
+  openLayers = [...openLayers.filter((other) => other !== el && other.isConnected), el]
+}
 
 export function enterLayer(el) {
   if (!el?.isConnected) return
-  if (!openLayers.includes(el) && !el.matches('.lui-toasts, [data-scope="tooltip"]')) {
-    openLayers = [...openLayers.filter((other) => other.isConnected), el]
-  }
+  // An open layer keeps its place on a re-render, unless the browser closed it meanwhile.
+  const opening = !openLayers.includes(el) || (supported() && !isOpen(el))
+  if (opening && !el.matches('.lui-toasts, [data-scope="tooltip"]')) claimEscape(el)
   if (!supported()) return
   if (!el.hasAttribute("popover")) el.setAttribute("popover", "manual")
   if (!isOpen(el)) {

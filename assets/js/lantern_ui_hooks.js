@@ -15,7 +15,7 @@
 // (viewBox coordinates) and paints the hover layer. No chart library, no React.
 
 import { computePosition, flip, offset, shift, size, autoUpdate } from "@floating-ui/dom"
-import { enterLayer, leaveLayer, topLayer, FLOATING } from "./layer.js"
+import { claimEscape, enterLayer, leaveLayer, topLayer, FLOATING } from "./layer.js"
 import { installBehaviours } from "./behaviours.js"
 
 export { installBehaviours }
@@ -2922,6 +2922,9 @@ const LanternModalLegacy = {
     this.open = true
     this.el.hidden = false
     document.body.style.overflow = "hidden"
+    // Not `enterLayer`: hand-rolled roots are not styled for the top layer.
+    claimEscape(this.el)
+    this.cleanup.push(() => leaveLayer(this.el))
     this.cleanup.push(trapFocus(this.panel, this.el.dataset.initialFocus))
     const esc = this.el.dataset.closeOnEsc === "true"
     const outside = this.el.dataset.closeOnOutside === "true"

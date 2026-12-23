@@ -9,7 +9,7 @@ import { afterEach, test } from "node:test"
 import { hooks, mountHook } from "./helpers/dom.mjs"
 import { mountZag, sleep, waitFor } from "./helpers/zag_mount.mjs"
 
-const { FLOATING, floating, enterLayer, leaveLayer, markLayerPositioned, prepareLayerPositioning, syncLayer } = await import(
+const { FLOATING, floating, enterLayer, leaveLayer, markLayerPositioned, prepareLayerPositioning, syncLayer, topLayer } = await import(
   "../../assets/js/layer.js"
 )
 const { LanternZagPopover } = await import("../../assets/js/zag/popover.js")
@@ -65,6 +65,26 @@ test("enterLayer/leaveLayer show and hide the element in the top layer, idempote
   leaveLayer(panel)
   leaveLayer(panel)
   assert.deepEqual(log, [["show", "p"], ["hide", "p"]])
+})
+
+test("the top layer is the one opened last, also when an element comes back or is hidden", () => {
+  const h = mountHook(hooks.LanternOverlay, `<div id="x"><div id="a"></div><div id="b"></div></div>`)
+  mounts.push(h)
+  installPopoverApi(h.window)
+  const [a, b] = ["a", "b"].map((id) => h.document.getElementById(id))
+  enterLayer(a)
+  enterLayer(b)
+  enterLayer(a) // a re-render of an open layer
+  assert.equal(topLayer(), b)
+
+  a.hidePopover() // the browser does this when the element is moved in the page
+  enterLayer(a)
+  assert.equal(topLayer(), a)
+
+  a.checkVisibility = () => false // hidden without telling the hook
+  assert.equal(topLayer(), b)
+  b.remove()
+  assert.equal(topLayer(), undefined)
 })
 
 test("layer helpers are no-ops without the Popover API", () => {
