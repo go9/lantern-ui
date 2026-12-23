@@ -4,7 +4,6 @@
 // WebKit on Linux draws no frames without a window: there set HEADED=1. Each browser then has a screen
 // (Xvfb) of its own: on a shared one the window of another browser takes the mouse away.
 import { spawn } from "node:child_process"
-import { once } from "node:events"
 
 export const engine = process.env.BROWSER || "chrome"
 
@@ -38,10 +37,11 @@ export async function launch() {
 async function ownScreen() {
   const screen = spawn("Xvfb", ["-displayfd", "3", "-screen", "0", "1600x1200x24"], { stdio: ["ignore", "ignore", "ignore", "pipe"] })
   process.on("exit", () => screen.kill())
-  const [number] = await once(screen.stdio[3], "data")
+  // To the end: Xvfb writes in two parts, and dies when nobody reads the second.
+  let number = ""
+  for await (const part of screen.stdio[3]) number += part
   screen.unref()
-  screen.stdio[3].destroy()
-  return `:${number.toString().trim()}`
+  return `:${number.trim()}`
 }
 
 // Playwright takes one argument where Puppeteer takes many.
