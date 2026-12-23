@@ -35,6 +35,11 @@ smaller library to learn and to download.
 | `<.page_section title="…">` | `<.card title="…">`, or a heading in a `<.stack>` |
 | `<.index_toolbar>` | the search, filters and `:actions` of `<.data_table>`, or your own row |
 | `<.detail_layout>` with `<:rail>` | `<.side_panel>` next to the content |
+| `<.icon_button label="Filter" kbd="F">` | `<.button size="icon" variant="ghost" label="Filter" kbd="F">` |
+| `<.segmented value={@scope} label="View">` with `<:segment value="all">` | `<.tabs_list variant="segmented" active_tab={@scope} aria-label="View">` with `<:tab name="all">`; the event has `"tab"` instead of `"segment"` |
+| `<.progress_ring value={7} max={19}>` | `<.progress shape="ring" value={7} max={19}>` |
+| `<.property_row label="Repo">` | `<.description_list layout="dense">` with `<:item label="Repo">` |
+| `<.resource_list>` with `<.resource_list_item title="…">` | `<.list_row title="…">` for each one, in a `<.card flush>` |
 
 ### Badges, alerts, cards and the other basics
 
@@ -295,7 +300,7 @@ What works differently:
   consumer using `mix compile --warnings-as-errors` must migrate every call
   before upgrading. `mix lantern.lint` reports it as `deprecated_component`.
   The other 0.8.2 deprecations (`icon_button`, `segmented`, `progress_ring`,
-  and `property_row`) still render and have no scheduled removal.
+  and `property_row`) still render.
 
   Before:
 

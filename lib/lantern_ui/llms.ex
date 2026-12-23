@@ -321,7 +321,7 @@ defmodule LanternUI.Llms do
        rows or in filter chips. Whatever a group header would have said stays
        visible per row or in the chips.
     3. Never hand-roll a table or button element where a component exists:
-       table/1, data_table/1, resource_list/1 for tables; button/1
+       table/1, data_table/1 for tables; button/1
        (size="icon" for icon-only) or dialog action slots for buttons.
     4. Never use palette color classes (red-500, slate-200) or hex-in-class
        (bg-[#fff]). Use semantic tokens: text-foreground, -soft, -softest,
@@ -461,13 +461,13 @@ defmodule LanternUI.Llms do
 
     #{deprecated}
 
-    Names models guess that never existed (the lint answers these with
+    Names models guess that do not exist (the lint answers these with
     did-you-mean):
 
     #{confusables}
 
-    Not duplicates, do not merge: table/1 vs data_table/1 vs resource_list/1
-    are tiers (plain table, full list machinery, small index — see the page
+    Not duplicates, do not merge: table/1 vs data_table/1 vs list_row/1
+    are tiers (plain table, full list machinery, small index: see the page
     design skill); modal/1 vs alert_dialog/1 vs sheet/1 are purposes
     (general dialog, destructive confirm, edge panel); progress/1 covers bar
     and ring via shape; tabs_list/1 covers segmented via variant.

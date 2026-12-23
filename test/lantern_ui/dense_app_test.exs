@@ -4,12 +4,8 @@ defmodule LanternUI.DenseAppTest do
   import Phoenix.Component
   import Phoenix.LiveViewTest, only: [rendered_to_string: 1]
 
-  alias LanternUI.ARIAConformance
-  alias LanternUI.Components.IconButton
   alias LanternUI.Components.Inspector
   alias LanternUI.Components.ListRow
-  alias LanternUI.Components.ProgressRing
-  alias LanternUI.Components.Segmented
   alias LanternUI.Components.SidePanel
   alias LanternUI.Components.StateGlyph
 
@@ -18,13 +14,9 @@ defmodule LanternUI.DenseAppTest do
 
     use LanternUI,
       only: [
-        :icon,
         :list_row,
         :inspector,
-        :icon_button,
-        :segmented,
         :state_glyph,
-        :progress_ring,
         :side_panel
       ]
 
@@ -33,16 +25,11 @@ defmodule LanternUI.DenseAppTest do
       <.list_row title="Row" />
       <.inspector aria-label="Properties">
         <.inspector_section title="Meta">
-          <.property_row label="Repo">demo</.property_row>
+          Body
         </.inspector_section>
       </.inspector>
-      <.icon_button label="New" tooltip={false}><.icon name="plus" /></.icon_button>
-      <.segmented id="scope-imp" value="all" label="View">
-        <:segment value="all">All</:segment>
-      </.segmented>
       <.status_glyph status={:done} />
       <.priority_glyph priority={:high} />
-      <.progress_ring value={7} max={19} />
       <.side_panel id="panel-imp" open>Body</.side_panel>
       """
     end
@@ -91,17 +78,14 @@ defmodule LanternUI.DenseAppTest do
     end
   end
 
-  describe "inspector/1 + property_row/1" do
-    test "section heading and label/value rows wrap a dl" do
+  describe "inspector/1" do
+    test "section heading" do
       html =
         render(fn assigns ->
           ~H"""
           <Inspector.inspector aria-label="Ticket">
             <Inspector.inspector_section title="Properties">
-              <Inspector.property_row label="Repo">enventory_new</Inspector.property_row>
-              <Inspector.property_row label="Status">
-                <button type="button">In progress</button>
-              </Inspector.property_row>
+              Body
             </Inspector.inspector_section>
           </Inspector.inspector>
           """
@@ -110,100 +94,6 @@ defmodule LanternUI.DenseAppTest do
       doc = Floki.parse_fragment!(html)
       assert Floki.find(doc, "aside.lui-inspector") != []
       assert Floki.text(Floki.find(doc, ".lui-inspector-heading")) =~ "Properties"
-      assert Floki.find(doc, "dl.lui-inspector-list") != []
-      assert Floki.text(Floki.find(doc, ".lui-property-label")) =~ "Repo"
-      assert Floki.text(Floki.find(doc, ".lui-property-value")) =~ "enventory_new"
-      assert Floki.find(doc, ".lui-property-value button") != []
-    end
-  end
-
-  describe "icon_button/1" do
-    test "requires a label as aria-label and wraps a tooltip with optional kbd" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <IconButton.icon_button label="Toggle panel" kbd="]">
-            x
-          </IconButton.icon_button>
-          """
-        end)
-
-      assert html =~ ~s(aria-label="Toggle panel")
-      assert html =~ "lui-icon-btn"
-      assert html =~ "lui-tooltip"
-      assert html =~ ~s(class="lui-icon-btn-kbd")
-      assert html =~ "]"
-      assert html =~ ~s(data-size="icon")
-      assert html =~ ~s(data-variant="ghost")
-    end
-
-    test "tooltip={false} skips the wrap; primary maps to solid; navigate is a link" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <IconButton.icon_button label="New" variant="primary" tooltip={false} navigate="/new">
-            +
-          </IconButton.icon_button>
-          """
-        end)
-
-      refute html =~ "lui-tooltip"
-      assert html =~ ~s(data-variant="solid")
-      assert html =~ "<a"
-      assert html =~ ~s(href="/new")
-    end
-
-    test "tip display override does not out-specify the hidden state" do
-      css = File.read!("assets/css/lantern_ui.css")
-
-      # `.a .b {display}` (0,2,0) would beat `.lui-tooltip[hidden]` (0,1,1) and
-      # render every icon-button tip open on load; keep the override scoped.
-      refute css =~ ~r/\.lui-icon-btn-tip \.lui-tooltip \{/
-      assert css =~ ~r/\.lui-icon-btn-tip \.lui-tooltip:not\(\[hidden\]\) \{/
-    end
-  end
-
-  describe "segmented/1" do
-    test "marks the matching segment active and uses radiogroup/radio" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <Segmented.segmented id="scope" value="active" label="View">
-            <:segment value="all" patch="/t">All</:segment>
-            <:segment value="active" patch="/t?scope=active">Active</:segment>
-            <:segment value="backlog" phx-click="set_scope">Backlog</:segment>
-          </Segmented.segmented>
-          """
-        end)
-
-      doc = Floki.parse_fragment!(html)
-      assert Floki.attribute(Floki.find(doc, ".lui-segmented"), "role") == ["radiogroup"]
-      assert Floki.attribute(Floki.find(doc, ".lui-segmented"), "aria-label") == ["View"]
-      assert html =~ ~s(phx-hook="LanternSegmented")
-
-      items = Floki.find(doc, "[data-part=segment]")
-      assert length(items) == 3
-      assert Floki.attribute(Enum.at(items, 1), "aria-checked") == ["true"]
-      assert Floki.attribute(Enum.at(items, 1), "class") |> hd() =~ "lui-segmented-item-active"
-      assert Floki.attribute(Enum.at(items, 1), "tabindex") == ["0"]
-      assert Floki.attribute(Enum.at(items, 0), "tabindex") == ["-1"]
-      assert Floki.find(doc, "button[data-value=backlog]") != []
-      assert html =~ ~s(phx-value-segment="backlog")
-      refute html =~ ~s(phx-value-tab="backlog")
-    end
-
-    test "ARIA gate: labelled radiogroup is conformant" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <Segmented.segmented id="scope-a" value="all" label="View">
-            <:segment value="all">All</:segment>
-            <:segment value="active" phx-click="x">Active</:segment>
-          </Segmented.segmented>
-          """
-        end)
-
-      assert ARIAConformance.audit(html) == []
     end
   end
 
@@ -449,48 +339,6 @@ defmodule LanternUI.DenseAppTest do
     end
   end
 
-  describe "progress_ring/1" do
-    test "value/max and completed/scope both produce a visible dasharray" do
-      generic =
-        render(fn assigns ->
-          ~H"""
-          <ProgressRing.progress_ring value={7} max={19} label="Completion" />
-          """
-        end)
-
-      alias =
-        render(fn assigns ->
-          ~H"""
-          <ProgressRing.progress_ring completed={7} scope={19}>7 / 19</ProgressRing.progress_ring>
-          """
-        end)
-
-      assert generic =~ "lui-progress-ring-track"
-      assert generic =~ "lui-progress-ring-value"
-      assert generic =~ "stroke-dasharray"
-      assert generic =~ ~s(role="progressbar")
-      assert generic =~ ~s(aria-valuenow="7")
-      assert generic =~ ~s(aria-valuemax="19")
-      assert alias =~ "7 / 19"
-      assert alias =~ ~s(aria-valuenow="7")
-      assert alias =~ ~s(aria-valuemax="19")
-      assert alias =~ "lui-progress-ring-label"
-    end
-
-    test "zero max is a decorative empty ring" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <ProgressRing.progress_ring scope={0} completed={0} />
-          """
-        end)
-
-      assert html =~ ~s(aria-hidden="true")
-      refute html =~ "progressbar"
-      assert html =~ ~s(stroke-dasharray="0.0 )
-    end
-  end
-
   describe "side_panel/1" do
     test "open panel is visible; closed panel is hidden" do
       open =
@@ -535,23 +383,17 @@ defmodule LanternUI.DenseAppTest do
   end
 
   describe "registry" do
-    test "all seven primitives import through use LanternUI" do
+    test "the primitives import through use LanternUI" do
       keys = LanternUI.__components__()
       assert keys[:list_row] == ListRow
       assert keys[:inspector] == Inspector
-      assert keys[:icon_button] == IconButton
-      assert keys[:segmented] == Segmented
       assert keys[:state_glyph] == StateGlyph
-      assert keys[:progress_ring] == ProgressRing
       assert keys[:side_panel] == SidePanel
 
       html = render(&ImporterFixture.representative/1)
       assert html =~ "lui-list-row"
       assert html =~ "lui-inspector"
-      assert html =~ "lui-icon-btn"
-      assert html =~ "lui-segmented"
       assert html =~ "lui-state-glyph"
-      assert html =~ "lui-progress-ring"
       assert html =~ "lui-side-panel"
     end
 

@@ -3,7 +3,7 @@ import { afterEach, test } from "node:test"
 
 import { hooks, keydown, mountHook } from "./helpers/dom.mjs"
 
-const { LanternSidePanel, LanternSegmented } = hooks
+const { LanternSidePanel, LanternTabs } = hooks
 
 let harness = null
 afterEach(() => {
@@ -56,9 +56,9 @@ test("LanternSidePanel persists on updated() and on the server event", () => {
   assert.equal(harness.window.localStorage.getItem("lui-side-panel:p"), "open")
 })
 
-test("LanternSegmented arrow keys move and click the next segment", () => {
+test("LanternTabs arrow keys move and click the next segment", () => {
   harness = mountHook(
-    LanternSegmented,
+    LanternTabs,
     `<div id="scope" role="radiogroup">
       <button type="button" data-part="segment" data-value="all">All</button>
       <button type="button" data-part="segment" data-value="active">Active</button>
@@ -79,8 +79,4 @@ test("LanternSegmented arrow keys move and click the next segment", () => {
   keydown(segs[1], "End")
   assert.equal(harness.document.activeElement, segs[2])
   assert.deepEqual(clicks, ["active", "backlog"])
-})
-
-test("LanternTabs is the same hook as LanternSegmented and also reads data-part=tab", () => {
-  assert.equal(hooks.LanternTabs, LanternSegmented)
 })

@@ -120,18 +120,18 @@ defmodule LanternUI.LintTest do
 
   test "flags deprecated components with their replacement", %{dir: dir} do
     File.write!(Path.join(dir, "page.heex"), """
-    <.icon_button label="Delete" />
-    <.segmented />
+    <.menu label="Actions" />
+    <.page_header title="Users" />
     """)
 
     findings = Lint.scan(dir)
 
     assert Enum.map(findings, &{&1.rule, &1.match}) == [
-             {:deprecated_component, "<.icon_button"},
-             {:deprecated_component, "<.segmented"}
+             {:deprecated_component, "<.menu"},
+             {:deprecated_component, "<.page_header"}
            ]
 
-    assert hd(findings).hint =~ "button"
+    assert hd(findings).hint =~ "dropdown"
     assert hd(findings).hint =~ "deprecated"
   end
 

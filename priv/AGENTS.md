@@ -18,7 +18,7 @@ themed via CSS variables. No React, no JS UI libraries.
   filter chips. Whatever a group header would have said stays visible per row
   or in the chips.
 - Never hand-roll a table or button element where a component exists:
-  table/1, data_table/1, resource_list/1 for tables; button/1 (size="icon"
+  table/1, data_table/1 for tables; button/1 (size="icon"
   for icon-only) or dialog action slots for buttons.
 - Never use palette color classes (red-500, slate-200) or hex-in-class
   values. Use semantic tokens (next section).

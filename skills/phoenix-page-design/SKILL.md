@@ -36,7 +36,7 @@ Do not add tabs as default grouping mechanism.
 
 ## 4. Choose data component
 
-Use `data_table` when page needs sorting, search, filters, pagination, bulk actions, or several columns. Use `resource_list` for small resource indexes without table machinery.
+Use `data_table` when page needs sorting, search, filters, pagination, bulk actions, or several columns. Use `list_row` for small resource indexes without table machinery.
 
 Grouped tables and group headers are banned; use a flat list with a status column + filter chips. Whatever a group header said (status name, count) must stay visible per row or in the filter chips with counts.
 

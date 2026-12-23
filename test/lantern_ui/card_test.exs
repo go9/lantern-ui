@@ -240,7 +240,7 @@ defmodule LanternUI.CardTest do
       assert css =~ ".lui-dl-wide, .lui-dl-dense .lui-dl-wide > * { grid-column: 1 / -1; }"
     end
 
-    test "a long word wraps in the label as in the value, also in property_row" do
+    test "a long word wraps in the label as in the value" do
       css = File.read!("assets/css/lantern_ui.css")
       assert css =~ ~r/\.lui-dl-row, \.lui-property-row \{[^}]*overflow-wrap: anywhere;/
     end

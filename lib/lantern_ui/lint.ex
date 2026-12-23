@@ -45,7 +45,7 @@ defmodule LanternUI.Lint do
     ]
   end
 
-  @lantern_table_call ~r/<\.(table|data_table|resource_list)\b/
+  @lantern_table_call ~r/<\.(table|data_table)\b/
   @component_call ~r/<\.([a-z][a-z0-9_]*[!?]?)\b/
   @local_def ~r/defp?\s+([a-z][a-z0-9_]*[!?]?)[\s(]/
   @def_line ~r/^\s*defp?\s+([a-z][a-z0-9_]*[!?]?)[\s(]/
@@ -651,7 +651,7 @@ defmodule LanternUI.Lint do
   end
 
   defp hint(:hand_table, _match) do
-    "hand-rolled <table>; use table/1, data_table/1, or resource_list/1"
+    "hand-rolled <table>; use table/1 or data_table/1"
   end
 
   defp hint(:hand_button, _match) do

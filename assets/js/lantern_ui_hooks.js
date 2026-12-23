@@ -2693,12 +2693,10 @@ const LanternTabsLegacy = {
 // without `data-zag` stay on the legacy keyboard hook.
 const LanternTabs = lazyZag(() => import("./zag/tabs.js").then((m) => m.LanternZagTabs), LanternTabsLegacy)
 
-const LanternSegmented = LanternTabs
 
 if (typeof document !== "undefined") installBehaviours(document)
 Hooks.LanternTabs = LanternTabs
-Hooks.LanternSegmented = LanternSegmented
-export { LanternTabs, LanternSegmented }
+export { LanternTabs }
 
 // Width is local UI state. Delegate through the root so patched parts keep working.
 const LanternSplitPane = {

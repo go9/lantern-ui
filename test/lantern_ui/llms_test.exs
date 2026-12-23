@@ -37,7 +37,7 @@ defmodule LanternUI.LlmsTest do
     assert short =~ "<.data_table"
     assert short =~ "breadcrumb bar"
 
-    assert full =~ "icon_button"
+    assert full =~ "date_picker"
     assert full =~ "tabs_list"
     assert full =~ "values:"
     assert full =~ "does not exist"

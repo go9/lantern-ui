@@ -1,8 +1,7 @@
 # Dense-app primitives
 
 Small building blocks for list, inbox and overview pages. Styled by default with `--lantern-*` tokens. Register
-the hooks bundle for `tabs_list` (`LanternTabs`; `LanternSegmented` still
-works this release) and `side_panel_toggle`.
+the hooks bundle for `tabs_list` and `side_panel_toggle`.
 
 ## List row
 
@@ -110,16 +109,5 @@ Handle `set_panel` (`%{"open" => bool}`) to apply the stored preference. The
 toggle defaults open at ≥1280px when `localStorage` is empty. Not resizable —
 that stays with the host until the build-pipeline ticket. The toggle is a
 `button/1` with `label`/`kbd` plus the persist attrs.
-
-## Deprecated in 0.8.2
-
-Old names still render. They warn once per node and go away in 1.0.
-
-| Deprecated | Use instead |
-|---|---|
-| `<.icon_button label="Filter" kbd="F">` | `<.button size="icon" label="Filter" kbd="F" variant="ghost">` |
-| `<.progress_ring value={7} max={19}>` | `<.progress shape="ring" value={7} max={19}>` |
-| `<.segmented id="scope" value={@scope}> <:segment>` | `<.tabs_list id="scope" variant="segmented" active_tab={@scope}> <:tab>` |
-| `<.property_row label="Repo">` | `<.description_list layout="dense"> <:item label="Repo">` |
 
 Copyable page compositions that use these primitives live in [Recipes](recipes.md).

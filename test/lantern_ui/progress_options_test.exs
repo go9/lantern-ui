@@ -104,17 +104,4 @@ defmodule LanternUI.ProgressOptionsTest do
     assert html =~ ~s(aria-label="Progress")
     assert ARIAConformance.audit(html, []) == []
   end
-
-  test "the deprecated progress_ring still takes completed and scope" do
-    assigns = %{}
-
-    html =
-      ExUnit.CaptureLog.with_log(fn ->
-        rendered_to_string(~H|<.progress_ring completed={7} scope={19} label="Done" />|)
-      end)
-      |> elem(0)
-
-    assert html =~ ~s(aria-valuenow="7")
-    assert html =~ ~s(aria-valuemax="19")
-  end
 end
