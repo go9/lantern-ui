@@ -2225,6 +2225,8 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
   min-height: 0;
   overflow-y: auto;
 }
+/* Without rows the text is right below the header, not at the bottom of the free height. */
+.lui-datatable-fill:has(> .lui-dt-empty) > :is(.lui-table-wrap, .lui-dt-list, .lui-dt-cards) { flex: none; }
 
 /* Opt-in table focus mode: the URL owns this state, so patching away from
    `expand=1` restores the table to its normal place without client storage. */
