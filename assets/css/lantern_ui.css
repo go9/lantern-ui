@@ -2893,10 +2893,25 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
 
 .lui-progress-parts { display: grid; gap: 0.5rem; }
 .lui-progress-parts > .lui-progress { display: flex; gap: 2px; }
-.lui-progress-parts .lui-progress-fill { border-radius: 0; }
+.lui-progress-parts > .lui-progress > div, .lui-progress-bar { display: flex; overflow: hidden; }
+.lui-progress-part i { background: var(--lui-c, var(--lantern-accent)); transition: width var(--lantern-duration) var(--lantern-ease); }
+.lui-progress-part i[data-failed] { background: var(--lantern-danger); }
+.lui-progress-bar { height: 0.5rem; border-radius: 2px; background: color-mix(in oklab, var(--lantern-fg) 12%, transparent); }
+[data-size="sm"] > * > * > .lui-progress-bar { height: 0.375rem; }
+[data-size="lg"] > * > * > .lui-progress-bar { height: 0.75rem; }
 .lui-progress-parts ul { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0; padding: 0; list-style: none;
   font-size: var(--lantern-text-sm); color: var(--lantern-fg-muted); }
-.lui-progress-parts li::before { content: ""; display: inline-block; width: 0.5rem; height: 0.5rem; margin-inline-end: 0.375rem;
+.lui-progress-parts:not([data-legend="list"]) > ul { flex-wrap: nowrap; gap: 2px; }
+.lui-progress-parts[data-legend="below"] > ul { gap: 0.25rem; }
+.lui-progress-parts:not([data-legend="list"]) li { box-sizing: border-box; min-width: 2%; }
+.lui-progress-parts:not([data-legend="list"]) li > * { display: block; width: 100%; }
+.lui-progress-parts[data-legend="below"] .lui-progress-bar + span { display: block; margin-top: 0.25rem; overflow: hidden; font-size: var(--lantern-text-caption); text-overflow: ellipsis; white-space: nowrap; }
+.lui-progress-parts button { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.lui-progress-parts:not([data-legend="list"]) :is(a, button) { margin-block: -0.5rem; padding-block: 0.5rem; }
+.lui-progress-parts :is(a, button):focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: 2px; border-radius: 2px; }
+.lui-progress-parts :is(a, button):hover .lui-progress-bar { filter: brightness(1.1); }
+.lui-progress-parts[data-legend="list"] button { text-decoration: underline; }
+.lui-progress-parts[data-legend="list"] li::before { content: ""; display: inline-block; width: 0.5rem; height: 0.5rem; margin-inline-end: 0.375rem;
   border-radius: 50%; background: var(--lui-c, var(--lantern-accent)); }
 .lui-progress-parts a { color: inherit; }
 .lui-progress-parts b { font-weight: var(--lui-weight-strong, 600); color: var(--lantern-fg); font-variant-numeric: tabular-nums; }
@@ -2931,7 +2946,7 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lui-progress-fill {
+  .lui-progress-fill, .lui-progress-part i {
     transition: none;
   }
   .lui-progress[data-shimmer="true"] .lui-progress-fill::after,
