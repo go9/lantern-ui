@@ -41,7 +41,7 @@ defmodule LanternUI.StatTest do
           value={128}
           subtitle="Last 24 hours"
           icon="hero-truck"
-          href="/orders?status=shipped"
+          navigate="/orders?status=shipped"
           class="dashboard-stat"
         />
         """
@@ -102,8 +102,8 @@ defmodule LanternUI.StatTest do
     assert Floki.text(Floki.parse_fragment!(html)) =~ value
 
     css = File.read!("priv/static/lantern_ui.css")
-    assert css =~ ~r/\.lui-dt-stat \{[^}]*min-width: 0;/
-    assert css =~ ~r/\.lui-dt-stat-value \{[^}]*max-width: 100%;[^}]*overflow-wrap: anywhere;/
+    assert css =~ ~r/\.lui-dt-stat \{[^}]*max-width: 100%;[^}]*overflow-wrap: break-word;/
+    assert css =~ ~r/\.lui-dt-stat-label \{ min-width: 0;/
   end
 
   test "stat_grid emits no wrapper when it has no stat slots" do
@@ -122,7 +122,7 @@ defmodule LanternUI.StatTest do
     html =
       render(fn assigns ->
         ~H"""
-        <Stat.stat_card id="stat-spark" label="Revenue" value="$42,500" tone="success">
+        <Stat.stat_card id="stat-spark" label="Revenue" value="$42,500" color="success">
           <:sparkline>
             <LanternUI.Charts.sparkline id="spark-rev" series={[10, 15, 20, 25, 30]} />
           </:sparkline>
@@ -130,7 +130,7 @@ defmodule LanternUI.StatTest do
         """
       end)
 
-    assert html =~ ~s(data-tone="success")
+    assert html =~ ~s(data-color="success")
     assert html =~ ~s(class="lui-dt-stat-sparkline")
     assert html =~ ~s(id="spark-rev")
     assert html =~ "<svg"
@@ -144,13 +144,13 @@ defmodule LanternUI.StatTest do
           id="stat-series"
           label="Conversion"
           value="4.2%"
-          tone="promo"
+          color="promo"
           sparkline_series={[1, 3, 2, 5, 4]}
         />
         """
       end)
 
-    assert html =~ ~s(data-tone="promo")
+    assert html =~ ~s(data-color="promo")
     assert html =~ ~s(class="lui-dt-stat-sparkline")
     assert html =~ ~s(id="stat-series-spark")
     assert html =~ ~s(color:currentColor)
@@ -183,39 +183,137 @@ defmodule LanternUI.StatTest do
     refute informative =~ ~s(aria-hidden="true")
   end
 
-  test "stat_card supports all semantic tones and normalizes atoms" do
-    for tone <- [:neutral, :info, :success, :warning, :danger, :promo] do
+  test "every color reaches the card, and neutral or nil is a plain card" do
+    for color <- ~w(info success warning danger promo) do
       html =
         render(
           fn assigns ->
             ~H"""
-            <Stat.stat_card label="Metric" value="100" tone={@tone} />
+            <Stat.stat_card label="Metric" value="100" color={@color} />
             """
           end,
-          %{tone: tone}
+          %{color: color}
         )
 
-      assert html =~ ~s(data-tone="#{tone}")
+      assert html =~ ~s(data-color="#{color}")
     end
 
-    untoned =
+    plain =
       render(fn assigns ->
         ~H"""
-        <Stat.stat_card label="Metric" value="100" />
+        <Stat.stat_card label="Metric" value="100" color={nil} sparkline_series={[]} />
+        <Stat.stat_card label="Metric" value="100" color="neutral" />
         """
       end)
 
-    refute untoned =~ "data-tone"
+    refute plain =~ "data-color"
+    refute plain =~ "lui-dt-stat-sparkline"
+  end
+
+  test "navigate, patch and href are each their own kind of link" do
+    html =
+      render(fn assigns ->
+        ~H"""
+        <Stat.stat_grid>
+          <:stat label="A" value="1" navigate="/a" />
+          <:stat label="B" value="2" patch="/b" />
+          <:stat label="C" value="3" href="https://example.com" />
+          <:stat label="D" value="4" href="#later" />
+        </Stat.stat_grid>
+        """
+      end)
+
+    links = html |> Floki.parse_fragment!() |> Floki.find("a")
+
+    assert Enum.map(links, &{Floki.attribute(&1, "href"), Floki.attribute(&1, "data-phx-link")}) ==
+             [
+               {["/a"], ["redirect"]},
+               {["/b"], ["patch"]},
+               {["https://example.com"], []},
+               {["#later"], []}
+             ]
+
+    refute html =~ "lui-dt-stat-static"
+  end
+
+  test "an app path in href still navigates, and says to use navigate" do
+    :persistent_term.erase({LanternUI.Deprecated, :stat_href})
+
+    log =
+      ExUnit.CaptureLog.capture_log(fn ->
+        html =
+          render(fn assigns ->
+            ~H"""
+            <Stat.stat_card label="A" value="1" href="/orders" />
+            <Stat.stat_card label="B" value="2" href="//example.com/x" />
+            """
+          end)
+
+        assert [["redirect"], []] =
+                 html
+                 |> Floki.parse_fragment!()
+                 |> Floki.find("a")
+                 |> Enum.map(&Floki.attribute(&1, "data-phx-link"))
+      end)
+
+    assert log =~ "use navigate instead"
+  end
+
+  test "a download or another tab stays a plain link" do
+    :persistent_term.erase({LanternUI.Deprecated, :stat_href})
+
+    log =
+      ExUnit.CaptureLog.capture_log(fn ->
+        html =
+          render(fn assigns ->
+            ~H"""
+            <Stat.stat_card label="A" value="1" href="/export.csv" download />
+            <Stat.stat_card label="B" value="2" href="/report" target="_blank" />
+            """
+          end)
+
+        assert html |> Floki.parse_fragment!() |> Floki.attribute("data-phx-link") == []
+        assert html =~ " download"
+      end)
+
+    refute log =~ "navigate"
+  end
+
+  test "id and color reach the card, linked or not" do
+    html =
+      render(fn assigns ->
+        ~H"""
+        <Stat.stat_card id="plain" color="info" label="A" value="1" />
+        <Stat.stat_card id="linked" color="danger" label="B" value="2" patch="/b" />
+        """
+      end)
+
+    doc = Floki.parse_fragment!(html)
+    assert Floki.find(doc, "div#plain[data-color=info]") != []
+    assert Floki.find(doc, "a#linked[data-color=danger]") != []
+  end
+
+  test "global attributes reach the card, linked or not" do
+    html =
+      render(fn assigns ->
+        ~H"""
+        <Stat.stat_card label="A" value="1" aria-describedby="x" />
+        <Stat.stat_card label="B" value="2" href="https://example.com" target="_blank" />
+        """
+      end)
+
+    assert html =~ ~s(aria-describedby="x")
+    assert html =~ ~s(target="_blank")
   end
 
   test "tone accents use theme tokens while text keeps contrast-safe foreground tokens" do
     css = File.read!("priv/static/lantern_ui.css")
     assert css =~ ~r/\.lui-dt-stat-value[^}]*color: var\(--lantern-fg\)/
     assert css =~ ~r/\.lui-dt-stat-sub[^}]*color: var\(--lantern-fg-muted\)/
-    refute css =~ ~r/\.lui-dt-stat\[data-tone\] \.lui-dt-stat-sub/
+    refute css =~ ~r/\.lui-dt-stat\[data-color\] \.lui-dt-stat-sub/
 
     tone_rules =
-      Regex.scan(~r/\.lui-dt-stat\[data-tone="[^"]+"\]\s*\{([^}]+)\}/, css,
+      Regex.scan(~r/\.lui-dt-stat\[data-color="[^"]+"\]\s*\{([^}]+)\}/, css,
         capture: :all_but_first
       )
       |> List.flatten()
@@ -234,12 +332,12 @@ defmodule LanternUI.StatTest do
       render(fn assigns ->
         ~H"""
         <Stat.stat_grid id="slotted-grid">
-          <:stat label="Slotted" value="99" tone="warning" sparkline_series={[1, 2, 3]} />
+          <:stat label="Slotted" value="99" color="warning" sparkline_series={[1, 2, 3]} />
         </Stat.stat_grid>
         """
       end)
 
-    assert html =~ ~s(data-tone="warning")
+    assert html =~ ~s(data-color="warning")
     assert html =~ ~s(class="lui-dt-stat-sparkline")
     assert html =~ "<svg"
   end

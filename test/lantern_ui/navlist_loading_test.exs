@@ -109,14 +109,13 @@ defmodule LanternUI.NavlistLoadingTest do
       assert html =~ ~s(data-variant="ring")
       assert html =~ ~s(data-size="md")
       assert html =~ ~s(role="status")
-      assert html =~ ~s(aria-label="Loading")
-      assert html =~ ~s(class="lui-sr-only")
-      assert html =~ "Loading"
+      assert html =~ ~s(<span class="lui-sr-only">Loading</span>)
+      refute html =~ "aria-label"
       assert html =~ "lui-loading-ring"
     end
 
-    test "renders each dots variant" do
-      for variant <- ~w(dots-bounce dots-fade dots-scale) do
+    test "dots, and the three former dots values, draw dots" do
+      for variant <- ~w(dots dots-bounce dots-fade dots-scale) do
         html =
           render(
             fn assigns ->
@@ -130,6 +129,7 @@ defmodule LanternUI.NavlistLoadingTest do
         assert html =~ ~s(data-variant="#{variant}")
         assert html =~ ~s(role="status")
         assert html =~ "lui-loading-dot"
+        refute html =~ "lui-loading-ring"
         assert html =~ "lui-sr-only"
       end
     end
@@ -143,8 +143,7 @@ defmodule LanternUI.NavlistLoadingTest do
         end)
 
       assert html =~ ~s(data-size="xl")
-      assert html =~ ~s(aria-label="Saving")
-      assert html =~ "Saving"
+      assert html =~ ~s(<span class="lui-sr-only">Saving</span>)
     end
   end
 end

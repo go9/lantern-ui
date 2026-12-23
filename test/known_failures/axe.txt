@@ -3,4 +3,3 @@
 /components/data-table light aria-allowed-attr
 /components/popover dark aria-allowed-attr
 /components/popover light aria-allowed-attr
-/components/stat light color-contrast

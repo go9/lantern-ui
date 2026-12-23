@@ -33,4 +33,14 @@ defmodule LanternUI.AvatarTest do
 
     assert html =~ ~s(class="lui-avatar ring-2")
   end
+
+  test "shows the initials when there is no content" do
+    assert render(fn assigns -> ~H'<Avatar.avatar initials="AL" />' end) =~ "AL"
+  end
+
+  test "a photo fills the shape, and no size means md" do
+    css = File.read!("priv/static/lantern_ui.css")
+    assert css =~ ~r/\.lui-avatar > img \{[^}]*object-fit: cover;/
+    assert css =~ ~r/\.lui-avatar \{[^}]*width: 2\.5rem;[^}]*border-radius: 999px;/
+  end
 end

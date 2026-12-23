@@ -15,7 +15,16 @@ defmodule LanternUI.ARIAConformanceTest do
 
   alias LanternUI.ARIAConformance
   alias LanternUI.Components.Accordion
+  alias LanternUI.Components.Stat
+  alias LanternUI.Components.Skeleton
+  alias LanternUI.Components.Separator
+  alias LanternUI.Components.Loading
+  alias LanternUI.Components.EmptyState
+  alias LanternUI.Components.DescriptionList
+  alias LanternUI.Components.Card
+  alias LanternUI.Components.Alert
   alias LanternUI.Components.Autocomplete
+  alias LanternUI.Components.Avatar
   alias LanternUI.Components.Button
   alias LanternUI.Components.Command
   alias LanternUI.Components.Menu
@@ -210,6 +219,59 @@ defmodule LanternUI.ARIAConformanceTest do
         """
       end)
       |> assert_conformant(hook_owned: @hook_owned)
+    end
+  end
+
+  describe "basics" do
+    test "avatar: initials named the way the docs say" do
+      assert_conformant(
+        render(fn assigns ->
+          ~H"""
+          <Avatar.avatar initials="AL" role="img" aria-label="Ada Lovelace" />
+          """
+        end)
+      )
+    end
+
+    test "alert: announced, with a named dismiss button" do
+      assert_conformant(
+        render(fn assigns ->
+          ~H"""
+          <Alert.alert id="a" title="Saved" closable>Stored.</Alert.alert>
+          """
+        end)
+      )
+    end
+
+    test "separator, loading, skeleton, empty state: roles carry what they need" do
+      assert_conformant(
+        render(fn assigns ->
+          ~H"""
+          <Separator.separator />
+          <Separator.separator vertical />
+          <Separator.separator text="or" />
+          <Loading.loading />
+          <Loading.loading variant="dots" label="Saving" />
+          <Skeleton.skeleton label="Loading profile" />
+          <EmptyState.empty_state kind="error" title="Could not load" />
+          """
+        end)
+      )
+    end
+
+    test "stat, card, description list: named images and plain structure" do
+      assert_conformant(
+        render(fn assigns ->
+          ~H"""
+          <Stat.stat_card label="A" value="1" sparkline_series={[1, 2]} sparkline_label="Trend" />
+          <Stat.stat_grid><:stat label="B" value="2" href="#b" /></Stat.stat_grid>
+          <Card.card title="T">body</Card.card>
+          <DescriptionList.description_list>
+            <:item label="L">V</:item>
+          </DescriptionList.description_list>
+          """
+        end)
+      )
     end
   end
 

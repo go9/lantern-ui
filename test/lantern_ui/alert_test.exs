@@ -21,21 +21,23 @@ defmodule LanternUI.AlertTest do
     |> rendered_to_string()
   end
 
-  test "legacy info alert keeps its default role and does not opt in to tone slots" do
-    html =
-      render_alert(%{
-        id: "legacy-info",
-        color: "info",
-        title: "Saved",
-        tone_slots: false,
-        role: "alert"
-      })
+  test "only danger interrupts a screen reader, unless the caller says otherwise" do
+    attribute = fn color, role, name ->
+      %{id: "a", color: color, title: "T", tone_slots: false, role: role}
+      |> render_alert()
+      |> Floki.parse_fragment!()
+      |> Floki.attribute(name)
+    end
 
-    [alert] = Floki.parse_fragment!(html) |> Floki.find("#legacy-info")
-    assert Floki.attribute(alert, "data-color") == ["info"]
-    assert Floki.attribute(alert, "data-tone") == ["info"]
-    assert Floki.attribute(alert, "data-tone-slots") == []
-    assert Floki.attribute(alert, "role") == ["alert"]
+    assert attribute.("danger", nil, "role") == ["alert"]
+
+    for color <- ["neutral", "info", "success", "warning", "promo", nil],
+        do: assert(attribute.(color, nil, "role") == ["status"])
+
+    assert attribute.("info", "alert", "role") == ["alert"]
+    assert attribute.("danger", "status", "role") == ["status"]
+    assert attribute.("info", nil, "data-color") == ["info"]
+    assert attribute.("info", nil, "data-tone-slots") == []
   end
 
   test "semantic tone slots and custom announcement role are explicit opt-ins" do
@@ -52,5 +54,64 @@ defmodule LanternUI.AlertTest do
     assert Floki.attribute(alert, "data-tone-slots") == ["data-tone-slots"]
     assert Floki.attribute(alert, "role") == ["status"]
     assert Floki.find(alert, ".lui-alert-icon svg") != []
+  end
+
+  defp parse(rendered), do: rendered |> rendered_to_string() |> Floki.parse_fragment!()
+
+  test "the dismiss button is opt-in, or implied by on_close" do
+    assigns = %{}
+    assert parse(~H'<Alert.alert title="A" />') |> Floki.find("button") == []
+
+    [open] = parse(~H'<Alert.alert id="a" closable on_close={false} />') |> Floki.find("button")
+    assert Floki.attribute(open, "aria-label") == ["Close"]
+
+    [server] =
+      parse(~H'<Alert.alert on_close="dismiss" dismiss_label={nil} />') |> Floki.find("button")
+
+    assert Floki.attribute(server, "aria-label") == ["Close"]
+  end
+
+  test "the dismiss button hides its own alert, whatever the id, or does on_close" do
+    assigns = %{js: Phoenix.LiveView.JS.push("bye")}
+    click = fn rendered -> rendered |> parse() |> Floki.attribute("button", "phx-click") end
+
+    assert [hide] = click.(~H'<Alert.alert id="sync:1.2" closable />')
+    assert Jason.decode!(hide) == [["hide", %{"to" => %{"closest" => ".lui-alert"}}]]
+
+    assert click.(~H'<Alert.alert on_close="bye" />') == ["bye"]
+    assert click.(~H"<Alert.alert on_close={:bye} />") == ["bye"]
+    assert [push] = click.(~H'<Alert.alert on_close={@js} />')
+    assert Jason.decode!(push) == [["push", %{"event" => "bye"}]]
+  end
+
+  test "hide_close={false} still shows the button, and says to use closable" do
+    :persistent_term.erase({LanternUI.Deprecated, :alert_hide_close})
+    assigns = %{}
+
+    log =
+      ExUnit.CaptureLog.capture_log(fn ->
+        assert [_] = parse(~H'<Alert.alert hide_close={false} />') |> Floki.find("button")
+        assert [] = parse(~H'<Alert.alert hide_close />') |> Floki.find("button")
+      end)
+
+    assert log =~ "use closable"
+  end
+
+  test "the color picks the icon" do
+    icon = fn color ->
+      assigns = %{color: color}
+      parse(~H"<Alert.alert color={@color} />") |> Floki.find(".lui-alert-icon path")
+    end
+
+    assert icon.("success") != icon.("info")
+    assert icon.("danger") != icon.("info")
+    assert icon.("warning") == icon.("danger")
+  end
+
+  test "the body takes the free width, with or without an icon" do
+    css = File.read!("priv/static/lantern_ui.css")
+    assert css =~ ~r/\.lui-alert \{[^}]*display: flex;/
+    assert css =~ ~r/\.lui-alert-body \{ flex: 1; min-width: 0;[^}]*overflow-wrap: anywhere;/
+    assert css =~ ~r/\.lui-alert-close:focus-visible \{ outline:/
   end
 end

@@ -1,37 +1,40 @@
 defmodule LanternUI.Components.EmptyState do
   @moduledoc """
-  Quiet empty/zero state for tables, lists, and panels.
-
-      <.empty_state icon="folder-open" title="No objects">
-        Drop files here or
-        <:action><.button size="sm" phx-click="upload">Upload</.button></:action>
-      </.empty_state>
-
-  Empty is not one state. Pass `kind` to say which, and give it ONE action:
-  `first_use` (create), `no_match` (clear filters), `error` (retry, announced
-  as an alert) or `restricted` (permission-limited, no action). Each kind
-  supplies a default icon; `icon` overrides it. Keep the copy to one sentence.
+  `empty_state/1` says why a table, list or panel has nothing in it, and what to do.
   """
   use Phoenix.Component
 
   alias LanternUI.Class
 
+  @doc """
+  An icon, a title, a sentence and one action.
+
+      <.empty_state icon="folder-open" title="No files yet">
+        Files you upload show up here.
+        <:action><.button size="sm">Upload</.button></:action>
+      </.empty_state>
+
+  `kind` picks the icon for the usual cases: `first_use` (offer to create), `no_match` (offer to
+  clear the filters), `error` (offer to retry) and `restricted` (no action).
+
+      <.empty_state kind="no_match" title="No results" />
+  """
   attr(:kind, :string,
     default: nil,
     values: [nil | ~w(first_use no_match error restricted)],
-    doc: "Which empty state this is; sets the default icon and, for `error`, `role=alert`."
+    doc: "Why it is empty. Sets the icon; `error` is also announced as an alert."
   )
 
   attr(:icon, :string,
     default: nil,
-    doc: "Optional leading icon name (a `kind` supplies a default)."
+    doc: "A Lantern icon name or a `hero-*` class from your app. Replaces the kind's icon."
   )
 
-  attr(:title, :string, required: true, doc: "Primary empty-state heading.")
-  attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
-  attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
-  slot(:inner_block, doc: "Supporting description under the title.")
-  slot(:action, doc: "CTA buttons or links below the description.")
+  attr(:title, :string, required: true, doc: "What is missing, in a few words.")
+  attr(:class, :any, default: nil, doc: "Extra classes.")
+  attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
+  slot(:inner_block, doc: "One sentence under the title.")
+  slot(:action, doc: "A button or link.")
 
   @kind_icons %{
     "first_use" => "inbox",
@@ -50,9 +53,15 @@ defmodule LanternUI.Components.EmptyState do
       role={@kind == "error" && "alert"}
       {@rest}
     >
-      <LanternUI.Components.Icon.icon :if={@icon} name={@icon} class="lui-empty-icon" />
+      <%= case @icon do %>
+        <% nil -> %>
+        <% "hero-" <> _ -> %>
+          <span class={["lui-empty-icon", @icon]} aria-hidden="true"></span>
+        <% name -> %>
+          <LanternUI.Components.Icon.icon name={name} class="lui-empty-icon" />
+      <% end %>
       <p class="lui-empty-title">{@title}</p>
-      <p :if={@inner_block != []} class="lui-empty-desc">{render_slot(@inner_block)}</p>
+      <div :if={@inner_block != []} class="lui-empty-desc">{render_slot(@inner_block)}</div>
       <div :if={@action != []} class="lui-empty-actions">
         <span :for={a <- @action}>{render_slot(a)}</span>
       </div>

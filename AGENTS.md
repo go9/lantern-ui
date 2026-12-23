@@ -37,7 +37,7 @@ BASE=http://127.0.0.1:4013 CHROME_PATH="/Applications/Brave Browser.app/Contents
 
 ## Rules
 
-- Public attrs are API. Add, don't rename; deprecate before removing and note it in `CHANGELOG.md`.
+- Public attrs are API. Before 1.0 you may remove one without a deprecation step: Phoenix warns at compile time about an unknown attr or slot. Each removal and rename needs a line in `docs/UPGRADING.md` that says what to write instead, and one in `CHANGELOG.md`.
 - Style with `lui-*` classes and `--lantern-*` tokens. No hardcoded colours, no arbitrary pixel values.
 - Grouped lists / group headers are banned. Lists are flat: a status column on each row, filter chips with counts.
 - Hooks must be safe to destroy at any time (`destroyed()` runs on every LiveView redirect, even if `mounted()` returned early).

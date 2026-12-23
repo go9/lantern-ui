@@ -272,18 +272,18 @@ defmodule LanternUI.LintTest do
 
   test "unknown attrs on strict components get did-you-mean", %{dir: dir} do
     File.write!(Path.join(dir, "page.heex"), """
-    <.stat_card lable="Open" value={3} />
+    <.sparkline id="s" seris={[1, 2]} />
     """)
 
     assert [
              %{
                rule: :unknown_attr,
-               match: "lable",
+               match: "seris",
                hint: hint
              }
            ] = Lint.scan(dir)
 
-    assert hint =~ "label"
+    assert hint =~ "series"
   end
 
   test "attrs pass through on components with :rest, and phx/data attrs are exempt", %{

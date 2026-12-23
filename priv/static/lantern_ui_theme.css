@@ -114,8 +114,8 @@
   --lantern-chart-6: oklch(0.58 0.16 300);
 
   /* Optional --lantern-tone-*-bg and --lantern-accent-text slots are undefined
-     by default. Alerts keep their original element-scoped color-mix background,
-     and promo text falls back to the local neutral foreground. */
+     by default. Alerts then mix their background from their color, and promo
+     is --lantern-chart-6. */
 
   /* ── Focus ring ── */
   --lantern-ring: var(--lantern-accent);
@@ -146,6 +146,7 @@
   /* ── Shadows ── */
   --lantern-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
   --lantern-shadow-md: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  --lantern-text-xs: 0.75rem;
 
   /* ── Typography ── */
   --lantern-font: var(--font-sans, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);

@@ -1,172 +1,188 @@
 defmodule LanternUI.Components.Stat do
   @moduledoc """
-  Compact summary metrics extracted from the data table overview.
+  `stat_card/1` is one number with its label, and `stat_grid/1` is a row of them.
 
-  Use `stat_card/1` for a single metric or compose one or more cards with the
-  slot-driven `stat_grid/1`. Callers own calculations and formatting; these
-  components only present concise labels, values, and optional context.
-
-      <.stat_card label="Open orders" value={42} icon="hero-inbox" />
-
-      <.stat_card label="Revenue" value="$42,500" tone="success">
-        <:sparkline>
-          <.sparkline id="rev-spark" series={[12, 18, 15, 24, 32]} />
-        </:sparkline>
-      </.stat_card>
-
-      <.stat_grid>
-        <:stat label="Open" value={42} tone="neutral" />
-        <:stat label="Shipped" value={128} href="/orders?status=shipped" tone="info" />
-      </.stat_grid>
+  You work out and format the numbers. These only show them.
   """
   use Phoenix.Component
 
   alias LanternUI.Class
+  alias LanternUI.Deprecated
   alias LanternUI.Shared
 
-  attr(:id, :string, default: nil, doc: "Stable DOM id for the card.")
-  attr(:label, :string, required: true, doc: "Short caption identifying the metric.")
-  attr(:value, :any, required: true, doc: "Primary metric value to display.")
-  attr(:icon, :string, default: nil, doc: "Optional host heroicon class shown by the label.")
-  attr(:subtitle, :string, default: nil, doc: "Optional muted context below the value.")
+  @colors ~w(neutral info success warning danger promo)
 
-  attr(:tone, :string,
+  @doc """
+  One metric.
+
+      <.stat_card label="Open orders" value={42} />
+
+  `color` tints the card and its trend line. `navigate`, `patch` or `href` makes the whole
+  card a link.
+
+      <.stat_card
+        label="Error rate"
+        value="2.8%"
+        subtitle="Up 1.2 points this week"
+        color="danger"
+        sparkline_series={[1, 1, 2, 3]}
+        navigate="/errors"
+      />
+  """
+  attr(:id, :string, default: nil, doc: "Element id.")
+  attr(:label, :string, required: true, doc: "What the number is.")
+  attr(:value, :any, required: true, doc: "The number, formatted.")
+
+  attr(:icon, :string,
     default: nil,
-    values: ~w(neutral info success warning danger promo) ++ [nil],
-    doc: "Optional semantic tone for subtle card tinting and sparkline accent."
+    doc: "A `hero-*` class from your app, shown beside the label."
   )
 
-  attr(:sparkline_series, :list,
-    default: nil,
-    doc: "Optional numeric list rendered as a trend sparkline when no :sparkline slot is passed."
+  attr(:subtitle, :string, default: nil, doc: "A quiet line under the value.")
+
+  attr(:color, :string,
+    default: "neutral",
+    values: @colors,
+    doc: "What the number means. `neutral` is a plain card."
   )
+
+  attr(:sparkline_series, :list, default: nil, doc: "Numbers for a trend line, oldest first.")
 
   attr(:sparkline_label, :string,
     default: nil,
-    doc: "Accessible name for an informative sparkline; without one, the sparkline is decorative."
+    doc: "Says what the trend shows. Without it the line is hidden from screen readers."
   )
 
-  attr(:href, :string, default: nil, doc: "Optional LiveView navigation target.")
-  attr(:class, :any, default: nil, doc: "Extra classes merged onto the card.")
+  attr(:navigate, :string, default: nil, doc: "Go to another LiveView.")
+  attr(:patch, :string, default: nil, doc: "Patch the current LiveView.")
+  attr(:href, :string, default: nil, doc: "Load a page, here or on another site.")
+  attr(:class, :any, default: nil, doc: "Extra classes.")
 
-  slot(:sparkline, doc: "Optional trend sparkline slot rendered with the metric.")
+  attr(:rest, :global,
+    include: ~w(download rel target),
+    doc: "HTML and `phx-*` attributes for the card or link."
+  )
 
-  @doc "Renders one compact summary metric."
+  slot(:sparkline, doc: "Your own chart, instead of `sparkline_series`.")
+
   def stat_card(assigns) do
-    tone = if assigns[:tone], do: to_string(assigns[:tone]), else: nil
+    assigns = legacy_href(assigns)
+    # The plain card carries no color at all.
+    assigns = assign(assigns, :color, assigns.color != "neutral" && assigns.color)
 
-    assigns =
-      assigns
-      |> assign(:tone, tone)
-      |> assign(
-        :card_class,
-        Class.merge(["lui-dt-stat", !assigns.href && "lui-dt-stat-static", assigns.class])
-      )
-
-    ~H"""
-    <.link :if={@href} id={@id} navigate={@href} class={@card_class} data-tone={@tone}>
-      <.stat_card_content
-        id={@id}
-        label={@label}
-        value={@value}
-        icon={@icon}
-        subtitle={@subtitle}
-        tone={@tone}
-        sparkline={@sparkline}
-        sparkline_series={@sparkline_series}
-        sparkline_label={@sparkline_label}
-      />
-    </.link>
-    <div :if={!@href} id={@id} class={@card_class} data-tone={@tone}>
-      <.stat_card_content
-        id={@id}
-        label={@label}
-        value={@value}
-        icon={@icon}
-        subtitle={@subtitle}
-        tone={@tone}
-        sparkline={@sparkline}
-        sparkline_series={@sparkline_series}
-        sparkline_label={@sparkline_label}
-      />
-    </div>
-    """
-  end
-
-  attr(:id, :string, default: nil)
-  attr(:label, :string, required: true)
-  attr(:value, :any, required: true)
-  attr(:icon, :string, default: nil)
-  attr(:subtitle, :string, default: nil)
-  attr(:tone, :string, default: nil)
-  attr(:sparkline, :list, default: [])
-  attr(:sparkline_series, :list, default: nil)
-  attr(:sparkline_label, :string, default: nil)
-
-  defp stat_card_content(assigns) do
+    # Generated here: the id is not marked as changed, so a patch keeps the chart.
     assigns =
       Shared.put_id(assigns, :spark_id, assigns.id && "#{assigns.id}-spark", "stat-spark")
 
     ~H"""
-    <div class="lui-dt-stat-head">
-      <span class="lui-dt-stat-label">{@label}</span>
-      <span
-        :if={@icon}
-        class={Class.merge(["lui-dt-stat-icon", @icon])}
-        aria-hidden="true"
-      ></span>
-    </div>
-    <span class="lui-dt-stat-value">{@value}</span>
-    <div
-      :if={@sparkline != [] or @sparkline_series}
-      class="lui-dt-stat-sparkline"
-      role={if @sparkline_label, do: "img"}
-      aria-label={@sparkline_label}
-      aria-hidden={if is_nil(@sparkline_label), do: "true"}
+    <.frame
+      id={@id}
+      class={@class}
+      color={@color}
+      navigate={@navigate}
+      patch={@patch}
+      href={@href}
+      rest={@rest}
     >
-      <%= if @sparkline != [] do %>
-        {render_slot(@sparkline)}
-      <% else %>
-        <LanternUI.Charts.sparkline
-          id={@spark_id}
-          series={@sparkline_series}
-          color={if @tone, do: "currentColor", else: nil}
-        />
-      <% end %>
-    </div>
-    <span :if={@subtitle} class="lui-dt-stat-sub">{@subtitle}</span>
+      <div class="lui-dt-stat-head">
+        <span class="lui-dt-stat-label">{@label}</span>
+        <span :if={@icon} class={["lui-dt-stat-icon", @icon]} aria-hidden="true"></span>
+      </div>
+      <span class="lui-dt-stat-value">{@value}</span>
+      <div
+        :if={@sparkline != [] or @sparkline_series not in [nil, []]}
+        class="lui-dt-stat-sparkline"
+        role={@sparkline_label && "img"}
+        aria-label={@sparkline_label}
+        aria-hidden={!@sparkline_label && "true"}
+      >
+        <%= if @sparkline != [] do %>
+          {render_slot(@sparkline)}
+        <% else %>
+          <LanternUI.Charts.sparkline id={@spark_id} series={@sparkline_series} color="currentColor" />
+        <% end %>
+      </div>
+      <span :if={@subtitle} class="lui-dt-stat-sub">{@subtitle}</span>
+    </.frame>
     """
   end
 
-  attr(:class, :any, default: nil, doc: "Extra classes merged onto the grid.")
-  attr(:rest, :global, doc: "Arbitrary HTML attributes passed through to the grid.")
-
-  slot :stat,
-    doc: "A summary metric card; provide its value with the :value attribute or inner content." do
-    attr(:id, :string, doc: "Stable DOM id for the card.")
-    attr(:label, :string, required: true, doc: "Short caption identifying the metric.")
-
-    attr(:value, :any,
-      doc: "Primary metric value; inner slot content takes precedence when present."
-    )
-
-    attr(:icon, :string, doc: "Optional host heroicon class shown by the label.")
-    attr(:subtitle, :string, doc: "Optional muted context below the value.")
-    attr(:tone, :string, doc: "Optional semantic tone for tinting and sparkline accent.")
-    attr(:sparkline_series, :list, doc: "Optional numeric list rendered as a trend sparkline.")
-    attr(:sparkline_label, :string, doc: "Accessible name for an informative sparkline.")
-    attr(:href, :string, doc: "Optional LiveView navigation target.")
-    attr(:class, :any, doc: "Extra classes merged onto this card.")
-  end
-
-  @doc "Renders a responsive collection of summary metrics; emits nothing when empty."
-  def stat_grid(assigns) do
+  # The card's box: a `div`, or a link when it has somewhere to go.
+  defp frame(%{navigate: nil, patch: nil, href: nil} = assigns) do
     ~H"""
     <div
-      :if={@stat != []}
-      class={Class.merge(["lui-dt-stats", "lui-stat-grid", @class])}
+      id={@id}
+      class={Class.merge(["lui-dt-stat", "lui-dt-stat-static", @class])}
+      data-color={@color}
       {@rest}
     >
+      {render_slot(@inner_block)}
+    </div>
+    """
+  end
+
+  defp frame(assigns) do
+    ~H"""
+    <.link
+      id={@id}
+      navigate={@navigate}
+      patch={@patch}
+      href={@href}
+      class={Class.merge(["lui-dt-stat", @class])}
+      data-color={@color}
+      {@rest}
+    >
+      {render_slot(@inner_block)}
+    </.link>
+    """
+  end
+
+  # Until 1.0, a `href` with an app path keeps navigating inside the LiveView, as it always did.
+  # A download or another tab is the browser's work.
+  defp legacy_href(%{href: "/" <> path, navigate: nil, patch: nil} = assigns) do
+    if String.starts_with?(path, "/") || assigns.rest[:download] || assigns.rest[:target] do
+      assigns
+    else
+      Deprecated.once(
+        :stat_href,
+        ~s|stat_card/1: href="/#{path}" navigates inside the LiveView only until 1.0; use navigate instead|
+      )
+
+      assign(assigns, navigate: assigns.href, href: nil)
+    end
+  end
+
+  defp legacy_href(assigns), do: assigns
+
+  @doc """
+  Metrics in a row that wraps. It draws nothing when it has no `:stat`.
+
+      <.stat_grid>
+        <:stat label="Open" value={@open} navigate="/orders?status=open" />
+        <:stat label="Shipped" value={@shipped} color="success" />
+      </.stat_grid>
+  """
+  attr(:class, :any, default: nil, doc: "Extra classes.")
+  attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
+
+  slot :stat, doc: "One metric, with `stat_card/1`'s attributes. Its content replaces `value`." do
+    attr(:id, :string, doc: "Element id.")
+    attr(:label, :string, required: true, doc: "What the number is.")
+    attr(:value, :any, doc: "The number, formatted.")
+    attr(:icon, :string, doc: "A `hero-*` class from your app.")
+    attr(:subtitle, :string, doc: "A quiet line under the value.")
+    attr(:color, :string, doc: "What the number means.")
+    attr(:sparkline_series, :list, doc: "Numbers for a trend line.")
+    attr(:sparkline_label, :string, doc: "Says what the trend shows.")
+    attr(:navigate, :string, doc: "Go to another LiveView.")
+    attr(:patch, :string, doc: "Patch the current LiveView.")
+    attr(:href, :string, doc: "Load a page.")
+    attr(:class, :any, doc: "Extra classes.")
+  end
+
+  def stat_grid(assigns) do
+    ~H"""
+    <div :if={@stat != []} class={Class.merge(["lui-dt-stats", "lui-stat-grid", @class])} {@rest}>
       <.stat_card
         :for={stat <- @stat}
         id={stat[:id]}
@@ -174,9 +190,11 @@ defmodule LanternUI.Components.Stat do
         value={if stat[:inner_block], do: render_slot(stat), else: stat[:value]}
         icon={stat[:icon]}
         subtitle={stat[:subtitle]}
-        tone={stat[:tone]}
+        color={stat[:color]}
         sparkline_series={stat[:sparkline_series]}
         sparkline_label={stat[:sparkline_label]}
+        navigate={stat[:navigate]}
+        patch={stat[:patch]}
         href={stat[:href]}
         class={stat[:class]}
       />

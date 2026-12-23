@@ -76,7 +76,7 @@
 .lui-icon {
   width: 1.05em;
   height: 1.05em;
-  flex-shrink: 0;
+  flex-shrink: 0; vertical-align: -0.125em;
 }
 
 /* ── Button ──
@@ -973,13 +973,14 @@
 
 /* ── Empty state ── */
 .lui-empty { display: flex; flex-direction: column; align-items: center; gap: 0.375rem;
-  padding: 2.5rem 1.5rem; text-align: center; }
+  padding: 2.5rem 1.5rem; text-align: center; overflow-wrap: anywhere; }
 .lui-empty-icon { width: 1.75rem; height: 1.75rem; color: var(--lantern-fg-subtle); }
+.lui-empty[data-kind="error"] .lui-empty-icon { color: var(--lantern-danger); }
 .lui-empty-title { margin: 0; font-size: var(--lantern-text); font-weight: 600;
   color: var(--lantern-fg); }
 .lui-empty-desc { margin: 0; font-size: var(--lantern-text-sm);
   color: var(--lantern-fg-muted); max-width: 26rem; }
-.lui-empty-actions { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
+.lui-empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-top: 0.5rem; }
 
 @media (prefers-reduced-motion: reduce) {
   .lui-modal-backdrop, .lui-modal-panel, .lui-dropdown-menu, .lui-menu-panel, .lui-popover-panel { animation: none; }
@@ -1502,12 +1503,6 @@
 @container lui-action-bar (max-width: 739.999px) {
   .lui-action-bar:not([data-promoted]) .lui-action-bar-inline > :nth-child(n + 2) { display: none; }
   .lui-action-bar-action[data-has-icon="true"] .lui-action-bar-label { display: none; }
-  .lui-action-bar-notice .lui-alert-body {
-    display: flex;
-    min-width: 0;
-    flex: 1 1 auto;
-    overflow: hidden;
-  }
   .lui-action-bar-notice { width: auto; min-width: 0; max-width: min(55%, 16rem); padding: 0.25rem 0.45rem; }
   .lui-action-bar-notice .lui-alert-title { flex: 1 1 auto; }
   .lui-action-bar-notice .lui-alert-subtitle { display: none; }
@@ -1796,31 +1791,31 @@
   .lui-app[data-nav-open] .lui-app-sidebar { transition: none; }
 }
 
-/* ── Badge ── */
-.lui-badge { display: inline-flex; align-items: center; gap: 0.3em; font-weight: 600;
-  border-radius: 999px; border: 1px solid transparent; white-space: nowrap;
-  font-variant-numeric: tabular-nums; }
+/* ── Badge ── The defaults live in the first rule: neutral, md. */
+.lui-badge { --lui-badge-c: var(--lantern-fg-muted); --lui-badge-c-fg: var(--lantern-surface); --lui-badge-c-soft: var(--lantern-surface-sunken);
+  display: inline-flex; align-items: center; gap: 0.3em; height: 1.25rem; padding: 0 0.5625rem;
+  font-size: 0.71875rem; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums;
+  border-radius: 999px; border: 1px solid transparent; }
+.lui-badge:has(> span) { min-width: 0; max-width: 100%; }
+.lui-badge > span { min-width: 0; overflow-x: clip; text-overflow: ellipsis; }
 .lui-provenance-badge { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--lantern-space-xs); }
 .lui-badge[data-size="sm"] { font-size: 0.6875rem; padding: 0 0.5rem; height: 1.125rem; }
-.lui-badge[data-size="md"] { font-size: 0.71875rem; padding: 0 0.5625rem; height: 1.25rem; }
 .lui-badge[data-size="lg"] { font-size: 0.8125rem; padding: 0 0.7rem; height: 1.5rem; }
-.lui-badge[data-variant="soft"] { background: var(--lui-badge-c-soft); color: color-mix(in oklab, var(--lui-badge-c) 70%, var(--lantern-fg)); }
+.lui-badge[data-variant="soft"], .lui-badge[data-variant="outline"] { color: color-mix(in oklab, var(--lui-badge-c) 70%, var(--lantern-fg)); }
+.lui-badge[data-variant="soft"] { background: var(--lui-badge-c-soft); }
 .lui-badge[data-variant="solid"] { background: var(--lui-badge-c); color: var(--lui-badge-c-fg); }
-.lui-badge[data-variant="outline"] { border-color: var(--lantern-border); color: var(--lantern-fg); background: transparent; }
-.lui-badge[data-color="neutral"] { --lui-badge-c-fg: var(--lantern-surface); --lui-badge-c: var(--lantern-fg-muted); --lui-badge-c-soft: var(--lantern-surface-sunken); }
-/* Neutral's soft fill IS the sunken surface, so on a plain row the pill has no
-   edge and, in a column where every other value is a coloured badge, the
-   neutral ones read as unstyled text. A hairline restores the shape without
-   adding a colour; box-shadow so the box does not change size. */
-.lui-badge[data-color="neutral"][data-variant="soft"] { color: var(--lantern-fg);
-  box-shadow: inset 0 0 0 1px var(--lantern-border); }
-.lui-badge[data-color="primary"] { --lui-badge-c-fg: var(--lantern-primary-fg); --lui-badge-c: var(--lantern-primary); --lui-badge-c-soft: var(--lantern-surface-sunken); }
+.lui-badge[data-variant="outline"] { border-color: color-mix(in oklab, var(--lui-badge-c) 40%, var(--lantern-border)); }
+.lui-badge[data-color="neutral"]:not([data-variant="solid"]) { color: var(--lantern-fg); }
+/* Neutral's soft fill is the sunken surface, so on a plain row the pill needs a hairline.
+   box-shadow, so the box does not change size. */
+.lui-badge[data-color="neutral"][data-variant="soft"] { box-shadow: inset 0 0 0 1px var(--lantern-border); }
+.lui-badge[data-color="primary"] { --lui-badge-c-fg: var(--lantern-primary-fg); --lui-badge-c: var(--lantern-primary); --lui-badge-c-soft: color-mix(in oklab, var(--lantern-primary) 18%, transparent); }
 .lui-badge[data-color="accent"] { --lui-badge-c-fg: var(--lantern-accent-fg); --lui-badge-c: var(--lantern-accent); --lui-badge-c-soft: var(--lantern-accent-soft); }
-.lui-badge[data-color="info"] { --lui-badge-c-fg: var(--lantern-accent-fg); --lui-badge-c: var(--lantern-accent); --lui-badge-c-soft: var(--lantern-accent-soft); }
+.lui-badge[data-color="info"] { --lui-badge-c-fg: var(--lantern-info-fg, #ffffff); --lui-badge-c: var(--lantern-info); --lui-badge-c-soft: color-mix(in oklab, var(--lantern-info) 13%, transparent); }
 .lui-badge[data-color="success"] { --lui-badge-c-fg: var(--lantern-success-fg, #ffffff); --lui-badge-c: var(--lantern-success); --lui-badge-c-soft: color-mix(in oklab, var(--lantern-success) 13%, transparent); }
 .lui-badge[data-color="warning"] { --lui-badge-c-fg: var(--lantern-warning-fg, #ffffff); --lui-badge-c: var(--lantern-warning); --lui-badge-c-soft: color-mix(in oklab, var(--lantern-warning) 14%, transparent); }
 .lui-badge[data-color="danger"] { --lui-badge-c-fg: var(--lantern-danger-fg); --lui-badge-c: var(--lantern-danger); --lui-badge-c-soft: color-mix(in oklab, var(--lantern-danger) 12%, transparent); }
-.lui-badge[data-color="promo"] { --lui-badge-c-fg: var(--lantern-surface-raised); --lui-badge-c: var(--lantern-accent-text, var(--lantern-fg)); --lui-badge-c-soft: var(--lantern-tone-promo-bg, var(--lantern-surface-sunken)); }
+.lui-badge[data-color="promo"] { --lui-badge-c-fg: var(--lantern-surface-raised); --lui-badge-c: var(--lantern-accent-text, var(--lantern-chart-6)); --lui-badge-c-soft: var(--lantern-tone-promo-bg, color-mix(in oklab, var(--lui-badge-c) 13%, transparent)); }
 
 /* ── Table ── */
 .lui-table-wrap { border: 1px solid var(--lantern-border); border-radius: var(--lui-table-radius, var(--lantern-radius));
@@ -2068,29 +2063,28 @@
   gap: 1px; background: var(--lantern-border); border-top: 1px solid var(--lantern-border); }
 .lui-stat-grid { border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius-lg);
   overflow: hidden; }
-.lui-dt-stat { flex: 1 1 9.5rem; min-width: 0; display: flex; flex-direction: column; gap: 0.15rem;
+/* min-width stays auto, so a long number wraps the row instead of being cut in half. */
+.lui-dt-stat { box-sizing: border-box; flex: 1 1 6.5rem; max-width: 100%; display: flex; flex-direction: column; gap: 0.15rem; overflow-wrap: break-word;
   padding: 0.7rem 0.8rem;
   background: var(--lantern-surface-raised); text-decoration: none; }
-.lui-dt-stat:hover { background: var(--lantern-surface-hover); }
+a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--lantern-fg) 5%, transparent); }
 .lui-dt-stat:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: -2px; }
-.lui-dt-stat-static { pointer-events: none; }
-.lui-dt-stat-label { font-size: var(--lantern-text-sm); color: var(--lantern-fg-muted); }
+.lui-dt-stat-label { min-width: 0; font-size: var(--lantern-text-sm); color: var(--lantern-fg-muted); }
 .lui-dt-stat-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem; }
 .lui-dt-stat-icon { flex: none; width: 1rem; height: 1rem; color: var(--lantern-fg-muted); }
-.lui-dt-stat-value { min-width: 0; max-width: 100%; overflow-wrap: anywhere;
+.lui-dt-stat-value { max-width: 100%;
   font-size: 1.2rem; font-weight: 650; letter-spacing: -0.02em;
   color: var(--lantern-fg); font-variant-numeric: tabular-nums; }
 .lui-dt-stat-sub { font-size: var(--lantern-text-sm); color: var(--lantern-fg-muted); margin-top: 0.1rem; }
-.lui-dt-stat-sparkline { margin-top: 0.35rem; width: 100%; height: 1.75rem; color: var(--lui-stat-tone-c, var(--lantern-chart-1)); }
+.lui-dt-stat-sparkline { margin-top: 0.35rem; width: 100%; height: 1.75rem; color: var(--lui-stat-c, var(--lantern-chart-1)); }
 .lui-dt-stat-sparkline svg { display: block; width: 100%; height: 100%; }
-.lui-dt-stat[data-tone="neutral"] { --lui-stat-tone-c: var(--lantern-fg-muted); --lui-stat-tone-bg: var(--lantern-tone-neutral-bg, transparent); }
-.lui-dt-stat[data-tone="info"] { --lui-stat-tone-c: var(--lantern-info, var(--lantern-fg-muted)); --lui-stat-tone-bg: var(--lantern-tone-info-bg, transparent); }
-.lui-dt-stat[data-tone="success"] { --lui-stat-tone-c: var(--lantern-success, var(--lantern-fg-muted)); --lui-stat-tone-bg: var(--lantern-tone-success-bg, transparent); }
-.lui-dt-stat[data-tone="warning"] { --lui-stat-tone-c: var(--lantern-warning, var(--lantern-fg-muted)); --lui-stat-tone-bg: var(--lantern-tone-warning-bg, transparent); }
-.lui-dt-stat[data-tone="danger"] { --lui-stat-tone-c: var(--lantern-danger, var(--lantern-fg-muted)); --lui-stat-tone-bg: var(--lantern-tone-danger-bg, transparent); }
-.lui-dt-stat[data-tone="promo"] { --lui-stat-tone-c: var(--lantern-accent-text, var(--lantern-accent, var(--lantern-fg-muted))); --lui-stat-tone-bg: var(--lantern-tone-promo-bg, transparent); }
-.lui-dt-stat[data-tone] { background: var(--lui-stat-tone-bg, var(--lantern-surface-raised)); }
-.lui-dt-stat[data-tone] .lui-dt-stat-icon { color: var(--lui-stat-tone-c); }
+.lui-dt-stat[data-color="info"] { --lui-stat-c: var(--lantern-info); --lui-stat-bg: var(--lantern-tone-info-bg); }
+.lui-dt-stat[data-color="success"] { --lui-stat-c: var(--lantern-success); --lui-stat-bg: var(--lantern-tone-success-bg); }
+.lui-dt-stat[data-color="warning"] { --lui-stat-c: var(--lantern-warning); --lui-stat-bg: var(--lantern-tone-warning-bg); }
+.lui-dt-stat[data-color="danger"] { --lui-stat-c: var(--lantern-danger); --lui-stat-bg: var(--lantern-tone-danger-bg); }
+.lui-dt-stat[data-color="promo"] { --lui-stat-c: var(--lantern-accent-text, var(--lantern-chart-6)); --lui-stat-bg: var(--lantern-tone-promo-bg); }
+.lui-dt-stat[data-color] { background: var(--lui-stat-bg, color-mix(in oklab, var(--lui-stat-c) 8%, var(--lantern-surface-raised))); }
+.lui-dt-stat[data-color] .lui-dt-stat-icon { color: var(--lui-stat-c); }
 .lui-dt-search { display: flex; align-items: center; gap: 0.45rem; height: var(--lantern-control-h);
   padding: 0 var(--lantern-control-px); min-width: 15rem; background: var(--lantern-surface);
   border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius);
@@ -2729,75 +2723,48 @@
   pointer-events: none;
 }
 
-/* ── Alert ── */
+/* ── Alert ── Neutral is the first rule. `--lui-slot` is the app's own background for the color,
+   used with `data-tone-slots`, and always for promo. */
 .lui-alert {
   --lui-alert-c: var(--lantern-fg-muted);
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: start;
-  gap: 0.55rem 0.7rem;
+  --lui-slot: var(--lantern-tone-neutral-bg);
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
   padding: 0.7rem 0.85rem;
   border-radius: var(--lantern-radius);
   border: 1px solid color-mix(in oklab, var(--lui-alert-c) 40%, var(--lantern-border));
-  background: color-mix(in oklab, var(--lui-alert-c) 14%, var(--lantern-surface-raised));
+  background: var(--lui-alert-bg, color-mix(in oklab, var(--lui-alert-c) 14%, var(--lantern-surface-raised)));
   color: var(--lantern-fg);
   font-family: var(--lantern-font);
   font-size: var(--lantern-text);
 }
-.lui-alert[data-color="neutral"] { --lui-alert-c: var(--lantern-fg-muted); }
-.lui-alert[data-color="info"] { --lui-alert-c: var(--lantern-info); }
-.lui-alert[data-color="success"] { --lui-alert-c: var(--lantern-success); }
-.lui-alert[data-color="warning"] { --lui-alert-c: var(--lantern-warning); }
-.lui-alert[data-color="danger"] { --lui-alert-c: var(--lantern-danger); }
-/* Tone slots are deliberately opt-in. With no data-tone-slots marker the
-   original data-color rules above own the alert's computed background. */
-.lui-alert[data-tone="neutral"][data-tone-slots] { background: var(--lantern-tone-neutral-bg, color-mix(in oklab, var(--lui-alert-c) 14%, var(--lantern-surface-raised))); }
-.lui-alert[data-tone="info"][data-tone-slots] { background: var(--lantern-tone-info-bg, color-mix(in oklab, var(--lui-alert-c) 14%, var(--lantern-surface-raised))); }
-.lui-alert[data-tone="success"][data-tone-slots] { background: var(--lantern-tone-success-bg, color-mix(in oklab, var(--lui-alert-c) 14%, var(--lantern-surface-raised))); }
-.lui-alert[data-tone="warning"][data-tone-slots] { background: var(--lantern-tone-warning-bg, color-mix(in oklab, var(--lui-alert-c) 14%, var(--lantern-surface-raised))); }
-.lui-alert[data-tone="danger"][data-tone-slots] { background: var(--lantern-tone-danger-bg, color-mix(in oklab, var(--lui-alert-c) 14%, var(--lantern-surface-raised))); }
-.lui-alert[data-tone="promo"] { --lui-alert-c: var(--lantern-accent-text, var(--lantern-fg)); background: var(--lantern-tone-promo-bg, var(--lantern-surface-sunken)); }
+.lui-alert[data-color="info"] { --lui-alert-c: var(--lantern-info); --lui-slot: var(--lantern-tone-info-bg); }
+.lui-alert[data-color="success"] { --lui-alert-c: var(--lantern-success); --lui-slot: var(--lantern-tone-success-bg); }
+.lui-alert[data-color="warning"] { --lui-alert-c: var(--lantern-warning); --lui-slot: var(--lantern-tone-warning-bg); }
+.lui-alert[data-color="danger"] { --lui-alert-c: var(--lantern-danger); --lui-slot: var(--lantern-tone-danger-bg); }
+.lui-alert[data-color="promo"] { --lui-alert-c: var(--lantern-accent-text, var(--lantern-chart-6)); --lui-slot: var(--lantern-tone-promo-bg); }
+.lui-alert[data-tone-slots], .lui-alert[data-color="promo"] { --lui-alert-bg: var(--lui-slot); }
 .lui-alert[hidden] { display: none !important; }
-.lui-alert-icon {
-  display: inline-flex;
-  color: var(--lui-alert-c);
-  line-height: 0;
-  margin-top: 0.1rem;
-}
+.lui-alert-icon { display: inline-flex; color: var(--lui-alert-c); line-height: 0; margin-top: 0.1rem; }
 .lui-alert-icon .lui-icon { width: 1.15rem; height: 1.15rem; }
-.lui-alert-body { min-width: 0; display: flex; flex-direction: column; gap: 0.15rem; }
-.lui-alert-title {
-  font-weight: 600;
-  font-size: var(--lantern-text);
-  color: var(--lantern-fg);
-  letter-spacing: -0.006em;
-}
-.lui-alert-subtitle {
-  margin: 0;
-  font-size: var(--lantern-text-sm);
-  color: var(--lantern-fg-muted);
-}
-.lui-alert-body > :not(.lui-alert-title):not(.lui-alert-subtitle) {
-  color: var(--lantern-fg-muted);
-  font-size: var(--lantern-text-sm);
-}
+.lui-alert-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.15rem; overflow-wrap: anywhere; font-size: var(--lantern-text-sm); }
+.lui-alert-body:has(> .lui-alert-title) { color: var(--lantern-fg-muted); }
+.lui-alert-title { font-weight: 600; font-size: var(--lantern-text); color: var(--lantern-fg); letter-spacing: -0.006em; }
+.lui-alert-subtitle { margin: 0; }
 .lui-alert-close {
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
   border: none;
   background: none;
-  padding: 0.15rem;
-  margin: -0.1rem -0.15rem 0 0;
+  padding: 0.25rem;
+  margin: -0.2rem -0.25rem 0 0;
   border-radius: var(--lantern-radius-sm);
-  color: var(--lantern-fg-subtle);
+  color: var(--lantern-fg-muted);
   cursor: pointer;
   line-height: 0;
 }
-.lui-alert-close:hover {
-  color: var(--lantern-fg);
-  background: color-mix(in oklab, var(--lantern-fg) 6%, transparent);
-}
+.lui-alert-close:hover { color: var(--lantern-fg); background: color-mix(in oklab, var(--lantern-fg) 6%, transparent); }
+.lui-alert-close:focus-visible { outline: 2px solid var(--lantern-ring); }
 .lui-alert-close .lui-icon { width: 1rem; height: 1rem; }
 
 /* ── Separator ── */
@@ -2813,6 +2780,8 @@
   display: inline-block;
   width: 0;
   height: auto;
+  min-height: 1em;
+  vertical-align: middle;
   align-self: stretch;
   border-top: none;
   border-left: 1px solid var(--lantern-border);
@@ -2828,13 +2797,14 @@
 .lui-separator:has(.lui-separator-text)::before,
 .lui-separator:has(.lui-separator-text)::after {
   content: "";
-  flex: 1;
+  flex: 1 0 1rem;
   border-top: 1px solid var(--lantern-border);
 }
 .lui-separator-text {
+  overflow-wrap: anywhere;
+  text-align: center;
   font-size: var(--lantern-text-sm);
   color: var(--lantern-fg-muted);
-  white-space: nowrap;
 }
 
 /* ── Tooltip ── */
@@ -3214,7 +3184,6 @@
 }
 .lui-loading[data-size="xs"] { --lui-loading-size: 0.75rem; }
 .lui-loading[data-size="sm"] { --lui-loading-size: 1rem; }
-.lui-loading[data-size="md"] { --lui-loading-size: 1.25rem; }
 .lui-loading[data-size="lg"] { --lui-loading-size: 1.5rem; }
 .lui-loading[data-size="xl"] { --lui-loading-size: 2rem; }
 
@@ -3223,7 +3192,7 @@
   box-sizing: border-box;
   width: var(--lui-loading-size);
   height: var(--lui-loading-size);
-  border: 2px solid var(--lantern-border, currentColor);
+  border: 2px solid color-mix(in oklab, currentColor 25%, transparent);
   border-top-color: currentColor;
   border-radius: 50%;
   animation: lui-spin 0.6s linear infinite;
@@ -3241,40 +3210,10 @@
   height: calc(var(--lui-loading-size) * 0.28);
   border-radius: 50%;
   background: currentColor;
-}
-
-/* dots-bounce */
-.lui-loading[data-variant="dots-bounce"] .lui-loading-dot {
   animation: lui-loading-bounce 0.6s ease-in-out infinite;
 }
-.lui-loading[data-variant="dots-bounce"] .lui-loading-dot:nth-child(2) {
-  animation-delay: 0.12s;
-}
-.lui-loading[data-variant="dots-bounce"] .lui-loading-dot:nth-child(3) {
-  animation-delay: 0.24s;
-}
-
-/* dots-fade */
-.lui-loading[data-variant="dots-fade"] .lui-loading-dot {
-  animation: lui-loading-fade 0.8s ease-in-out infinite;
-}
-.lui-loading[data-variant="dots-fade"] .lui-loading-dot:nth-child(2) {
-  animation-delay: 0.16s;
-}
-.lui-loading[data-variant="dots-fade"] .lui-loading-dot:nth-child(3) {
-  animation-delay: 0.32s;
-}
-
-/* dots-scale */
-.lui-loading[data-variant="dots-scale"] .lui-loading-dot {
-  animation: lui-loading-scale 0.7s ease-in-out infinite;
-}
-.lui-loading[data-variant="dots-scale"] .lui-loading-dot:nth-child(2) {
-  animation-delay: 0.14s;
-}
-.lui-loading[data-variant="dots-scale"] .lui-loading-dot:nth-child(3) {
-  animation-delay: 0.28s;
-}
+.lui-loading-dot:nth-child(2) { animation-delay: 0.12s; }
+.lui-loading-dot:nth-child(3) { animation-delay: 0.24s; }
 
 @keyframes lui-spin {
   to { transform: rotate(360deg); }
@@ -3283,15 +3222,6 @@
   0%, 80%, 100% { transform: translateY(0); }
   40% { transform: translateY(-40%); }
 }
-@keyframes lui-loading-fade {
-  0%, 100% { opacity: 0.25; }
-  50% { opacity: 1; }
-}
-@keyframes lui-loading-scale {
-  0%, 80%, 100% { transform: scale(0.65); }
-  40% { transform: scale(1); }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .lui-loading-ring,
   .lui-loading-dot {
@@ -3560,12 +3490,12 @@
 }
 
 /* Chat kit */
-.lui-avatar { display: inline-flex; align-items: center; justify-content: center; flex: none; overflow: hidden; background: var(--lantern-surface-raised); color: var(--lantern-fg-muted); border: 1px solid var(--lantern-border); font-weight: 600; line-height: 1; }
-.lui-avatar[data-shape="circle"] { border-radius: 999px; }
+.lui-avatar { display: inline-flex; align-items: center; justify-content: center; flex: none; overflow: hidden; background: var(--lantern-surface-raised); color: var(--lantern-fg-muted); border: 1px solid var(--lantern-border); font-weight: 600; line-height: 1;
+  width: 2.5rem; height: 2.5rem; font-size: 0.875rem; border-radius: 999px; vertical-align: middle; }
+.lui-avatar > img { width: 100%; height: 100%; object-fit: cover; }
 .lui-avatar[data-shape="square"] { border-radius: var(--lantern-radius-sm); }
 .lui-avatar[data-size="xs"] { width: var(--lantern-chat-avatar-xs); height: var(--lantern-chat-avatar-xs); font-size: 0.625rem; }
 .lui-avatar[data-size="sm"] { width: 2rem; height: 2rem; font-size: 0.75rem; }
-.lui-avatar[data-size="md"] { width: 2.5rem; height: 2.5rem; font-size: 0.875rem; }
 .lui-avatar[data-size="lg"] { width: 3rem; height: 3rem; font-size: 1rem; }
 .lui-message { display: flex; gap: var(--lantern-space-md, 0.75rem); align-items: flex-end; }
 .lui-message[data-align="end"] { flex-direction: row-reverse; }
@@ -3610,6 +3540,7 @@
 .lui-skeleton[data-variant="circle"] {
   width: 2.5rem;
   height: 2.5rem;
+  flex-shrink: 0;
   border-radius: 9999px;
 }
 
@@ -4579,13 +4510,14 @@ a.lui-waterfall-lane-inner:focus-visible {
 /* ── card ──────────────────────────────────────────────────────────────────
    A titled surface. The head is only drawn when there is something to put in
    it, so a bare <.card> is just a padded panel. */
-.lui-card { display: flex; flex-direction: column; min-width: 0;
+.lui-card { display: flex; flex-direction: column; min-width: 0; overflow-wrap: break-word;
   background: var(--lantern-surface-raised);
   border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius-lg); }
-.lui-card-head { display: flex; align-items: flex-start; justify-content: space-between;
+.lui-card-head { display: flex; flex-wrap: wrap; align-items: flex-start;
   gap: 0.75rem; padding: 0.85rem 1rem 0; }
-.lui-card-headtext { min-width: 0; }
-.lui-card-title { display: flex; align-items: center; gap: 0.45rem; margin: 0;
+/* Under 8rem of heading, the actions move to a line of their own. */
+.lui-card-headtext { flex: 1 1 8rem; min-width: 0; overflow-wrap: anywhere; }
+.lui-card-title { display: flex; align-items: center; gap: 0.45rem; margin: 0; line-height: 1.25rem;
   font-size: var(--lantern-text); font-weight: 600; color: var(--lantern-fg);
   letter-spacing: -0.01em; }
 .lui-card-desc { margin: 0.2rem 0 0; font-size: var(--lantern-text-sm);
@@ -4594,15 +4526,17 @@ a.lui-waterfall-lane-inner:focus-visible {
 /* The host's own `hero-*` class supplies the mask; lantern only sizes it —
    same contract as .lui-nav-item-icon-mask. */
 .lui-card-icon.lui-card-icon-mask { width: 1rem; height: 1rem; }
-.lui-card-actions { flex: none; display: flex; align-items: center; gap: 0.4rem; }
+/* As high as the title's line, so a button of any size is centred on the title. */
+.lui-card-actions { flex: none; display: flex; align-items: center; gap: 0.4rem; height: 1.25rem; }
 .lui-card-body { padding: 1rem; min-width: 0; }
 /* Content that draws its own edges meets the card's border instead of floating
    inside its padding; the head keeps its own spacing above it. */
 .lui-card-body-flush { padding: 0; }
 .lui-card-head + .lui-card-body-flush { margin-top: 0.85rem; }
+.lui-card-foot > * { min-width: 0; }
 .lui-card-foot { padding: 0.7rem 1rem; border-top: 1px solid var(--lantern-border);
   font-size: var(--lantern-text-sm); color: var(--lantern-fg-muted);
-  display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+  display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; overflow-wrap: break-word; }
 /* Vertical stack — one gap for a run of fields, sections, or cards, so pages
    never depend on margin-collapsing or host utilities for rhythm. */
 .lui-stack { display: flex; flex-direction: column; min-width: 0; gap: var(--lui-stack-gap, 0.75rem); }
@@ -4619,12 +4553,13 @@ a.lui-waterfall-lane-inner:focus-visible {
 .lui-dl-cols-1 { grid-template-columns: minmax(0, 1fr); }
 .lui-dl-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .lui-dl-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.lui-dl-row { min-width: 0; }
-.lui-dl-wide { grid-column: 1 / -1; }
+.lui-dl-row, .lui-property-row { min-width: 0; overflow-wrap: anywhere; }
+/* A dense row has no box of its own, so its label and value take the whole row. */
+.lui-dl-wide, .lui-dl-dense .lui-dl-wide > * { grid-column: 1 / -1; }
 .lui-dl-label { font-size: var(--lantern-text-sm); font-weight: 500;
   color: var(--lantern-fg-muted); }
 .lui-dl-value { margin: 0.15rem 0 0; min-width: 0; font-size: var(--lantern-text);
-  color: var(--lantern-fg); overflow-wrap: anywhere; }
+  color: var(--lantern-fg); }
 .lui-dl-inline .lui-dl-row { display: grid; grid-template-columns: minmax(0, 8rem) minmax(0, 1fr);
   align-items: baseline; gap: 0.75rem; }
 .lui-dl-inline .lui-dl-value { margin: 0; }
@@ -5430,9 +5365,6 @@ a.lui-waterfall-lane-inner:focus-visible {
 
 .lui-dt-chip { box-sizing: border-box; height: var(--lui-control-h-md); padding-inline: var(--lui-control-px-md); gap: var(--lui-gap-4); }
 .lui-dt-chip .lui-icon { width: var(--lui-control-icon-sm); height: var(--lui-control-icon-sm); }
-.lui-kbd { height: var(--lui-control-h-md); min-height: var(--lui-control-h-md); border-radius: var(--lui-control-radius); font-size: var(--lui-control-font-md); padding-inline: var(--lui-control-px-md); }
-.lui-kbd[data-size="xs"], .lui-kbd[data-size="sm"] { height: var(--lui-control-h-sm); min-height: var(--lui-control-h-sm); font-size: var(--lui-control-font-sm); padding-inline: var(--lui-control-px-sm); }
-.lui-kbd[data-size="lg"] { height: var(--lui-control-h-lg); min-height: var(--lui-control-h-lg); font-size: var(--lui-control-font-lg); padding-inline: var(--lui-control-px-lg); }
 
 .lui-action-bar-inline { gap: var(--lui-gap-4); }
 .lui-action-bar-more-trigger { box-sizing: border-box; height: var(--lui-control-h-sm); min-width: var(--lui-control-h-sm); padding-inline: var(--lui-control-px-sm); }
@@ -5465,7 +5397,7 @@ a.lui-waterfall-lane-inner:focus-visible {
 .lui-dtf:focus-within, .lui-select-native:focus-visible, .lui-select-toggle:focus-visible,
 .lui-autocomplete-control:focus-within, .lui-tabs-list:focus-within .lui-tab:focus-visible,
 .lui-switch:has(.lui-switch-input:focus-visible), .lui-dt-chip:focus-visible,
-.lui-pg:focus-visible, .lui-kbd:focus-visible {
+.lui-pg:focus-visible {
   outline: var(--lui-focus-ring-width) solid var(--lui-focus-ring-color);
   outline-offset: var(--lui-focus-ring-offset);
   box-shadow: none;
@@ -5523,10 +5455,6 @@ a.lui-waterfall-lane-inner:focus-visible {
 [data-lui-control-scale="legacy"] .lui-switch[data-size="lg"] .lui-switch-track { height: 1.6rem; }
 [data-lui-control-scale="legacy"] .lui-action-bar-menu .lui-menu-trigger .lui-action-bar-more-trigger { height: var(--lantern-control-h); }
 [data-lui-control-scale="legacy"] .lui-pg:not(.lui-pg-size) { box-sizing: content-box; }
-[data-lui-control-scale="legacy"] .lui-kbd[data-size="xs"] { height: auto; min-height: 1.15rem; padding: 0 0.25rem; font-size: 0.65rem; }
-[data-lui-control-scale="legacy"] .lui-kbd[data-size="sm"] { height: auto; min-height: 1.35rem; padding: 0 0.35rem; font-size: 0.75rem; }
-[data-lui-control-scale="legacy"] .lui-kbd[data-size="md"] { height: auto; min-height: 1.6rem; padding: 0 0.45rem; font-size: 0.85rem; }
-[data-lui-control-scale="legacy"] .lui-kbd[data-size="lg"] { height: auto; min-height: 1.85rem; padding: 0 0.55rem; font-size: 0.95rem; }
 [data-lui-control-scale="legacy"] .lui-btn { line-height: normal; font-size: var(--lantern-text); }
 [data-lui-control-scale="legacy"] .lui-btn[data-size^="icon"] { padding: 0; }
 [data-lui-control-scale="legacy"] .lui-btn[data-size="xs"] { padding-inline: 0.5rem; font-size: var(--lantern-text-sm); }
@@ -5559,92 +5487,36 @@ a.lui-waterfall-lane-inner:focus-visible {
 [data-lui-control-scale="legacy"] .lui-autocomplete-control:focus-within,
 [data-lui-control-scale="legacy"] .lui-tabs-list:focus-within .lui-tab:focus-visible,
 [data-lui-control-scale="legacy"] .lui-switch:has(.lui-switch-input:focus-visible),
-[data-lui-control-scale="legacy"] .lui-pg:focus-visible,
-[data-lui-control-scale="legacy"] .lui-kbd:focus-visible {
+[data-lui-control-scale="legacy"] .lui-pg:focus-visible {
   outline: revert; outline-offset: revert; box-shadow: none;
 }
-/* ── Keyboard shortcut badge (<kbd>) ── */
+/* ── Keyboard shortcut badge (<kbd>) ── As big as its text, not as a button. The default is md, outline. */
 .lui-kbd {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-family: var(--lantern-font-mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace);
+  box-sizing: border-box;
+  height: 1.375rem;
+  min-width: 1.375rem;
+  padding: 0 0.375rem;
+  font-family: var(--lantern-font);
+  font-size: 0.75rem;
   font-weight: 500;
   line-height: 1;
   white-space: nowrap;
   user-select: none;
   vertical-align: middle;
-  border-radius: var(--lantern-radius-sm, 4px);
-  box-sizing: border-box;
-}
-
-/* Variants */
-.lui-kbd[data-variant="outline"] {
-  background: var(--lantern-surface-raised, var(--lantern-surface));
+  background: var(--lantern-surface-raised);
   color: var(--lantern-fg-muted);
   border: 1px solid var(--lantern-border);
+  border-radius: var(--lantern-radius-sm);
   box-shadow: 0 1px 0 var(--lantern-border-strong, var(--lantern-border));
 }
-
-.lui-kbd[data-variant="subtle"] {
-  background: var(--lantern-surface-sunken);
-  color: var(--lantern-fg-subtle, var(--lantern-fg-muted));
-  border: 1px solid transparent;
-}
-
-.lui-kbd[data-variant="solid"] {
-  background: var(--lantern-fg);
-  color: var(--lantern-surface);
-  border: 1px solid var(--lantern-fg);
-}
-
-.lui-kbd[data-variant="ghost"] {
-  background: transparent;
-  color: var(--lantern-fg-muted);
-  border: 1px solid transparent;
-}
-
-/* Sizes */
-.lui-kbd[data-size="xs"] {
-  min-height: 1.15rem;
-  min-width: 1.15rem;
-  padding: 0 0.25rem;
-  font-size: 0.65rem;
-}
-
-.lui-kbd[data-size="sm"] {
-  min-height: 1.35rem;
-  min-width: 1.35rem;
-  padding: 0 0.35rem;
-  font-size: 0.75rem;
-}
-
-.lui-kbd[data-size="md"] {
-  min-height: 1.6rem;
-  min-width: 1.6rem;
-  padding: 0 0.45rem;
-  font-size: 0.85rem;
-}
-
-.lui-kbd[data-size="lg"] {
-  min-height: 1.85rem;
-  min-width: 1.85rem;
-  padding: 0 0.55rem;
-  font-size: 0.95rem;
-}
-
-/* Group */
-.lui-kbd-group {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  vertical-align: middle;
-}
-
-.lui-kbd-group .lui-kbd-sep {
-  font-size: var(--lantern-text-xs, 0.75rem);
-  color: var(--lantern-fg-subtle, var(--lantern-fg-muted));
-}
+.lui-kbd[data-variant="ghost"] { background: transparent; border-color: transparent; box-shadow: none; }
+.lui-kbd[data-size="xs"] { height: 1.125rem; min-width: 1.125rem; padding: 0 0.25rem; font-size: 0.6875rem; }
+.lui-kbd[data-size="sm"] { height: 1.25rem; min-width: 1.25rem; padding: 0 0.3125rem; font-size: 0.6875rem; }
+.lui-kbd[data-size="lg"] { height: 1.75rem; min-width: 1.75rem; padding: 0 0.5rem; font-size: 0.875rem; }
+.lui-kbd-group { display: inline-flex; align-items: center; gap: 0.25rem; vertical-align: middle; }
 
 /* Quiet, separate data-table controls. Keep one panel surface and reserve
    boxes for the outer table card rather than nesting extra cards inside it. */

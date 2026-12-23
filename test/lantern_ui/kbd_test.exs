@@ -11,7 +11,7 @@ defmodule LanternUI.KbdTest do
   end
 
   describe "kbd/1" do
-    test "renders default outline variant and sm size with inner block" do
+    test "renders default outline variant and md size with inner block" do
       html =
         render(fn assigns ->
           ~H"""
@@ -22,13 +22,13 @@ defmodule LanternUI.KbdTest do
       assert html =~ ~s(<kbd)
       assert html =~ ~s(class="lui-kbd")
       assert html =~ ~s(data-variant="outline")
-      assert html =~ ~s(data-size="sm")
+      assert html =~ ~s(data-size="md")
       assert html =~ "⌘K"
     end
 
     test "renders custom size and variant" do
       for size <- ~w(xs sm md lg),
-          variant <- ~w(outline subtle solid ghost) do
+          variant <- ~w(outline ghost) do
         html =
           render(
             fn assigns ->
@@ -57,35 +57,52 @@ defmodule LanternUI.KbdTest do
       assert html =~ "Shift+E"
     end
 
-    test "renders list of keys into a kbd-group with individual keycaps and symbol mapping" do
+    test "a list draws one keycap per key inside the group" do
       html =
         render(fn assigns ->
           ~H"""
-          <Kbd.kbd keys={[:command, "K"]} size="md" variant="subtle" />
+          <Kbd.kbd keys={[:command, "K"]} size="sm" variant="ghost" />
           """
         end)
 
-      assert html =~ ~s(<span)
-      assert html =~ ~s(class="lui-kbd-group")
-      assert html =~ ~s(role="group" aria-label="Command + K")
+      doc = Floki.parse_fragment!(html)
+      assert [group] = Floki.find(doc, "span.lui-kbd-group")
+      keys = Floki.find(group, "kbd.lui-kbd")
 
-      assert html =~
-               ~s(<kbd class="lui-kbd" data-size="md" data-variant="subtle" aria-hidden="true">⌘</kbd>)
-
-      assert html =~
-               ~s(<kbd class="lui-kbd" data-size="md" data-variant="subtle" aria-hidden="true">K</kbd>)
+      assert Enum.map(keys, &Floki.attribute(&1, "data-size")) == [["sm"], ["sm"]]
+      assert Enum.map(keys, &Floki.attribute(&1, "data-variant")) == [["ghost"], ["ghost"]]
+      refute html =~ "role="
     end
 
-    test "a standalone glyph key has a readable accessible name" do
-      html =
+    test "a glyph is hidden from screen readers, which get its name instead" do
+      for keys <- [:command, [:command]] do
+        doc =
+          render(
+            fn assigns ->
+              ~H"""
+              <Kbd.kbd keys={@keys} />
+              """
+            end,
+            %{keys: keys}
+          )
+          |> Floki.parse_fragment!()
+
+        assert Floki.find(doc, ~s(kbd > [aria-hidden="true"])) |> Floki.text() == "⌘"
+        assert Floki.find(doc, "kbd > .lui-sr-only") |> Floki.text() == "Command"
+      end
+    end
+
+    test "a plain key is read as written" do
+      doc =
         render(fn assigns ->
           ~H"""
-          <Kbd.kbd keys={:command} />
+          <Kbd.kbd keys="K" />
           """
         end)
+        |> Floki.parse_fragment!()
 
-      assert html =~ ~s(role="img" aria-label="Command")
-      assert html =~ ~s(<span aria-hidden="true">⌘</span>)
+      assert Floki.find(doc, "[aria-hidden], .lui-sr-only") == []
+      assert Floki.find(doc, "kbd") |> Floki.text() |> String.trim() == "K"
     end
 
     test "merges custom class and passes global rest attributes" do
@@ -99,26 +116,6 @@ defmodule LanternUI.KbdTest do
       assert html =~ ~s(class="lui-kbd custom-kbd")
       assert html =~ ~s(id="shortcut-esc")
       assert html =~ ~s(aria-label="Escape key")
-    end
-  end
-
-  describe "kbd_group/1" do
-    test "renders a container wrapping multiple kbd elements" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <Kbd.kbd_group id="group-1" class="my-group">
-            <Kbd.kbd>Ctrl</Kbd.kbd>
-            <span class="lui-kbd-sep">+</span>
-            <Kbd.kbd>C</Kbd.kbd>
-          </Kbd.kbd_group>
-          """
-        end)
-
-      assert html =~ ~s(<span class="lui-kbd-group my-group" id="group-1">)
-      assert html =~ ~s(Ctrl)
-      assert html =~ ~s(class="lui-kbd-sep")
-      assert html =~ ~s(C)
     end
   end
 
@@ -146,5 +143,10 @@ defmodule LanternUI.KbdTest do
     test "registers :kbd pointing to LanternUI.Components.Kbd" do
       assert LanternUI.__components__()[:kbd] == LanternUI.Components.Kbd
     end
+  end
+
+  test "keys use the interface font: a mono font draws ⌘ and ⇧ too small to read" do
+    assert File.read!("priv/static/lantern_ui.css") =~
+             ~r/\.lui-kbd \{[^}]*font-family: var\(--lantern-font\);/
   end
 end
