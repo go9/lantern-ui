@@ -28,6 +28,7 @@ All notable changes to this project are documented here. The format follows
 ### Fixed
 - `button`: text on a `soft` button, and on a hovered one of any variant, reaches 4.5:1.
 - `button`: text in a `span` ends in "…" when there is no room, instead of running out of its container.
+- `button`: a disabled link drops `phx-*` and `on*` attributes, so a scripted click does nothing either.
 - `button_group` joins icon buttons, dropdowns and popovers. They kept their round corners.
 - Text and icon buttons side by side in running text line up.
 - A `tooltip` around a button or link is one tab stop, not two.
