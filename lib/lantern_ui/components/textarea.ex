@@ -1,9 +1,7 @@
 defmodule LanternUI.Components.Textarea do
   @moduledoc """
-  Multi-line text input. Matches `Form.input` chrome (label, description, help, errors).
-
-      <.textarea field={@form[:bio]} label="Bio" help_text="A short intro." rows={5} />
-      <.textarea name="notes" value={@notes} label="Notes" size="lg" />
+  Multi-line text, with the same label, help and errors as `input/1`.
+  `<.input type="textarea">` renders it too.
   """
   use Phoenix.Component
 
@@ -13,6 +11,12 @@ defmodule LanternUI.Components.Textarea do
 
   @sizes ~w(xs sm md lg xl)
 
+  @doc """
+  A form `field`, or `name` and `value`. `rows` sets the first height; people can drag it.
+
+      <.textarea field={@form[:bio]} label="Bio" help_text="A short intro." rows={5} />
+      <.textarea name="notes" value={@notes} aria-label="Notes" />
+  """
   attr(:id, :any, default: nil, doc: "Element id; derived from field when omitted.")
   attr(:name, :any, default: nil, doc: "Form input name; derived from field when omitted.")
   attr(:value, :any, default: nil, doc: "Current text content of the textarea.")
@@ -39,7 +43,7 @@ defmodule LanternUI.Components.Textarea do
 
   attr(:rest, :global,
     include: ~w(placeholder autocomplete autofocus readonly required minlength maxlength
-                form wrap spellcheck cols phx-change phx-blur phx-focus phx-target),
+                form wrap spellcheck cols),
     doc: "Arbitrary HTML/`phx-*` attributes passed through."
   )
 
@@ -47,12 +51,14 @@ defmodule LanternUI.Components.Textarea do
     do: assigns |> Shared.assign_field() |> textarea()
 
   def textarea(assigns) do
-    assigns = assign(assigns, :invalid?, assigns.errors != [])
+    assigns = Shared.assign_errors(assigns)
 
     ~H"""
     <div class={Class.merge(["lui-field", @class])} data-size={@size}>
       <Form.label :if={@label} for={@id} sublabel={@sublabel}>{@label}</Form.label>
-      <p :if={@description} class="lui-description">{@description}</p>
+      <p :if={@description} id={@id && "#{@id}-description"} class="lui-description">
+        {@description}
+      </p>
 
       <textarea
         id={@id}
@@ -61,13 +67,15 @@ defmodule LanternUI.Components.Textarea do
         disabled={@disabled}
         class="lui-textarea"
         data-invalid={@invalid? || nil}
+        aria-label={!@id && @label}
         aria-invalid={@invalid? && "true"}
-        aria-describedby={@invalid? && @id && "#{@id}-error"}
+        aria-describedby={
+          Shared.describedby(@id, @errors, @description, @help_text, @rest[:"aria-describedby"])
+        }
         {@rest}
       >{Phoenix.HTML.Form.normalize_value("textarea", @value)}</textarea>
 
-      <p :if={@help_text && !@invalid?} class="lui-help">{@help_text}</p>
-      <Form.error :for={msg <- @errors} id={@id && "#{@id}-error"}>{msg}</Form.error>
+      <Shared.field_footer id={@id} errors={@errors} help_text={@help_text} />
     </div>
     """
   end
