@@ -66,7 +66,7 @@ defmodule LanternUI.Agent.Search do
 
   attr(:multiple, :boolean,
     default: false,
-    doc: "People pick several, one after the other. A choice empties the field."
+    doc: "People pick several, one after the other. In a `popover` it stays open for the next."
   )
 
   attr(:limit, :integer,
