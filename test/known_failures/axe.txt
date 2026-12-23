@@ -1,14 +1,6 @@
 # What rubric/axe_all.mjs finds on the demo. Fix one and delete its line; never add one.
-/components/badge light color-contrast
-/components/card light color-contrast
 /components/data-table dark aria-allowed-attr
 /components/data-table light aria-allowed-attr
-/components/dropdown dark aria-allowed-attr
-/components/dropdown light aria-allowed-attr
-/components/list-row dark color-contrast
-/components/list-row light color-contrast
-/components/log-view light color-contrast
 /components/popover dark aria-allowed-attr
 /components/popover light aria-allowed-attr
 /components/stat light color-contrast
-/components/table light color-contrast
