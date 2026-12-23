@@ -55,6 +55,15 @@ defmodule LanternUI.GeneratedIdTest do
           </.accordion_item>
         </.accordion>
       </section>
+      <section :for={name <- ["chart", "chart two"]} data-case={name}>
+        <.chart_card title={"C #{@tick}"}>
+          <.time_series_chart
+            variant="hero"
+            aria_label={"C #{@tick}"}
+            series={[%{points: [%{x: 1, y: 1}, %{x: 2, y: @tick}]}]}
+          />
+        </.chart_card>
+      </section>
       <section data-case="command">
         <.command id="command" label={"C #{@tick}"}>
           <.command_group label={"G #{@tick}"}>
@@ -84,6 +93,8 @@ defmodule LanternUI.GeneratedIdTest do
   test "generated ids survive patches, and references keep pointing at them" do
     {:ok, view, html} = live_isolated(Phoenix.ConnTest.build_conn(), Live)
     before = ids(html)
+    # Two of the same never share one.
+    refute before["chart"] == before["chart two"]
     view |> element("button", "Tick") |> render_click()
     now = view |> render_click("tick") |> ids()
     assert for({name, ids} <- now, ids != before[name], do: name) == []
