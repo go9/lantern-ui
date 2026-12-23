@@ -55,6 +55,7 @@ defmodule LanternUI.Components.Popover do
     doc: "Stable DOM id for the overlay hook; auto-generated when omitted."
   )
 
+  attr(:label, :string, default: nil, doc: "Name of the panel for screen readers.")
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the panel.")
   attr(:container_class, :any, default: nil, doc: "Extra classes on the popover root wrapper.")
 
@@ -138,6 +139,7 @@ defmodule LanternUI.Components.Popover do
           data-part="content"
           hidden
           role="dialog"
+          aria-label={@label}
           class={Class.merge(["lui-popover-panel", @class])}
         >
           {render_slot(@content)}
