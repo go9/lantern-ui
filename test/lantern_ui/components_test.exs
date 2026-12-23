@@ -224,7 +224,6 @@ defmodule LanternUI.ComponentsTest do
                :dropdown,
                :empty_state,
                :form,
-               :funnel_line,
                :host_badge,
                :icon,
                :icon_button,
@@ -234,7 +233,6 @@ defmodule LanternUI.ComponentsTest do
                :list_row,
                :loading,
                :log_view,
-               :matrix_table,
                :media_tile,
                :menu,
                :message,
@@ -275,7 +273,6 @@ defmodule LanternUI.ComponentsTest do
                :toast,
                :tooltip,
                :top_shell,
-               :topology_svg,
                :tree,
                :waterfall
              ]

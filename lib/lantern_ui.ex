@@ -75,13 +75,11 @@ defmodule LanternUI do
     badge: LanternUI.Components.Badge,
     host_badge: LanternUI.Components.HostBadge,
     table: LanternUI.Components.Table,
-    matrix_table: LanternUI.Components.MatrixTable,
     tabs: LanternUI.Components.Tabs,
     select: LanternUI.Components.Select,
     pagination: LanternUI.Components.Pagination,
     data_table: LanternUI.Components.DataTable,
     stat: LanternUI.Components.Stat,
-    funnel_line: LanternUI.Components.FunnelLine,
     switch: LanternUI.Components.Switch,
     slider: LanternUI.Components.Slider,
     radio: LanternUI.Components.Radio,
@@ -124,7 +122,6 @@ defmodule LanternUI do
     message_scroller: LanternUI.Components.MessageScroller,
     message_scroller_item: LanternUI.Components.MessageScroller,
     kbd: LanternUI.Components.Kbd,
-    topology_svg: LanternUI.Components.TopologySvg,
     tree: LanternUI.Components.Tree
   }
 

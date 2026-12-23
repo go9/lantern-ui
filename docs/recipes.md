@@ -60,15 +60,6 @@ Grouped tables and group headers are banned. A page that listed rows under tinte
 </.media_tile_grid>
 ```
 
-## Counted stage filters
-
-**When to use:** Counts are the filter for one flat list. Use `funnel_line` with
-`:stage` values, labels, and counts; set `overflow` for secondary buckets that
-should disappear at zero. Keep the selected empty bucket visible until the host
-changes selection. Do not add a second filter menu or repeat the total. See the
-[recipe and interactive demo](funnel-line.md) for the Suggestions example,
-server event, and keyboard contract.
-
 ## Metric cards with trends
 
 **When to use:** A compact dashboard summary with a small trend line. Sparklines are decorative unless `sparkline_label` gives an informative trend an accessible name. Tone accents use the theme's semantic tokens; metric and subtitle text keep foreground tokens for light and dark contrast.
@@ -1125,31 +1116,6 @@ bounds. `size` is an initial default, not a controlled resize value.
 
 Run the QA host and visit `/split_pane` for the interactive demo.
 
-## Dependency topology
-
-Use `topology_svg` for a project's apps, databases and buckets and the env vars that
-wire them. The app owns the graph: build `nodes` for the chosen environment lens
-(`state: :absent` for a component that is not on it, `:degraded`/`:failed` for health)
-and re-render when the lens select changes. Put the selected node's detail in an
-`inspector` (or `split_pane`) next to it, driven by the same `selected` id and
-`on_select` event; Open/Add actions live in that panel, not in the graph.
-
-```heex
-<.topology_svg
-  id="topology"
-  label={"#{@project.name} resources on #{@env.name}"}
-  on_select="pick_node"
-  selected={@picked}
-  nodes={@nodes}
-  edges={@edges}
-/>
-```
-
-Nodes are buttons, edges are decorative with a screen-reader list, and the graph pans by
-native scroll in a focusable region (no drag hook). Absent nodes stay selectable so the
-panel can offer Add. Use `empty_state` for a project with no components, and
-`matrix_table` for the environment × component grid. See the `/topology_svg` QA demo.
-
 ## Host identity in resource lists and creation
 
 Use `<.host_badge host="Fly" />` in the Host column of Apps and Databases,
@@ -1190,16 +1156,3 @@ component shows exactly the text it is given, so for a secrets import diff key
 names only and never pass values. Changed lines are marked with `+` / `−` and
 screen-reader text, and the region is keyboard-scrollable. See the `/diff_viewer`
 QA demo (`test/qa/server.exs`).
-
-## Environment × component matrix
-
-Use `matrix_table` for a project hub that shows what exists in each
-environment: one row per environment (indent forks with `depth`), one column per
-app or database, each cell a state with words (`present`, `degraded`, `failed`,
-`in_rule`, `absent`). A missing component is a `+` button with a full name
-("Add worker to dev/maya"); present cells link to the resource. Collapse
-previews into a trailing `table_placeholder_row` ("3 previews"), not a column.
-Do not add column groups, a column chooser, or secrets/profile/pool rows to the
-hub grid; each of those has its own page.
-
-See [matrix table](matrix-table.md) and the `/matrix_table` QA demo.

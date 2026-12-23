@@ -28,6 +28,9 @@ smaller library to learn and to download.
 | `<.passage>` | your own element around the text, with a `<.button size="xs">` for the comments |
 | `<.cockpit_dock>` | `<.side_panel>` with `<.tabs>` or a `<.list_row>` list in it |
 | `<.scroll_area label="Log">` | `<div role="region" aria-label="Log" tabindex="0" style="overflow: auto">`; leave the first three out when the content itself takes the focus |
+| `<.topology_svg>` | `<.flow_canvas>`, which also zooms, pans and edits |
+| `<.matrix_table>`, `<.matrix_row>`, `<.matrix_cell>` | `<.table>` with a `<.badge>` in each cell; an empty cell is a `<.button size="icon" variant="ghost" label="Add …">` |
+| `<.funnel_line>` with `<:stage>` | `<.tabs_list variant="segmented">` with the count in each tab's text |
 
 ### Badges, alerts, cards and the other basics
 

@@ -2629,7 +2629,6 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
   color: color-mix(in oklab, var(--lantern-accent) 75%, var(--lantern-fg));
 }
 .lui-log-line[data-severity="error"] .lui-log-line-body,
-.lui-matrix-cell[data-state="failed"] .lui-matrix-state,
 .lui-tree-item[data-state="error"] > .lui-tree-row,
 .lui-tree-item[data-state="error"] > .lui-tree-row .lui-tree-trailing {
   color: color-mix(in oklab, var(--lantern-danger) 75%, var(--lantern-fg));
@@ -4909,49 +4908,6 @@ a.lui-waterfall-lane-inner:focus-visible {
   .lui-split-pane[data-mobile-pane="secondary"] > .lui-split-pane-primary { display: none; }
   .lui-split-pane > .lui-split-pane-primary, .lui-split-pane > .lui-split-pane-secondary { flex: 1 1 100%; }
 }
-
-/* Counted stage filters; native buttons keep keyboard and server state ownership. */
-.lui-funnel-line {
-  display: flex;
-  align-items: center;
-  gap: var(--lantern-space-xs);
-  min-width: 0;
-  max-width: 100%;
-  overflow-x: auto;
-  padding: var(--lantern-space-xs);
-  scroll-behavior: auto;
-}
-.lui-funnel-stage {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--lantern-space-xs);
-  flex-shrink: 0;
-}
-.lui-funnel-arrow { color: var(--lantern-fg-muted); }
-.lui-funnel-stage[data-overflow="false"] + .lui-funnel-stage[data-overflow="true"]::before {
-  content: "";
-  height: var(--lantern-text);
-  border-inline-start: thin solid var(--lantern-border);
-  margin-inline: var(--lantern-space-sm);
-}
-.lui-funnel-button.lui-btn {
-  color: var(--lantern-fg-muted);
-  font-weight: 400;
-  font-size: var(--lantern-text-footnote, var(--lantern-text));
-  gap: var(--lantern-space-xs);
-  padding-inline: var(--lantern-space-sm);
-  transition: none;
-}
-.lui-funnel-button.lui-btn[aria-pressed="true"] {
-  color: var(--lantern-fg);
-  background: var(--lantern-surface-sunken);
-  font-weight: 500;
-}
-.lui-funnel-count {
-  font-family: var(--lantern-font-mono);
-  font-size: var(--lantern-text-caption);
-  font-variant-numeric: tabular-nums;
-}
 /* Host identity reuses badge sizing and surface; availability is also text. */
 .lui-host-badge[data-coming-soon="true"][data-variant="soft"] { color: var(--lantern-fg-muted); }
 
@@ -5028,49 +4984,8 @@ a.lui-waterfall-lane-inner:focus-visible {
 }
 .lui-diff-gap button:hover { color: var(--lantern-fg); }
 .lui-diff-gap:has([aria-expanded="false"]) ~ .lui-diff-row { display: none; }
-
-/* ── Matrix table: pinned row heads, state dot + words ── */
-.lui-matrix .lui-matrix-corner,
-.lui-matrix .lui-matrix-head { position: sticky; left: 0; z-index: 1; }
-.lui-matrix .lui-matrix-head { background: var(--lantern-surface-raised); text-align: left;
-  font-weight: 500; white-space: nowrap; }
-/* Environment lineage as a tree: a guide column per ancestor, an elbow into the row. */
-.lui-matrix-tree { display: inline-flex; align-self: stretch; vertical-align: middle; margin-right: 0.35rem; }
-.lui-matrix-guide, .lui-matrix-elbow { position: relative; width: 1rem; align-self: stretch; }
-.lui-matrix-guide[data-on]::before { content: ""; position: absolute; left: 0.5rem; top: -0.6rem; bottom: -0.6rem;
-  border-left: 1px solid var(--lantern-border-strong); }
-.lui-matrix-elbow::before { content: ""; position: absolute; left: 0.5rem; top: -0.6rem; bottom: 50%;
-  width: 0.5rem; border-left: 1px solid var(--lantern-border-strong); border-bottom: 1px solid var(--lantern-border-strong); border-bottom-left-radius: 4px; }
-.lui-matrix-elbow:not([data-last])::after { content: ""; position: absolute; left: 0.5rem; top: 50%; bottom: -0.6rem;
-  border-left: 1px solid var(--lantern-border-strong); }
-.lui-matrix .lui-tr:hover .lui-matrix-head { background: var(--lantern-surface-hover); }
-.lui-matrix-meta { display: inline; margin-left: 0.5rem; font-size: var(--lantern-text-sm); font-weight: 400; color: var(--lantern-fg-muted); }
-.lui-matrix-kind { display: block; font-size: var(--lantern-text-sm);
-  font-weight: 400; color: var(--lantern-fg-muted); }
-.lui-matrix-name { color: var(--lantern-fg); text-decoration: none; }
-/* Selection (select_event): one row and one column read as the current choice. */
-.lui-matrix-select { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: inherit; }
-.lui-matrix-select:hover { text-decoration: underline; }
-.lui-matrix-select:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: 2px; border-radius: var(--lantern-radius-sm); }
 .lui-matrix .lui-tr[data-selected] > .lui-td { background: var(--lantern-accent-soft); }
-.lui-matrix .lui-tr[data-selected] .lui-matrix-name { font-weight: 600; }
-.lui-matrix .lui-th[data-selected],
-.lui-matrix .lui-matrix-cell[data-col-selected] { background: var(--lantern-accent-soft); }
-.lui-matrix .lui-matrix-cell[data-selected] { box-shadow: inset 0 0 0 2px var(--lantern-accent); }
-a.lui-matrix-name:hover, a.lui-matrix-state:hover { text-decoration: underline; }
-.lui-matrix-state { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--lantern-fg);
-  text-decoration: none; border-radius: var(--lantern-radius-sm, 4px); }
-a.lui-matrix-state:focus-visible, a.lui-matrix-name:focus-visible {
-  outline: 2px solid var(--lantern-accent); outline-offset: 2px; }
-.lui-matrix-dot { width: 0.4rem; height: 0.4rem; border-radius: 50%; flex: none;
-  background: var(--lantern-success); }
-.lui-matrix-cell[data-state="degraded"] .lui-matrix-dot { background: var(--lantern-warning); }
-.lui-matrix-cell[data-state="failed"] .lui-matrix-dot { background: var(--lantern-danger); }
-.lui-matrix-cell[data-state="in_rule"] .lui-matrix-state,
-.lui-matrix-cell[data-state="absent"] .lui-matrix-state { color: var(--lantern-fg-muted); }
-.lui-matrix-cell[data-state="in_rule"] .lui-matrix-dot,
-.lui-matrix-cell[data-state="absent"] .lui-matrix-dot { background: transparent;
-  box-shadow: inset 0 0 0 1px var(--lantern-fg-muted); }
+.lui-matrix .lui-th[data-selected] { background: var(--lantern-accent-soft); }
 /* Server-rendered dependency graph. Static in all motion preferences; panned by native scroll. */
 .lui-topology {
   max-width: 100%;
@@ -5083,37 +4998,6 @@ a.lui-matrix-state:focus-visible, a.lui-matrix-name:focus-visible {
   outline: 2px solid var(--lantern-accent);
   outline-offset: -2px;
 }
-.lui-topology-svg { display: block; max-width: none; }
-.lui-topology-edge path { stroke: var(--lantern-fg-subtle); stroke-width: 1.5; }
-.lui-topology-edge[data-dashed="true"] path { stroke-dasharray: 5 4; stroke-width: 1; }
-.lui-topology-edge-chip { fill: var(--lantern-surface-raised); stroke: var(--lantern-border); stroke-width: 1; }
-.lui-topology-edge text { fill: var(--lantern-fg); font-size: 0.75rem; font-family: var(--lantern-font-mono, monospace); }
-.lui-topology-node {
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 0.1rem;
-  width: 100%;
-  height: 100%;
-  padding: 0 var(--lantern-space-md);
-  font: inherit;
-  text-align: left;
-  color: var(--lantern-fg);
-  background: var(--lantern-surface);
-  border: 1px solid var(--lantern-border-strong);
-  border-radius: var(--lantern-radius-md);
-  cursor: pointer;
-}
-.lui-topology-node:hover { background: var(--lantern-surface-hover); }
-.lui-topology-node:focus-visible { outline: 2px solid var(--lantern-accent); outline-offset: 1px; }
-.lui-topology-node[aria-pressed="true"] { border-color: var(--lantern-accent); box-shadow: inset 0 0 0 1px var(--lantern-accent); }
-.lui-topology-node[data-state="degraded"] { border-color: var(--lantern-warning); }
-.lui-topology-node[data-state="failed"] { border-color: var(--lantern-danger); }
-.lui-topology-node[data-state="absent"] { border-style: dashed; opacity: 0.6; }
-.lui-topology-node-label { font-family: var(--lantern-font-mono, monospace); font-size: 0.8125rem; }
-.lui-topology-node-detail { font-size: 0.6875rem; color: var(--lantern-fg-muted); }
 
 .lui-dt-row-toggle { display: inline-flex; align-items: center; padding: var(--lantern-space-xs); background: transparent; border: 0; color: var(--lantern-fg-muted); cursor: pointer; border-radius: var(--lantern-radius-sm); }
 .lui-dt-row-toggle:hover { color: var(--lantern-fg); }
