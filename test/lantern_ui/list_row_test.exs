@@ -209,7 +209,7 @@ defmodule LanternUI.ListRowTest do
     assert doc |> Floki.find("summary span") |> Enum.map(&Floki.text/1) == ["2 more", "Show less"]
   end
 
-  test "with content a row keeps its link and its buttons, inside the line that opens it" do
+  test "with content a row keeps its link and its buttons, beside what opens it" do
     assigns = %{}
 
     row = ~H"""
@@ -223,14 +223,18 @@ defmodule LanternUI.ListRowTest do
     """
 
     doc = row |> rendered_to_string() |> Floki.parse_fragment!()
-    assert Floki.attribute(doc, "#r[data-x] > summary a", "href") == ["/t/1"]
-    assert Floki.attribute(doc, "summary a", "target") == ["_blank"]
+    assert Floki.attribute(doc, "#r[data-x] > .lui-list-row a", "href") == ["/t/1"]
+    assert Floki.attribute(doc, "a", "target") == ["_blank"]
     assert Floki.attribute(doc, "#r", "target") == []
-    assert Floki.attribute(doc, "summary a", "aria-current") == ["true"]
-    assert Floki.attribute(doc, "summary .lui-list-row-action button", "phx-click") == ["undo"]
+    assert Floki.attribute(doc, "a", "aria-current") == ["true"]
+    assert Floki.attribute(doc, ".lui-list-row-action button", "phx-click") == ["undo"]
+    assert Floki.attribute(doc, "#r > details > summary", "aria-label") == ["Retry"]
+    assert text(doc, "body") =~ "Why"
+    # HTML allows nothing to press inside a summary.
+    assert Floki.find(doc, "summary a, summary button") == []
     # A link over the whole line would leave nothing to open it with.
     assert Floki.find(doc, ".lui-list-row-cover") == []
-    assert Floki.attribute(doc, "summary", "aria-current") == ["true"]
+    assert Floki.attribute(doc, "summary.lui-list-row", "aria-current") == ["true"]
   end
 
   test "selected says so beside a button, with and without a link" do

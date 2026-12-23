@@ -4124,10 +4124,17 @@ summary.lui-list-row { cursor: pointer; list-style: none; }
 summary.lui-list-row::-webkit-details-marker, .lui-show-more > summary::-webkit-details-marker { display: none; }
 .lui-list-fold + :is(.lui-list-row, .lui-list-fold), .lui-list-row + .lui-list-fold { box-shadow: inset 0 1px 0 var(--lantern-border); }
 .lui-list-row-chevron { flex: none; width: 1rem; height: 1rem; color: var(--lantern-fg-subtle); transition: rotate var(--lantern-duration) var(--lantern-ease); }
-[open] > summary > .lui-list-row-chevron { rotate: 180deg; }
+[open] > summary > .lui-list-row-chevron, .lui-list-fold:has(> [open]) > .lui-list-row > .lui-list-row-chevron { rotate: 180deg; }
 /* Open, the title has room for all of its words. */
-[open] > summary.lui-list-row { height: auto; min-height: var(--lui-list-row-h, 2.25rem); padding-block: 0.375rem; }
-[open] > summary .lui-list-row-line { white-space: normal; }
+[open] > summary.lui-list-row, .lui-list-fold:has(> [open]) > .lui-list-row { height: auto; min-height: var(--lui-list-row-h, 2.25rem); padding-block: 0.375rem; }
+[open] > summary .lui-list-row-line, .lui-list-fold:has(> [open]) > .lui-list-row .lui-list-row-line { white-space: normal; }
+/* With a link or a button in the line, what opens the row lies over it, and they lie above that. */
+div.lui-list-fold { position: relative; }
+.lui-list-fold > details > summary { position: absolute; inset: 0; list-style: none; cursor: pointer; }
+.lui-list-fold > details > summary::-webkit-details-marker { display: none; }
+.lui-list-fold > details > summary:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: -2px; border-radius: inherit; }
+.lui-list-fold:has(> details > summary:hover) > .lui-list-row:not([data-selected]) { background: var(--lantern-surface-hover); }
+.lui-list-fold > .lui-list-row :is(.lui-list-row-action, .lui-list-row-title a), .lui-list-fold > details > .lui-list-row-body { position: relative; z-index: 1; }
 .lui-list-row-body { padding: 0.25rem 0.75rem 0.75rem; font-size: var(--lantern-text); }
 /* A list in a row is more of the same rows, a step further in and no longer than the page. */
 .lui-list-row-body:has(> .lui-list) { padding: 0; }

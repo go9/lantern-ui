@@ -173,20 +173,36 @@ defmodule LanternUI.Components.ListRow do
     row(assigns)
   end
 
-  defp row(%{content: [_ | _]} = assigns) do
+  # What can be pressed may not be inside a `<summary>`, so that lies behind the row here.
+  defp row(%{content: [_ | _]} = assigns) when assigns.link? or assigns.action != [] do
     {link, around} = Map.split(assigns.rest, if(assigns.link?, do: @link_attrs, else: []))
     assigns = assign(assigns, control: link, around: around)
 
+    ~H"""
+    <div class="lui-list-fold" {@around}>
+      <div class={@class} aria-current={@selected && !@link? && "true"} {@state}>
+        {content(assigns)}
+        <span :if={@action != []} class="lui-list-row-action">{render_slot(@action)}</span>
+        <Icon.icon name="chevron-down" class="lui-list-row-chevron" />
+      </div>
+      <details open={@open} phx-mounted={JS.ignore_attributes("open")}>
+        <summary aria-label={@title}></summary>
+        <div class="lui-list-row-body">{render_slot(@content)}</div>
+      </details>
+    </div>
+    """
+  end
+
+  defp row(%{content: [_ | _]} = assigns) do
     ~H"""
     <details
       class="lui-list-fold"
       open={@open}
       phx-mounted={JS.ignore_attributes("open")}
-      {@around}
+      {@rest}
     >
-      <summary class={@class} aria-current={@selected && !@link? && "true"} {@state}>
+      <summary class={@class} aria-current={@selected && "true"} {@state}>
         {content(assigns)}
-        <span :if={@action != []} class="lui-list-row-action">{render_slot(@action)}</span>
         <Icon.icon name="chevron-down" class="lui-list-row-chevron" />
       </summary>
       <div class="lui-list-row-body">{render_slot(@content)}</div>
