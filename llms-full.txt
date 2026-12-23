@@ -205,7 +205,7 @@ A card with a fixed height.
 
 - `class` (:any) — Extra classes.
 - `id` (:string) — Element id.
-- `label` (:string) — Name for screen readers.
+- `label` (:string) — What this chat is.
 - `rest` (:global) — HTML and `phx-*` attributes.
 - `streaming` (:boolean, default false) — An answer is coming in.
 Slots:

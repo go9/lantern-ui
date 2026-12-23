@@ -28,7 +28,8 @@
 .lui-agent-answer-text :not(pre) > code { padding: 1px 0.25rem; border-radius: 0.25rem; background: var(--lantern-surface-sunken); box-shadow: var(--lui-agent-shadow-hairline); }
 .lui-agent-answer-text pre:not([class]) { overflow-x: auto; padding: 0.625rem 0.75rem; border-radius: var(--lantern-radius-md); background: var(--lui-agent-inset); box-shadow: var(--lui-agent-shadow-hairline); }
 .lui-agent-answer-text table:not([class]) { display: block; overflow-x: auto; border-collapse: collapse; }
-.lui-agent-answer-text table:not([class]) :is(th, td) { padding: 0.3125rem 0.625rem 0.3125rem 0; border-bottom: 1px solid var(--lantern-border); text-align: start; }
+.lui-agent-answer-text table:not([class]) :is(th, td) { padding: 0.3125rem 0.625rem 0.3125rem 0; border-bottom: 1px solid var(--lantern-border); }
+.lui-agent-answer-text table:not([class]) th:not([align]) { text-align: start; }
 
 .lui-agent-citation {
   display: inline-flex;

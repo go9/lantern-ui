@@ -81,6 +81,7 @@ defmodule LanternUI.Agent.StreamingText do
   )
 
   attr(:feedback, :string, default: nil, values: [nil, "up", "down"], doc: "The chosen thumb.")
+
   attr(:class, :any, default: nil, doc: "Extra classes.")
   attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
   slot(:inner_block, required: true, doc: "The answer so far.")
@@ -173,7 +174,7 @@ defmodule LanternUI.Agent.StreamingText do
         </ul>
       </Parts.reveal>
       <div :if={@follow_up != []} class="lui-agent-answer-next lui-agent-answer-after">
-        <p id={"#{@id}-next"}>{Shared.translate("Follow-ups")}</p>
+        <p id={"#{@id}-next"}>{Shared.translate("Ask next")}</p>
         <ul role="list" aria-labelledby={"#{@id}-next"}>
           <li :for={{follow_up, i} <- Enum.with_index(@follow_up)} style={"--i: #{min(i, 3)}"}>
             <button type="button" phx-click={follow_up[:on_click]}>

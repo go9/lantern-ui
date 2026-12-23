@@ -66,7 +66,7 @@ All notable changes to this project are documented here. The format follows
 - `mix lantern.inventory` lists the components of your app and those of Lantern in `COMPONENTS.md`, and prints one in full. `--check` is for CI.
 - `mix lantern.lint` finds a title that is there twice, a card in a card, two solid buttons in one view, a form without an `id`, and a click that only shows or hides something.
 - Agent: `prompt_bar` is the field to write to an agent, with files, models, voice, and lists after `/` and `@`. A message is not lost or sent twice when the answer is slow or the connection drops, if your server treats `message_id` as unique.
-- Agent: `chat`, `search` and `sidebar_nav` draw the conversation, a search through it, and the list of chats.
+- Agent: `chat`, `search` and `sidebar_nav` draw the conversation, a search through it, and the list of chats. Thinking, tools, charts, questions and answers can stand together in one `chat_message`.
 - Agent: `automation_sentence` lets people change a rule in the sentence that says it, `fine_tune_card` corrects values an agent chose, and `flowchart` draws the steps of a workflow.
 - `flow_canvas`: `direction="down"` lays boxes out from top to bottom.
 - `select`: an option takes a `hint`, a few words at the end of its row.

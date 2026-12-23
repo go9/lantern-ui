@@ -31,6 +31,22 @@ defmodule LanternUI.Agent.ChatTest do
     assert html |> Floki.find(".lui-agent-chat-foot") |> Floki.text() == "write"
   end
 
+  test "without tabs the label is the title" do
+    title = fn html -> html |> Floki.find(".lui-agent-chat-head span") |> Floki.text() end
+
+    assert "Sales" ==
+             title.(
+               render(fn assigns ->
+                 ~H|<Chat.chat label="Sales"><:actions>x</:actions>Hi</Chat.chat>|
+               end)
+             )
+
+    assert "" ==
+             title.(
+               render(fn assigns -> ~H|<Chat.chat label="Sales"><:tab>A</:tab>Hi</Chat.chat>| end)
+             )
+  end
+
   test "without a header and a foot nothing is left of them" do
     html = render(fn assigns -> ~H|<Chat.chat id="c">Nothing yet</Chat.chat>| end)
     assert Floki.find(html, ".lui-agent-chat-head, .lui-agent-chat-foot") == []
