@@ -32,6 +32,9 @@ All notable changes to this project are documented here. The format follows
 - `color_input`: the color can be typed, and the whole field opens the picker.
 - `config :lantern_ui, :translate_error` for the errors of a changeset, such as with Gettext.
 - Every form field takes `errors` and says its description, help and errors to a screen reader.
+- `sortable`: moves by touch and by keyboard, and says each move to a screen reader.
+- `log_view`: `follow` stays with new lines, and `copy` copies them all. `log_line` takes its `text`.
+- `diff_viewer` marks the words that changed, and folded parts open.
 
 ### Changed
 - `button`: `color` shows in every variant. An `outline` or `ghost` `danger` button has red text, and the outline a red border; it looked like a neutral one.
@@ -72,11 +75,16 @@ All notable changes to this project are documented here. The format follows
 - A `checkbox` in a list (`name="tags[]"`) posts its own value, and nothing when it is off.
 - `color_input` without a value posts `""`, not `"#000000"`.
 - Text fields have 16px text on touch screens, so iOS does not zoom in.
+- `sortable` moves a card at once, and the order that the server renders wins.
+- `tree`: `:empty` shows only when there are no items, so it needs no `:if`.
+- `progress` takes fractions, and works without a value.
+- `config :lantern_ui, :translate` gets every text that a component writes itself, also those of tables, logs and comparisons.
 
 ### Deprecated
 - `area_chart` and `line_chart`: use `time_series_chart`. `alert` `hide_close`, `stat_card` `href` inside the app, `sparkline` `color` and the chart's `select_event` and `hover_event` also warn; `docs/UPGRADING.md` says what to write.
 - `menu`: use `dropdown`, which takes the same items. `controlled` and `on_change` on `popover` and `sheet`, `toggle_class` on `dropdown`, and `aria_label` and `aria_labelledby` on `modal` warn too.
 - `select`: `controlled`, `include_hidden` and `search_threshold`.
+- `sortable` `event`: use `on_drop`. `message` `tone`: use `color`. Atoms where a string is documented.
 
 ### Removed
 - `bar_chart`, `chart_settings`, `kbd_group`, and the hooks `ChartHover` and `LineHover`. See `docs/UPGRADING.md`.
@@ -85,6 +93,7 @@ All notable changes to this project are documented here. The format follows
 - Attributes and slots of `select`, `autocomplete` and `command` that had no effect or a simpler way. See `docs/UPGRADING.md`.
 - `controlled`, `on_change` and `on_change_client` on `switch`, `radio` and `slider`, and their `set` events. See `docs/UPGRADING.md`.
 - `<.input>` with the types `switch`, `radio` and `slider`, which rendered a text box, raises.
+- `completed` and `scope` on `progress`, `label_position` on `timeline_item`, and `optimistic` on `sortable`. See `docs/UPGRADING.md`.
 
 ### Fixed
 - `button`: text on a `soft` button, and on a hovered one of any variant, reaches 4.5:1.
@@ -120,6 +129,11 @@ All notable changes to this project are documented here. The format follows
 - `command`: Tab stays inside, and with two palettes on a page the hotkey opens one.
 - `switch`, `radio` and `slider` showed an old value, and could save it, after the server had changed it.
 - The thumb of `switch` fits its track, and long words wrap in every field.
+- `sortable`: `phx-target` works in a LiveComponent.
+- `diff_viewer`: a long text takes a fraction of a second, not half a minute. It stops after 1,000 changed lines and says how many are left.
+- `tree`: a patch leaves the focus on a button inside an item.
+- `log_line` and `timeline_item`: an open detail no longer moves to another item when one is added.
+- Toasts can be clicked above a dialog, which stays open.
 
 ## [0.12.0] - 2026-12-22
 

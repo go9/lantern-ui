@@ -157,6 +157,7 @@ test("typeahead moves to the next visible prefix match", () => {
 test("updated() restores focus after a patch that keeps the node", () => {
   const m = mount()
   $ (m, "#prod-web").focus()
+  m.hook.beforeUpdate()
   m.hook.updated()
   assert.equal(m.document.activeElement.id, "prod-web")
   assert.equal($ (m, "#prod-web").tabIndex, 0)
@@ -179,4 +180,41 @@ test("keys are ignored on typing targets", () => {
   keydown(input, "ArrowDown")
   assert.equal(m.document.activeElement.id, "filter")
   assert.equal(m.pushEvent.length, 0)
+})
+
+test("the focus goes to the parent when the server closes its folder or removes the item", () => {
+  for (const patch of [
+    (m) => {
+      $(m, "#prod").setAttribute("aria-expanded", "false")
+      $(m, "#prod [data-part=group]").hidden = true
+    },
+    (m) => $(m, "#prod-web").remove(),
+  ]) {
+    const m = mount(TREE.replace(' aria-current="true"', ""))
+    $(m, "#prod-web").focus()
+    m.hook.beforeUpdate()
+    patch(m)
+    m.hook.updated()
+    assert.equal(m.document.activeElement.id, "prod")
+    keydown(m.document.activeElement, "ArrowDown")
+    assert.notEqual(m.document.activeElement.id, "prod")
+  }
+})
+
+test("a patch leaves the focus on a button inside an item", () => {
+  const m = mount(TREE)
+  $(m, "#prod-web [data-part=row]").insertAdjacentHTML("beforeend", "<button id=more>More</button>")
+  $(m, "#more").focus()
+  m.hook.beforeUpdate()
+  $(m, "#prod-web [data-part=label]").textContent = "web 2"
+  m.hook.updated()
+  assert.equal(m.document.activeElement.id, "more")
+})
+
+test("a patch does not take the focus from outside the tree", () => {
+  const m = mount(TREE + "<button id=other>Other</button>")
+  $(m, "#other").focus()
+  m.hook.beforeUpdate()
+  m.hook.updated()
+  assert.equal(m.document.activeElement.id, "other")
 })

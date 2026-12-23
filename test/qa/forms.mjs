@@ -7,7 +7,15 @@ import puppeteer from "puppeteer-core"
 
 const BASE = process.env.BASE || "http://127.0.0.1:4013"
 assert.equal((await fetch(`${BASE}/forms`)).status, 200)
-const settle = (ms = 200) => new Promise((resolve) => setTimeout(resolve, ms))
+// Until LiveView has the answer to every event, so a slow machine compares the same moments.
+// It sends the change of a reset one frame later.
+const settle = async (page) => {
+  const pause = () => new Promise((resolve) => setTimeout(resolve, 50))
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+  await pause()
+  await page.waitForFunction(() => !document.querySelector("[data-phx-ref-src]"), { polling: 20 })
+  await pause()
+}
 
 const NEW = { name: "Server", count: "7", bio: "new", note: "stored", amount: "2000", agree: "true", color: "#ff0000", shade: "#abc", none: "#00f", notify: "false", plan: "pro", volume: "70" }
 const EDITED = { name: "Bob", count: "5", bio: "typed", note: "text", amount: "4500", agree: "true", color: "#00ff00", shade: "#eee", none: "#123456", notify: "false", plan: "max", volume: "31" }
@@ -27,7 +35,7 @@ const state = (page, form) =>
 
 const click = async (page, selector) => {
   await page.$eval(selector, (el) => el.click())
-  await settle()
+  await settle(page)
 }
 const type = async (page, selector, text) => {
   await page.$eval(selector, (el) => (el.focus(), el.select()))
@@ -36,19 +44,20 @@ const type = async (page, selector, text) => {
 async function edit(page, form) {
   for (const name of ["name", "count", "bio", "note", "amount", "color", "shade", "none"]) {
     await type(page, `#${form}_${name}`, EDITED[name])
+    await settle(page)
   }
   for (const box of ["agree", "notify", "plan [value=max]"]) await page.$eval(`#${form}_${box}`, (el) => el.click())
   await page.focus(`#${form}_volume`)
   await page.keyboard.press("ArrowRight")
-  await settle() // a reply finds the field focused on both pages, or on neither
+  await settle(page) // a reply finds the field focused on both pages, or on neither
   await page.evaluate(() => document.activeElement.blur())
-  await settle()
+  await settle(page)
 }
 async function reconnect(page) {
   const before = await page.$eval("#mount", (el) => el.textContent)
   await page.evaluate(() => window.liveSocket.disconnect(() => window.liveSocket.connect()))
   await page.waitForFunction((mount) => document.querySelector("#mount").textContent !== mount, {}, before)
-  await settle()
+  await settle(page)
 }
 
 // { check: [form, { step: what to do }] }. A step may return what the form has to post after it.
@@ -77,7 +86,7 @@ for (const form of ["live", "lossy", "quiet"]) {
       type: (page) => type(page, `#${form}_${name}`, EDITED[name]),
       patch: (page) => click(page, "#tick"),
       server: (page) => click(page, "#server"),
-      blur: async (page) => (await page.evaluate(() => document.activeElement.blur()), settle()),
+      blur: async (page) => (await page.evaluate(() => document.activeElement.blur()), settle(page)),
       "patch after blur": (page) => click(page, "#tick"),
     }]
   }

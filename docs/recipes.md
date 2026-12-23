@@ -132,7 +132,7 @@ server event, and keyboard contract.
   </:leading>
   <:meta>
     <.badge size="sm">{@ticket.tag}</.badge>
-    <.progress shape="ring" completed={@ticket.completed} scope={@ticket.scope} size="sm" />
+    <.progress shape="ring" value={@ticket.completed} max={@ticket.scope} size="sm" />
   </:meta>
   <:trailing>{@ticket.date}</:trailing>
 </.list_row>
@@ -349,8 +349,8 @@ Live demo: run the QA host and open `/table_bands`. Browser coverage:
     <.card title="Progress" description={@project.summary}>
       <.progress
         shape="ring"
-        completed={@project.completed}
-        scope={@project.scope}
+        value={@project.completed}
+        max={@project.scope}
         label="Progress"
       >
         {@project.completed} / {@project.scope}
@@ -457,7 +457,7 @@ Live demo: run the QA host and open `/table_bands`. Browser coverage:
       >
         <.message
           align={if message.role == :user, do: "end", else: "start"}
-          tone={if message.role == :user, do: "primary", else: "surface"}
+          color={if message.role == :user, do: "primary", else: "neutral"}
         >
           <:avatar><.avatar size="sm" initials={message.initials} /></:avatar>
           <:header>{message.author}</:header>
@@ -554,9 +554,12 @@ Live demo: run the QA host and open `/table_bands`. Browser coverage:
       >
         <:detail :if={event.detail}>
           <.log_view id={"event-#{event.id}-payload"} label="Payload">
-            <.log_line at={event.at} channel={event.channel} severity={event.severity}>
-              {event.detail}
-            </.log_line>
+            <.log_line
+              at={event.at}
+              channel={event.channel}
+              severity={event.severity}
+              text={event.detail}
+            />
           </.log_view>
         </:detail>
       </.timeline_item>
@@ -799,8 +802,8 @@ end
         <:footer>
           <.progress
             shape="ring"
-            completed={@ticket.completed}
-            scope={@ticket.scope}
+            value={@ticket.completed}
+            max={@ticket.scope}
             size="sm"
             label="Completion"
           >

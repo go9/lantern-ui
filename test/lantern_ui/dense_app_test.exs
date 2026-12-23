@@ -471,10 +471,9 @@ defmodule LanternUI.DenseAppTest do
       assert generic =~ ~s(role="progressbar")
       assert generic =~ ~s(aria-valuenow="7")
       assert generic =~ ~s(aria-valuemax="19")
-      assert generic =~ ~s(data-progress-pct="37")
-
       assert alias =~ "7 / 19"
-      assert alias =~ ~s(data-progress-pct="37")
+      assert alias =~ ~s(aria-valuenow="7")
+      assert alias =~ ~s(aria-valuemax="19")
       assert alias =~ "lui-progress-ring-label"
     end
 
@@ -488,7 +487,7 @@ defmodule LanternUI.DenseAppTest do
 
       assert html =~ ~s(aria-hidden="true")
       refute html =~ "progressbar"
-      assert html =~ ~s(data-progress-pct="0")
+      assert html =~ ~s(stroke-dasharray="0.0 )
     end
   end
 

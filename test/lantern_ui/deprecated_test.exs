@@ -20,6 +20,21 @@ defmodule LanternUI.DeprecatedTest do
     assert length(Regex.scan(~r/#{name}\/1 is deprecated and will be removed in 1.0;/, log)) == 1
   end
 
+  test "string/2 keeps a string, turns an atom into one and warns once per value" do
+    attr = "badge color_#{System.unique_integer([:positive])}"
+
+    log =
+      capture_log(fn ->
+        assert LanternUI.Deprecated.string("done", attr) == "done"
+        assert LanternUI.Deprecated.string(nil, attr) == nil
+        assert LanternUI.Deprecated.string(:done, attr) == "done"
+        assert LanternUI.Deprecated.string(:done, attr) == "done"
+      end)
+
+    assert log =~ ~s(write #{attr}="done")
+    assert length(Regex.scan(~r/#{attr}=\{:done\}/, log)) == 1
+  end
+
   test "warn/3 names the removal version the entry declares" do
     name = :"removal_#{System.unique_integer([:positive])}"
 

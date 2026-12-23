@@ -32,14 +32,17 @@ defmodule LanternUI.ARIAConformanceTest do
   alias LanternUI.Components.DatePicker
   alias LanternUI.Components.DatetimeField
   alias LanternUI.Components.DescriptionList
+  alias LanternUI.Components.DiffViewer
   alias LanternUI.Components.Dropdown
   alias LanternUI.Components.EmptyState
   alias LanternUI.Components.Form
   alias LanternUI.Components.Loading
+  alias LanternUI.Components.LogView
   alias LanternUI.Components.Menu
   alias LanternUI.Components.MessageScroller
   alias LanternUI.Components.Modal
   alias LanternUI.Components.Popover
+  alias LanternUI.Components.Progress
   alias LanternUI.Components.Radio
   alias LanternUI.Components.ScrollArea
   alias LanternUI.Components.Select
@@ -47,6 +50,7 @@ defmodule LanternUI.ARIAConformanceTest do
   alias LanternUI.Components.Sheet
   alias LanternUI.Components.Skeleton
   alias LanternUI.Components.Slider
+  alias LanternUI.Components.Sortable
   alias LanternUI.Components.Stat
   alias LanternUI.Components.Switch
   alias LanternUI.Components.Table
@@ -222,6 +226,41 @@ defmodule LanternUI.ARIAConformanceTest do
       |> assert_conformant()
     end
 
+    test "progress: the bar and the ring are named progressbars with values" do
+      render(fn assigns ->
+        ~H"""
+        <Progress.progress value={3} max={5} label="Steps" />
+        <Progress.progress shape="ring" value={40} />
+        <Progress.progress indeterminate />
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "diff_viewer: the scroll region is named" do
+      render(fn assigns ->
+        ~H"""
+        <DiffViewer.diff_viewer old="a" new="b" />
+        <DiffViewer.diff_viewer old="a" new="a" mode="split" />
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "log_view and log_line: a named group, with a current and a folded line" do
+      render(fn assigns ->
+        ~H"""
+        <LogView.log_view label="Run">
+          <LogView.log_line selected severity="error">
+            boom<:detail>trace</:detail>
+          </LogView.log_line>
+          <LogView.log_line>ok</LogView.log_line>
+        </LogView.log_view>
+        """
+      end)
+      |> assert_conformant()
+    end
+
     test "data_table and row_menu: every bar, group, panel and menu has a name" do
       assigns_for = fn view ->
         %{
@@ -363,6 +402,18 @@ defmodule LanternUI.ARIAConformanceTest do
       render(fn assigns ->
         ~H"""
         <Slider.slider name="volume" value={40} label="Volume" value_text="{value}%" />
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "sortable: a named group with instructions, and a place that says what moved" do
+      render(fn assigns ->
+        ~H"""
+        <Sortable.sortable id="done" key="done" aria-label="Done">
+          <div id="one" data-part="item" data-id="1" draggable="true" tabindex="0">One</div>
+          <Sortable.drop_zone>Drop here</Sortable.drop_zone>
+        </Sortable.sortable>
         """
       end)
       |> assert_conformant()

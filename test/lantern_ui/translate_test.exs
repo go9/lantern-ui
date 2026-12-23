@@ -9,9 +9,15 @@ defmodule LanternUI.TranslateTest do
   def translate("Close"), do: "Schließen"
   def translate("Actions"), do: "Aktionen"
 
-  test "an app translates the texts of the popups in one place" do
-    Application.put_env(:lantern_ui, :translate, {__MODULE__, :translate})
+  def mark(text), do: "[" <> text <> "]"
+
+  defp use_translator(function) do
+    Application.put_env(:lantern_ui, :translate, {__MODULE__, function})
     on_exit(fn -> Application.delete_env(:lantern_ui, :translate) end)
+  end
+
+  test "an app translates the texts of the popups in one place" do
+    use_translator(:translate)
     assigns = %{}
 
     html =
@@ -23,5 +29,63 @@ defmodule LanternUI.TranslateTest do
 
     assert html |> Floki.parse_fragment!() |> Floki.attribute("button", "aria-label") ==
              ~w(Schließen Schließen Aktionen)
+  end
+
+  test "every text inside a table, a list of pages, a log and a comparison is translated" do
+    use_translator(:mark)
+
+    meta = %{
+      flop: %{page_size: 10},
+      params: %{},
+      current_page: 1,
+      total_pages: 2,
+      total_count: 12,
+      page_size: 10
+    }
+
+    assigns = %{meta: meta, rows: [%{id: 1, name: "7"}]}
+
+    html =
+      rendered_to_string(~H"""
+      <.data_table
+        id="t"
+        rows={@rows}
+        meta={@meta}
+        path="/"
+        views={["table", "cards"]}
+        column_settings
+        expandable
+        filters_label="7"
+        page_size_options={[10, 20]}
+      >
+        <:col :let={row} label="7" field={:name} sortable>{row.name}</:col>
+        <:col :let={row} label="7" field={:id}>{row.id}</:col>
+        <:filter field={:name} label="7" type={:text} />
+        <:filter field={:id} label="7" type={:date_range} />
+        <:filter field={:kind} label="7" options={[{"7", 7}]} />
+        <:bulk_action>7</:bulk_action>
+        <:row_action>7</:row_action>
+      </.data_table>
+      <.select name="s" options={[{"7", 7}]} value={7} placeholder="7" clearable />
+      <.log_view copy><.log_line severity="error" text="7" /></.log_view>
+      <.diff_viewer old="7" new="8" />
+      """)
+
+    doc = Floki.parse_fragment!(html)
+
+    texts =
+      Floki.text(doc, sep: "\n") <>
+        "\n" <>
+        Enum.map_join(~w(aria-label title placeholder), "\n", fn name ->
+          doc |> Floki.attribute("[#{name}]", name) |> Enum.join("\n")
+        end)
+
+    left =
+      for line <- String.split(texts, "\n"),
+          line =~ ~r/[a-z]{2}/i,
+          not String.contains?(line, "["),
+          do: String.trim(line)
+
+    assert Enum.uniq(left) == []
   end
 end

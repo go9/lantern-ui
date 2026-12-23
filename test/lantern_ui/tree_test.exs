@@ -184,22 +184,36 @@ defmodule LanternUI.TreeTest do
       assert html =~ "failed"
     end
 
-    test "the empty slot replaces the tree, which must not be empty" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <Tree.tree id="empty" label="Sources" data-testid="t">
-            <:empty><span class="empty-copy">No sources</span></:empty>
-          </Tree.tree>
-          """
-        end)
+    test "the empty slot stands beside the tree, and CSS shows it only without items" do
+      doc = fn ids ->
+        render(
+          fn assigns ->
+            ~H"""
+            <Tree.tree :let={t} id="x" label="X" class="mine">
+              <Tree.tree_item :for={id <- @ids} tree={t} id={id} label={id} />
+              <:empty>No files</:empty>
+            </Tree.tree>
+            """
+          end,
+          %{ids: ids}
+        )
+        |> Floki.parse_fragment!()
+      end
 
-      root = html |> Floki.parse_fragment!() |> Floki.find("#empty")
-      assert Floki.attribute(root, "class") == ["lui-tree lui-tree-empty"]
-      assert Floki.attribute(root, "data-testid") == ["t"]
-      assert Floki.text(root) =~ "No sources"
-      refute html =~ "role="
-      refute html =~ "phx-hook"
+      assert doc.(~w(a b)) |> Floki.find("#x[role=tree] [role=treeitem]") |> length() == 2
+
+      for ids <- [[], ~w(a b)] do
+        empty = Floki.find(doc.(ids), "#x + .lui-tree-empty")
+        assert Floki.text(empty) =~ "No files"
+        assert Floki.attribute(empty, "class") == ["lui-tree-empty mine"]
+      end
+
+      css = File.read!("assets/css/lantern_ui.css")
+
+      assert css =~ """
+             .lui-tree:has(.lui-tree-item) + .lui-tree-empty,
+             .lui-tree:not(:has(.lui-tree-item)):has(+ .lui-tree-empty) { display: none; }
+             """
     end
 
     test "only a tree with no current item is a tab stop itself, until the hook takes over" do

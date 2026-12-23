@@ -36,8 +36,10 @@ defmodule LanternUI do
 
       def translate_ui(text), do: Gettext.gettext(MyAppWeb.Gettext, text)
 
-  `mix gettext.extract` cannot see these texts, so add them yourself: `Close`, `Actions`, and those
-  that `LanternUI.Components.DatePicker` lists.
+  `mix gettext.extract` cannot see these texts, so add them yourself: those that
+  `LanternUI.Components.DatePicker` lists, and the ones this prints:
+
+      grep -rhoE 'translate\("[^"]+"' deps/lantern_ui/lib | sort -u
   """
 
   # Registry of importable component groups → module. Grows as components land

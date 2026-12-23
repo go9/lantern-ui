@@ -121,7 +121,7 @@ What changed without a new attribute:
 | The hidden columns that a browser had saved | Nothing: people hide them once more |
 | `available_views` | `views` |
 | `info_modal_id` | A button in `:header_action` |
-| `apply_label`, `reset_label`, `clear_filters_label`, `expand_label`, `expanded_label`, `expand_aria_label`, `expanded_aria_label` | Nothing: the text is fixed |
+| `apply_label`, `reset_label`, `clear_filters_label`, `expand_label`, `expanded_label`, `expand_aria_label`, `expanded_aria_label` | `config :lantern_ui, :translate` |
 | `bordered` | `flush` for a table without a border |
 | `DataTable.sort_direction/2` | Your own `aria-sort`, in a table of your own |
 | The content of `table_placeholder_row` | `label`, `icon` and `kbd` |
@@ -222,6 +222,30 @@ What works differently:
 
 Selectors: an option of `autocomplete` and of a searchable `select` has `data-part="item"`, no longer
 `data-part="option"`.
+
+### Lists, logs and progress
+
+| Before | Now |
+|---|---|
+| `completed`, `scope` on `progress` | `value`, `max` |
+| `label_position` on `timeline_item` | `label_position` on the `timeline` around it |
+| `optimistic` on `sortable` | Nothing: a card moves at once |
+| `event` on `sortable` | still works and warns: `on_drop` |
+| `tone` on `message` | still works and warns: `color`; `surface` is now `neutral` |
+| Atoms, as in `status={:done}` | still work and warn: strings, as in `status="done"` |
+
+What works differently:
+
+- `log_line`: a line written inside the tag no longer keeps its spaces and line breaks. Write
+  `<.log_line text={line} />`, which does. Put a stack trace in `:detail` inside a `pre`.
+- `log_line` and `timeline_item` with a `:detail`: give each an `id`, or the loop a `:key`.
+  Without one, an open detail closes when the server puts another line in its place.
+- `sortable`: a card moves at once, and goes back when the server renders another order. To
+  refuse a move, change nothing. A drop that changes nothing sends no event. Name each list with
+  `aria-label`, for screen readers.
+- `tree`: write `:empty` always, also when there are items. It shows only when there are none.
+- `diff_viewer`: the page also has the lines of a folded part. A test that counts rows sees them. After 1,000 changed lines it stops, and says how many are left.
+- `list_row` with `phx-click` is a `button`, so it cannot hold another button.
 
 ## 0.9.x to 0.10.x
 

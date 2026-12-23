@@ -90,7 +90,8 @@ defmodule Rubric.Measure do
       {"tree", 20, one_item: %{n: "two"}},
       {"loading_state", 0, label: %{n: "two"}},
       {"text", 0, text: %{n: "two"}},
-      {"thinking", 5, one_item: %{n: "two"}, state: %{v: "done"}}
+      {"thinking", 5, one_item: %{n: "two"}, state: %{v: "done"}},
+      {"diff_viewer", 20, one_line: %{n: "two"}}
     ]
   end
 
@@ -258,7 +259,7 @@ defmodule Rubric.Measure do
     <.timeline>
       <.timeline_item
         :for={i <- 1..5}
-        status={:done}
+        status="done"
         label="Deployed"
         at="2h ago"
         title={if i == 3, do: @n, else: "Step #{i}"}
@@ -270,9 +271,12 @@ defmodule Rubric.Measure do
   defp html("log_view", assigns) do
     ~H"""
     <.log_view id="lv" label="Log">
-      <.log_line :for={i <- 1..20} at="12:00:00" severity={:info}>
-        {if i == 3, do: @n, else: "Line #{i}"}
-      </.log_line>
+      <.log_line
+        :for={i <- 1..20}
+        at="12:00:00"
+        severity="info"
+        text={if i == 3, do: @n, else: "Line #{i}"}
+      />
     </.log_view>
     """
   end
@@ -365,8 +369,13 @@ defmodule Rubric.Measure do
 
   defp html("tree", assigns) do
     ~H"""
-    <.tree id="tr" label="Files">
-      <.tree_item :for={i <- 1..20} id={"tr-#{i}"} label={if i == 5, do: @n, else: "Node #{i}"} />
+    <.tree :let={t} id="tr" label="Files">
+      <.tree_item
+        :for={i <- 1..20}
+        tree={t}
+        id={"tr-#{i}"}
+        label={if i == 5, do: @n, else: "Node #{i}"}
+      />
     </.tree>
     """
   end
@@ -387,6 +396,16 @@ defmodule Rubric.Measure do
     <.thinking id="th" state={if(@v == "done", do: "done", else: "working")}>
       <:step :for={i <- 1..5} detail="6 files">{if i == 3, do: @n, else: "Step #{i}"}</:step>
     </.thinking>
+    """
+  end
+
+  defp html("diff_viewer", assigns) do
+    ~H"""
+    <.diff_viewer
+      id="dv"
+      old={Enum.map_join(1..20, "\n", &"Line #{&1}")}
+      new={Enum.map_join(1..20, "\n", &if(&1 == 10, do: "Line #{@n}", else: "Line #{&1}"))}
+    />
     """
   end
 

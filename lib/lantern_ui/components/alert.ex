@@ -107,7 +107,7 @@ defmodule LanternUI.Components.Alert do
         type="button"
         class="lui-alert-close"
         data-part="dismiss"
-        aria-label={@dismiss_label || "Close"}
+        aria-label={@dismiss_label || Shared.translate("Close")}
         phx-click={@on_close || JS.hide(to: {:closest, ".lui-alert"})}
       >
         <Icon.icon name="x-mark" />

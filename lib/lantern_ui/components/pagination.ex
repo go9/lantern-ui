@@ -71,7 +71,7 @@ defmodule LanternUI.Components.Pagination do
     <nav
       id={@id}
       class={Class.merge(["lui-pagination", @class])}
-      aria-label="Pagination"
+      aria-label={Shared.translate("Pagination")}
       phx-hook="LanternPagination"
       phx-mounted={Shared.ignore_zag_attrs("pagination")}
       data-zag
@@ -87,13 +87,16 @@ defmodule LanternUI.Components.Pagination do
       {@rest}
     >
       <span :if={@total_count} class="lui-pagination-count">
-        {@total_count} {if @total_count == 1, do: "result", else: "results"}
+        {if @total_count == 1,
+          do: Shared.translate("1 result"),
+          else: Shared.translate("%{count} results", count: @total_count)}
       </span>
 
       <Dropdown.dropdown :if={@show_page_size && @page_size} id={"#{@id}-size"} placement="top-end">
         <:toggle>
           <button type="button" class="lui-pg lui-pg-size">
-            {@page_size} / page <Icon.icon name="chevron-up-down" />
+            {Shared.translate("%{count} / page", count: @page_size)}
+            <Icon.icon name="chevron-up-down" />
           </button>
         </:toggle>
         <%!-- Each entry holds all it shows, so another page does not send these links again. --%>
@@ -102,7 +105,7 @@ defmodule LanternUI.Components.Pagination do
           patch={path}
           data-selected={selected}
         >
-          {size} / page
+          {Shared.translate("%{count} / page", count: size)}
         </Dropdown.dropdown_link>
       </Dropdown.dropdown>
 
@@ -110,7 +113,7 @@ defmodule LanternUI.Components.Pagination do
         <.pg_link
           disabled={@page <= 1}
           patch={@patch_fn.(%{page: @page - 1})}
-          label="Previous page"
+          label={Shared.translate("Previous page")}
           part="prev-trigger"
         >
           <Icon.icon name="chevron-left" />
@@ -139,7 +142,7 @@ defmodule LanternUI.Components.Pagination do
         <.pg_link
           disabled={@page >= @total}
           patch={@patch_fn.(%{page: @page + 1})}
-          label="Next page"
+          label={Shared.translate("Next page")}
           part="next-trigger"
         >
           <Icon.icon name="chevron-right" />

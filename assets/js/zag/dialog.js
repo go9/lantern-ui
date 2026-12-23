@@ -95,6 +95,10 @@ export function dialogLayoutProps(el) {
     // intent. Backdrop pointerdown (and Escape) still dismiss; the focus
     // trap pulls stray focus back in.
     onFocusOutside: (event) => event.preventDefault(),
+    // Toasts show above the dialog. Closing one is not a click beside the dialog.
+    onPointerDownOutside: (event) => {
+      if (event.detail.originalEvent.target.closest?.('[phx-hook="LanternToast"]')) event.preventDefault()
+    },
     dir: getDir(el),
   }
   const initialFocus = getString(el, "initialFocus")
