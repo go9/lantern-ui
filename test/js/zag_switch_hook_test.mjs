@@ -174,3 +174,22 @@ test("server and DOM set-checked events drive the machine and the native input",
   await sleep()
   assert.equal(component().api.checked, false)
 })
+
+// The switch pattern's key is Space, which a native checkbox handles itself: the hook must
+// leave it alone, and follow the click the browser then makes.
+test("keyboard: Space is left to the native checkbox, and the machine follows", async () => {
+  const { el, component, window } = mount(fixture())
+  await sleep()
+  checkbox(el).focus()
+
+  const down = new window.KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true })
+  const up = new window.KeyboardEvent("keyup", { key: " ", bubbles: true, cancelable: true })
+  checkbox(el).dispatchEvent(down)
+  checkbox(el).dispatchEvent(up)
+  assert.equal(down.defaultPrevented, false)
+  assert.equal(up.defaultPrevented, false)
+
+  checkbox(el).click() // jsdom does not turn Space into a click; a browser does
+  await sleep()
+  assert.equal(component().api.checked, false)
+})
