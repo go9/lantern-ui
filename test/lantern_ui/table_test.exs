@@ -87,14 +87,16 @@ defmodule LanternUI.TableTest do
       refute html =~ "phx-key"
     end
 
-    test "with navigate, patch or href it is a link, and it can go without an icon" do
+    test "with navigate, patch or href it is a link, and nil is the default icon" do
       for {attr, kind} <- [navigate: ["redirect"], patch: ["patch"], href: []] do
         attrs = [{:label, "Add"}, {:icon, nil}, {attr, "/new"}]
         doc = render_component(&table_placeholder_row/1, attrs) |> Floki.parse_document!()
 
         assert Floki.attribute(doc, "a", "href") == ["/new"]
         assert Floki.attribute(doc, "a", "data-phx-link") == kind
-        assert Floki.find(doc, "button, .lui-icon") == []
+        assert Floki.attribute(doc, "a", "type") == []
+        assert Floki.find(doc, "button") == []
+        assert [_] = Floki.find(doc, ".lui-icon")
       end
     end
   end

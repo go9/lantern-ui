@@ -10,6 +10,7 @@ defmodule LanternUI.Components.Table do
   alias LanternUI.Class
   alias LanternUI.Components.Button
   alias LanternUI.Components.Icon
+  alias LanternUI.Shared
 
   @doc """
   The frame. It scrolls sideways when the table is wider than the page.
@@ -156,7 +157,7 @@ defmodule LanternUI.Components.Table do
     doc: "Shortcut shown after the text. It does not bind the key."
   )
 
-  attr(:icon, :string, default: "plus", doc: "Icon before the text. `nil` leaves it out.")
+  attr(:icon, :string, default: "plus", doc: "Icon before the text.")
   attr(:navigate, :string, default: nil, doc: "Go to another LiveView.")
   attr(:patch, :string, default: nil, doc: "Change the URL of this LiveView.")
   attr(:href, :string, default: nil, doc: "Load a page, here or on another site.")
@@ -164,6 +165,8 @@ defmodule LanternUI.Components.Table do
   attr(:rest, :global, doc: "HTML and `phx-*` attributes for the button.")
 
   def table_placeholder_row(assigns) do
+    assigns = Shared.put_defaults(assigns, __MODULE__, :table_placeholder_row)
+
     ~H"""
     <tr class={Class.merge(["lui-tr", "lui-tr-placeholder", @class])}>
       <td class="lui-td lui-td-placeholder" colspan={@colspan}>
@@ -177,7 +180,7 @@ defmodule LanternUI.Components.Table do
           href={@href}
           {@rest}
         >
-          <Icon.icon :if={@icon} name={@icon} /> {@label}
+          <Icon.icon name={@icon} /> {@label}
         </Button.button>
       </td>
     </tr>

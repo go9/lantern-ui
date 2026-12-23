@@ -27,6 +27,7 @@ defmodule LanternUI.Components.DataTable do
   alias LanternUI.Components.Stat
   alias LanternUI.Components.Table
   alias LanternUI.Components.Tabs
+  alias LanternUI.Shared
   alias Phoenix.LiveView.LiveStream
 
   @doc """
@@ -287,6 +288,7 @@ defmodule LanternUI.Components.DataTable do
   def data_table(assigns) do
     assigns =
       assigns
+      |> Shared.put_defaults(__MODULE__, :data_table)
       |> derive(:layouts, [:views, :list_item, :card, :col], &layouts/1)
       |> derive(:view, [:active_view, :layouts], &view/1)
       |> derive(:bands, [:rows, :group], &bands/1)
@@ -330,7 +332,7 @@ defmodule LanternUI.Components.DataTable do
         id={"#{@id}-pagination"}
         meta={@meta}
         patch_fn={&page_url(@path, @params, @meta, &1)}
-        page_size_options={@page_size_options || []}
+        page_size_options={@page_size_options}
         class="lui-dt-pagination"
       />
     </div>
@@ -1098,6 +1100,8 @@ defmodule LanternUI.Components.DataTable do
   slot(:inner_block, required: true, doc: "The items: `dropdown_button` and `dropdown_link`.")
 
   def row_menu(assigns) do
+    assigns = Shared.put_defaults(assigns, __MODULE__, :row_menu)
+
     ~H"""
     <Dropdown.dropdown id={@id} placement="bottom-end" class={@class} {@rest}>
       <:toggle>

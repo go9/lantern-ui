@@ -976,12 +976,14 @@ defmodule LanternUI.DataTableTest do
       name in [:data_table, :row_menu],
       %{required: false, type: type, name: attr} <- attrs,
       type != :global do
-    test "#{name} renders with #{attr}={nil}" do
+    test "#{name} with #{attr}={nil} is the default" do
       if unquote(name) == :row_menu do
         items = [entry(:inner_block, [], fn _ -> "x" end)]
 
-        assert render_component(&row_menu/1, %{unquote(attr) => nil, id: "t", inner_block: items}) =~
-                 "x"
+        attrs = %{id: "t", inner_block: items}
+
+        assert render_component(&row_menu/1, Map.put(attrs, unquote(attr), nil)) ==
+                 render_component(&row_menu/1, attrs)
       else
         for layout <- [[], @card ++ [active_view: "cards", card_layout: "tile"], @list] do
           parts = [
@@ -992,7 +994,11 @@ defmodule LanternUI.DataTableTest do
             filter: [entry(:filter, field: :age)]
           ]
 
-          assert html(parts ++ layout ++ [{unquote(attr), nil}]) =~ ~s(id="t")
+          attrs = Keyword.delete(parts ++ layout, unquote(attr))
+          same = &String.replace(&1, ~r/lui-tooltip-\d+/, "")
+          # `render_component` leaves out the default that `rows` has in a template.
+          default = if unquote(attr) == :rows, do: [rows: []], else: []
+          assert same.(html(attrs ++ [{unquote(attr), nil}])) == same.(html(attrs ++ default))
         end
       end
     end
