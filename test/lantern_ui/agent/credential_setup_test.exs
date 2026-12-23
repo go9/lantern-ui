@@ -48,6 +48,9 @@ defmodule LanternUI.Agent.CredentialSetupTest do
     |> Floki.parse_fragment!()
   end
 
+  defp render_with(fun),
+    do: fun.(%{__changed__: nil}) |> rendered_to_string() |> Floki.parse_fragment!()
+
   defp open?(html, part), do: Floki.attribute(html, "#chat-#{part}", "data-open") == ["true"]
 
   defp actions(html),
@@ -85,6 +88,43 @@ defmodule LanternUI.Agent.CredentialSetupTest do
     assert Floki.find(html, "a") == []
   end
 
+  test "keys never end up in an address" do
+    html = html()
+    assert Floki.attribute(html, "form", "method") == ["post"]
+    assert Floki.attribute(html, "form", "autocomplete") == ["off"]
+
+    with_action =
+      render_with(fn assigns ->
+        ~H"""
+        <.credential_setup id="c" title="T" action="/keys">
+          <:field name="token" label="Token" />
+        </.credential_setup>
+        """
+      end)
+
+    assert Floki.attribute(with_action, "form", "method") == ["post"]
+    assert Floki.find(with_action, "[name=_csrf_token]") != []
+  end
+
+  test "Enter in a field connects: that is what the first submit button does" do
+    first = &(&1 |> Floki.find("button[type=submit]") |> hd() |> Floki.text() |> String.trim())
+    assert first.(html(ending: "3f9a")) == "Connect"
+  end
+
+  test "a name of a field never meets an id of the card" do
+    html =
+      render_with(fn assigns ->
+        ~H"""
+        <.credential_setup id="c" title="T" focus_next={nil}>
+          <:field :for={name <- ~w(form saved title note-form)} name={name} label={name} />
+        </.credential_setup>
+        """
+      end)
+
+    ids = Floki.attribute(html, "[id]", "id")
+    assert ids == Enum.uniq(ids)
+  end
+
   test "keys that are saved can be kept" do
     assert actions(html()) == []
     assert actions(html(ending: "3f9a")) == ["cancel"]
@@ -101,8 +141,8 @@ defmodule LanternUI.Agent.CredentialSetupTest do
   test "an error belongs to its field" do
     html = html(error: "Copy the bot token")
     assert Floki.attribute(html, "[aria-invalid]", "name") == ["bot_token"]
-    assert Floki.attribute(html, "[aria-invalid]", "aria-describedby") == ["chat-bot_token-note"]
-    assert html |> Floki.find("#chat-bot_token-note") |> Floki.text() =~ "Copy the bot token"
+    assert Floki.attribute(html, "[aria-invalid]", "aria-describedby") == ["chat-note-bot_token"]
+    assert html |> Floki.find("#chat-note-bot_token") |> Floki.text() =~ "Copy the bot token"
     assert Floki.find(html(), "[aria-invalid], .lui-agent-credential-error") == []
   end
 

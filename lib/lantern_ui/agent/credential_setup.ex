@@ -75,10 +75,15 @@ defmodule LanternUI.Agent.CredentialSetup do
     doc: "Event or `JS` command that gets the keys, or an `action`."
   )
 
+  attr(:focus_next, :string,
+    default: nil,
+    doc: "Id of what gets the focus when the card goes away while the focus is in it."
+  )
+
   attr(:class, :any, default: nil, doc: "Extra classes.")
 
   attr(:rest, :global,
-    include: ~w(action method),
+    include: ~w(action),
     doc: "HTML and `phx-*` attributes. With `action` the form also works without JavaScript."
   )
 
@@ -119,6 +124,9 @@ defmodule LanternUI.Agent.CredentialSetup do
       novalidate
       phx-hook="LanternAgentCredentials"
       phx-submit={@on_submit}
+      method="post"
+      tabindex="-1"
+      data-focus-next={@focus_next}
       {@rest}
     >
       <div class="lui-agent-credential-head">
@@ -154,7 +162,8 @@ defmodule LanternUI.Agent.CredentialSetup do
         <div class="lui-agent-credential-form">
           <.key
             :for={field <- @field}
-            id={"#{@id}-#{field.name}"}
+            id={"#{@id}-field-#{field.name}"}
+            note={"#{@id}-note-#{field.name}"}
             field={field}
             readonly={@state != "editing"}
           />
@@ -162,6 +171,15 @@ defmodule LanternUI.Agent.CredentialSetup do
             <p role="status">
               <.shimmer :if={@state == "checking"}>{@note || "Checking…"}</.shimmer>
             </p>
+            <.button
+              type="submit"
+              size="sm"
+              variant="solid"
+              class="lui-agent-btn lui-agent-credential-send"
+              disabled={@state != "editing"}
+            >
+              {@submit || "Connect"}
+            </.button>
             <.button
               :if={@saved? && @state == "editing"}
               type="submit"
@@ -172,15 +190,6 @@ defmodule LanternUI.Agent.CredentialSetup do
               class="lui-agent-btn"
             >
               Cancel
-            </.button>
-            <.button
-              type="submit"
-              size="sm"
-              variant="solid"
-              class="lui-agent-btn lui-agent-credential-send"
-              disabled={@state != "editing"}
-            >
-              {@submit || "Connect"}
             </.button>
           </div>
         </div>
@@ -204,6 +213,7 @@ defmodule LanternUI.Agent.CredentialSetup do
   end
 
   attr(:id, :string, required: true)
+  attr(:note, :string, required: true)
   attr(:field, :map, required: true)
   attr(:readonly, :boolean, required: true)
 
@@ -228,9 +238,9 @@ defmodule LanternUI.Agent.CredentialSetup do
         spellcheck="false"
         readonly={@readonly}
         aria-invalid={@field[:error] && "true"}
-        aria-describedby={"#{@id}-note"}
+        aria-describedby={@note}
       />
-      <div id={"#{@id}-note"} class="lui-agent-credential-note">
+      <div id={@note} class="lui-agent-credential-note">
         <div>
           <p :if={@field[:error]} class="lui-agent-credential-error">{@field.error}</p>
           <p class="lui-agent-credential-moved">

@@ -1,4 +1,4 @@
-import { hold } from "./form.js"
+import { hold, keepFocus } from "./form.js"
 
 const fits = ({ dataset: { prefix, pattern } }, text) =>
   (prefix && text.startsWith(prefix)) || (pattern && new RegExp(`^(?:${pattern})$`).test(text))
@@ -6,6 +6,7 @@ const fits = ({ dataset: { prefix, pattern } }, text) =>
 export const LanternAgentCredentials = {
   mounted() {
     this.state = this.el.dataset.state
+    this.focus = keepFocus(this.el)
     this.el.addEventListener("paste", (event) => this.paste(event))
     this.el.addEventListener("input", ({ target }) => {
       this.sent = false
@@ -37,14 +38,15 @@ export const LanternAgentCredentials = {
     const reopened = this.state === "connected" && state === "editing"
     this.state = state
     if (state === "connected") this.clear()
-    if (state === "checking" || !this.sent) return
-    this.sent = false
-    const next = this.el.querySelector(state === "connected" ? "[value=replace]" : reopened ? "input" : "[aria-invalid]")
-    // Later, because LiveView gives the focus back to the button first, and a fold shows nothing in its first frame.
-    setTimeout(() => {
-      const { activeElement } = document
-      if (activeElement === document.body || this.el.contains(activeElement)) next?.focus({ preventScroll: true })
-    }, 50)
+    let next
+    if (this.sent && state !== "checking") {
+      this.sent = false
+      next = this.el.querySelector(state === "connected" ? "[value=replace]" : reopened ? "input" : "[aria-invalid]")
+    }
+    this.focus.move(() => next || this.el, !!next)
+  },
+  destroyed() {
+    this.focus.stop()
   },
 
   keys() {
