@@ -33,6 +33,13 @@ defmodule LanternUI.AutocompleteTest do
     assert Floki.find(doc, "[role=listbox] [role=status]") == []
   end
 
+  test "looks like a text field, with the spinner of a search inside" do
+    assigns = %{}
+    doc = parse(~H|<.autocomplete name="s" on_search="find" />|)
+    assert Floki.find(doc, "svg, .lui-icon") == []
+    assert [_] = Floki.find(doc, ".lui-autocomplete-control [data-part=loading][hidden]")
+  end
+
   test "a field gives the id, name, value and errors" do
     form = to_form(%{"sku" => "2"}, as: :item, errors: [sku: {"is sold out", []}])
     assigns = %{form: form, options: @options}

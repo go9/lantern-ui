@@ -21,10 +21,10 @@ function partsHTML({ options, value, clearable, disabled }) {
       <input type="text" id="who" data-part="input" value="${label}" role="combobox" aria-expanded="false"
         aria-controls="who-listbox" ${disabled ? "disabled" : ""}>
       ${clearable ? `<button type="button" data-part="clear" tabindex="-1" ${value ? "" : "hidden"}></button>` : ""}
+      <span data-part="loading" role="status" hidden></span>
     </div>
     <div id="who-panel" data-part="panel" popover="manual" hidden>
       <div id="who-listbox" role="listbox">${optionsHTML(options, value)}</div>
-      <div data-part="loading" role="status" hidden>Loading…</div>
       <div data-part="no-results" data-text="No match for %{query}" role="status" hidden>No match for %{query}</div>
     </div>`
 }
@@ -249,10 +249,12 @@ describe("the server", () => {
     h.part("input").focus()
     type(h.part("input"), "g")
     assert.equal(h.part("loading").hidden, true, "too short")
-    assert.equal(h.part("no-results").hidden, true)
+    assert.equal(h.isOpen(), false, "no box with nothing in it")
     type(h.part("input"), "gr")
     type(h.part("input"), "gra")
     assert.equal(h.part("loading").hidden, false)
+    assert.equal(h.isOpen(), false)
+    assert.equal(h.part("input").getAttribute("aria-expanded"), "false")
     await sleep(15)
     assert.deepEqual(h.pushEvent, [{ event: "find", payload: { query: "gra" } }])
 

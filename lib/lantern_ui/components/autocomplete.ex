@@ -188,7 +188,13 @@ defmodule LanternUI.Components.Autocomplete do
           >
             <Icon.icon name="x-mark" />
           </button>
-          <Icon.icon name="chevron-up-down" class="lui-select-caret" />
+          <span
+            class="lui-command-spinner"
+            data-part="loading"
+            role="status"
+            aria-label="Loading results"
+            hidden
+          />
         </div>
         <div
           id={"#{@id}-panel"}
@@ -213,9 +219,6 @@ defmodule LanternUI.Components.Autocomplete do
                 do: option.label,
                 else: render_slot(@option, {option.label, option.value})}
             </div>
-          </div>
-          <div class="lui-select-noresults" data-part="loading" role="status" hidden>
-            Loading…
           </div>
           <div
             class="lui-select-noresults"

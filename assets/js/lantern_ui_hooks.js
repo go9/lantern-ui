@@ -1783,7 +1783,8 @@ const LanternAutocomplete = {
     this.el.querySelector('[data-part="loading"]').hidden = !this.search
     this.empty.hidden = short || !!this.search || visible.length > 0
     if (this.empty.dataset.text) this.empty.textContent = this.empty.dataset.text.replaceAll("%{query}", query)
-    this.input.setAttribute("aria-expanded", String(this.open))
+    this.panel.hidden = !this.open || (this.empty.hidden && !visible.length)
+    this.input.setAttribute("aria-expanded", String(!this.panel.hidden))
     const clear = this.el.querySelector('[data-part="clear"]')
     if (clear) clear.hidden = !this.hidden.value
   },
@@ -1791,7 +1792,6 @@ const LanternAutocomplete = {
   show() {
     if (!this.open) {
       this.open = true
-      this.panel.hidden = false
       if (this.asked && !this.query()) this.ask() // the list still holds the last results
       this.panel.style.minWidth = TRIGGER_WIDTH
       const stop = trackPosition(this.control, this.panel)
