@@ -1,0 +1,30 @@
+name: Set up Elixir, Node and the dependencies
+inputs:
+  elixir:
+    default: "1.20"
+  otp:
+    default: "28"
+runs:
+  using: composite
+  steps:
+    - uses: erlef/setup-beam@v1
+      id: beam
+      with:
+        otp-version: ${{ inputs.otp }}
+        elixir-version: ${{ inputs.elixir }}
+    - uses: actions/setup-node@v4
+      with:
+        node-version: "22"
+        cache: npm
+    # deps and _build hold artifacts compiled by one Elixir and OTP, so both are in the key:
+    # `mix format` with a stale one formats HEEx differently.
+    - uses: actions/cache@v4
+      with:
+        path: |
+          deps
+          _build
+        key: ${{ github.job }}-otp${{ steps.beam.outputs.otp-version }}-elixir${{ steps.beam.outputs.elixir-version }}-${{ hashFiles('mix.lock') }}
+    - run: mix deps.get
+      shell: bash
+    - run: npm ci
+      shell: bash

@@ -2,85 +2,132 @@ name: CI
 
 on:
   pull_request:
+  push:
+    branches: [main, automatic-checks]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  MIX_ENV: test
+  CHROME_PATH: /usr/bin/google-chrome
 
 jobs:
+  # The lowest and the highest versions that mix.exs allows.
   test:
     runs-on: ubuntu-latest
-    env:
-      MIX_ENV: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { elixir: "1.15", otp: "26", live_view: "1.1.1" }
+          - { elixir: "1.20", otp: "28", live_view: newest }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+        with:
+          elixir: ${{ matrix.elixir }}
+          otp: ${{ matrix.otp }}
+      - name: Use LiveView ${{ matrix.live_view }}
+        run: |
+          if [ "${{ matrix.live_view }}" != newest ]; then
+            sed -i 's/{:phoenix_live_view, .*}/{:phoenix_live_view, "== ${{ matrix.live_view }}"}/' mix.exs
+          fi
+          mix deps.update phoenix_live_view
+      - run: mix compile --warnings-as-errors
+      - run: mix test
+
+  checks:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
-      # Must match the toolchain the repo is actually developed on. The HEEx
-      # formatter changed between 1.18 and 1.19, so a repo formatted with 1.19
-      # fails `mix format --check-formatted` under 1.18 — on files the PR never
-      # touched. CI only runs on pull_request, so this went unnoticed on main.
-      - uses: erlef/setup-beam@v1
-        id: beam
-        with:
-          otp-version: "28"
-          elixir-version: "1.19"
-
-      # The cache key MUST include the OTP/Elixir version. deps and _build hold
-      # version-compiled artifacts — including the Phoenix.LiveView.HTMLFormatter
-      # plugin that `mix format` loads — so a cache compiled under an old
-      # toolchain formats HEEx differently than the new binary expects, failing
-      # `--check-formatted` on files no PR touched. Keying only on mix.lock (which
-      # is unchanged by a toolchain bump) served exactly that stale cache.
-      - uses: actions/cache@v4
-        with:
-          path: |
-            deps
-            _build
-          key: ${{ runner.os }}-otp${{ steps.beam.outputs.otp-version }}-elixir${{ steps.beam.outputs.elixir-version }}-mix-${{ hashFiles('**/mix.lock') }}
-          restore-keys: ${{ runner.os }}-otp${{ steps.beam.outputs.otp-version }}-elixir${{ steps.beam.outputs.elixir-version }}-mix-
-
-      - run: mix deps.get
+      - uses: ./.github/actions/setup
       - run: mix format --check-formatted
-      - run: mix compile --warnings-as-errors
-
-      # Hooks are authored in assets/js/ and bundled into priv/static/. Mix
-      # tests read the committed bundle, so build + dirty-check before mix test.
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: npm
-      - run: npm ci
+      # Hooks are written in assets/js/ and the bundles in priv/static/ are committed.
       - run: npm run build
-      - name: Committed hooks bundle matches source
-        run: git diff --exit-code -- priv/static/lantern_ui_hooks.js
-      - run: node --check priv/static/lantern_ui_hooks.js
-
-      - run: mix test
+      - run: git diff --exit-code -- priv/static
+      - run: npm test
       - run: mix lantern.lint
       - run: mix lantern.llms --check
-      - run: npm test
-      - uses: browser-actions/setup-chrome@v1
-        id: chrome
-      - name: Control sizing and chart browser gates
+      - run: rubric/size.sh
+      - run: mix run rubric/bench.exs
+      - name: The lists of known failures only get shorter
         env:
-          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
-          BASE: http://127.0.0.1:4013
-          QA_REPORT_DIR: /tmp/lantern-ui-consistency
-          QA_SHOTS: /tmp/lantern-ui-chart-qa
-          QA_STABILITY_SHOTS: /tmp/lantern-ui-consistency/position-stability
+          BASE: ${{ github.base_ref && format('origin/{0}...', github.base_ref) || 'HEAD^' }}
         run: |
-          PORT=4013 mix run --no-halt test/qa/server.exs > /tmp/lantern-ui-qa-server.log 2>&1 &
-          for attempt in $(seq 1 30); do
-            if curl --fail --silent "$BASE/consistency" >/dev/null; then break; fi
-            sleep 1
-          done
-          curl --fail --silent "$BASE/consistency" >/dev/null
-          node test/qa/run.mjs --consistency --consistency-legacy
-          node test/qa/run.mjs --charts
-          node test/qa/position_stability.mjs
-          node test/qa/foundation.mjs
+          added=$(git diff --diff-filter=M -U0 $BASE -- test/known_failures | grep '^+[^+#]' || true)
+          [ -z "$added" ] || { echo "$added"; exit 1; }
+
+  browser:
+    runs-on: ubuntu-latest
+    env:
+      BASE: http://127.0.0.1:4013
+      QA_REPORT_DIR: /tmp/lantern-ui-qa/consistency
+      QA_SHOTS: /tmp/lantern-ui-qa/charts
+      QA_STABILITY_SHOTS: /tmp/lantern-ui-qa/position-stability
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - name: Start the test pages
+        run: |
+          mix compile
+          PORT=4013 mix run --no-halt test/qa/server.exs > /tmp/server.log 2>&1 &
+          curl --retry 60 --retry-delay 1 --retry-connrefused -fsS -o /dev/null "$BASE/consistency"
+      - run: node test/qa/run.mjs --consistency --consistency-legacy
+      - run: node test/qa/run.mjs --charts
+      - run: node test/qa/position_stability.mjs
+      - run: node test/qa/foundation.mjs
+      - run: node test/qa/patch.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: browser-qa
+          path: /tmp/lantern-ui-qa
+
+  axe:
+    runs-on: ubuntu-latest
+    env:
+      MIX_ENV: dev
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - uses: actions/cache@v4
+        with:
           path: |
-            /tmp/lantern-ui-consistency
-            /tmp/lantern-ui-chart-qa
+            /tmp/demo/deps
+            /tmp/demo/_build
+          key: demo-${{ hashFiles('rubric/demo.sh', 'mix.lock') }}
+      - name: Start the demo site
+        run: |
+          rubric/demo.sh /tmp/demo > /tmp/demo.log 2>&1 &
+          timeout 240 bash -c 'until curl -fsS -o /dev/null localhost:4071/components; do sleep 1; done' 2>/dev/null || { cat /tmp/demo.log; exit 1; }
+      - run: node rubric/axe_all.mjs http://localhost:4071
+
+  install:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - uses: actions/cache@v4
+        with:
+          path: /tmp/my_app
+          key: my_app-${{ github.run_id }}
+          restore-keys: my_app-
+      - run: mix archive.install hex phx_new --force
+      - name: Start Postgres
+        run: |
+          sudo systemctl start postgresql.service
+          sudo -u postgres psql -c "ALTER USER postgres PASSWORD 'postgres'"
+      - name: Follow the README in a new Phoenix app
+        run: CACHE=/tmp/my_app node rubric/install.mjs /tmp/install
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: install
+          path: /tmp/install
