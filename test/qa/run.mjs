@@ -183,7 +183,7 @@ if (CONSISTENCY_ONLY) {
         const candidates = new Set([...document.querySelectorAll(
           "[data-qa-control], .lui-consistency-qa .lui-btn, .lui-consistency-qa .lui-dt-chip, " +
           ".lui-consistency-qa .lui-dt-search, .lui-consistency-qa .lui-dt-expand, " +
-          ".lui-consistency-qa .lui-dt-resetfilters, .lui-consistency-qa .lui-dt-applyfilters, .lui-consistency-qa .lui-dt-filtertext, " +
+          ".lui-consistency-qa .lui-dt-applyfilters, .lui-consistency-qa .lui-dt-filtertext, " +
           ".lui-consistency-qa .lui-pg, .lui-consistency-qa .lui-tabs-list, " +
           ".lui-consistency-qa .lui-kbd, .lui-consistency-qa .lui-autocomplete-control, " +
           ".lui-consistency-qa .lui-select-toggle, .lui-consistency-qa .lui-chart-settings__field select"
@@ -198,7 +198,7 @@ if (CONSISTENCY_ONLY) {
           const compactFilters = !!target.closest(".lui-dt-filters")
           const sharedRowControl = target.closest(".lui-dt-chromerow, .lui-page-strip-actions, .lui-action-bar-inline")
           const sized = compactFilters ? "sm" : sharedRowControl ? "md" : el.dataset.qaSize || el.closest("[data-qa-size]")?.dataset.qaSize || (isMoreTrigger ? "sm" : null) || el.dataset.size || el.closest("[data-size]")?.dataset.size ||
-            (target.matches(".lui-dt-search, .lui-dt-chip, .lui-dt-expand, .lui-dt-resetfilters, .lui-dt-applyfilters, .lui-dt-filtertext, .lui-chart-settings__trigger") ? "sm" : "md")
+            (target.matches(".lui-dt-search, .lui-dt-chip, .lui-dt-expand, .lui-dt-applyfilters, .lui-dt-filtertext, .lui-chart-settings__trigger") ? "sm" : "md")
           const size = normalized(sized)
           const tokenName = `--lui-control-h-${size}`
           const token = getComputedStyle(document.documentElement).getPropertyValue(tokenName).trim()
@@ -248,7 +248,7 @@ if (CONSISTENCY_ONLY) {
           const el = document.querySelector(selector)
           if (!el) return { selector, heights: [], mixed: false }
           if (el.matches(".lui-consistency-density")) return { selector, heights: [], mixed: false }
-          const items = [...el.querySelectorAll(".lui-btn, .lui-tabs-list, .lui-dt-chip, .lui-dt-search, .lui-dt-expand, .lui-dt-resetfilters, .lui-dt-applyfilters, .lui-dt-filtertext, .lui-pg, .lui-select-native, .lui-select-toggle, .lui-autocomplete-control, .lui-input-wrap, .lui-kbd, .lui-chart-settings__trigger")].filter(isVisible)
+          const items = [...el.querySelectorAll(".lui-btn, .lui-tabs-list, .lui-dt-chip, .lui-dt-search, .lui-dt-expand, .lui-dt-applyfilters, .lui-dt-filtertext, .lui-pg, .lui-select-native, .lui-select-toggle, .lui-autocomplete-control, .lui-input-wrap, .lui-kbd, .lui-chart-settings__trigger")].filter(isVisible)
           const comparable = items.filter((item) => !item.closest(".lui-dt-filters"))
           const heights = comparable.map((item) => Math.round(item.getBoundingClientRect().height * 100) / 100)
           return { selector, heights, mixed: heights.length > 1 && Math.max(...heights) - Math.min(...heights) > 1 }

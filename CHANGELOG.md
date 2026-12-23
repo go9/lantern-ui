@@ -23,6 +23,7 @@ All notable changes to this project are documented here. The format follows
 - Colors: text in its own color on a tint is mixed towards the text color: soft `badge`, active `navlink`, selected-row count, drop zone, failed log line, tree item and matrix cell. The tints and solid fills are the same.
 - `shadcn` preset: `--muted-foreground` and `--destructive` are a step stronger than shadcn's own, which miss 4.5:1 on `--muted`.
 - The theme sets `color-scheme`, so scrollbars and native controls are dark on a dark page.
+- Removed CSS of the old table toolbar that no component renders: `.lui-dt-toolbar`, `-chrome`, `-tabsrow`, `-viewtoggle`, `-filter`, `-clearfilters`, `-resetfilters`, `-viewrow`, `-savedviews`, `.lui-vt*`, `.lui-td-empty` and `.lui-date-range-popover`.
 
 ### Fixed
 - `button`: text on a `soft` button, and on a hovered one of any variant, reaches 4.5:1.
