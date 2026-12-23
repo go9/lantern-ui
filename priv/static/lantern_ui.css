@@ -4559,8 +4559,8 @@ a.lui-waterfall-lane-inner:focus-visible {
   border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius-lg); }
 .lui-card-head { display: flex; align-items: flex-start; justify-content: space-between;
   gap: 0.75rem; padding: 0.85rem 1rem 0; }
-.lui-card-headtext { min-width: 0; }
-.lui-card-title { display: flex; align-items: center; gap: 0.45rem; margin: 0;
+.lui-card-headtext { min-width: 0; overflow-wrap: anywhere; }
+.lui-card-title { display: flex; align-items: center; gap: 0.45rem; margin: 0; line-height: 1.25rem;
   font-size: var(--lantern-text); font-weight: 600; color: var(--lantern-fg);
   letter-spacing: -0.01em; }
 .lui-card-desc { margin: 0.2rem 0 0; font-size: var(--lantern-text-sm);
@@ -4569,7 +4569,8 @@ a.lui-waterfall-lane-inner:focus-visible {
 /* The host's own `hero-*` class supplies the mask; lantern only sizes it —
    same contract as .lui-nav-item-icon-mask. */
 .lui-card-icon.lui-card-icon-mask { width: 1rem; height: 1rem; }
-.lui-card-actions { flex: none; display: flex; align-items: center; gap: 0.4rem; }
+/* As high as the title's line, so a button of any size is centred on the title. */
+.lui-card-actions { flex: none; display: flex; align-items: center; gap: 0.4rem; height: 1.25rem; }
 .lui-card-body { padding: 1rem; min-width: 0; }
 /* Content that draws its own edges meets the card's border instead of floating
    inside its padding; the head keeps its own spacing above it. */

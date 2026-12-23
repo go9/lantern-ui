@@ -126,6 +126,25 @@ defmodule LanternUI.CardTest do
     end
   end
 
+  test "a nil min leaves the grid's own default" do
+    html =
+      render(fn assigns ->
+        ~H"""
+        <Card.card_grid min={nil}>
+          <Card.card>a</Card.card>
+        </Card.card_grid>
+        """
+      end)
+
+    refute html =~ "--lui-card-min"
+  end
+
+  test "actions are as high as the title line, so they centre on it" do
+    css = File.read!("priv/static/lantern_ui.css")
+    assert css =~ ~r/\.lui-card-title \{[^}]*line-height: 1\.25rem;/
+    assert css =~ ~r/\.lui-card-actions \{[^}]*align-items: center;[^}]*height: 1\.25rem;/
+  end
+
   describe "description_list/1" do
     test "renders each pair as a label and value" do
       html =
