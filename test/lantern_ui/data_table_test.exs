@@ -542,6 +542,20 @@ defmodule LanternUI.DataTableTest do
              ]
     end
 
+    test "a date range is two date inputs with visible names" do
+      doc =
+        doc(
+          meta: meta(by([filter("day", "2026-01-05", ">=")])),
+          filter: [entry(:filter, field: :day, type: :date_range, label: "Day")]
+        )
+
+      assert Floki.attribute(doc, "input[type=date]", "value") == ["2026-01-05", ""]
+      assert Floki.attribute(doc, "input[type=date]", "data-op") == [">=", "<="]
+      assert Floki.attribute(doc, "input[type=date]", "aria-label") == ["Day, from", "Day, to"]
+      assert text(doc, ".lui-dt-filterrange label") == ["From", "To"]
+      assert text(doc, ".lui-dt-chip") == ["Day >= 2026-01-05"]
+    end
+
     test "several choices, or a search in them, need the select with a list of its own" do
       doc =
         doc(

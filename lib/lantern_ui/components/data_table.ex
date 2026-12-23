@@ -258,7 +258,11 @@ defmodule LanternUI.Components.DataTable do
   slot :filter, doc: "A field in the filter panel." do
     attr(:field, :atom, doc: "Field to filter on.")
     attr(:label, :string, doc: "Name of the field.")
-    attr(:type, :atom, doc: "`:select` (default), `:text` or `:range`.")
+
+    attr(:type, :atom,
+      doc: "`:select` (default), `:text`, `:range` for numbers or `:date_range` for a date field."
+    )
+
     attr(:op, :string, doc: "Flop operator. Default: `==`, or `ilike` for text.")
     attr(:options, :list, doc: "Choices of a select: values or `{label, value}`.")
     attr(:prompt, :string, doc: "Text of a select without a choice.")
@@ -636,21 +640,29 @@ defmodule LanternUI.Components.DataTable do
   attr(:type, :atom, required: true)
   attr(:params, :map, required: true)
 
-  defp filter(%{type: :range} = assigns) do
+  defp filter(%{type: type} = assigns) when type in [:range, :date_range] do
+    {input, from, to} =
+      if type == :range, do: {"number", "Min", "Max"}, else: {"date", "From", "To"}
+
+    assigns = assign(assigns, input: input, ends: [{">=", from}, {"<=", to}])
+
     ~H"""
     <span class="lui-dt-filterlabel">{name(@filter)}</span>
     <div class="lui-dt-filterrange">
-      <input
-        :for={{op, text} <- [{">=", "Min"}, {"<=", "Max"}]}
-        type="number"
-        class="lui-dt-filtertext"
-        data-part="filter"
-        data-field={@filter.field}
-        data-op={op}
-        value={filter_value(@params, @filter.field, op)}
-        placeholder={text}
-        aria-label={"#{name(@filter)}, #{String.downcase(text)}"}
-      />
+      <label :for={{op, text} <- @ends}>
+        <span :if={@type == :date_range}>{text}</span>
+        <input
+          type={@input}
+          class="lui-dt-filtertext"
+          form=""
+          data-part="filter"
+          data-field={@filter.field}
+          data-op={op}
+          value={filter_value(@params, @filter.field, op)}
+          placeholder={text}
+          aria-label={"#{name(@filter)}, #{String.downcase(text)}"}
+        />
+      </label>
     </div>
     """
   end

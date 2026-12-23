@@ -2360,6 +2360,9 @@
   border: 1px solid var(--lantern-border); border-radius: var(--lui-control-radius);
   background: var(--lantern-surface); color: var(--lantern-fg); font: inherit; font-size: var(--lui-control-font-md); }
 .lui-dt-filterrange { display: flex; align-items: center; gap: 0.35rem; }
+.lui-dt-filterrange:has([type="date"]) { flex-direction: column; align-items: stretch; }
+.lui-dt-filterrange label { display: flex; align-items: center; flex: 1; min-width: 0; }
+.lui-dt-filterrange span { width: 3rem; flex: none; }
 
 /* ── Select: search + multi ── */
 .lui-select-search { display: flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.5rem;
@@ -5641,6 +5644,7 @@ a.lui-waterfall-lane-inner:focus-visible {
 .lui-dt-card-band > .lui-dt-band { grid-column: 1 / -1; padding-block: var(--lantern-space-sm); }
 .lui-dt-band > th { text-align: start; padding: var(--lantern-space-sm) var(--lantern-space-md); background: var(--lantern-surface-sunken); }
 .lui-dt-sort { display: inline-flex; align-items: center; gap: var(--lantern-space-xs); }
+.lui-dt-sort, .lui-dt-filterrange span { font-size: var(--lantern-text-sm); color: var(--lantern-fg-muted); }
 
 @media (hover: hover) and (pointer: fine) {
   :is(.lui-tr, .lui-dt-card, .lui-dt-list-row):is(:hover, :focus-within) .lui-reveal { opacity: 1; }
