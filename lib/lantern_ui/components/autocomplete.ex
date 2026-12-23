@@ -92,11 +92,16 @@ defmodule LanternUI.Components.Autocomplete do
   attr(:description, :string, default: nil, doc: "Text between the label and the control.")
   attr(:help_text, :string, default: nil, doc: "Text under the control. Errors replace it.")
   attr(:errors, :list, default: [], doc: "Error messages. A `field` brings its own.")
-  attr(:placeholder, :string, default: "Search…", doc: "Shown in the empty input.")
+
+  attr(:placeholder, :string,
+    default: nil,
+    doc: "Shown in the empty input. Without it: `Search…`."
+  )
 
   attr(:no_results_text, :string,
-    default: "No results",
-    doc: "Shown when nothing matches. `%{query}` in it becomes the text."
+    default: nil,
+    doc:
+      "Shown when nothing matches. `%{query}` in it becomes the text. Without it: `No results`."
   )
 
   attr(:size, :string,
@@ -141,7 +146,9 @@ defmodule LanternUI.Components.Autocomplete do
         text: Enum.find_value(options, &(&1.selected && &1.label)),
         ref: assigns.id,
         control: control,
-        input: input
+        input: input,
+        placeholder: assigns.placeholder || Shared.translate("Search…"),
+        no_results: assigns.no_results_text || Shared.translate("No results")
       )
 
     ~H"""
@@ -234,11 +241,11 @@ defmodule LanternUI.Components.Autocomplete do
           <div
             class="lui-select-noresults"
             data-part="no-results"
-            data-text={@empty_state == [] && @no_results_text}
+            data-text={@empty_state == [] && @no_results}
             role="status"
             hidden
           >
-            {if @empty_state == [], do: @no_results_text, else: render_slot(@empty_state)}
+            {if @empty_state == [], do: @no_results, else: render_slot(@empty_state)}
           </div>
         </div>
       </div>

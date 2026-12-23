@@ -54,6 +54,19 @@ defmodule LanternUI.IconTest do
     refute render_icon("photo") =~ "lui-icon-fillable"
   end
 
+  test "every icon in an example exists" do
+    names =
+      for file <- Path.wildcard("lib/**/*.ex") ++ Path.wildcard("docs/*.md"),
+          [name] <-
+            Regex.scan(~r/icon(?: name)?(?:=|: )"([\w-]+)"/, File.read!(file),
+              capture: :all_but_first
+            ),
+          not String.starts_with?(name, "hero-"),
+          do: name
+
+    assert Enum.uniq(names) -- LanternUI.Components.Icon.names() == []
+  end
+
   test "is hidden from screen readers and sits on the text's line" do
     assert render_icon("photo") =~ ~s(aria-hidden="true")
 

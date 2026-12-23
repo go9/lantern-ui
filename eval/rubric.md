@@ -9,12 +9,12 @@ grade** (1–5 per criterion, graded from the committed screenshot).
 | Rule | Pts | What fails it |
 |---|---|---|
 | `no_group_band` | 20 | Any `group_band`, `GroupBand`, `group-band` (or equivalent tinted group-header markup) in new code. Banned design — zero tolerance. |
-| `no_hand_table` | 15 | Raw `<table>` without a lantern `table`/`data_table`/`resource_list` covering the same content. |
-| `no_hand_button` | 10 | Any raw `<button>` in new code (use `button`/`icon_button`/dialog actions). |
+| `no_hand_table` | 15 | Raw `<table>` without a lantern `table`/`data_table` covering the same content. |
+| `no_hand_button` | 10 | Any raw `<button>` in new code (use `button`/dialog actions). |
 | `no_palette` | 10 | Hardcoded palette classes (`red-500`, `slate-200`, …) or hex-in-class (`bg-[#fff]`). 0 hits = 10, 1–2 = 5, 3+ = 0. |
 | `no_arbitrary` | 10 | Arbitrary pixel values (`text-[11px]`, `w-[320px]`, …). Same 10/5/0 scale. |
 | `lantern_usage` | 15 | Distinct lantern components used (`<.name` against the known inventory). ≥4 = 15, scaled linearly below. |
-| `a11y` | 10 | Form inputs without an associated label (`<label` or `label=`), or `icon_button` without `aria-label`/`label`. |
+| `a11y` | 10 | Form inputs without an associated label (`<label` or `label=`), or a `button` with `size="icon"` without `aria-label`/`label`. |
 | `deliverables` | 10 | Expected route strings + module names (from `manifest.json`) present in the diff. Scaled by fraction found. |
 
 `mix compile` is recorded separately as **pass/fail** (it gates the screenshot:

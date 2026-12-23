@@ -36,6 +36,7 @@ defmodule LanternUI.ARIAConformanceTest do
   alias LanternUI.Agent.ToolChips
   alias LanternUI.Charts
   alias LanternUI.Components.Accordion
+  alias LanternUI.Components.ActionBar
   alias LanternUI.Components.Alert
   alias LanternUI.Components.AlertDialog
   alias LanternUI.Components.Autocomplete
@@ -61,30 +62,38 @@ defmodule LanternUI.ARIAConformanceTest do
   alias LanternUI.Components.Layout
   alias LanternUI.Components.Loading
   alias LanternUI.Components.LogView
+  alias LanternUI.Components.MediaTile
   alias LanternUI.Components.Menu
   alias LanternUI.Components.MessageScroller
+  alias LanternUI.Components.Meter
   alias LanternUI.Components.Modal
+  alias LanternUI.Components.Navlist
   alias LanternUI.Components.Popover
+  alias LanternUI.Components.PriceCell
   alias LanternUI.Components.Progress
   alias LanternUI.Components.Radio
-  alias LanternUI.Components.ScrollArea
   alias LanternUI.Components.Select
   alias LanternUI.Components.Separator
   alias LanternUI.Components.Settings
   alias LanternUI.Components.Sheet
+  alias LanternUI.Components.SidePanel
   alias LanternUI.Components.Skeleton
   alias LanternUI.Components.Slider
   alias LanternUI.Components.Sortable
   alias LanternUI.Components.SplitPane
   alias LanternUI.Components.Stat
+  alias LanternUI.Components.StatusGlyph
   alias LanternUI.Components.Switch
   alias LanternUI.Components.Table
   alias LanternUI.Components.Tabs
   alias LanternUI.Components.TagsInput
   alias LanternUI.Components.Textarea
+  alias LanternUI.Components.Thumbnail
   alias LanternUI.Components.ToggleGroup
   alias LanternUI.Components.Tooltip
+  alias LanternUI.Components.TopShell
   alias LanternUI.Components.Tree
+  alias LanternUI.Components.Waterfall
 
   defp render(fun), do: fun.(%{__changed__: nil}) |> rendered_to_string()
 
@@ -537,15 +546,6 @@ defmodule LanternUI.ARIAConformanceTest do
       |> assert_conformant(hook_owned: @hook_owned)
     end
 
-    test "scroll_area: labeled region carries its accessible name, no hook-owned attrs" do
-      render(fn assigns ->
-        ~H"""
-        <ScrollArea.scroll_area label="Recent activity">Feed</ScrollArea.scroll_area>
-        """
-      end)
-      |> assert_conformant()
-    end
-
     test "message_scroller: named region and log expose their required relationships" do
       html =
         render(fn assigns ->
@@ -955,6 +955,86 @@ defmodule LanternUI.ARIAConformanceTest do
         """
       end)
       |> assert_conformant(hook_owned: ["aria-expanded", "aria-label"])
+    end
+
+    test "top_shell, top_nav_item and command_trigger: the menu button controls the links" do
+      render(fn assigns ->
+        ~H"""
+        <TopShell.top_shell id="top">
+          <:brand>Acme</:brand>
+          <:nav><TopShell.top_nav_item label="Orders" navigate="/orders" active /></:nav>
+          <:search><TopShell.command_trigger target="search" /></:search>
+          <Command.command id="search">
+            <Command.command_item>Soup</Command.command_item>
+          </Command.command>
+        </TopShell.top_shell>
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "action_bar: a notice and a menu that its button names" do
+      render(fn assigns ->
+        ~H"""
+        <ActionBar.action_bar
+          id="actions"
+          actions={[%{id: "edit", label: "Edit"}, %{id: "gone", label: "Refund", enabled: false}]}
+          notice={%{id: "late", color: "danger", title: "Late"}}
+        />
+        """
+      end)
+      # The menu hook names its menu.
+      |> assert_conformant(hook_owned: ["aria-label"])
+    end
+
+    test "navlist, navlink, side_panel and side_panel_section: named landmarks" do
+      render(fn assigns ->
+        ~H"""
+        <Navlist.navlist heading="Workspace">
+          <Navlist.navlink navigate="/" active>Home</Navlist.navlink>
+          <Navlist.navlink>
+            Settings
+            <:item navigate="/settings">General</:item>
+          </Navlist.navlink>
+        </Navlist.navlist>
+        <Button.button pressed aria-controls="panel">Properties</Button.button>
+        <SidePanel.side_panel id="panel" aria-label="Properties">
+          <SidePanel.side_panel_section title="People">Ada</SidePanel.side_panel_section>
+        </SidePanel.side_panel>
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "media_tile, thumbnail, meter, price_cell, price_cell_group and the glyphs have names" do
+      render(fn assigns ->
+        ~H"""
+        <MediaTile.media_tile_grid>
+          <MediaTile.media_tile id="mug" image_alt="Mug" selectable selected on_select="pick" />
+          <MediaTile.media_tile image_alt="Cup" navigate="/cup" />
+        </MediaTile.media_tile_grid>
+        <Thumbnail.thumbnail id="soup" src="/soup.jpg" alt="Soup" />
+        <Thumbnail.thumbnail id="none" />
+        <Meter.meter value={3} />
+        <PriceCell.price_cell_group label="Condition">
+          <PriceCell.price_cell label="NM" price="$4" selected />
+        </PriceCell.price_cell_group>
+        <StatusGlyph.status_glyph status="done" label="Done" />
+        <StatusGlyph.priority_glyph priority="high" label="High" />
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "waterfall and waterfall_lane: a list named by its label" do
+      render(fn assigns ->
+        ~H"""
+        <Waterfall.waterfall label="Step" ticks={[%{label: "0s", pct: 0}]}>
+          <Waterfall.waterfall_lane label="Build" status="done" width={40} navigate="/build" selected />
+        </Waterfall.waterfall>
+        """
+      end)
+      |> assert_conformant()
     end
   end
 end

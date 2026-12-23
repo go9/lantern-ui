@@ -1,66 +1,44 @@
 defmodule LanternUI.Components.Waterfall do
   @moduledoc """
-  Waterfall: horizontal spans laid out on ONE shared time axis, with a ruler.
-  Pure presentational server render; no JS hook.
-
-      <.waterfall id="run-phases" ticks={@ticks} label="Phase">
-        <.waterfall_lane label="plan" status={:done} left={0.0} width={31.4} bar_label="4m 12s">
-          <:icon><.icon name="hero-check-circle" /></:icon>
-        </.waterfall_lane>
-        <.waterfall_lane label="implement" status={:danger} left={31.4} width={52.1} bar_label="7m 02s" />
-        <.waterfall_lane label="test" status={:pending} queued bar_label="queued" />
-      </.waterfall>
-
-  ## Why this is not `timeline/1`
-
-  `timeline/1` is a VERTICAL sequence sized by its content: a marker rail, a
-  connector, one row per event. A waterfall is horizontal and sized by
-  DURATION — the whole claim it makes is that two lanes are comparable because
-  their bars are measured against the same axis. Those are different layouts,
-  not two modes of one component, and a component that tried to be both would
-  have to choose which of the two its `status`, spacing and rail meant.
-
-  ## The axis is the component's contract
-
-  The caller supplies `left` and `width` as PERCENTAGES of a shared axis it
-  computed, and `ticks` as percentages on that same axis. The component does
-  no time math and formats no timestamps — it cannot, because only the caller
-  knows whether the axis is wall-clock, CPU time, or bytes. What the component
-  guarantees is that the ruler, the gridlines and every lane's bar are laid out
-  in ONE track of identical width, so those percentages mean the same thing on
-  every row. That is why the ticks live on the root and are drawn ONCE, as a
-  grid layer behind every lane, rather than passed to each lane: two lanes
-  cannot disagree about an axis neither of them owns.
-
-  A lane with no position on the axis (never started) is `queued` — rendered as
-  a dashed placeholder at the right edge rather than given a fabricated
-  `left`. Inventing a position for work that has not happened is the one thing
-  a waterfall must not do.
-
-  `--lui-waterfall-label-w` tunes the label column.
+  `waterfall/1` shows how long things took and when, as bars on one axis: the steps of a build,
+  the calls of a request. For what happened in order, without lengths, use `timeline/1`.
   """
   use Phoenix.Component
 
-  alias LanternUI.Class
+  alias LanternUI.{Class, Deprecated, Shared}
 
-  @statuses [:done, :active, :pending, :danger, :warning, :neutral]
+  @doc """
+  The axis, with a `waterfall_lane/1` for each thing.
 
-  attr(:id, :string, default: nil, doc: "DOM id for the root element.")
+      <.waterfall
+        label="Step"
+        ticks={[%{label: "0s", pct: 0}, %{label: "30s", pct: 50}, %{label: "60s", pct: 100}]}
+      >
+        <.waterfall_lane label="Build" status="done" left={0} width={40} bar_label="24s" />
+        <.waterfall_lane label="Test" status="active" left={40} width={35} bar_label="21s" />
+        <.waterfall_lane label="Deploy" status="pending" queued bar_label="Waiting" />
+      </.waterfall>
 
+  You do the math: `pct`, `left` and `width` are percentages of the same axis, and the texts are
+  yours. The component keeps the ticks and the bars in line.
+
+  `--lui-waterfall-label-w` sets the width of the names, `--lui-waterfall-active` the color of
+  what is running.
+  """
   attr(:ticks, :list,
     default: [],
-    doc:
-      "Shared axis ruler marks: a list of `%{label: string, pct: number}`, where `pct` is a percentage of the same axis lanes position against. Also drawn as gridlines behind the lanes."
+    doc: "Marks on the axis: `%{label: \"30s\", pct: 50}`, each with a line behind the bars."
   )
 
   attr(:label, :string,
     default: nil,
-    doc: "Heading for the label column, rendered above the lane labels."
+    doc: "What the lanes are. Heads the names, and names the list."
   )
 
-  attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
-  attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
-  slot(:inner_block, required: true, doc: "One or more `waterfall_lane/1` children.")
+  attr(:id, :string, default: nil, doc: "Element id.")
+  attr(:class, :any, default: nil, doc: "Extra classes.")
+  attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
+  slot(:inner_block, required: true, doc: "The `waterfall_lane/1`s.")
 
   def waterfall(assigns) do
     ~H"""
@@ -74,12 +52,10 @@ defmodule LanternUI.Components.Waterfall do
         </div>
       </div>
       <div class="lui-waterfall-body">
-        <%!-- Drawn once, in the track column, behind every lane. Sharing one
-              layer is what makes a tick mean the same thing on every row. --%>
         <div class="lui-waterfall-grid" aria-hidden="true">
           <span :for={tick <- @ticks} class="lui-waterfall-gridline" style={"left: #{tick.pct}%;"}></span>
         </div>
-        <ol class="lui-waterfall-lanes">
+        <ol class="lui-waterfall-lanes" aria-label={@label}>
           {render_slot(@inner_block)}
         </ol>
       </div>
@@ -87,133 +63,118 @@ defmodule LanternUI.Components.Waterfall do
     """
   end
 
-  attr(:label, :string, default: nil, doc: "Lane name, shown in the fixed label column.")
+  @doc """
+  One name with its bar.
 
-  attr(:at, :string,
-    default: nil,
-    doc: "Optional preformatted secondary line under the label; not formatted by the component."
+      <.waterfall_lane
+        label="Build"
+        status="danger"
+        status_label="Failed after two tries"
+        left={12.5}
+        width={30}
+        bar_label="1m 4s"
+        navigate="/runs/1/build"
+      >
+        <:icon><.icon name="x-mark" /></:icon>
+      </.waterfall_lane>
+
+  With `navigate`, `patch` or `href` the whole lane is a link. A screen reader hears the name,
+  the status and `bar_label`.
+  """
+  attr(:label, :string, required: true, doc: "Name of the lane.")
+  attr(:left, :any, default: 0, doc: "Where the bar starts, as a percentage of the axis.")
+  attr(:width, :any, default: 0, doc: "Length of the bar, as a percentage of the axis.")
+  attr(:bar_label, :string, default: nil, doc: "Text in the bar, such as how long it took.")
+
+  attr(:status, :string,
+    default: "neutral",
+    values: ~w(done active pending danger warning neutral),
+    doc: "Color of the bar."
   )
 
-  attr(:status, :atom,
-    values: @statuses,
-    default: :neutral,
-    doc: "Bar status, rendered as data-status for CSS coloring."
-  )
-
-  attr(:state_label, :string,
+  attr(:status_label, :string,
     default: nil,
-    doc:
-      "State word (e.g. \"Failed\"). Set whenever status is meaningful so state is never color-only; rendered for assistive tech."
-  )
-
-  attr(:left, :float, default: 0.0, doc: "Bar start as a percentage of the shared axis.")
-  attr(:width, :float, default: 0.0, doc: "Bar length as a percentage of the shared axis.")
-
-  attr(:bar_label, :string,
-    default: nil,
-    doc: "Text inside (or beside) the bar, typically a preformatted duration."
+    doc: "The status in words, for screen readers. Without it: `Done`, `Running`, `Failed`, …"
   )
 
   attr(:queued, :boolean,
     default: false,
-    doc:
-      "Lane has no position on the axis yet. Renders a dashed placeholder at the right edge instead of a positioned bar; `left`/`width` are ignored."
+    doc: "It has not started, so it has no place on the axis. Draws a dashed box at the end."
   )
 
-  attr(:selected, :boolean, default: false, doc: "Marks this lane as the current selection.")
-
-  attr(:navigate, :string, default: nil, doc: "When set, the whole lane is a navigation link.")
-  attr(:patch, :string, default: nil, doc: "When set, the whole lane is a patch link.")
-
-  attr(:class, :any, default: nil, doc: "Extra classes merged onto the lane root.")
-  attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
-  slot(:inner_block, doc: "Optional trailing content in the label column (badges, counts).")
-
-  slot(:icon,
-    doc:
-      "Optional glyph rendered before the label. A SLOT, not an icon name: the host app owns its icon set, and a shared component that dictated one would crash any caller whose vocabulary differs."
-  )
+  attr(:at, :string, default: nil, doc: "A quiet line under the name, such as the start time.")
+  attr(:selected, :boolean, default: false, doc: "Marks the lane that is shown elsewhere.")
+  attr(:navigate, :string, default: nil, doc: "Go to another LiveView.")
+  attr(:patch, :string, default: nil, doc: "Patch the current LiveView.")
+  attr(:href, :string, default: nil, doc: "Load a page.")
+  attr(:class, :any, default: nil, doc: "Extra classes.")
+  attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
+  slot(:icon, doc: "Icon before the name.")
+  slot(:inner_block, doc: "More after the name, such as a badge.")
 
   def waterfall_lane(assigns) do
-    assigns =
-      assigns
-      |> assign(:link?, assigns.navigate != nil or assigns.patch != nil)
-      # A bar narrower than this is invisible; the floor keeps a very short
-      # phase clickable and visible without lying about where it started.
-      |> assign(:bar_width, max(assigns.width, 0.4))
+    assigns = %{assigns | status: Deprecated.string(assigns.status, "waterfall_lane status")}
 
     ~H"""
     <li
       class={Class.merge(["lui-waterfall-lane", @class])}
       data-status={@status}
       data-selected={@selected && "true"}
-      data-queued={@queued && "true"}
       {@rest}
     >
-      <.link :if={@link?} navigate={@navigate} patch={@patch} class="lui-waterfall-lane-inner">
-        <.lane_content
-          icon={@icon}
-          label={@label}
-          at={@at}
-          state_label={@state_label}
-          left={@left}
-          bar_width={@bar_width}
-          bar_label={@bar_label}
-          queued={@queued}
-          extra={@inner_block}
-        />
-      </.link>
-      <div :if={!@link?} class="lui-waterfall-lane-inner">
-        <.lane_content
-          icon={@icon}
-          label={@label}
-          at={@at}
-          state_label={@state_label}
-          left={@left}
-          bar_width={@bar_width}
-          bar_label={@bar_label}
-          queued={@queued}
-          extra={@inner_block}
-        />
-      </div>
+      <.lane navigate={@navigate} patch={@patch} href={@href} selected={@selected}>
+        <span class="lui-waterfall-label">
+          <span class="lui-waterfall-lane-name">
+            <span :if={@icon != []} class="lui-waterfall-lane-icon">{render_slot(@icon)}</span>
+            {@label}
+            <span class="lui-sr-only">{@status_label || status_text(@status)}</span>
+          </span>
+          <span :if={@at} class="lui-waterfall-lane-at">{@at}</span>
+          <span :if={@inner_block != []} class="lui-waterfall-lane-extra">
+            {render_slot(@inner_block)}
+          </span>
+        </span>
+        <span class="lui-waterfall-track">
+          <%!-- 0.4% keeps a very short bar visible. --%>
+          <span
+            class="lui-waterfall-bar"
+            data-queued={@queued && "true"}
+            data-late={is_number(@left) and @left > 75}
+            style={!@queued && "left: #{@left}%; width: #{max(@width, 0.4)}%;"}
+            title={@bar_label}
+          >
+            {@bar_label}
+          </span>
+        </span>
+      </.lane>
     </li>
     """
   end
 
-  attr(:icon, :any, required: true)
-  attr(:label, :string, required: true)
-  attr(:at, :string, required: true)
-  attr(:state_label, :string, required: true)
-  attr(:left, :float, required: true)
-  attr(:bar_width, :float, required: true)
-  attr(:bar_label, :string, required: true)
-  attr(:queued, :boolean, required: true)
-  attr(:extra, :any, required: true)
-
-  defp lane_content(assigns) do
+  defp lane(%{navigate: nil, patch: nil, href: nil} = assigns) do
     ~H"""
-    <span class="lui-waterfall-lane-label">
-      <span class="lui-waterfall-lane-name">
-        <span :if={@icon != []} class="lui-waterfall-lane-icon">{render_slot(@icon)}</span>
-        {@label}
-        <span :if={@state_label} class="lui-sr-only">{@state_label}</span>
-      </span>
-      <span :if={@at} class="lui-waterfall-lane-at">{@at}</span>
-      <span :if={@extra != []} class="lui-waterfall-lane-extra">{render_slot(@extra)}</span>
-    </span>
-    <span class="lui-waterfall-lane-track">
-      <span :if={@queued} class="lui-waterfall-bar" data-queued="true">
-        <span class="lui-waterfall-bar-label">{@bar_label}</span>
-      </span>
-      <span
-        :if={!@queued}
-        class="lui-waterfall-bar"
-        style={"left: #{@left}%; width: #{@bar_width}%;"}
-        title={@bar_label}
-      >
-        <span class="lui-waterfall-bar-label">{@bar_label}</span>
-      </span>
-    </span>
+    <div class="lui-waterfall-row">{render_slot(@inner_block)}</div>
     """
   end
+
+  defp lane(assigns) do
+    ~H"""
+    <.link
+      navigate={@navigate}
+      patch={@patch}
+      href={@href}
+      class="lui-waterfall-row"
+      aria-current={@selected && "true"}
+    >
+      {render_slot(@inner_block)}
+    </.link>
+    """
+  end
+
+  defp status_text("done"), do: Shared.translate("Done")
+  defp status_text("active"), do: Shared.translate("Running")
+  defp status_text("pending"), do: Shared.translate("Waiting")
+  defp status_text("danger"), do: Shared.translate("Failed")
+  defp status_text("warning"), do: Shared.translate("Warning")
+  defp status_text(_neutral), do: nil
 end

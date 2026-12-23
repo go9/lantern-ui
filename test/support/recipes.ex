@@ -26,8 +26,8 @@ defmodule LanternUI.Recipes do
         identifier: "#241",
         parent: "Dense primitives",
         href: "/tickets/241",
-        status: :in_progress,
-        priority: :high,
+        status: "in_progress",
+        priority: "high",
         tag: "ui",
         date: "Sep 3",
         completed: 7,
@@ -41,8 +41,8 @@ defmodule LanternUI.Recipes do
           identifier: "#241",
           parent: "Dense primitives",
           href: "/tickets/241",
-          status: :in_progress,
-          priority: :high,
+          status: "in_progress",
+          priority: "high",
           tag: "ui",
           date: "Sep 3",
           completed: 7,
@@ -55,8 +55,8 @@ defmodule LanternUI.Recipes do
           identifier: "#240",
           parent: nil,
           href: "/tickets/240",
-          status: :todo,
-          priority: :medium,
+          status: "todo",
+          priority: "medium",
           tag: "hex",
           date: "Sep 2",
           completed: 0,
@@ -72,14 +72,14 @@ defmodule LanternUI.Recipes do
           name: "API_KEY",
           href: "/entities/API_KEY",
           kind: "secret",
-          status: :todo
+          status: "todo"
         },
         %{
           id: "REGION",
           name: "REGION",
           href: "/entities/REGION",
           kind: "config",
-          status: :in_progress
+          status: "in_progress"
         }
       ],
       paths: %{
@@ -99,7 +99,7 @@ defmodule LanternUI.Recipes do
           title: "Inbox three-column layout",
           href: "/inbox/88",
           kind: "bug",
-          status: :todo,
+          status: "todo",
           selected: true
         },
         %{
@@ -107,7 +107,7 @@ defmodule LanternUI.Recipes do
           title: "Snooze keeps the row",
           href: "/inbox/87",
           kind: "feature",
-          status: :backlog,
+          status: "backlog",
           selected: false
         }
       ],
@@ -131,14 +131,14 @@ defmodule LanternUI.Recipes do
           title: "Visible progress ring",
           identifier: "#241",
           href: "/tickets/241",
-          status: :in_progress,
+          status: "in_progress",
           date: "Sep 3"
         },
         %{
           title: "Hub dashboard grouping",
           identifier: "#239",
           href: "/tickets/239",
-          status: :done,
+          status: "done",
           date: "Aug 28"
         }
       ],
@@ -208,7 +208,7 @@ defmodule LanternUI.Recipes do
           title: "queued",
           label: "Queued",
           at: "12:04:01",
-          status: :done,
+          status: "done",
           open: false,
           anchor: false,
           detail: nil,
@@ -220,7 +220,7 @@ defmodule LanternUI.Recipes do
           title: "embed",
           label: "Running",
           at: "12:04:08",
-          status: :active,
+          status: "active",
           open: true,
           anchor: false,
           detail: "embedded 4/12 files",
@@ -232,7 +232,7 @@ defmodule LanternUI.Recipes do
           title: "index",
           label: "Pending",
           at: "12:04:09",
-          status: :pending,
+          status: "pending",
           open: false,
           anchor: true,
           detail: nil,

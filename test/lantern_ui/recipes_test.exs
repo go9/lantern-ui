@@ -43,9 +43,8 @@ defmodule LanternUI.RecipesTest do
     assert html =~ "lui-list-row"
     assert html =~ "#241"
     assert html =~ "Visible progress ring"
-    assert html =~ "lui-state-glyph"
-    assert html =~ ~s(data-kind="priority")
-    assert html =~ ~s(data-kind="status")
+    assert html =~ "lui-status-glyph"
+    assert html =~ "lui-priority-glyph"
     assert html =~ "lui-badge"
     assert html =~ "lui-progress-ring"
     assert html =~ "Sep 3"
@@ -97,7 +96,7 @@ defmodule LanternUI.RecipesTest do
     assert html =~ "lui-card-grid"
     assert html =~ "Inbox three-column layout"
     assert html =~ "Promote this suggestion"
-    assert html =~ "lui-inspector"
+    assert html =~ "lui-side-panel"
   end
 
   test "project overview combines header, ring, stats, and flat children" do

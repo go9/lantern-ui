@@ -66,18 +66,15 @@ On a `<details>`:
 On any other element, add a toggle (and optional panel):
 
 ```heex
-<div data-lantern-persist="hub:side" data-open="true">
+<div data-lantern-persist="hub:filters-side" data-open="true">
   <button type="button" data-lantern-persist-toggle aria-expanded="true">
-    Inspector
+    Filters
   </button>
   <div data-lantern-persist-panel>
     ...
   </div>
 </div>
 ```
-
-`side_panel` in a consuming app can keep a temporary page-local hook until it
-switches to this attribute.
 
 ## Overlay placement
 
@@ -124,15 +121,10 @@ renders a Zag widget.
 
 ## Action bar promotion
 
-`action_bar/1` and `page_shell/1` render two or more actions twice: an inline copy in
-`.lui-action-bar-inline` and an item in the "More" menu. `LanternActionBar` runs on
-the bar root and writes `data-promoted="3"`, `"2"`, or `"1"` from the bar's own
-width (above 1100px, 740px to 1100px, below 740px). The CSS then hides the inline
-copies after the first N children of the inline row, where N is `data-promoted`
-(`.lui-action-bar[data-promoted="2"] .lui-action-bar-inline > :nth-child(n + 3)`).
-Without the hook, container queries on the bar apply the same tiers. The hook
-never moves DOM nodes, so LiveView patches stay safe, and the menu always lists
-every action. One action on its own is always inline and has no menu.
+`action_bar/1` and `page_shell/1` show the most important actions as buttons and list every
+action in the "More" menu. The server renders three buttons at most; container queries hide the
+third below 1100px and the second below 740px, by the width of the bar, not of the window. One
+action on its own is a button and has no menu.
 Action ids must be unique within a bar: a duplicate raises
 `ArgumentError`. An action without an id (or with an empty one) is named
 `action-N` by its position. The raw id is kept in `data-action-id`. The DOM id is

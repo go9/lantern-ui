@@ -4,7 +4,7 @@ defmodule LanternUI.Deprecated do
 
   `deprecated/0` lists components that still render until their `removed_in`
   version (each call site also warns via `warn/3`). `confusables/0` lists names that
-  never existed but models guess anyway, with the evidence that proves the
+  do not exist but models guess anyway, with the evidence that proves the
   confusion is real. Both feed `mix lantern.lint` hints and the generated
   `llms.txt`, so there is one source of truth for "use X instead of Y".
   """
@@ -92,48 +92,11 @@ defmodule LanternUI.Deprecated do
         evidence: "the same button with a list as dropdown/1; it takes the same items"
       },
       %{
-        component: :icon_button,
-        replacement: ~s|<.button size="icon" label="...">|,
-        since: "0.8.2",
-        removed_in: "1.0",
-        evidence: "eval tasks 01/05 steer models to icon_button; same chrome as button/1"
-      },
-      %{
-        component: :segmented,
-        replacement: ~s|<.tabs_list variant="segmented">|,
-        since: "0.8.2",
-        removed_in: "1.0",
-        evidence: "eval tasks 01 + brief steer models to segmented; duplicate filter-chip API"
-      },
-      %{
-        component: :progress_ring,
-        replacement: ~s|<.progress shape="ring" ...>|,
-        since: "0.8.2",
-        removed_in: "1.0",
-        evidence: ~s|duplicate of progress/1 shape="ring"; both in eval inventory|
-      },
-      %{
-        component: :property_row,
-        replacement: ~s|<.description_list layout="dense"> with <:item>|,
-        since: "0.8.2",
-        removed_in: "1.0",
-        evidence:
-          "eval task 03 steers models to property_row; same rows as dense description_list"
-      },
-      %{
         component: :page_heading,
         replacement: "title and actions of page_shell",
         since: "0.13",
         removed_in: "1.0",
         evidence: "repeats in the body the title that page_shell already shows"
-      },
-      %{
-        component: :topology_svg,
-        replacement:
-          "<.flow_canvas> (edges take source and target, on_select sends id, a node's state goes in the :node slot)",
-        since: "0.13",
-        removed_in: "1.0",
-        evidence: "fixed columns, raises on a backward edge; flow_canvas draws every graph"
       },
       %{
         component: :page_header,
@@ -147,11 +110,10 @@ defmodule LanternUI.Deprecated do
   end
 
   @doc """
-  Guessed-but-nonexistent names: `{guess, suggestion, evidence}`.
+  Names of components that do not exist, or no longer: `{guess, suggestion, evidence}`.
 
-  The guesses come from the step-1 eval baseline (`eval/results/baseline-2026-10-03.md`
-  run notes): models wrote these names from HexDocs alone, so the lint gives a
-  precise "did you mean" instead of a compile error.
+  Models write these names from older docs or from habit (`eval/results/baseline-2026-10-03.md`),
+  so the lint gives a precise "did you mean" instead of a compile error.
   """
   def confusables do
     [
@@ -164,6 +126,26 @@ defmodule LanternUI.Deprecated do
         guess: "toast",
         suggestion: "<.toast_group> on the page + LanternUI.send_toast/3",
         evidence: "baseline 2026-10-03 run notes; eval tasks 02/05/08/09"
+      },
+      %{
+        guess: "icon_button",
+        suggestion: ~s|<.button size="icon" label="...">|,
+        evidence: "a component until 0.13; eval tasks 01/05 steered models to it"
+      },
+      %{
+        guess: "segmented",
+        suggestion: ~s|<.tabs_list variant="segmented"> with <:tab>|,
+        evidence: "a component until 0.13; eval task 01 steered models to it"
+      },
+      %{
+        guess: "progress_ring",
+        suggestion: ~s|<.progress shape="ring">|,
+        evidence: "a component until 0.13"
+      },
+      %{
+        guess: "property_row",
+        suggestion: ~s|<.description_list layout="dense"> with <:item>|,
+        evidence: "a component until 0.13; eval task 03 steered models to it"
       }
     ]
   end

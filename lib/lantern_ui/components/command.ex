@@ -58,11 +58,11 @@ defmodule LanternUI.Components.Command do
         "`LanternUI.open_dialog/2`."
   )
 
-  attr(:label, :string, default: "Command palette", doc: "Accessible name.")
+  attr(:label, :string, default: nil, doc: "Accessible name. Without it: `Command palette`.")
 
   attr(:placeholder, :string,
-    default: "Type a command or search…",
-    doc: "Shown in the empty input."
+    default: nil,
+    doc: "Shown in the empty input. Without it: `Type a command or search…`."
   )
 
   attr(:on_search, :any,
@@ -139,7 +139,7 @@ defmodule LanternUI.Components.Command do
         data-part="panel"
         role="dialog"
         aria-modal="true"
-        aria-label={@label}
+        aria-label={@label || Shared.translate("Command palette")}
       >
         <div class="lui-command-header">
           <Icon.icon name="magnifying-glass" class="lui-command-search-icon" />
@@ -148,10 +148,10 @@ defmodule LanternUI.Components.Command do
             id={"#{@id}-input"}
             class="lui-command-input"
             data-part="input"
-            placeholder={@placeholder}
+            placeholder={@placeholder || Shared.translate("Type a command or search…")}
             autocomplete="off"
             spellcheck="false"
-            aria-label={@label}
+            aria-label={@label || Shared.translate("Command palette")}
             role="combobox"
             aria-expanded="true"
             aria-autocomplete="list"
@@ -175,7 +175,7 @@ defmodule LanternUI.Components.Command do
           class="lui-command-list"
           data-part="list"
           role="listbox"
-          aria-label={@label}
+          aria-label={@label || Shared.translate("Command palette")}
         >
           {render_slot(@inner_block)}
         </div>

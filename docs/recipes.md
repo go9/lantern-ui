@@ -23,7 +23,7 @@ A list is flat: status is a column and a filter, never a heading above rows. Onl
 
 ## Media grid
 
-**When to use:** A visual collection where each item needs an image, optional selection, a short caption, and actions. Supply `on_select` for server-owned selection; the component keeps the checkbox and its event hook keyboard accessible.
+**When to use:** A visual collection where each item needs an image, optional selection, a short caption, and actions. `on_select` gets `%{"id" => id, "selected" => selected?}`, and the server keeps what is selected.
 
 ```heex
 <.media_tile_grid min="180px">
@@ -44,15 +44,6 @@ A list is flat: status is a column and a filter, never a heading above rows. Onl
 </.media_tile_grid>
 ```
 
-## Counted stage filters
-
-**When to use:** Counts are the filter for one flat list. Use `funnel_line` with
-`:stage` values, labels, and counts; set `overflow` for secondary buckets that
-should disappear at zero. Keep the selected empty bucket visible until the host
-changes selection. Do not add a second filter menu or repeat the total. See the
-[recipe and interactive demo](funnel-line.md) for the Suggestions example,
-server event, and keyboard contract.
-
 ## Metric cards with trends
 
 **When to use:** A compact dashboard summary with a small trend line. Sparklines are decorative unless `sparkline_label` gives an informative trend an accessible name. Tone accents use the theme's semantic tokens; metric and subtitle text keep foreground tokens for light and dark contrast.
@@ -70,22 +61,6 @@ server event, and keyboard contract.
     sparkline_label={metric.trend_label}
   />
 </.stat_grid>
-```
-
-## Date range filter
-
-**When to use:** A dashboard date filter with standard presets and a custom range. The selected preset owns its calculated dates; custom mode keeps the caller's dates. Supply `today` (and `time_zone` when deriving it) when the page needs reproducible ranges. The popover traps focus while open.
-
-```heex
-<.date_range_popover
-  id="activity-range"
-  preset={@range["preset"]}
-  start_date={@range["start_date"]}
-  end_date={@range["end_date"]}
-  today={@today}
-  time_zone="Etc/UTC"
-  phx-change="range_changed"
-/>
 ```
 
 ## Keyboard shortcut hint
@@ -154,7 +129,7 @@ server event, and keyboard contract.
     >
       <:leading>
         <.status_glyph status={ticket.status} />
-        <span>{ticket.status |> Atom.to_string() |> String.replace("_", " ")}</span>
+        <span>{ticket.status |> String.replace("_", " ")}</span>
       </:leading>
       <:meta>
         <.badge size="sm">{ticket.tag}</.badge>
@@ -195,8 +170,6 @@ and table headers share one URL builder; sorting keeps the view and filters
 and resets the page. Table bands are named rowgroups; card bands are named
 lists. `list` layout keeps rows flat. `reveal` works on table/list/card hover
 and focus-within, stays visible while pressed, and is always visible on touch.
-The existing `sync_glyph` set includes `queued`, `paused`, `stale`, `blocked`
-(over allowance), and `off` (RAG off); pair each with visible text.
 
 Live demo: run the QA host and open `/table_bands`. Browser coverage:
 `BASE=http://127.0.0.1:4027 node test/qa/table_bands.mjs`.
@@ -225,7 +198,7 @@ Live demo: run the QA host and open `/table_bands`. Browser coverage:
   <:col :let={entity} label="Kind">{entity.kind}</:col>
   <:col :let={entity} label="Status">
     <.status_glyph status={entity.status} />
-    <span>{entity.status |> Atom.to_string() |> String.replace("_", " ")}</span>
+    <span>{entity.status |> String.replace("_", " ")}</span>
   </:col>
   <:card :let={entity}>
     <.list_row identifier={entity.name} title={entity.name} navigate={entity.href}>
@@ -241,7 +214,7 @@ Live demo: run the QA host and open `/table_bands`. Browser coverage:
 
 ## Three-column inbox
 
-**When to use:** Inbox · reading pane · properties. List on the left, selected record in the middle, inspector on the right.
+**When to use:** Inbox · reading pane · properties. List on the left, selected record in the middle, side panel on the right.
 
 ```heex
 <.card_grid>
@@ -251,7 +224,7 @@ Live demo: run the QA host and open `/table_bands`. Browser coverage:
         <.icon name="funnel" />
       </.button>
     </:actions>
-    <.scroll_area label="Inbox" data-lantern-list-nav>
+    <div data-lantern-list-nav>
       <.list_row
         :for={item <- @inbox_items}
         identifier={item.identifier}
@@ -265,20 +238,20 @@ Live demo: run the QA host and open `/table_bands`. Browser coverage:
           <.badge size="sm">{item.kind}</.badge>
         </:meta>
       </.list_row>
-    </.scroll_area>
+    </div>
   </.card>
   <.card title={@selected.title} description={@selected.meta}>
     {@selected.body}
   </.card>
   <.card flush title="Properties">
-    <.inspector aria-label="Suggestion">
-      <.inspector_section title="Properties">
+    <.side_panel id="suggestion-panel" aria-label="Suggestion">
+      <.side_panel_section title="Properties">
         <.description_list layout="dense">
           <:item label="Status">{@selected.status}</:item>
           <:item label="Source">{@selected.source}</:item>
         </.description_list>
-      </.inspector_section>
-    </.inspector>
+      </.side_panel_section>
+    </.side_panel>
   </.card>
 </.card_grid>
 ```
@@ -370,7 +343,7 @@ Live demo: run the QA host and open `/table_bands`. Browser coverage:
 ```heex
 <.card_grid>
   <.card flush title="Inbox">
-    <.scroll_area label="Threads" data-lantern-list-nav style="max-height: 24rem;">
+    <div data-lantern-list-nav style="max-height: 24rem; overflow-y: auto;">
       <.list_row
         :for={thread <- @threads}
         identifier={thread.identifier}
@@ -386,7 +359,7 @@ Live demo: run the QA host and open `/table_bands`. Browser coverage:
         </:meta>
         <:trailing>{thread.date}</:trailing>
       </.list_row>
-    </.scroll_area>
+    </div>
   </.card>
   <.card title={@thread.title} description={@thread.meta}>
     <.message_scroller
@@ -748,12 +721,7 @@ end
 
 ## Row thumbnails
 
-Use this one cell for every item column so thumbnails, titles and subtitles line
-up in every table. The thumbnail slot is fixed: rows without a source, and rows
-whose image fails to load, show the same neutral placeholder. Title and
-subtitle stack beside the thumbnail; the title clamps at two lines, the
-subtitle at one. Give each
-thumbnail a stable ID. Image rows open a larger preview on hover or keyboard focus.
+**When to use:** Every table column that shows an item with its image. A row without one keeps the same space, so all names line up.
 
 ```heex
 <:col :let={row} label="Item">
@@ -767,33 +735,9 @@ thumbnail a stable ID. Image rows open a larger preview on hover or keyboard foc
 </:col>
 ```
 
-Per-row menus go in `:row_action` as `row_menu/1` (named "Row actions", 40px
-target). Mark low-value columns `hide_below="sm" | "md" | "lg"` so they drop
-when the table is narrower than that; anything still too wide scrolls with a
-faded edge.
+## Resizable list and detail
 
-## Provenance beside an existing editor
-
-Use `provenance_badge` in the environment entity Source column or profile
-assignment row, with `source` naming the actual parent. Render a caller-owned
-Revert button only in the override's `:revert` slot; keep editing in the existing
-field. For Suggestions' Triaged evidence use the server's `current`, `historical`
-or `unknown` state, preserving historical hits. Missing state stays Unknown.
-See [the API and runnable demo](provenance-badge.md).
-
-```heex
-<.provenance_badge state="inherited" source="Production" />
-<.provenance_badge state="historical" />
-<.provenance_badge />
-```
-
-## Resizable list/detail or main/cockpit
-
-`split_pane` composes content; it does not fetch records or open a conversation.
-Use it for Suggestions operator list/detail and for the docked main/cockpit on
-project pages (including Work/Factory). The latter hosts `message_scroller`,
-while Project Ask keeps its own Q/A page. Existing `side_panel` remains the
-collapsible, non-resizable inspector.
+**When to use:** People compare a list with the record next to it and want to choose the widths. `side_panel` is the panel they can close but not resize.
 
 ```heex
 <.split_pane id="suggestions" label="Suggestions list width"
@@ -804,49 +748,7 @@ collapsible, non-resizable inspector.
 </.split_pane>
 ```
 
-`size` (35), `min` (20), and `max` (80) are primary-column percentages. For a
-main/cockpit split, use e.g. 70/50/85 and put cockpit in `:secondary`. Persisted
-percentages adapt when the viewport changes; exact cockpit pixel limits and
-its drawer/full-screen/collapse policy belong to the consuming dock layout.
-`storage_key` opts into localStorage under `lui-split-pane:`; use trusted user
-and project ids and a different suffix per layout. Missing/malformed/blocked
-storage uses `size`. A new key on a LiveView patch resets to that scope's width.
-
-Below 48rem only `mobile_pane` (`primary` or `secondary`) is visible, including
-to assistive technology. Put selection/Back buttons in your content, update the
-attr server-side, and focus the detail heading or returning row with LiveView
-JS when navigation calls for it. The component adds no navigation controls.
-The separator supports Left/Right, Shift for larger steps, Home/End, RTL and
-pointer drag. It has an accessible `label`, controls the derived primary id,
-and announces the current percentage. Resizing is immediate with no animation.
-The hook owns width and `aria-valuenow`; the server owns mobile selection and
-bounds. `size` is an initial default, not a controlled resize value.
-
-Run the QA host and visit `/split_pane` for the interactive demo.
-
-## Compact stage summary
-
-Use `stage_strip` beside a report link in Suggestions. Pass stages in journey
-order: Triaged, Drafted, Decided, In work, Shipped, Told. The app derives states
-from triage, decisions, the ticket and delivery events; a failed delivery must
-remain failed until a successful retry. Do not infer delivery from votes.
-
-```heex
-<.stage_strip stages={[
-  %{label: "Triaged", state: :done},
-  %{label: "Drafted", state: :skipped},
-  %{label: "Decided", state: :waiting},
-  %{label: "In work", state: :pending},
-  %{label: "Shipped", state: :pending},
-  %{label: "Told", state: :pending}
-]} />
-```
-
-The strip announces every label and state as one image. It has no tab stop or
-interaction, and no animation under any motion preference. Put keyboard actions
-on the report link and trace controls. Use `timeline` for the detailed trace;
-`progress` measures an amount and `waterfall` compares durations. See the runnable
-`/stage_strip` QA demo (`test/qa/server.exs`) for a report row and all six states.
+Below 48rem only the pane named in `mobile_pane` shows, so put a way back to the list in the detail.
 
 ## Dependency topology
 
@@ -871,50 +773,7 @@ only in color. Put the detail of the selected box in a panel next to the canvas.
 ```
 
 With `on_connect` people draw the lines themselves: give a box an `output` and list in
-`accepts` what it takes. Use `empty_state` for a project without components, and
-`matrix_table` for components by environment.
-
-## Inline citations
-
-**When to use:** Evidence in Ask prose or attached draft context. Use a full source
-name for `label`, a compact label in the slot, and omit `number` for attached
-context. Handle `preview` in the host LiveView and derive `active` from its
-selected source. Keep preview content, source navigation and provenance in the
-host. See [citation chip](cite-chip.md) and the `/cite_chip` QA demo.
-
-```heex
-<.cite_chip number={1} label="Open citation: lib/search.ex, lines 12–18"
-  phx-click="preview" phx-value-source="search">
-  search.ex:12–18
-</.cite_chip>
-<.cite_chip label="Open citation: ticket 212" phx-click="preview" phx-value-source="212">
-  #212
-</.cite_chip>
-<.cite_chip label="Open citation: memory 167" phx-click="preview" phx-value-source="167">
-  memory
-</.cite_chip>
-```
-
-## Host identity in resource lists and creation
-
-Use `<.host_badge host="Fly" />` in the Host column of Apps and Databases,
-or once under a resource title beside its separate health glyph. Availability
-belongs to the app; pass any host display name without encoding provider policy
-in the library.
-
-```heex
-<.host_badge host="Fly" />
-<.host_badge host="Neon" coming_soon />
-```
-
-In a shared Add dialog, put the badge beside a **native disabled radio** for an
-unavailable host. The badge is text, never a link, radio, or tab stop; it does
-not disable an enclosing control. Keep unavailable hosts out of real resource
-rows until the app supports them. Do not add fake provider navigation, resource
-health, or preview data to this identity label.
-
-See [the host badge demo and contract](host-badge.md) and the runnable QA page at
-`/host_badge` (`MIX_ENV=test mix run --no-halt test/qa/server.exs`).
+`accepts` what it takes. Use `empty_state` for a project without components.
 
 ## Reviewing a text change
 
@@ -935,38 +794,3 @@ component shows exactly the text it is given, so for a secrets import diff key
 names only and never pass values. Changed lines are marked with `+` / `−` and
 screen-reader text, and the region is keyboard-scrollable. See the `/diff_viewer`
 QA demo (`test/qa/server.exs`).
-
-## Cockpit dock (right conversation panel)
-
-`cockpit_dock` is a `side_panel` with a header, a conversation list and one open
-thread; it fetches nothing. Collapse/restore is `side_panel_toggle` (stored
-choice); `open` and `view` (`list` | `thread`) stay host-owned. Both views stay
-mounted, so a composer draft survives a trip to the list. Put the Back button
-and focus handling in your content. Put it in `split_pane` `:secondary` for a
-resizable main/cockpit, or use it alone at the app shell edge.
-
-```heex
-<.cockpit_dock id="cockpit" label="Cockpit" open={@cockpit_open} view={@cockpit_view}>
-  <:header><h2>Cockpit</h2></:header>
-  <:list>
-    <.list_row :for={c <- @conversations} title={c.title} phx-click="open" phx-value-id={c.id} />
-  </:list>
-  <:thread>
-    <.button phx-click="back">Back</.button>
-    <.message_scroller id="cockpit-messages">…</.message_scroller>
-  </:thread>
-</.cockpit_dock>
-```
-
-## Environment × component matrix
-
-Use `matrix_table` for a project hub that shows what exists in each
-environment: one row per environment (indent forks with `depth`), one column per
-app or database, each cell a state with words (`present`, `degraded`, `failed`,
-`in_rule`, `absent`). A missing component is a `+` button with a full name
-("Add worker to dev/maya"); present cells link to the resource. Collapse
-previews into a trailing `table_placeholder_row` ("3 previews"), not a column.
-Do not add column groups, a column chooser, or secrets/profile/pool rows to the
-hub grid; each of those has its own page.
-
-See [matrix table](matrix-table.md) and the `/matrix_table` QA demo.

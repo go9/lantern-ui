@@ -2,7 +2,7 @@ defmodule LanternUI.IndexPrimitivesTest do
   use ExUnit.Case, async: true
   import Phoenix.Component
   import Phoenix.LiveViewTest, only: [rendered_to_string: 1]
-  alias LanternUI.Components.{Button, Icon, StateGlyph}
+  alias LanternUI.Components.{Button, Icon}
 
   defp buttons(assigns) do
     ~H"""
@@ -25,24 +25,5 @@ defmodule LanternUI.IndexPrimitivesTest do
       assert Floki.attribute(doc, "#plain", "aria-pressed") == []
       assert Floki.attribute(doc, "#pin", "tabindex") == []
     end
-  end
-
-  test "index states have distinct paths and retain accessible labeling" do
-    paths =
-      for state <- ~w(queued paused stale blocked off) do
-        doc =
-          Phoenix.LiveViewTest.render_component(&StateGlyph.sync_glyph/1,
-            state: state,
-            label: state
-          )
-          |> Floki.parse_document!()
-
-        assert Floki.attribute(doc, "svg", "data-value") == [state]
-        assert Floki.attribute(doc, "svg", "aria-label") == [state]
-        assert Floki.attribute(doc, "svg", "aria-hidden") == []
-        Floki.find(doc, "svg > *") |> Floki.raw_html()
-      end
-
-    assert length(Enum.uniq(paths)) == 5
   end
 end
