@@ -389,6 +389,60 @@ describe("keyboard", () => {
     assert.deepEqual(activeValues(h), ["t-2"], "the same list can be the answer")
   })
 
+  test("the same list is the answer too: search by email finds one person twice", async () => {
+    const h = mount()
+    open(h)
+    type(h.input, "bob")
+    await sleep(DEBOUNCE * 3)
+    patch(h, { items: [item({ id: "bob", value: "bob", label: "Bob Jones" })] })
+    h.reply()
+    type(h.input, "bob@acme")
+    await sleep(DEBOUNCE * 3)
+    h.reply()
+    assert.deepEqual(activeValues(h), ["bob"])
+    keydown(h.input, "Enter")
+    assert.deepEqual(h.pushEvent.at(-1), { event: "command_select", payload: { value: "bob" } })
+  })
+
+  test("a list that stays the same after a reply is its answer in the end, unless the arrows went on", async () => {
+    const h = mount()
+    open(h)
+    type(h.input, "bob@acme")
+    await sleep(DEBOUNCE * 3)
+    h.reply()
+    await sleep(500)
+    assert.deepEqual(activeValues(h), [], "the results may still come")
+    await sleep(1600)
+    assert.deepEqual(activeValues(h), ["t-1"])
+
+    type(h.input, "ann@acme")
+    await sleep(DEBOUNCE * 3)
+    h.reply()
+    keydown(h.input, "End")
+    await sleep(2100)
+    assert.deepEqual(activeValues(h), ["t-2"])
+  })
+
+  test("a handler that sends its results after the reply is waited for", async () => {
+    const h = mount()
+    open(h)
+    const search = async (text) => {
+      type(h.input, text)
+      await sleep(DEBOUNCE * 3)
+    }
+    await search("bob@acme")
+    patch(h, { items: [item({ id: "bob", value: "bob", label: "Bob Jones" })] })
+    h.reply()
+    await search("ann@acme")
+    h.reply()
+    patch(h, { items: [item({ id: "ann", value: "ann", label: "Ann Lee" })] })
+    await search("cy@acme")
+    h.reply()
+    assert.deepEqual(activeValues(h), [], "this is still the old result")
+    patch(h, { items: [item({ id: "cy", value: "cy", label: "Cy Young" })] })
+    assert.deepEqual(activeValues(h), ["cy"])
+  })
+
   test("Enter with nothing highlighted does nothing", () => {
     const h = mount({ items: [] })
     open(h)

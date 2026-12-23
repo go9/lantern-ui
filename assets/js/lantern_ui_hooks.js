@@ -1636,6 +1636,19 @@ const LanternSidebar = {
   },
 }
 
+// A reply says that the handler ran, not that its results are here: it may still be searching. An
+// unchanged list is the answer at once if the last results came with their reply (`hook.prompt`).
+// shortcut: else after 2 seconds, so a slower search shows its old results as if they were new.
+function onAnswer(hook, list, mark) {
+  if (hook.old !== list) hook.prompt = true
+  if (hook.prompt) hook.old = null
+  mark()
+  return setTimeout(() => {
+    hook.old = null
+    mark()
+  }, 2000)
+}
+
 // The focus stays in the input. This is how people see and hear which item Enter picks.
 function markActive(input, items, active) {
   for (const item of items) item.toggleAttribute("data-active", item === active)
@@ -1711,14 +1724,16 @@ const LanternAutocomplete = {
       server: this.el.dataset.value,
       value: this.hidden.value,
       text: this.input.value,
+      list: this.list(),
       focused: document.activeElement === this.input,
     }
   },
 
   updated() {
-    const { server, value, text, focused } = this.before
+    const { server, value, text, focused, list } = this.before
     const { panel, control } = this
     this.capture()
+    if (this.typed && !this.search && this.list() !== list) this.prompt = false
     if (this.el.dataset.value === server) this.hidden.value = value
     const typing = (focused || this.open) && this.hidden.value === value
     this.input.value = typing ? text : this.label()
@@ -1763,7 +1778,7 @@ const LanternAutocomplete = {
     const visible = this.visible()
     let active = visible.find((item) => item.dataset.value === this.active)
     if (this.typed) {
-      // A handler may reply before its options are there. Until the list changes only a match counts.
+      // These may still be the old options. Then only a match counts.
       const old = this.old === this.list()
       active = this.search ? null : visible.find((item) => !old || matches(item))
     }
@@ -1823,15 +1838,15 @@ const LanternAutocomplete = {
     const event = this.el.dataset.serverSearch
     if (!event || this.short()) return
     const search = (this.search = {})
-    this.old = this.list()
     this.timer = setTimeout(() => {
+      this.old = this.list()
       const query = (this.asked = this.query())
       this.pushEvent(event, { query }, () => {
         // LiveView patches the options in the same turn. A newer search keeps waiting.
         setTimeout(() => {
           if (this.search !== search) return
           this.search = null
-          this.render()
+          this.timer = onAnswer(this, this.list(), () => this.render())
         })
       })
     }, parseInt(this.el.dataset.debounce, 10))
@@ -2593,13 +2608,15 @@ const LanternCommand = {
       moved: this.moved && { id, value: dataset?.value },
       focused: document.activeElement === this.input,
       query: this.input.value,
+      list: this.list.textContent,
       serverOpen: this.el.dataset.open != null,
     }
   },
 
   updated() {
-    const { moved, query, focused, serverOpen } = this.before
+    const { moved, query, focused, list, serverOpen } = this.before
     this.capture()
+    if (this.open && !this.waiting && this.list.textContent !== list) this.prompt = false
     // Re-assert visibility. The server renders `hidden={!@open}` and @open
     // defaults to false, so EVERY patch caused by on_search re-adds the
     // attribute and the palette disappears mid-typing — while the hook still
@@ -2661,7 +2678,7 @@ const LanternCommand = {
     const same = ({ id, dataset }) => (moved.value ? dataset.value === moved.value : id === moved.id)
     const index = moved ? items.findIndex(same) : -1
     this.moved = index >= 0
-    // A handler may reply before its results are there. Until the list changes only a match counts.
+    // These may still be the old results. Then only a match counts.
     const old = this.old === this.list.textContent
     const first = !this.open || this.waiting ? -1 : items.findIndex((item) => !old || this.matches(item))
     this.setActive(this.moved ? index : first)
@@ -2711,16 +2728,17 @@ const LanternCommand = {
     clearTimeout(this.searchTimer)
     const event = this.el.dataset.onSearch
     const search = (this.waiting = event ? {} : null)
-    this.old = event && this.list.textContent
     this.filter()
     this.mark()
     if (!event) return
-    const push = () =>
+    const push = () => {
+      this.old = this.list.textContent
       this.pushTo(event, { query: this.input.value.trim() }, () => {
         if (this.waiting !== search) return // a newer one is on its way, or the palette is closed
         this.waiting = null
-        this.mark()
+        this.searchTimer = onAnswer(this, this.list.textContent, () => this.moved || this.mark())
       })
+    }
     delay ? (this.searchTimer = setTimeout(push, delay)) : push()
   },
 

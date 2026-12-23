@@ -36,9 +36,8 @@ What behaves differently:
   `command` take `nil` as "none".
 - A `select` with several choices shows their names, and "3 selected" only when they do not fit.
 - Tab in an open `select` takes the marked option along.
-- After a search the first result is marked. When the list is the same as before the search, the
-  results may still be on their way: only an item with the text in it is marked. The arrows go to
-  any item.
+- After a search the first result is marked, and Enter takes it. Where a handler replies first and
+  sends its results later, an old result is not marked, unless none came in 2 seconds.
 
 ## Unreleased table View control
 

@@ -289,6 +289,43 @@ describe("the server", () => {
     assert.deepEqual(h.marked(), ["Alma"])
   })
 
+  test("the same list is the answer too: search by email finds one person twice", async () => {
+    const h = mount({ search: "find" })
+    const search = async (text) => {
+      type(h.part("input"), text)
+      await sleep(15)
+    }
+    await search("bob")
+    h.patch({ options: [["Bob Jones", "4"]] })
+    h.reply()
+    await sleep(5)
+    await search("bob@acme")
+    h.reply()
+    await sleep(5)
+    assert.deepEqual(h.marked(), ["Bob Jones"])
+
+    // The results of this one come after the reply, so from now on the hook waits for them.
+    await search("ann@acme")
+    h.reply()
+    await sleep(5)
+    h.patch({ options: [["Ann Lee", "5"]] })
+    await search("cy@acme")
+    h.reply()
+    await sleep(5)
+    assert.deepEqual(h.marked(), [], "this is still the old result")
+    type(h.part("input"), "cy@acme.test")
+    h.patch({ options: [["Al Older", "7"]] })
+    await sleep(15)
+    h.reply()
+    await sleep(5)
+    assert.deepEqual(h.marked(), [], "this answered the search before")
+    await sleep(2100)
+    assert.deepEqual(h.marked(), ["Al Older"], "Enter always gets something to take")
+    h.patch({ options: [["Cy Young", "6"]] })
+    keydown(h.part("input"), "Enter")
+    assert.deepEqual(h.events, [["who", "6"]])
+  })
+
   test("opened again after a choice, it asks for every option", async () => {
     const h = mount({ search: "find" })
     open(h)
