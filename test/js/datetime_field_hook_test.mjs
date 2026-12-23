@@ -40,6 +40,11 @@ function type(m, text) {
   }
 }
 
+function backspace(m) {
+  const init = { inputType: "deleteContentBackward", bubbles: true, cancelable: true }
+  assert.equal(m.document.activeElement.dispatchEvent(new m.window.InputEvent("beforeinput", init)), false)
+}
+
 // A patch that does not touch the value still puts the server's copy back.
 function patch(m, value = m.input.defaultValue) {
   m.input.setAttribute("value", value)
@@ -172,13 +177,13 @@ test("left, right and Backspace move, and only the part they leave is a tab stop
   assert.equal(keydown(m.part("day"), "5").defaultPrevented, false)
   assert.equal(m.shown(), "12 24 2026")
   assert.deepEqual([...m.el.querySelectorAll('[tabindex="0"]')].map((el) => el.dataset.key), ["day"])
-  const erase = new m.window.InputEvent("beforeinput", { data: null, bubbles: true, cancelable: true })
-  assert.equal(m.part("day").dispatchEvent(erase), true)
-  m.part("day").value = ""
-  m.part("day").dispatchEvent(new m.window.InputEvent("input", { bubbles: true }))
+  m.part("day").setSelectionRange(2, 2)
+  backspace(m)
+  assert.equal(m.part("day").value, "")
   assert.equal(m.input.value, "")
   assert.equal(m.part("day").getAttribute("aria-valuetext"), "empty")
-  keydown(m.part("day"), "Backspace")
+  // The browser would delete in the part that has the focus by then.
+  assert.equal(keydown(m.part("day"), "Backspace").defaultPrevented, true)
   assert.equal(m.focused(), "month")
   keydown(m.part("month"), "ArrowLeft")
   assert.equal(m.focused(), "month")
@@ -299,4 +304,23 @@ test("February 29 can be typed over a date of a year without it", () => {
   assert.equal(left.shown(), "02 28 2026")
   assert.equal(left.input.value, "2026-02-28")
   left.unmount()
+})
+
+test("a second click on a part does not change what the next digits do", () => {
+  const m = mount("2026-12-24")
+  const click = (caret) => {
+    m.part("day").focus()
+    m.part("day").click()
+    m.part("day").setSelectionRange(caret, caret) // Chrome drops the selection after the click
+  }
+  click(2)
+  click(0)
+  type(m, "3")
+  assert.equal(m.shown(), "12 3 2026")
+  assert.equal(m.focused(), "day")
+  click(0) // the 3 is taken, and the next digit starts again
+  assert.equal(m.input.value, "2026-12-03")
+  type(m, "15")
+  assert.equal(m.input.value, "2026-12-15")
+  m.unmount()
 })

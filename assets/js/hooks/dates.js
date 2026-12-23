@@ -215,8 +215,10 @@ export const LanternDatetimeField = {
       if (target.closest('[data-part="clear"]')) {
         this.commit({})
         this.parts()[0].focus()
-      } else if (target.dataset.key) target.select()
-      else if (!target.closest("button")) this.input.focus()
+      } else if (target.dataset.key) {
+        if (this.typing) this.commit()
+        target.select()
+      } else if (!target.closest("button")) this.input.focus()
     })
     this.el.addEventListener("lantern:set-date", (e) => {
       const { year, month, day } = parseValue(e.detail.value)
@@ -253,12 +255,17 @@ export const LanternDatetimeField = {
     return this.parts().find((part) => part.dataset.key === this.at)
   },
 
-  // "1/5/2026" and "8:45": a separator ends a part that is being typed.
+  // The first digit replaces the whole part, and Backspace empties it, wherever a second click
+  // put the caret. In "1/5/2026" and "8:45" a separator ends a part that is being typed.
   filter(e) {
-    if (e.data == null) return
-    if ((e.target.dataset.key === "meridiem" ? /^[ap]/i : /^\d+$/).test(e.data)) return
+    const part = e.target
+    const erase = /^delete/.test(e.inputType)
+    const fits = (part.dataset.key === "meridiem" ? /^[ap]/i : /^\d+$/).test(e.data)
+    if (erase || (fits && !this.typing)) part.value = ""
+    if (fits || (e.data == null && !erase)) return
     e.preventDefault()
-    if (this.typing) this.move(1)
+    if (erase) this.type(part)
+    else if (this.typing) this.move(1)
   },
 
   type(part) {
@@ -283,9 +290,10 @@ export const LanternDatetimeField = {
     const step = { ArrowUp: 1, ArrowDown: -1 }[e.key]
     const move = { ArrowRight: 1, ArrowLeft: -1 }[e.key]
     if (e.key === "Enter") return this.typing && this.commit()
-    if (e.key === "Backspace" && !e.target.value) return this.move(-1)
-    if (!step && !move) return
+    const back = e.key === "Backspace" && !e.target.value
+    if (!step && !move && !back) return
     e.preventDefault()
+    if (back) return this.move(-1)
     if (move) return this.move(move)
 
     const [min, max] = DATE_PARTS[key]
