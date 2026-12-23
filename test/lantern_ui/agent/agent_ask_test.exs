@@ -81,6 +81,7 @@ defmodule LanternUI.Agent.AgentAskTest do
     html = html(type: "choice", options: ["A", "B"], recommended: "B")
     assert html |> Floki.find("label") |> List.last() |> Floki.text() =~ "Recommended"
     assert Floki.find(html, "[checked]") == []
+    assert Floki.attribute(html, "fieldset", "aria-label") == ["May I?"]
   end
 
   test "a file with an upload shows what was picked" do

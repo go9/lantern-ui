@@ -16,9 +16,9 @@
   line-height: 1.5;
   transition: background-color 200ms ease, color 200ms ease;
 }
-.lui-agent-expired[data-state="expired"] .lui-agent-expired-strip { background: var(--lantern-tone-warning-bg, color-mix(in oklab, var(--lantern-warning) 8%, var(--lantern-surface-raised))); color: var(--lantern-warning); }
+.lui-agent-expired[data-state="expired"] .lui-agent-expired-strip { background: var(--lantern-tone-warning-bg, color-mix(in oklab, var(--lantern-warning) 6%, var(--lantern-surface-raised))); color: var(--lantern-warning); }
 .lui-agent-expired[data-state="timed_out"] .lui-agent-expired-strip { background: var(--lui-agent-hover-strong); }
-.lui-agent-expired[data-state="failed"] .lui-agent-expired-strip { background: var(--lantern-tone-danger-bg, color-mix(in oklab, var(--lantern-danger) 8%, var(--lantern-surface-raised))); color: var(--lantern-danger); }
+.lui-agent-expired[data-state="failed"] .lui-agent-expired-strip { background: var(--lantern-tone-danger-bg, color-mix(in oklab, var(--lantern-danger) 6%, var(--lantern-surface-raised))); color: var(--lantern-danger); }
 .lui-agent-expired-strip b { font-weight: 500; }
 
 .lui-agent-expired .lui-agent-card { position: relative; }

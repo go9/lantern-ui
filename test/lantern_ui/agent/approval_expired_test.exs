@@ -46,6 +46,11 @@ defmodule LanternUI.Agent.ApprovalExpiredTest do
     assert Floki.attribute(html(on_submit: "go"), "form", "phx-submit") == ["go"]
   end
 
+  test "the title is on the card and names the form" do
+    assert words(html([]), "h3") == "Send the order?"
+    assert Floki.attribute(html(state: "approved"), "form", "aria-label") == ["Send the order?"]
+  end
+
   test "the button of a lapsed request fits the state, and can be changed" do
     for {state, text} <- [{"expired", "Ask again"}, {"timed_out", "Resume"}, {"failed", "Retry"}] do
       assert words(html(state: state), "button") == text

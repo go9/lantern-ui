@@ -61,6 +61,8 @@ defmodule LanternUI.Agent.CredentialSetupTest do
     assert Floki.attribute(html, "input", "placeholder") == ["xoxb-…", "32 characters"]
     assert Floki.attribute(html, "input", "autocomplete") == ~w(off off)
     assert open?(html, "form") and not open?(html, "saved")
+    [title] = Floki.attribute(html, "form", "aria-labelledby")
+    assert html |> Floki.find("##{title}") |> Floki.text() == "Connect chat"
     assert html |> Floki.find("button[type=submit]") |> Floki.text() |> String.trim() == "Connect"
   end
 
