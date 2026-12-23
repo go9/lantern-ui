@@ -37,13 +37,11 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Charts
 
-- `area_chart/1` — A time-series area + line chart.
-- `bar_chart/1` — A categorical bar chart.
-- `chart_card/1` — A token-styled chart card for a title, value, caller controls, and chart content.
-- `chart_settings/1` — Native server-owned chart controls inside LanternUI's existing Popover.
-- `line_chart/1` — A multi-series time-series line chart with a legend and a shared crosshair tooltip.
-- `sparkline/1` — A compact trend sparkline (no axes).
-- `time_series_chart/1` — Render a generic series-first chart using server-computed SVG geometry.
+- `area_chart/1` — Deprecated: `time_series_chart/1` with `type="area"` draws the same.
+- `chart_card/1` — A card with a title and a number in front of a chart.
+- `line_chart/1` — Deprecated: `time_series_chart/1` draws the same.
+- `sparkline/1` — The shape of a trend, without axes.
+- `time_series_chart/1` — Lines, areas, bars or points, for one series or several.
 
 ### LanternUI.Components.Accordion
 
@@ -60,7 +58,7 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Alert
 
-- `alert/1` — Inline status alert.
+- `alert/1` — An icon, a title and a message.
 
 ### LanternUI.Components.AlertDialog
 
@@ -72,11 +70,11 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Avatar
 
-- `avatar/1` — Compact initials or fallback-content avatar.
+- `avatar/1` — Initials, or a photo that fills the shape.
 
 ### LanternUI.Components.Badge
 
-- `badge/1` — Status badge / pill.
+- `badge/1` — A status or a count in a pill.
 
 ### LanternUI.Components.Breadcrumb
 
@@ -93,8 +91,8 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Card
 
-- `card/1` — A bounded panel: a titled surface that groups related content on a page.
-- `card_grid/1` — A responsive grid of cards.
+- `card/1` — A box with an optional head and foot.
+- `card_grid/1` — Cards side by side.
 
 ### LanternUI.Components.Checkbox
 
@@ -147,7 +145,7 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.DescriptionList
 
-- `description_list/1` — Label/value pairs for a record's detail view — the `<dl>` every show page hand-rolls.
+- `description_list/1` — Pairs side by side, one column on a narrow screen.
 
 ### LanternUI.Components.DiffViewer
 
@@ -164,7 +162,7 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.EmptyState
 
-- `empty_state/1` — Quiet empty/zero state for tables, lists, and panels.
+- `empty_state/1` — An icon, a title, a sentence and one action.
 
 ### LanternUI.Components.EvidenceBadge
 
@@ -188,7 +186,7 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Icon
 
-- `icon/1` — Renders an icon by name.
+- `icon/1` — An icon as big as the text around it, in the text's color.
 
 ### LanternUI.Components.IconButton
 
@@ -202,8 +200,7 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Kbd
 
-- `kbd/1` — Standalone keyboard shortcut hint `<kbd>` component.
-- `kbd_group/1` — Standalone keyboard shortcut hint `<kbd>` component.
+- `kbd/1` — One key, or one keycap for each key of a list.
 
 ### LanternUI.Components.Layout
 
@@ -222,7 +219,7 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Loading
 
-- `loading/1` — Inline loading indicator — ring spinner or staggered dots.
+- `loading/1` — A spinner the color of the text around it.
 
 ### LanternUI.Components.LogView
 
@@ -332,7 +329,7 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Separator
 
-- `separator/1` — Visual divider — horizontal, vertical, or labeled.
+- `separator/1` — A line between two parts of a page.
 
 ### LanternUI.Components.Settings
 
@@ -353,7 +350,7 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Skeleton
 
-- `skeleton/1` — Decorative, CSS-only placeholder for content that is still loading.
+- `skeleton/1` — A pulsing block.
 
 ### LanternUI.Components.Slider
 
@@ -374,8 +371,8 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Stat
 
-- `stat_card/1` — Renders one compact summary metric.
-- `stat_grid/1` — Renders a responsive collection of summary metrics; emits nothing when empty.
+- `stat_card/1` — One metric.
+- `stat_grid/1` — Metrics in a row that wraps.
 
 ### LanternUI.Components.StateGlyph
 
@@ -1005,8 +1002,9 @@ From `docs/recipes.md` (Block 2: dashboard with stats, chart, and activity):
       <:stat :for={stat <- @stats} label={stat.label} value={stat.value} subtitle={stat.subtitle} />
     </.stat_grid>
     <.card title="Merged per day" description="Last 14 days across 4 repos.">
-      <.area_chart
+      <.time_series_chart
         id="dashboard-merged"
+        type="area"
         series={@series}
         height={220}
         aria_label="Merged tickets per day"
@@ -1027,71 +1025,23 @@ From `docs/recipes.md` (Block 2: dashboard with stats, chart, and activity):
 </.page_shell>
 ```
 
-From `docs/recipes.md` (Generic time-series chart):
+From `docs/recipes.md` (Chart in a card):
 
 ```heex
-<.time_series_chart
-  id="portfolio-performance"
-  aria_label="Portfolio value over time"
-  series={[
-    %{id: :collection, label: "Collection", points: @collection_points},
-    %{id: :inventory, label: "Inventory", points: @inventory_points}
-  ]}
-  type={@chart_type}
-  curve={@curve}
-  visible_series={@visible_series}
-/>
-```
-
-From `docs/recipes.md` (Generic time-series chart):
-
-```heex
-<.time_series_chart
-  id="monthly-sales"
-  type={:bar}
-  select_event="select_sales_month"
-  hover_event="hover_sales_month"
-  reference_lines={[%{label: "Average", value: @average_sales}]}
-  series={@sales_series}
-/>
-```
-
-From `docs/recipes.md` (Generic time-series chart):
-
-```heex
-<.chart_card id="portfolio-card" title="Portfolio value" value={@total_value}>
-  <:tabs><.button size="sm" variant="ghost">Value</.button></:tabs>
-  <:range_controls>
-    <.button size="sm" variant="outline" phx-click="range" phx-value-range="6M">6M</.button>
-    <.button size="sm" variant="outline" phx-click="range" phx-value-range="1Y">1Y</.button>
-  </:range_controls>
-  <:settings_trigger>
-    <.chart_settings
-      id="portfolio-settings"
-      series={@series}
-      type={Atom.to_string(@chart_type)}
-      curve={Atom.to_string(@curve)}
-      visible_series={@visible_series}
-      grid={@grid}
-      axes={@axes}
-      glyphs={@glyphs}
-      cumulative={@cumulative}
-      compare_previous={@compare_previous}
-      phx-change="chart_settings"
-    />
-  </:settings_trigger>
+<.chart_card title="Orders" value={@total}>
+  <:actions>
+    <.button :for={days <- [7, 30]} size="sm" pressed={@days == days} phx-click="days" phx-value-days={days}>
+      {days} days
+    </.button>
+  </:actions>
   <.time_series_chart
-    id="portfolio-chart"
-    aria_label="Portfolio value over time"
-    series={@series}
-    type={@chart_type}
-    curve={@curve}
-    visible_series={@visible_series}
-    grid={@grid}
-    axes={@axes}
-    glyphs={@glyphs}
+    id="orders"
+    type="bar"
+    aria_label="Orders per day"
+    series={[%{id: "orders", label: "Orders", points: @points}]}
+    reference_lines={[%{label: "Average", value: @average}]}
+    on_select="open_day"
   />
-  <:footer_note>Values update daily.</:footer_note>
 </.chart_card>
 ```
 
@@ -1550,34 +1500,6 @@ From `docs/recipes.md` (Cockpit dock (right conversation panel)):
     <.message_scroller id="cockpit-messages">…</.message_scroller>
   </:thread>
 </.cockpit_dock>
-```
-
-From `docs/components.md` (Charts):
-
-```heex
-<LanternUI.Charts.area_chart
-  id="price-history"
-  series={[%{date: "2024-01-01", value: 24.5}, %{date: "2024-02-01", value: 27.1}]}
-  value_format={:currency}
-  height={250}
-/>
-
-<LanternUI.Charts.sparkline id="trend" series={[3, 5, 4, 6, 8, 7, 9]} />
-
-<LanternUI.Charts.bar_chart
-  id="sales"
-  series={[%{label: "Q1", value: 42}, %{label: "Q2", value: 31}]}
-/>
-
-<LanternUI.Charts.line_chart
-  id="pod-cpu"
-  series={[
-    %{label: "web-1", color: "var(--color-primary)",
-      points: [{~U[2024-11-20 14:00:00Z], 0.25}, {~U[2024-11-20 14:05:00Z], 0.31}]},
-    %{label: "web-2", points: [{~U[2024-11-20 14:00:00Z], 0.18}, {~U[2024-11-20 14:05:00Z], 0.22}]}
-  ]}
-  value_format={&"#{&1} cores"}
-/>
 ```
 
 From `docs/components.md` (Summary stats):

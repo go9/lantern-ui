@@ -34,123 +34,90 @@
 
 ### LanternUI.Charts
 
-Native LiveView chart components — server-rendered SVG, minimal JS.
+Charts the server draws as SVG.
 
 #### `area_chart/1`
 
-A time-series area + line chart.
+Deprecated: `time_series_chart/1` with `type="area"` draws the same.
 
-- `aria_label` (:string, default "Area chart") — Accessible name for the SVG.
-- `class` (:string) — Extra classes merged onto the root element.
-- `empty_message` (:string, default "No data") — Copy shown when series is empty.
-- `gap_after_days` (:integer) — Break the line across larger unobserved date gaps.
-- `height` (:integer, default 250) — SVG viewBox height in CSS pixels.
-- `id` (:string, required) — Stable DOM id for the chart root and hover hook.
-- `series` (:list, default []) — Dated points: %{date: ISO|Date, value: number}.
-- `smooth` (:boolean, default true) — Curve the line between points.
-- `value_format` (:any, default :number) — `:number` | `:currency` | a 1-arity function `(number -> String.t())`
-- `zero_baseline` (:boolean, default true) — Include zero in the y-axis domain.
-
-#### `bar_chart/1`
-
-A categorical bar chart.
-
-- `aria_label` (:string, default "Bar chart") — Accessible name for the SVG.
-- `class` (:string) — Extra classes merged onto the root element.
-- `empty_message` (:string, default "No data") — Copy shown when series is empty.
-- `height` (:integer, default 180) — SVG viewBox height in CSS pixels.
-- `id` (:string, required) — Stable DOM id for the chart root.
-- `series` (:list, default []) — Categories: %{label: String.t(), value: number, href: String.t() | nil}.
-- `value_format` (:any, default :number) — `:number` | `:currency` | a 1-arity function `(number -> String.t())`
+- `aria_label` (:string, default "Area chart") — What the chart shows.
+- `class` (:any) — Extra classes.
+- `empty_message` (:string, default "No data") — Shown when there are no points.
+- `gap_after_days` (:integer) — Break the line where more days are missing.
+- `height` (:integer, default 250) — Height of the plot in pixels.
+- `id` (:string) — Generated when left out.
+- `rest` (:global) — HTML and `phx-*` attributes for the outer element.
+- `series` (:list, default []) — `%{date, value}` for each point.
+- `smooth` (:boolean, default true) — Curve the line between the points.
+- `value_format` (:any, default :number) — As in `time_series_chart/1`.
+- `zero_baseline` (:boolean, default true) — Start the axis at zero.
 
 #### `chart_card/1`
 
-A token-styled chart card for a title, value, caller controls, and chart content.
+A card with a title and a number in front of a chart.
 
-- `class` (:any) — Extra classes merged onto the card.
-- `empty` (:string) — When set, show this one empty message in place of the value and chart.
-- `id` (:string, required) — Stable chart card id.
-- `title` (:string, required) — Card heading.
-- `value` (:any) — Optional headline value displayed beside the title.
+- `class` (:any) — Extra classes.
+- `id` (:string) — Generated when left out.
+- `rest` (:global) — HTML and `phx-*` attributes for the card.
+- `title` (:string) — What the chart is about.
+- `value` (:any) — The number people look for, already formatted.
 Slots:
-- `:empty_action` — Optional action shown with the empty message.
-- `:footer_note` — Optional explanatory note below the chart.
-- `:inner_block` (required) — Chart content.
-- `:range_controls` — Consumer-owned date-range controls.
-- `:settings_trigger` — A chart_settings/1 control, usually a popover trigger and panel.
-- `:tabs` — Optional chart tabs or other header controls.
-
-#### `chart_settings/1`
-
-Native server-owned chart controls inside LanternUI's existing Popover.
-
-- `allowed_types` (:list, default ["line", "area", "stacked_area", "bar", "stacked_bar", "grouped_bar", "points"]) — Chart type values offered by the native select.
-- `axes` (:boolean, default true) — Whether chart axes are enabled.
-- `compare_previous` (:boolean, default false) — Whether the consumer includes previous-period comparison data.
-- `cumulative` (:boolean, default false) — Whether the consumer uses cumulative values.
-- `curve` (:string, default "linear") — Current line or area curve.
-- `glyphs` (:boolean, default false) — Whether point glyphs are enabled.
-- `grid` (:boolean, default true) — Whether horizontal grid lines are enabled.
-- `id` (:string, required) — Stable settings popover id.
-- `rest` (:global) — Native form event attributes.
-- `series` (:list, default []) — Series to expose as visibility checkboxes.
-- `type` (:any, default "line") — Current chart type as an atom or string.
-- `visible_series` (:list) — Visible ids; nil checks every series.
-Slots:
-- `:trigger` — Optional custom popover trigger; defaults to a labeled Settings button.
+- `:actions` — Controls at the top right, such as the period.
+- `:footer_note` — A remark under the chart.
+- `:heading` — Replaces the `title`, for a heading of another level.
+- `:inner_block` (required) — The chart.
+- `:range_controls` — Deprecated, use `actions`.
 
 #### `line_chart/1`
 
-A multi-series time-series line chart with a legend and a shared crosshair tooltip.
+Deprecated: `time_series_chart/1` draws the same.
 
-- `aria_label` (:string, default "Line chart") — Accessible name for the SVG.
-- `class` (:string) — Extra classes merged onto the root element.
-- `empty_message` (:string, default "No data") — Copy shown when series is empty.
-- `height` (:integer, default 200) — SVG viewBox height in CSS pixels.
-- `id` (:string, required) — Stable DOM id for the chart root and hover hook.
-- `legend` (:boolean, default true) — Show the series color key under the chart.
-- `series` (:list, default []) — Named series maps with points and optional color.
-- `value_format` (:any, default :number) — `:number` | `:currency` | a 1-arity function `(number -> String.t())`
+- `aria_label` (:string, default "Line chart") — What the chart shows.
+- `class` (:any) — Extra classes.
+- `empty_message` (:string, default "No data") — Shown when there are no points.
+- `height` (:integer, default 200) — Height of the plot in pixels.
+- `id` (:string) — Generated when left out.
+- `rest` (:global) — HTML and `phx-*` attributes for the outer element.
+- `series` (:list, default []) — `%{label, points}` for each series.
+- `value_format` (:any, default :number) — As in `time_series_chart/1`.
 
 #### `sparkline/1`
 
-A compact trend sparkline (no axes).
+The shape of a trend, without axes.
 
-- `aria_label` (:string, default "Sparkline") — Accessible name for the SVG.
-- `class` (:string) — Extra classes merged onto the root element.
-- `color` (:string) — Optional stroke and fill color; defaults to var(--lantern-chart-1).
-- `height` (:integer, default 40) — SVG viewBox height in CSS pixels.
-- `id` (:string, required) — Stable DOM id for the sparkline SVG.
-- `series` (:list, default []) — Numeric values plotted left-to-right.
+- `aria_label` (:string) — What the trend shows.
+- `class` (:any) — Extra classes.
+- `height` (:integer, default 40) — Height in pixels.
+- `rest` (:global) — HTML and `phx-*` attributes for the `svg`.
+- `series` (:list, default []) — The numbers, from left to right.
 
 #### `time_series_chart/1`
 
-Render a generic series-first chart using server-computed SVG geometry.
+Lines, areas, bars or points, for one series or several.
 
-- `annotations` (:list, default []) — Optional markers keyed by x.
-- `aria_label` (:string, default "Time series chart") — Accessible name for the SVG.
-- `axes` (:boolean, default true) — Show x and y labels.
-- `baseline` (:atom, values: zero, auto, default :zero) — `:zero` includes zero; `:auto` fits the value range.
-- `class` (:string) — Extra classes merged onto the root element.
-- `comparison` (:list, default []) — Optional previous-period series set.
-- `curve` (:atom, values: linear, monotone, step, cardinal, default :linear) — Line interpolation: :linear, :monotone, :step or :cardinal.
-- `data_table` (:atom, values: hidden, disclosure, default :hidden) — Accessible table is screen-reader only by default; `:disclosure` shows it.
-- `empty_message` (:string, default "No data") — Copy shown when no valid series remains.
-- `glyphs` (:boolean, default false) — Render a marker at each available point.
-- `grid` (:boolean, default true) — Show horizontal y-axis grid lines.
-- `height` (:integer, default 240) — Fixed chart height in CSS pixels.
-- `hover_event` (:string) — Optional debounced LiveView event pushed while hovering.
-- `id` (:string, required) — Stable chart id.
-- `orientation` (:atom, values: vertical, horizontal, default :vertical) — Bar orientation; applies to bar chart types.
-- `reference_lines` (:list, default []) — Optional horizontal reference lines: %{label, value}.
-- `select_event` (:string) — Optional LiveView event pushed when an x value is selected.
-- `series` (:list, default []) — Series maps with id, label, optional CSS token color and %{x, y} points.
-- `type` (:atom, values: line, area, points, stacked_area, bar, stacked_bar, grouped_bar, default :line) — Series renderer: line, area, points, stacked area, or bar grouping mode.
-- `value_format` (:any, default :number) — `:number`, `:currency`, or a 1-arity number formatter.
-- `variant` (:atom, values: default, hero, default :default) — `:hero` is the headline chart: full-bleed, no grid/axes/legend, a 2px line over a gradient fill, a padded y-domain with run-off below the series, and a one-line value · date readout pinned above the plot.
-- `visible_series` (:list) — Visible series ids; nil shows all.
-- `width` (:integer, default 960) — SSR plot width; the hook fits it to the measured container width.
-- `y_min` (:any) — Optional numeric lower y-domain bound; overrides the baseline lower bound.
+- `annotations` (:list, default []) — Lines that mark a moment, such as a release: `%{label, x}`.
+- `aria_label` (:string, default "Chart") — What the chart shows, for screen readers.
+- `axes` (:boolean, default true) — Show the labels of both axes.
+- `baseline` (:string, values: zero, auto, default "zero") — `auto` fits the axis to the values, for prices that change little.
+- `class` (:any) — Extra classes.
+- `comparison` (:list, default []) — Series of an earlier period, drawn as dashed lines at the same `x`.
+- `curve` (:string, values: linear, monotone, step, cardinal, default "linear") — Line between two points.
+- `data_table` (:string, values: hidden, disclosure, default "hidden") — The values as a table: for screen readers only, or also under a button for everyone.
+- `empty_message` (:string, default "No data") — Shown when there is nothing to draw.
+- `glyphs` (:boolean, default false) — Put a dot on every point of a line.
+- `grid` (:boolean, default true) — Show the grid lines.
+- `height` (:integer, default 240) — Height of the plot in pixels, without the labels.
+- `id` (:string) — Generated when left out.
+- `on_hover` (:string) — Event when a reader rests on an `x`.
+- `on_select` (:string) — Event for a click, a tap or Enter on an `x`.
+- `orientation` (:string, values: vertical, horizontal, default "vertical") — Direction of the bars.
+- `reference_lines` (:list, default []) — Lines across the chart at a value, such as a target: `%{label, value}`.
+- `rest` (:global) — HTML and `phx-*` attributes for the outer element.
+- `series` (:list, default []) — `%{label, points: [%{x, y}]}` for each series, with an optional `id` and CSS `color`.
+- `type` (:string, values: line, area, stacked_area, bar, stacked_bar, points, default "line") — How the series are drawn.
+- `value_format` (:any, default :number) — `:number`, `:currency` (dollars) or a function from a number to text.
+- `variant` (:string, values: default, hero, default "default") — `hero` is for the one chart at the top of a page: edge to edge, without axes.
+- `visible_series` (:list) — Ids of the series to show.
 
 ### LanternUI.Components.Accordion
 
@@ -230,27 +197,28 @@ Slim right rail of agent bubbles.
 
 ### LanternUI.Components.Alert
 
-Inline status alert.
+`alert/1` is a message about the page or the last action, in the flow of the page.
 
 #### `alert/1`
 
-Inline status alert.
+An icon, a title and a message.
 
-- `class` (:any) — Extra classes merged onto the root element.
-- `color` (:string, values: neutral, info, success, warning, danger, promo, default "neutral") — Semantic color; also picks the default status icon.
-- `dismiss_label` (:string, default "Close") — Accessible label for the dismiss button.
-- `hide_close` (:boolean, default true) — Hide the dismiss button (default).
-- `hide_icon` (:boolean, default false) — Omit the leading status icon.
-- `id` (:string) — Element id; auto-generated when omitted.
-- `on_close` (:any) — JS command run when the alert is dismissed; its presence shows the close button.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `role` (:string, default "alert") — Announcement role; defaults to alert for compatibility.
-- `subtitle` (:string) — Secondary line under the title.
-- `title` (:string) — Primary heading shown next to the icon.
-- `tone_slots` (:boolean, default false) — Opt in to consumer-defined `--lantern-tone-*-bg` alert backgrounds.
+- `class` (:any) — Extra classes.
+- `closable` (:boolean, default false) — Show the dismiss button.
+- `color` (:string, values: neutral, info, success, warning, danger, promo, default "neutral") — What it means.
+- `dismiss_label` (:string, default "Close") — Name of the dismiss button.
+- `hide_close` (:boolean) — Deprecated: use `closable`.
+- `hide_icon` (:boolean, default false) — Leave out the icon.
+- `id` (:string) — Element id.
+- `on_close` (:any) — `JS` command or event name for the dismiss button.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `role` (:string) — `alert` interrupts a screen reader, `status` waits.
+- `subtitle` (:string) — A second line under the title.
+- `title` (:string) — The message in a few words.
+- `tone_slots` (:boolean, default false) — Use your own `--lantern-tone-<color>-bg` as the background, where you defined it.
 Slots:
-- `:icon` — Custom leading icon; overrides the color default.
-- `:inner_block` — Alert body content below the title.
+- `:icon` — Your own icon in place of the color's.
+- `:inner_block` — The message.
 
 ### LanternUI.Components.AlertDialog
 
@@ -327,35 +295,35 @@ Slots:
 
 ### LanternUI.Components.Avatar
 
-Compact initials or fallback-content avatar.
+`avatar/1` stands for a person or a thing: a photo, or its initials.
 
 #### `avatar/1`
 
-Compact initials or fallback-content avatar.
+Initials, or a photo that fills the shape.
 
-- `class` (:any) — 
-- `initials` (:string) — 
-- `rest` (:global) — 
-- `shape` (:string, values: circle, square, default "circle") — 
-- `size` (:string, values: xs, sm, md, lg, default "md") — 
+- `class` (:any) — Extra classes.
+- `initials` (:string) — Letters shown when there is no content.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `shape` (:string, values: circle, square, default "circle") — Outline.
+- `size` (:string, values: xs, sm, md, lg, default "md") — `sm` 32px, `md` 40px, `lg` 48px.
 Slots:
-- `:inner_block` —
+- `:inner_block` — A photo or an icon, instead of the initials.
 
 ### LanternUI.Components.Badge
 
-Status badge / pill.
+`badge/1` shows a short status or count.
 
 #### `badge/1`
 
-Status badge / pill.
+A status or a count in a pill.
 
-- `class` (:any) — Extra classes merged onto the root element.
-- `color` (:string, values: neutral, primary, accent, info, success, warning, danger, promo, default "neutral") — Semantic color token for the badge surface.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `size` (:string, values: sm, md, lg, default "md") — Badge padding and type scale.
-- `variant` (:string, values: soft, solid, outline, default "soft") — Surface style: soft tint, solid fill, or outline border.
+- `class` (:any) — Extra classes.
+- `color` (:string, values: neutral, primary, accent, info, success, warning, danger, promo, default "neutral") — What it means.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `size` (:string, values: sm, md, lg, default "md") — 18, 20 or 24px high.
+- `variant` (:string, values: soft, solid, outline, default "soft") — `soft` in lists, `solid` for the one that matters, `outline` for tags.
 Slots:
-- `:inner_block` (required) — Badge label content.
+- `:inner_block` (required) — Text, an icon or both.
 
 ### LanternUI.Components.Breadcrumb
 
@@ -435,33 +403,33 @@ A month-grid calendar primitive — the pane the date pickers compose.
 
 ### LanternUI.Components.Card
 
-A bounded panel: a titled surface that groups related content on a page.
+`card/1` is a titled box for related content, and `card_grid/1` lays cards out in rows.
 
 #### `card/1`
 
-A bounded panel: a titled surface that groups related content on a page.
+A box with an optional head and foot.
 
-- `class` (:any) — Extra classes merged onto the root element.
-- `description` (:string) — Muted line under the heading.
-- `flush` (:boolean, default false) — Drop the body padding, for content that draws its own edges (tables, lists).
-- `icon` (:string) — Optional leading icon by the heading — a lantern icon name or a host `hero-*` name.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `title` (:string) — Card heading.
+- `class` (:any) — Extra classes.
+- `description` (:string) — A line under the heading.
+- `flush` (:boolean, default false) — No padding around the body.
+- `icon` (:string) — Icon before the heading: a Lantern icon name, or a `hero-*` class from your app.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `title` (:string) — Heading, an `h2`.
 Slots:
-- `:actions` — Right-aligned controls on the header row.
-- `:footer` — Muted strip below the body, separated by a rule.
-- `:header` — Replaces the title/description block entirely.
-- `:inner_block` (required) — Card body.
+- `:actions` — Controls at the end of the head.
+- `:footer` — A quiet strip under a line.
+- `:header` — Your own heading, instead of `title`, `description` and `icon`.
+- `:inner_block` (required) — The body.
 
 #### `card_grid/1`
 
-A responsive grid of cards.
+Cards side by side.
 
-- `class` (:any) — Extra classes merged onto the grid.
-- `min` (:string, default "16rem") — Minimum width a card may flex down to.
-- `rest` (:global) — Arbitrary HTML attributes passed through.
+- `class` (:any) — Extra classes.
+- `min` (:string, default "16rem") — Width a card starts from before the row wraps.
+- `rest` (:global) — HTML and `phx-*` attributes.
 Slots:
-- `:inner_block` (required) — `card/1` children.
+- `:inner_block` (required) — The cards.
 
 ### LanternUI.Components.Checkbox
 
@@ -942,21 +910,21 @@ One open decision: the question, what it decides, and an inline answer.
 
 ### LanternUI.Components.DescriptionList
 
-Label/value pairs for a record's detail view — the `<dl>` every show page hand-rolls.
+`description_list/1` lays out the labels and values of one record, as a `<dl>`.
 
 #### `description_list/1`
 
-Label/value pairs for a record's detail view — the `<dl>` every show page hand-rolls.
+Pairs side by side, one column on a narrow screen.
 
-- `class` (:any) — Extra classes merged onto the root element.
-- `columns` (:integer, values: 1, 2, 3, default 2) — Pairs per row on wide viewports.
-- `layout` (:string, values: stacked, inline, dense, default "stacked") — `stacked` puts the label above the value; `inline` puts it alongside; `dense` is the inspector rail.
-- `rest` (:global) — Arbitrary HTML attributes passed through.
+- `class` (:any) — Extra classes.
+- `columns` (:integer, values: 1, 2, 3, default 2) — Pairs per row on a wide screen.
+- `layout` (:string, values: stacked, inline, dense, default "stacked") — Label above the value, beside it, or the side-panel list.
+- `rest` (:global) — HTML and `phx-*` attributes.
 Slots:
-- `:item` (required) — One label/value pair.
-  - `label` — The pair's label.
-  - `wide` — Span every column — for long free text.
-  - `class` — Extra classes merged onto this pair.
+- `:item` (required) — One pair.
+  - `label` — What the value is.
+  - `wide` — Take a whole row, for long text.
+  - `class` — Extra classes on the pair.
 
 ### LanternUI.Components.DiffViewer
 
@@ -1052,20 +1020,20 @@ Dropdown menu on the shared overlay runtime (anchored placement, focus return, E
 
 ### LanternUI.Components.EmptyState
 
-Quiet empty/zero state for tables, lists, and panels.
+`empty_state/1` says why a table, list or panel has nothing in it, and what to do.
 
 #### `empty_state/1`
 
-Quiet empty/zero state for tables, lists, and panels.
+An icon, a title, a sentence and one action.
 
-- `class` (:any) — Extra classes merged onto the root element.
-- `icon` (:string) — Optional leading icon name (a `kind` supplies a default).
-- `kind` (:string, values: , first_use, no_match, error, restricted) — Which empty state this is; sets the default icon and, for `error`, `role=alert`.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `title` (:string, required) — Primary empty-state heading.
+- `class` (:any) — Extra classes.
+- `icon` (:string) — A Lantern icon name or a `hero-*` class from your app.
+- `kind` (:string, values: , first_use, no_match, error, restricted) — Why it is empty.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `title` (:string, required) — What is missing, in a few words.
 Slots:
-- `:action` — CTA buttons or links below the description.
-- `:inner_block` — Supporting description under the title.
+- `:action` — A button or link.
+- `:inner_block` — One sentence under the title.
 
 ### LanternUI.Components.EvidenceBadge
 
@@ -1192,15 +1160,15 @@ Noninteractive host identity, built on `badge/1`.
 
 ### LanternUI.Components.Icon
 
-A small, curated inline-SVG icon set (Heroicons outline paths, MIT).
+`icon/1`: a small set of inline SVG icons (Heroicons outline paths, MIT).
 
 #### `icon/1`
 
-Renders an icon by name.
+An icon as big as the text around it, in the text's color.
 
-- `class` (:any) — Extra classes merged onto the root element.
-- `name` (:string, required, values: adjustments-horizontal, arrow-down-tray, arrow-path, arrow-right, arrow-trending-up, arrow-up-tray, arrows-pointing-in, arrows-pointing-out, bars-3, bookmark, calendar, calendar-days, chart-bar, check, check-circle, chevron-down, chevron-left, chevron-right, chevron-up, chevron-up-down, circle-stack, clock, cloud, cursor-arrow-rays, document, ellipsis-horizontal, ellipsis-vertical, exclamation-circle, folder, folder-open, funnel, globe-alt, inbox, information-circle, magnifying-glass, map-pin, minus, pencil-square, photo, plus, presentation-chart-line, printer, sparkles, squares-2x2, trash, view-columns, window, x-mark) — Icon key from the curated outline set.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
+- `class` (:any) — Extra classes.
+- `name` (:string, required, values: adjustments-horizontal, arrow-down-tray, arrow-path, arrow-right, arrow-trending-up, arrow-up-tray, arrows-pointing-in, arrows-pointing-out, bars-3, bookmark, calendar, calendar-days, chart-bar, check, check-circle, chevron-down, chevron-left, chevron-right, chevron-up, chevron-up-down, circle-stack, clock, cloud, cursor-arrow-rays, document, ellipsis-horizontal, ellipsis-vertical, exclamation-circle, folder, folder-open, funnel, globe-alt, inbox, information-circle, magnifying-glass, map-pin, minus, pencil-square, photo, plus, presentation-chart-line, printer, sparkles, squares-2x2, trash, view-columns, window, x-mark) — One of the names above.
+- `rest` (:global) — HTML and `phx-*` attributes.
 
 ### LanternUI.Components.IconButton
 
@@ -1259,28 +1227,19 @@ Slots:
 
 ### LanternUI.Components.Kbd
 
-Standalone keyboard shortcut hint `<kbd>` component.
+`kbd/1` draws the keys of a keyboard shortcut.
 
 #### `kbd/1`
 
-Standalone keyboard shortcut hint `<kbd>` component.
+One key, or one keycap for each key of a list.
 
-- `class` (:any) — Extra classes merged onto the element.
-- `keys` (:any) — Optional shortcut key or list of shortcut keys (atoms or strings).
-- `rest` (:global) — Arbitrary HTML attributes passed through.
-- `size` (:string, values: xs, sm, md, lg, default "sm") — Size scale for the keycap.
-- `variant` (:string, values: outline, subtle, solid, ghost, default "outline") — Surface style of the keycap.
+- `class` (:any) — Extra classes.
+- `keys` (:any) — A key or a list of keys, atoms or strings.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `size` (:string, values: xs, sm, md, lg, default "md") — 18, 20, 22 or 28px high.
+- `variant` (:string, values: outline, ghost, default "outline") — A keycap, or bare text for inside another control.
 Slots:
-- `:inner_block` — Keyboard hint text or key contents.
-
-#### `kbd_group/1`
-
-Standalone keyboard shortcut hint `<kbd>` component.
-
-- `class` (:any) — Extra classes merged onto the group container.
-- `rest` (:global) — Arbitrary HTML attributes passed through.
-Slots:
-- `:inner_block` (required) — Group of <.kbd> elements and optional separators.
+- `:inner_block` — The key, instead of `keys`.
 
 ### LanternUI.Components.Layout
 
@@ -1461,17 +1420,17 @@ Slots:
 
 ### LanternUI.Components.Loading
 
-Inline loading indicator — ring spinner or staggered dots.
+`loading/1` shows that something is happening: a ring or three dots.
 
 #### `loading/1`
 
-Inline loading indicator — ring spinner or staggered dots.
+A spinner the color of the text around it.
 
-- `class` (:any) — Extra classes merged onto the root element.
-- `label` (:string, default "Loading") — Accessible label for aria-label and screen-reader text.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `size` (:string, values: xs, sm, md, lg, xl, default "md") — Scales ring diameter / dot size (xs ~0.75rem … xl ~2rem).
-- `variant` (:string, values: ring, dots-bounce, dots-fade, dots-scale, default "ring") — Spinner style: rotating ring or three-dot bounce/fade/scale.
+- `class` (:any) — Extra classes.
+- `label` (:string, default "Loading") — What is loading.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `size` (:string, values: xs, sm, md, lg, xl, default "md") — 12, 16, 20, 24 or 32px.
+- `variant` (:string, values: ring, dots, default "ring") — A ring, or three dots.
 
 ### LanternUI.Components.LogView
 
@@ -2182,16 +2141,16 @@ Select — a `FormField`-aware select with a rich listbox path and a `native` fa
 
 ### LanternUI.Components.Separator
 
-Visual divider — horizontal, vertical, or labeled.
+`separator/1` is a rule between two things, across or upright.
 
 #### `separator/1`
 
-Visual divider — horizontal, vertical, or labeled.
+A line between two parts of a page.
 
-- `class` (:any) — Extra classes merged onto the root element.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `text` (:string) — Optional centered label on a horizontal rule.
-- `vertical` (:boolean, default false) — Render a vertical divider instead of horizontal.
+- `class` (:any) — Extra classes.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `text` (:string) — A word in the middle of the line.
+- `vertical` (:boolean, default false) — Stand it upright.
 
 ### LanternUI.Components.Settings
 
@@ -2340,17 +2299,16 @@ Slots:
 
 ### LanternUI.Components.Skeleton
 
-Decorative, CSS-only placeholder for content that is still loading.
+`skeleton/1` holds the place of content that is still loading.
 
 #### `skeleton/1`
 
-Decorative, CSS-only placeholder for content that is still loading.
+A pulsing block.
 
-- `class` (:any) — Extra classes merged onto the root element.
-- `label` (:string) — Opt-in polite announcement: wraps the skeleton in a `role="status"` region.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `style` (:any) — Inline CSS for custom placeholder geometry.
-- `variant` (:string, values: block, text, circle, default "block") — Placeholder shape: generic block, text line, or circle.
+- `class` (:any) — Extra classes.
+- `label` (:string) — Announced once, politely.
+- `rest` (:global) — HTML and `phx-*` attributes, `style` among them.
+- `variant` (:string, values: block, text, circle, default "block") — `block` is a 16px bar, `text` is one line of type, `circle` stands for an avatar.
 
 ### LanternUI.Components.Slider
 
@@ -2444,43 +2402,48 @@ Compact, ordered stage pips for a workflow summary.
 
 ### LanternUI.Components.Stat
 
-Compact summary metrics extracted from the data table overview.
+`stat_card/1` is one number with its label, and `stat_grid/1` is a row of them.
 
 #### `stat_card/1`
 
-Renders one compact summary metric.
+One metric.
 
-- `class` (:any) — Extra classes merged onto the card.
-- `href` (:string) — Optional LiveView navigation target.
-- `icon` (:string) — Optional host heroicon class shown by the label.
-- `id` (:string) — Stable DOM id for the card.
-- `label` (:string, required) — Short caption identifying the metric.
-- `sparkline_label` (:string) — Accessible name for an informative sparkline; without one, the sparkline is decorative.
-- `sparkline_series` (:list) — Optional numeric list rendered as a trend sparkline when no :sparkline slot is passed.
-- `subtitle` (:string) — Optional muted context below the value.
-- `tone` (:string, values: neutral, info, success, warning, danger, promo, ) — Optional semantic tone for subtle card tinting and sparkline accent.
-- `value` (:any, required) — Primary metric value to display.
+- `class` (:any) — Extra classes.
+- `color` (:string, values: neutral, info, success, warning, danger, promo, default "neutral") — What the number means.
+- `href` (:string) — Load a page, here or on another site.
+- `icon` (:string) — A `hero-*` class from your app, shown beside the label.
+- `id` (:string) — Element id.
+- `label` (:string, required) — What the number is.
+- `navigate` (:string) — Go to another LiveView.
+- `patch` (:string) — Patch the current LiveView.
+- `rest` (:global) — HTML and `phx-*` attributes for the card or link.
+- `sparkline_label` (:string) — Says what the trend shows.
+- `sparkline_series` (:list) — Numbers for a trend line, oldest first.
+- `subtitle` (:string) — A quiet line under the value.
+- `value` (:any, required) — The number, formatted.
 Slots:
-- `:sparkline` — Optional trend sparkline slot rendered with the metric.
+- `:sparkline` — Your own chart, instead of `sparkline_series`.
 
 #### `stat_grid/1`
 
-Renders a responsive collection of summary metrics; emits nothing when empty.
+Metrics in a row that wraps.
 
-- `class` (:any) — Extra classes merged onto the grid.
-- `rest` (:global) — Arbitrary HTML attributes passed through to the grid.
+- `class` (:any) — Extra classes.
+- `rest` (:global) — HTML and `phx-*` attributes.
 Slots:
-- `:stat` — A summary metric card; provide its value with the :value attribute or inner content.
-  - `id` — Stable DOM id for the card.
-  - `label` — Short caption identifying the metric.
-  - `value` — Primary metric value; inner slot content takes precedence when present.
-  - `icon` — Optional host heroicon class shown by the label.
-  - `subtitle` — Optional muted context below the value.
-  - `tone` — Optional semantic tone for tinting and sparkline accent.
-  - `sparkline_series` — Optional numeric list rendered as a trend sparkline.
-  - `sparkline_label` — Accessible name for an informative sparkline.
-  - `href` — Optional LiveView navigation target.
-  - `class` — Extra classes merged onto this card.
+- `:stat` — One metric, with `stat_card/1`'s attributes.
+  - `id` — Element id.
+  - `label` — What the number is.
+  - `value` — The number, formatted.
+  - `icon` — A `hero-*` class from your app.
+  - `subtitle` — A quiet line under the value.
+  - `color` — What the number means.
+  - `sparkline_series` — Numbers for a trend line.
+  - `sparkline_label` — Says what the trend shows.
+  - `navigate` — Go to another LiveView.
+  - `patch` — Patch the current LiveView.
+  - `href` — Load a page.
+  - `class` — Extra classes.
 
 ### LanternUI.Components.StateGlyph
 
@@ -3520,8 +3483,9 @@ From `docs/recipes.md` (Block 2: dashboard with stats, chart, and activity):
       <:stat :for={stat <- @stats} label={stat.label} value={stat.value} subtitle={stat.subtitle} />
     </.stat_grid>
     <.card title="Merged per day" description="Last 14 days across 4 repos.">
-      <.area_chart
+      <.time_series_chart
         id="dashboard-merged"
+        type="area"
         series={@series}
         height={220}
         aria_label="Merged tickets per day"
@@ -3542,71 +3506,23 @@ From `docs/recipes.md` (Block 2: dashboard with stats, chart, and activity):
 </.page_shell>
 ```
 
-From `docs/recipes.md` (Generic time-series chart):
+From `docs/recipes.md` (Chart in a card):
 
 ```heex
-<.time_series_chart
-  id="portfolio-performance"
-  aria_label="Portfolio value over time"
-  series={[
-    %{id: :collection, label: "Collection", points: @collection_points},
-    %{id: :inventory, label: "Inventory", points: @inventory_points}
-  ]}
-  type={@chart_type}
-  curve={@curve}
-  visible_series={@visible_series}
-/>
-```
-
-From `docs/recipes.md` (Generic time-series chart):
-
-```heex
-<.time_series_chart
-  id="monthly-sales"
-  type={:bar}
-  select_event="select_sales_month"
-  hover_event="hover_sales_month"
-  reference_lines={[%{label: "Average", value: @average_sales}]}
-  series={@sales_series}
-/>
-```
-
-From `docs/recipes.md` (Generic time-series chart):
-
-```heex
-<.chart_card id="portfolio-card" title="Portfolio value" value={@total_value}>
-  <:tabs><.button size="sm" variant="ghost">Value</.button></:tabs>
-  <:range_controls>
-    <.button size="sm" variant="outline" phx-click="range" phx-value-range="6M">6M</.button>
-    <.button size="sm" variant="outline" phx-click="range" phx-value-range="1Y">1Y</.button>
-  </:range_controls>
-  <:settings_trigger>
-    <.chart_settings
-      id="portfolio-settings"
-      series={@series}
-      type={Atom.to_string(@chart_type)}
-      curve={Atom.to_string(@curve)}
-      visible_series={@visible_series}
-      grid={@grid}
-      axes={@axes}
-      glyphs={@glyphs}
-      cumulative={@cumulative}
-      compare_previous={@compare_previous}
-      phx-change="chart_settings"
-    />
-  </:settings_trigger>
+<.chart_card title="Orders" value={@total}>
+  <:actions>
+    <.button :for={days <- [7, 30]} size="sm" pressed={@days == days} phx-click="days" phx-value-days={days}>
+      {days} days
+    </.button>
+  </:actions>
   <.time_series_chart
-    id="portfolio-chart"
-    aria_label="Portfolio value over time"
-    series={@series}
-    type={@chart_type}
-    curve={@curve}
-    visible_series={@visible_series}
-    grid={@grid}
-    axes={@axes}
-    glyphs={@glyphs}
+    id="orders"
+    type="bar"
+    aria_label="Orders per day"
+    series={[%{id: "orders", label: "Orders", points: @points}]}
+    reference_lines={[%{label: "Average", value: @average}]}
+    on_select="open_day"
   />
-  <:footer_note>Values update daily.</:footer_note>
 </.chart_card>
 ```
 
@@ -4067,34 +3983,6 @@ From `docs/recipes.md` (Cockpit dock (right conversation panel)):
 </.cockpit_dock>
 ```
 
-From `docs/components.md` (Charts):
-
-```heex
-<LanternUI.Charts.area_chart
-  id="price-history"
-  series={[%{date: "2024-01-01", value: 24.5}, %{date: "2024-02-01", value: 27.1}]}
-  value_format={:currency}
-  height={250}
-/>
-
-<LanternUI.Charts.sparkline id="trend" series={[3, 5, 4, 6, 8, 7, 9]} />
-
-<LanternUI.Charts.bar_chart
-  id="sales"
-  series={[%{label: "Q1", value: 42}, %{label: "Q2", value: 31}]}
-/>
-
-<LanternUI.Charts.line_chart
-  id="pod-cpu"
-  series={[
-    %{label: "web-1", color: "var(--color-primary)",
-      points: [{~U[2024-11-20 14:00:00Z], 0.25}, {~U[2024-11-20 14:05:00Z], 0.31}]},
-    %{label: "web-2", points: [{~U[2024-11-20 14:00:00Z], 0.18}, {~U[2024-11-20 14:05:00Z], 0.22}]}
-  ]}
-  value_format={&"#{&1} cores"}
-/>
-```
-
 From `docs/components.md` (Summary stats):
 
 ```heex
@@ -4210,6 +4098,8 @@ From `docs/components.md` (Money input):
 
 Deprecated (warn at render; each entry names its planned removal version):
 
+- `area_chart/1` is deprecated since 0.13; removal planned for 1.0; use <.time_series_chart type="area">. Evidence: drew the same chart with an engine, a tooltip and a color of its own.
+- `line_chart/1` is deprecated since 0.13; removal planned for 1.0; use <.time_series_chart>. Evidence: drew the same chart with an engine, a tooltip and a color of its own.
 - `icon_button/1` is deprecated since 0.8.2; removal planned for 1.0; use <.button size="icon" label="...">. Evidence: eval tasks 01/05 steer models to icon_button; same chrome as button/1.
 - `segmented/1` is deprecated since 0.8.2; removal planned for 1.0; use <.tabs_list variant="segmented">. Evidence: eval tasks 01 + brief steer models to segmented; duplicate filter-chip API.
 - `progress_ring/1` is deprecated since 0.8.2; removal planned for 1.0; use <.progress shape="ring" ...>. Evidence: duplicate of progress/1 shape="ring"; both in eval inventory.
