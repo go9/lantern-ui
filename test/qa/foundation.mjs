@@ -57,21 +57,53 @@ check("select: a first pick by keyboard survives in a plain form", async (page) 
   assert.deepEqual(await formData(page, "plain-form"), ["plain=archived"])
 })
 
-check("menus: keyboard open reaches the items, Escape returns focus to the button", async (page) => {
-  for (const [trigger, root] of [["#dropdown button", "#dropdown"], ["#menu button", "#menu"]]) {
-    for (const openWith of ["click", "Enter"]) {
-      if (openWith === "click") await page.click(trigger)
-      else {
-        await page.focus(trigger)
-        await page.keyboard.press(openWith)
-      }
+check("dropdown: items with an id keep it, their text and the keyboard after a patch", async (page) => {
+  const items = () =>
+    page.$$eval("#own-ids [role=menuitem]", (els) => els.map((el) => `${el.id} ${el.textContent.trim()}`))
+  await page.click("#own-ids button")
+  await settle()
+  for (const tick of [0, 1]) {
+    assert.deepEqual(await items(), ["item-a Apple", "item-b Banana", `item-c Cherry ${tick}`, "item-d Date"])
+    await page.keyboard.press("End")
+    await page.keyboard.press("ArrowUp")
+    await settle()
+    const list = '#own-ids [role="menu"]'
+    assert.equal(await page.$eval(list, (el) => el.getAttribute("aria-activedescendant")), "item-c")
+    assert.equal(await page.$eval("#item-c", (el) => el.hasAttribute("data-highlighted")), true)
+    await page.$eval("#tick", (el) => el.click())
+    await settle()
+  }
+})
+
+check("popups: the button that opens one does not submit the form around it", async (page) => {
+  for (const id of ["form-dropdown", "form-popover"]) {
+    for (const _patched of [0, 1]) {
+      await page.click(`#${id} button`)
       await settle()
-      assert.equal(await page.$eval(`${root} [data-part="content"]`, (el) => el.contains(document.activeElement)), true)
+      assert.equal(await page.$eval(`#${id} [data-part="content"]`, (el) => el.hidden), false, id)
+      assert.equal(await text(page, "#submitted"), "")
       await page.keyboard.press("Escape")
       await settle()
-      assert.equal(await page.$eval(`${root} [data-part="content"]`, (el) => el.hidden), true)
-      assert.equal(await page.$eval(trigger, (el) => el === document.activeElement), true, `${root} opened with ${openWith}`)
+      await page.$eval("#tick", (el) => el.click())
+      await settle()
     }
+  }
+})
+
+check("dropdown: keyboard open reaches the items, Escape returns focus to the button", async (page) => {
+  const [trigger, list] = ["#dropdown button", '#dropdown [data-part="content"]']
+  for (const openWith of ["click", "Enter"]) {
+    if (openWith === "click") await page.click(trigger)
+    else {
+      await page.focus(trigger)
+      await page.keyboard.press(openWith)
+    }
+    await settle()
+    assert.equal(await page.$eval(list, (el) => el.contains(document.activeElement)), true)
+    await page.keyboard.press("Escape")
+    await settle()
+    assert.equal(await page.$eval(list, (el) => el.hidden), true)
+    assert.equal(await page.$eval(trigger, (el) => el === document.activeElement), true, openWith)
   }
 })
 
@@ -96,18 +128,30 @@ check("layers: a hand-rolled modal opened over the palette takes Escape first", 
   assert.deepEqual(await hidden(), [true, true])
 })
 
+check("loader: a hook that loads on demand reaches its LiveComponent", async (page) => {
+  assert.equal(await text(page, "#board-order"), "one,two |")
+  await page.focus("#card-one")
+  await page.keyboard.down("Alt")
+  await page.keyboard.press("ArrowRight")
+  await page.keyboard.up("Alt")
+  await settle()
+  assert.equal(await text(page, "#board-order"), "two | one")
+  assert.equal(await page.$eval("#card-one", (el) => el.closest("[phx-hook]").id), "board-done")
+  assert.equal(await page.evaluate(() => document.activeElement.id), "card-one")
+})
+
 check("scope: a tree leaves attributes outside it to the server", async (page) => {
   await page.click("#other")
   await settle()
   assert.equal(await page.$eval("#outsider", (el) => el.getAttribute("aria-selected")), "true")
 })
 
-check("scope: controlled radio, slider, accordion, tabs and pager follow the server", async (page) => {
+check("scope: a radio, a slider, accordion, tabs and pager follow the server", async (page) => {
   await page.click("#other")
   await settle()
   const state = await page.evaluate(() => ({
     radio: document.querySelector('#radio input[value="b"]').checked,
-    slider: document.querySelector("#slider-slider [role=slider]").getAttribute("aria-valuenow"),
+    slider: document.querySelector("#slider").value,
     accordion: [...document.querySelectorAll("#accordion button")].map((b) => b.getAttribute("aria-expanded")),
     tabs: [...document.querySelectorAll("#tabs [role=tab]")].map((tab) => tab.getAttribute("aria-selected")),
     pager: document.querySelector("#pager [aria-current=page]")?.textContent.trim(),
@@ -120,21 +164,21 @@ const patch = async (page) => {
   await page.evaluate(() => document.querySelector("#tick").click())
   await settle()
 }
-const focused = (page) => page.evaluate(() => document.activeElement.closest("[phx-hook]")?.id)
+const focused = (page) => page.evaluate(() => document.activeElement.closest("[phx-hook], fieldset")?.id)
 
 check("patch: a slider keeps focus and its value", async (page) => {
-  await page.focus("#free-slider-slider [role=slider]")
+  await page.focus("#free-slider")
   await page.keyboard.press("ArrowRight")
   await settle()
   await patch(page)
-  assert.equal(await focused(page), "free-slider-slider")
+  assert.equal(await focused(page), "free-slider")
   await page.keyboard.press("ArrowRight")
   await settle()
-  assert.equal(await page.$eval("#free-slider-slider [role=slider]", (el) => el.getAttribute("aria-valuenow")), "22")
+  assert.equal(await page.$eval("#free-slider", (el) => el.value), "22")
 })
 
 for (const [name, selector, keys] of [
-  ["slider", "#c-slider-slider [role=slider]", ["ArrowRight"]],
+  ["slider", "#c-slider", ["ArrowRight"]],
   ["radio", "#c-radio input[type=radio]", ["ArrowDown"]],
   ["switch", "#c-switch", ["Space"]],
   ["checkbox", "#c-checkbox", ["Space"]],
@@ -166,7 +210,7 @@ check("names: every label a widget points at exists", async (page) => {
 })
 
 check("names: a labelled slider has an accessible name", async (page) => {
-  const thumb = await page.$("#c-slider-slider [role=slider]")
+  const thumb = await page.$("#c-slider")
   assert.equal((await page.accessibility.snapshot({ root: thumb })).name, "Volume")
 })
 
@@ -234,11 +278,69 @@ check("dialogs stay inside a phone screen without a host box-sizing reset", asyn
   }
 }, { viewport: { width: 390, height: 844 } })
 
+check("dialogs: Tab and Shift+Tab stay inside, and the focus goes back to the opener", async (page) => {
+  for (const id of ["layers", "sheet"]) {
+    await page.focus("#tick")
+    await page.evaluate((id) => document.getElementById(id).dispatchEvent(new CustomEvent("lantern:dialog:open")), id)
+    await settle()
+    const reach = async (shift) => {
+      const seen = new Set()
+      if (shift) await page.keyboard.down("Shift")
+      for (let i = 0; i < 20; i++) {
+        await page.keyboard.press("Tab")
+        const [inside, name] = await page.evaluate((id) => {
+          const el = document.activeElement
+          return [document.getElementById(id).contains(el), el.outerHTML]
+        }, id)
+        assert.ok(inside, `${id}: ${shift ? "Shift+" : ""}Tab went to ${name.slice(0, 80)}`)
+        seen.add(name)
+      }
+      if (shift) await page.keyboard.up("Shift")
+      return seen.size
+    }
+    assert.ok((await reach(false)) > 2 && (await reach(true)) > 2, "goes through the controls")
+    await page.keyboard.press("Escape")
+    await settle()
+    assert.equal(await page.evaluate(() => document.activeElement.id), "tick")
+  }
+})
+
+check("popups on a phone: the answers of an alert stay in view, a sheet leaves the page visible, a popover wraps", async (page) => {
+  const open = (id) => page.evaluate((id) => document.getElementById(id).dispatchEvent(new CustomEvent("lantern:dialog:open")), id)
+  await page.evaluate(() => {
+    const long = "This removes the project and every file in it. ".repeat(60)
+    document.querySelector("#alert .lui-alert-dialog-description").textContent = long
+    document.querySelector("#form-popover [data-part=content]").textContent = long.slice(0, 400)
+    document.querySelectorAll("#alert .lui-btn").forEach((el) => (el.textContent = long.slice(0, 90)))
+  })
+  await open("alert")
+  await settle()
+  const [panel, ...answers] = await page.$$eval("#alert .lui-modal-panel, #alert .lui-btn", (els) =>
+    els.map((el) => ({ ...el.getBoundingClientRect().toJSON(), cut: el.scrollWidth > el.clientWidth + 1 })))
+  assert.equal(answers.length, 2)
+  for (const { left, right, top, bottom, cut } of answers) {
+    assert.ok(!cut && left >= panel.left && right <= panel.right && top >= panel.top && bottom <= panel.bottom)
+  }
+  await page.keyboard.press("Escape")
+  await settle()
+
+  await open("sheet")
+  await settle()
+  assert.ok((await page.$eval("#sheet [role=dialog]", (el) => el.offsetWidth)) < 350)
+  await page.keyboard.press("Escape")
+  await settle()
+
+  await page.setViewport({ width: 1280, height: 900 })
+  await page.click("#form-popover button")
+  await settle()
+  assert.ok((await page.$eval("#form-popover [data-part=content]", (el) => el.offsetWidth)) <= 384)
+}, { viewport: { width: 390, height: 700 } })
+
 const visible = (page, selector) => page.$eval(selector, (el) => el.checkVisibility())
 for (const [container, opener, panel] of [
   ["layers", '#in-modal-date-picker [data-part="toggle"]', "#in-modal-date-calendar"],
   ["layers", "#in-modal-who", '#in-modal-who-ac [data-part="panel"]'],
-  ["layers", "#in-modal-search", '#in-modal-search-select [data-part="panel"]'],
+  ["layers", "#in-modal-search", '#in-modal-search-select [data-part="content"]'],
   ["layers", "#in-modal-select", '#in-modal-select-select [data-part="content"]'],
   ["sheet", '#in-sheet-date-picker [data-part="toggle"]', "#in-sheet-date-calendar"],
   ["command", "#in-command", '#in-command-select [data-part="content"]'],
@@ -284,12 +386,16 @@ check("patch: an open menubar menu stays open, in place and usable", async (page
   await settle()
   const before = await place(page, "#file-menu")
   assert.ok(before[2] > 0)
+  const [button, list] = await page.$$eval("#file-trigger, #file-menu", (els) => els.map((el) => el.getBoundingClientRect().toJSON()))
+  assert.ok(list.top >= button.bottom && list.top < button.bottom + 12 && Math.abs(list.left - button.left) < 12, "under its button")
   await patch(page)
   assert.deepEqual(await place(page, "#file-menu"), before)
   assert.equal(await page.$eval("#file-trigger", (el) => el.getAttribute("aria-expanded")), "true")
   assert.equal(await page.$eval("#file-trigger", (el) => el.tabIndex), 0)
   await page.keyboard.press("ArrowDown")
   assert.equal(await page.evaluate(() => document.activeElement.textContent.trim()), "Open")
+  const [first, second] = await page.$$eval("#file-menu [role=menuitem]", (els) => els.map((el) => getComputedStyle(el).backgroundColor))
+  assert.notEqual(first, second, "the item with the focus stands out")
 })
 
 /** Text contrast of each element against its own background, once its transitions are over. */
@@ -337,17 +443,18 @@ for (const theme of ["light", "dark"]) {
   }, os(theme))
 }
 
-check("line_chart: the tooltip lists only series that have a point at its time", async (page) => {
+check("time_series_chart: the tooltip lists only series that have a point at its time", async (page) => {
   const hover = async (share) => {
-    await page.$eval("#line-chart svg", (svg) => svg.scrollIntoView({ block: "center" }))
-    const box = await (await page.$("#line-chart svg")).boundingBox()
+    await page.$eval("#line-chart [data-part=plot]", (plot) => plot.scrollIntoView({ block: "center" }))
+    const box = await (await page.$("#line-chart [data-part=plot]")).boundingBox()
     await page.mouse.move(box.x + box.width * share, box.y + box.height / 2)
-    return page.$$eval("#line-chart .lantern-hover text", (els) => els.map((el) => el.textContent))
+    return page.$$eval("#line-chart [data-part=tooltip] :is([data-part=label], [data-part=row])", (els) =>
+      els.filter((el) => el.offsetWidth).map((el) => el.textContent.trim().split(/\s/)[0]))
   }
   const [early, both, late] = [await hover(0.1), await hover(0.53), await hover(0.95)]
   assert.deepEqual([early, both, late].map((rows) => rows.filter((row) => /Early|Late/.test(row))),
     [["Early"], ["Early", "Late"], ["Late"]])
-  assert.match(late[0], /^1[012]:00$/)
+  assert.equal(late[0], "Dec")
 })
 
 check("time_series_chart: the hidden data table takes no space", async (page) => {

@@ -80,16 +80,21 @@ test("records: the box for all rows shows some, also after a patch", () => {
   assert.equal(box.indeterminate, false)
 })
 
-test("records: the column of an open menu is marked until it closes", () => {
+test("records: the column of an open menu is marked until it closes", async () => {
   mountRecords()
-  const say = (open) =>
-    h.el.querySelectorAll("button")[1].dispatchEvent(new h.window.CustomEvent("lantern:records:menu", { bubbles: true, detail: { open } }))
+  const button = h.el.querySelectorAll("button")[1]
+  button.outerHTML = `<div class="lui-popover"><div data-part="trigger">${button.outerHTML}</div></div>`
+  const trigger = h.el.querySelector("[data-part=trigger]")
+  const say = async (open) => {
+    trigger.dataset.state = open ? "open" : "closed"
+    await new Promise((done) => setTimeout(done))
+  }
   const marked = () => [...h.el.querySelectorAll("col[data-open]")].map((col) => col.dataset.key)
-  say(true)
+  await say(true)
   h.el.querySelectorAll("col")[1].removeAttribute("data-open")
   h.hook.updated()
   assert.deepEqual(marked(), ["tags"])
-  say(false)
+  await say(false)
   assert.deepEqual(marked(), [])
 })
 

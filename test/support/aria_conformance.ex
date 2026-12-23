@@ -123,6 +123,8 @@ defmodule LanternUI.ARIAConformance do
     for {role, required} <- @role_companions,
         el <- Floki.find(doc, ~s([role="#{role}"])),
         attr <- required,
+        # A native checkbox reports its own state.
+        attr != "aria-checked" or tag(el) != "input",
         attr not in hook_owned,
         Floki.attribute(el, attr) == [] do
       %Violation{kind: :missing_companion, role: role, attr: attr, element: tag(el)}

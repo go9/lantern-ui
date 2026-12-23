@@ -52,7 +52,7 @@ Whole pages that look finished — copy one block from the recipe index at the t
   </:leading>
   <:meta>
     <.badge size="sm">{@ticket.tag}</.badge>
-    <.progress shape="ring" completed={@ticket.completed} scope={@ticket.scope} size="sm" />
+    <.progress shape="ring" value={@ticket.completed} max={@ticket.scope} size="sm" />
   </:meta>
   <:trailing>{@ticket.date}</:trailing>
 </.list_row>
@@ -71,7 +71,6 @@ Whole pages that look finished — copy one block from the recipe index at the t
   title="Tickets"
   fill
   views={["list"]}
-  show_checkboxes={false}
   search_field={:title}
   data-lantern-list-nav
 >
@@ -105,7 +104,7 @@ Whole pages that look finished — copy one block from the recipe index at the t
 
 ## Flat table with placeholder row
 
-**When to use:** A dense record table: URL sort and filters, a status/kind column on every row, counted filter chips, an optional cards slot for the narrow layout, and a subdued full-width add/intent row. The add row is a real button (Tab / Enter / Space, optional `kbd`); do not fake a disabled record. Pass `fill` when the parent has a bounded height so rows scroll inside the table; without it the table grows with the document and headers stick only in the wrap's horizontal scrollport. No grouped bands. Row navigate opens the record; extra per-row controls go in `:row_action`, not a second click on the row. Multi-row matrix heads are not this recipe.
+**When to use:** A dense record table: URL sort and filters, a status/kind column on every row, counted filter chips, an optional cards slot for the narrow layout, and a subdued full-width add/intent row. The add row is a real button (Tab / Enter / Space); do not fake a disabled record. Pass `fill` when the parent has a bounded height so rows scroll inside the table; without it the table grows with the document and headers stick only in the wrap's horizontal scrollport. No grouped bands. Row navigate opens the record; extra per-row controls go in `:row_action`, not a second click on the row. Multi-row matrix heads are not this recipe.
 
 ```heex
 <.data_table
@@ -117,7 +116,6 @@ Whole pages that look finished — copy one block from the recipe index at the t
   fill
   row_navigate={& &1.href}
   search_field={:name}
-  show_checkboxes={false}
 >
   <:filter
     field={:kind}
@@ -139,7 +137,7 @@ Whole pages that look finished — copy one block from the recipe index at the t
       </:meta>
     </.list_row>
   </:card>
-  <:placeholder label="Add entity" kbd="A" event="add_entity" />
+  <:placeholder label="Add entity" event="add_entity" />
 </.data_table>
 ```
 
@@ -235,8 +233,8 @@ Whole pages that look finished — copy one block from the recipe index at the t
     <.card title="Progress" description={@project.summary}>
       <.progress
         shape="ring"
-        completed={@project.completed}
-        scope={@project.scope}
+        value={@project.completed}
+        max={@project.scope}
         label="Progress"
       >
         {@project.completed} / {@project.scope}
@@ -343,7 +341,7 @@ Whole pages that look finished — copy one block from the recipe index at the t
       >
         <.message
           align={if message.role == :user, do: "end", else: "start"}
-          tone={if message.role == :user, do: "primary", else: "surface"}
+          color={if message.role == :user, do: "primary", else: "neutral"}
         >
           <:avatar><.avatar size="sm" initials={message.initials} /></:avatar>
           <:header>{message.author}</:header>
@@ -440,9 +438,12 @@ Whole pages that look finished — copy one block from the recipe index at the t
       >
         <:detail :if={event.detail}>
           <.log_view id={"event-#{event.id}-payload"} label="Payload">
-            <.log_line at={event.at} channel={event.channel} severity={event.severity}>
-              {event.detail}
-            </.log_line>
+            <.log_line
+              at={event.at}
+              channel={event.channel}
+              severity={event.severity}
+              text={event.detail}
+            />
           </.log_view>
         </:detail>
       </.timeline_item>

@@ -58,17 +58,14 @@ defmodule LanternUI.RecipesTest do
     assert html =~ "lui-datatable"
     assert html =~ "lui-datatable-fill"
     assert html =~ "Entities"
-    assert html =~ ~s(aria-label="Kind")
+    assert html =~ ~r/<label[^>]*>Kind</
     assert html =~ "Secret (1)"
     assert html =~ "order_by[]=name"
     assert html =~ "API_KEY"
     assert html =~ "lui-tr-placeholder"
-    assert html =~ ~s(data-placeholder)
     assert html =~ ~s(phx-click="add_entity")
-    assert html =~ ~s(phx-window-keydown="add_entity")
-    assert html =~ ~s(phx-key="a")
     doc = Floki.parse_fragment!(html)
-    [button] = Floki.find(doc, "tr[data-placeholder] button")
+    [button] = Floki.find(doc, "tr.lui-tr-placeholder button")
     assert Floki.attribute(button, "disabled") == []
     assert Floki.attribute(button, "aria-disabled") == []
     refute html =~ "lui-group-band"
@@ -82,7 +79,7 @@ defmodule LanternUI.RecipesTest do
     assert html =~ "lui-datatable"
     assert html =~ "Tickets"
     # status filter with counts, search, and no tabs or group bands
-    assert html =~ ~s(aria-label="Status")
+    assert html =~ ~r/<label[^>]*>Status</
     assert html =~ "In progress (1)"
     assert html =~ "All statuses"
     assert html =~ ~s(aria-label="Search…")
@@ -154,7 +151,7 @@ defmodule LanternUI.RecipesTest do
     refute html =~ "lui-group-band"
     assert html =~ "lui-message-scroller"
     assert html =~ ~s(phx-hook="LanternMessageScroller")
-    assert html =~ ~s(aria-label="Jump to latest")
+    assert html =~ "<span>Jump to latest</span>"
     assert html =~ ~s(data-follow="true")
     assert html =~ "lui-message"
     assert html =~ "lui-avatar"

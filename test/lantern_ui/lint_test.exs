@@ -272,18 +272,18 @@ defmodule LanternUI.LintTest do
 
   test "unknown attrs on strict components get did-you-mean", %{dir: dir} do
     File.write!(Path.join(dir, "page.heex"), """
-    <.stat_card lable="Open" value={3} />
+    <.thumbnail sizes="sm" />
     """)
 
     assert [
              %{
                rule: :unknown_attr,
-               match: "lable",
+               match: "sizes",
                hint: hint
              }
            ] = Lint.scan(dir)
 
-    assert hint =~ "label"
+    assert hint =~ "size"
   end
 
   test "attrs pass through on components with :rest, and phx/data attrs are exempt", %{
@@ -561,8 +561,8 @@ defmodule LanternUI.LintTest do
   end
 
   test "ships named type utilities and tokens" do
-    css = File.read!(Path.expand("../../priv/static/lantern_ui.css", __DIR__))
-    theme = File.read!(Path.expand("../../priv/static/lantern_ui_theme.css", __DIR__))
+    css = File.read!(Path.expand("../../assets/css/lantern_ui.css", __DIR__))
+    theme = File.read!(Path.expand("../../assets/css/lantern_ui_theme.css", __DIR__))
 
     assert css =~ ".text-meta"
     assert css =~ ".text-caption"

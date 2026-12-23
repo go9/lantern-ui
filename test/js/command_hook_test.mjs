@@ -16,7 +16,7 @@ const DEBOUNCE = 20
 
 function item({ id, value, label, disabled = false, click = null }) {
   return `<button type="button" id="${id}" class="lui-command-item" data-part="item"
-    data-value="${value}" role="option" aria-selected="false" tabindex="-1"
+    ${value ? `data-value="${value}"` : ""} role="option" aria-selected="false" tabindex="-1"
     ${disabled ? "disabled aria-disabled=\"true\"" : ""} ${click ? `phx-click="${click}"` : ""}>
     <span class="lui-command-item-body"><span class="lui-command-item-label">${label}</span></span>
   </button>`
@@ -33,8 +33,7 @@ function fixture({
   items = DEFAULT_ITEMS,
   onSearch = "command_search",
   onSelect = "command_select",
-  searchOnOpen = false,
-  closeOnSelect = true,
+  closeOn = ["esc", "outside", "select"],
   hotkey = "k",
 } = {}) {
   const attr = (name, value) => (value == null ? "" : `${name}="${value}"`)
@@ -45,13 +44,10 @@ function fixture({
       ${open ? "data-open" : ""}
       ${attr("data-hotkey", hotkey)}
       data-debounce="${DEBOUNCE}"
-      ${attr("data-target", target)}
+      ${attr("phx-target", target)}
       ${attr("data-on-search", onSearch)}
       ${attr("data-on-select", onSelect)}
-      data-search-on-open="${searchOnOpen}"
-      data-close-on-esc="true"
-      data-close-on-outside="true"
-      data-close-on-select="${closeOnSelect}"
+      ${closeOn.map((name) => `data-close-on-${name}`).join(" ")}
       ${open ? "" : "hidden"}>
       <div class="lui-command-backdrop" data-part="backdrop"></div>
       <div class="lui-command-panel" data-part="panel" role="dialog" aria-modal="true"
@@ -62,8 +58,9 @@ function fixture({
             role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="cmd-list">
         </div>
         <div id="cmd-list" class="lui-command-list" data-part="list" role="listbox"
-          aria-label="Command palette">${items.join("")}</div>
-        <div class="lui-command-empty" data-part="empty" role="status">No results</div>
+          aria-label="Command palette"><div>${items.join("")}</div>
+          <div class="lui-command-empty" data-part="empty" role="presentation">No results</div></div>
+        <p class="lui-sr-only" data-part="status" role="status"></p>
       </div>
     </div>`
 }
@@ -74,14 +71,16 @@ function mount(options = {}) {
   harness = mountHook(LanternCommand, fixture(options), { rootId: "cmd" })
   harness.trigger = harness.document.getElementById("trigger")
   harness.input = harness.document.getElementById("cmd-input")
-  harness.list = harness.document.getElementById("cmd-list")
+  harness.list = harness.document.getElementById("cmd-list").firstElementChild
   return harness
 }
 
-/** Open the palette the way a consumer's `open_dialog/1` does. */
+/** Open the palette the way a consumer's `open_dialog/1` does, past its first, empty search. */
 function open(h) {
   h.trigger.focus()
   h.el.dispatchEvent(new h.window.CustomEvent("lantern:dialog:open"))
+  h.opening = [...h.pushEvent.splice(0), ...h.pushEventTo.splice(0)]
+  h.reply()
 }
 
 /**
@@ -91,11 +90,12 @@ function open(h) {
  * value attribute. This is the exact sequence that made the palette vanish on
  * the first keystroke.
  */
-function patch(h, { items = DEFAULT_ITEMS } = {}) {
+function patch(h, { items = DEFAULT_ITEMS, during = () => {} } = {}) {
   h.hook.beforeUpdate()
   h.el.hidden = true
   h.list.innerHTML = items.join("")
   h.input.removeAttribute("value")
+  during()
   h.hook.updated()
 }
 
@@ -138,13 +138,20 @@ describe("visibility across LiveView patches", () => {
     assert.equal(h.el.hidden, true)
   })
 
+  test("the server opens and closes it with data-open", () => {
+    const h = mount()
+    patch(h, { during: () => h.el.setAttribute("data-open", "") })
+    assert.equal(h.el.hidden, false)
+    patch(h, { during: () => h.el.removeAttribute("data-open") })
+    assert.equal(h.el.hidden, true)
+  })
+
   test("a patch preserves the typed query and the highlighted item", () => {
     const h = mount()
     open(h)
-    type(h.input, "prox")
-    keydown(h.input, "ArrowDown")
     keydown(h.input, "ArrowDown")
     assert.deepEqual(activeValues(h), ["t-2"])
+    h.input.value = "prox"
 
     // The server answers the search by re-rendering the list in a new order.
     patch(h, { items: [DEFAULT_ITEMS[1], DEFAULT_ITEMS[0]] })
@@ -152,6 +159,24 @@ describe("visibility across LiveView patches", () => {
     assert.equal(h.input.value, "prox", "the in-flight query must survive the patch")
     assert.deepEqual(activeValues(h), ["t-2"], "the highlight follows the item, not its index")
     assert.equal(h.document.activeElement, h.input, "focus must stay in the input")
+  })
+
+  test("a patch keeps the mark on an item without a value", () => {
+    const items = [item({ id: "a", label: "New" }), item({ id: "b", label: "Invite" }), item({ id: "c", label: "Quit" })]
+    const h = mount({ items, onSearch: null })
+    open(h)
+    keydown(h.input, "End")
+    patch(h, { items })
+    assert.equal(h.input.getAttribute("aria-activedescendant"), "c")
+    patch(h, { items: items.slice(0, 2) })
+    assert.equal(h.input.getAttribute("aria-activedescendant"), "a", "back to the first when it is gone")
+  })
+
+  test("opened by the server it starts with an empty input", () => {
+    const h = mount()
+    h.input.value = "old"
+    patch(h, { during: () => h.el.setAttribute("data-open", "") })
+    assert.equal(h.input.value, "")
   })
 })
 
@@ -190,12 +215,10 @@ describe("event targeting", () => {
     ])
   })
 
-  test("search_on_open pushes the opening query", async () => {
-    const h = mount({ searchOnOpen: true })
+  test("opening asks for the first items", () => {
+    const h = mount()
     open(h)
-    await sleep(DEBOUNCE * 3)
-
-    assert.deepEqual(h.pushEvent, [{ event: "command_search", payload: { query: "" } }])
+    assert.deepEqual(h.opening, [{ event: "command_search", payload: { query: "" } }])
   })
 })
 
@@ -224,13 +247,23 @@ describe("search", () => {
     ])
   })
 
-  test("on_search={nil} disables the push entirely", async () => {
+  test("without on_search the items are filtered here, and nothing is pushed", async () => {
     const h = mount({ onSearch: null })
+    const shown = () => [...h.list.children].filter((el) => !el.hidden).map((el) => el.dataset.value)
     open(h)
-    type(h.input, "proxy")
-    await sleep(DEBOUNCE * 3)
+    type(h.input, "KEY")
+    assert.deepEqual(shown(), ["t-2"])
+    assert.deepEqual(activeValues(h), ["t-2"])
+    patch(h)
+    assert.deepEqual(shown(), ["t-2"], "a patch brings every item back")
 
-    assert.deepEqual(h.pushEvent, [])
+    type(h.input, "zz")
+    assert.equal(h.el.querySelector('[data-part="empty"]').hidden, false)
+    keydown(h.input, "Escape")
+    open(h)
+    assert.deepEqual(shown(), ["t-1", "t-2"])
+    await sleep(DEBOUNCE * 3)
+    assert.deepEqual([h.opening, h.pushEvent], [[], []])
   })
 
   test("closing cancels an in-flight debounce", async () => {
@@ -248,10 +281,7 @@ describe("keyboard", () => {
   test("ArrowDown/ArrowUp move the highlight and wrap", () => {
     const h = mount()
     open(h)
-    assert.deepEqual(activeValues(h), [], "nothing is highlighted until the user asks")
-
-    keydown(h.input, "ArrowDown")
-    assert.deepEqual(activeValues(h), ["t-1"])
+    assert.deepEqual(activeValues(h), ["t-1"], "the first item is marked on open")
     keydown(h.input, "ArrowDown")
     assert.deepEqual(activeValues(h), ["t-2"])
     keydown(h.input, "ArrowDown")
@@ -263,7 +293,6 @@ describe("keyboard", () => {
   test("the highlight is published to assistive tech", () => {
     const h = mount()
     open(h)
-    keydown(h.input, "ArrowDown")
 
     assert.equal(h.input.getAttribute("aria-activedescendant"), "i1")
     assert.equal(h.document.getElementById("i1").getAttribute("aria-selected"), "true")
@@ -278,9 +307,16 @@ describe("keyboard", () => {
       ],
     })
     open(h)
-    keydown(h.input, "ArrowDown")
-
     assert.deepEqual(activeValues(h), ["t-2"])
+  })
+
+  test("Enter that ends a composed word runs nothing", () => {
+    const h = mount()
+    open(h)
+    keydown(h.input, "Enter", { isComposing: true })
+    keydown(h.input, "Enter", { keyCode: 229 })
+    assert.deepEqual(h.pushEvent, [])
+    assert.equal(h.el.hidden, false)
   })
 
   test("Home and End jump to the ends", () => {
@@ -295,7 +331,6 @@ describe("keyboard", () => {
   test("Enter selects the highlighted item and closes", () => {
     const h = mount()
     open(h)
-    keydown(h.input, "ArrowDown")
     keydown(h.input, "ArrowDown")
     keydown(h.input, "Enter")
 
@@ -337,8 +372,79 @@ describe("keyboard", () => {
     assert.deepEqual(activeValues(h), ["t-2"])
   })
 
-  test("Enter with nothing highlighted does nothing", () => {
+  test("a reply before the results marks no item that does not match", async () => {
     const h = mount()
+    open(h)
+    type(h.input, "invoice")
+    await sleep(DEBOUNCE * 3)
+    h.reply()
+    assert.deepEqual(activeValues(h), [])
+    patch(h, { items: [item({ id: "i9", value: "t-9", label: "Bill 12" })] })
+    assert.deepEqual(activeValues(h), ["t-9"], "the server decides what matches")
+
+    patch(h)
+    type(h.input, "key")
+    await sleep(DEBOUNCE * 3)
+    h.reply()
+    assert.deepEqual(activeValues(h), ["t-2"], "the same list can be the answer")
+  })
+
+  test("the same list is the answer too: search by email finds one person twice", async () => {
+    const h = mount()
+    open(h)
+    type(h.input, "bob")
+    await sleep(DEBOUNCE * 3)
+    patch(h, { items: [item({ id: "bob", value: "bob", label: "Bob Jones" })] })
+    h.reply()
+    type(h.input, "bob@acme")
+    await sleep(DEBOUNCE * 3)
+    h.reply()
+    assert.deepEqual(activeValues(h), ["bob"])
+    keydown(h.input, "Enter")
+    assert.deepEqual(h.pushEvent.at(-1), { event: "command_select", payload: { value: "bob" } })
+  })
+
+  test("a list that stays the same after a reply is its answer in the end, unless the arrows went on", async () => {
+    const h = mount()
+    open(h)
+    type(h.input, "bob@acme")
+    await sleep(DEBOUNCE * 3)
+    h.reply()
+    await sleep(500)
+    assert.deepEqual(activeValues(h), [], "the results may still come")
+    await sleep(1600)
+    assert.deepEqual(activeValues(h), ["t-1"])
+
+    type(h.input, "ann@acme")
+    await sleep(DEBOUNCE * 3)
+    h.reply()
+    keydown(h.input, "End")
+    await sleep(2100)
+    assert.deepEqual(activeValues(h), ["t-2"])
+  })
+
+  test("a handler that sends its results after the reply is waited for", async () => {
+    const h = mount()
+    open(h)
+    const search = async (text) => {
+      type(h.input, text)
+      await sleep(DEBOUNCE * 3)
+    }
+    await search("bob@acme")
+    patch(h, { items: [item({ id: "bob", value: "bob", label: "Bob Jones" })] })
+    h.reply()
+    await search("ann@acme")
+    h.reply()
+    patch(h, { items: [item({ id: "ann", value: "ann", label: "Ann Lee" })] })
+    await search("cy@acme")
+    h.reply()
+    assert.deepEqual(activeValues(h), [], "this is still the old result")
+    patch(h, { items: [item({ id: "cy", value: "cy", label: "Cy Young" })] })
+    assert.deepEqual(activeValues(h), ["cy"])
+  })
+
+  test("Enter with nothing highlighted does nothing", () => {
+    const h = mount({ items: [] })
     open(h)
     const event = keydown(h.input, "Enter")
 
@@ -350,7 +456,6 @@ describe("keyboard", () => {
   test("an item with its own phx-click is not double-fired", () => {
     const h = mount({ items: [item({ id: "i1", value: "t-1", label: "Go", click: "go" })] })
     open(h)
-    keydown(h.input, "ArrowDown")
     keydown(h.input, "Enter")
 
     // LiveView already handles the binding; pushing on_select as well would run
@@ -371,6 +476,49 @@ describe("keyboard", () => {
     assert.equal(h.document.body.style.overflow, "", "scroll lock must be released")
   })
 
+  test("Tab stays inside, and passes over the items", () => {
+    const h = mount()
+    const panel = h.el.querySelector('[data-part="panel"]')
+    open(h)
+    const tab = (from, init) => {
+      from.focus()
+      return keydown(from, "Tab", init).defaultPrevented && h.document.activeElement.id
+    }
+    assert.equal(tab(h.input), "cmd-input", "the input is the only stop")
+    assert.equal(tab(h.document.getElementById("i2")), "cmd-input", "a click on an item focuses it")
+
+    panel.insertAdjacentHTML("beforeend", '<button id="help">Help</button>')
+    assert.equal(tab(h.input), false, "the browser goes on to the footer")
+    assert.equal(tab(h.document.getElementById("help")), "cmd-input")
+    assert.equal(tab(h.input, { shiftKey: true }), "help")
+  })
+
+  test("a press outside closes it, one inside does not", () => {
+    const h = mount()
+    const press = (el) => el.dispatchEvent(new h.window.Event("pointerdown", { bubbles: true }))
+    open(h)
+    press(h.input)
+    assert.equal(h.el.hidden, false)
+    press(h.el.querySelector('[data-part="backdrop"]'))
+    assert.equal(h.el.hidden, true)
+  })
+
+  test("each way to close can be off", () => {
+    const h = mount({ closeOn: [] })
+    open(h)
+    keydown(h.input, "Escape")
+    h.el.querySelector('[data-part="backdrop"]').dispatchEvent(new h.window.Event("pointerdown", { bubbles: true }))
+    h.document.getElementById("i1").click()
+    assert.equal(h.el.hidden, false)
+    assert.deepEqual(h.pushEvent, [{ event: "command_select", payload: { value: "t-1" } }])
+  })
+
+  test("without a hotkey no key opens it", () => {
+    const h = mount({ hotkey: null })
+    keydown(h.document.body, "k", { metaKey: true })
+    assert.equal(h.el.hidden, true)
+  })
+
   test("Meta+K toggles the palette from anywhere on the page", () => {
     const h = mount()
     keydown(h.document.body, "k", { metaKey: true })
@@ -378,6 +526,28 @@ describe("keyboard", () => {
 
     keydown(h.document.body, "k", { metaKey: true })
     assert.equal(h.el.hidden, true)
+  })
+
+  test("of two palettes with the same hotkey one opens", () => {
+    const h = mount()
+    const second = Object.create(LanternCommand)
+    h.document.body.insertAdjacentHTML("beforeend", fixture().replace('id="cmd"', 'id="second"'))
+    Object.assign(second, { el: h.document.getElementById("second"), pushEvent() {}, handleEvent() {} })
+    second.mounted()
+    const open = () => [h.el, second.el].map((el) => !el.hidden)
+    const { style } = h.document.body
+    keydown(h.document.body, "k", { metaKey: true })
+    assert.deepEqual(open(), [true, false])
+
+    second.show()
+    h.hook.hide()
+    assert.equal(style.overflow, "hidden", "the page stays locked behind the one that is open")
+    second.hide()
+    assert.equal(style.overflow, "")
+
+    h.hook.show()
+    second.destroyed()
+    assert.equal(style.overflow, "hidden", "a closed one that goes away unlocks nothing")
   })
 
   test("the hotkey needs its modifier", () => {
@@ -396,5 +566,15 @@ describe("empty state", () => {
 
     patch(h, { items: [] })
     assert.equal(empty().hidden, false)
+    // Without options it is no listbox, and a status outside of it says the text.
+    const list = h.document.getElementById("cmd-list")
+    const status = h.el.querySelector('[data-part="status"]')
+    assert.equal(status.textContent, "No results")
+    assert.equal(list.getAttribute("role"), "group")
+    assert.equal(h.input.getAttribute("aria-expanded"), "false")
+    patch(h)
+    assert.equal(status.textContent, "")
+    assert.equal(list.getAttribute("role"), "listbox")
+    assert.equal(h.input.getAttribute("aria-expanded"), "true")
   })
 })

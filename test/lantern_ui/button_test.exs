@@ -117,6 +117,18 @@ defmodule LanternUI.ButtonTest do
         assert html_attr(doc, "data-disabled") != []
       end
     end
+
+    test "a disabled link has no events left for a script to fire" do
+      assigns = %{}
+
+      doc =
+        parse(
+          ~H|<.button href="#" disabled id="go" phx-click="go" phx-value-id="1" onclick="go()">Go</.button>|
+        )
+
+      assert html_attr(doc, "id") == ["go"]
+      for name <- ~w(phx-click phx-value-id onclick), do: assert(html_attr(doc, name) == [])
+    end
   end
 
   test "disabled sets the native attribute, with and without a tooltip" do

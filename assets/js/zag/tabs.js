@@ -14,14 +14,14 @@
 // Enter/Space/click activates natively. (Legacy clicked on arrows; the
 // manual model matches APG tabs and keeps every tab operable.)
 //
-// Panels (`tabs_panel`) render server-side only when active, so content
-// props spread only when the panel node exists; a selected trigger whose
-// panel is absent drops its dangling `aria-controls`.
+// Panels (`tabs_panel`) render server-side only when active and sit next to
+// the list, so the hook ties the open panel to its tab and drops the
+// dangling `aria-controls` of the others.
 //
 // Two modes, inferred from attrs (public attrs otherwise unchanged):
 //   * client (default, no `active_tab`) — Zag owns the value from
 //     `data-default-value`.
-//   * server-driven (`active_tab` present, or `controlled`) — the server
+//   * server-driven (`active_tab` present) — the server
 //     value is truth; selections flow out through `on_change`, patches
 //     flow in. `role="radiogroup"` lists stay on the legacy keyboard path
 //     (Zag's tab machine queries `role=tab`).
@@ -32,7 +32,6 @@ import {
   VanillaMachine,
   canPushEvent,
   createZagLiveHook,
-  getBoolean,
   getDir,
   getString,
   idMatches,
@@ -65,26 +64,36 @@ export class LanternTabsMachine extends Component {
     )
   }
 
-  applyTriggerProps() {
-    for (const trigger of this.ownedTriggers()) {
-      const value = trigger.dataset.value ?? ""
-      const disabled =
-        trigger.disabled === true || trigger.hasAttribute("data-disabled-item")
-      this.spreadProps(trigger, this.api.getTriggerProps({ value, disabled }))
-
-      // Panels render server-side only when active: drop the dangling
-      // content reference instead of labelling by a missing node.
-      const content = [...this.el.querySelectorAll(part("content"))].find(
-        (node) => node.dataset.value === value
-      )
-      if (!content) trigger.removeAttribute("aria-controls")
-    }
+  /** Overridden at mount with the hook's sticky setter, so a patch keeps it. */
+  setSticky(node, name, value) {
+    node.setAttribute(name, value)
   }
 
-  applyContentProps() {
-    for (const content of this.el.querySelectorAll(`${part("content")}[data-value]`)) {
-      const value = content.dataset.value ?? ""
-      this.spreadProps(content, this.api.getContentProps({ value }))
+  applyTriggerProps() {
+    // Panels are siblings of the list, so look in the surrounding `tabs/1`.
+    const root = this.el.closest(".lui-tabs")
+    const panels = [...(root ?? this.el.parentElement).querySelectorAll(part("content"))].filter(
+      (panel) => panel.closest(".lui-tabs") === root
+    )
+
+    for (const trigger of this.ownedTriggers()) {
+      const value = trigger.dataset.value ?? ""
+      const disabled = trigger.hasAttribute("data-disabled-item")
+      this.spreadProps(trigger, this.api.getTriggerProps({ value, disabled }))
+
+      // Panels render server-side only when active: tie the open one to its
+      // tab, and drop the reference to a panel that is not there.
+      const panel = panels.find((node) => node.dataset.value === value)
+      if (!panel) {
+        trigger.removeAttribute("aria-controls")
+        continue
+      }
+      // A morph can reuse the node for another tab: replace the id we set.
+      if (!panel.id || panel.id.startsWith("tabs:")) {
+        this.setSticky(panel, "id", this.api.getContentProps({ value }).id)
+      }
+      this.setSticky(panel, "aria-labelledby", trigger.id)
+      trigger.setAttribute("aria-controls", panel.id)
     }
   }
 
@@ -96,7 +105,6 @@ export class LanternTabsMachine extends Component {
     const list = this.el.querySelector(part("list")) ?? this.el
     this.spreadProps(list, this.api.getListProps())
     this.applyTriggerProps()
-    this.applyContentProps()
   }
 }
 
@@ -108,22 +116,19 @@ function tabsLayoutProps(el) {
   return {
     id: el.id,
     activationMode: "manual",
+    // Links navigate on their own click. Zag's default clicks a selected link
+    // again, which loaded the whole page after the patch.
+    navigate() {},
     dir: getDir(el),
     orientation: "horizontal",
     ids: { root: el.id, list: el.id },
   }
 }
 
-function serverValue(el) {
-  // Server truth: explicit controlled value, else the active_tab assign.
-  if (getBoolean(el, "controlled")) return el.dataset.value ?? null
-  return el.dataset.activeTab ?? null
-}
+const serverValue = (el) => el.dataset.activeTab ?? null
 
-/** Server-driven when the server names a tab or strict mode is set. */
-function isControlled(el) {
-  return getBoolean(el, "controlled") || el.dataset.activeTab !== undefined
-}
+/** Server-driven when the server names a tab. */
+const isControlled = (el) => el.dataset.activeTab !== undefined
 
 function createOnValueChange(getEl, pushEvent, canPush) {
   return (details) => {
@@ -148,15 +153,13 @@ function createOnValueChange(getEl, pushEvent, canPush) {
 
 export const LanternZagTabs = createZagLiveHook({
   key: "tabs",
-  controlledKeys: ["value", "activeTab"],
+  controlledKeys: ["activeTab"],
 
   mount(hook, { dom, server }) {
     const el = hook.el
     const pushEvent = hook.pushEvent.bind(hook)
     const canPush = () => canPushEvent(hook.liveSocket)
 
-    // Server-driven when the server names a tab (active_tab assign) or the
-    // caller opts into strict controlled mode.
     const controlled = isControlled(el)
     const initial = serverValue(el) ?? el.dataset.defaultValue ?? null
     const component = new LanternTabsMachine(el, {
@@ -171,6 +174,12 @@ export const LanternZagTabs = createZagLiveHook({
           : { defaultValue: initial }),
     })
     el.__lanternTabs = component
+
+    let js = null
+    try {
+      js = hook.js?.()
+    } catch (_) {}
+    if (js) component.setSticky = (node, name, value) => js.setAttribute(node, name, value)
 
     // Controlled machines ignore api.setValue (the prop is truth), so
     // route programmatic sets through updateProps there.
@@ -195,13 +204,10 @@ export const LanternZagTabs = createZagLiveHook({
     const el = hook.el
 
     // Server truth flows in when it CHANGES (patch-does-not-reset for
-    // client highlight). Watches data-value in strict mode, else the
-    // active_tab assign. Flows through the `value` prop: a controlled
+    // client highlight). Flows through the `value` prop: a controlled
     // machine ignores api.setValue (the prop is truth).
-    const before = hook.beforeAttrs ?? {}
-    const key = getBoolean(el, "controlled") ? "value" : "activeTab"
-    const was = before[key]
-    const now = getBoolean(el, "controlled") ? el.dataset.value : el.dataset.activeTab
+    const was = hook.beforeAttrs?.activeTab
+    const now = el.dataset.activeTab
     const patch = {}
     if (now !== undefined && now !== null && now !== "" && (was === undefined ? tabs.api.value == null : now !== was)) {
       patch.value = now

@@ -156,3 +156,68 @@ test("server set-value drives the machine with id scoping", async () => {
   await sleep()
   assert.equal(component().api.value, "backlog")
 })
+
+const stops = (el) =>
+  [...el.querySelectorAll('[data-part="trigger"]')].map((t) => t.getAttribute("tabindex"))
+
+test("keyboard: Home, End and arrows skip disabled tabs; the list is one tab stop", async () => {
+  const { el, window, document } = mount(
+    `<div id="keys" data-zag data-active-tab="a" data-scope="tabs" role="tablist">
+      ${tab("a", "A", { active: true })}
+      ${tab("b", "B").replace("data-value", "data-disabled-item disabled data-value")}
+      ${tab("c", "C")}
+    </div>`,
+    "keys"
+  )
+  await sleep()
+
+  const [a, , c] = el.querySelectorAll('[data-part="trigger"]')
+  assert.deepEqual(stops(el), ["0", "-1", "-1"])
+
+  const press = async (key, expected) => {
+    document.activeElement.dispatchEvent(new window.KeyboardEvent("keydown", { key, bubbles: true }))
+    await waitFor(() => document.activeElement === expected)
+  }
+  a.focus()
+  await press("ArrowRight", c)
+  await press("ArrowRight", a)
+  await press("End", c)
+  await press("Home", a)
+})
+
+test("the open panel is tied to its tab and no tab points at a missing panel", async () => {
+  const ctx = mount(
+    `<div class="lui-tabs">
+      <div id="p" data-zag data-active-tab="a" data-scope="tabs" role="tablist">
+        ${tab("a", "A", { active: true })}${tab("b", "B")}
+      </div>
+      <div data-scope="tabs" data-part="content" data-value="a" role="tabpanel">first</div>
+    </div>`,
+    "p"
+  )
+  await sleep()
+
+  const { el, document } = ctx
+  const [a, b] = el.querySelectorAll('[data-part="trigger"]')
+  const panel = document.querySelector('[role="tabpanel"]')
+  assert.equal(a.getAttribute("aria-controls"), panel.id)
+  assert.equal(panel.getAttribute("aria-labelledby"), a.id)
+  assert.equal(b.hasAttribute("aria-controls"), false)
+})
+
+test("a patch that moves active_tab never clicks a link tab", async () => {
+  const ctx = mount(linkFixture(), "orders")
+  await sleep()
+
+  let clicks = 0
+  // Zag's synthetic click does not bubble: listen on the way down.
+  const count = (e) => {
+    clicks += 1
+    e.preventDefault()
+  }
+  ctx.el.addEventListener("click", count, true)
+  ctx.patch((root) => root.setAttribute("data-active-tab", "all"))
+  await sleep(50)
+
+  assert.equal(clicks, 0)
+})

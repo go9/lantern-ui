@@ -132,22 +132,19 @@ function setup({ follow = true, peek = 40, reducedMotion = false } = {}) {
   root.append(viewport, button)
   viewport.append(content)
   globalThis.document = document
-  const windowListeners = new Map()
-  globalThis.window = {
-    addEventListener(type, listener) {
-      windowListeners.set(type, [...(windowListeners.get(type) ?? []), listener])
-    },
-    removeEventListener(type, listener) {
-      windowListeners.set(type, (windowListeners.get(type) ?? []).filter((item) => item !== listener))
-    },
-    matchMedia() { return { matches: reducedMotion } },
-  }
+  globalThis.window = { matchMedia() { return { matches: reducedMotion } } }
   globalThis.MutationObserver = Observer
   globalThis.requestAnimationFrame = (callback) => callback()
+  const sizes = { watching: false }
+  globalThis.ResizeObserver = class {
+    constructor(callback) { sizes.change = callback }
+    observe() { sizes.watching = true; sizes.change() }
+    disconnect() { sizes.watching = false }
+  }
   const hook = Object.create(LanternMessageScroller)
   hook.el = root
   hook.mounted()
-  return { hook, root, viewport, content, button, document, windowListeners, observer: observerInstance }
+  return { hook, root, viewport, content, button, document, sizes, observer: observerInstance }
 }
 
 afterEach(() => {
@@ -155,6 +152,7 @@ afterEach(() => {
   delete globalThis.window
   delete globalThis.MutationObserver
   delete globalThis.requestAnimationFrame
+  delete globalThis.ResizeObserver
   observerCallback = null
   observerInstance = null
 })
@@ -167,8 +165,7 @@ test("follow mode scrolls to the bottom on mount", () => {
   observerCallback([{ addedNodes: [] }])
   assert.equal(hook.following, true)
   assert.equal(viewport.scrollTop, 800)
-  assert.equal(button.getAttribute("aria-hidden"), "true")
-  assert.equal(button.getAttribute("tabindex"), "-1")
+  assert.equal(button.dataset.active, "false")
 })
 
 test("content growth while following stays pinned to the bottom", () => {
@@ -180,6 +177,20 @@ test("content growth while following stays pinned to the bottom", () => {
   assert.equal(viewport.scrollTop, 900)
 })
 
+test("a transcript in a dialog starts at the newest message when the dialog opens", () => {
+  const { viewport, sizes } = setup()
+  assert.equal(viewport.scrollTop, 0)
+  viewport.scrollHeight = 800
+  sizes.change()
+  assert.equal(viewport.scrollTop, 800)
+
+  // Someone who reads older messages stays there when the size changes.
+  viewport.scrollTop = 200
+  viewport.dispatchEvent({ type: "scroll", bubbles: false, target: null })
+  sizes.change()
+  assert.equal(viewport.scrollTop, 200)
+})
+
 test("scrolling away disables following and marks the jump button active", () => {
   const { hook, viewport, content, button, root } = setup()
   viewport.scrollHeight = 900
@@ -189,8 +200,6 @@ test("scrolling away disables following and marks the jump button active", () =>
   assert.equal(root.dataset.scrollable, "true")
   assert.equal(hook.following, false)
   assert.equal(button.dataset.active, "true")
-  assert.equal(button.getAttribute("aria-hidden"), "false")
-  assert.equal(button.getAttribute("tabindex"), "0")
 
   const scrollTop = viewport.scrollTop
   hook.atBottom = true
@@ -237,14 +246,14 @@ test("a new scroll anchor lands near the top using the peek offset", () => {
 })
 
 test("destroyed removes all registered listeners and supports re-mounting", () => {
-  const { hook, root, viewport, button, windowListeners, observer, document } = setup()
+  const { hook, root, viewport, button, sizes, observer, document } = setup()
   hook.following = false
   hook.destroyed()
   assert.equal(observer.disconnected, true)
   assert.equal(document.listeners.get("visibilitychange")?.length ?? 0, 0)
   assert.equal(root.listeners.get("click")?.length ?? 0, 0)
   assert.equal(viewport.listeners.get("scroll")?.length ?? 0, 0)
-  assert.equal(windowListeners.get("resize")?.length ?? 0, 0)
+  assert.equal(sizes.watching, false)
   button.click()
   assert.equal(hook.following, false)
   assert.doesNotThrow(() => setup())
@@ -256,4 +265,29 @@ test("reduced motion removes the autoscrolling marker without waiting for animat
   hook.scrollToBottom()
   assert.equal(viewport.scrollTop, 700)
   assert.equal(root.hasAttribute("data-autoscrolling"), false)
+})
+
+test("a server patch keeps the jump button visible while scrolled up", () => {
+  const { hook, viewport, button, root } = setup()
+  viewport.scrollHeight = 900
+  viewport.scrollTop = 200
+  viewport.dispatchEvent({ type: "scroll", bubbles: false, target: null })
+  // LiveView restores the server markup, then calls updated().
+  button.setAttribute("data-active", "false")
+  delete root.dataset.scrollable
+  hook.updated()
+  assert.equal(button.dataset.active, "true")
+  assert.equal(root.dataset.scrollable, "true")
+})
+
+test("jumping from the keyboard moves focus to the transcript before the button hides", () => {
+  const { viewport, button, document } = setup()
+  let focused = null
+  viewport.focus = () => { focused = viewport }
+  button.closest = () => button
+  document.activeElement = button
+  viewport.scrollHeight = 900
+  button.click()
+  assert.equal(focused, viewport)
+  assert.equal(viewport.scrollTop, 900)
 })

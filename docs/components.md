@@ -2,47 +2,6 @@
 
 Longer notes on some components. Every attribute and slot is in the component's module docs.
 
-## Charts
-
-```heex
-<LanternUI.Charts.area_chart
-  id="price-history"
-  series={[%{date: "2024-01-01", value: 24.5}, %{date: "2024-02-01", value: 27.1}]}
-  value_format={:currency}
-  height={250}
-/>
-
-<LanternUI.Charts.sparkline id="trend" series={[3, 5, 4, 6, 8, 7, 9]} />
-
-<LanternUI.Charts.bar_chart
-  id="sales"
-  series={[%{label: "Q1", value: 42}, %{label: "Q2", value: 31}]}
-/>
-
-<LanternUI.Charts.line_chart
-  id="pod-cpu"
-  series={[
-    %{label: "web-1", color: "var(--color-primary)",
-      points: [{~U[2024-11-20 14:00:00Z], 0.25}, {~U[2024-11-20 14:05:00Z], 0.31}]},
-    %{label: "web-2", points: [{~U[2024-11-20 14:00:00Z], 0.18}, {~U[2024-11-20 14:05:00Z], 0.22}]}
-  ]}
-  value_format={&"#{&1} cores"}
-/>
-```
-
-`line_chart` `series`: a list of `%{label, color, points: [{datetime, number}]}`
-(`color` optional; `points` accept `{datetime, value}` tuples or `%{time, value}`
-maps; datetime = `DateTime`/`NaiveDateTime`/`Date`/ISO-8601 string).
-
-`area_chart` `series`: a list of `%{date: iso8601 | Date, value: number}`.
-
-## Value formatting
-
-`area_chart` and `bar_chart` accept `value_format`: `:number` (default),
-`:currency` (USD-style `$` prefix), or a 1-arity function `(number -> String.t())`.
-Any other value is treated as `:number`. Custom-function output is rendered as
-plain text — it is HTML-escaped before it reaches the tooltip.
-
 ## Summary stats
 
 `stat_card/1` exposes the same compact metric presentation used by the data
@@ -98,7 +57,7 @@ when the user enables reduced motion.
 ## Accordion
 
 ```heex
-<.accordion id="faq" prevent_all_closed animation_duration={300}>
+<.accordion id="faq" prevent_all_closed>
   <.accordion_item id="shipping" expanded>
     <:header>Where do you ship?</:header>
     <:panel>Worldwide.</:panel>
@@ -112,9 +71,7 @@ when the user enables reduced motion.
 
 Both ids are optional and generated when omitted. `multiple` allows several
 panels open; `prevent_all_closed` keeps one open. The panel remains in the DOM
-and is hidden when collapsed so ARIA relationships stay valid. The indicator
-uses `animation_duration`; `prefers-reduced-motion: reduce` disables its
-transition.
+and is hidden when collapsed so ARIA relationships stay valid.
 
 ## Destructive confirmations
 
@@ -142,74 +99,34 @@ important, usually irreversible confirmation, not for informational content.
 
 ## Autocomplete
 
-`autocomplete` filters local options by default and keeps the selected value in a
-normal hidden form input:
+`autocomplete` filters its `options` in the browser and submits the chosen value. With `on_search`
+the LiveView finds them instead:
 
 ```heex
 <.autocomplete field={@form[:country]} options={@countries} clearable />
+
+<.autocomplete field={@form[:user_id]} options={@users} on_search="search_users" debounce={250} />
 ```
 
-For remote data, the LiveView owns the result list. Set `on_search`; the hook
-pushes `%{"query" => query}` after `search_threshold` and `debounce`, displays its
-loading state, and stops loading when the patched options arrive:
-
-```heex
-<.autocomplete
-  field={@form[:user_id]}
-  options={@user_results}
-  on_search="search_users"
-  search_threshold={2}
-  debounce={250}
-  open_on_focus
-  clearable
->
-  <:option :let={{name, id}}>
-    <strong>{name}</strong> <small>#{id}</small>
-  </:option>
-  <:empty_state>No matching users</:empty_state>
-</.autocomplete>
-```
-
-Options may be nested labelled groups. `{label, children}` is a
-group when `children` is a non-empty tuple list. Use
-`{:group, label, children}` for an empty group or scalar children; this explicit
-form preserves existing `{label, list_value}` options without ambiguity.
-`inner_prefix`, `inner_suffix`, `outer_prefix`, `outer_suffix`, `header`, and
-`footer` slots customize the surrounding states without moving search or
-selection ownership into LanternUI.
-
-The `animation`, `animation_enter`, and `animation_leave` attrs are accepted but
-have no effect. Like Lantern's modal, autocomplete motion is
-controlled by the bundled CSS and duration tokens.
+The choice stays until the server sends another `value`, also when the chosen option is no longer
+among the `options`.
 
 ## Command palette
 
-`command` is a ⌘K dialog: a modal combobox over a listbox of actions. It opens
-and closes through the same contract as `modal` — `LanternUI.open_dialog/1` /
-`close_dialog/1` (or the socket forms) — plus a global Meta/Ctrl+`hotkey`.
-
-**The component never filters.** It renders exactly the items you give it and
-pushes the query upward, so the LiveView can answer from a database, a search
-index, or anything else:
+`command` is a dialog with a search input over a list of actions. It opens with ⌘K or Ctrl+K, and
+with `LanternUI.open_dialog/1` like a `modal`. The LiveView gets the text and renders the items
+that match:
 
 ```heex
 <.command id="cmd-k" on_search="command_search" on_select="command_select">
-  <.command_group label="Tickets">
-    <.command_item :for={t <- @results} value={t.id}>
-      {t.title}
-      <:icon><.icon name="inbox" /></:icon>
-      <:description>{t.project}</:description>
-      <:shortcut>⏎</:shortcut>
-    </.command_item>
-  </.command_group>
-  <.command_empty :if={@results == []}>No matches for “{@query}”</.command_empty>
-  <:footer>↑↓ to navigate · ⏎ to select</:footer>
+  <.command_item :for={ticket <- @results} value={ticket.id}>{ticket.title}</.command_item>
+  <.command_empty :if={@results == []}>No ticket matches.</.command_empty>
 </.command>
 ```
 
 ```elixir
 def handle_event("command_search", %{"query" => query}, socket) do
-  {:noreply, assign(socket, query: query, results: MyApp.Search.run(query))}
+  {:noreply, assign(socket, results: MyApp.Search.run(query))}
 end
 
 def handle_event("command_select", %{"value" => id}, socket) do
@@ -217,23 +134,11 @@ def handle_event("command_select", %{"value" => id}, socket) do
 end
 ```
 
-The `LanternCommand` hook pushes both events itself, so the palette renders **no
-`<form>` and no `phx-change` / `phx-submit`**, and its event names default to the
-`command_*` namespace. That matters when the palette is mounted in an app shell
-on every page: a global component with a generic `phx-change="search"` makes a
-host app's own `element("form")` and `form[phx-change="search"]` test selectors
-ambiguous. An item that carries its own `phx-click` is left alone — the hook does
-not also push `on_select`, so per-item bindings are never double-fired.
+With `on_search={nil}` the palette filters its own items, for a fixed list of actions. An item with
+its own `phx-click` runs that, and `on_select` is not sent.
 
-Keyboard: `↑`/`↓` move the highlight, `Home`/`End` jump, `Enter` activates,
-`Escape` closes. Focus is trapped in the panel while open and restored on close.
-Focus stays in the input (this is an APG combobox), so the highlighted item is
-published with `aria-activedescendant` rather than by moving DOM focus.
-
-`command_separator`, `command_shortcut`, and a `loading` attr round out the
-anatomy. Set `hotkey={nil}` to drop the global shortcut, `on_search={nil}` /
-`on_select={nil}` to drop an event, and `close_on_select={false}` to keep the
-palette open after a choice.
+The palette has no `<form>` and its events are named `command_*`, so it can sit in the layout of
+every page without a clash with the host app's forms, events and test selectors.
 
 ## Money input
 

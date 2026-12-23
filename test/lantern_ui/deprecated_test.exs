@@ -20,6 +20,21 @@ defmodule LanternUI.DeprecatedTest do
     assert length(Regex.scan(~r/#{name}\/1 is deprecated and will be removed in 1.0;/, log)) == 1
   end
 
+  test "string/2 keeps a string, turns an atom into one and warns once per value" do
+    attr = "badge color_#{System.unique_integer([:positive])}"
+
+    log =
+      capture_log(fn ->
+        assert LanternUI.Deprecated.string("done", attr) == "done"
+        assert LanternUI.Deprecated.string(nil, attr) == nil
+        assert LanternUI.Deprecated.string(:done, attr) == "done"
+        assert LanternUI.Deprecated.string(:done, attr) == "done"
+      end)
+
+    assert log =~ ~s(write #{attr}="done")
+    assert length(Regex.scan(~r/#{attr}=\{:done\}/, log)) == 1
+  end
+
   test "warn/3 names the removal version the entry declares" do
     name = :"removal_#{System.unique_integer([:positive])}"
 
@@ -29,6 +44,21 @@ defmodule LanternUI.DeprecatedTest do
       end)
 
     assert log =~ "#{name}/1 is deprecated and will be removed in 1.0; use <.page_shell>"
+  end
+
+  test "warn_attrs warns once for each attribute that is set" do
+    name = :"attrs_#{System.unique_integer([:positive])}"
+
+    log =
+      capture_log(fn ->
+        for _ <- 1..2 do
+          assigns = %{old: "x", off: nil}
+          assert :ok = LanternUI.Deprecated.warn_attrs(name, assigns, old: "new", off: "on")
+        end
+      end)
+
+    assert length(Regex.scan(~r/#{name}\/1 old is deprecated .* use new instead/, log)) == 1
+    refute log =~ "#{name}/1 off"
   end
 
   test "every deprecated entry names its since version, removal version or nil, and replacement" do

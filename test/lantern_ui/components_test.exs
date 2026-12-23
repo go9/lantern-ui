@@ -4,8 +4,6 @@ defmodule LanternUI.ComponentsTest do
   import Phoenix.Component
   import Phoenix.LiveViewTest, only: [rendered_to_string: 1]
 
-  alias LanternUI.Components.Calendar
-
   defp render(fun, assigns \\ %{}) do
     fun.(Map.put(assigns, :__changed__, nil)) |> rendered_to_string()
   end
@@ -114,172 +112,6 @@ defmodule LanternUI.ComponentsTest do
     end
   end
 
-  describe "calendar/1" do
-    test "renders a 6x7 ARIA grid for the month" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <LanternUI.Components.Calendar.calendar id="cal" selected={~D[2026-02-03]} />
-          """
-        end)
-
-      assert html =~ ~s(phx-hook="LanternCalendar")
-      assert html =~ ~s(data-month="2026-02-01")
-      assert html =~ ~s(data-value="2026-02-03")
-      assert html =~ "February 2026"
-      # 42 day cells
-      assert length(String.split(html, "lui-cal-day")) - 1 == 42
-      assert html =~ ~s(aria-selected="true")
-    end
-
-    test "min/max disable out-of-range days" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <LanternUI.Components.Calendar.calendar id="cal" month={~D[2026-02-01]} min="2026-02-10" />
-          """
-        end)
-
-      # Feb 9 disabled, Feb 10 enabled
-      assert html =~ ~r/data-date="2026-02-09"[^>]*disabled/
-      refute html =~ ~r/data-date="2026-02-10"[^>]*disabled/
-    end
-
-    test "weeks/2 grid math respects week_start" do
-      # Feb 2026 starts Sunday. week_start=0 -> first cell is Feb 1.
-      [[first | _] | _] = Calendar.weeks(~D[2026-02-01], 0)
-      assert first == ~D[2026-02-01]
-
-      # week_start=1 (Monday) -> first cell is Mon Jan 26.
-      [[first | _] | _] = Calendar.weeks(~D[2026-02-01], 1)
-      assert first == ~D[2026-01-26]
-    end
-  end
-
-  describe "datetime_field/1" do
-    test "date mode renders m/d/y segments and the hidden canonical input" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <LanternUI.Components.DatetimeField.datetime_field
-            id="f"
-            name="due"
-            mode={:date}
-            value="2026-02-03"
-          />
-          """
-        end)
-
-      assert html =~ ~s(phx-hook="LanternDatetimeField")
-      assert html =~ ~s(type="hidden")
-      assert html =~ ~s(name="due")
-      assert html =~ ~s(value="2026-02-03")
-      assert html =~ ~s(data-seg="month")
-      assert html =~ ~s(data-seg="day")
-      assert html =~ ~s(data-seg="year")
-      refute html =~ ~s(data-seg="hour")
-      # segments show the parsed value, zero-padded
-      assert html =~ ">02<"
-      assert html =~ ">03<"
-      assert html =~ ">2026<"
-    end
-
-    test "nil value renders placeholders and an empty hidden input" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <LanternUI.Components.DatetimeField.datetime_field id="f" name="due" mode={:date} value={nil} />
-          """
-        end)
-
-      assert html =~ ~s(value="")
-      assert html =~ "mm"
-      assert html =~ "dd"
-      assert html =~ "yyyy"
-      refute html =~ ~s(data-set="true")
-      # nullable default shows the clear affordance
-      assert html =~ "lui-dtf-clear"
-    end
-
-    test "datetime mode at ms precision renders all segments 12h" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <LanternUI.Components.DatetimeField.datetime_field
-            id="f"
-            name="at"
-            mode={:datetime}
-            precision={:millisecond}
-            value="2026-02-03T14:30:05.123"
-          />
-          """
-        end)
-
-      for seg <- ~w(month day year hour minute second millisecond meridiem) do
-        assert html =~ ~s(data-seg="#{seg}"), "missing segment #{seg}"
-      end
-
-      # 14:30 displays as 02:30 PM; ms padded to 123
-      assert html =~ ">02<"
-      assert html =~ ">30<"
-      assert html =~ ">123<"
-      assert html =~ ">PM<"
-    end
-
-    test "time mode default precision hides seconds/ms" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <LanternUI.Components.DatetimeField.datetime_field
-            id="f"
-            name="t"
-            mode={:time}
-            value="08:45:00.000"
-          />
-          """
-        end)
-
-      assert html =~ ~s(data-seg="hour")
-      refute html =~ ~s(data-seg="second")
-      refute html =~ ~s(data-seg="millisecond")
-      assert html =~ ">08<"
-      assert html =~ ">45<"
-      assert html =~ ">AM<"
-    end
-
-    test "midnight and noon map to 12 AM / 12 PM" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <LanternUI.Components.DatetimeField.datetime_field
-            id="f"
-            name="t"
-            mode={:time}
-            value="00:15:00.000"
-          />
-          """
-        end)
-
-      assert html =~ ">12<"
-      assert html =~ ">AM<"
-
-      html =
-        render(fn assigns ->
-          ~H"""
-          <LanternUI.Components.DatetimeField.datetime_field
-            id="g"
-            name="t"
-            mode={:time}
-            value="12:15:00.000"
-          />
-          """
-        end)
-
-      assert html =~ ">12<"
-      assert html =~ ">PM<"
-    end
-  end
-
   describe "translate_error/1" do
     test "does not stringify opts the message never references (unique-constraint regression)" do
       # A unique-constraint error carries a non-stringifiable list in its opts.
@@ -343,14 +175,14 @@ defmodule LanternUI.ComponentsTest do
     end
 
     test "solid text tokens newer than an app's own theme fall back to white" do
-      css = File.read!("priv/static/lantern_ui.css")
+      css = File.read!("assets/css/lantern_ui.css")
       uses = Regex.scan(~r/var\(--lantern-(?:success|warning)-fg[^)]*\)/, css) |> List.flatten()
       assert length(uses) == 5
       assert Enum.reject(uses, &(&1 =~ "-fg, #ffffff)")) == []
     end
 
     test "panel fades and scales from the trigger over the duration token" do
-      css = File.read!("priv/static/lantern_ui.css")
+      css = File.read!("assets/css/lantern_ui.css")
 
       assert css =~ "lui-popover-in"
       assert css =~ "lui-popover-out"
@@ -360,34 +192,6 @@ defmodule LanternUI.ComponentsTest do
 
       assert css =~ ~r/\.lui-popover\[data-closing\] \.lui-popover-panel \{[^}]*lui-popover-out/
       assert css =~ ~r/@media \(prefers-reduced-motion: reduce\) \{[^}]*\.lui-popover-panel/
-    end
-  end
-
-  describe "date_range_picker/1" do
-    test "renders both fields and accepts a Date struct for max" do
-      form = Phoenix.Component.to_form(%{"from" => "", "to" => ""}, as: :filter)
-
-      html =
-        render(
-          fn assigns ->
-            ~H"""
-            <LanternUI.Components.DatePicker.date_range_picker
-              start_field={@form[:from]}
-              end_field={@form[:to]}
-              max={~D[2026-01-31]}
-              navigation="extended"
-              placeholder="Select date range"
-            />
-            """
-          end,
-          %{form: form}
-        )
-
-      assert html =~ "filter[from]"
-      assert html =~ "filter[to]"
-      # Date struct normalized to ISO for the underlying pickers
-      assert html =~ "2026-01-31"
-      assert html =~ "lui-date-range"
     end
   end
 

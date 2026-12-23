@@ -49,10 +49,8 @@ defmodule LanternUI.Components.ProgressRing do
     <Progress.progress
       :if={@inner_block != []}
       shape="ring"
-      value={@value}
-      max={@max}
-      completed={@completed}
-      scope={@scope}
+      value={@completed || @value}
+      max={@scope || @max || (is_nil(@value) && 0) || 100}
       size={@size}
       color={@color}
       label={@label}
@@ -64,10 +62,8 @@ defmodule LanternUI.Components.ProgressRing do
     <Progress.progress
       :if={@inner_block == []}
       shape="ring"
-      value={@value}
-      max={@max}
-      completed={@completed}
-      scope={@scope}
+      value={@completed || @value}
+      max={@scope || @max || (is_nil(@value) && 0) || 100}
       size={@size}
       color={@color}
       label={@label}

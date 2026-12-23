@@ -156,16 +156,15 @@ defmodule LanternUI.Agent.InsightCards do
         points =
           for {value, i} <- Enum.with_index(series.values),
               value != nil,
-              do: {Geometry.scale(0, count - 1, 0, 100, i), y(value, low, high)}
+              do: {Geometry.scale(i, 0, count - 1), y(value, low, high)}
 
         {end_x, end_y} = List.last(points, {0, 0})
 
         Map.merge(series, %{
           color: series[:color] || "accent",
-          path:
-            Geometry.curve_path(Enum.map(points, fn {x, y} -> {x * 10, y * 10} end), :monotone),
+          path: path(points),
           end: end_y,
-          rest: 1 - end_x / 100,
+          rest: 1 - end_x / 10_000,
           texts: Enum.map(series.values, &(&1 && format.(&1)))
         })
       end
@@ -234,16 +233,16 @@ defmodule LanternUI.Agent.InsightCards do
           aria-valuenow={@last}
           aria-valuetext={@spoken}
         >
-          <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
+          <svg viewBox="0 0 10000 10000" preserveAspectRatio="none" aria-hidden="true">
             <g :if={@labels}>
-              <line :for={y <- [270, 575, 880]} x2="1000" y1={y} y2={y} />
+              <line :for={y <- [2700, 5750, 8800]} x2="10000" y1={y} y2={y} />
             </g>
             <g
               :for={{series, i} <- Enum.with_index(@series)}
               data-series={i}
               data-color={series.color}
             >
-              <line x2="1000" y1={series.end * 10} y2={series.end * 10} />
+              <line x2="10000" y1={series.end} y2={series.end} />
               <path d={series.path} />
             </g>
           </svg>
@@ -251,7 +250,7 @@ defmodule LanternUI.Agent.InsightCards do
             :for={{series, i} <- Enum.with_index(@series)}
             data-series={i}
             data-color={series.color}
-            style={"top: #{series.end}%; --rest: #{series.rest}"}
+            style={"top: #{series.end / 100}%; --rest: #{series.rest}"}
           ></i>
           <div :if={@labels} class="lui-agent-insight-axis" aria-hidden="true">
             <span :for={label <- @labels}>{label}</span>
@@ -271,8 +270,13 @@ defmodule LanternUI.Agent.InsightCards do
     """
   end
 
-  # From the top down, in percent, with room for the tooltip and the names.
-  defp y(value, low, high), do: Geometry.round1(Geometry.scale(low, high, 86, 24, value))
+  # From the top down, with room for the tooltip and the names.
+  defp y(value, low, high), do: 8600 - round(Geometry.scale(value, low, high) * 0.62)
+
+  defp path([]), do: nil
+
+  defp path([first | _] = points),
+    do: [?M, Geometry.pair(first), Geometry.curve(points, "monotone")]
 
   @doc """
   How a total is divided. A click on a part shows its amount and its text:

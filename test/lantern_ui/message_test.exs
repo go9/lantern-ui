@@ -8,7 +8,7 @@ defmodule LanternUI.MessageTest do
 
   defp render(fun), do: fun.(%{__changed__: nil}) |> rendered_to_string()
 
-  test "defaults to start alignment and surface tone" do
+  test "defaults to the start side and a neutral bubble" do
     html =
       render(fn assigns ->
         ~H"""
@@ -18,20 +18,20 @@ defmodule LanternUI.MessageTest do
 
     assert html =~ ~s(class="lui-message")
     assert html =~ ~s(data-align="start")
-    assert html =~ ~s(class="lui-message-bubble" data-tone="surface")
+    assert html =~ ~s(class="lui-message-bubble" data-color="neutral")
     assert html =~ "Hello"
   end
 
-  test "supports end alignment and primary tone" do
+  test "sits at the end in the primary color" do
     html =
       render(fn assigns ->
         ~H"""
-        <Message.message align="end" tone="primary">Reply</Message.message>
+        <Message.message align="end" color="primary">Reply</Message.message>
         """
       end)
 
     assert html =~ ~s(data-align="end")
-    assert html =~ ~s(class="lui-message-bubble" data-tone="primary")
+    assert html =~ ~s(class="lui-message-bubble" data-color="primary")
   end
 
   test "renders avatar, header, and footer slots in their wrapper parts" do
@@ -64,5 +64,47 @@ defmodule LanternUI.MessageTest do
       end)
 
     assert html =~ ~s(class="lui-message highlight")
+  end
+
+  test "the old tone attr still picks the bubble color" do
+    # It warns once per node, and this test can run twice in one.
+    :persistent_term.erase({LanternUI.Deprecated, {:message, :tone}})
+
+    log =
+      ExUnit.CaptureLog.capture_log(fn ->
+        html =
+          render(fn assigns ->
+            ~H"""
+            <Message.message tone="primary">a</Message.message>
+            <Message.message tone="surface" color="primary">b</Message.message>
+            """
+          end)
+
+        assert [_] = Regex.scan(~r/data-color="primary"/, html)
+        assert [_] = Regex.scan(~r/data-color="neutral"/, html)
+      end)
+
+    assert log =~ "message tone is deprecated"
+  end
+
+  test "the quote sits inside the bubble, and nil attrs keep the defaults" do
+    html =
+      render(fn assigns ->
+        ~H"""
+        <Message.message align={nil} color={nil} tone={nil} class={nil}>
+          <:quote>Asked</:quote>
+          Answer
+        </Message.message>
+        """
+      end)
+
+    assert html =~ ~s(data-align="start")
+    assert html =~ ~s(data-color="neutral")
+
+    assert ["Asked"] =
+             html
+             |> Floki.parse_fragment!()
+             |> Floki.find(".lui-message-bubble > blockquote.lui-message-quote")
+             |> Enum.map(&String.trim(Floki.text(&1)))
   end
 end

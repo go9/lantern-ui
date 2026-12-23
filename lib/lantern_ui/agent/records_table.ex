@@ -295,9 +295,7 @@ defmodule LanternUI.Agent.RecordsTable do
     ~H"""
     <Popover.popover
       id={"#{@id}-#{@col.key}-menu"}
-      label={@col.label}
       class="lui-agent-records-menu lui-agent-records-config"
-      on_change_client="lantern:records:menu"
     >
       <button type="button" class="lui-agent-records-head">
         <.icon :if={@col[:icon]} name={@col[:icon]} /><span>{@col.label}</span>

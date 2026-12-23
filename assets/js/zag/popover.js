@@ -1,42 +1,32 @@
 // LanternUI Popover on Zag — client state machine + LiveView bridge.
 //
-// Follows the merged select prototype (`zag/select.js`): the hook root
-// carries `data-zag`, Zag anatomy (`data-scope="popover"` + `data-part`)
-// lives under it, and the machine owns open state, focus return, and
-// Escape/outside-click dismissal (Zag's internal popper positions the
-// panel — the legacy `LanternOverlay` behaviour is the non-Zag fallback,
-// still used by dropdown until its own migration).
+// The machine owns the open state, the focus return, Escape and a click outside.
 //
 // A popover is a *surface*, not a menu: it keeps `role="dialog"` (never
 // `role="menu"`) and clicking inside does not close it, so panels holding
 // form fields stay usable.
 //
-// Two modes, inferred from attrs (public attrs otherwise unchanged):
-//   * client (default) — Zag owns open state from `data-default-value`.
-//   * server-driven (`controlled`) — the server value (`data-value`) is
-//     truth; opens flow out through `on_change`, patches flow in.
+// Open and closed is the same for every popup: see `bridge.js`.
 
 import { connect, machine } from "@zag-js/popover"
 import {
   Component,
   VanillaMachine,
-  canPushEvent,
+  addOpenEvents,
+  applyServerOpen,
   createZagLiveHook,
   getBoolean,
   getDir,
   getString,
   idMatches,
-  notifyChange,
-  parseDatasetBoolean,
-  readBooleanControlledZagProps,
   readPayloadId,
-  readUpdatedServerBoolean,
+  reportOpen,
+  startOpen,
 } from "./bridge.js"
 
 import { floating, markLayerPositioned, prepareLayerPositioning, syncLayer } from "../layer.js"
-const SCOPE = "popover"
 
-const part = (name) => `[data-scope="${SCOPE}"][data-part="${name}"]`
+const part = (name) => `[data-scope="popover"][data-part="${name}"]`
 
 export class LanternPopover extends Component {
   constructor(el, props) {
@@ -66,13 +56,15 @@ export class LanternPopover extends Component {
 
     const content = this.el.querySelector(part("content"))
     if (content) {
+      // The server names the panel after its button. Zag looks for a title that is not there.
+      const { "aria-labelledby": _title, "aria-describedby": _text, ...props } = this.api.getContentProps()
       // Keep the panel painted through the fade+scale exit (same hidden:false
       // spread trick as sheet — a direct write would poison spreadProps).
       if (closing) {
-        this.spreadProps(content, { ...this.api.getContentProps(), hidden: false })
+        this.spreadProps(content, { ...props, hidden: false })
         this.el.setAttribute("data-closing", "")
       } else {
-        this.spreadProps(content, this.api.getContentProps())
+        this.spreadProps(content, props)
         if (!this.api.open) this.el.removeAttribute("data-closing")
       }
     }
@@ -105,14 +97,9 @@ function popoverCloseMs(el) {
 // Hook wiring
 // ---------------------------------------------------------------------------
 
-function serverOpenKey(el) {
-  return String(parseDatasetBoolean(el.dataset.value) ?? false)
-}
-
 function popoverLayoutProps(el) {
   return {
     id: el.id,
-    disabled: getBoolean(el, "disabled"),
     modal: getBoolean(el, "modal"),
     dir: getDir(el),
     positioning: floating({
@@ -122,64 +109,33 @@ function popoverLayoutProps(el) {
   }
 }
 
-function createOnOpenChange(getEl, pushEvent, canPush) {
-  return (details) => {
-    const el = getEl()
-    const open = !!details.open
-
-    // Controlled mode: a change that already matches the server value is an
-    // echo of our own patch — do not re-notify.
-    if (getBoolean(el, "controlled") && String(open) === serverOpenKey(el)) return
-
-    notifyChange({
-      el,
-      canPushServer: canPush(),
-      pushEvent,
-      payload: { id: el.id, open },
-      serverEventName: getString(el, "onChange"),
-      clientEventName: getString(el, "onChangeClient"),
-    })
-  }
-}
-
 export const LanternZagPopover = createZagLiveHook({
   key: "popover",
-  controlledKeys: ["value"],
+  controlledKeys: ["open"],
 
-  mount(hook, { dom, server }) {
-    const el = hook.el
-    const pushEvent = hook.pushEvent.bind(hook)
-    const canPush = () => canPushEvent(hook.liveSocket)
-
-    const notifyOpenChange = createOnOpenChange(() => hook.el, pushEvent, canPush)
+  mount(hook, registries) {
+    const { el } = hook
     const component = new LanternPopover(el, {
       ...popoverLayoutProps(el),
+      ...startOpen(el),
       onOpenChange: (details) => {
-        notifyOpenChange(details)
-        if (details.open) {
-          clearTimeout(component._closeTimer)
-          component._closeTimer = undefined
-          el.removeAttribute("data-closing")
-          return
-        }
-        // Controlled patches are the server's truth — hide immediately.
-        if (getBoolean(el, "controlled")) return
-        const reduce =
-          typeof window !== "undefined" &&
-          window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches
+        clearTimeout(component._closeTimer)
+        component._closeTimer = undefined
+        const byPerson = reportOpen(hook, details)
+        if (details.open) return el.removeAttribute("data-closing")
         const content = el.querySelector(part("content"))
         const ms = popoverCloseMs(content || el)
-        if (!reduce && ms > 0 && content && !content.hidden) {
-          clearTimeout(component._closeTimer)
-          component._closeTimer = setTimeout(() => {
-            component._closeTimer = undefined
-            component.render()
-          }, ms)
-        }
+        if (!byPerson || ms <= 0 || !content || content.hidden) return
+        if (window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) return
+        component._closeTimer = setTimeout(() => {
+          component._closeTimer = undefined
+          component.render()
+        }, ms)
       },
-      ...readBooleanControlledZagProps(el, "open", "defaultOpen"),
     })
     el.__lanternPopover = component
+
+    const { dom, server } = registries
     const prepareOpen = (event) => {
       const trigger = event.target?.closest?.(part("trigger"))
       if (trigger && el.contains(trigger) && !component.api.open) {
@@ -191,35 +147,18 @@ export const LanternZagPopover = createZagLiveHook({
       if (["Enter", " ", "ArrowDown"].includes(event.key)) prepareOpen(event)
     }, true)
 
-    // Controlled machines ignore api.setOpen (the prop is truth).
-    const applyOpen = (open) => {
-      if (getBoolean(el, "controlled")) {
-        component.updateProps({ ...popoverLayoutProps(el), open })
-      } else {
-        component.api.setOpen(open)
-      }
-    }
-
-    dom.add("lantern:popover:set-open", (event) => {
-      if (typeof event.detail?.open === "boolean") applyOpen(event.detail.open)
-    })
-
-    server.add("lantern:popover:set-open", (payload) => {
-      if (!idMatches(el.id, readPayloadId(payload))) return
-      if (typeof payload?.open === "boolean") applyOpen(payload.open)
-    })
+    addOpenEvents(registries, el, component)
+    // The event of 0.12 and before.
+    const setOpen = (detail) => typeof detail?.open === "boolean" && component.api.setOpen(detail.open)
+    dom.add("lantern:popover:set-open", (event) => setOpen(event.detail))
+    server.add("lantern:popover:set-open", (payload) => idMatches(el.id, readPayloadId(payload)) && setOpen(payload))
 
     return component
   },
 
   update(hook, popover) {
-    const openPatch = readUpdatedServerBoolean(hook.el, hook.beforeAttrs, "open")
-
-    popover.updateProps({
-      ...popoverLayoutProps(hook.el),
-      ...(openPatch.open !== undefined ? { open: openPatch.open } : {}),
-    })
-
+    applyServerOpen(hook, popover)
+    popover.updateProps(popoverLayoutProps(hook.el))
     // Always re-render: a morph may have reset Zag-written attributes while
     // the machine holds newer client state.
     popover.render()

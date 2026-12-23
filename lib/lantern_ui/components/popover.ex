@@ -1,135 +1,98 @@
 defmodule LanternUI.Components.Popover do
   @moduledoc """
-  Click-triggered floating panel holding arbitrary content.
+  `popover/1` shows a panel beside the button that opens it.
 
-      <.popover placement="bottom-start">
-        <.button variant="outline">Filters</.button>
-        <:content>
-          <div class="w-96 p-4">
-            <.input field={@form[:name]} label="Name" />
-          </div>
-        </:content>
-      </.popover>
-
-  The default slot is the trigger; `:content` is the panel.
-
-  The panel is Zag-driven (a `@zag-js/popover` state machine, loaded on
-  demand): the hook root carries `data-zag` plus `data-scope="popover"` /
-  `data-part` anatomy, and Zag owns open state, focus return, and
-  Escape/outside-click dismissal. Open and close fade+scale from the trigger
-  origin over `--lantern-duration` (`prefers-reduced-motion` skips it).
-  Styling stays `lui-*` tokens. Two modes:
-
-  * client (default) — Zag owns open state.
-  * server-driven (`controlled`) — the server value (`open`) is truth;
-      opens flow out through `on_change`, patches flow in.
-
-  Set `modal` when the panel must contain keyboard focus while open.
-
-  ## Popover vs dropdown
-
-  A dropdown is a *menu*: `role="menu"`, arrow-key item navigation, and it
-  closes when an item is chosen. A popover is a *surface*: it holds inputs and
-  arbitrary markup, so clicking inside must NOT close it — you have to be able
-  to type in a field or tick a checkbox without the panel vanishing. Both ride
-  the shared `LanternOverlay` runtime (anchored placement, focus return,
-  Escape/outside-click dismissal); only these semantics differ.
-
-  ## Attrs
-
-  `id`, `target`, `class`, `placement`,
-  `open_on_hover`, `open_on_focus`, and the trigger/`:content` slot shape.
-  `open_on_hover` / `open_on_focus` are accepted but
-  not honored — open/close is click- and keyboard-driven, which keeps a panel
-  containing form fields usable (a hover-close would fight the pointer on its
-  way to an input).
+  The panel can hold anything and stays open while people work in it. For a list of actions
+  use `dropdown`, for a hint use `tooltip`, and for a task that needs all attention use `modal`.
   """
-
   use Phoenix.Component
 
   alias LanternUI.Class
+  alias LanternUI.Deprecated
   alias LanternUI.Shared
 
-  attr(:id, :string,
-    default: nil,
-    doc: "Stable DOM id for the overlay hook; auto-generated when omitted."
-  )
+  @doc """
+  Opens a panel beside a button.
 
-  attr(:label, :string, default: nil, doc: "Name of the panel for screen readers.")
-  attr(:class, :any, default: nil, doc: "Extra classes merged onto the panel.")
-  attr(:container_class, :any, default: nil, doc: "Extra classes on the popover root wrapper.")
+      <.popover>
+        <.button>Filters</.button>
+        <:content>
+          <form phx-change="filter" style="padding: 1rem">
+            <.checkbox name="open" label="Only open" checked />
+          </form>
+        </:content>
+      </.popover>
+
+  It closes with Escape, a click outside or the button, and the focus goes back to the button.
+  `LanternUI.close_dialog/1` closes it from inside, and `close_dialog/2` from the server:
+
+      <.popover id="invite">
+        <.button>Invite</.button>
+        <:content>
+          <.button phx-click={LanternUI.close_dialog("invite")}>Done</.button>
+        </:content>
+      </.popover>
+
+  The server can also own the state. Then `on_close` tells it that people closed the panel:
+
+      <.popover id="tour" open={@tour?} on_close={JS.push("end-tour")}>
+        <.button>Filters</.button>
+        <:content>New: filter by customer.</:content>
+      </.popover>
+  """
+  attr(:id, :string, default: nil, doc: "DOM id. Generated when left out.")
 
   attr(:placement, :string,
     default: "bottom-start",
     values: ~w(bottom-start bottom-end top-start top-end),
-    doc: "Where the panel anchors relative to the trigger."
-  )
-
-  attr(:target, :string, default: nil, doc: "Accepted; has no effect.")
-
-  attr(:open_on_hover, :boolean,
-    default: false,
-    doc: "Accepted; has no effect, the popover opens on click."
-  )
-
-  attr(:open_on_focus, :boolean,
-    default: false,
-    doc: "Accepted; has no effect, the popover opens on click."
-  )
-
-  attr(:modal, :boolean,
-    default: false,
-    doc: "Trap focus inside the open popover and make it modal."
-  )
-
-  attr(:controlled, :boolean,
-    default: false,
-    doc: "Server-driven open state: `open` is truth, patches flow into the machine."
+    doc: "Side of the button, and the edge they share. It flips when there is no room."
   )
 
   attr(:open, :boolean,
-    default: nil,
-    doc: "Open state for `controlled` mode (client mode ignores it)."
+    default: false,
+    doc: "Whether it is open. A change on the server opens or closes it."
   )
 
-  attr(:on_change, :string,
+  attr(:on_close, Phoenix.LiveView.JS,
     default: nil,
-    doc: "Server event pushed on open change (`lantern:popover:set-open` replies)."
+    doc: "Runs when it closes, unless the server closed it with `open`."
   )
 
-  attr(:on_change_client, :string,
+  attr(:modal, :boolean, default: false, doc: "Keep the focus inside while it is open.")
+
+  attr(:class, :any, default: nil, doc: "Extra classes on the panel. It is at most 24rem wide.")
+
+  attr(:container_class, :any,
     default: nil,
-    doc: "Bubbling DOM CustomEvent dispatched on open change."
+    doc: "Extra classes on the element around the button."
   )
 
-  attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
+  attr(:controlled, :boolean, default: false, doc: "Deprecated. `open` alone does it.")
+  attr(:on_change, :string, default: nil, doc: "Deprecated. Use `on_close`.")
+  attr(:rest, :global, doc: "HTML attributes for the element around the button.")
 
-  slot(:inner_block, required: true, doc: "The trigger element.")
-  slot(:content, required: true, doc: "Panel content.")
+  slot(:inner_block, required: true, doc: "The button.")
+  slot(:content, required: true, doc: "The panel. It has no padding of its own.")
 
   def popover(assigns) do
-    assigns =
-      assigns
-      |> Shared.put_id(assigns.id, "popover")
-      |> assign(:open_json, Jason.encode!(assigns.open || false))
+    Deprecated.warn_attrs(:popover, assigns, controlled: "open alone", on_change: "on_close")
+    assigns = Shared.put_id(assigns, assigns.id, "popover")
 
     ~H"""
     <div
       id={@id}
       class={Class.merge(["lui-popover", @container_class])}
       phx-hook="LanternOverlay"
-      phx-mounted={Shared.ignore_zag_attrs("popover")}
+      phx-mounted={Shared.ignore_popup_attrs("popover")}
       data-zag
-      data-placement={@placement}
-      data-modal={@modal || nil}
-      data-controlled={@controlled || nil}
-      data-value={if @controlled, do: @open_json}
-      data-default-value={unless @controlled, do: @open_json}
+      data-placement={@placement || "bottom-start"}
+      data-modal={@modal}
+      data-open={@open}
+      data-on-close={@on_close}
       data-on-change={@on_change}
-      data-on-change-client={@on_change_client}
       {@rest}
     >
-      <div data-scope="popover" data-part="trigger" class="lui-popover-trigger">
+      <div id={"popover:#{@id}:trigger"} data-scope="popover" data-part="trigger">
         {render_slot(@inner_block)}
       </div>
 
@@ -139,7 +102,7 @@ defmodule LanternUI.Components.Popover do
           data-part="content"
           hidden
           role="dialog"
-          aria-label={@label}
+          aria-labelledby={"popover:#{@id}:trigger"}
           class={Class.merge(["lui-popover-panel", @class])}
         >
           {render_slot(@content)}

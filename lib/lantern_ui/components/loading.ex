@@ -1,46 +1,45 @@
 defmodule LanternUI.Components.Loading do
   @moduledoc """
-  Inline loading indicator — ring spinner or staggered dots. Server-render
-  and CSS only, no JS.
-
-      <.loading />
-      <.loading variant="dots-bounce" size="sm" label="Saving" />
+  `loading/1` shows that something is happening: a ring or three dots. CSS only.
   """
   use Phoenix.Component
 
   alias LanternUI.Class
+  alias LanternUI.Shared
 
-  attr(:variant, :string,
-    default: "ring",
-    values: ~w(ring dots-bounce dots-fade dots-scale),
-    doc: "Spinner style: rotating ring or three-dot bounce/fade/scale."
-  )
+  @doc """
+  A spinner the color of the text around it.
+
+      <.loading />
+      <.loading variant="dots" size="sm" label="Saving" />
+
+  A screen reader hears the `label` when the spinner appears. A button that is waiting has its
+  own `loading` attribute; use that there.
+  """
+  attr(:variant, :string, default: "ring", values: ~w(ring dots), doc: "A ring, or three dots.")
 
   attr(:size, :string,
     default: "md",
     values: ~w(xs sm md lg xl),
-    doc: "Scales ring diameter / dot size (xs ~0.75rem … xl ~2rem)."
+    doc: "12, 16, 20, 24 or 32px."
   )
 
-  attr(:label, :string,
-    default: "Loading",
-    doc: "Accessible label for aria-label and screen-reader text."
-  )
-
-  attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
-  attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
+  attr(:label, :string, default: "Loading", doc: "What is loading. Heard, not seen.")
+  attr(:class, :any, default: nil, doc: "Extra classes.")
+  attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
 
   def loading(assigns) do
+    assigns = assign(assigns, :variant, assigns.variant || "ring")
+
     ~H"""
     <span
       class={Class.merge(["lui-loading", @class])}
       data-variant={@variant}
-      data-size={@size}
+      data-size={@size || "md"}
       role="status"
-      aria-label={@label}
       {@rest}
     >
-      <span class="lui-sr-only">{@label}</span>
+      <span class="lui-sr-only">{@label || Shared.translate("Loading")}</span>
       <span :if={@variant == "ring"} class="lui-loading-ring" aria-hidden="true"></span>
       <span :if={@variant != "ring"} class="lui-loading-dots" aria-hidden="true">
         <span class="lui-loading-dot"></span>

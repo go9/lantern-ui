@@ -6,9 +6,7 @@ defmodule LanternUI.Components806Test do
 
   alias LanternUI.Components.Breadcrumb
   alias LanternUI.Components.Checkbox
-  alias LanternUI.Components.Dropdown
   alias LanternUI.Components.EmptyState
-  alias LanternUI.Components.Modal
 
   defp render(fun, assigns \\ %{}) do
     fun.(Map.put(assigns, :__changed__, nil)) |> rendered_to_string()
@@ -71,116 +69,6 @@ defmodule LanternUI.Components806Test do
 
       assert html =~ "must be accepted"
       assert html =~ ~s(aria-invalid="true")
-    end
-  end
-
-  describe "modal/1" do
-    test "renders hidden dialog with hook, backdrop, panel, close button" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <Modal.modal id="m1">Hello</Modal.modal>
-          """
-        end)
-
-      assert html =~ ~s(phx-hook="LanternModal")
-      assert html =~ ~s(data-zag)
-      assert html =~ ~s(hidden)
-      assert html =~ ~s(data-scope="dialog" data-part="backdrop")
-      assert html =~ ~s(data-scope="dialog" data-part="positioner")
-      assert html =~ ~s(data-scope="dialog" data-part="content")
-      assert html =~ ~s(role="dialog")
-      assert html =~ ~s(aria-modal="true")
-      assert html =~ ~s(data-scope="dialog" data-part="close-trigger")
-      assert html =~ "Hello"
-    end
-
-    test "open renders unhidden; prevent_closing drops close button and dismissals" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <Modal.modal id="m2" open prevent_closing>Locked</Modal.modal>
-          """
-        end)
-
-      refute html =~ ~s(<div\n  id="m2"\n  hidden)
-      assert html =~ ~s(data-open)
-      assert html =~ ~s(data-close-on-esc="false")
-      assert html =~ ~s(data-close-on-outside="false")
-      refute html =~ ~s(data-part="close-trigger")
-    end
-
-    test "open_dialog/close_dialog produce JS dispatch commands" do
-      assert %Phoenix.LiveView.JS{ops: ops} = LanternUI.open_dialog("m1")
-      assert inspect(ops) =~ "lantern:dialog:open"
-      assert %Phoenix.LiveView.JS{ops: ops2} = LanternUI.close_dialog("m1")
-      assert inspect(ops2) =~ "lantern:dialog:close"
-    end
-
-    test "component CSS respects the hidden attribute (regression: modal must hide when closed)" do
-      # `.lui-modal { display: flex }` overrides the UA `[hidden]{display:none}`,
-      # so without an explicit `.lui-modal[hidden]{display:none}` the modal is
-      # always visible ("auto-opens", can't be closed).
-      css = File.read!(Path.join(:code.priv_dir(:lantern_ui), "static/lantern_ui.css"))
-      assert css =~ ".lui-modal[hidden]"
-    end
-  end
-
-  describe "dropdown/1" do
-    test "renders trigger + hidden menu with items, separator, header" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <Dropdown.dropdown id="dd" label="Actions">
-            <Dropdown.dropdown_header>file.png</Dropdown.dropdown_header>
-            <Dropdown.dropdown_button phx-click="download">Download</Dropdown.dropdown_button>
-            <Dropdown.dropdown_separator />
-            <Dropdown.dropdown_link navigate="/x">Open</Dropdown.dropdown_link>
-          </Dropdown.dropdown>
-          """
-        end)
-
-      assert html =~ ~s(phx-hook="LanternDropdown")
-      assert html =~ ~s(data-zag)
-      assert html =~ ~s(data-scope="menu" data-part="trigger")
-      assert html =~ ~s(data-scope="menu" data-part="positioner")
-      assert html =~ ~s(data-scope="menu" data-part="content")
-      assert html =~ ~s(role="menu")
-      assert html =~ ~s(role="menuitem")
-      assert html =~ ~s(role="separator")
-      assert html =~ "file.png"
-      assert html =~ "Download"
-      assert html =~ ~s(href="/x")
-      assert html =~ ~s(aria-haspopup="menu")
-    end
-
-    test "auto-generates an id when omitted" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <Dropdown.dropdown label="Actions">
-            <Dropdown.dropdown_button phx-click="go">Go</Dropdown.dropdown_button>
-          </Dropdown.dropdown>
-          """
-        end)
-
-      assert html =~ ~r/id="lui-dropdown-\d+"/
-      assert html =~ ~s(phx-hook="LanternDropdown")
-    end
-
-    test "custom toggle slot replaces the default button" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <Dropdown.dropdown id="dd2">
-            <:toggle><button class="custom-t">…</button></:toggle>
-            <Dropdown.dropdown_button>One</Dropdown.dropdown_button>
-          </Dropdown.dropdown>
-          """
-        end)
-
-      assert html =~ "custom-t"
-      refute html =~ "lui-btn"
     end
   end
 

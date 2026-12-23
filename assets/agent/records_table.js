@@ -11,10 +11,9 @@ export const LanternAgentRecords = {
     this.el.addEventListener("pointerdown", (event) => this.drag(event))
     this.el.addEventListener("keydown", (event) => this.key(event))
     this.el.addEventListener("click", (event) => this.click(event))
-    this.el.addEventListener("lantern:records:menu", ({ target, detail }) => {
-      this.open = detail.open ? this.keyOf(target) : this.open === this.keyOf(target) ? null : this.open
-      this.paint()
-    })
+    // The column whose menu is open.
+    this.menus = new MutationObserver(() => this.paint())
+    this.menus.observe(this.table.tHead, { subtree: true, attributeFilter: ["data-state"] })
     this.observer = new ResizeObserver(() => this.fit())
     this.observer.observe(this.table)
     this.paint()
@@ -28,6 +27,7 @@ export const LanternAgentRecords = {
   },
   destroyed() {
     this.observer?.disconnect()
+    this.menus?.disconnect()
   },
 
   columns() {
@@ -48,8 +48,9 @@ export const LanternAgentRecords = {
       const now = this.widths?.[key] ?? Number(width)
       sum += now
       col.style.width = `${now}px`
-      col.toggleAttribute("data-open", key !== undefined && key === this.open)
-      const handle = this.table.tHead.rows[0].cells[i].querySelector("[role=separator]")
+      const cell = this.table.tHead.rows[0].cells[i]
+      col.toggleAttribute("data-open", !!cell.querySelector('.lui-popover > [data-state="open"]'))
+      const handle = cell.querySelector("[role=separator]")
       handle?.setAttribute("aria-valuenow", Math.round(now))
     }
     this.table.style.minWidth = `${sum}px`

@@ -1,2 +1,1 @@
 # Renders that rubric/bench.exs measures over their limit. Fix one and delete its line; never add one.
-time_series_chart 3 series x 365 points

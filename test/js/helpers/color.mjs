@@ -1,7 +1,7 @@
 // Colour maths and theme text shared by the contrast tests.
 import { readFileSync } from "node:fs"
 
-const raw = readFileSync(new URL("../../../priv/static/lantern_ui_theme.css", import.meta.url), "utf8")
+const raw = readFileSync(new URL("../../../assets/css/lantern_ui_theme.css", import.meta.url), "utf8")
 
 // The theme with its palette (`--lantern-light-*` / `--lantern-dark-*`) written back in place.
 export const themeCss = raw.replace(/var\((--lantern-(?:light|dark)-[\w-]+)\)/g, (_, token) =>
@@ -43,7 +43,7 @@ const oklab = (rgb) => {
 export const mix = (a, p, b) => {
   const [x, y] = [oklab(srgb(a)), oklab(srgb(b))]
   const [L, A, B] = x.map((v, i) => (v * p + y[i] * (100 - p)) / 100)
-  return srgb(`oklch(${L} ${Math.hypot(A, B)} ${((Math.atan2(B, A) * 180) / Math.PI + 360) % 360})`)
+  return srgb(`oklch(${L} ${Math.hypot(A, B).toFixed(6)} ${((Math.atan2(B, A) * 180) / Math.PI + 360) % 360})`)
 }
 export const over = (color, alpha, background) =>
   color.map((v, i) => v * alpha + background[i] * (1 - alpha))

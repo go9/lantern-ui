@@ -1,373 +1,371 @@
+// Behaviour of `LanternAutocomplete` against jsdom fixtures shaped like the HEEx of `autocomplete/1`.
+
 import assert from "node:assert/strict"
-import test from "node:test"
+import { afterEach, describe, test } from "node:test"
 
-// File URL (not data:) so the bundle's static ./chunks/* import resolves.
-const hooks = await import(new URL("../../priv/static/lantern_ui_hooks.js", import.meta.url))
-const definition = hooks.LanternAutocomplete
+import { hooks, keydown, mountHook, sleep, type } from "./helpers/dom.mjs"
 
-class FakeElement {
-  constructor({ id = "", part = null, classes = [], value = "", label = "", text = "" } = {}) {
-    this.id = id
-    this.dataset = {}
-    if (part) this.dataset.part = part
-    if (label) this.dataset.label = label
-    this.classes = new Set(classes)
-    this.value = value
-    this.textContent = text || label
-    this.hidden = false
-    this.disabled = false
-    this.children = []
-    this.parentElement = null
-    this.attributes = new Map()
-    this.listeners = new Map()
-    this.events = []
-    this.style = {}
-    this.offsetWidth = 240
-  }
+const PEOPLE = [["Ada", "1"], ["Grace", "2"], ["Alan", "3"]]
 
-  append(...children) {
-    for (const child of children) {
-      if (child.parentElement) child.parentElement.children = child.parentElement.children.filter((item) => item !== child)
-      child.parentElement = this
-      this.children.push(child)
-    }
-  }
+const optionsHTML = (options, value) =>
+  options
+    .map(([label, v]) => `<div id="who-option-${v}" class="lui-select-option" role="option" data-part="item"
+      data-value="${v}" aria-selected="${v === value}">${label}</div>`)
+    .join("")
 
-  replace(oldChild, newChild) {
-    const index = this.children.indexOf(oldChild)
-    assert.notEqual(index, -1)
-    oldChild.parentElement = null
-    newChild.parentElement = this
-    this.children[index] = newChild
-  }
-
-  matches(selector) {
-    if (selector === "*") return true
-    if (selector.startsWith(".")) return this.classes.has(selector.slice(1))
-    const part = /^\[data-part="([^"]+)"\]$/.exec(selector)
-    return part ? this.dataset.part === part[1] : false
-  }
-
-  closest(selector) {
-    for (let node = this; node; node = node.parentElement) if (node.matches(selector)) return node
-    return null
-  }
-
-  querySelectorAll(selector) {
-    const found = []
-    const visit = (node) => {
-      for (const child of node.children) {
-        if (child.matches(selector)) found.push(child)
-        visit(child)
-      }
-    }
-    visit(this)
-    return found
-  }
-
-  querySelector(selector) {
-    return this.querySelectorAll(selector)[0] || null
-  }
-
-  contains(target) {
-    for (let node = target; node; node = node.parentElement) if (node === this) return true
-    return false
-  }
-
-  addEventListener(type, listener) {
-    if (!this.listeners.has(type)) this.listeners.set(type, new Set())
-    this.listeners.get(type).add(listener)
-  }
-
-  removeEventListener(type, listener) {
-    this.listeners.get(type)?.delete(listener)
-  }
-
-  emit(type, target = this, extra = {}) {
-    const event = {
-      type,
-      target,
-      key: extra.key,
-      defaultPrevented: false,
-      propagationStopped: false,
-      preventDefault() { this.defaultPrevented = true },
-      stopPropagation() { this.propagationStopped = true },
-    }
-    for (let node = target; node; node = node.parentElement) {
-      for (const listener of node.listeners.get(type) || []) listener(event)
-      if (event.propagationStopped) break
-    }
-    return event
-  }
-
-  dispatchEvent(event) {
-    this.events.push(event.type)
-    this.emit(event.type, this)
-    return true
-  }
-
-  setAttribute(name, value) { this.attributes.set(name, String(value)) }
-  getAttribute(name) { return this.attributes.get(name) ?? null }
-  removeAttribute(name) { this.attributes.delete(name) }
-  hasAttribute(name) { return this.attributes.has(name) }
-  toggleAttribute(name, force) {
-    const enabled = force === undefined ? !this.attributes.has(name) : force
-    if (enabled) this.attributes.set(name, "")
-    else this.attributes.delete(name)
-    return enabled
-  }
-  focus() { document.activeElement = this }
-  scrollIntoView() {}
-  getBoundingClientRect() { return { top: 20, bottom: 52, left: 20, right: 260, width: 240, height: 32 } }
+function partsHTML({ options, value, clearable, disabled }) {
+  const label = options.find(([, v]) => v === value)?.[0] ?? ""
+  return `
+    <input type="hidden" name="who" value="${value}" data-part="value">
+    <div class="lui-autocomplete-control">
+      <input type="text" id="who" data-part="input" value="${label}" role="combobox" aria-expanded="false"
+        aria-controls="who-listbox" ${disabled ? "disabled" : ""}>
+      ${clearable ? `<button type="button" data-part="clear" tabindex="-1" ${value ? "" : "hidden"}></button>` : ""}
+      <span data-part="loading" role="status" hidden></span>
+    </div>
+    <div id="who-panel" data-part="panel" popover="manual" hidden>
+      <div id="who-listbox" role="listbox">${optionsHTML(options, value)}</div>
+      <div data-part="no-results" data-text="No match for %{query}" role="status" hidden>No match for %{query}</div>
+    </div>`
 }
 
-class FakeDocument {
-  constructor() {
-    this.activeElement = null
-    this.documentElement = { clientWidth: 1200, clientHeight: 800 }
-    this.listeners = new Map()
-  }
-  addEventListener(type, listener) {
-    if (!this.listeners.has(type)) this.listeners.set(type, new Set())
-    this.listeners.get(type).add(listener)
-  }
-  removeEventListener(type, listener) { this.listeners.get(type)?.delete(listener) }
-  emit(type, target, extra = {}) {
-    const event = { target, key: extra.key, preventDefault() {} }
-    for (const listener of [...(this.listeners.get(type) || [])]) listener(event)
-  }
-  count(type) { return this.listeners.get(type)?.size || 0 }
-}
+let h = null
+afterEach(async () => {
+  await sleep(5) // the panel may still be finding its place
+  h?.unmount()
+  h = null
+})
 
-globalThis.document = new FakeDocument()
-globalThis.window = new FakeDocument()
-
-function option(id, label, value, selected = false) {
-  const element = new FakeElement({ id, part: "option", label, text: label })
-  element.dataset.value = value
-  element.dataset.depth = "0"
-  element.setAttribute("aria-selected", String(selected))
-  return element
-}
-
-function chrome({ inputValue = "", hiddenValue = "", options = [], emptyTemplate = "No results for %{query}" } = {}) {
-  const control = new FakeElement({ classes: ["lui-autocomplete-control"] })
-  const input = new FakeElement({ id: "search", part: "input", value: inputValue })
-  input.setAttribute("aria-expanded", "false")
-  const clear = new FakeElement({ part: "clear" })
-  control.append(input, clear)
-
-  const hidden = new FakeElement({ part: "value", value: hiddenValue })
-  const panel = new FakeElement({ id: "search-listbox", part: "panel" })
-  panel.hidden = true
-  const results = new FakeElement({ part: "options" })
-  results.append(...options)
-  const loading = new FakeElement({ part: "loading" })
-  loading.hidden = true
-  const noResults = new FakeElement({ part: "no-results", text: "No results" })
-  noResults.dataset.defaultText = "true"
-  noResults.hidden = true
-  panel.append(results, loading, noResults)
-  return { control, input, clear, hidden, panel, results, loading, noResults, emptyTemplate }
-}
-
-function fixture({ server = false, debounce = 8, threshold = 0, inputValue = "", hiddenValue = "", options = [] } = {}) {
-  document.activeElement = null
-  document.listeners.clear()
-  window.listeners.clear()
-  const root = new FakeElement({ id: "search-ac" })
-  root.dataset.searchThreshold = String(threshold)
-  root.dataset.searchMode = "contains"
-  root.dataset.openOnFocus = "false"
-  root.dataset.debounce = String(debounce)
-  root.dataset.emptyTemplate = "No results for %{query}"
-  if (server) root.dataset.serverSearch = "search"
-  const parts = chrome({ inputValue, hiddenValue, options })
-  root.append(parts.hidden, parts.control, parts.panel)
-  const pushed = []
-  const replies = []
-  const hook = Object.assign(Object.create(definition), {
-    el: root,
-    pushEvent: (name, payload, callback) => {
-      pushed.push([name, payload])
-      replies.push(callback)
+function mount(given = {}) {
+  const state = { options: PEOPLE, value: "", clearable: false, disabled: false, search: null, threshold: 0, ...given }
+  h = mountHook(
+    hooks.LanternAutocomplete,
+    `<form id="form"><div id="who-ac" ${state.value && `data-value="${state.value}"`} data-debounce="5" data-search-threshold="${state.threshold}"
+      ${state.search ? `data-server-search="${state.search}"` : ""}>${partsHTML(state)}</div></form><button id="after"></button>`,
+    { rootId: "who-ac" }
+  )
+  // The hook and the positioning use the globals of a browser.
+  for (const name of ["Event", "Element", "HTMLElement", "Node", "ShadowRoot", "getComputedStyle"]) globalThis[name] = h.window[name]
+  globalThis.requestAnimationFrame = () => 0
+  globalThis.cancelAnimationFrame = () => {}
+  globalThis.ResizeObserver = h.window.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} }
+  h.document.hasFocus = () => true
+  const part = (name) => h.el.querySelector(`[data-part="${name}"]`)
+  const events = []
+  h.document.getElementById("form").addEventListener("change", (e) => events.push([e.target.name, e.target.value]))
+  return Object.assign(h, {
+    part,
+    events,
+    isOpen: () => !part("panel").hidden,
+    visible: () => [...h.el.querySelectorAll('[role="option"]')].filter((o) => !o.hidden).map((o) => o.textContent),
+    marked: () => [...h.el.querySelectorAll("[data-active]")].map((o) => o.textContent),
+    /** What LiveView does: every part is written again with the server's copy, the focus stays. */
+    patch(changes = {}, during = () => {}) {
+      Object.assign(state, changes)
+      const focused = h.document.activeElement === part("input")
+      h.hook.beforeUpdate()
+      if (state.value) h.el.dataset.value = state.value
+      else delete h.el.dataset.value
+      h.el.innerHTML = partsHTML(state)
+      during()
+      h.hook.updated()
+      assert.equal(h.document.activeElement === part("input"), focused)
     },
   })
-  hook.mounted()
-  return { hook, root, pushed, replies, ...parts }
 }
 
-function patchChrome(state) {
-  const next = chrome({
-    inputValue: "server-rendered",
-    hiddenValue: state.hook.hidden.value,
-    options: [],
+function open(h) {
+  h.part("input").focus()
+  h.part("input").click()
+}
+
+describe("choosing", () => {
+  test("typing filters and marks the first match, Enter chooses it for the form", () => {
+    const h = mount()
+    h.part("input").focus()
+    type(h.part("input"), "A")
+    assert.ok(h.isOpen())
+    assert.deepEqual(h.visible(), ["Ada", "Grace", "Alan"])
+    type(h.part("input"), "al")
+    assert.deepEqual(h.visible(), ["Alan"])
+    assert.deepEqual(h.marked(), ["Alan"])
+    assert.deepEqual(h.events, [], "the text is not a field of the form")
+
+    assert.equal(keydown(h.part("input"), "Enter").defaultPrevented, true)
+    assert.deepEqual(h.events, [["who", "3"]])
+    assert.equal(h.part("input").value, "Alan")
+    assert.equal(h.isOpen(), false)
   })
-  // Simulate an unrelated morph: control/panel/loading are replaced, while the
-  // result and empty-state nodes are retained and moved under the new panel.
-  next.panel.children = []
-  next.panel.append(state.results, next.loading, state.noResults)
-  state.root.replace(state.hook.hidden, next.hidden)
-  state.root.replace(state.control, next.control)
-  state.root.replace(state.panel, next.panel)
-  Object.assign(state, next, { results: state.results, noResults: state.noResults })
-}
 
-function patchResults(state, options) {
-  const nextResults = new FakeElement({ part: "options" })
-  nextResults.append(...options)
-  const nextEmpty = new FakeElement({ part: "no-results", text: "No results" })
-  nextEmpty.dataset.defaultText = "true"
-  nextEmpty.hidden = true
-  state.panel.replace(state.results, nextResults)
-  state.panel.replace(state.noResults, nextEmpty)
-  state.results = nextResults
-  state.noResults = nextEmpty
-}
+  test("a click chooses, and opens the list again with every option", () => {
+    const h = mount()
+    open(h)
+    h.document.getElementById("who-option-2").click()
+    assert.deepEqual(h.events, [["who", "2"]])
+    open(h)
+    assert.deepEqual(h.visible(), ["Ada", "Grace", "Alan"])
+    assert.equal(h.document.getElementById("who-option-2").getAttribute("aria-selected"), "true")
+  })
 
-const wait = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds))
+  test("the arrows open the list and move around it", () => {
+    const h = mount()
+    const input = h.part("input")
+    input.focus()
+    keydown(input, "ArrowDown")
+    assert.equal(input.getAttribute("aria-expanded"), "true")
+    assert.deepEqual(h.marked(), ["Ada"])
+    assert.equal(input.getAttribute("aria-activedescendant"), "who-option-1")
+    keydown(input, "ArrowUp")
+    assert.deepEqual(h.marked(), ["Alan"])
+    keydown(input, "ArrowDown")
+    assert.deepEqual(h.marked(), ["Ada"])
+  })
 
-test("mounted lifecycle debounces search and ignores unrelated DOM patches", async () => {
-  const state = fixture({ server: true, debounce: 12, threshold: 2, inputValue: "ab" })
-  state.input.focus()
-  state.root.emit("input", state.input)
+  test("Enter that ends a composed word chooses nothing", () => {
+    const h = mount()
+    type(h.part("input"), "al")
+    keydown(h.part("input"), "Enter", { isComposing: true })
+    keydown(h.part("input"), "Enter", { keyCode: 229 })
+    assert.deepEqual(h.events, [])
+    assert.ok(h.isOpen())
+  })
 
-  assert.equal(state.hook.open, true)
-  assert.equal(state.panel.hidden, false)
-  assert.equal(state.input.getAttribute("aria-expanded"), "true")
-  assert.equal(state.loading.hidden, false)
-  assert.equal(document.count("pointerdown"), 1)
+  test("Enter with a closed list submits the form", () => {
+    const h = mount()
+    assert.equal(keydown(h.part("input"), "Enter").defaultPrevented, false)
+  })
 
-  state.hook.beforeUpdate()
-  assert.equal(document.count("pointerdown"), 0)
-  patchChrome(state)
-  state.hook.updated()
+  for (const [name, leave] of [
+    ["Escape", (h) => keydown(h.part("input"), "Escape")],
+    ["Tab", (h) => h.document.getElementById("after").focus()],
+    ["a click outside", (h) => h.document.body.dispatchEvent(new h.window.Event("pointerdown", { bubbles: true }))],
+  ]) {
+    test(`${name} closes, and puts the chosen label back`, () => {
+      const h = mount({ value: "1" })
+      open(h)
+      type(h.part("input"), "gra")
+      leave(h)
+      assert.equal(h.isOpen(), false)
+      assert.equal(h.part("input").value, "Ada")
+      assert.equal(h.part("input").hasAttribute("aria-activedescendant"), false)
+      assert.deepEqual(h.events, [])
+    })
+  }
 
-  assert.equal(state.hook.pendingSearch.query, "ab")
-  assert.equal(state.hook.loading, true)
-  assert.equal(state.loading.hidden, false)
-  assert.equal(state.input.value, "ab")
-  assert.equal(document.activeElement, state.input)
-  assert.equal(document.count("pointerdown"), 1)
+  test("nothing matches: the text says so", () => {
+    const h = mount()
+    type(h.part("input"), "zz")
+    assert.equal(h.part("no-results").hidden, false)
+    assert.equal(h.part("no-results").textContent, "No match for zz")
+    type(h.part("input"), "a")
+    assert.equal(h.part("no-results").hidden, true)
+  })
 
-  await wait(25)
-  assert.deepEqual(state.pushed, [["search", { query: "ab" }]])
-  assert.equal(state.hook.loading, true)
-
-  const outside = new FakeElement()
-  document.emit("pointerdown", outside)
-  assert.equal(state.hook.open, false)
-  assert.equal(state.panel.hidden, true)
-  assert.equal(state.input.getAttribute("aria-expanded"), "false")
+  test("a disabled one does not open", () => {
+    const h = mount({ disabled: true })
+    h.el.querySelector(".lui-autocomplete-control").click()
+    assert.equal(h.isOpen(), false)
+  })
 })
 
-test("result patch completes only its pending search and renders no-results", async () => {
-  const state = fixture({ server: true, debounce: 2, threshold: 1 })
-  state.input.value = "zz"
-  state.input.focus()
-  state.root.emit("input", state.input)
-  await wait(10)
-  assert.equal(state.hook.inFlightSearches.length, 1)
+describe("clearing", () => {
+  test("the button shows while there is a value", () => {
+    const h = mount({ clearable: true })
+    assert.equal(h.part("clear").hidden, true)
+    open(h)
+    h.document.getElementById("who-option-1").click()
+    assert.equal(h.part("clear").hidden, false)
 
-  state.hook.beforeUpdate()
-  patchResults(state, [])
-  state.hook.updated()
+    h.part("clear").click()
+    assert.deepEqual(h.events.at(-1), ["who", ""])
+    assert.equal(h.part("input").value, "")
+    assert.equal(h.part("clear").hidden, true)
+    assert.equal(h.document.activeElement, h.part("input"))
+  })
 
-  assert.equal(state.hook.pendingSearch.query, "zz")
-  assert.equal(state.hook.inFlightSearches[0].resultsPatched, true)
-  assert.equal(state.hook.loading, true)
-  state.replies[0]()
-  await wait(5)
-
-  assert.equal(state.hook.pendingSearch, null)
-  assert.equal(state.hook.loading, false)
-  assert.equal(state.loading.hidden, true)
-  assert.equal(state.noResults.hidden, false)
-  assert.equal(state.noResults.textContent, "No results for zz")
-  assert.equal(state.input.value, "zz")
-  assert.equal(document.activeElement, state.input)
+  for (const clearable of [true, false]) {
+    test(`leaving the input empty ${clearable ? "clears it" : "puts the label back when it is not clearable"}`, () => {
+      const h = mount({ value: "1", clearable })
+      open(h)
+      type(h.part("input"), "")
+      h.document.getElementById("after").focus()
+      assert.equal(h.part("value").value, clearable ? "" : "1")
+      assert.equal(h.part("input").value, clearable ? "" : "Ada")
+    })
+  }
 })
 
-test("older result patch cannot clear a newer pending query", async () => {
-  const state = fixture({ server: true, debounce: 2, threshold: 1 })
-  state.input.value = "old"
-  state.root.emit("input", state.input)
-  await wait(8)
-  state.input.value = "new"
-  state.root.emit("input", state.input)
-
-  state.hook.beforeUpdate()
-  patchResults(state, [option("new-0", "Old result", "old")])
-  state.hook.updated()
-
-  assert.equal(state.hook.pendingSearch.query, "new")
-  assert.equal(state.hook.loading, true)
-  assert.equal(state.input.value, "new")
-  state.replies[0]()
-  await wait(8)
-  assert.equal(state.hook.pendingSearch.query, "new")
-  assert.equal(state.hook.loading, true)
-  assert.deepEqual(state.pushed, [["search", { query: "old" }], ["search", { query: "new" }]])
+test("a reset of the form brings back the server's value and its label", async () => {
+  const h = mount({ value: "1", search: "find" })
+  open(h)
+  h.document.getElementById("who-option-2").click()
+  h.patch({ options: [PEOPLE[1]] })
+  h.document.getElementById("form").reset()
+  await sleep(1)
+  assert.equal(h.part("value").value, "1")
+  assert.equal(h.part("input").value, "Ada", "also when that option left the list")
 })
 
-test("identical result reply completes loading without a DOM signature change", async () => {
-  const state = fixture({ server: true, debounce: 2, threshold: 1 })
-  state.input.value = "none"
-  state.root.emit("input", state.input)
-  await wait(8)
+describe("the server", () => {
+  test("a patch keeps the pick, its label and the clear button", () => {
+    const h = mount({ clearable: true })
+    open(h)
+    h.document.getElementById("who-option-2").click()
+    h.patch()
+    assert.equal(h.part("value").value, "2")
+    assert.equal(h.part("input").value, "Grace")
+    assert.equal(h.part("clear").hidden, false)
 
-  state.hook.beforeUpdate()
-  state.hook.updated()
-  assert.equal(state.hook.loading, true)
-  state.replies[0]()
-  await wait(5)
+    h.patch({ options: PEOPLE.slice(0, 1) })
+    assert.equal(h.part("input").value, "Grace", "a chosen option may leave the list")
+  })
 
-  assert.equal(state.hook.loading, false)
-  assert.equal(state.hook.pendingSearch, null)
-  assert.equal(state.noResults.hidden, false)
-})
+  test("a patch with another value wins", () => {
+    const h = mount({ value: "1" })
+    open(h)
+    h.document.getElementById("who-option-2").click()
+    h.patch({ value: "3" })
+    assert.equal(h.part("value").value, "3")
+    assert.equal(h.part("input").value, "Alan")
+    h.patch({ value: "" })
+    assert.equal(h.part("value").value, "")
+    assert.equal(h.part("input").value, "")
+  })
 
-test("keyboard select, Escape, active descendant, and clear emit form events", () => {
-  const ada = option("search-option-0", "Ada", "1")
-  const grace = option("search-option-1", "Grace", "2")
-  const state = fixture({ options: [ada, grace] })
-  state.input.focus()
-  state.input.value = "a"
-  state.root.emit("input", state.input)
+  test("a patch while typing keeps the text, the filter and the marked option", () => {
+    const h = mount()
+    h.part("input").focus()
+    type(h.part("input"), "a")
+    keydown(h.part("input"), "ArrowDown")
+    assert.deepEqual(h.marked(), ["Grace"])
+    h.patch({ options: [PEOPLE[1], PEOPLE[0]] })
+    assert.ok(h.isOpen())
+    assert.equal(h.part("input").value, "a")
+    assert.deepEqual(h.marked(), ["Grace"])
+  })
 
-  state.root.emit("keydown", state.input, { key: "ArrowDown" })
-  assert.equal(state.input.getAttribute("aria-activedescendant"), "search-option-0")
-  state.root.emit("keydown", state.input, { key: "Enter" })
-  assert.equal(state.hidden.value, "1")
-  assert.deepEqual(state.hidden.events, ["input", "change"])
-  assert.equal(state.input.value, "Ada")
-  assert.equal(state.input.getAttribute("aria-expanded"), "false")
+  test("a search is sent once people stop typing, and marks its first result", async () => {
+    const h = mount({ search: "find", options: [], threshold: 2 })
+    h.part("input").focus()
+    type(h.part("input"), "g")
+    assert.equal(h.part("loading").hidden, true, "too short")
+    assert.equal(h.isOpen(), false, "no box with nothing in it")
+    type(h.part("input"), "gr")
+    type(h.part("input"), "gra")
+    assert.equal(h.part("loading").hidden, false)
+    assert.equal(h.isOpen(), false)
+    assert.equal(h.part("input").getAttribute("aria-expanded"), "false")
+    await sleep(15)
+    assert.deepEqual(h.pushEvent, [{ event: "find", payload: { query: "gra" } }])
 
-  state.hook.show()
-  state.input.value = "dangling"
-  window.emit("keydown", state.input, { key: "Escape" })
-  assert.equal(state.input.value, "Ada")
-  assert.equal(state.input.hasAttribute("aria-activedescendant"), false)
+    h.patch({ options: [PEOPLE[1]] })
+    h.reply()
+    await sleep(5)
+    assert.equal(h.part("loading").hidden, true)
+    assert.deepEqual(h.marked(), ["Grace"])
+    keydown(h.part("input"), "Enter")
+    assert.deepEqual(h.events, [["who", "2"]])
+  })
 
-  state.root.emit("click", state.clear)
-  assert.equal(state.hidden.value, "")
-  assert.deepEqual(state.hidden.events, ["input", "change", "input", "change"])
-  assert.equal(state.input.value, "")
-  assert.equal(state.clear.hidden, true)
-})
+  test("a reply before the results marks no option that does not match", async () => {
+    const h = mount({ search: "find" })
+    const search = async (text) => {
+      type(h.part("input"), text)
+      await sleep(15)
+      h.reply()
+      await sleep(5)
+    }
+    await search("zoe")
+    assert.deepEqual(h.marked(), [])
+    keydown(h.part("input"), "Enter")
+    assert.deepEqual(h.events, [])
+    h.patch({ options: [["Zoë", "9"]] })
+    assert.deepEqual(h.marked(), ["Zoë"], "the server decides what matches")
 
-test("removed selected option retains its label across patch and dismissal", () => {
-  const selected = option("search-option-0", "Ada", "1", true)
-  const state = fixture({ hiddenValue: "1", inputValue: "Ada", options: [selected] })
-  state.hook.show()
-  state.input.focus()
-  state.hook.beforeUpdate()
-  patchResults(state, [option("search-option-1", "Grace", "2")])
-  state.hook.updated()
+    h.patch({ options: PEOPLE })
+    await search("al")
+    assert.deepEqual(h.marked(), ["Alan"], "the same list can be the answer")
+    h.patch({ options: [["Alma", "8"], PEOPLE[2]] })
+    assert.deepEqual(h.marked(), ["Alma"])
+  })
 
-  assert.equal(state.hidden.value, "1")
-  state.input.value = "other"
-  document.emit("pointerdown", new FakeElement())
-  assert.equal(state.input.value, "Ada")
-  assert.equal(state.panel.hidden, true)
+  test("the same list is the answer too: search by email finds one person twice", async () => {
+    const h = mount({ search: "find" })
+    const search = async (text) => {
+      type(h.part("input"), text)
+      await sleep(15)
+    }
+    await search("bob")
+    h.patch({ options: [["Bob Jones", "4"]] })
+    h.reply()
+    await sleep(5)
+    await search("bob@acme")
+    h.reply()
+    await sleep(5)
+    assert.deepEqual(h.marked(), ["Bob Jones"])
+
+    // The results of this one come after the reply, so from now on the hook waits for them.
+    await search("ann@acme")
+    h.reply()
+    await sleep(5)
+    h.patch({ options: [["Ann Lee", "5"]] })
+    await search("cy@acme")
+    h.reply()
+    await sleep(5)
+    assert.deepEqual(h.marked(), [], "this is still the old result")
+    type(h.part("input"), "cy@acme.test")
+    h.patch({ options: [["Al Older", "7"]] })
+    await sleep(15)
+    h.reply()
+    await sleep(5)
+    assert.deepEqual(h.marked(), [], "this answered the search before")
+    await sleep(2100)
+    assert.deepEqual(h.marked(), ["Al Older"], "Enter always gets something to take")
+    h.patch({ options: [["Cy Young", "6"]] })
+    keydown(h.part("input"), "Enter")
+    assert.deepEqual(h.events, [["who", "6"]])
+  })
+
+  test("opened again after a choice, it asks for every option", async () => {
+    const h = mount({ search: "find" })
+    open(h)
+    await sleep(15)
+    assert.deepEqual(h.pushEvent, [], "the page came with the first options")
+    type(h.part("input"), "gra")
+    await sleep(15)
+    h.patch({ options: [PEOPLE[1]] })
+    h.reply()
+    await sleep(5)
+    keydown(h.part("input"), "Enter")
+
+    keydown(h.part("input"), "ArrowDown")
+    await sleep(15)
+    assert.deepEqual(h.pushEvent.map((e) => e.payload.query), ["gra", ""])
+    h.patch({ options: PEOPLE })
+    h.reply()
+    await sleep(5)
+    assert.deepEqual(h.visible(), ["Ada", "Grace", "Alan"])
+    keydown(h.part("input"), "Escape")
+    open(h)
+    await sleep(15)
+    assert.equal(h.pushEvent.length, 2, "it has them now")
+  })
+
+  test("an answer to an older search leaves the newer one waiting", async () => {
+    const h = mount({ search: "find", options: [] })
+    type(h.part("input"), "old")
+    await sleep(15)
+    type(h.part("input"), "new")
+    h.patch({ options: [PEOPLE[0]] })
+    h.reply()
+    await sleep(3)
+    assert.equal(h.part("loading").hidden, false)
+    assert.deepEqual(h.marked(), [])
+    await sleep(15)
+    h.patch({ options: [] })
+    h.reply()
+    await sleep(5)
+    assert.equal(h.part("loading").hidden, true)
+    assert.equal(h.part("no-results").textContent, "No match for new")
+  })
 })

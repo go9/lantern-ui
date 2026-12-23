@@ -2,7 +2,7 @@ defmodule LanternUI.Components.DateRangePopover do
   @moduledoc """
   Anchored popover for date-range selection with standard presets and comparison toggling.
 
-  Follows a server-owned state contract (similar to `chart_settings/1`).
+  Follows a server-owned state contract.
   When any preset or date input changes, the enclosed form emits a `phx-change`
   event with a structured params map:
 
@@ -40,7 +40,11 @@ defmodule LanternUI.Components.DateRangePopover do
   use Phoenix.Component
 
   alias LanternUI.Class
+  alias LanternUI.Components.Button
+  alias LanternUI.Components.Form
+  alias LanternUI.Components.Icon
   alias LanternUI.Components.Popover
+  alias LanternUI.Shared
 
   @standard_presets ~w(7D 30D 90D MTD QTD YTD custom)
 
@@ -176,42 +180,17 @@ defmodule LanternUI.Components.DateRangePopover do
       <%= if @trigger != [] do %>
         {render_slot(@trigger)}
       <% else %>
-        <button
+        <Button.button
           type="button"
           id={"#{@id}-trigger"}
           class="lui-date-range-popover__trigger"
           disabled={@disabled}
           aria-haspopup="dialog"
         >
-          <svg
-            class="lui-icon lui-date-range-popover__calendar-icon"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.75"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-            <line x1="16" y1="2" x2="16" y2="6" />
-            <line x1="8" y1="2" x2="8" y2="6" />
-            <line x1="3" y1="10" x2="21" y2="10" />
-          </svg>
-          <span class="lui-date-range-popover__trigger-text">{@display_label}</span>
-          <svg
-            class="lui-icon lui-date-range-popover__chevron"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <polyline points="6 9 12 15 18 9" />
-          </svg>
-        </button>
+          <Icon.icon name="calendar" />
+          <span>{@display_label}</span>
+          <Icon.icon name="chevron-down" />
+        </Button.button>
       <% end %>
 
       <:content>
@@ -224,7 +203,7 @@ defmodule LanternUI.Components.DateRangePopover do
             :if={@presets != []}
             class="lui-date-range-popover__presets"
             role="radiogroup"
-            aria-label="Date range presets"
+            aria-label={Shared.translate("Date range presets")}
           >
             <label
               :for={p <- @presets}
@@ -241,14 +220,14 @@ defmodule LanternUI.Components.DateRangePopover do
                 disabled={@disabled}
                 class="lui-sr-only"
               />
-              <span>{preset_display_name(p)}</span>
+              <span>{Shared.translate(preset_display_name(p))}</span>
             </label>
           </div>
 
           <div class="lui-date-range-popover__custom-section">
             <div class="lui-date-range-popover__inputs">
               <label class="lui-date-range-popover__field">
-                <span class="lui-date-range-popover__label">Start</span>
+                <span>{Shared.translate("Start")}</span>
                 <input
                   type="date"
                   name={"#{@name_prefix}[start_date]"}
@@ -260,9 +239,9 @@ defmodule LanternUI.Components.DateRangePopover do
                   aria-invalid={if @error, do: "true"}
                 />
               </label>
-              <span class="lui-date-range-popover__sep" aria-hidden="true">to</span>
+              <span class="lui-date-range-popover__sep" aria-hidden="true">{Shared.translate("to")}</span>
               <label class="lui-date-range-popover__field">
-                <span class="lui-date-range-popover__label">End</span>
+                <span>{Shared.translate("End")}</span>
                 <input
                   type="date"
                   name={"#{@name_prefix}[end_date]"}
@@ -289,30 +268,18 @@ defmodule LanternUI.Components.DateRangePopover do
             <span>{@compare_label}</span>
           </label>
 
-          <div :if={@error} class="lui-date-range-popover__error" role="alert">
-            <svg
-              class="lui-icon"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              aria-hidden="true"
-            >
-              <circle cx="12" cy="12" r="10" />
-              <line x1="12" y1="8" x2="12" y2="12" />
-              <line x1="12" y1="16" x2="12.01" y2="16" />
-            </svg>
-            <span>{@error}</span>
-          </div>
+          <Form.error :if={@error} role="alert">{@error}</Form.error>
 
           <div :if={@apply_button} class="lui-date-range-popover__actions">
-            <button
+            <Button.button
               type="submit"
+              variant="solid"
+              size="sm"
               class="lui-date-range-popover__apply-btn"
               disabled={@disabled or @error != nil}
             >
-              Apply
-            </button>
+              {Shared.translate("Apply")}
+            </Button.button>
           </div>
         </form>
       </:content>

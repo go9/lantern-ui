@@ -10,7 +10,7 @@ defmodule Rubric.Measure do
 
   @base %{n: "one", on: false, v: "a", errors: [], date: ~D[2026-12-01], page: 1, type: :line}
 
-  # {file stem, repeated items, [what changes: new assigns], more first assigns}
+  # {file stem and maybe one of its components, repeated items, [what changes: new assigns], more first assigns}
   defp scenarios do
     options = for i <- 1..50, do: {"Country #{i}", "c#{i}"}
     rows = for i <- 1..50, do: %{id: i, name: "Row #{i}", qty: i, status: "ok"}
@@ -41,6 +41,10 @@ defmodule Rubric.Measure do
       {"slider", 0, value: %{page: 2}},
       {"calendar", 42, selected: %{date: ~D[2026-12-02]}},
       {"date_picker", 0, value: %{date: ~D[2026-12-02]}},
+      {"date_picker date_time_picker", 0, value: %{date: ~D[2026-12-02]}},
+      {"date_picker time_picker", 0, disabled: %{on: true}},
+      # Two fields that share a calendar.
+      {"date_picker date_range_picker", 2, value: %{date: ~D[2026-12-02]}},
       {"datetime_field", 0, value: %{date: ~D[2026-12-02]}},
       {"data_table", 50,
        [
@@ -53,7 +57,8 @@ defmodule Rubric.Measure do
       {"list_row", 0, title: %{n: "two"}},
       {"description_list", 5, one_item: %{n: "two"}},
       {"pagination", 7, page: %{page: 2}},
-      {"charts", 270, [type: %{type: :area}], %{series: series()}},
+      {"charts", 270, [type: %{type: :area}, one_value: %{series: series(55)}],
+       %{series: series()}},
       {"stat", 0, value: %{n: "two"}},
       {"timeline", 5, one_item: %{n: "two"}},
       {"log_view", 20, one_line: %{n: "two"}},
@@ -82,6 +87,8 @@ defmodule Rubric.Measure do
       {"message_scroller", 10, one_item: %{n: "two"}},
       {"avatar", 0, initials: %{n: "two"}},
       {"theme", 0, preset: %{n: "two"}},
+      {"settings", 3, one_item: %{n: "two"}},
+      {"split_pane", 0, body: %{n: "two"}},
       {"tree", 20, one_item: %{n: "two"}},
       {"loading_state", 0, label: %{n: "two"}},
       {"text", 0, text: %{n: "two"}},
@@ -89,13 +96,20 @@ defmodule Rubric.Measure do
       {"diff_table", 10, one_item: %{n: "two"}, excluded: %{page: 2}},
       {"filter_table", 10, one_item: %{n: "two"}, value: %{v: "done"}},
       {"records_table", 50, one_item: %{n: "two"}, selected: %{page: 3}},
-      {"insight_cards", 2, one_item: %{n: "two"}}
+      {"insight_cards", 2, one_item: %{n: "two"}},
+      {"diff_viewer", 20, one_line: %{n: "two"}}
     ]
   end
 
-  defp series do
+  # With another value at one place when it is given.
+  defp series(new \\ nil) do
     for s <- 1..3 do
-      points = for i <- 1..90, do: %{x: i, y: :math.sin(i / 9 + s) * 50 + s * 10}
+      points =
+        for i <- 1..90 do
+          y = :math.sin(i / 9 + s) * 50 + s * 10
+          %{x: i, y: if({s, i} == {2, 40} && new, do: new, else: y)}
+        end
+
       %{id: "s#{s}", label: "S#{s}", points: points}
     end
   end
@@ -122,6 +136,18 @@ defmodule Rubric.Measure do
 
   defp html("date_picker", assigns),
     do: ~H|<.date_picker id="dp" name="d" label="Date" value={@date} />|
+
+  defp html("date_picker date_time_picker", assigns),
+    do: ~H|<.date_time_picker id="dp" name="d" label="Date" value={@date} />|
+
+  defp html("date_picker time_picker", assigns),
+    do: ~H|<.time_picker id="dp" name="d" label="Time" value="08:45" disabled={@on} />|
+
+  defp html("date_picker date_range_picker", assigns) do
+    form = to_form(%{"from" => assigns.date, "to" => "2026-12-24"}, as: :period)
+    assigns = assign(assigns, :form, form)
+    ~H|<.date_range_picker label="Period" start_field={@form[:from]} end_field={@form[:to]} />|
+  end
 
   defp html("kbd", assigns), do: ~H|<.kbd keys={["⌘", @n]} />|
   defp html("stat", assigns), do: ~H|<.stat_card id="st" label="Revenue" value={@n} />|
@@ -175,9 +201,11 @@ defmodule Rubric.Measure do
 
   defp html("menu", assigns) do
     ~H"""
-    <.menu id="mn" label={@n}>
-      <.menu_item :for={i <- 1..10}>Item {i}</.menu_item>
-    </.menu>
+    <.menubar id="mn" label="Bar">
+      <.menubar_menu id="mn-file" label={@n}>
+        <.menu_item :for={i <- 1..10}>Item {i}</.menu_item>
+      </.menubar_menu>
+    </.menubar>
     """
   end
 
@@ -237,7 +265,7 @@ defmodule Rubric.Measure do
     <.timeline>
       <.timeline_item
         :for={i <- 1..5}
-        status={:done}
+        status="done"
         label="Deployed"
         at="2h ago"
         title={if i == 3, do: @n, else: "Step #{i}"}
@@ -249,9 +277,12 @@ defmodule Rubric.Measure do
   defp html("log_view", assigns) do
     ~H"""
     <.log_view id="lv" label="Log">
-      <.log_line :for={i <- 1..20} at="12:00:00" severity={:info}>
-        {if i == 3, do: @n, else: "Line #{i}"}
-      </.log_line>
+      <.log_line
+        :for={i <- 1..20}
+        at="12:00:00"
+        severity="info"
+        text={if i == 3, do: @n, else: "Line #{i}"}
+      />
     </.log_view>
     """
   end
@@ -306,6 +337,25 @@ defmodule Rubric.Measure do
     """
   end
 
+  defp html("settings", assigns) do
+    ~H"""
+    <.settings_page title="Settings">
+      <.settings_section :for={i <- 1..3} title={"Section #{i}"}>
+        {if i == 2, do: @n, else: "Body"}
+      </.settings_section>
+    </.settings_page>
+    """
+  end
+
+  defp html("split_pane", assigns) do
+    ~H"""
+    <.split_pane id="sp" label="Width of the list">
+      <:primary>List</:primary>
+      <:secondary>{@n}</:secondary>
+    </.split_pane>
+    """
+  end
+
   defp html("breadcrumb", assigns) do
     ~H"""
     <.breadcrumb>
@@ -344,8 +394,13 @@ defmodule Rubric.Measure do
 
   defp html("tree", assigns) do
     ~H"""
-    <.tree id="tr" label="Files">
-      <.tree_item :for={i <- 1..20} id={"tr-#{i}"} label={if i == 5, do: @n, else: "Node #{i}"} />
+    <.tree :let={t} id="tr" label="Files">
+      <.tree_item
+        :for={i <- 1..20}
+        tree={t}
+        id={"tr-#{i}"}
+        label={if i == 5, do: @n, else: "Node #{i}"}
+      />
     </.tree>
     """
   end
@@ -436,15 +491,27 @@ defmodule Rubric.Measure do
     """
   end
 
+  defp html("diff_viewer", assigns) do
+    ~H"""
+    <.diff_viewer
+      id="dv"
+      old={Enum.map_join(1..20, "\n", &"Line #{&1}")}
+      new={Enum.map_join(1..20, "\n", &if(&1 == 10, do: "Line #{@n}", else: "Line #{&1}"))}
+    />
+    """
+  end
+
   def run(only) do
-    for scenario <- scenarios(), stem = elem(scenario, 0), only == [] or stem in only do
-      {stem, items, changes, extra} =
+    for scenario <- scenarios(),
+        [stem | _] = String.split(elem(scenario, 0)),
+        only == [] or stem in only do
+      {name, items, changes, extra} =
         case scenario do
-          {stem, items, changes} -> {stem, items, changes, %{}}
+          {name, items, changes} -> {name, items, changes, %{}}
           full -> full
         end
 
-      measure(stem, items, changes, Map.merge(@base, extra))
+      measure(name, items, changes, Map.merge(@base, extra))
       stem
     end
     |> then(&(only -- &1))

@@ -91,7 +91,7 @@ for (const mode of ["light", "dark"]) {
 }
 
 test("status borders equal the alert's border", () => {
-  const alert = body(read("lantern_ui.css"), ".lui-alert").match(/border: 1px solid ([^;]+);/)[1]
+  const alert = body(readFileSync(new URL("../../assets/css/lantern_ui.css", import.meta.url), "utf8"), ".lui-alert").match(/border: 1px solid ([^;]+);/)[1]
   for (const s of STATUS) assert.equal(names[`--border-color-${s}`], alert.replace("--lui-alert-c", `--lantern-${s}`))
 })
 

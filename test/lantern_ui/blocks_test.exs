@@ -79,7 +79,7 @@ defmodule LanternUI.BlocksTest do
     assert html =~ "Open tickets"
     assert html =~ "P95 review lag"
     assert html =~ "Merged per day"
-    assert html =~ ~s(role="img")
+    assert html =~ ~s(role="slider")
     assert html =~ "Recent activity"
     assert html =~ "lui-list-row"
     assert html =~ "#241"
@@ -89,7 +89,7 @@ defmodule LanternUI.BlocksTest do
     html = render_block(:index)
     assert html =~ "lui-datatable"
     assert html =~ "In progress"
-    assert html =~ ~s(aria-label="Status")
+    assert html =~ ~r/<label[^>]*>Status</
     assert html =~ "All statuses"
     assert html =~ ~s(aria-label="Search…")
     assert html =~ "lui-list-row"

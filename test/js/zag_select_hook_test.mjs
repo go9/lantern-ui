@@ -1,88 +1,55 @@
-// Behavioural tests for the Zag-driven select (`assets/js/zag/select.js`).
-//
-// The shared `helpers/dom.mjs` harness loads the committed *bundle* through a
-// data: URL, where the Zag chunk's dynamic `import()` cannot resolve — so
-// these tests import the Zag source module directly (bare `@zag-js/*`
-// specifiers resolve from `node_modules`) and mount `LanternZagSelect`
-// against jsdom fixtures shaped like the `zag_select` HEEx path.
-//
-// Globals Zag needs off `globalThis` (requestAnimationFrame, Element, a
-// no-op ResizeObserver for floating-ui's autoUpdate) are installed per
-// mount; jsdom provides the rest.
+// Behaviour of the select (`assets/js/zag/select.js`) against jsdom fixtures shaped like the HEEx
+// of `select/1`. The committed bundle loads this module with a dynamic import, which the shared
+// `helpers/dom.mjs` harness cannot resolve, so the source is imported here.
 
 import assert from "node:assert/strict"
-import { afterEach, test } from "node:test"
+import { afterEach, describe, test } from "node:test"
 import { JSDOM } from "jsdom"
 
 const { LanternZagSelect } = await import("../../assets/js/zag/select.js")
 
 const mounts = []
 afterEach(() => {
-  mounts.splice(0).forEach((m) => m.unmount())
+  mounts.splice(0).reverse().forEach((m) => m.unmount()) // each puts back the globals it found
 })
 
-function fixture({
-  id = "status",
-  hookId = "status-select",
-  options = [
-    ["Active", "active"],
-    ["Archived", "archived"],
-  ],
-  value = ["active"],
-  mode = "client",
-  extraRoot = "",
-} = {}) {
-  const items = options.map(([label, v]) => ({ value: String(v), label }))
-  const selected = new Set(value.map(String))
-  const binding =
-    mode === "controlled"
-      ? `data-controlled data-value='${JSON.stringify(value)}'`
-      : `data-default-value='${JSON.stringify(value)}'`
-  const itemButtons = items
-    .map(
-      ({ value: v, label }) => `
-      <button type="button" id="select:${hookId}:option:${v}" data-scope="select" data-part="item"
-        data-value="${v}" role="option" aria-selected="${selected.has(v)}" tabindex="-1">
-        <span data-scope="select" data-part="item-text">${label}</span>
-        <span data-scope="select" data-part="item-indicator">✓</span>
-      </button>`
-    )
+const OPTIONS = [["Active", "active"], ["Archived", "archived"]]
+
+/** `options` are `[label, value, keywords]`. `root` holds extra attributes of the hook root. */
+function fixture({ options = OPTIONS, value = ["active"], root = "", trigger = "", multiple = false, search = false, clearable = false } = {}) {
+  const chosen = (v) => value.includes(v)
+  const text = options.find(([, v]) => chosen(v))?.[0]
+  const items = options
+    .map(([label, v, keywords]) => `<div id="select:status-select:option:${v}" class="lui-select-option" role="option"
+      data-scope="select" data-part="item" data-value="${v}" ${keywords ? `data-keywords="${keywords}"` : ""}
+      aria-selected="${chosen(v)}">${label}</div>`)
     .join("")
-  const multiple = extraRoot.includes("data-multiple")
-  const hiddenOptions =
-    (multiple ? "" : `<option value=""${value.length === 0 ? " selected" : ""}>Select…</option>`) +
-    items
-      .map(
-        ({ value: v, label }) =>
-          `<option value="${v}"${selected.has(v) ? " selected" : ""}>${label}</option>`
-      )
-      .join("")
-  const label = value.length === 0 ? "Select…" : (items.find((i) => selected.has(i.value))?.label ?? "Select…")
   return `
-  <div id="${hookId}" data-zag
-    data-items='${JSON.stringify(items)}'
-    ${binding}
-    data-trigger-id="${id}" data-placeholder="Select…" data-name="${id}" ${extraRoot}>
+  <div id="status-select" class="lui-select" data-zag data-value='${JSON.stringify(value)}' data-trigger-id="status"
+    ${multiple ? "data-multiple" : ""} ${root}>
     <div data-scope="select" data-part="root">
-      <select data-scope="select" data-part="hidden-select" name="${id}${multiple ? '[]" multiple' : '"'}>${hiddenOptions}</select>
-      <div data-scope="select" data-part="control">
-        <button type="button" id="${id}" data-scope="select" data-part="trigger"
-          aria-haspopup="listbox" aria-expanded="false">
-          <span data-scope="select" data-part="item-text" data-placeholder="Select…"${
-            value.length === 0 ? " data-empty" : ""
-          }>${label}</span>
-        </button>
-      </div>
-      <div data-scope="select" data-part="positioner">
-        <div data-scope="select" data-part="content" role="listbox" aria-labelledby="${id}" hidden tabindex="-1">
-          <div>${itemButtons}</div>
+      <select class="lui-sr-only" data-scope="select" data-part="hidden-select" aria-hidden="true" tabindex="-1"
+        name="status${multiple ? '[]" multiple' : '"'}>
+        ${multiple ? "" : '<option value=""></option>'}
+        ${options.map(([label, v]) => `<option value="${v}" ${chosen(v) ? "selected" : ""}>${label}</option>`).join("")}
+      </select>
+      <button type="button" id="status" data-scope="select" data-part="trigger" ${trigger}
+        aria-haspopup="${search ? "dialog" : "listbox"}" aria-expanded="false">
+        <span class="lui-select-value" data-placeholder="Select…" ${text ? "" : "data-empty"}>${text ?? "Select…"}</span>
+      </button>
+      ${clearable ? `<button type="button" data-scope="select" data-part="clear-trigger" tabindex="-1" ${text ? "" : "hidden"}></button>` : ""}
+      <div data-scope="select" data-part="positioner" popover="manual">
+        <div data-scope="select" data-part="content" role="${search ? "dialog" : "listbox"}" aria-label="Status" hidden tabindex="-1">
+          ${search ? '<div><input type="text" data-part="search-input" role="combobox"></div>' : ""}
+          <div id="status-select-list" ${search ? 'role="listbox"' : ""}>${items}</div>
+          ${search ? '<p class="lui-select-noresults" role="status" hidden>No results</p>' : ""}
         </div>
       </div>
     </div>
   </div>`
 }
 
-function mount(html, { rootId } = {}) {
+function mount(html) {
   const dom = new JSDOM(`<!doctype html><html><body>${html}</body></html>`, {
     pretendToBeVisual: true,
     url: "https://lantern.test/",
@@ -110,6 +77,8 @@ function mount(html, { rootId } = {}) {
   // jsdom implements neither; Zag calls both during open/select.
   window.HTMLElement.prototype.scrollIntoView = function scrollIntoView() {}
   window.Element.prototype.scrollTo = function scrollTo() {}
+  // Zag focuses the first tab stop that has a size, and jsdom has no sizes.
+  window.Element.prototype.getClientRects = () => [{}]
   if (globalThis.ResizeObserver === undefined) {
     globalThis.ResizeObserver = class {
       observe() {}
@@ -118,7 +87,7 @@ function mount(html, { rootId } = {}) {
     }
   }
 
-  const el = rootId ? window.document.getElementById(rootId) : window.document.body.firstElementChild
+  const el = window.document.getElementById("status-select")
   const pushEvent = []
   const serverEvents = new Map()
   const clientEvents = []
@@ -161,273 +130,414 @@ function mount(html, { rootId } = {}) {
 }
 
 const sleep = (ms = 20) => new Promise((resolve) => setTimeout(resolve, ms))
-const triggerText = (el) =>
-  el.querySelector('[data-part="trigger"] [data-part="item-text"]').textContent
-const hiddenSelect = (el) => el.querySelector('[data-part="hidden-select"]')
+const part = (el, name) => el.querySelector(`[data-part="${name}"]`)
+const option = (el, value) => el.querySelector(`[data-part="item"][data-value="${value}"]`)
+const text = (el) => part(el, "trigger").textContent.trim()
+const isOpen = (el) => !part(el, "content").hidden
+const chosen = (el) => el.__lanternSelect.api.value
+const marked = (el) => [...el.querySelectorAll("[data-highlighted]:not([hidden])")].map((o) => o.dataset.value)
 
-test("client mode: clicking an option updates the machine, trigger, and hidden form control", async () => {
-  const { el, component } = mount(fixture(), { rootId: "status-select" })
+async function start(options, wrap = (html) => html) {
+  const ctx = mount(wrap(fixture(options)))
   await sleep()
+  return ctx
+}
 
-  assert.deepEqual(component().api.value.map(String), ["active"])
-
-  el.querySelector('[data-part="trigger"]').click()
+async function open(el) {
+  part(el, "trigger").click()
   await sleep()
-  assert.equal(el.querySelector('[data-part="content"]').hidden, false)
+  assert.ok(isOpen(el))
+}
 
-  const changes = []
-  hiddenSelect(el).addEventListener("change", () => changes.push(hiddenSelect(el).value))
-
-  el.querySelector('[data-part="item"][data-value="archived"]').click()
-  await sleep()
-
-  assert.deepEqual(component().api.value.map(String), ["archived"])
-  assert.equal(triggerText(el), "Archived")
-  assert.equal(hiddenSelect(el).value, "archived")
-  assert.deepEqual(changes, ["archived"])
-})
-
-test("an option with an empty value can be clicked", async () => {
-  const options = [["All", ""], ["Active", "active"]]
-  const { el, component } = mount(fixture({ options }), { rootId: "status-select" })
-  await sleep()
-  el.querySelector('[data-part="trigger"]').click()
-  await sleep()
-  el.querySelector('[data-part="item"][data-value=""]').click()
-  await sleep()
-  assert.deepEqual(component().api.value, [""])
-  assert.equal(triggerText(el), "All")
-  assert.equal(hiddenSelect(el).value, "")
-})
-
-test("select changes bubble through a form inside an overlay and clear to empty", async () => {
-  const ctx = mount(
-    `<form id="filters" phx-change="update-filter"><input type="number" name="min_price"></form><div id="panel" class="lui-popover-panel">${fixture({ extraRoot: 'data-form="filters"' })}</div>`,
-    { rootId: "status-select" }
-  )
-  const { el, window } = ctx
-  const form = window.document.querySelector("form")
-  const changes = []
-  form.addEventListener("change", (event) => {
-    changes.push({ target: event.target.tagName, data: new window.FormData(form).get("status") })
-  })
-  await sleep()
-  assert.equal(hiddenSelect(el).form, form)
-
-  el.querySelector('[data-part="trigger"]').click()
-  await sleep()
-  assert.equal(el.querySelector('[data-part="content"]').hidden, false)
-  el.querySelector('[data-part="item"][data-value="archived"]').click()
-  await sleep()
-
-  assert.deepEqual(el.__lanternSelect.api.value.map(String), ["archived"])
-  assert.equal(hiddenSelect(el).value, "archived")
-  assert.deepEqual(changes, [{ target: "FORM", data: "archived" }])
-
-  // Exercise clear through Zag's API, as the clear button is only rendered
-  // when there is a selected value in the server markup.
-  el.__lanternSelect.api.setValue([])
-  await sleep()
-  assert.equal(hiddenSelect(el).value, "")
-  assert.equal(changes.at(-1).data, "")
-})
-
-test("client mode: on-change pushes a server event and dispatches a client event", async () => {
-  const { el, pushEvent, clientEvents } = mount(
-    fixture({ extraRoot: `data-on-change="status_changed" data-on-change-client="select-picked"` }),
-    { rootId: "status-select" }
-  )
-  await sleep()
-
-  el.querySelector('[data-part="trigger"]').click()
-  await sleep()
-  el.querySelector('[data-part="item"][data-value="archived"]').click()
-  await sleep()
-
-  assert.deepEqual(pushEvent, [
-    { event: "status_changed", payload: { id: "status-select", value: ["archived"] } },
-  ])
-  assert.equal(clientEvents.length, 1)
-  assert.deepEqual(clientEvents[0].detail, { id: "status-select", value: ["archived"] })
-})
-
-test("client mode: an unrelated server patch does not reset client-picked state", async () => {
-  const ctx = mount(fixture(), { rootId: "status-select" })
-  const { el, component } = ctx
-  await sleep()
-
-  el.querySelector('[data-part="trigger"]').click()
-  await sleep()
-  el.querySelector('[data-part="item"][data-value="archived"]').click()
-  await sleep()
-  assert.equal(triggerText(el), "Archived")
-
-  // A patch that re-renders chrome (error flag) while the server value is
-  // stale: the machine must win.
-  el.querySelector('[data-part="trigger"] [data-part="item-text"]').textContent = "Active"
-  ctx.patch((root) => root.setAttribute("data-invalid", ""))
-  await sleep()
-
-  assert.deepEqual(component().api.value.map(String), ["archived"])
-  assert.equal(triggerText(el), "Archived")
-  assert.equal(hiddenSelect(el).value, "archived")
-})
-
-test("controlled mode: a changed server value flows into the machine", async () => {
-  const { el, component } = mount(fixture({ mode: "controlled" }), { rootId: "status-select" })
-  await sleep()
-  assert.deepEqual(component().api.value.map(String), ["active"])
-
-  el.querySelector('[data-part="trigger"]').click()
-  await sleep()
-  el.querySelector('[data-part="item"][data-value="archived"]').click()
-  await sleep()
-  // Client pick flows out; server now echoes it back as the new truth.
-  const ctx = mounts.at(-1)
-  ctx.patch((root) => root.setAttribute("data-value", JSON.stringify(["archived"])))
-  await sleep()
-
-  assert.deepEqual(component().api.value.map(String), ["archived"])
-  assert.equal(triggerText(el), "Archived")
-})
-
-test("controlled mode: a patch that leaves the value alone keeps client state", async () => {
-  const { el, component } = mount(
-    fixture({ mode: "controlled", extraRoot: `data-on-change="status_changed"` }),
-    { rootId: "status-select" }
-  )
-  await sleep()
-  const ctx = mounts.at(-1)
-
-  // Server re-renders with the same value: no machine push, no echo storm.
-  const pushesBefore = ctx.pushEvent.length
-  ctx.patch((root) => root.setAttribute("data-invalid", ""))
-  await sleep()
-
-  assert.deepEqual(component().api.value.map(String), ["active"])
-  assert.equal(ctx.pushEvent.length, pushesBefore)
-})
-
-test("multiple with max: picks past the cap are reverted", async () => {
-  const { el, component } = mount(
-    fixture({
-      id: "tags",
-      hookId: "tags-select",
-      options: [
-        ["A", "a"],
-        ["B", "b"],
-      ],
-      value: [],
-      extraRoot: `data-multiple data-max="1"`,
-    }),
-    { rootId: "tags-select" }
-  )
-  await sleep()
-
-  el.querySelector('[data-part="trigger"]').click()
-  await sleep()
-  el.querySelector('[data-part="item"][data-value="a"]').click()
-  await sleep()
-  assert.deepEqual(component().api.value.map(String), ["a"])
-  assert.equal(triggerText(el), "A")
-
-  el.querySelector('[data-part="item"][data-value="b"]').click()
-  await sleep()
-  assert.deepEqual(component().api.value.map(String), ["a"])
-  assert.equal(triggerText(el), "A")
-})
-
-test("listbox is named by the trigger, not zag's absent label part", async () => {
-  const { el, component } = mount(fixture(), {
-    rootId: "status-select",
-  })
-  await sleep()
-
-  // Zag's content props point aria-labelledby at a label part lantern does
-  // not render; the server's own name must survive them.
-  assert.equal(el.querySelector('[data-part="content"]').getAttribute("aria-labelledby"), "status")
-  assert.ok(component())
-})
-
-test("server push lantern:select:set-value drives the machine", async () => {
-  const { el, component, serverPush } = mount(fixture(), { rootId: "status-select" })
-  await sleep()
-
-  serverPush("lantern:select:set-value", { id: "status-select", value: ["archived"] })
-  await sleep()
-
-  assert.deepEqual(component().api.value.map(String), ["archived"])
-  assert.equal(triggerText(el), "Archived")
-
-  // A push for another id is ignored.
-  serverPush("lantern:select:set-value", { id: "other-select", value: ["active"] })
-  await sleep()
-  assert.deepEqual(component().api.value.map(String), ["archived"])
-  assert.equal(el.id, "status-select")
-})
-
-// No starting value and no `phx-change`: a plain form, or a LiveView form that
-// only submits.
-const pick = async (el, value) => {
-  el.querySelector('[data-part="trigger"]').click()
-  await sleep()
-  el.querySelector(`[data-part="item"][data-value="${value}"]`).click()
+async function pick(el, value) {
+  if (!isOpen(el)) await open(el)
+  option(el, value).click()
   await sleep()
 }
 
-test("a select with no starting value keeps the pick in a form without phx-change", async () => {
-  const { el, component, document, window } = mount(`<form>${fixture({ value: [] })}</form>`, { rootId: "status-select" })
-  await sleep()
-  const changes = []
-  document.querySelector("form").addEventListener("change", (e) => changes.push(e.target.value))
-  await pick(el, "archived")
-
-  assert.deepEqual(component().api.value.map(String), ["archived"])
-  assert.equal(triggerText(el), "Archived")
-  assert.equal(new window.FormData(document.querySelector("form")).get("status"), "archived")
-  assert.deepEqual(changes, ["archived"])
-
-  component().api.setValue([])
-  await sleep()
-  assert.equal(new window.FormData(document.querySelector("form")).get("status"), "")
-  assert.deepEqual(changes, ["archived", ""])
-})
-
-test("a multi-select with no starting value reports every pick in a form without phx-change", async () => {
-  const { el, document, window } = mount(
-    `<form>${fixture({ value: [], extraRoot: "data-multiple" })}</form>`,
-    { rootId: "status-select" }
-  )
-  await sleep()
-  const form = document.querySelector("form")
-  const picked = () => new window.FormData(form).getAll("status[]")
-  const changes = []
-  form.addEventListener("change", () => changes.push(picked()))
-  await pick(el, "archived")
-  el.querySelector('[data-part="item"][data-value="active"]').click()
-  await sleep()
-
-  assert.deepEqual(picked(), ["active", "archived"])
-  assert.deepEqual(changes, [["archived"], ["active", "archived"]])
-})
-
-for (const value of [[], ["active"]]) {
-  test(`a controlled select starting at ${JSON.stringify(value)} waits for the server`, async () => {
-    const ctx = mount(
-      `<form>${fixture({ value, mode: "controlled", extraRoot: 'data-on-change="picked"' })}</form>`,
-      { rootId: "status-select" }
-    )
-    const { el, component, pushEvent } = ctx
+/** A key is its name, or an object with more about the event. Tells whether the browser may act on it. */
+async function press(ctx, target, ...keys) {
+  let allowed
+  for (const key of keys) {
+    const init = typeof key === "string" ? { key } : key
+    allowed = target.dispatchEvent(new ctx.window.KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init }))
     await sleep()
+  }
+  return allowed
+}
+
+/** Records what the form would send, at each change. */
+function record({ document, window }, name = "status") {
+  const form = document.querySelector("form")
+  const sent = () => new window.FormData(form).getAll(name)
+  const changes = []
+  form.addEventListener("change", () => changes.push(sent()))
+  return { changes, sent }
+}
+
+const inForm = (html) => `<form>${html}</form>`
+
+describe("choosing", () => {
+  test("a click sets the button text, the form value and the marked option, and closes", async () => {
+    const { el } = await start()
     await pick(el, "archived")
 
-    assert.deepEqual(pushEvent, [{ event: "picked", payload: { id: "status-select", value: ["archived"] } }])
-    assert.deepEqual(component().api.value.map(String), value)
-    assert.equal(hiddenSelect(el).value, value[0] ?? "")
-
-    ctx.patch((root) => root.setAttribute("data-value", '["archived"]'))
-    await sleep()
-    assert.deepEqual(component().api.value.map(String), ["archived"])
-    assert.equal(hiddenSelect(el).value, "archived")
+    assert.deepEqual(chosen(el), ["archived"])
+    assert.equal(text(el), "Archived")
+    assert.equal(part(el, "hidden-select").value, "archived")
+    assert.equal(option(el, "archived").getAttribute("aria-selected"), "true")
+    assert.equal(option(el, "active").getAttribute("aria-selected"), "false")
+    assert.equal(isOpen(el), false)
   })
-}
+
+  test("an option with an empty value can be chosen", async () => {
+    const { el } = await start({ options: [["All", ""], ["Active", "active"]] })
+    await pick(el, "")
+    assert.equal(text(el), "All")
+    assert.equal(part(el, "hidden-select").value, "")
+    assert.equal(part(el, "trigger").querySelector("[data-empty]"), null)
+  })
+
+  test("a form gets one change with the new value, with and without a starting value", async () => {
+    for (const value of [[], ["active"]]) {
+      const ctx = await start({ value }, inForm)
+      const { changes, sent } = record(ctx)
+      await pick(ctx.el, "archived")
+      assert.deepEqual(changes, [["archived"]])
+
+      ctx.el.__lanternSelect.api.clearValue()
+      await sleep()
+      assert.deepEqual(sent(), [""])
+      assert.equal(changes.length, 2)
+      assert.equal(text(ctx.el), "Select…")
+    }
+  })
+
+  test("a form with phx-change gets it too, for a select outside of it with `form`", async () => {
+    const ctx = await start({}, (html) => `<form id="f" phx-change="x"></form>${html.replace('name="status"', 'name="status" form="f"')}`)
+    const { changes } = record(ctx)
+    await pick(ctx.el, "archived")
+    assert.deepEqual(changes, [["archived"]])
+  })
+
+  test("multiple keeps the list open, names the picks while they fit, and sends them", async () => {
+    const ctx = await start({ value: [], multiple: true }, inForm)
+    const { changes } = record(ctx, "status[]")
+    await pick(ctx.el, "archived")
+    assert.equal(text(ctx.el), "Archived")
+    await pick(ctx.el, "active")
+
+    assert.deepEqual(changes, [["archived"], ["active", "archived"]])
+    assert.equal(text(ctx.el), "Active, Archived")
+    assert.ok(isOpen(ctx.el))
+
+    Object.defineProperty(ctx.el.querySelector(".lui-select-value"), "scrollWidth", { value: 300 })
+    ctx.patch(() => {})
+    assert.equal(text(ctx.el), "2 selected")
+  })
+
+  test("names are measured again when the select gets its size, as in a modal that opens", async (t) => {
+    let resized
+    const before = globalThis.ResizeObserver
+    globalThis.ResizeObserver = class {
+      constructor(callback) { resized = callback }
+      observe() {}
+      disconnect() {}
+    }
+    t.after(() => { globalThis.ResizeObserver = before })
+    const ctx = await start({ value: ["active", "archived"], multiple: true })
+    assert.equal(text(ctx.el), "Active, Archived")
+    Object.defineProperty(ctx.el.querySelector(".lui-select-value"), "scrollWidth", { value: 300 })
+    resized()
+    assert.equal(text(ctx.el), "2 selected")
+  })
+
+  test("on_change tells the server, on_change_client the page", async () => {
+    const ctx = await start({ root: 'data-on-change="picked" data-on-change-client="select-picked"' })
+    await pick(ctx.el, "archived")
+    const payload = { id: "status-select", value: ["archived"] }
+    assert.deepEqual(ctx.pushEvent, [{ event: "picked", payload }])
+    assert.deepEqual(ctx.clientEvents.map((e) => e.detail), [payload])
+  })
+
+  test("a disabled select does not open, until a patch enables it", async () => {
+    const ctx = await start({ root: "data-disabled", trigger: "disabled" })
+    part(ctx.el, "trigger").click()
+    await press(ctx, part(ctx.el, "trigger"), "ArrowDown")
+    assert.equal(isOpen(ctx.el), false)
+    assert.ok(part(ctx.el, "trigger").disabled)
+
+    ctx.patch((el) => el.removeAttribute("data-disabled"))
+    await sleep()
+    assert.equal(part(ctx.el, "trigger").disabled, false)
+    await open(ctx.el)
+  })
+})
+
+test("required keeps an empty select from being sent, until a patch lifts it", async () => {
+  const ctx = await start({ value: [], root: "data-required" }, inForm)
+  const form = ctx.document.querySelector("form")
+  assert.equal(form.checkValidity(), false)
+  assert.equal(part(ctx.el, "trigger").getAttribute("aria-required"), "true")
+  await pick(ctx.el, "archived")
+  assert.equal(form.checkValidity(), true)
+
+  ctx.el.__lanternSelect.api.clearValue()
+  await sleep()
+  assert.equal(form.checkValidity(), false)
+  ctx.patch((el) => el.removeAttribute("data-required"))
+  await sleep()
+  assert.equal(form.checkValidity(), true)
+})
+
+test("a reset of the form brings back the server's value, on screen too", async () => {
+  const ctx = await start({ root: 'data-on-change="picked"' }, (html) => `${inForm(html)}<form id="other"></form>`)
+  const { sent } = record(ctx)
+  await pick(ctx.el, "archived")
+  ctx.document.getElementById("other").reset()
+  await sleep()
+  assert.equal(text(ctx.el), "Archived")
+
+  ctx.document.querySelector("form").reset()
+  await sleep()
+  assert.equal(text(ctx.el), "Active")
+  assert.deepEqual(sent(), ["active"])
+  assert.equal(ctx.pushEvent.length, 1, "only the pick")
+})
+
+describe("keyboard", () => {
+  test("ArrowDown opens, arrows, Home and End move, Enter chooses", async () => {
+    const ctx = await start({ options: [["A", "a"], ["B", "b"], ["C", "c"]], value: ["a"] })
+    const { el } = ctx
+    const content = part(el, "content")
+    part(el, "trigger").focus()
+    await press(ctx, part(el, "trigger"), "ArrowDown")
+    assert.ok(isOpen(el))
+    assert.equal(part(el, "trigger").getAttribute("aria-expanded"), "true")
+    assert.deepEqual(marked(el), ["a"])
+
+    await press(ctx, content, "End")
+    assert.deepEqual(marked(el), ["c"])
+    assert.equal(content.getAttribute("aria-activedescendant"), option(el, "c").id)
+    await press(ctx, content, "Home", "ArrowDown", "Enter")
+    assert.deepEqual(chosen(el), ["b"])
+    assert.equal(isOpen(el), false)
+  })
+
+  test("Escape closes without a choice", async () => {
+    const ctx = await start()
+    await open(ctx.el)
+    await press(ctx, part(ctx.el, "content"), "ArrowDown", "Escape")
+    assert.equal(isOpen(ctx.el), false)
+    assert.deepEqual(chosen(ctx.el), ["active"])
+  })
+
+  test("Tab chooses the marked option, closes, and goes on from the button", async () => {
+    for (const search of [false, true]) {
+      const ctx = await start({ search })
+      const { el } = ctx
+      const inside = part(el, search ? "search-input" : "content")
+      part(el, "trigger").focus()
+      await press(ctx, part(el, "trigger"), "Enter")
+      for (let i = 0; i < 50 && ctx.document.activeElement !== inside; i++) await sleep()
+      assert.ok(await press(ctx, inside, "ArrowDown", "Tab"), "the browser moves the focus")
+      assert.deepEqual(chosen(el), ["archived"])
+      assert.equal(isOpen(el), false)
+      assert.equal(ctx.document.activeElement, part(el, "trigger"))
+
+      // The browser moves on from there, and nothing brings the focus back.
+      part(el, "trigger").blur()
+      await sleep(50)
+      assert.equal(ctx.document.activeElement, ctx.document.body)
+    }
+  })
+
+  test("Tab leaves a multiple select as it is", async () => {
+    const ctx = await start({ multiple: true })
+    await open(ctx.el)
+    await press(ctx, part(ctx.el, "content"), "End", "Tab")
+    assert.deepEqual(chosen(ctx.el), ["active"])
+    assert.equal(isOpen(ctx.el), false)
+  })
+
+  for (const key of ["Delete", "Backspace"]) {
+    test(`${key} on the button clears a clearable select, and no other`, async () => {
+      const ctx = await start({ clearable: true })
+      await press(ctx, part(ctx.el, "trigger"), key)
+      assert.deepEqual(chosen(ctx.el), [])
+
+      const fixed = await start()
+      await press(fixed, part(fixed.el, "trigger"), key)
+      assert.deepEqual(chosen(fixed.el), ["active"])
+    })
+  }
+
+  test("the clear button shows while there is something to clear", async () => {
+    const { el } = await start({ value: [], clearable: true })
+    const clear = part(el, "clear-trigger")
+    assert.equal(clear.hidden, true)
+    await pick(el, "archived")
+    assert.equal(clear.hidden, false)
+    clear.click()
+    await sleep()
+    assert.deepEqual(chosen(el), [])
+    assert.equal(clear.hidden, true)
+  })
+})
+
+describe("search", () => {
+  const PLACES = [["Garage / Shelf 1", "1", "loc-1"], ["Garage / Shelf 120", "120", "loc-120"], ["Attic / Bin 12", "12", "loc-12\nbin-twelve"]]
+  const places = async (extra) => {
+    const ctx = await start({ options: PLACES, value: [], search: true, ...extra }, inForm)
+    await open(ctx.el)
+    return Object.assign(ctx, { search: part(ctx.el, "search-input") })
+  }
+  const visible = (el) => [...el.querySelectorAll('[data-part="item"]')].filter((o) => !o.hidden).map((o) => o.dataset.value)
+  const type = async ({ search, window }, value) => {
+    search.value = value
+    search.dispatchEvent(new window.Event("input", { bubbles: true }))
+    await sleep()
+  }
+
+  test("opens a dialog with the focus in the search box", async () => {
+    const { el, search, document } = await places()
+    assert.equal(part(el, "content").getAttribute("role"), "dialog")
+    // The focus moves in an animation frame, which a busy machine can delay.
+    for (let i = 0; i < 50 && document.activeElement !== search; i++) await sleep()
+    assert.equal(document.activeElement, search)
+  })
+
+  test("filters by label and keyword, marks the best match, and Enter chooses it", async () => {
+    const ctx = await places()
+    await type(ctx, "GARAGE")
+    assert.deepEqual(visible(ctx.el), ["1", "120"])
+    assert.deepEqual(marked(ctx.el), ["1"])
+
+    // A scanner types the whole code, which other codes start with.
+    await type(ctx, "loc-12")
+    assert.deepEqual(visible(ctx.el), ["120", "12"])
+    assert.deepEqual(marked(ctx.el), ["12"])
+    assert.equal(ctx.search.getAttribute("aria-activedescendant"), option(ctx.el, "12").id)
+
+    await press(ctx, ctx.search, "Enter")
+    assert.deepEqual(chosen(ctx.el), ["12"])
+    assert.equal(ctx.search.value, "", "the next opening starts with every option")
+    assert.deepEqual(visible(ctx.el), ["1", "120", "12"])
+  })
+
+  test("Enter that ends a composed word chooses nothing", async () => {
+    const ctx = await places()
+    await type(ctx, "garage")
+    await press(ctx, ctx.search, { key: "Enter", isComposing: true }, { key: "Enter", keyCode: 229 })
+    assert.deepEqual(chosen(ctx.el), [])
+    assert.ok(isOpen(ctx.el))
+  })
+
+  test("says when nothing matches", async () => {
+    const ctx = await places()
+    const empty = ctx.el.querySelector(".lui-select-noresults")
+    assert.equal(empty.hidden, true)
+    await type(ctx, "cellar")
+    assert.equal(empty.hidden, false)
+    assert.deepEqual(marked(ctx.el), [])
+  })
+
+  test("typing is not a change of the form, and Space, Home and End stay in the box", async () => {
+    const ctx = await places()
+    const { changes } = record(ctx)
+    await type(ctx, "garage")
+    ctx.search.dispatchEvent(new ctx.window.Event("change", { bubbles: true }))
+    await press(ctx, ctx.search, " ", "End")
+    assert.deepEqual(changes, [])
+    assert.deepEqual(chosen(ctx.el), [])
+    assert.deepEqual(marked(ctx.el), ["1"])
+  })
+
+  test("a patch while searching keeps the text and the filter", async () => {
+    const ctx = await places()
+    await type(ctx, "bin")
+    ctx.patch((el) => el.querySelectorAll('[data-part="item"]').forEach((o) => { o.hidden = false }))
+    await sleep()
+    assert.ok(isOpen(ctx.el))
+    assert.equal(ctx.search.value, "bin")
+    assert.deepEqual(visible(ctx.el), ["12"])
+  })
+})
+
+describe("the server", () => {
+  const setValue = (value) => (el) => el.setAttribute("data-value", JSON.stringify(value))
+
+  test("a patch with the same value keeps the pick, and restores what the patch wrote", async () => {
+    const ctx = await start()
+    await pick(ctx.el, "archived")
+    ctx.patch((el) => {
+      el.querySelector(".lui-select-value").textContent = "Active"
+      part(el, "hidden-select").value = "active"
+    })
+    await sleep()
+    assert.equal(text(ctx.el), "Archived")
+    assert.equal(part(ctx.el, "hidden-select").value, "archived")
+  })
+
+  test("a patch with another value wins, without an event", async () => {
+    const ctx = await start({ root: 'data-on-change="picked"' }, inForm)
+    const { sent } = record(ctx)
+    ctx.patch(setValue(["archived"]))
+    await sleep()
+    assert.deepEqual(chosen(ctx.el), ["archived"])
+    assert.equal(text(ctx.el), "Archived")
+    assert.deepEqual(sent(), ["archived"])
+    assert.deepEqual(ctx.pushEvent, [])
+  })
+
+  for (const value of [[], ["active"]]) {
+    test(`controlled from ${JSON.stringify(value)}: a pick waits for the server`, async () => {
+      const ctx = await start({ value, root: 'data-controlled data-on-change="picked"' }, inForm)
+      await pick(ctx.el, "archived")
+      assert.deepEqual(ctx.pushEvent, [{ event: "picked", payload: { id: "status-select", value: ["archived"] } }])
+      assert.deepEqual(chosen(ctx.el), value)
+
+      ctx.patch(setValue(["archived"]))
+      await sleep()
+      assert.deepEqual(chosen(ctx.el), ["archived"])
+      assert.equal(part(ctx.el, "hidden-select").value, "archived")
+      assert.equal(ctx.pushEvent.length, 1)
+    })
+  }
+
+  test("new options are read, and a chosen one that is gone is no longer chosen", async () => {
+    const ctx = await start()
+    ctx.patch((el) => {
+      option(el, "active").remove()
+      const added = option(el, "archived").cloneNode()
+      Object.assign(added, { id: "select:status-select:option:new", textContent: "New" })
+      added.dataset.value = "new"
+      option(el, "archived").after(added)
+    })
+    await sleep()
+    assert.equal(text(ctx.el), "Select…")
+    await pick(ctx.el, "new")
+    assert.equal(text(ctx.el), "New")
+  })
+
+  test("lantern:select:set-value and set-open act on their own select", async () => {
+    const ctx = await start()
+    ctx.serverPush("lantern:select:set-value", { id: "other", value: ["archived"] })
+    await sleep()
+    assert.deepEqual(chosen(ctx.el), ["active"])
+
+    ctx.serverPush("lantern:select:set-value", { id: "status-select", value: ["archived"] })
+    ctx.el.dispatchEvent(new ctx.window.CustomEvent("lantern:select:set-open", { detail: { open: true } }))
+    await sleep()
+    assert.equal(text(ctx.el), "Archived")
+    assert.ok(isOpen(ctx.el))
+  })
+})
+
+test("the list keeps the name the server gave it", async () => {
+  for (const search of [false, true]) {
+    const { el } = await start({ search })
+    assert.equal(part(el, "content").getAttribute("aria-label"), "Status")
+    assert.equal(part(el, "content").hasAttribute("aria-labelledby"), false)
+  }
+})

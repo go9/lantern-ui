@@ -146,7 +146,7 @@ test("a retained node whose key changes drops the previous key's state", () => {
 })
 
 test("closing a disclosure persists false, and the click leaves the drawer open", () => {
-  const m = mountHook(hooks.LanternSidebar, SHELL.replace('aria-expanded="false" aria-controls', 'aria-expanded="true" data-expanded aria-controls'), { rootId: "shell" })
+  const m = mountHook(hooks.LanternSidebar, SHELL.replace('data-default-expanded="false"', 'data-default-expanded="true"'), { rootId: "shell" })
   open(m)
   click($(m, "#acme-disclosure"))
   assert.equal(m.window.localStorage.getItem("lui-nav:u1:o1:p-acme"), "false")
@@ -191,7 +191,9 @@ test("open drawer is a labelled modal: role, inert background, focus inside", ()
   // A patch re-renders the root and strips hook attributes: they come back.
   aside.removeAttribute("role")
   $(m, "main").removeAttribute("inert")
+  toggle.setAttribute("aria-expanded", "false")
   m.hook.updated()
+  assert.equal(toggle.getAttribute("aria-expanded"), "true")
   assert.equal(aside.getAttribute("role"), "dialog")
   assert.equal($(m, "main").hasAttribute("inert"), true)
   m.unmount()
@@ -356,4 +358,294 @@ test("a row the action only moved (reorder) gets its focus back", () => {
   m.hook.updated()
   assert.equal(m.document.activeElement, pin)
   m.unmount()
+})
+
+// ── folding the sidebar ─────────────────────────────────────────────────────
+
+const FOLD = `
+<div id="shell" data-default-collapsed="false">
+  <aside data-part="sidebar">
+    <a class="lui-nav-item" href="/a"><span class="lui-nav-item-label">Home</span></a>
+    <button data-part="sidebar-collapse" aria-pressed="false" data-tooltip="Expand sidebar">fold</button>
+  </aside>
+</div>`
+
+const folded = (m) => m.el.hasAttribute("data-collapsed")
+const fold = (m) => $(m, "[data-part=sidebar-collapse]")
+
+test("a kept choice is applied on mount without animating; a click animates and is kept", () => {
+  const storage = memoryStorage({ "lui-sidebar:shell": "true" })
+  withStorage(storage, () => {
+    const m = mountHook(hooks.LanternSidebar, FOLD, { rootId: "shell" })
+    assert.equal(folded(m), true)
+    assert.equal(fold(m).getAttribute("aria-pressed"), "true")
+    assert.equal(m.el.hasAttribute("data-animate"), false)
+
+    click(fold(m))
+    assert.equal(folded(m), false)
+    assert.equal(fold(m).getAttribute("aria-pressed"), "false")
+    assert.equal(m.el.hasAttribute("data-animate"), true)
+    assert.equal(storage.map.get("lui-sidebar:shell"), "false")
+    m.unmount()
+  })
+})
+
+test("a patch keeps the person's choice", () => {
+  withStorage(memoryStorage(), () => {
+    const m = mountHook(hooks.LanternSidebar, FOLD, { rootId: "shell" })
+    click(fold(m))
+    // The server never heard of the click: its patch drops both attributes.
+    m.el.removeAttribute("data-collapsed")
+    fold(m).setAttribute("aria-pressed", "false")
+    m.hook.updated()
+    assert.equal(folded(m), true)
+    assert.equal(fold(m).getAttribute("aria-pressed"), "true")
+    m.unmount()
+  })
+})
+
+test("folding works when storage is blocked", () => {
+  withStorage({ getItem() { throw new Error("blocked") }, setItem() { throw new Error("blocked") } }, () => {
+    const m = mountHook(hooks.LanternSidebar, FOLD, { rootId: "shell" })
+    click(fold(m))
+    m.hook.updated()
+    assert.equal(folded(m), true)
+    m.unmount()
+  })
+})
+
+test("another `collapsed` from the server wins over the person's choice", () => {
+  withStorage(memoryStorage(), () => {
+    const m = mountHook(hooks.LanternSidebar, FOLD, { rootId: "shell" })
+    click(fold(m))
+    click(fold(m))
+    m.el.dataset.defaultCollapsed = "true"
+    m.hook.updated()
+    assert.equal(folded(m), true)
+    click(fold(m))
+    m.hook.updated()
+    assert.equal(folded(m), false)
+    m.unmount()
+  })
+})
+
+test("what the server folds is not kept as the person's choice", () => {
+  const storage = memoryStorage()
+  withStorage(storage, () => {
+    const m = mountHook(hooks.LanternSidebar, FOLD, { rootId: "shell" })
+    m.el.dataset.defaultCollapsed = "true"
+    m.hook.updated()
+    assert.equal(folded(m), true)
+    assert.equal(storage.getItem("lui-sidebar:shell"), null)
+    click(fold(m))
+    assert.equal(storage.getItem("lui-sidebar:shell"), "false")
+    m.unmount()
+  })
+})
+
+test("without the button a kept choice is ignored", () => {
+  withStorage(memoryStorage({ "lui-sidebar:shell": "true" }), () => {
+    const m = mountHook(hooks.LanternSidebar, FOLD.replace('data-part="sidebar-collapse"', ""), { rootId: "shell" })
+    assert.equal(folded(m), false)
+    m.hook.updated()
+    assert.equal(folded(m), false)
+    m.unmount()
+  })
+})
+
+test("an open sidebar shows a tooltip only for a label that is cut off", () => {
+  withStorage(memoryStorage(), () => {
+    const m = mountHook(hooks.LanternSidebar, FOLD, { rootId: "shell" })
+    const item = $(m, ".lui-nav-item")
+    const label = $(m, ".lui-nav-item-label")
+    const hover = () => item.dispatchEvent(new m.window.MouseEvent("pointerover", { bubbles: true }))
+    const tip = () => m.document.querySelector(".lui-sidebar-tooltip")
+
+    hover()
+    assert.equal(tip(), null)
+
+    Object.defineProperty(label, "scrollWidth", { value: 300 })
+    Object.defineProperty(label, "clientWidth", { value: 100 })
+    hover()
+    assert.equal(tip().textContent, "Home")
+    m.unmount()
+  })
+})
+
+test("on the rail every item names itself and the button says what it will do", () => {
+  withStorage(memoryStorage({ "lui-sidebar:shell": "true" }), () => {
+    const m = mountHook(hooks.LanternSidebar, FOLD, { rootId: "shell" })
+    for (const [selector, text] of [[".lui-nav-item", "Home"], ["[data-part=sidebar-collapse]", "Expand sidebar"]]) {
+      $(m, selector).dispatchEvent(new m.window.MouseEvent("pointerover", { bubbles: true }))
+      assert.equal(m.document.querySelector(".lui-sidebar-tooltip").textContent, text)
+    }
+    m.unmount()
+  })
+})
+
+// The inline script in app_shell, run as a browser runs it: before first paint.
+test("the restore script applies a kept choice as the page is parsed", async () => {
+  const { readFile } = await import("node:fs/promises")
+  const { JSDOM } = await import("jsdom")
+  const source = await readFile(new URL("../../lib/lantern_ui/components/layout.ex", import.meta.url), "utf8")
+  const [[, script]] = source.matchAll(/phx-no-format>(.*?)<\/script>/g)
+
+  const run = (stored, attr = "") => {
+    const dom = new JSDOM(`<div id="shell" ${attr}><script>${script}</script></div>`, {
+      url: "https://lantern.test/",
+      runScripts: "dangerously",
+      beforeParse: (window) => stored !== null && window.localStorage.setItem("lui-sidebar:shell", stored),
+    })
+    return dom.window.document.getElementById("shell").hasAttribute("data-collapsed")
+  }
+
+  assert.equal(run("true"), true)
+  assert.equal(run("false", "data-collapsed"), false)
+  assert.equal(run(null, "data-collapsed"), true)
+  assert.equal(run(null), false)
+})
+
+// ── the next page ───────────────────────────────────────────────────────────
+
+const GROUPS = (open, active, badge = "") => `
+<div id="shell">
+  <aside data-part="sidebar"><div class="lui-app-nav">
+    ${["Forms", "Dates", "Charts"].map((name) => `
+      <button class="lui-nav-item" data-part="nav-disclosure" aria-expanded="${name === open}"
+        data-default-expanded="${name === open}"><span class="lui-nav-item-label">${name}</span>${badge}</button>
+      <a class="lui-nav-item ${name === active ? "lui-nav-item-active" : ""}" href="/${name}">${name}</a>`).join("")}
+  </div></aside>
+</div>`
+
+const openGroups = (m) =>
+  [...m.el.querySelectorAll('[data-part="nav-disclosure"][aria-expanded="true"]')].map((b) => b.querySelector(".lui-nav-item-label").textContent)
+
+// A live navigation: the old shell goes, a new one comes, the tab's storage stays.
+function navigate(pages) {
+  const saved = globalThis.sessionStorage
+  const session = memoryStorage()
+  for (const { html, before, act } of pages) {
+    const m = mountHook({ ...hooks.LanternSidebar, mounted() {} }, html, { rootId: "shell" })
+    globalThis.sessionStorage = session
+    before?.(m)
+    hooks.LanternSidebar.mounted.call(m.hook)
+    act(m)
+    m.unmount()
+  }
+  globalThis.sessionStorage = saved
+}
+
+test("open groups and the scroll position are there on the next page", () => {
+  navigate([
+    {
+      html: GROUPS("Forms"),
+      act(m) {
+        const charts = m.el.querySelectorAll("[data-part=nav-disclosure]")[2]
+        click(charts)
+        $(m, ".lui-app-nav").scrollTop = 700
+      },
+    },
+    {
+      html: GROUPS("Dates"),
+      act(m) {
+        assert.deepEqual(openGroups(m), ["Forms", "Dates", "Charts"])
+        assert.equal($(m, ".lui-app-nav").scrollTop, 700)
+      },
+    },
+  ])
+})
+
+test("a group whose badge changes is the same group on the next page", () => {
+  const badge = (n) => `<span class="lui-nav-item-badge">${n}</span>`
+  navigate([
+    { html: GROUPS("", "", badge(3)), act: (m) => click($(m, "[data-part=nav-disclosure]")) },
+    { html: GROUPS("", "", badge(4)), act: (m) => assert.deepEqual(openGroups(m), ["Forms"]) },
+  ])
+})
+
+test("a closed group stays closed on the next page, until the server opens it", () => {
+  navigate([
+    { html: GROUPS("Forms"), act: (m) => click($(m, "[data-part=nav-disclosure]")) },
+    { html: GROUPS("Dates"), act: (m) => assert.deepEqual(openGroups(m), ["Dates"]) },
+    { html: GROUPS("Forms"), act: (m) => assert.deepEqual(openGroups(m), ["Forms", "Dates"]) },
+  ])
+})
+
+test("in a patch another `expanded` wins, the same one keeps what the person did", () => {
+  const m = mountHook(hooks.LanternSidebar, GROUPS(), { rootId: "shell" })
+  const [forms, dates] = m.el.querySelectorAll("[data-part=nav-disclosure]")
+  for (const button of [forms, dates]) {
+    click(button)
+    button.setAttribute("aria-expanded", "true") // what the button's own phx-click does
+  }
+  m.hook.updated()
+  assert.deepEqual(openGroups(m), ["Forms", "Dates"])
+
+  forms.dataset.defaultExpanded = "true"
+  m.hook.updated()
+  forms.dataset.defaultExpanded = "false"
+  m.hook.updated()
+  assert.deepEqual(openGroups(m), ["Dates"])
+  m.unmount()
+})
+
+test("the current page's item is scrolled into view, and only when it changes", () => {
+  const rect = (top, height) => () => ({ top, bottom: top + height, height })
+  navigate([
+    {
+      html: GROUPS("Forms", "Charts"),
+      before(m) {
+        $(m, ".lui-app-nav").getBoundingClientRect = rect(0, 400)
+        $(m, ".lui-nav-item-active").getBoundingClientRect = rect(900, 30)
+      },
+      act(m) {
+        const nav = $(m, ".lui-app-nav")
+        assert.equal(nav.scrollTop, 715, "in the middle")
+        nav.scrollTop = 0
+        m.hook.updated()
+        assert.equal(nav.scrollTop, 0, "a patch leaves it where the person put it")
+      },
+    },
+  ])
+})
+
+// A full page load paints before the hook is there.
+test("the inline script puts back groups and scroll, and shows the current item, before the first paint", async () => {
+  const { readFile } = await import("node:fs/promises")
+  const { JSDOM } = await import("jsdom")
+  const source = await readFile(new URL("../../lib/lantern_ui/components/layout.ex", import.meta.url), "utf8")
+  const [, [, script]] = source.matchAll(/phx-no-format>(.*?)<\/script>/g)
+
+  // The list is 100px high; the current item is `at` px down in it.
+  const run = (page, at, { open, active } = {}) => {
+    const dom = new JSDOM(`<div class="lui-app" id="shell">${GROUPS(open, active).replace("</div></aside>", `</div><script>${script}</script></aside>`).replace('<div id="shell">', "<div>")}</div>`, {
+      runScripts: "dangerously",
+      url: "https://lantern.test/",
+      beforeParse(window) {
+        if (page) window.sessionStorage.setItem("lui-sidebar-page:shell", JSON.stringify(page))
+        window.Element.prototype.getBoundingClientRect = function () {
+          if (!this.matches(".lui-nav-item")) return { top: 0, bottom: 100, height: 100 }
+          const top = at - this.closest(".lui-app-nav").scrollTop
+          return { top, bottom: top + 20, height: 20 }
+        }
+      },
+    })
+    const el = dom.window.document.getElementById("shell")
+    return [el.querySelector(".lui-app-nav").scrollTop, openGroups({ el }).join()]
+  }
+
+  const kept = { top: 30, open: { "0:Forms": [false, true], "2:Charts": [true, false] } }
+  assert.deepEqual(run(null, 0), [0, ""])
+  assert.deepEqual(run(kept, 50, { active: "Dates" }), [30, "Forms"], "in view: the list stays")
+  assert.deepEqual(run(kept, 400, { active: "Dates" }), [360, "Forms"], "out of view: it is centred")
+  assert.deepEqual(run(kept, 50, { open: "Charts" }), [30, "Forms"], "closed by the person: stays closed")
+  assert.deepEqual(run(kept, 50, { open: "Dates" }), [30, "Forms,Dates"], "opened by the server")
+})
+
+test("scrolling between the first paint and the connection is kept", () => {
+  const nav = (m) => $(m, ".lui-app-nav")
+  navigate([
+    { html: GROUPS(), act: (m) => (nav(m).scrollTop = 30) },
+    { html: GROUPS(), before: (m) => (nav(m).top = 80), act: (m) => assert.equal(nav(m).scrollTop, 80) },
+  ])
 })

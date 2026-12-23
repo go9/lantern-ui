@@ -101,7 +101,7 @@ defmodule LanternUI.SettingsTest do
   end
 
   describe "section dividers" do
-    @css File.read!("priv/static/lantern_ui.css")
+    @css File.read!("assets/css/lantern_ui.css")
 
     test "draw between bare sections and between sections each wrapped in a form" do
       assert @css =~
@@ -131,19 +131,18 @@ defmodule LanternUI.SettingsTest do
       [_, after_sizes] =
         String.split(
           @css,
-          ".lui-select-native { height: var(--lui-control-h-md); padding-inline: var(--lui-control-px-md); }",
+          ".lui-select-native, .lui-select-toggle, .lui-autocomplete-control { height: var(--lui-control-h-md);",
           parts: 2
         )
 
-      for size <- ~w(xs sm lg xl) do
-        assert after_sizes =~ ~s(.lui-field[data-size="#{size}"] .lui-select-native-wrap)
-      end
+      assert after_sizes =~
+               ".lui-field[data-size] .lui-select-native-wrap { --lui-select-px: var(--lui-px);"
 
       assert after_sizes =~
                ".lui-select-native, .lui-field[data-size] .lui-select-native {\n  padding-right: calc(var(--lui-select-px) + var(--lui-select-icon) + var(--lui-gap-8));"
 
       assert after_sizes =~
-               ".lui-select-native-wrap .lui-select-caret { right: var(--lui-select-px);"
+               ".lui-select-native-wrap .lui-select-caret { width: var(--lui-select-icon);"
     end
   end
 

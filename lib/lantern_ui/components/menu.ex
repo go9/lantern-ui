@@ -1,246 +1,44 @@
 defmodule LanternUI.Components.Menu do
   @moduledoc """
-  Menu button and menubar, after the WAI-ARIA APG menu-button and menubar patterns.
+  `menubar/1` is a row of menus, as at the top of a text editor.
 
-      <.menu id="file-actions" label="File">
-        <.menu_item phx-click="new">New</.menu_item>
-        <.menu_item phx-click="open">Open…</.menu_item>
-        <.menu_separator />
-        <.menu_item phx-click="delete" data-danger>Delete</.menu_item>
-      </.menu>
+  Use it when one screen has many commands. For one list of actions use `dropdown`, and for the
+  pages of an app use `navlist` or `tabs`.
+  """
+  use Phoenix.Component
 
-      <.menubar label="Editor">
+  alias LanternUI.Class
+  alias LanternUI.Components.Button
+  alias LanternUI.Components.Dropdown
+  alias LanternUI.Components.Icon
+  alias LanternUI.Deprecated
+  alias LanternUI.Shared
+  alias Phoenix.LiveView.JS
+
+  @doc """
+  A row of menus. Name it with `label`.
+
+      <.menubar label="Document">
         <.menubar_menu label="File">
           <.menu_item phx-click="new">New</.menu_item>
+          <.menu_item navigate="/files">Open…</.menu_item>
         </.menubar_menu>
         <.menubar_menu label="Edit">
           <.menu_item phx-click="undo">Undo</.menu_item>
         </.menubar_menu>
       </.menubar>
 
-  How this differs from `dropdown`: the component owns the trigger button, so
-  `aria-haspopup`/`aria-expanded`/`aria-controls` are always wired (a custom
-  trigger is content *inside* the button via the `:trigger` slot, never a
-  replacement button), the popup is an `aria-labelledby`-named `role="menu"`,
-  and the hooks run the full APG keyboard model — wrapping ArrowUp/Down,
-  Home/End, roving tabindex, and (for the menubar) horizontal ArrowLeft/Right
-  across top-level items that carries an open submenu along.
-
-  ARIA ownership split: the server renders `aria-expanded="false"` as a static
-  literal and every popup item `tabindex="-1"`; the `LanternMenu` hook owns
-  both at runtime (expanded state and the roving tabindex). Focus moves by
-  roving DOM focus, the library-wide model — not `aria-activedescendant`.
-
-  `menu/1` is Zag-driven (a `@zag-js/menu` state machine, loaded on demand);
-  `menubar/1` stays on the dedicated `LanternMenubar` hook.
+  It is one tab stop. The arrow keys, Home and End go through the row and through the open menu,
+  and Escape goes back to the row.
   """
-  use Phoenix.Component
-
-  alias LanternUI.Class
-  alias LanternUI.Shared
-  alias Phoenix.LiveView.JS
-
-  attr(:id, :string,
-    default: nil,
-    doc: "Stable DOM id for the menu hook; auto-generated when omitted."
-  )
-
-  attr(:label, :string, default: nil, doc: "Trigger button text when no :trigger slot.")
-  attr(:class, :any, default: nil, doc: "Extra classes on the popup menu panel.")
-  attr(:container_class, :any, default: nil, doc: "Extra classes on the menu root wrapper.")
-  attr(:trigger_class, :any, default: nil, doc: "Extra classes on the trigger button.")
-  attr(:disabled, :boolean, default: false, doc: "Render the trigger disabled.")
-
-  attr(:placement, :string,
-    default: "bottom-start",
-    values: ~w(bottom-start bottom-end top-start top-end),
-    doc: "Where the menu anchors relative to the trigger."
-  )
-
-  attr(:controlled, :boolean,
-    default: false,
-    doc: "Server-driven open state: `open` is truth, patches flow into the machine."
-  )
-
-  attr(:open, :boolean,
-    default: nil,
-    doc: "Open state for `controlled` mode (client mode ignores it)."
-  )
-
-  attr(:on_change, :string,
-    default: nil,
-    doc: "Server event pushed on open change (`lantern:menu:set-open` replies)."
-  )
-
-  attr(:on_change_client, :string,
-    default: nil,
-    doc: "Bubbling DOM CustomEvent dispatched on open change."
-  )
-
-  attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
-
-  slot(:trigger,
-    doc: "Custom trigger content, rendered inside the component-owned button."
-  )
-
-  slot(:inner_block, required: true, doc: "Menu items and separators.")
-
-  def menu(assigns) do
-    assigns =
-      assigns
-      |> Shared.put_id(assigns.id, "menu")
-      |> assign(:open_json, Jason.encode!(assigns.open || false))
-
-    ~H"""
-    <div
-      id={@id}
-      class={Class.merge(["lui-menu", @container_class])}
-      phx-hook="LanternMenu"
-      phx-mounted={Shared.ignore_zag_attrs("menu")}
-      data-zag
-      data-placement={@placement}
-      data-controlled={@controlled || nil}
-      data-value={if @controlled, do: @open_json}
-      data-default-value={unless @controlled, do: @open_json}
-      data-disabled={@disabled || nil}
-      data-trigger-id={"#{@id}-trigger"}
-      data-content-id={"#{@id}-menu"}
-      data-on-change={@on_change}
-      data-on-change-client={@on_change_client}
-      {@rest}
-    >
-      <span
-        data-scope="menu"
-        data-part="trigger"
-        id={"#{@id}-trigger"}
-        class="lui-menu-trigger"
-      >
-        <LanternUI.Components.Button.button
-          type="button"
-          disabled={@disabled}
-          class={@trigger_class}
-          aria-haspopup="menu"
-          aria-expanded="false"
-        >
-          <%= if @trigger == [] do %>
-            {@label}
-            <LanternUI.Components.Icon.icon name="chevron-down" />
-          <% else %>
-            {render_slot(@trigger)}
-          <% end %>
-        </LanternUI.Components.Button.button>
-      </span>
-
-      <div data-scope="menu" data-part="positioner" popover="manual">
-        <div
-          id={"#{@id}-menu"}
-          data-scope="menu"
-          data-part="content"
-          hidden
-          role="menu"
-          aria-labelledby={"#{@id}-trigger"}
-          class={Class.merge(["lui-menu-panel", @class])}
-        >
-          {render_slot(@inner_block)}
-        </div>
-      </div>
-    </div>
-    """
-  end
-
-  attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
-  attr(:disabled, :boolean, default: false, doc: "Render disabled and skipped by arrow keys.")
-
-  attr(:navigate, :string,
-    default: nil,
-    doc: "Live-navigate here on activation. Renders the item as a link, not a button."
-  )
-
-  attr(:patch, :string,
-    default: nil,
-    doc: "Live-patch here on activation. Renders the item as a link, not a button."
-  )
-
-  attr(:href, :any,
-    default: nil,
-    doc: "Plain href. Renders the item as a link, not a button."
-  )
-
-  attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
-  slot(:inner_block, required: true, doc: "Menu item label.")
-
-  @doc """
-  A menu item.
-
-  Renders a `<button>` by default. Given `navigate`, `patch` or `href` it
-  renders a `<.link>` instead, because a menu that cannot contain a link forces
-  every caller with a navigating entry to fake one — and a menu item with
-  neither a click handler nor an href is a dead control that fails silently.
-
-  Both variants keep `role="menuitem"` and `tabindex="-1"`, which is what the
-  hooks' roving-focus model selects on — so the keyboard contract is identical
-  either way. `disabled` on a link becomes `data-disabled` + `aria-disabled`,
-  since anchors have no `disabled` attribute; the hooks' item query already
-  skips both.
-  """
-  def menu_item(assigns) do
-    assigns = assign(assigns, :link?, assigns.navigate || assigns.patch || assigns.href)
-
-    ~H"""
-    <.link
-      :if={@link?}
-      navigate={@navigate}
-      patch={@patch}
-      href={@href}
-      class={Class.merge(["lui-menu-item", @class])}
-      role="menuitem"
-      tabindex="-1"
-      data-disabled={@disabled && "true"}
-      aria-disabled={@disabled && "true"}
-      {@rest}
-    >
-      {render_slot(@inner_block)}
-    </.link>
-    <button
-      :if={!@link?}
-      type="button"
-      class={Class.merge(["lui-menu-item", @class])}
-      role="menuitem"
-      disabled={@disabled}
-      tabindex="-1"
-      {@rest}
-    >
-      {render_slot(@inner_block)}
-    </button>
-    """
-  end
-
-  attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
-  attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
-
-  def menu_separator(assigns) do
-    ~H"""
-    <div class={Class.merge(["lui-menu-separator", @class])} role="separator" {@rest}></div>
-    """
-  end
-
-  attr(:id, :string,
-    default: nil,
-    doc: "Stable DOM id for the menubar hook; auto-generated when omitted."
-  )
-
-  attr(:label, :string,
-    required: true,
-    doc: "Accessible name for the menubar (`aria-label`); required by the APG."
-  )
-
-  attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
-  attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
-  slot(:inner_block, required: true, doc: "`menubar_menu` entries.")
+  attr(:id, :string, default: nil, doc: "DOM id. Generated when left out.")
+  attr(:label, :string, required: true, doc: "Name for screen readers.")
+  attr(:class, :any, default: nil, doc: "Extra classes.")
+  attr(:rest, :global, doc: "HTML attributes.")
+  slot(:inner_block, required: true, doc: "The menus.")
 
   def menubar(assigns) do
-    assigns =
-      Shared.put_id(assigns, assigns.id, "menubar")
+    assigns = Shared.put_id(assigns, assigns.id, "menubar")
 
     ~H"""
     <div
@@ -256,31 +54,33 @@ defmodule LanternUI.Components.Menu do
     """
   end
 
-  attr(:id, :string,
-    default: nil,
-    doc: "Stable DOM id for this entry; auto-generated when omitted."
-  )
+  @doc """
+  One menu of a `menubar`.
 
-  attr(:label, :string, required: true, doc: "Top-level menubar item text.")
-  attr(:class, :any, default: nil, doc: "Extra classes on the popup menu panel.")
-  attr(:trigger_class, :any, default: nil, doc: "Extra classes on the top-level item button.")
-  attr(:disabled, :boolean, default: false, doc: "Render the entry disabled.")
-  attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
-  slot(:inner_block, required: true, doc: "Menu items and separators.")
+      <.menubar_menu label="Edit">
+        <.menu_item phx-click="undo">Undo</.menu_item>
+        <.menu_item phx-click="redo" disabled={!@redo?}>Redo</.menu_item>
+      </.menubar_menu>
+  """
+  attr(:id, :string, default: nil, doc: "DOM id. Generated when left out.")
+  attr(:label, :string, required: true, doc: "Text in the row.")
+  attr(:disabled, :boolean, default: false, doc: "Dims it, and the arrow keys skip it.")
+  attr(:class, :any, default: nil, doc: "Extra classes on the list.")
+  attr(:rest, :global, doc: "HTML attributes for the element around the menu.")
+  slot(:inner_block, required: true, doc: "The items.")
 
   def menubar_menu(assigns) do
-    assigns =
-      Shared.put_id(assigns, assigns.id, "menubar-menu")
+    assigns = Shared.put_id(assigns, assigns.id, "menubar-menu")
 
     ~H"""
-    <div class="lui-menubar-entry" data-part="entry" {@rest}>
+    <div {@rest}>
       <button
         type="button"
         id={"#{@id}-trigger"}
         data-part="trigger"
         role="menuitem"
         disabled={@disabled}
-        class={Class.merge(["lui-menubar-trigger", @trigger_class])}
+        class="lui-menubar-trigger"
         aria-haspopup="menu"
         aria-expanded="false"
         aria-controls={"#{@id}-menu"}
@@ -296,11 +96,94 @@ defmodule LanternUI.Components.Menu do
         phx-mounted={JS.ignore_attributes(["hidden", "style"])}
         role="menu"
         aria-labelledby={"#{@id}-trigger"}
-        class={Class.merge(["lui-menu-panel", @class])}
+        class={Class.merge(["lui-dropdown-menu", @class])}
       >
         {render_slot(@inner_block)}
       </div>
     </div>
+    """
+  end
+
+  @doc """
+  An item. It is a link when it has `navigate`, `patch` or `href`, and a button otherwise.
+
+      <.menu_item phx-click="undo">Undo</.menu_item>
+      <.menu_item navigate="/files">Open…</.menu_item>
+      <.menu_item color="danger" phx-click="delete">Delete</.menu_item>
+  """
+  attr(:navigate, :string, default: nil, doc: "Go to another LiveView.")
+  attr(:patch, :string, default: nil, doc: "Change the URL of this LiveView.")
+  attr(:href, :string, default: nil, doc: "Load a page, here or on another site.")
+
+  attr(:color, :string,
+    default: "neutral",
+    values: ~w(neutral danger),
+    doc: "`danger` for what cannot be undone."
+  )
+
+  attr(:disabled, :boolean, default: false, doc: "Dims it, and the arrow keys skip it.")
+  attr(:class, :any, default: nil, doc: "Extra classes.")
+
+  attr(:rest, :global,
+    include: ~w(method download target rel replace),
+    doc: "HTML and `phx-*` attributes for the button or link."
+  )
+
+  slot(:inner_block, required: true, doc: "Text, or an icon and text.")
+
+  def menu_item(assigns) do
+    if assigns.navigate || assigns.patch || assigns.href,
+      do: Dropdown.dropdown_link(assigns),
+      else: Dropdown.dropdown_button(assigns)
+  end
+
+  @doc """
+  A line between groups of items.
+
+      <.menu_separator />
+  """
+  attr(:class, :any, default: nil, doc: "Extra classes.")
+  attr(:rest, :global, doc: "HTML attributes.")
+
+  def menu_separator(assigns), do: Dropdown.dropdown_separator(assigns)
+
+  @doc """
+  Deprecated. Use `dropdown/1`, which takes the same items:
+
+      <.menu label="Actions"><.menu_item phx-click="rename">Rename</.menu_item></.menu>
+      <.dropdown label="Actions"><.menu_item phx-click="rename">Rename</.menu_item></.dropdown>
+  """
+  attr(:id, :string, default: nil, doc: "DOM id. Generated when left out.")
+  attr(:label, :string, default: nil, doc: "Text of the button.")
+  attr(:disabled, :boolean, default: false, doc: "Disables the button.")
+
+  attr(:placement, :string,
+    default: "bottom-start",
+    values: ~w(bottom-start bottom-end top-start top-end),
+    doc: "Side of the button, and the edge they share."
+  )
+
+  attr(:class, :any, default: nil, doc: "Extra classes on the list.")
+  attr(:trigger_class, :any, default: nil, doc: "Extra classes on the button.")
+  attr(:rest, :global, doc: "HTML attributes for the element around the button.")
+  slot(:trigger, doc: "Content of the button, instead of `label`.")
+  slot(:inner_block, required: true, doc: "The items.")
+
+  @deprecated "Use dropdown/1. It takes the same items. Removed in 1.0."
+  def menu(assigns) do
+    Deprecated.warn(:menu, "<.dropdown>")
+
+    ~H"""
+    <Dropdown.dropdown id={@id} placement={@placement} class={@class} {@rest}>
+      <:toggle>
+        <Button.button disabled={@disabled} class={@trigger_class}>
+          {@label}
+          <Icon.icon :if={@trigger == []} name="chevron-down" />
+          {render_slot(@trigger)}
+        </Button.button>
+      </:toggle>
+      {render_slot(@inner_block)}
+    </Dropdown.dropdown>
     """
   end
 end

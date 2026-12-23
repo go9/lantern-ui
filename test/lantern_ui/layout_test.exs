@@ -70,7 +70,8 @@ defmodule LanternUI.LayoutTest do
           """
         end)
 
-      assert collapsed =~ ~s(data-collapsed)
+      root = &(&1 |> Floki.parse_fragment!() |> Floki.attribute(".lui-app", "data-collapsed"))
+      assert root.(collapsed) == ["data-collapsed"]
 
       open =
         render(fn assigns ->
@@ -81,7 +82,7 @@ defmodule LanternUI.LayoutTest do
           """
         end)
 
-      refute open =~ ~s(data-collapsed)
+      assert root.(open) == []
     end
 
     test "compact is opt-in and marks only the opted-in shell" do
@@ -132,7 +133,7 @@ defmodule LanternUI.LayoutTest do
 
       refute default =~ ~s(data-inset)
 
-      css = File.read!("priv/static/lantern_ui.css")
+      css = File.read!("assets/css/lantern_ui.css")
       assert css =~ ".lui-app[data-inset] { background: var(--lantern-chrome); }"
       assert css =~ ".lui-app[data-inset] .lui-app-main { background: var(--lantern-surface); }"
 
@@ -147,14 +148,14 @@ defmodule LanternUI.LayoutTest do
       refute css =~
                ~r/--lantern-fg-muted\s*:[^;{}]*var\(\s*--lantern-fg-muted(?=[\s,)])/
 
-      theme = File.read!("priv/static/lantern_ui_theme.css")
+      theme = File.read!("assets/css/lantern_ui_theme.css")
 
       assert theme =~
                "--lantern-chrome: var(--background-chrome, var(--background-accent, #18181b))"
     end
 
     test "active nav item uses foreground for the label, accent as a marker" do
-      css = File.read!("priv/static/lantern_ui.css")
+      css = File.read!("assets/css/lantern_ui.css")
       assert css =~ ".lui-nav-item-active { color: var(--lantern-fg);"
       refute css =~ ".lui-nav-item-active { color: var(--lantern-accent);"
       assert css =~ ".lui-nav-item-active::before"
@@ -328,7 +329,6 @@ defmodule LanternUI.LayoutTest do
       assert html =~ ~s(href="/dash")
       assert html =~ "lui-nav-item-active"
       assert html =~ ~s(aria-current="page")
-      assert html =~ ~s(title="Dashboard")
       assert html =~ ~s(class="lui-nav-item-label")
       assert html =~ "Dashboard"
       assert html =~ "<svg"
@@ -557,7 +557,7 @@ defmodule LanternUI.LayoutTest do
     end
 
     test "the stylesheet hides closed panels from the tab order and shows actions on touch" do
-      css = File.read!("priv/static/lantern_ui.css")
+      css = File.read!("assets/css/lantern_ui.css")
 
       assert css =~ ~r/\.lui-nav-sub-panel \{[^}]*visibility: hidden/
 
@@ -597,7 +597,7 @@ defmodule LanternUI.LayoutTest do
     end
 
     test "the scroll lock is CSS, scoped to the open drawer on narrow screens" do
-      css = File.read!("priv/static/lantern_ui.css")
+      css = File.read!("assets/css/lantern_ui.css")
 
       assert css =~
                "html:has(.lui-app[data-nav-open]), html:has(.lui-app[data-nav-open]) body { overflow: hidden; }"
@@ -760,7 +760,7 @@ defmodule LanternUI.LayoutTest do
       assert html =~ ~s(data-has-folded="false")
       # The menu (and its hook) always mount, since a narrow bar folds the quick
       # buttons into it; only its visibility is conditional.
-      assert html =~ ~s(phx-hook="LanternMenu")
+      assert html =~ ~s(phx-hook="LanternDropdown")
 
       # DOM order: trail before actions (tab order follows)
       trail_at = :binary.match(html, "lui-app-breadcrumb-trail") |> elem(0)
@@ -790,7 +790,7 @@ defmodule LanternUI.LayoutTest do
       assert html =~ "Import"
       assert html =~ "Export"
       assert html =~ "lui-app-breadcrumb-overflow"
-      assert html =~ ~s(phx-hook="LanternMenu")
+      assert html =~ ~s(phx-hook="LanternDropdown")
       assert html =~ ~s(id="bc-more")
       assert html =~ ~s(data-placement="bottom-end")
       assert html =~ "More actions"
@@ -903,7 +903,7 @@ defmodule LanternUI.LayoutTest do
 
   describe "breadcrumb actions CSS region" do
     test "stylesheet defines the actions region" do
-      css = File.read!(Path.join(:code.priv_dir(:lantern_ui), "static/lantern_ui.css"))
+      css = File.read!("assets/css/lantern_ui.css")
 
       assert css =~ ~r/\.lui-app-breadcrumb-trail\s*\{/
       assert css =~ ~r/\.lui-app-breadcrumb-actions\s*\{/
@@ -916,7 +916,7 @@ defmodule LanternUI.LayoutTest do
     # nowhere else, so CSS must never hide it: a `display: none` here (as an
     # earlier width-based draft had) makes every action past the cap invisible.
     test "the overflow wrapper is never hidden by CSS" do
-      css = File.read!(Path.join(:code.priv_dir(:lantern_ui), "static/lantern_ui.css"))
+      css = File.read!("assets/css/lantern_ui.css")
 
       refute css =~ ~r/\.lui-app-breadcrumb-overflow\s*\{\s*display:\s*none/
 
@@ -981,7 +981,7 @@ defmodule LanternUI.LayoutTest do
                :binary.match(html, "lui-app-sidebar-foot")
     end
 
-    test "an external link opens in a new tab with a safe rel and an outbound glyph" do
+    test "an external link opens in a new tab with a safe rel" do
       html =
         render(fn assigns ->
           ~H"""
@@ -991,10 +991,9 @@ defmodule LanternUI.LayoutTest do
 
       assert html =~ ~s(target="_blank")
       assert html =~ "noopener"
-      assert html =~ "lui-nav-link-out"
     end
 
-    test "an internal link carries neither target nor the outbound glyph" do
+    test "an internal link carries no target" do
       html =
         render(fn assigns ->
           ~H"""
@@ -1003,19 +1002,26 @@ defmodule LanternUI.LayoutTest do
         end)
 
       refute html =~ ~s(target="_blank")
-      refute html =~ "lui-nav-link-out"
       assert html =~ "hero-lifebuoy"
     end
 
-    # The rail is icon-only and these links are text; leaving them visible
-    # spills them past the collapsed width.
-    test "the stylesheet hides the footer links on the collapsed rail" do
-      css = File.read!(Path.join(:code.priv_dir(:lantern_ui), "static/lantern_ui.css"))
+    test "Sign out: a method on a link, a button without a target, and the rail keeps both" do
+      html =
+        render(fn assigns ->
+          ~H"""
+          <Layout.nav_link label="Sign out" icon="arrow-right" href="/logout" method="delete" />
+          <Layout.nav_link label="Lock" phx-click="lock" />
+          """
+        end)
 
-      assert css =~
-               ~r/\.lui-app\[data-collapsed\]\s+\.lui-app-sidebar-links\s*\{\s*display:\s*none/
+      doc = Floki.parse_fragment!(html)
+      assert Floki.attribute(doc, "a.lui-nav-link", "data-method") == ["delete"]
+      assert Floki.attribute(doc, "button.lui-nav-link", "phx-click") == ["lock"]
 
-      assert css =~ ~r/\.lui-nav-link\s*\{/
+      css = File.read!("assets/css/lantern_ui.css")
+      refute css =~ ~r/\.lui-app-sidebar-links\s*\{\s*display:\s*none/
+      # Only a label with an icon in front of it leaves the rail.
+      assert css =~ ".lui-app[data-collapsed] .lui-nav-item-icon ~ .lui-nav-item-label {"
     end
   end
 
@@ -1038,7 +1044,7 @@ defmodule LanternUI.LayoutTest do
     end
 
     test "the stylesheet gives stacks gaps and rows their inner gaps" do
-      css = File.read!(Path.join(:code.priv_dir(:lantern_ui), "static/lantern_ui.css"))
+      css = File.read!("assets/css/lantern_ui.css")
 
       assert css =~ ~r/\.lui-stack\[data-gap="lg"\]/
       # Link-rendered buttons must never underline.
