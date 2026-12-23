@@ -42,7 +42,9 @@ defmodule LanternUI.BadgeTest do
   end
 
   test "info is the info colour, not the accent, as on button" do
-    assert css() =~ ~r/\.lui-badge\[data-color="info"\] \{[^}]*--lui-badge-c: var\(--lantern-info\)/
+    assert css() =~
+             ~r/\.lui-badge\[data-color="info"\] \{[^}]*--lui-badge-c: var\(--lantern-info\)/
+
     refute css() =~ ~r/\.lui-badge\[data-color="info"\] \{[^}]*--lantern-accent/
   end
 

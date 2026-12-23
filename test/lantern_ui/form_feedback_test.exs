@@ -260,7 +260,7 @@ defmodule LanternUI.FormFeedbackTest do
 
       assert html =~ "lui-separator"
       assert html =~ ~s(role="separator")
-      assert html =~ ~s(aria-orientation="horizontal")
+      refute html =~ "aria-orientation"
       refute html =~ "data-vertical"
     end
 
@@ -284,6 +284,13 @@ defmodule LanternUI.FormFeedbackTest do
 
       assert html =~ "lui-separator-text"
       assert html =~ "or"
+      # a separator's children are not read out, so the labelled line has no role
+      refute html =~ "role="
+    end
+
+    test "a vertical line has a height outside a flex row" do
+      assert File.read!("priv/static/lantern_ui.css") =~
+               ~r/\.lui-separator\[data-vertical\] \{[^}]*min-height: 1em;/
     end
   end
 end

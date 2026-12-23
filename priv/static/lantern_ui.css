@@ -2786,6 +2786,8 @@
   display: inline-block;
   width: 0;
   height: auto;
+  min-height: 1em;
+  vertical-align: middle;
   align-self: stretch;
   border-top: none;
   border-left: 1px solid var(--lantern-border);
