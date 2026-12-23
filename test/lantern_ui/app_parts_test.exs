@@ -163,7 +163,9 @@ defmodule LanternUI.AppPartsTest do
             {"datetime", "Dec 23, 2024, 3:41 PM"},
             {"date", "Dec 23, 2024"},
             {"time", "3:41:07 PM"},
-            {"full", "Dec 23, 2024, 3:41:07 PM"}
+            {"full", "Dec 23, 2024, 3:41:07 PM"},
+            {"numeric", "12/23/2024"},
+            {"numeric_full", "12/23/2024, 3:41:07 PM"}
           ] do
         doc = doc(&relative_time/1, datetime: @at, format: format)
         assert text(doc, "time[data-format=#{format}]") == text

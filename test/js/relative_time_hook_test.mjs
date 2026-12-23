@@ -61,3 +61,14 @@ test("counts the time since then every second, and not after it ended", () => {
   mock.timers.tick(2000)
   assert.equal(ctx.el.textContent, "5s")
 })
+
+test("numeric dates are the browser's own", () => {
+  mock.timers.enable({ apis: ["Date", "setInterval"], now: Date.parse("2026-12-24T14:03:00Z") })
+  const date = new Date("2026-12-22T14:02:50Z")
+  for (const [format, text] of [["numeric", date.toLocaleDateString("en")], ["numeric_full", date.toLocaleString("en")]]) {
+    const time = mountHook(LanternRelativeTime, `<time datetime="2026-12-22T14:02:50Z" data-format="${format}">server</time>`)
+    assert.equal(time.el.textContent, text)
+    time.unmount()
+  }
+  ctx = null
+})

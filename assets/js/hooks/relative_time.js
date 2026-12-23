@@ -32,6 +32,8 @@ const FORMATS = {
   date: { dateStyle: "medium" },
   time: { timeStyle: "medium" },
   full: { dateStyle: "medium", timeStyle: "medium" },
+  numeric: {},
+  numeric_full: { year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric" },
 }
 
 // "Dec 23, 3:41 AM", with the year when it is another one.

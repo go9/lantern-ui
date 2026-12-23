@@ -47,10 +47,11 @@ defmodule LanternUI.Components.RelativeTime do
 
   attr(:format, :string,
     default: "relative",
-    values: ~w(relative short datetime date time full elapsed),
+    values: ~w(relative short datetime date time full numeric numeric_full elapsed),
     doc:
       "`relative` \"3 min ago\", `short` \"3m ago\", `datetime` \"Dec 23, 3:41 AM\", `date` \"Dec 23, 2026\", " <>
-        "`time` \"3:41:07 AM\", `full` \"Dec 23, 2026, 3:41:07 AM\", `elapsed` \"1h 4m\"."
+        "`time` \"3:41:07 AM\", `full` \"Dec 23, 2026, 3:41:07 AM\", " <>
+        "`numeric` \"12/23/2026\", `numeric_full` \"12/23/2026, 3:41:07 AM\", `elapsed` \"1h 4m\"."
   )
 
   attr(:until, :any,
@@ -121,6 +122,11 @@ defmodule LanternUI.Components.RelativeTime do
   defp text("date", datetime), do: Calendar.strftime(datetime, "%b %-d, %Y")
   defp text("time", datetime), do: Calendar.strftime(datetime, "%-I:%M:%S %p")
   defp text("full", datetime), do: Calendar.strftime(datetime, "%b %-d, %Y, %-I:%M:%S %p")
+
+  defp text("numeric", datetime), do: Calendar.strftime(datetime, "%-m/%-d/%Y")
+
+  defp text("numeric_full", datetime),
+    do: Calendar.strftime(datetime, "%-m/%-d/%Y, %-I:%M:%S %p")
 
   defp text("datetime", datetime) do
     year = if datetime.year != DateTime.utc_now().year, do: ", %Y"
