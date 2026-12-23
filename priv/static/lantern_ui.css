@@ -4674,14 +4674,16 @@ a.lui-waterfall-lane-inner:focus-visible {
   width: 100%;
   padding: 0 0.75rem;
   box-sizing: border-box;
+  font-family: inherit;
   font-size: var(--lantern-text);
+  text-align: left;
   color: var(--lantern-fg);
   text-decoration: none;
   background: transparent;
   border: 0;
-  cursor: pointer;
   transition: background-color var(--lantern-duration) var(--lantern-ease);
 }
+:is(a, button).lui-list-row { cursor: pointer; }
 /* Same reason as .lui-modal[hidden]: the author `display: flex` above beats
    the UA `[hidden]` rule, so a collapsed group (LanternCollapse sets
    `el.hidden`) would still render its rows. */
