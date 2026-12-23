@@ -71,7 +71,7 @@ export function keyIsFree(e, el) {
   const taker = e.composedPath()[0].closest?.(TAKES_KEYS)
   if (taker && !taker.contains(el)) return false
   const modals = [...document.querySelectorAll('[aria-modal="true"]')].filter((m) => m.checkVisibility?.() !== false)
-  return [topLayer(), ...modals].every((layer) => !layer || layer.contains(el))
+  return [topLayer(), ...modals].every((layer) => !layer || layer.dataset.modal === "false" || layer.contains(el))
 }
 
 export function claimEscape(el) {

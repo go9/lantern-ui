@@ -3019,7 +3019,8 @@
 
 /* ── Sheet (slide-over) ── */
 .lui-sheet { position: fixed; inset: 0; z-index: var(--lantern-z-sheet, 65); }
-.lui-sheet-panel { position: absolute; box-sizing: border-box; display: flex; flex-direction: column;
+.lui-sheet[data-modal="false"] { pointer-events: none; }
+.lui-sheet-panel { pointer-events: auto; position: absolute; box-sizing: border-box; display: flex; flex-direction: column;
   background: var(--lantern-surface-raised); color: var(--lantern-fg); box-shadow: var(--lantern-shadow-md);
   overflow: hidden; animation: lui-sheet-in var(--lantern-duration) var(--lantern-ease); }
 .lui-sheet[data-placement="right"] .lui-sheet-panel { inset: 0 0 0 auto;

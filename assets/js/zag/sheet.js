@@ -107,6 +107,9 @@ export const LanternZagSheet = createZagLiveHook({
         // onOpenChange clears the marker, so read it first.
         const serverDriven = el.__lanternServerDriven === true
         onOpenChange(details)
+        // Zag brings the focus back only when it trapped it.
+        if (details.open) component.opener = document.activeElement
+        else if (el.dataset.modal === "false" && el.contains(document.activeElement)) component.opener?.focus()
         // Arm the slide-out when a client close lands on a visible panel.
         if (!details.open && !serverDriven) {
           const reduce =

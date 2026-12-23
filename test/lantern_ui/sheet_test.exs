@@ -103,6 +103,26 @@ defmodule LanternUI.SheetTest do
     assert Floki.attribute(document, "[role=dialog]", "class") == ["lui-sheet-panel wide"]
   end
 
+  test "modal={false} leaves the page in use, and nil is the default" do
+    for {modal, blocks?} <- [{true, true}, {nil, true}, {false, false}] do
+      document =
+        render(
+          fn assigns ->
+            ~H"""
+            <Sheet.sheet id="s" title="T" modal={@modal}>X</Sheet.sheet>
+            """
+          end,
+          %{modal: modal}
+        )
+        |> Floki.parse_fragment!()
+
+      assert Floki.find(document, ".lui-sheet-backdrop") != [] == blocks?
+      assert Floki.attribute(document, "[role=dialog]", "aria-modal") != [] == blocks?
+      assert Floki.attribute(document, "#s", "data-close-on-outside") != [] == blocks?
+      assert Floki.attribute(document, "#s", "data-modal") == [] == blocks?
+    end
+  end
+
   test "controlled and on_change still work, with a warning" do
     for attr <- [:controlled, :on_change],
         do: :persistent_term.erase({LanternUI.Deprecated, {:sheet, attr}})

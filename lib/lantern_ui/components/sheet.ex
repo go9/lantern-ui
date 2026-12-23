@@ -31,6 +31,11 @@ defmodule LanternUI.Components.Sheet do
         Loaded when it opens
       </.sheet>
 
+  With `modal={false}` it does not block the page: no dark layer, and everything beside it works.
+  So people can go through a list while the details change. Tab leaves the sheet too:
+
+      <.sheet id="ticket" title={@ticket.title} modal={false}>{@ticket.body}</.sheet>
+
   The content scrolls between the header and the footer. The focus goes to the first field and
   back to where it was after closing.
   """
@@ -51,6 +56,11 @@ defmodule LanternUI.Components.Sheet do
   attr(:on_close, Phoenix.LiveView.JS,
     default: nil,
     doc: "Runs when it closes, unless the server closed it with `open`."
+  )
+
+  attr(:modal, :boolean,
+    default: true,
+    doc: "`false` leaves the page beside it in use. A click there does not close it."
   )
 
   attr(:close_on_outside_click, :boolean, default: true, doc: "Close with a click outside.")
@@ -81,6 +91,8 @@ defmodule LanternUI.Components.Sheet do
       on_change: "on_close"
     )
 
+    assigns = assign(assigns, :modal, assigns.modal != false)
+
     ~H"""
     <div
       id={@id}
@@ -93,7 +105,8 @@ defmodule LanternUI.Components.Sheet do
       data-controlled={@controlled}
       data-value={@controlled && to_string(@open || false)}
       data-placement={@placement || "right"}
-      data-close-on-outside={!!@close_on_outside_click}
+      data-modal={!@modal && "false"}
+      data-close-on-outside={@modal && !!@close_on_outside_click}
       data-prevent-closing={@prevent_closing}
       data-on-close={@on_close}
       data-on-change={@on_change}
@@ -101,6 +114,7 @@ defmodule LanternUI.Components.Sheet do
       {@rest}
     >
       <div
+        :if={@modal}
         class="lui-sheet-backdrop"
         id={"dialog:#{@id}:backdrop"}
         data-scope="dialog"
@@ -114,7 +128,7 @@ defmodule LanternUI.Components.Sheet do
           data-scope="dialog"
           data-part="content"
           role="dialog"
-          aria-modal="true"
+          aria-modal={@modal && "true"}
           aria-label={@title}
         >
           <header
