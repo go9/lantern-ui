@@ -27,7 +27,7 @@ defmodule LanternUI.Agent.FlowchartTest do
     |> Floki.parse_fragment!()
   end
 
-  defp step(html, id), do: Floki.find(html, "#f-#{id}")
+  defp step(html, id), do: Floki.find(html, ~s([data-node="#{id}"]))
   defp text(html), do: html |> Floki.text() |> String.split() |> Enum.join(" ")
 
   test "a step comes after the one before it, or after the ones it names" do

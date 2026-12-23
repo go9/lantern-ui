@@ -93,7 +93,7 @@ defmodule LanternUI.FlowCanvasTest do
       assert values(doc, "g[data-source]", "data-line") == ["live", "solid"]
       assert Enum.all?(values(doc, "g[data-source] path", "d"), &(&1 =~ ~r/^M\d+ \d+C/))
 
-      assert doc |> Floki.find("ul li") |> Enum.map(&Floki.text/1) ==
+      assert doc |> Floki.find("ul li") |> Enum.map(&String.trim(Floki.text(&1))) ==
                ["Repo connects to Web", "Web connects to Main: DATABASE_URL"]
     end
 
@@ -157,6 +157,44 @@ defmodule LanternUI.FlowCanvasTest do
       assert doc |> Floki.find("g") |> length() == 3
       assert doc |> Floki.find("g text") |> Floki.text() == "one, two"
       assert doc |> node("c d") |> Floki.attribute("style") == ["--x:-41;--y:12;--w:200;--h:64"]
+    end
+
+    test "without on_connect, or with readonly, there are no handles and no lines to select" do
+      all = %{on_connect: "c", on_connect_empty: "e", on_disconnect: "d", on_reset: "r"}
+      parts = &(canvas(rest: &1) |> values("[data-part]", "data-part") |> Enum.uniq())
+      assert ~w(input output cut line) -- parts.(all) == []
+
+      for rest <- [Map.put(all, :readonly, true), %{on_connect_empty: "e"}],
+          part <- ~w(input output cut line),
+          do: refute(part in parts.(rest))
+    end
+
+    test "a long label makes a box higher, unless the caller gave a height" do
+      long = String.duplicate("word ", 20)
+
+      nodes = [
+        %{id: "a", label: long},
+        %{id: "b", label: long, height: 50},
+        %{id: "c", label: "C"}
+      ]
+
+      heights =
+        for style <- values(canvas(nodes: nodes), "[data-node]", "style"),
+            do: hd(Regex.run(~r/\d+$/, style))
+
+      assert [high, "50", "64"] = heights
+      assert String.to_integer(high) > 100
+    end
+
+    test "no box takes the DOM id of another part, whatever it is called" do
+      nodes = for id <- ~w(status draft keys arrow node-a a), do: %{id: id, label: id}
+      ids = canvas(nodes: nodes) |> Floki.find("[id]") |> Floki.attribute("id")
+      assert ids == Enum.uniq(ids)
+    end
+
+    test "maps with string keys, as JSON has them, draw the same" do
+      strings = &Enum.map(&1, fn map -> Map.new(map, fn {k, v} -> {to_string(k), v} end) end)
+      assert canvas(nodes: strings.(@nodes), edges: strings.(@edges)) == canvas()
     end
 
     test "Reset layout is there from the start when the server keeps the places" do
@@ -251,7 +289,8 @@ defmodule LanternUI.FlowCanvasTest do
 
       direction = if curve["down"], do: "down", else: "right"
 
-      assert FlowLayout.curve(from, to, direction) == List.to_tuple([curve["path"] | curve["at"]]),
+      assert FlowLayout.curve(from, to, curve["letters"] || 0, direction) ==
+               List.to_tuple([curve["path"] | curve["at"]]),
              curve["name"]
     end
   end

@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs"
 import { afterEach, test } from "node:test"
 
 import { keydown, mountHook } from "./helpers/dom.mjs"
-import { areaOf, curve, fit, LanternFlowCanvas, loose, refusal, zoomAt } from "../../assets/js/zag/flow_canvas.js"
+import { areaOf, curve, fit, LanternFlowCanvas, loose, makeRoom, refusal, zoomAt } from "../../assets/js/zag/flow_canvas.js"
 
 const box = ([x, y, w, h]) => ({ x, y, w, h })
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`)
@@ -30,6 +30,7 @@ test("zoom has a floor and a ceiling", () => {
   assert.equal(zoomAt(view, { x: 0, y: 0 }, 50).z, 2)
   // At the end of the range nothing moves either.
   assert.deepEqual(zoomAt({ x: 5, y: 6, z: 2 }, { x: 90, y: 90 }, 9), { x: 5, y: 6, z: 2 })
+  assert.equal(zoomAt({ x: 0, y: 0, z: 0.1 }, { x: 0, y: 0 }, 0.08).z, 0.1, "Fit to view may have gone below the floor")
 })
 
 test("fit centres what fits and does not enlarge it", () => {
@@ -45,6 +46,7 @@ test("fit stays readable and starts at the first boxes", () => {
   assert.deepEqual(fit(area, size), { x: 0, y: 80, z: 0.8 })
   assert.equal(fit(area, size, { x: 1000, y: 0 }).x, -800)
   assert.equal(fit(area, size, { x: 3900, y: 0 }).x, 800 - 3200, "never past the end")
+  assert.deepEqual(fit(area, size, area, 0.02), { x: 0, y: 170, z: 0.2 }, "unless all of it is asked for")
 })
 
 test("the area around boxes has some air", () => {
@@ -52,8 +54,8 @@ test("the area around boxes has some air", () => {
 })
 
 // The same file is read by test/lantern_ui/flow_canvas_test.exs.
-for (const { name, from, to, down, path, at } of JSON.parse(readFileSync(new URL("../fixtures/flow_curves.json", import.meta.url)))) {
-  test(`a line to a box ${name}`, () => assert.deepEqual(curve(box(from), box(to), down), [path, ...at]))
+for (const { name, from, to, letters, down, path, at } of JSON.parse(readFileSync(new URL("../fixtures/flow_curves.json", import.meta.url)))) {
+  test(`a line to a box ${name}`, () => assert.deepEqual(curve(box(from), box(to), letters, down), [path, ...at]))
 }
 
 test("a loose line starts at the handle and ends at the pointer, also behind it", () => {
@@ -66,12 +68,18 @@ test("a loose line starts at the handle and ends at the pointer, also behind it"
 test("who may connect to whom", () => {
   const web = { id: "web", output: "app", accepts: ["app"] }
   const main = { id: "main", accepts: ["app"] }
-  const none = () => false
+  const none = new Set()
   assert.equal(refusal(web, main, none), null)
-  assert.equal(refusal(main, web, none), "cannot connect to")
-  assert.equal(refusal(web, { id: "x", accepts: ["repository"] }, none), "cannot connect to")
-  assert.equal(refusal(web, main, () => true), "is already connected to")
+  assert.equal(refusal(main, web, none), "no")
+  assert.equal(refusal(web, { id: "x", accepts: ["repository"] }, none), "no")
+  assert.equal(refusal(web, main, new Set(["web\nmain"])), "joined")
   assert.equal(refusal(web, web, none), "self")
+})
+
+test("a new box moves down until it covers nothing", () => {
+  const added = box([10, 10, 200, 64])
+  makeRoom(added, [box([0, 0, 200, 64]), box([0, 100, 200, 64]), box([400, 0, 200, 64])])
+  assert.deepEqual(added, box([10, 204, 200, 64]))
 })
 
 // ── The hook ──
@@ -81,17 +89,19 @@ const node = (id, x, more = "") => `
     <button data-part="box"></button><button data-part="output"></button>
   </div>`
 
+const words = JSON.stringify({ none: "Nothing takes {from}.", keys: "Connect {from}.", to: "Connect {from} to", target: "{to}", no: "{from} cannot connect to {to}.", joined: "{from} is already connected to {to}." })
+
 const page = (attrs = "", web = 300) => `
-  <div id="flow" data-on-connect="connect" data-on-select="select" ${attrs}>
+  <div id="flow" data-words='${words}' data-on-connect="connect" data-on-select="select" ${attrs}>
     <div data-part="view" tabindex="0" style="--sx:0;--sy:0"><div data-part="world">
       <svg><g data-source="repo" data-target="web"><path d="server"/></g></svg>
       ${node("repo", 0, 'data-output="repository"')}
       ${node("web", web, 'data-output="app" data-accepts="repository"')}
       ${node("worker", 300, 'data-output="app" data-accepts="repository"')}
-      <svg><path data-part="draft"/></svg>
+      <svg><path data-part="draft"/></svg><button data-part="cut" hidden></button>
     </div></div>
     <button data-part="reset" hidden></button><button data-part="zoom-in"></button>
-    <p data-part="status"></p>
+    <p data-part="status"></p><ul><button data-part="line" value="repo\nweb"></button></ul>
   </div>`
 
 const open = []
@@ -154,7 +164,7 @@ test("a line that is being drawn survives a patch, and ends when its box is gone
   t.patch(page())
   assert.deepEqual(marks(), ["web false", "worker true"])
   assert.equal(t.find('[data-part="draft"]').getAttribute("d"), draft)
-  t.patch(page().replace('data-output="repository"', ""))
+  t.patch(page().replace('<button data-part="output"></button>', ""))
   assert.deepEqual(marks(), [])
   assert.equal(t.find('[data-part="draft"]').getAttribute("d"), "")
 })
@@ -188,16 +198,65 @@ test("events of a canvas in a LiveComponent go to phx-target", () => {
   assert.deepEqual(sent(t), [])
 })
 
-test("on_move: the answer of the server counts, also when it is another place", async () => {
-  const t = mount(page('data-on-move="move"').replaceAll("data-node=", "data-placed data-node="))
+test("on_move: when the server has answered, its place counts", async () => {
+  const placed = (web) => page('data-on-move="move"', web).replaceAll("data-node=", "data-placed data-node=")
+  const at = (t) => t.find('[data-node="web"]').style.translate
+  const t = mount(placed(300))
   keydown(t.box("web"), "ArrowRight")
   await wait(300)
   assert.deepEqual(sent(t), [["move", { id: "web", x: 310, y: 0 }]])
-  t.patch(page("", 300).replaceAll("data-node=", "data-placed data-node="))
-  assert.equal(t.find('[data-node="web"]').style.translate, "310px 0px", "a patch before the answer changes nothing")
+  t.patch(placed(300))
+  assert.equal(at(t), "310px 0px", "a patch before the answer changes nothing")
+  t.patch(placed(320))
   t.reply()
-  t.patch(page("", 320).replaceAll("data-node=", "data-placed data-node="))
-  assert.equal(t.find('[data-node="web"]').style.translate, "", "the server put it at 320")
+  assert.equal(at(t), "", "the server put it at 320")
+  assert.match(t.find("[data-source] path").getAttribute("d"), / 317 32$/, "with its line")
+  keydown(t.box("web"), "ArrowRight")
+  await wait(300)
+  t.reply({ error: "No." })
+  assert.equal(at(t), "", "a refused move goes back at once")
+  assert.equal(t.find('[data-part="status"]').textContent, "No.")
+})
+
+test("on_move with storage_key: the browser keeps nothing the server refused", async () => {
+  const attrs = 'data-on-move="move" data-storage-key="places"'
+  const t = mount(page(attrs), { stored: '{"worker":{"x":5,"y":6}}' })
+  assert.equal(t.find('[data-node="worker"]').style.translate, "", "an old place in the browser is not above the server")
+  keydown(t.box("web"), "ArrowRight")
+  await wait(300)
+  t.reply({ error: "Boxes are locked." })
+  assert.equal(t.find('[data-node="web"]').style.translate, "")
+  const kept = t.window.localStorage.getItem("lui-flow:places")
+  assert.equal(mount(page(attrs), { stored: kept }).find('[data-node="web"]').style.translate, "", "also after a reload")
+})
+
+test("two boxes moved one after the other are both saved", async () => {
+  const t = mount(page('data-on-move="move"'))
+  keydown(t.box("web"), "ArrowDown")
+  keydown(t.box("worker"), "ArrowDown")
+  await wait(300)
+  assert.deepEqual(sent(t).map(([, { id }]) => id), ["web", "worker"])
+})
+
+test("boxes that people have seen stay when the layout changes", () => {
+  const t = mount()
+  const news = node("new", 600, 'data-accepts="app"')
+  t.patch(page("", 340).replace('<svg><g data-source="repo"', '<svg><g data-source="web" data-target="new"><path/></g><g data-source="repo"').replace("<svg><path data-part", `${news}<svg><path data-part`))
+  const at = (id) => t.find(`[data-node="${id}"]`).style.translate
+  assert.equal(at("web"), "300px 0px")
+  assert.equal(at("new"), "560px 0px", "as far from its neighbour as in the layout")
+  assert.equal(t.find('[data-part="reset"]').hidden, false, "the layout has a tidier place for web")
+  t.patch(page("", 340))
+  t.find('[data-part="reset"]').click()
+  assert.equal(at("web"), "", "Reset layout takes the new layout")
+  assert.equal(t.find('[data-part="reset"]').hidden, true)
+})
+
+test("readonly: no box moves", () => {
+  const t = mount(page("data-readonly"))
+  keydown(t.box("web"), "ArrowDown")
+  assert.equal(t.find('[data-node="web"]').style.translate, "")
+  assert.equal(t.find('[data-part="reset"]').hidden, true)
 })
 
 test("storage_key brings places back, and ignores what it cannot read", async () => {

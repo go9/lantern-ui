@@ -12,11 +12,12 @@ const browser = await puppeteer.launch({
 })
 
 // One open page with short names for what every test does.
-async function visit(query = "", { width = 1000, height = 700, touch = false, script = true, motion = "reduce" } = {}) {
+async function visit(query = "", { width = 1000, height = 700, touch = false, script = true, motion = "reduce", early } = {}) {
   const page = await browser.newPage()
   const errors = []
   page.on("pageerror", (error) => errors.push(error.message))
   await page.setJavaScriptEnabled(script)
+  if (early) await page.evaluateOnNewDocument(early)
   await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: motion }])
   await page.setViewport({ width, height, hasTouch: touch, isMobile: touch })
   await page.goto(`${BASE}/flow_canvas?${query}`)
@@ -74,11 +75,34 @@ const tests = {
       const plain = await visit("", { width, script: false })
       const t = await visit("", { width })
       for (const id of ["repo", "web", "main", "logs"]) same(await t.box(id), await plain.box(id), `${id} at ${width}`)
-      // The fit in the script is the fit in the style sheet.
-      await t.page.focus('#flow [data-part="view"]')
-      await t.press("0")
-      for (const id of ["repo", "main"]) same(await t.box(id), await plain.box(id), `${id} fitted at ${width}`)
+      // The first view in the script is the one in the style sheet.
+      await t.server("tick")
+      for (const page of [t.page, plain.page]) await page.setViewport({ width: width - 40, height: 700 })
+      await sleep(100)
+      for (const id of ["repo", "main"]) same(await t.box(id), await plain.box(id), `${id} after a resize from ${width}`)
       await plain.page.close()
+      await t.page.close()
+    }
+  },
+
+  "nothing slides or jumps while the page loads": async () => {
+    // The place of the canvas in every frame, read after the frame has been drawn.
+    const early = () => {
+      window.places = []
+      const { port1, port2 } = new MessageChannel()
+      port1.onmessage = () => {
+        const world = document.querySelector('#flow [data-part="world"]')
+        const at = world && getComputedStyle(world).transform
+        if (at && window.places.at(-1) !== at) window.places.push(at)
+        requestAnimationFrame(() => port2.postMessage(0))
+      }
+      port2.postMessage(0)
+    }
+    for (let i = 0; i < 3; i++) {
+      const t = await visit("many=1", { motion: "no-preference", early })
+      await sleep(250)
+      const places = await t.page.evaluate(() => window.places)
+      assert.equal(places.length, 1, places.join("  "))
       await t.page.close()
     }
   },
@@ -149,7 +173,7 @@ const tests = {
     const focus = () => t.page.evaluate(() => `${document.activeElement.closest("[data-node]")?.dataset.node} ${document.activeElement.dataset.part}`)
     await t.page.focus('#flow [data-node="worker"] [data-part="output"]')
     await t.press("Enter")
-    assert.match(await t.status(), /Connect worker: Tab goes through 2 boxes, Enter connects, Escape stops/)
+    assert.match(await t.status(), /Connect worker: Tab goes through the boxes that can take it, Enter connects, Escape stops/)
     await t.press("Tab")
     assert.equal(await focus(), "logs box")
     assert.match(await t.status(), /logs, 1 of 2/)
@@ -199,12 +223,13 @@ const tests = {
     await t.page.click('#flow [data-part="reset"]')
     await sleep(60)
     assert.equal(await reset(), false)
-    const lines = await t.page.$$eval("#flow [data-source] path", (els) => els.map((el) => el.getAttribute("d")).join())
-    await t.server("tick")
     await t.page.reload()
     await t.page.waitForSelector(".phx-connected")
-    await t.server("connect-worker")
-    assert.equal(await t.page.$$eval("#flow [data-source] path", (els) => els.map((el) => el.getAttribute("d")).join()), lines, "the script draws the lines of the server")
+    await t.server("tick")
+    const plain = await visit("", { script: false })
+    const [ours, lines] = await Promise.all([t, plain].map(({ page }) => page.$$eval("#flow [data-source] path", (els) => els.map((el) => el.getAttribute("d")).join())))
+    assert.equal(ours, lines, "the script draws the lines of the server")
+    await plain.page.close()
     return t
   },
 
@@ -415,8 +440,17 @@ const tests = {
         await sleep(16)
       }
       await touchscreen.touchEnd()
-      await sleep(400)
+      await sleep(100)
+      await still()
     }
+    // A quick swipe rolls on after the finger is gone, for as long as it likes, also through a scrollTo.
+    const still = () =>
+      t.page.evaluate(async () => {
+        for (let same = 0, last = scrollY; same < 15; last = scrollY) {
+          await new Promise(requestAnimationFrame)
+          same = scrollY === last ? same + 1 : 0
+        }
+      })
     const repo = await t.box("repo")
     await slide(repo, { x: repo.x, y: repo.y - 120 })
     assert.ok((await t.page.evaluate(() => scrollY)) > 60, "a swipe on a box scrolls the page")
@@ -502,6 +536,248 @@ const tests = {
     const cost = await t.page.metrics()
     console.log(`   80 moves: script ${(cost.ScriptDuration * 1000).toFixed()} ms, style ${(cost.RecalcStyleDuration * 1000).toFixed()} ms, layout ${(cost.LayoutDuration * 1000).toFixed()} ms since load`)
     console.log(`   pan with 60 boxes: median frame ${frames[frames.length >> 1].toFixed(1)} ms, p95 ${frames[Math.floor(frames.length * 0.95)].toFixed(1)} ms`)
+    return t
+  },
+
+  "letting go outside the canvas joins nothing": async () => {
+    const t = await visit("", { width: 390 })
+    const { left: edge, width } = await t.page.$eval("#flow", (el) => el.getBoundingClientRect().toJSON())
+    const logs = await t.box("logs")
+    const empty = { x: 200, y: 60 }
+    await t.grab(empty)
+    await t.drop({ x: empty.x + edge + width + 4 - logs.left, y: empty.y })
+    const hidden = await t.box("logs")
+    assert.ok(hidden.left > edge + width, "the input is just outside")
+    const out = await t.out("worker")
+    // Without frames the canvas does not follow the line, as with a quick hand.
+    await t.page.evaluate(() => ([window.frame, window.requestAnimationFrame] = [window.requestAnimationFrame, () => 0]))
+    await t.page.mouse.move(out.x, out.y)
+    await t.page.mouse.down()
+    await t.page.mouse.move(edge + width + 6, hidden.y)
+    await t.page.mouse.up()
+    await t.page.evaluate(() => (window.requestAnimationFrame = window.frame))
+    await sleep(200)
+    assert.equal(await t.log(), "")
+    assert.equal(await t.draft(), "")
+    return t
+  },
+
+  "Enter again while the server is slow, or held down, makes no box": async () => {
+    const t = await visit("ask=1")
+    await t.page.evaluate(() => window.liveSocket.enableLatencySim(600))
+    await t.page.focus('#flow [data-node="worker"] [data-part="output"]')
+    await t.press("Enter", "Tab", "Enter", "Enter")
+    await sleep(1500)
+    assert.equal(await t.log(), "connect worker logs")
+    await t.page.evaluate(() => window.liveSocket.disableLatencySim())
+    for (let i = 0; i < 4; i++) await t.page.keyboard.down("Enter")
+    await t.page.keyboard.up("Enter")
+    await sleep(200)
+    assert.equal(await t.log(), "connect worker logs")
+    assert.match(await t.status(), /^Connect worker/)
+    return t
+  },
+
+  "on_move: the box goes where the server says": async () => {
+    for (const how of ["snap", "stuck"]) {
+      const t = await visit(`keep=1&${how}=1`)
+      const start = await t.box("web")
+      await t.grab(start)
+      await t.drop({ x: start.x + 37, y: start.y + 90 })
+      await t.logged(how === "snap" ? "move web" : "stuck web")
+      await sleep(100)
+      const at = await t.page.$eval('#flow [data-node="web"]', (el) => [el.style.getPropertyValue("--x"), el.style.getPropertyValue("--y"), el.style.translate])
+      assert.equal(at[2], "", "nothing over the place of the server")
+      if (how === "snap") assert.equal(Number(at[0]) % 100 + Number(at[1]), 200)
+      else same(await t.box("web"), start, "a move the server ignores")
+      await t.page.close()
+    }
+  },
+
+  "Fit to view and 0 show everything": async () => {
+    const t = await visit("many=1")
+    const inside = () => t.page.$$eval("#flow [data-node]", (els) => {
+      const all = document.querySelector("#flow").getBoundingClientRect()
+      return els.map((el) => el.getBoundingClientRect()).filter((r) => r.left >= all.left && r.top >= all.top && r.bottom <= all.bottom && r.right <= all.right).length
+    })
+    await t.page.focus('#flow [data-part="view"]')
+    await t.press("0")
+    assert.equal(await inside(), 60)
+    const { width } = await t.box("n1")
+    await t.press("-")
+    assert.ok((await t.box("n1")).width <= width, "zooming out from there never zooms in")
+    await t.press("+", "+", "+", "+")
+    await t.page.click('#flow [data-part="fit"]')
+    await sleep(60)
+    assert.equal(await inside(), 60)
+    return t
+  },
+
+  "a clicked line ends when people go elsewhere": async () => {
+    const t = await visit()
+    const click = async () => {
+      const { x, y } = await t.out("worker")
+      await t.page.mouse.click(x, y)
+      assert.match(await t.can(), /logs:true/)
+    }
+    await click()
+    const { x, y } = await t.box("main")
+    await t.page.mouse.move(x, y - 60)
+    assert.match(await t.draft(), /^M/)
+    const other = await t.page.$eval("#other", (el) => el.getBoundingClientRect().toJSON())
+    await t.page.mouse.move(other.x + 9, other.y + 9)
+    assert.equal(await t.draft(), "", "it does not follow the pointer off the canvas")
+    await t.page.mouse.move(x, y - 60)
+    assert.match(await t.draft(), /^M/, "and is back with it")
+    await t.page.mouse.click(other.x + 9, other.y + 9)
+    assert.equal(await t.can(), "", "a click elsewhere ends it")
+    await click()
+    await t.page.evaluate(() => {
+      document.querySelector("#other").addEventListener("keydown", (event) => (window.heard = event.key))
+      document.querySelector("#other").focus()
+    })
+    await t.press("Escape")
+    assert.equal(await t.page.evaluate(() => window.heard), "Escape", "the field gets its own Escape")
+    return t
+  },
+
+  "Escape during a drag undoes it and nothing else": async () => {
+    const t = await visit()
+    const web = await t.box("web")
+    await t.page.mouse.click(web.x, web.y)
+    await t.logged("web")
+    for (const from of [web, { x: web.x, y: web.top - 70 }, await t.out("web")]) {
+      await t.grab(from, 30, 10)
+      await t.press("Escape")
+      await t.page.mouse.up()
+      await sleep(80)
+    }
+    assert.equal(await t.log(), 'select "web"')
+    await t.page.mouse.click(web.x, web.top - 70)
+    await t.logged("nil")
+    return t
+  },
+
+  "a server that says no gives the reason": async () => {
+    const t = await visit("deny=1")
+    await t.grab(await t.out("worker"))
+    await t.drop(await t.box("logs"))
+    await t.page.waitForFunction(() => document.querySelector('#flow [data-part="status"]').textContent === "logs is read-only.")
+    assert.equal(await t.draft(), "")
+    return t
+  },
+
+  "a new line moves no box, and a new box finds room": async () => {
+    const t = await visit()
+    const ids = ["repo", "web", "worker", "main", "logs"]
+    const all = async () => JSON.stringify(await Promise.all(ids.map((id) => t.box(id))))
+    const before = await all()
+    await t.grab(await t.out("worker"))
+    await t.drop(await t.box("logs"))
+    await t.logged("connect worker logs")
+    assert.equal(await all(), before)
+    await t.page.focus('#flow [data-node="repo"] [data-part="output"]')
+    await t.press("Enter", "Tab", "Enter")
+    await t.logged("connect repo worker")
+    assert.equal(await all(), before)
+    await t.server("add")
+    assert.equal(await all(), before)
+    const added = await t.box("new")
+    for (const id of ids) {
+      const { left, top, width, height } = await t.box(id)
+      assert.ok(added.left >= left + width || added.left + added.width <= left || added.top >= top + height || added.top + added.height <= top, `the new box covers ${id}`)
+    }
+    return t
+  },
+
+  "a line is selected and removed, with the pointer and with keys": async () => {
+    const t = await visit("cut=1")
+    const picked = () => t.page.$$eval("#flow [data-picked]", (els) => els.map((el) => `${el.dataset.source} ${el.dataset.target}`).join())
+    const cut = () => t.page.$eval('#flow [data-part="cut"]', (el) => el.checkVisibility() && el.getBoundingClientRect().toJSON())
+    const middle = async (from, to) => {
+      const [a, b] = [await t.out(from), await t.box(to)]
+      return { x: a.x + 22, y: a.y + 2, end: b.left }
+    }
+    const at = await middle("repo", "web")
+    await t.page.mouse.click(at.x, at.y)
+    assert.equal(await picked(), "repo web")
+    const button = await cut()
+    near(button.width, 24, 8, "the same size at every zoom")
+    await t.press("Escape")
+    assert.equal(await picked(), "")
+    assert.equal(await cut(), false)
+
+    await t.page.mouse.click(at.x, at.y)
+    await t.page.mouse.click(button.x + button.width / 2, button.y + button.height / 2)
+    await t.logged("^disconnect repo web$")
+    await sleep(60)
+    assert.equal(await t.line("repo", "web"), null)
+    assert.equal(await cut(), false)
+    assert.equal(await t.page.evaluate(() => document.activeElement.dataset.part), "view")
+
+    // The lines come after the buttons, and the last one of the canvas is left.
+    await t.page.focus('#flow [data-part="fit"]')
+    await t.press("Tab")
+    assert.equal(await picked(), "web main")
+    assert.ok(await cut())
+    await t.press("Delete")
+    await t.logged("disconnect web main")
+    await t.press("Delete")
+    await sleep(60)
+    assert.equal((await t.log()).match(/disconnect/g).length, 2)
+
+    const plain = await visit()
+    await plain.page.mouse.click(at.x, at.y)
+    assert.equal(await plain.page.$("#flow [data-picked]"), null)
+    assert.equal(await plain.page.$('#flow [data-part="line"]'), null)
+    await plain.page.close()
+    return t
+  },
+
+  "a dashed or live line can be hit anywhere": async () => {
+    const t = await visit("cut=1")
+    const missed = await t.page.$$eval("#flow [data-source]", (lines) => lines.flatMap((line) => {
+      const path = line.querySelector(".lui-flow-hit")
+      const [length, screen] = [path.getTotalLength(), path.getScreenCTM()]
+      // Not at the ends: the handles are there.
+      return Array.from({ length: 60 }, (_, i) => path.getPointAtLength(20 + ((length - 40) * i) / 59).matrixTransform(screen))
+        .filter(({ x, y }) => document.elementFromPoint(x, y)?.closest("[data-source]") !== line)
+        .map(({ x }) => `${line.dataset.line} at ${Math.round(x)}`)
+    }))
+    assert.deepEqual(missed, [])
+    return t
+  },
+
+  "readonly: only the view and the selection": async () => {
+    const t = await visit("readonly=1&cut=1&keep=1")
+    assert.equal(await t.page.$('#flow :is([data-part="output"], [data-part="input"], [data-part="cut"], [data-part="line"])'), null)
+    const web = await t.box("web")
+    await t.grab(web)
+    await t.drop({ x: web.x + 40, y: web.y + 30 })
+    const [now, main] = [await t.box("web"), await t.box("main")]
+    near(now.x, web.x + 40, 2, "a drag on a box pans")
+    await t.page.focus('#flow [data-node="web"] [data-part="box"]')
+    await t.press("ArrowDown")
+    near((await t.box("main")).y, main.y - 50, 2, "and so do the arrows")
+    await t.press("Enter")
+    await t.logged('^select "web"$')
+    return t
+  },
+
+  "a second finger does not end what the first one holds": async () => {
+    const t = await visit("", { width: 390, height: 800, touch: true })
+    const out = await t.out("worker")
+    const one = await t.page.touchscreen.touchStart(out.x, out.y)
+    await one.move(out.x + 12, out.y + 60)
+    assert.match(await t.draft(), /^M/)
+    const palm = await t.page.touchscreen.touchStart(60, 60)
+    await palm.move(64, 66)
+    await palm.end()
+    assert.match(await t.draft(), /^M/)
+    const logs = await t.box("logs")
+    await one.move(logs.left + 20, logs.y)
+    await one.end()
+    await t.logged("connect worker logs")
     return t
   },
 

@@ -195,37 +195,56 @@ defmodule LanternUI.FlowLayout do
 
   @doc """
   The line from the right side of one box to the left side of another, as `{path, x, y}` with
-  the middle for a label. `curve` in `assets/js/zag/flow_canvas.js` is the same sum.
+  the place of a label of that many letters. `curve` in `assets/js/zag/flow_canvas.js` is the
+  same sum.
   """
-  def curve(from, to, direction \\ "right")
+  def curve(from, to, letters \\ 0, direction \\ "right")
 
-  # From the bottom of one box to the top of another.
-  def curve(from, to, "down") do
-    {path, x, y} = curve(turn(from), turn(to))
+  # From the bottom of one box to the top of another. A label is as high as six letters are wide.
+  def curve(from, to, letters, "down") do
+    {path, x, y} = curve(turn(from), turn(to), min(letters, 1) * 6)
     {String.replace(path, ~r/(-?\d+) (-?\d+)/, "\\2 \\1"), y, x}
   end
 
-  def curve(from, to, _right) do
+  def curve(from, to, letters, _right) do
     {x1, y1} = {round(from.x + from.w), round(from.y + from.h / 2)}
     {x2, y2} = {round(to.x) - 3, round(to.y + to.h / 2)}
+    bottom = round(max(from.y + from.h, to.y + to.h))
 
-    if x2 >= x1 do
-      bend = max(round((x2 - x1) / 2), 32)
+    cond do
+      x2 >= x1 ->
+        bend = max(round((x2 - x1) / 2), 32)
+        {x, y} = label_at(x1, y1, x2, y2, letters)
+        {"M#{x1} #{y1}C#{x1 + bend} #{y1} #{x2 - bend} #{y2} #{x2} #{y2}", x, y}
 
-      {"M#{x1} #{y1}C#{x1 + bend} #{y1} #{x2 - bend} #{y2} #{x2} #{y2}", round((x1 + x2) / 2),
-       round((y1 + y2) / 2)}
-    else
+      # To the box itself: out at the side and in from below.
+      from.x == to.x and from.y == to.y ->
+        {"M#{x1} #{y1}C#{x1 + 56} #{y1} #{x1 - 48} #{bottom + 56} #{x1 - 48} #{bottom + 3}",
+         x1 - 28, bottom + 20}
+
       # The target is behind the source: turn around, between the boxes or below both. A longer
       # line runs a little lower, so that two of them stay apart.
-      between = max(from.y, to.y) - min(from.y + from.h, to.y + to.h)
+      true ->
+        top = max(from.y, to.y)
+        between = top - min(from.y + from.h, to.y + to.h)
 
-      y =
-        if between >= 24,
-          do: round(max(from.y, to.y) - between / 2),
-          else: round(max(from.y + from.h, to.y + to.h) + 12 + min((x1 - x2) / 25, 26))
+        y =
+          if between >= 24,
+            do: round(top - between / 2),
+            else: bottom + 12 + round(min((x1 - x2) / 25, 26))
 
-      {"M#{x1} #{y1}C#{x1 + 32} #{y1} #{x1 + 32} #{y} #{x1} #{y}L#{x2} #{y}" <>
-         "C#{x2 - 32} #{y} #{x2 - 32} #{y2} #{x2} #{y2}", round((x1 + x2) / 2), y}
+        {"M#{x1} #{y1}C#{x1 + 32} #{y1} #{x1 + 32} #{y} #{x1} #{y}L#{x2} #{y}" <>
+           "C#{x2 - 32} #{y} #{x2 - 32} #{y2} #{x2} #{y2}", round((x1 + x2) / 2), y}
     end
+  end
+
+  # In the middle, but on a line past other columns in the first gap, where no box covers it.
+  defp label_at(x1, y1, x2, y2, letters) do
+    part = min((letters * 3.5 + 28) / max(x2 - x1, 1), 0.5)
+    part = if letters == 0, do: 0.5, else: part
+    t = part * (1 + part) / 1.5
+
+    {round(x1 + (x2 - x1) * (1.5 * t * (1 - t) + t * t * t)),
+     round(y1 + (y2 - y1) * (3 * t * t - 2 * t * t * t))}
   end
 end
