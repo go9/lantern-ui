@@ -78,6 +78,14 @@ defmodule LanternUI.Components.Page do
   end
 
   attr(:title, :string, required: true, doc: "Section heading.")
+  attr(:count, :integer, default: nil, doc: "How many it holds, muted after the heading.")
+
+  attr(:size, :string,
+    default: "md",
+    values: ~w(sm md),
+    doc: "`sm` is a small grey label, for a side column or many short lists."
+  )
+
   attr(:description, :string, default: nil, doc: "One supporting line.")
   attr(:id, :string, default: nil, doc: "Element id; also labels the section.")
   attr(:class, :any, default: nil, doc: "Extra classes.")
@@ -92,18 +100,25 @@ defmodule LanternUI.Components.Page do
         <:actions><.button size="sm" phx-click="invite">Invite</.button></:actions>
         <.list_row :for={person <- @people} title={person.name} />
       </.page_section>
+
+      <.page_section size="sm" title="Waiting" count={length(@waiting)}>
+        <.list_row :for={order <- @waiting} title={order.name} />
+      </.page_section>
   """
   def page_section(assigns) do
     ~H"""
     <section
       id={@id}
       class={Class.merge(["lui-page-section", @class])}
+      data-size={@size == "sm" && "sm"}
       aria-labelledby={@id && "#{@id}-title"}
       {@rest}
     >
       <div class="lui-page-section-head">
         <div class="lui-page-section-text">
-          <h3 id={@id && "#{@id}-title"} class="lui-page-section-title">{@title}</h3>
+          <h3 id={@id && "#{@id}-title"} class="lui-page-section-title">
+            {@title} <span :if={@count} class="lui-page-section-count">{@count}</span>
+          </h3>
           <p :if={@description} class="lui-page-section-desc">{@description}</p>
         </div>
         <div :if={@actions != []} class="lui-page-section-actions">{render_slot(@actions)}</div>

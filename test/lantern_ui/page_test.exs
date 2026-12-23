@@ -18,6 +18,16 @@ defmodule LanternUI.PageTest do
     assert Floki.attribute(narrow, "data-page-width") == ["narrow"]
   end
 
+  test "a small section counts what it holds" do
+    assigns = %{}
+    doc = parse(~H|<.page_section size="sm" title="Waiting" count={0}>None</.page_section>|)
+    assert [_] = Floki.find(doc, "section[data-size=sm]")
+    assert text(doc, "h3 .lui-page-section-count") == "0"
+
+    assert parse(~H|<.page_section title="A">B</.page_section>|) |> Floki.attribute("data-size") ==
+             []
+  end
+
   test "a section is named by its heading when it has an id" do
     assigns = %{}
 
