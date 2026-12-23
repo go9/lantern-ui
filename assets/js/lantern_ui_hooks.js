@@ -2358,16 +2358,14 @@ const LanternTableChrome = {
       // The panel opens with the list of fields.
       if (target.closest('.lui-dt-filters [data-part="trigger"]')) this.showFilter(null)
       if (target.closest('[data-part="apply-filters"]')) {
-        target.closest(".lui-dt-filters")?.dispatchEvent(
-          new CustomEvent("lantern:popover:set-open", { bubbles: true, detail: { open: false } })
-        )
+        target.closest(".lui-dt-filters")?.dispatchEvent(new CustomEvent("lantern:dialog:close"))
         this.apply(true)
       }
     })
     this.onKeydown = (e) => {
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return
       if (e.target?.matches?.('.lui-dt-filters input') && e.key === "Enter") {
-        this.el.querySelector('[data-part="apply-filters"]:not([hidden])')?.click()
+        if (this.el.contains(e.target)) this.el.querySelector('[data-part="apply-filters"]:not([hidden])')?.click()
         return
       }
       if (!this.el.dataset.expandable) return

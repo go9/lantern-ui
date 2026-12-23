@@ -356,7 +356,7 @@ test("the operator and Enter reach the URL, and Apply closes the panel", () => {
   const panel = mount.el.querySelector(".lui-dt-filters")
   panel.append(mount.el.querySelector('[data-part="apply-filters"]'))
   let closed
-  panel.addEventListener("lantern:popover:set-open", ({ detail }) => { closed = detail.open === false })
+  panel.addEventListener("lantern:dialog:close", () => { closed = true })
   mount.el.querySelector('[data-part="add-filter"][data-field="status"]').click()
 
   const op = mount.el.querySelector('[data-part="filter-op"]')
@@ -383,4 +383,15 @@ test("a search that waits is dropped when the page goes away", async () => {
   mount.unmount()
   await new Promise((resolve) => setTimeout(resolve, 350))
   assert.deepEqual(mount.patched, [])
+})
+
+test("Enter in the panel of another table applies nothing here", () => {
+  const m = mountChrome(`<input data-part="filter" data-field="a" value="1">`)
+  const other = m.document.createElement("div")
+  other.className = "lui-dt-filters"
+  other.innerHTML = "<input>"
+  m.document.body.append(other)
+  other.firstChild.dispatchEvent(new m.window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }))
+  assert.deepEqual(m.patched, [])
+  m.unmount()
 })
