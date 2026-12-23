@@ -391,8 +391,11 @@ defmodule Rubric.Measure do
     <.thinking id="th" state={if(@v == "done", do: "done", else: "working")}>
       <:step :for={i <- 1..5} detail="6 files">{if i == 3, do: @n, else: "Step #{i}"}</:step>
     </.thinking>
-    defp html("flow_canvas", assigns) do
-    ~H\"""
+    """
+  end
+
+  defp html("flow_canvas", assigns) do
+    ~H"""
     <.flow_canvas
       id="fc"
       label="Services"
