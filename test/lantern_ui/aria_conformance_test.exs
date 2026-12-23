@@ -13,6 +13,7 @@ defmodule LanternUI.ARIAConformanceTest do
   import Phoenix.Component
   import Phoenix.LiveViewTest, only: [rendered_to_string: 1]
 
+  alias LanternUI.Agent.FineTuneCard
   alias LanternUI.Agent.LoadingState
   alias LanternUI.Agent.Thinking
   alias LanternUI.ARIAConformance
@@ -61,6 +62,19 @@ defmodule LanternUI.ARIAConformanceTest do
         """
       end)
       |> assert_conformant()
+    end
+
+    test "fine_tune_card: every field has a name" do
+      render(fn assigns ->
+        ~H"""
+        <FineTuneCard.fine_tune_card id="tune" title="Card" on_change="tune" state="working">
+          <:choice name="layout" label="Layout" value="Row" options={["Row", "Grid"]} />
+          <:number name="width" label="Width" short="W" value={324} max={999} />
+          <:select name="type" label="Type" options={["Classic"]} />
+        </FineTuneCard.fine_tune_card>
+        """
+      end)
+      |> assert_conformant(hook_owned: @hook_owned)
     end
 
     test "thinking: the button controls the steps" do

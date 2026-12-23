@@ -74,6 +74,12 @@ defmodule LanternUI.GeneratedIdTest do
           <:actions :for={n <- 1..5} label={"Action #{n} #{@tick}"}>{n}</:actions>
         </.breadcrumb_bar>
       </section>
+      <section data-case="fine_tune_card">
+        <.fine_tune_card title={"F #{@tick}"} on_change="tune">
+          <:select name="type" label="Type" options={["A"]} />
+        </.fine_tune_card>
+        <.fine_tune_card title={"F #{@tick}"} on_change="tune" />
+      </section>
       <section data-case="loading_state"><.loading_state label={"L #{@tick}"} /></section>
       <section data-case="thinking">
         <.thinking label={"T #{@tick}"}>

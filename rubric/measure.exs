@@ -83,6 +83,7 @@ defmodule Rubric.Measure do
       {"avatar", 0, initials: %{n: "two"}},
       {"theme", 0, preset: %{n: "two"}},
       {"tree", 20, one_item: %{n: "two"}},
+      {"fine_tune_card", 8, value: %{page: 2}, state: %{v: "edited"}},
       {"loading_state", 0, label: %{n: "two"}},
       {"text", 0, text: %{n: "two"}},
       {"thinking", 5, one_item: %{n: "two"}, state: %{v: "done"}}
@@ -343,6 +344,16 @@ defmodule Rubric.Measure do
     <.tree id="tr" label="Files">
       <.tree_item :for={i <- 1..20} id={"tr-#{i}"} label={if i == 5, do: @n, else: "Node #{i}"} />
     </.tree>
+    """
+  end
+
+  defp html("fine_tune_card", assigns) do
+    ~H"""
+    <.fine_tune_card id="ft" title="Card" on_change="tune" state={if(@v == "edited", do: @v)}>
+      <:choice name="layout" label="Layout" value="Row" options={["Row", "Grid"]} />
+      <:number :for={i <- 1..4} name={"n#{i}"} label="Width" value={if i == 1, do: @page, else: i} />
+      <:select name="type" label="Type" value="Classic" options={["Classic"]} />
+    </.fine_tune_card>
     """
   end
 

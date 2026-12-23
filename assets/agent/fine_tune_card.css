@@ -1,0 +1,57 @@
+.lui-agent-tune { width: 100%; max-width: 15rem; box-shadow: var(--lui-agent-shadow-raised); font-size: var(--lui-agent-text-xs); line-height: 1.5; }
+.lui-agent-tune-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: var(--lui-agent-pad-bar); font-size: var(--lui-agent-text); font-weight: 500; }
+.lui-agent-tune-state { display: flex; align-items: center; gap: 0.375rem; flex: none; font-size: var(--lui-agent-text-xs); }
+.lui-agent-tune-state[data-state="edited"] { color: var(--lantern-success); animation: lui-agent-pop 250ms var(--lui-agent-ease); }
+.lui-agent-tune-state .lui-icon { width: 0.6875rem; height: 0.6875rem; stroke-width: 3; }
+.lui-agent-tune-state .lui-agent-shimmer {
+  --lui-agent-shimmer: var(--lantern-accent);
+  --lantern-fg: color-mix(in oklab, var(--lantern-accent) 70%, var(--lantern-surface-raised));
+}
+.lui-agent-tune-star { display: grid; place-items: center; box-sizing: border-box; width: 1.125rem; height: 1.125rem; border: 1px solid color-mix(in oklab, var(--lui-agent-accent) 30%, transparent); border-radius: 5px; background: var(--lantern-accent-soft); color: var(--lui-agent-accent); }
+.lui-agent-tune-star svg { width: 0.5625rem; height: 0.5625rem; }
+
+.lui-agent-tune-body { display: grid; gap: 0.5rem; padding: var(--lui-agent-pad-card); border-top: 1px solid var(--lantern-border); }
+.lui-agent-tune fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.lui-agent-tune legend { margin-bottom: 0.5rem; padding: 0; font-size: var(--lui-agent-text-sm); font-weight: 500; }
+
+.lui-agent-tune-choice { position: relative; display: grid; grid-template-columns: repeat(var(--n), 1fr); padding: 2px; border-radius: var(--lantern-radius-md); background: var(--lantern-surface-sunken); }
+.lui-agent-tune-choice label { position: relative; z-index: 1; display: grid; place-items: center; height: 1.5rem; border-radius: var(--lantern-radius-sm); color: var(--lantern-fg-subtle); cursor: pointer; transition: color 200ms ease; }
+.lui-agent-tune-choice label:hover { color: var(--lantern-fg); }
+.lui-agent-tune-choice label:has(:checked) { color: var(--lantern-accent); }
+.lui-agent-tune-choice label:has(:focus-visible) { outline: 2px solid var(--lantern-ring); }
+.lui-agent-tune-choice input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: inherit; }
+.lui-agent-tune-choice span { display: grid; place-items: center; }
+.lui-agent-tune-thumb {
+  position: absolute;
+  inset-block: 2px;
+  left: 2px;
+  width: calc((100% - 4px) / var(--n));
+  border-radius: var(--lantern-radius-sm);
+  background: var(--lantern-surface-raised);
+  box-shadow: var(--lui-agent-shadow-button);
+  transform: translateX(calc(var(--i, 0) * 100%));
+  transition: transform 300ms var(--lui-agent-ease);
+}
+.lui-agent-tune-choice:not(:has(:checked)) .lui-agent-tune-thumb { opacity: 0; }
+.lui-agent-tune-choice label:nth-of-type(2):has(:checked) ~ .lui-agent-tune-thumb { --i: 1; }
+.lui-agent-tune-choice label:nth-of-type(3):has(:checked) ~ .lui-agent-tune-thumb { --i: 2; }
+.lui-agent-tune-choice label:nth-of-type(4):has(:checked) ~ .lui-agent-tune-thumb { --i: 3; }
+
+.lui-agent-tune-numbers { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.lui-agent-tune-numbers label { display: flex; align-items: center; gap: 0.25rem; box-sizing: border-box; min-width: 0; height: 1.625rem; padding: 0.25rem 0.25rem 0.25rem 2px; border-radius: var(--lantern-radius-sm); background: var(--lantern-surface-sunken); color: var(--lantern-fg-subtle); transition: background-color 200ms ease, box-shadow 200ms ease; }
+.lui-agent-tune-numbers label[data-changed] { background: var(--lantern-accent-soft); box-shadow: 0 0 0 1px var(--lui-agent-accent); color: var(--lantern-fg-muted); }
+.lui-agent-tune-numbers label:focus-within { box-shadow: 0 0 0 2px var(--lantern-ring); }
+.lui-agent-tune .lui-agent-tune-scrub { display: flex; align-items: center; flex: none; align-self: stretch; padding-inline: 2px; cursor: ew-resize; touch-action: none; user-select: none; -webkit-user-select: none; }
+.lui-agent-tune-scrub:hover { color: var(--lantern-fg-muted); }
+.lui-agent-tune-numbers input { flex: 1; min-width: 0; padding: 0; border: 0; outline: none; background: none; color: var(--lantern-fg); font: inherit; font-variant-numeric: tabular-nums; appearance: textfield; }
+.lui-agent-tune-numbers input::-webkit-inner-spin-button { display: none; }
+.lui-agent-tune-numbers input + span { flex: none; padding-right: 2px; font-size: var(--lui-agent-text-2xs); }
+
+.lui-agent-tune-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: var(--lui-agent-pad-foot); border-top: 1px solid var(--lantern-border); }
+.lui-agent-tune-foot + .lui-agent-tune-foot { padding-top: 0; border-top: 0; }
+.lui-agent-tune-foot > label { color: var(--lantern-fg-subtle); }
+.lui-agent-tune-foot .lui-field { width: 7.5rem; }
+.lui-agent-tune-foot .lui-field .lui-select-toggle { height: 1.625rem; padding: 0.25rem 0.25rem 0.25rem 0.5rem; border-color: transparent; border-radius: var(--lantern-radius-sm); background: var(--lui-agent-inset); box-shadow: var(--lui-agent-shadow-hairline); font-size: var(--lui-agent-text-xs); transition: box-shadow 200ms ease; }
+.lui-agent-tune-foot .lui-select-toggle:is([aria-expanded="true"], :focus-visible) { box-shadow: 0 0 0 1px var(--lui-agent-accent); }
+.lui-agent-tune-foot .lui-select-toggle:focus-visible { box-shadow: 0 0 0 2px var(--lantern-ring); }
+.lui-agent-tune-foot .lui-select-option { height: 1.625rem; }
