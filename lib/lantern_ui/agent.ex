@@ -20,8 +20,9 @@ defmodule LanternUI.Agent do
   Your LiveView owns the data and the state. A component draws them and animates each change.
 
   The colors are those of your theme. `data-lantern-theme="beautiful"` on `<html>`, or on any
-  element, sets the colors, corners and shadows these components were designed with, for all
-  of Lantern inside it, light and dark.
+  element, gives all of Lantern inside it the look these components were designed with: colors,
+  corners, shadows, type and control sizes. Dark follows the `.dark` class, not the system. It
+  asks for the fonts Inter and JetBrains Mono, which your app has to load, and uses yours without.
   """
 
   # One line per component, in alphabetical order. Names must differ from LanternUI's.

@@ -316,10 +316,10 @@
   --lantern-shadow-md: 0 1px 3px 0 rgb(0 0 0 / 0.5), 0 1px 2px -1px rgb(0 0 0 / 0.5);
 }
 
-/* System dark: applies unless the host opts into `.light`, or picks the shadcn
- * preset, which follows the `.dark` class only. */
+/* System dark: applies unless the host opts into `.light`, or picks a preset
+ * that follows the `.dark` class only. */
 @media (prefers-color-scheme: dark) {
-  :root:not(.light):where(:not([data-lantern-theme="shadcn"])) {
+  :root:not(.light):where(:not([data-lantern-theme="shadcn"], [data-lantern-theme="beautiful"])) {
     color-scheme: dark;
     --lantern-fg: var(--foreground, var(--lantern-dark-fg));
     --lantern-fg-muted: var(--foreground-soft, var(--lantern-dark-fg-muted));

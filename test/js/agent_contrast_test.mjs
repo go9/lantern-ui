@@ -26,7 +26,7 @@ for (const [i, name] of ["light", "dark"].entries()) {
   const GROUNDS = ["surface", "surface-raised", "surface-sunken", "chrome", "inset"]
 
   test(`beautiful ${name}: text on every surface`, () => {
-    for (const text of ["fg", "fg-muted", "fg-subtle", "accent", "success", "warning", "danger"])
+    for (const text of ["fg", "fg-muted", "fg-subtle", "accent", "accent-text", "success", "warning", "danger"])
       for (const ground of GROUNDS) check(text, ground, color(ground))
   })
 
@@ -35,6 +35,19 @@ for (const [i, name] of ["light", "dark"].entries()) {
     for (const text of ["fg", "fg-muted"]) check(text, "hover-strong", color("hover-strong"))
     for (const text of ["fg", "fg-muted", "accent"])
       check(text, "accent-soft", color("accent-soft", color("surface-raised")))
+  })
+
+  test(`beautiful ${name}: colored text on its tint, and chart lines`, () => {
+    for (const ground of ["surface", "surface-raised"]) {
+      const on = color(ground)
+      for (const tone of ["success", "warning", "danger", "info"])
+        check(tone, `its tint on ${ground}`, color(`tone-${tone}-bg`, on))
+      check("accent-text", `the accent tint on ${ground}`, color("accent-soft", on))
+      for (const line of [1, 2, 3, 4, 5, 6]) {
+        const ratio = contrastRgb(color(`chart-${line}`), on)
+        assert.ok(ratio >= 3, `${name} chart-${line} on ${ground} is ${ratio.toFixed(2)}:1`)
+      }
+    }
   })
 
   test(`beautiful ${name}: text on solid fills`, () => {

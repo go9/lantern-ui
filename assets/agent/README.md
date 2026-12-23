@@ -37,7 +37,7 @@ A port of [Beautiful UI](https://github.com/slev12397/beautiful-ui) at `d89776f`
 | Original | Here |
 |---|---|
 | `ink`, `ink-2` | `--lantern-fg`, `--lantern-fg-muted` |
-| `ink-3` | `--lantern-fg-subtle` for text, `--lui-agent-mark` for icons |
+| `ink-3` | `--lantern-fg-subtle` for text (the same as muted in the preset), `--lui-agent-mark` for icons |
 | `page`, `canvas`, `surface`, `field` | `--lantern-surface`, `-chrome`, `-surface-raised`, `-surface-sunken` |
 | `inset`, `hover`, `hover-2` | `--lui-agent-inset`, `--lantern-surface-hover`, `--lui-agent-hover-strong` |
 | `line`, `line-strong` | `--lantern-border`, `--lantern-border-strong` |
