@@ -40,12 +40,17 @@ defmodule LanternUI.AlertDialogTest do
     assert html =~ ~s(data-zag)
     assert html =~ ~s(role="alertdialog")
     assert html =~ ~s(data-scope="dialog" data-part="content")
-    assert html =~ ~s(data-close-on-esc="true")
-    assert html =~ ~s(data-close-on-outside="false")
-    assert html =~ ~s(data-initial-focus="[data-part=&#39;alert-dialog-cancel&#39;]")
-    refute html =~ ~s(data-part="close")
+    refute html =~ "data-close-on-outside"
+    refute html =~ "data-prevent-closing"
+    refute html =~ ~s(data-part="close-trigger")
+    assert [focus] = Floki.attribute(document, "#delete-project", "data-initial-focus")
+    # `:is` is for the browser: the JS tests follow it to the button.
+    assert focus == ".lui-alert-dialog-cancel :is(a, button)"
 
-    assert Floki.find(document, ".lui-alert-dialog-title") |> Floki.text() =~
+    assert document |> Floki.find(".lui-alert-dialog-cancel button") |> Floki.text() ==
+             "Keep project"
+
+    assert Floki.find(document, ".lui-modal-title") |> Floki.text() =~
              "Delete this project?"
 
     assert Floki.find(document, ".lui-alert-dialog-description") |> Floki.text() =~
@@ -69,6 +74,40 @@ defmodule LanternUI.AlertDialogTest do
     assert Floki.find(document, "#delete-project-title") != []
     assert Floki.find(document, "#delete-project-description") != []
     assert ARIAConformance.audit(html) == []
+  end
+
+  test "open, on_close, class and the rest" do
+    for open <- [true, false] do
+      document =
+        render(
+          fn assigns ->
+            ~H"""
+            <AlertDialog.alert_dialog
+              id="a"
+              open={@open}
+              on_close={Phoenix.LiveView.JS.push("closed")}
+              class="wide"
+              data-x="1"
+            >
+              <:title>T</:title>
+              <:description>D</:description>
+              <:cancel>C</:cancel>
+              <:action>A</:action>
+            </AlertDialog.alert_dialog>
+            """
+          end,
+          %{open: open}
+        )
+        |> Floki.parse_fragment!()
+
+      assert Floki.attribute(document, "#a", "hidden") == [] == open
+      assert Floki.attribute(document, "#a", "data-open") != [] == open
+      assert Floki.attribute(document, "#a", "data-x") == ["1"]
+      assert document |> Floki.attribute("#a", "data-on-close") |> hd() =~ "closed"
+
+      assert Floki.attribute(document, "[role=alertdialog]", "class") ==
+               ["lui-modal-panel lui-alert-dialog wide"]
+    end
   end
 
   test "all four semantic slots are declared required" do

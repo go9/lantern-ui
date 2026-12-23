@@ -490,6 +490,24 @@ export class Component {
     this.spreads.set(el, { cleanup, props, ownId })
   }
 
+  /**
+   * Zag describes the popup on the trigger part. Without a role that part is a wrapper, which
+   * may not carry these attributes and takes no focus: both belong to the control inside.
+   */
+  spreadTrigger(trigger, props) {
+    this.spreadProps(trigger, props)
+    if (trigger.hasAttribute("role")) return
+    const control =
+      trigger.querySelector("[aria-haspopup]") ||
+      trigger.querySelector("button, a[href]") ||
+      trigger.querySelector('[tabindex]:not([tabindex="-1"])')
+    if (control) trigger.focus = (options) => control.focus(options)
+    for (const name of ["aria-haspopup", "aria-controls", "aria-expanded"]) {
+      control?.setAttribute(name, String(props[name]))
+      trigger.removeAttribute(name)
+    }
+  }
+
   updateProps(props, opts) {
     const key = stableUpdatePropsKey(props)
     if (!opts?.force && key === this.lastUpdatePropsKey) return false

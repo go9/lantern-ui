@@ -24,7 +24,7 @@ const FAMILIES = [
 
 const fixture = ({ role = "dialog", outside, controlled }) => `
   <div id="dlg" data-zag ${controlled ? 'data-controlled data-value="false"' : 'data-default-value="false"'}
-    data-role="${role}" data-close-on-esc="true" data-close-on-outside="${outside}"
+    data-close-on-outside="${outside}"
     data-on-change="dlg_changed" data-on-close="CLOSE-CMD" hidden>
     <div id="dialog:dlg:backdrop" data-scope="dialog" data-part="backdrop"></div>
     <div id="dialog:dlg:positioner" data-scope="dialog" data-part="positioner">

@@ -24,9 +24,9 @@ function fixture({ id = "pop1", mode = "client", open = false, extraRoot = "" } 
   return `
   <div id="${id}" data-zag ${binding}
     data-placement="bottom-start" ${extraRoot}>
-    <div data-scope="popover" data-part="trigger" class="lui-popover-trigger"><button>Filters</button></div>
+    <div id="popover:pop1:trigger" data-scope="popover" data-part="trigger"><button>Filters</button></div>
     <div data-scope="popover" data-part="positioner">
-      <div data-scope="popover" data-part="content" class="lui-popover-panel" role="dialog" hidden>
+      <div data-scope="popover" data-part="content" class="lui-popover-panel" role="dialog" aria-labelledby="popover:pop1:trigger" hidden>
         <button id="panel-first">First</button>
         <div id="panel-body">Body</div>
         <button id="panel-last">Last</button>
@@ -39,7 +39,6 @@ function mount(html, opts = {}) {
   const ctx = mountZag(LanternZagPopover, html, {
     rootId: "pop1",
     componentKey: "__lanternPopover",
-    clientEvent: "pop-toggled",
     ...opts,
   })
   mounts.push(ctx)
@@ -67,7 +66,8 @@ test("client mode: clicking the trigger toggles the panel", async () => {
   await waitFor(() => content(el).hidden === true)
 })
 
-test("client mode: clicking inside the panel does not close it (surface, not menu)", async () => {  const { el, component } = mount(fixture())
+test("client mode: clicking inside the panel does not close it (surface, not menu)", async () => {
+  const { el, component } = mount(fixture())
   await sleep()
 
   el.querySelector('[data-part="trigger"] button').click()
@@ -118,9 +118,9 @@ test("client mode: outside pointerdown dismisses the panel", async () => {
   await waitFor(() => content(el).hidden === true)
 })
 
-test("client mode: open change pushes a server event and dispatches a client event", async () => {
-  const { el, pushEvent, clientEvents } = mount(
-    fixture({ extraRoot: `data-on-change="pop_changed" data-on-change-client="pop-toggled"` })
+test("client mode: open change pushes a server event", async () => {
+  const { el, pushEvent } = mount(
+    fixture({ extraRoot: `data-on-change="pop_changed"` })
   )
   await sleep()
 
@@ -128,8 +128,6 @@ test("client mode: open change pushes a server event and dispatches a client eve
   await sleep()
 
   assert.deepEqual(pushEvent, [{ event: "pop_changed", payload: { id: "pop1", open: true } }])
-  assert.equal(clientEvents.length, 1)
-  assert.deepEqual(clientEvents[0].detail, { id: "pop1", open: true })
 })
 
 test("client mode: an unrelated server patch does not reset open state", async () => {
@@ -197,4 +195,37 @@ test("server and DOM set-open events drive the machine", async () => {
   serverPush("lantern:popover:set-open", { id: "other", open: true })
   await sleep()
   assert.equal(component().api.open, false)
+})
+
+test("the button inside has the ARIA, not the element around it, also after a patch", async () => {
+  const ctx = mount(fixture())
+  const { el, component } = ctx
+  const trigger = el.querySelector('[data-part="trigger"]')
+  const button = trigger.querySelector("button")
+  await sleep()
+  assert.equal(button.getAttribute("aria-haspopup"), "dialog")
+  assert.equal(button.getAttribute("aria-expanded"), "false")
+  assert.equal(button.getAttribute("aria-controls"), content(el).id)
+
+  button.click()
+  await waitFor(() => component().api.open === true)
+  ctx.patch((root) => root.setAttribute("data-placement", "top-start"))
+  await sleep()
+  assert.equal(button.getAttribute("aria-expanded"), "true")
+  for (const name of ["aria-haspopup", "aria-expanded", "aria-controls"])
+    assert.equal(trigger.hasAttribute(name), false, name)
+  assert.equal(content(el).getAttribute("aria-labelledby"), trigger.id)
+})
+
+test("Escape gives the focus back to the button", async () => {
+  const { el, component, document, window } = mount(fixture())
+  const button = el.querySelector('[data-part="trigger"] button')
+  await sleep()
+  button.focus()
+  button.click()
+  await waitFor(() => component().api.open === true)
+  await sleep(60)
+  document.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }))
+  await waitFor(() => component().api.open === false)
+  await waitFor(() => document.activeElement === button)
 })

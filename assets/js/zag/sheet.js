@@ -20,7 +20,6 @@ import {
   createOnOpenChange,
   dialogLayoutProps,
   dialogSetOpen,
-  fixLabelling,
   part,
 } from "./dialog.js"
 
@@ -52,17 +51,16 @@ export class LanternSheet extends LanternDialog {
       // would poison spreadProps' prev-attrs map and the final `hidden`
       // would be skipped as unchanged) until the keyframe finishes.
       if (!this.api.open && this._closeTimer !== undefined) {
-        this.spreadProps(content, { ...this.api.getContentProps(), hidden: false })
+        this.spreadProps(content, { ...this.contentProps(), hidden: false })
         this.el.setAttribute("data-closing", "")
-        // The root stays visible for the slide-out too (flicker #3448: the
-        // delegate owns root `hidden`, the server only renders it).
+        // The root stays visible for the slide-out too: the
+        // delegate owns root `hidden`, the server only renders it.
         this.el.hidden = false
       } else {
-        this.spreadProps(content, this.api.getContentProps())
+        this.spreadProps(content, this.contentProps())
         if (!this.api.open) this.el.removeAttribute("data-closing")
         this.el.hidden = !this.api.open
       }
-      fixLabelling(this.el, content)
     } else {
       this.el.hidden = !this.api.open
     }
@@ -71,8 +69,6 @@ export class LanternSheet extends LanternDialog {
     if (closeTrigger) this.spreadProps(closeTrigger, this.api.getCloseTriggerProps())
 
     syncLayer(this.el, !this.el.hidden)
-
-    this.afterRender?.()
   }
 
   // Base `Component.destroy` is an instance field (not a prototype method),
@@ -106,7 +102,7 @@ export const LanternZagSheet = createZagLiveHook({
     )
 
     const component = new LanternSheet(el, {
-      ...dialogLayoutProps(el, { role: "dialog" }),
+      ...dialogLayoutProps(el),
       onOpenChange: (details) => {
         // onOpenChange clears the marker, so read it first.
         const serverDriven = el.__lanternServerDriven === true
@@ -130,8 +126,7 @@ export const LanternZagSheet = createZagLiveHook({
     })
     el.__lanternSheet = component
 
-    const layout = () => dialogLayoutProps(el, { role: "dialog" })
-    const setOpen = (open) => dialogSetOpen(el, component, layout, open)
+    const setOpen = (open) => dialogSetOpen(el, component, dialogLayoutProps, open)
     addDialogDomEvents(dom, setOpen)
     addDialogServerEvents(server, el, setOpen)
 
@@ -141,7 +136,7 @@ export const LanternZagSheet = createZagLiveHook({
   update(hook, sheet) {
     const el = hook.el
 
-    applyServerOpen(hook, sheet, () => dialogLayoutProps(el, { role: "dialog" }), {
+    applyServerOpen(hook, sheet, dialogLayoutProps, {
       serverOpen: () => {
         // A server open cancels a running slide-out instantly.
         clearTimeout(sheet._closeTimer)

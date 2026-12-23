@@ -23,9 +23,15 @@ defmodule LanternUI.Shared do
   The root itself stays the server's: its `data-*` attributes are how the hook
   hears about a new controlled value.
   """
-  def ignore_zag_attrs(scope) do
-    JS.ignore_attributes(@part_attrs, to: {:inner, ~s|[data-scope="#{scope}"]:not([data-zag])|})
+  def ignore_zag_attrs(scope, attrs \\ @part_attrs) do
+    JS.ignore_attributes(attrs, to: {:inner, ~s|[data-scope="#{scope}"]:not([data-zag])|})
   end
+
+  @doc """
+  The same for a popup: only what a patch would break before the hook runs again.
+  The hook puts the rest back, and the server keeps `disabled`.
+  """
+  def ignore_popup_attrs(scope), do: ignore_zag_attrs(scope, ~w(hidden style tabindex))
 
   @doc """
   Assigns the caller's id, or a generated one. The generated id is not marked as

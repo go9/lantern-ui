@@ -14,15 +14,12 @@
 //   * The server owns `open` via `data-open`: a patch asserting open
 //     re-opens; a patch withdrawing it closes WITHOUT running `on_close`
 //     (the server already knows — same echo rule as the legacy hook).
-//   * `on_open`/`on_close` JS commands run on client-initiated changes via
-//     `liveSocket.execJS` (the modal's attrs were previously accepted but
-//     never wired; the sheet's `on_close` keeps its exact semantics).
+//   * `on_close` runs via `liveSocket.execJS` when the browser closes it.
 //
-// Two modes (public attrs otherwise unchanged):
-//   * client (default) — Zag owns open state from `data-default-value`
-//     (the `open` attr is the initial value, as before).
-//   * server-driven (`controlled`) — the server value (`data-value`) is
-//     strict truth; opens flow out through `on_change`, patches flow in.
+// Two modes:
+//   * client (default) — Zag owns open state, starting from `data-open`.
+//   * `controlled` (deprecated, sheet only) — the server value (`data-value`)
+//     is strict truth; opens flow out through `on_change`, patches flow in.
 
 import { connect, machine } from "@zag-js/dialog"
 import {
@@ -64,44 +61,26 @@ export class LanternDialog extends Component {
     if (positioner) this.spreadProps(positioner, this.api.getPositionerProps())
 
     const content = this.el.querySelector(part("content"))
-    if (content) {
-      this.spreadProps(content, this.api.getContentProps())
-      fixLabelling(this.el, content)
-    }
+    if (content) this.spreadProps(content, this.contentProps())
 
     const closeTrigger = this.el.querySelector(part("close-trigger"))
     if (closeTrigger) this.spreadProps(closeTrigger, this.api.getCloseTriggerProps())
 
     // The server renders `hidden` on the ROOT (`hidden={!@open}`); Zag only
     // spreads part props onto the anatomy beneath it, so the delegate must
-    // own root visibility or an opened dialog stays invisible (flicker
-    // #3448). Direct write, like the legacy hook — the root is never spread.
+    // own root visibility or an opened dialog stays invisible.
+    // Direct write, like the legacy hook — the root is never spread.
     this.el.hidden = !this.api.open
     // Top layer: a dialog inside a transformed/clipped ancestor must still cover
     // the viewport, and panels opened from it must stack above it.
     syncLayer(this.el, this.api.open)
-
-    this.afterRender?.()
   }
-}
 
-/**
- * Zag always points content at generated title/description ids. When the
- * dialog declares real ones (alert_dialog via `aria_labelledby`), the
- * machine `ids` override (see layout props) already points there. When it
- * declares none, drop the dangling references instead of labelling the
- * dialog by a node that does not exist.
- */
-export function fixLabelling(root, content) {
-  if (!root.querySelector(part("title")) && !content.hasAttribute("data-keep-labelledby")) {
-    if (content.getAttribute("aria-labelledby")?.startsWith("dialog:")) {
-      content.removeAttribute("aria-labelledby")
-    }
-  }
-  if (!root.querySelector(part("description"))) {
-    if (content.getAttribute("aria-describedby")?.startsWith("dialog:")) {
-      content.removeAttribute("aria-describedby")
-    }
+  /** The server owns the role and the name. Zag would point at a title that is not there. */
+  contentProps() {
+    const props = this.api.getContentProps()
+    for (const name of ["role", "aria-label", "aria-labelledby", "aria-describedby"]) delete props[name]
+    return props
   }
 }
 
@@ -113,16 +92,15 @@ export function serverOpenKey(el) {
   return String(parseDatasetBoolean(el.dataset.value) ?? false)
 }
 
-export function dialogLayoutProps(el, { role } = {}) {
+export function dialogLayoutProps(el) {
   const blocked = getBoolean(el, "preventClosing")
   const props = {
     id: el.id,
-    role,
     modal: true,
     trapFocus: true,
     restoreFocus: true,
     preventScroll: true,
-    closeOnEscape: getBoolean(el, "closeOnEsc") && !blocked,
+    closeOnEscape: !blocked,
     closeOnInteractOutside: getBoolean(el, "closeOnOutside") && !blocked,
     // Focus leaving the panel never dismisses: LiveView blurs the active
     // field on `phx-submit` and patches move focus, neither of which is user
@@ -130,13 +108,6 @@ export function dialogLayoutProps(el, { role } = {}) {
     // trap pulls stray focus back in.
     onFocusOutside: (event) => event.preventDefault(),
     dir: getDir(el),
-  }
-  const titleId = getString(el, "titleId")
-  const descriptionId = getString(el, "descriptionId")
-  if (titleId || descriptionId) {
-    props.ids = {}
-    if (titleId) props.ids.title = titleId
-    if (descriptionId) props.ids.description = descriptionId
   }
   const initialFocus = getString(el, "initialFocus")
   if (initialFocus) props.initialFocusEl = () => el.querySelector(initialFocus)
@@ -159,15 +130,10 @@ export function createOnOpenChange(getEl, getLiveSocket, pushEvent, canPush) {
     el.__lanternServerDriven = false
 
     const liveSocket = getLiveSocket()
-    if (open) {
-      const onOpen = getString(el, "onOpen")
-      if (onOpen && liveSocket?.execJS) liveSocket.execJS(el, onOpen)
-    } else if (!serverDriven) {
-      const onClose = getString(el, "onClose")
-      if (onClose && liveSocket?.execJS) liveSocket.execJS(el, onClose)
-    }
-
     if (serverDriven) return
+
+    const onClose = !open && getString(el, "onClose")
+    if (onClose && liveSocket?.execJS) liveSocket.execJS(el, onClose)
 
     notifyChange({
       el,
@@ -175,7 +141,6 @@ export function createOnOpenChange(getEl, getLiveSocket, pushEvent, canPush) {
       pushEvent,
       payload: { id: el.id, open },
       serverEventName: getString(el, "onChange"),
-      clientEventName: getString(el, "onChangeClient"),
     })
   }
 }
@@ -253,9 +218,8 @@ export const LanternZagDialog = createZagLiveHook({
     const pushEvent = hook.pushEvent.bind(hook)
     const canPush = () => canPushEvent(hook.liveSocket)
 
-    const role = getString(el, "role") || "dialog"
     const component = new LanternDialog(el, {
-      ...dialogLayoutProps(el, { role }),
+      ...dialogLayoutProps(el),
       onOpenChange: createOnOpenChange(
         () => hook.el,
         () => hook.liveSocket,
@@ -263,14 +227,11 @@ export const LanternZagDialog = createZagLiveHook({
         canPush
       ),
       ...readBooleanControlledZagProps(el, "open", "defaultOpen"),
-      // No `data-value` in client mode: fall back to the legacy `data-open`
-      // initial (server-rendered `open` attr).
       ...(!getBoolean(el, "controlled") && el.dataset.open != null ? { defaultOpen: true } : {}),
     })
     el.__lanternDialog = component
 
-    const layout = () => dialogLayoutProps(el, { role: getString(el, "role") || "dialog" })
-    const setOpen = (open) => dialogSetOpen(el, component, layout, open)
+    const setOpen = (open) => dialogSetOpen(el, component, dialogLayoutProps, open)
     addDialogDomEvents(dom, setOpen)
     addDialogServerEvents(server, el, setOpen)
 
@@ -280,9 +241,7 @@ export const LanternZagDialog = createZagLiveHook({
   update(hook, dialog) {
     const el = hook.el
 
-    applyServerOpen(hook, dialog, (root) =>
-      dialogLayoutProps(root, { role: getString(root, "role") || "dialog" })
-    )
+    applyServerOpen(hook, dialog, dialogLayoutProps)
 
     // Always re-render: a morph may have reset Zag-written attributes while
     // the machine holds newer client state.

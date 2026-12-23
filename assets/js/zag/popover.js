@@ -1,11 +1,6 @@
 // LanternUI Popover on Zag — client state machine + LiveView bridge.
 //
-// Follows the merged select prototype (`zag/select.js`): the hook root
-// carries `data-zag`, Zag anatomy (`data-scope="popover"` + `data-part`)
-// lives under it, and the machine owns open state, focus return, and
-// Escape/outside-click dismissal (Zag's internal popper positions the
-// panel — the legacy `LanternOverlay` behaviour is the non-Zag fallback,
-// still used by dropdown until its own migration).
+// The machine owns the open state, the focus return, Escape and a click outside.
 //
 // A popover is a *surface*, not a menu: it keeps `role="dialog"` (never
 // `role="menu"`) and clicking inside does not close it, so panels holding
@@ -34,9 +29,8 @@ import {
 } from "./bridge.js"
 
 import { floating, markLayerPositioned, prepareLayerPositioning, syncLayer } from "../layer.js"
-const SCOPE = "popover"
 
-const part = (name) => `[data-scope="${SCOPE}"][data-part="${name}"]`
+const part = (name) => `[data-scope="popover"][data-part="${name}"]`
 
 export class LanternPopover extends Component {
   constructor(el, props) {
@@ -54,7 +48,7 @@ export class LanternPopover extends Component {
 
   render() {
     const trigger = this.el.querySelector(part("trigger"))
-    if (trigger) this.spreadProps(trigger, this.api.getTriggerProps())
+    if (trigger) this.spreadTrigger(trigger, this.api.getTriggerProps())
 
     const closing = !this.api.open && this._closeTimer !== undefined
 
@@ -66,13 +60,15 @@ export class LanternPopover extends Component {
 
     const content = this.el.querySelector(part("content"))
     if (content) {
+      // The server names the panel after its button. Zag looks for a title that is not there.
+      const { "aria-labelledby": _title, "aria-describedby": _text, ...props } = this.api.getContentProps()
       // Keep the panel painted through the fade+scale exit (same hidden:false
       // spread trick as sheet — a direct write would poison spreadProps).
       if (closing) {
-        this.spreadProps(content, { ...this.api.getContentProps(), hidden: false })
+        this.spreadProps(content, { ...props, hidden: false })
         this.el.setAttribute("data-closing", "")
       } else {
-        this.spreadProps(content, this.api.getContentProps())
+        this.spreadProps(content, props)
         if (!this.api.open) this.el.removeAttribute("data-closing")
       }
     }
@@ -112,7 +108,6 @@ function serverOpenKey(el) {
 function popoverLayoutProps(el) {
   return {
     id: el.id,
-    disabled: getBoolean(el, "disabled"),
     modal: getBoolean(el, "modal"),
     dir: getDir(el),
     positioning: floating({
@@ -137,7 +132,6 @@ function createOnOpenChange(getEl, pushEvent, canPush) {
       pushEvent,
       payload: { id: el.id, open },
       serverEventName: getString(el, "onChange"),
-      clientEventName: getString(el, "onChangeClient"),
     })
   }
 }

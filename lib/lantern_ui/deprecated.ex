@@ -17,13 +17,30 @@ defmodule LanternUI.Deprecated do
   """
   def warn(component, replacement, removed_in \\ "1.0")
       when is_atom(component) and is_binary(replacement) and is_binary(removed_in) do
-    key = {__MODULE__, component}
+    warn_once(component, "#{component}/1", replacement, removed_in)
+  end
+
+  @doc """
+  The same for attributes of a component that stays: warns when one of them is set.
+
+      warn_attrs(:modal, assigns, aria_label: "aria-label")
+  """
+  def warn_attrs(component, assigns, replacements) do
+    for {attr, replacement} <- replacements, assigns[attr] do
+      warn_once({component, attr}, "#{component}/1 #{attr}", replacement, "1.0")
+    end
+
+    :ok
+  end
+
+  defp warn_once(key, name, replacement, removed_in) do
+    key = {__MODULE__, key}
 
     unless :persistent_term.get(key, false) do
       :persistent_term.put(key, true)
 
       Logger.warning(
-        "LanternUI #{component}/1 is deprecated and will be removed in #{removed_in}; use #{replacement} instead"
+        "LanternUI #{name} is deprecated and will be removed in #{removed_in}; use #{replacement} instead"
       )
     end
 

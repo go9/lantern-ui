@@ -24,7 +24,6 @@ function fixture({
   role = "dialog",
   mode = "client",
   open = false,
-  esc = true,
   outside = true,
   extraRoot = "",
 } = {}) {
@@ -34,16 +33,15 @@ function fixture({
   // present only when the server asserts open.
   const serverOpen = open && mode !== "controlled" ? `data-open=""` : ""
   // Mirrors `Modal.modal` HEEx: `hidden={!@open}` lives on the ROOT, never
-  // on the content — Zag owns both after mount (flicker #3448).
+  // on the content — Zag owns both after mount.
   return `
   <div id="${id}" data-zag ${binding}
-    data-role="${role}" ${serverOpen}
-    data-close-on-esc="${esc}" data-close-on-outside="${outside}" ${extraRoot}${open ? "" : " hidden"}>
+    ${serverOpen} data-close-on-outside="${outside}" ${extraRoot}${open ? "" : " hidden"}>
     <div data-scope="dialog" data-part="backdrop" class="lui-modal-backdrop"></div>
     <div data-scope="dialog" data-part="positioner">
-      <div data-scope="dialog" data-part="content" class="lui-modal-panel" role="${role}" aria-modal="true">
+      <div data-scope="dialog" data-part="content" class="lui-modal-panel" role="${role}" aria-modal="true" aria-labelledby="confirm-title">
         <button type="button" data-scope="dialog" data-part="close-trigger" class="lui-modal-close" aria-label="Close">x</button>
-        <h2>Delete 3 objects?</h2>
+        <h2 id="confirm-title">Delete 3 objects?</h2>
         <button type="button" class="confirm">Delete</button>
       </div>
     </div>
@@ -55,7 +53,6 @@ function mount(html, opts = {}) {
   const ctx = mountZag(LanternZagDialog, html, {
     rootId: "confirm",
     componentKey: "__lanternDialog",
-    clientEvent: "dialog-toggled",
     liveSocket: { execJS: (el, cmd) => execJS.push(cmd) },
     ...opts,
   })
@@ -112,7 +109,7 @@ test("server push open/close honors the id (LanternUI.open_dialog(socket, id) co
   assertVisibility(el, false)
 })
 
-test("Escape closes when close-on-esc, never when prevented", async () => {
+test("Escape closes", async () => {
   const { el, component, document } = mount(fixture())
   await sleep()
 
@@ -123,8 +120,9 @@ test("Escape closes when close-on-esc, never when prevented", async () => {
   await waitFor(() => component().api.open === false)
 })
 
-test("prevent_closing blocks Escape", async () => {  const { el, component, document } = mount(
-    fixture({ esc: false, outside: false, extraRoot: `data-prevent-closing` })
+test("prevent_closing blocks Escape", async () => {
+  const { el, component, document } = mount(
+    fixture({ extraRoot: `data-prevent-closing` })
   )
   await sleep()
 
@@ -156,21 +154,21 @@ test("server data-open patch re-opens; withdrawing it closes silently (no on_clo
   assert.deepEqual(execJS, [])
 })
 
-test("client close runs on_close and pushes; client open runs on_open", async () => {
+test("client close runs on_close and pushes; opening runs nothing", async () => {
   const { el, pushEvent, execJS } = mount(
     fixture({
-      extraRoot: `data-on-change="dlg_changed" data-on-change-client="dialog-toggled" data-on-open="OPEN-CMD" data-on-close="CLOSE-CMD"`,
+      extraRoot: `data-on-change="dlg_changed" data-on-close="CLOSE-CMD"`,
     })
   )
   await sleep()
 
   openDialog(el)
   await sleep(50)
-  assert.deepEqual(execJS, ["OPEN-CMD"])
+  assert.deepEqual(execJS, [])
 
   closeDialog(el)
   await sleep(50)
-  assert.deepEqual(execJS, ["OPEN-CMD", "CLOSE-CMD"])
+  assert.deepEqual(execJS, ["CLOSE-CMD"])
   assert.deepEqual(pushEvent, [
     { event: "dlg_changed", payload: { id: "confirm", open: true } },
     { event: "dlg_changed", payload: { id: "confirm", open: false } },
@@ -215,6 +213,20 @@ test("initial-focus selector resolves to the machine's focus target", async () =
   const { el } = mount(fixture({ extraRoot: `data-initial-focus=".confirm"` }))
   await sleep()
 
-  const target = dialogLayoutProps(el, {}).initialFocusEl()
+  const target = dialogLayoutProps(el).initialFocusEl()
   assert.equal(target, el.querySelector(".confirm"))
+})
+
+test("the server's role and name survive opening and patches", async () => {
+  const ctx = mount(fixture({ role: "alertdialog" }))
+  await sleep()
+  openDialog(ctx.el)
+  await waitFor(() => ctx.component().api.open === true)
+  ctx.patch((root) => root.setAttribute("data-placement", "top"))
+  await sleep()
+
+  assert.equal(content(ctx.el).getAttribute("role"), "alertdialog")
+  assert.equal(content(ctx.el).getAttribute("aria-labelledby"), "confirm-title")
+  assert.equal(content(ctx.el).hasAttribute("aria-label"), false)
+  assert.equal(content(ctx.el).hasAttribute("aria-describedby"), false)
 })

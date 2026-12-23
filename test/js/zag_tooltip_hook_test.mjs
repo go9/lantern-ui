@@ -15,17 +15,12 @@ afterEach(() => {
   mounts.splice(0).forEach((m) => m.unmount())
 })
 
-function fixture({ id = "tip1", mode = "client", open = false, extraRoot = "" } = {}) {
-  const binding =
-    mode === "controlled"
-      ? `data-controlled data-value="${open}"`
-      : `data-default-value="${open}"`
+function fixture() {
   return `
-  <span id="${id}" data-zag ${binding}
-    data-placement="top" data-delay="0" ${extraRoot}>
-    <span data-scope="tooltip" data-part="trigger" tabindex="0"><button>Hover me</button></span>
+  <span id="tip1" data-zag data-placement="top" data-delay="0">
+    <span data-scope="tooltip" data-part="trigger"><button>Hover me</button></span>
     <span data-scope="tooltip" data-part="positioner">
-      <span data-scope="tooltip" data-part="content" class="lui-tooltip" role="tooltip" hidden>Tip text<span data-scope="tooltip" data-part="arrow" class="lui-tooltip-arrow"></span></span>
+      <span data-scope="tooltip" data-part="content" class="lui-tooltip" role="tooltip" hidden>Tip text</span>
     </span>
   </span>`
 }
@@ -34,7 +29,6 @@ function mount(html, opts = {}) {
   const ctx = mountZag(LanternZagTooltip, html, {
     rootId: "tip1",
     componentKey: "__lanternTooltip",
-    clientEvent: "tip-toggled",
     ...opts,
   })
   mounts.push(ctx)
@@ -55,7 +49,7 @@ const closeTooltip = (el) => {
   )
 }
 
-test("client mode: hover opens the tip, leaving closes it", async () => {
+test("hover opens the tip, leaving closes it", async () => {
   const { el, component } = mount(fixture())
   await sleep()
 
@@ -71,21 +65,7 @@ test("client mode: hover opens the tip, leaving closes it", async () => {
   assert.equal(content(el).hidden, true)
 })
 
-test("client mode: open change pushes a server event and dispatches a client event", async () => {
-  const { el, pushEvent, clientEvents, component } = mount(
-    fixture({ extraRoot: `data-on-change="tip_changed" data-on-change-client="tip-toggled"` })
-  )
-  await sleep()
-
-  openTooltip(el)
-  await waitFor(() => component().api.open === true)
-
-  assert.deepEqual(pushEvent, [{ event: "tip_changed", payload: { id: "tip1", open: true } }])
-  assert.equal(clientEvents.length, 1)
-  assert.deepEqual(clientEvents[0].detail, { id: "tip1", open: true })
-})
-
-test("client mode: an unrelated server patch does not reset open state", async () => {
+test("an unrelated server patch does not reset open state", async () => {
   const ctx = mount(fixture())
   const { el, component } = ctx
   await sleep()
@@ -102,73 +82,52 @@ test("client mode: an unrelated server patch does not reset open state", async (
   assert.equal(content(el).hidden, false)
 })
 
-test("controlled mode: the server value is truth on mount and on patch", async () => {
-  const ctx = mount(fixture({ mode: "controlled", open: true }))
-  const { el, component } = ctx
-  await sleep(50)
+const OTHERS = {
+  text: "Hover me",
+  "a disabled button": '<button disabled aria-label="Copy">x</button>',
+  "a disabled link": '<a role="link" aria-disabled="true">x</a>',
+}
 
-  assert.equal(component().api.open, true)
-
-  // Server closes: patch flows into the machine.
-  ctx.patch((root) => root.setAttribute("data-value", "false"))
+test("the control inside is the only tab stop and has the description", async () => {
+  const ctx = mount(fixture().replace("<button>", '<button aria-describedby="help">'))
   await sleep()
-  assert.equal(component().api.open, false)
-  assert.equal(content(el).hidden, true)
-})
-
-test("controlled mode: a client open that matches the server value does not re-notify", async () => {
-  const { el, pushEvent } = mount(
-    fixture({ mode: "controlled", open: true, extraRoot: `data-on-change="tip_changed"` })
-  )
-  await sleep(50)
-
-  // Already open per the server; hovering is an echo, not a change.
-  closeTooltip(el)
+  const trigger = ctx.el.querySelector('[data-part="trigger"]')
+  const button = ctx.el.querySelector("button")
+  // A second render must not add the id again.
+  ctx.patch((root) => root.setAttribute("data-delay", "10"))
   await sleep()
-  openTooltip(el)
-  await sleep()
-
-  const opens = pushEvent.filter((p) => p.payload.open === true)
-  assert.equal(opens.length, 0)
-})
-
-test("server and DOM set-open events drive the machine", async () => {
-  const { el, component, serverPush } = mount(fixture())
-  await sleep()
-
-  serverPush("lantern:tooltip:set-open", { id: "tip1", open: true })
-  await sleep()
-  assert.equal(component().api.open, true)
-
-  el.dispatchEvent(
-    new el.ownerDocument.defaultView.CustomEvent("lantern:tooltip:set-open", {
-      bubbles: true,
-      detail: { open: false },
-    })
-  )
-  await sleep()
-  assert.equal(component().api.open, false)
-
-  // Wrong id: ignored.
-  serverPush("lantern:tooltip:set-open", { id: "other", open: true })
-  await sleep()
-  assert.equal(component().api.open, false)
-})
-
-test("a tip around a button adds no tab stop, one around text keeps its own", async () => {
-  const button = mount(fixture())
-  await sleep()
-  const trigger = button.el.querySelector('[data-part="trigger"]')
   assert.equal(trigger.hasAttribute("tabindex"), false)
+  assert.equal(trigger.hasAttribute("aria-describedby"), false)
+  assert.equal(button.getAttribute("aria-describedby"), `help ${content(ctx.el).id}`)
+})
 
-  // The server copy still has it, so a patch puts it back.
-  trigger.setAttribute("tabindex", "0")
-  button.component().render()
-  assert.equal(trigger.hasAttribute("tabindex"), false)
+for (const [name, inner] of Object.entries(OTHERS)) {
+  test(`around ${name} the tooltip itself is the tab stop`, async () => {
+    const { el } = mount(fixture().replace("<button>Hover me</button>", inner))
+    await sleep()
+    const trigger = el.querySelector('[data-part="trigger"]')
+    assert.equal(trigger.getAttribute("tabindex"), "0")
+    assert.equal(trigger.getAttribute("aria-describedby"), content(el).id)
+  })
+}
 
-  const text = mount(fixture().replace("<button>Hover me</button>", "Hover me"))
+test("the tab stop moves when a patch disables or enables the button", async () => {
+  const ctx = mount(fixture())
   await sleep()
-  assert.equal(text.el.querySelector('[data-part="trigger"]').getAttribute("tabindex"), "0")
+  const trigger = ctx.el.querySelector('[data-part="trigger"]')
+  const button = ctx.el.querySelector("button")
+  ctx.patch(() => (button.disabled = true))
+  await sleep()
+  assert.equal(trigger.getAttribute("tabindex"), "0")
+  ctx.patch(() => (button.disabled = false))
+  await sleep()
+  assert.equal(trigger.hasAttribute("tabindex"), false)
+})
+
+test("a tip that repeats the control's name is not a description too", async () => {
+  const { el } = mount(fixture().replace("<button>", '<button aria-label="Tip text">'))
+  await sleep()
+  assert.equal(el.querySelector("button").hasAttribute("aria-describedby"), false)
 })
 
 test("focus on the button inside opens the tip", async () => {
