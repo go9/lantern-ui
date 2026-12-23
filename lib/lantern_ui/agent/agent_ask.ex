@@ -8,8 +8,10 @@ defmodule LanternUI.Agent.AgentAsk do
   import LanternUI.Agent.ApprovalCard, only: [choices: 1]
   import LanternUI.Agent.Text, only: [pill: 1, shimmer: 1]
   import LanternUI.Components.Button
+  import LanternUI.Components.Collapsible
   import LanternUI.Components.Form, only: [error: 1, input: 1]
   import LanternUI.Components.Icon
+  import LanternUI.Components.RelativeTime
 
   alias LanternUI.Class
   alias LanternUI.Shared
@@ -31,6 +33,8 @@ defmodule LanternUI.Agent.AgentAsk do
   | `text` | `"answer"` is a text |
   | `secret` | `"password"` is the secret. Phoenix keeps that name out of the logs |
   | `file` | the file is in your `upload` |
+
+  A word between backticks in the `title` shows as code.
 
   The text inside is the reason. `evidence` shows what made the agent ask:
 
@@ -69,6 +73,39 @@ defmodule LanternUI.Agent.AgentAsk do
         on_submit="answer"
       />
 
+  With `press` one press on an option answers, and the recommended one comes first. An option with
+  a `confirm` text asks again before it counts:
+
+      <.agent_ask
+        id="release"
+        type="choice"
+        title="Release `v1.4`?"
+        press
+        waiting_since={@ask.inserted_at}
+        options={[
+          %{label: "Release now", value: "now", description: "Goes to every shop"},
+          %{label: "Drop it", value: "drop", confirm: "This deletes the draft."}
+        ]}
+        recommended="now"
+        other="Something else"
+        on_submit="answer"
+      >
+        The checks have passed.
+        <:details>12 changes since the last release.</:details>
+      </.agent_ask>
+
+  `approve` and `yes_no` can take words along, as `"comment"`. `comment` lets people add some,
+  `submit_reason` and `decline_reason` ask for them:
+
+      <.agent_ask
+        id="merge"
+        title="Merge without the checks?"
+        submit_reason="Why is that fine?"
+        decline="Send back…"
+        decline_reason="What has to change?"
+        on_submit="answer"
+      />
+
   Reasons why LiveView refuses a file stand beside its name.
 
   A secret goes to the server once. No attribute takes one, so none can come back to the
@@ -89,15 +126,40 @@ defmodule LanternUI.Agent.AgentAsk do
   )
 
   attr(:title, :string, required: true, doc: "The question.")
+
+  attr(:variant, :string,
+    default: "card",
+    values: ~w(card plain),
+    doc:
+      "`plain` has no card, for inside a row or a panel. Once it is done, only its `note` is left."
+  )
+
+  attr(:waiting_since, :any, default: nil, doc: "A `DateTime`. Shows how long it has waited.")
   attr(:type, :string, default: "approve", values: @types, doc: "How it is answered.")
   attr(:options, :list, default: [], doc: "What to pick from, as in `choices/1`.")
-  attr(:recommended, :any, default: nil, doc: "The value of the option the agent recommends.")
+
+  attr(:recommended, :any,
+    default: nil,
+    doc:
+      "The value of the option the agent recommends. For `text`, an answer to send in one press."
+  )
+
+  attr(:press, :boolean, default: false, doc: "For `choice`: one press on an option answers.")
+  attr(:min, :integer, default: nil, doc: "For `choices`: how many to pick at least.")
+  attr(:max, :integer, default: nil, doc: "For `choices`: how many to pick at most.")
   attr(:other, :string, default: nil, doc: "Placeholder of a field for an answer of one's own.")
   attr(:placeholder, :string, default: nil, doc: "Hint in the field of `text` and `secret`.")
 
   attr(:upload, Phoenix.LiveView.UploadConfig,
     default: nil,
     doc: "For `file`: `@uploads.name`. Without it the form posts the file to `action`."
+  )
+
+  attr(:help, :string, default: nil, doc: "A line under the field, such as where a secret goes.")
+
+  attr(:confirm_word, :string,
+    default: nil,
+    doc: "For `secret`: a word people type before they can send it. It is in `\"confirm\"`."
   )
 
   attr(:error, :string, default: nil, doc: "What is wrong with the answer.")
@@ -120,6 +182,27 @@ defmodule LanternUI.Agent.AgentAsk do
     doc: "Text of the other button of `approve` and `yes_no`."
   )
 
+  attr(:comment, :string,
+    default: nil,
+    doc:
+      "Text of a button that opens a field for words with either answer, such as `Add a comment`."
+  )
+
+  attr(:submit_reason, :string,
+    default: nil,
+    doc: "Asks for a reason with the main answer: the hint in its field."
+  )
+
+  attr(:decline_reason, :string,
+    default: nil,
+    doc: "Asks for a reason after a press on the other button: the hint in its field."
+  )
+
+  attr(:disabled_reason, :string,
+    default: nil,
+    doc: "Why the main button does not work yet. It turns the button off."
+  )
+
   attr(:dismiss, :string, default: nil, doc: "Text of a button that puts the question away.")
   attr(:discuss, :string, default: nil, doc: "Text of a button that answers by talking first.")
   attr(:on_submit, :any, default: nil, doc: "Event or `JS` command that gets the answer.")
@@ -137,6 +220,12 @@ defmodule LanternUI.Agent.AgentAsk do
   )
 
   slot(:inner_block, doc: "The reason, in a sentence or two.")
+
+  slot :details, doc: "Everything else, folded behind one word. It stays as people left it." do
+    attr(:label, :string, doc: "That word. `Details` without it.")
+  end
+
+  slot(:action, doc: "Links and buttons of your own after the others.")
 
   slot :evidence, doc: "What made the agent ask, as lines on a small sheet at the side." do
     attr(:title, :string, doc: "Where it was seen.")
@@ -156,11 +245,19 @@ defmodule LanternUI.Agent.AgentAsk do
       |> assign(submit: assigns.submit || Shared.translate(submit))
       |> assign(decline: assigns.decline || (decline && Shared.translate(decline)))
 
+    assigns =
+      assign(assigns,
+        plain?: assigns.variant == "plain",
+        press?: type == "choice" and assigns.press,
+        name: String.replace(assigns.title, "`", "")
+      )
+
     ~H"""
     <.form
       for={%{}}
       id={@id}
-      class={Class.merge(["lui-agent-ask lui-agent-card", @class])}
+      class={Class.merge(["lui-agent-ask", !@plain? && "lui-agent-card", @class])}
+      data-variant={@plain? && "plain"}
       aria-labelledby={"#{@id}-title"}
       multipart={@type == "file"}
       phx-hook="LanternAgentAsk"
@@ -172,12 +269,26 @@ defmodule LanternUI.Agent.AgentAsk do
       {@rest}
     >
       <div class="lui-agent-ask-main">
-        <div>
-          <h3 id={"#{@id}-title"}>{@title}</h3>
+        <div :if={!@plain? || @state != "done"}>
+          <div class="lui-agent-ask-head">
+            <h3 id={"#{@id}-title"}><.title text={@title} /></h3>
+            <.pill :if={@waiting_since && @state == "waiting"}>
+              <.icon name="clock" /><span class="lui-agent-ask-waiting">{Shared.translate("Waiting")}</span><.relative_time
+                id={"#{@id}-waiting"}
+                datetime={@waiting_since}
+                format="elapsed"
+              />
+            </.pill>
+          </div>
           <p :if={@inner_block != []}>{render_slot(@inner_block)}</p>
+          <.collapsible :for={details <- @details} variant="quiet" class="lui-agent-ask-details">
+            <:header>{details[:label] || Shared.translate("Details")}</:header>
+            {render_slot(details)}
+          </.collapsible>
         </div>
         <div :if={!@yes && @state != "done"} class="lui-agent-ask-answer">{answer(assigns)}</div>
         <.error :if={@error} id={"#{@id}-error"} role="alert">{@error}</.error>
+        {if @yes && @state == "waiting", do: words(assigns)}
         <div class="lui-agent-ask-foot">
           <p role="status">
             <span :if={@state == "working"} class="lui-agent-ask-working">
@@ -201,12 +312,197 @@ defmodule LanternUI.Agent.AgentAsk do
     """
   end
 
+  # Words between backticks are code.
+  defp title(assigns) do
+    parts = String.split(assigns.text, "`")
+    parts = if rem(length(parts), 2) == 1, do: Enum.with_index(parts), else: [{assigns.text, 0}]
+    assigns = assign(assigns, :parts, parts)
+
+    ~H"""
+    <span phx-no-format><%= for {part, i} <- @parts do %><code :if={rem(i, 2) == 1}>{part}</code>{if rem(i, 2) == 0, do: part}<% end %></span>
+    """
+  end
+
+  # The words that go with approve and decline. Opening the one for "no" turns the other off.
+  defp words(assigns) do
+    ~H"""
+    <textarea
+      :if={@comment || @submit_reason}
+      id={"#{@id}-comment"}
+      name="comment"
+      rows="2"
+      hidden={!@submit_reason}
+      required={!!@submit_reason}
+      placeholder={@submit_reason || @comment}
+      aria-label={@submit_reason || @comment}
+      class="lui-agent-ask-words"
+      phx-mounted={JS.ignore_attributes(["hidden", "disabled"])}
+    ></textarea>
+    <fieldset
+      :if={@decline_reason}
+      id={"#{@id}-decline"}
+      class="lui-agent-ask-decline"
+      hidden
+      disabled
+      phx-mounted={JS.ignore_attributes(["hidden", "disabled"])}
+    >
+      <textarea
+        id={"#{@id}-decline-reason"}
+        name="comment"
+        rows="2"
+        required
+        placeholder={@decline_reason}
+        aria-label={@decline_reason}
+        class="lui-agent-ask-words"
+      ></textarea>
+      <div class="lui-agent-ask-foot">
+        <.button
+          type="submit"
+          name="answer"
+          value={@no}
+          size="sm"
+          variant="solid"
+          class="lui-agent-btn"
+        >
+          {String.trim_trailing(@decline, "…")}
+        </.button>
+        <.button
+          type="button"
+          size="sm"
+          variant="ghost"
+          class="lui-agent-btn"
+          phx-click={decline(@id, false)}
+        >
+          {Shared.translate("Cancel")}
+        </.button>
+      </div>
+    </fieldset>
+    """
+  end
+
+  defp decline(id, true) do
+    {"disabled", ""}
+    |> JS.set_attribute(to: "##{id}-comment")
+    |> JS.remove_attribute("disabled", to: "##{id}-decline")
+    |> show("#{id}-decline", "#{id}-decline-reason")
+  end
+
+  defp decline(id, false) do
+    {"disabled", ""}
+    |> JS.set_attribute(to: "##{id}-decline")
+    |> JS.set_attribute({"hidden", ""}, to: "##{id}-decline")
+    |> JS.remove_attribute("disabled", to: "##{id}-comment")
+    |> JS.focus(to: "##{id}-no")
+  end
+
+  defp show(js \\ %JS{}, id, focus),
+    do: js |> JS.remove_attribute("hidden", to: "##{id}") |> JS.focus(to: "##{focus}")
+
+  defp answer(%{press?: true} = assigns) do
+    recommended = to_string(assigns.recommended)
+
+    options =
+      (assigns.options || [])
+      |> Enum.map(&Map.put(option(&1), :recommended?, to_string(option(&1).value) == recommended))
+      |> Enum.sort_by(&(!&1.recommended?))
+      |> Enum.with_index()
+
+    assigns = assign(assigns, :options, options)
+
+    ~H"""
+    <div class="lui-agent-ask-press" role="group" aria-label={@name}>
+      <.button
+        :for={{option, i} <- @options}
+        type={if option[:confirm], do: "button", else: "submit"}
+        name={!option[:confirm] && "answer"}
+        value={!option[:confirm] && option.value}
+        size="sm"
+        variant={if option.recommended?, do: "solid", else: "surface"}
+        class={["lui-agent-btn", option.recommended? && "lui-agent-ask-first"]}
+        disabled={@state == "working"}
+        phx-click={
+          option[:confirm] && show("#{@id}-confirm-#{i}", "#{@id}-confirm-#{i} button:last-child")
+        }
+      >
+        <span>
+          {option.label}
+          <span :if={option.recommended?} class="lui-agent-ask-mark">{Shared.translate("Recommended")}</span>
+          <small :if={option[:description]}>{option.description}</small>
+        </span>
+      </.button>
+    </div>
+    <div
+      :for={{option, i} <- @options}
+      :if={option[:confirm]}
+      id={"#{@id}-confirm-#{i}"}
+      class="lui-agent-ask-confirm"
+      role="group"
+      aria-label={option.label}
+      hidden
+      phx-mounted={JS.ignore_attributes("hidden")}
+    >
+      <p>{option.confirm}</p>
+      <div class="lui-agent-ask-foot">
+        <.button
+          type="submit"
+          name="answer"
+          value={option.value}
+          size="sm"
+          variant="solid"
+          color="danger"
+          class="lui-agent-btn"
+          disabled={@state == "working"}
+        >
+          {option.label}
+        </.button>
+        <.button
+          type="button"
+          size="sm"
+          variant="ghost"
+          class="lui-agent-btn"
+          phx-click={JS.set_attribute({"hidden", ""}, to: "##{@id}-confirm-#{i}")}
+        >
+          {Shared.translate("Cancel")}
+        </.button>
+      </div>
+    </div>
+    <div :if={@other} class="lui-agent-ask-other">
+      <.button
+        type="button"
+        id={"#{@id}-other-open"}
+        size="sm"
+        variant="link"
+        color="neutral"
+        disabled={@state == "working"}
+        phx-click={show("#{@id}-other", "#{@id}-other input") |> JS.set_attribute({"hidden", ""})}
+        phx-mounted={JS.ignore_attributes("hidden")}
+      >{@other}</.button>
+      <div id={"#{@id}-other"} hidden phx-mounted={JS.ignore_attributes("hidden")}>
+        <.input
+          id={"#{@id}-other-answer"}
+          name="answer_other"
+          size="sm"
+          placeholder={@other}
+          aria-label={@other}
+          disabled={@state == "working"}
+          autocomplete="off"
+        />
+        <.button type="submit" size="sm" variant="solid" class="lui-agent-btn lui-agent-go">
+          {@submit}
+        </.button>
+      </div>
+    </div>
+    """
+  end
+
   defp answer(%{type: type} = assigns) when type in ~w(choice choices) do
     ~H"""
     <.choices
       id={"#{@id}-choices"}
       name="answer"
-      label={@title}
+      label={@name}
+      min={@min}
+      max={@max}
       options={@options || []}
       multiple={@type == "choices"}
       recommended={@recommended}
@@ -243,6 +539,18 @@ defmodule LanternUI.Agent.AgentAsk do
 
   defp answer(assigns) do
     ~H"""
+    <p :if={@type == "text" && @recommended && @state == "waiting"} class="lui-agent-ask-suggestion">
+      <span><b>{Shared.translate("Recommended:")}</b> {@recommended}</span>
+      <.button
+        type="button"
+        size="sm"
+        variant="surface"
+        class="lui-agent-btn"
+        data-answer={@recommended}
+      >
+        {Shared.translate("Use this answer")}
+      </.button>
+    </p>
     <.input
       id={"#{@id}-answer"}
       type={if @type == "secret", do: "password", else: "text"}
@@ -252,10 +560,36 @@ defmodule LanternUI.Agent.AgentAsk do
       autocomplete="off"
       aria-labelledby={"#{@id}-title"}
       aria-invalid={@error && "true"}
-      aria-describedby={@error && "#{@id}-error"}
+      aria-describedby={described(@id, @error, @help)}
+      required={!!@confirm_word}
+    />
+    <p :if={@help} id={"#{@id}-help"} class="lui-agent-ask-help">{@help}</p>
+    <.input
+      :if={@type == "secret" && @confirm_word}
+      id={"#{@id}-confirm"}
+      name="confirm"
+      size="sm"
+      placeholder={Shared.translate("Type %{word} to confirm", word: @confirm_word)}
+      aria-label={Shared.translate("Type %{word} to confirm", word: @confirm_word)}
+      pattern={exactly(@confirm_word)}
+      required
+      disabled={@state == "working"}
+      autocomplete="off"
     />
     """
   end
+
+  # Not `Regex.escape/1`: a browser ignores a pattern with an escape it does not need, such as `\-`.
+  defp exactly(word), do: String.replace(word, ~r/[\\^$.*+?()\[\]{}|\/]/, "\\\\\\0")
+
+  defp described(id, error, help) do
+    ids = for {given, name} <- [{error, "error"}, {help, "help"}], given, do: "#{id}-#{name}"
+    if ids != [], do: Enum.join(ids, " ")
+  end
+
+  defp option({label, value}), do: %{label: label, value: value}
+  defp option(%{} = option), do: option
+  defp option(text), do: %{label: text, value: text}
 
   defp refused(upload) do
     for {_ref, reason} <- upload.errors, uniq: true do
@@ -271,25 +605,44 @@ defmodule LanternUI.Agent.AgentAsk do
   defp actions(assigns) do
     ~H"""
     <.button
+      :if={!@press?}
       type="submit"
       name={@yes && "answer"}
       value={@yes}
       size="sm"
       variant="solid"
       class="lui-agent-btn lui-agent-go"
+      disabled={!!@disabled_reason}
+      data-off={@disabled_reason && ""}
+      aria-describedby={@disabled_reason && "#{@id}-off"}
     >
       {@submit}
     </.button>
     <.button
       :if={@no}
-      type="submit"
-      name="answer"
-      value={@no}
+      id={"#{@id}-no"}
+      type={if @decline_reason, do: "button", else: "submit"}
+      name={!@decline_reason && "answer"}
+      value={!@decline_reason && @no}
       size="sm"
       variant="ghost"
       class="lui-agent-btn"
+      phx-click={@decline_reason && decline(@id, true)}
+      formnovalidate
     >
       {@decline}
+    </.button>
+    <.button
+      :if={@yes && @comment && !@submit_reason}
+      type="button"
+      size="sm"
+      variant="ghost"
+      class="lui-agent-btn"
+      phx-click={show("#{@id}-comment", "#{@id}-comment") |> JS.set_attribute({"hidden", ""})}
+      id={"#{@id}-comment-open"}
+      phx-mounted={JS.ignore_attributes("hidden")}
+    >
+      {@comment}
     </.button>
     <.button
       :for={{action, text} <- [{"discuss", @discuss}, {"dismiss", @dismiss}]}
@@ -304,6 +657,8 @@ defmodule LanternUI.Agent.AgentAsk do
     >
       {text}
     </.button>
+    {render_slot(@action)}
+    <p :if={@disabled_reason} id={"#{@id}-off"} class="lui-agent-ask-help">{@disabled_reason}</p>
     <%!-- Only shown inside agent_asks. --%>
     <button
       type="button"

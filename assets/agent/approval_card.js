@@ -154,11 +154,24 @@ export const LanternAgentApproval = {
 // One choice, or words of one's own: the one takes the other back.
 export const LanternAgentChoices = {
   mounted() {
+    this.limit()
     this.el.addEventListener("input", ({ target }) => {
+      this.limit()
       const radios = this.el.querySelectorAll("[type=radio]")
       const other = this.el.querySelector("[type=text]")
       if (target === other && other.value) radios.forEach((radio) => (radio.checked = false))
       else if (other && target.type === "radio") other.value = ""
     })
+  },
+  updated() {
+    this.limit()
+  },
+  // At the most, the others are off. Below the least, the form does not go.
+  limit() {
+    const { min = 0, max = Infinity } = this.el.dataset
+    const boxes = [...this.el.querySelectorAll("[type=checkbox]")]
+    const picked = boxes.filter((box) => box.checked).length
+    for (const box of boxes) box.disabled = !box.checked && picked >= max
+    boxes[0]?.setCustomValidity(picked && picked < min ? this.el.querySelector(".lui-agent-choices-hint").textContent : "")
   },
 }
