@@ -67,4 +67,36 @@ defmodule LanternUI.SplitPaneTest do
       end
     end
   end
+
+  test "nil bounds and pane mean the defaults" do
+    html =
+      (fn assigns ->
+         ~H"""
+         <.split_pane
+           id="x"
+           label="Width"
+           size={nil}
+           min={nil}
+           max={nil}
+           mobile_pane={nil}
+           storage_key={nil}
+           class={nil}
+         >
+           <:primary>a</:primary>
+           <:secondary>b</:secondary>
+         </.split_pane>
+         """
+       end).(%{__changed__: nil})
+      |> rendered_to_string()
+
+    assert html =~ ~s(aria-valuenow="35")
+    assert html =~ ~s(data-mobile-pane="primary")
+    assert html =~ ~s(aria-valuemin="20")
+    assert html =~ ~s(aria-valuemax="80")
+  end
+
+  test "passes the structural ARIA conformance gate" do
+    html = fixture(%{__changed__: nil, size: 35}) |> rendered_to_string()
+    assert LanternUI.ARIAConformance.audit(html) == []
+  end
 end

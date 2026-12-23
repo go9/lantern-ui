@@ -1,35 +1,29 @@
 defmodule LanternUI.Components.SplitPane do
   @moduledoc """
-  Two resizable columns for list/detail pages and main/cockpit layouts.
-
-  `size`, `min` and `max` are percentages of the available column space,
-  measured from inline-start. Width is remembered only when `storage_key` is set;
-  scope that key to the signed-in user/project. The hook owns the resized style
-  and separator value after mount; the server owns `mobile_pane`.
-
-  Below 48rem only `mobile_pane` is displayed. Put selection/Back controls in
-  your content and update this attr in LiveView; drawer/collapse policy belongs
-  to the host. Slots remain mounted, so drafts survive switching panes.
-
-      <.split_pane id="reports" label="Reports list width" storage_key="reports">
-        <:primary>Report list</:primary>
-        <:secondary>Selected report</:secondary>
-      </.split_pane>
-
-  Keyboard: Left/Right resize by 1%, Shift by 10%; Home/End reach the bounds.
-  Inline direction is respected. There is no animation, including under reduced
-  motion. Without JavaScript the initial columns and mobile selection still work.
+  `split_pane/1` is two columns with a line between them that people drag, for a list
+  beside its detail. The `LanternSplitPane` hook resizes by pointer and keyboard; the
+  server decides which column shows on a narrow screen.
   """
   use Phoenix.Component
   alias LanternUI.Class
   alias Phoenix.LiveView.JS
 
-  attr(:id, :string,
-    required: true,
-    doc: "Stable root id; pane and separator ids derive from it."
-  )
+  @doc """
+  Two columns, the first one resizable. `size`, `min` and `max` are its width in
+  percent. Below 48rem only `mobile_pane` shows; change it from your own selection and
+  back controls. Both columns stay in the page, so a half-written form survives.
 
-  attr(:label, :string, required: true, doc: "Accessible name of the resize separator.")
+      <.split_pane id="reports" label="Width of the list" storage_key="reports">
+        <:primary>Report list</:primary>
+        <:secondary>Selected report</:secondary>
+      </.split_pane>
+
+  Left and Right resize by 1%, with Shift by 10%; Home and End go to the limits.
+  `storage_key` keeps the width in this browser, so put the user or project in it.
+  """
+  attr(:id, :string, required: true, doc: "Stable id; the columns and line derive theirs.")
+
+  attr(:label, :string, required: true, doc: "Accessible name of the line that resizes.")
   attr(:size, :integer, default: 35, doc: "Initial primary width as a percentage.")
   attr(:min, :integer, default: 20, doc: "Minimum primary percentage, greater than zero.")
   attr(:max, :integer, default: 80, doc: "Maximum primary percentage, less than 100.")
@@ -46,8 +40,15 @@ defmodule LanternUI.Components.SplitPane do
   slot(:primary, required: true, doc: "Inline-start content, whose width the separator controls.")
   slot(:secondary, required: true, doc: "Content filling the remaining column space.")
 
-  @doc "Render a horizontal split with a keyboard and pointer resize separator."
   def split_pane(assigns) do
+    assigns =
+      assign(assigns,
+        size: assigns.size || 35,
+        min: assigns.min || 20,
+        max: assigns.max || 80,
+        mobile_pane: assigns.mobile_pane || "primary"
+      )
+
     unless 0 < assigns.min and assigns.min <= assigns.size and assigns.size <= assigns.max and
              assigns.max < 100 do
       raise ArgumentError, "split_pane requires 0 < min <= size <= max < 100"
