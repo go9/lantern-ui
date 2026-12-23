@@ -15,12 +15,15 @@ defmodule LanternUI.ARIAConformanceTest do
 
   alias LanternUI.ARIAConformance
   alias LanternUI.Components.Accordion
+  alias LanternUI.Components.AlertDialog
   alias LanternUI.Components.Autocomplete
   alias LanternUI.Components.Button
   alias LanternUI.Components.Command
+  alias LanternUI.Components.Dropdown
   alias LanternUI.Components.Menu
   alias LanternUI.Components.MessageScroller
   alias LanternUI.Components.Modal
+  alias LanternUI.Components.Popover
   alias LanternUI.Components.ScrollArea
   alias LanternUI.Components.Select
   alias LanternUI.Components.Sheet
@@ -108,6 +111,60 @@ defmodule LanternUI.ARIAConformanceTest do
         """
       end)
       |> assert_conformant()
+    end
+
+    test "modal and alert_dialog: a dialog is named by its title" do
+      render(fn assigns ->
+        ~H"""
+        <Modal.modal id="rename" title="Rename">BODY</Modal.modal>
+        <AlertDialog.alert_dialog id="delete">
+          <:title>Delete?</:title>
+          <:description>This cannot be undone.</:description>
+          <:cancel><Button.button>Keep it</Button.button></:cancel>
+          <:action><Button.button>Delete</Button.button></:action>
+        </AlertDialog.alert_dialog>
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "popover: the panel is a dialog named by its button" do
+      render(fn assigns ->
+        ~H"""
+        <Popover.popover id="filters">
+          <Button.button>Filters</Button.button>
+          <:content>BODY</:content>
+        </Popover.popover>
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "tooltip: a hint that the hook makes the description of its control" do
+      render(fn assigns ->
+        ~H"""
+        <Tooltip.tooltip value="Copies the link"><Button.button>Copy</Button.button></Tooltip.tooltip>
+        """
+      end)
+      # The tooltip takes its name from its own text.
+      |> assert_conformant(hook_owned: ["aria-label"])
+    end
+
+    test "dropdown: a menu of dropdown_button, dropdown_link, dropdown_header, dropdown_separator and dropdown_custom" do
+      render(fn assigns ->
+        ~H"""
+        <Dropdown.dropdown id="actions" label="Actions">
+          <Dropdown.dropdown_header>report.pdf</Dropdown.dropdown_header>
+          <Dropdown.dropdown_button>Rename</Dropdown.dropdown_button>
+          <Dropdown.dropdown_link href="/x">Open</Dropdown.dropdown_link>
+          <Dropdown.dropdown_link href="/x" disabled>Share</Dropdown.dropdown_link>
+          <Dropdown.dropdown_separator />
+          <Dropdown.dropdown_custom>Signed in as Priya</Dropdown.dropdown_custom>
+        </Dropdown.dropdown>
+        """
+      end)
+      # The hook points the list at its button.
+      |> assert_conformant(hook_owned: @hook_owned ++ ["aria-label"])
     end
 
     test "slider: role=slider carries valuenow/min/max and a resolvable label" do
@@ -214,25 +271,6 @@ defmodule LanternUI.ARIAConformanceTest do
   end
 
   describe "defect list (#945) — regenerated mechanically, not by hand" do
-    # Found by the gate, missed by a hand survey: `sheet` names its dialog with
-    # `aria-label={@title}` (sheet.ex:81) but `modal` — which shares the dialog
-    # runtime — declares no :title attr at all and leaves role="dialog"
-    # unnamed (modal.ex:71). The only aria-label in modal.ex is on the close
-    # button (:79). Two siblings, one contract, disagreeing.
-    test "modal: role=dialog has no accessible name" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <Modal.modal id="m">BODY</Modal.modal>
-          """
-        end)
-
-      found = violations(html, hook_owned: @hook_owned)
-
-      assert Enum.any?(found, &(&1.kind == :missing_accessible_name and &1.role == "dialog")),
-             "modal now names its dialog — promote it into the conformant block"
-    end
-
     test "switch: no role=switch, so no aria-checked state is exposed" do
       html =
         render(fn assigns ->
@@ -257,20 +295,6 @@ defmodule LanternUI.ARIAConformanceTest do
         """
       end)
       |> assert_conformant(hook_owned: ["aria-expanded", "aria-controls", "aria-selected"])
-    end
-
-    test "tooltip: role=tooltip panel has no id, so nothing can describe-by it" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <Tooltip.tooltip value="Hint">Trigger</Tooltip.tooltip>
-          """
-        end)
-
-      assert html =~ ~s(role="tooltip")
-
-      refute html =~ ~s(aria-describedby),
-             "tooltip now wires aria-describedby — promote it into the conformant block"
     end
 
     test "tabs: tab role is missing its APG companions" do
