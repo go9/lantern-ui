@@ -3,6 +3,10 @@
 @import "./parts.css";
 @import "./text.css";
 /* One line per component, in alphabetical order. */
+@import "./agent_ask.css";
+@import "./approval_card.css";
+@import "./approval_expired.css";
+@import "./credential_setup.css";
 @import "./loading_state.css";
 @import "./thinking.css";
 /* Last: it overrides the tokens above. */
