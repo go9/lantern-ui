@@ -3,7 +3,12 @@
 @import "./parts.css";
 @import "./text.css";
 /* One line per component, in alphabetical order. */
+@import "./agent_avatar.css";
+@import "./agent_screen.css";
 @import "./loading_state.css";
+@import "./task_plan.css";
+@import "./task_rows.css";
 @import "./thinking.css";
+@import "./tool_chips.css";
 /* Last: it overrides the tokens above. */
 @import "./beautiful.css";

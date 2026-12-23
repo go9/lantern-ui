@@ -27,9 +27,14 @@ defmodule LanternUI.Agent do
 
   # One line per component, in alphabetical order. Names must differ from LanternUI's.
   @components %{
+    agent_avatar: LanternUI.Agent.AgentAvatar,
+    agent_screen: LanternUI.Agent.AgentScreen,
     loading_state: LanternUI.Agent.LoadingState,
+    task_plan: LanternUI.Agent.TaskPlan,
+    task_rows: LanternUI.Agent.TaskRows,
     text: LanternUI.Agent.Text,
-    thinking: LanternUI.Agent.Thinking
+    thinking: LanternUI.Agent.Thinking,
+    tool_chips: LanternUI.Agent.ToolChips
   }
 
   @doc false
