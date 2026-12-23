@@ -28,6 +28,9 @@ defmodule LanternUI.Agent.FineTuneCard do
   Shift for steps of ten. The browser sends no number outside `min` and `max`. Check it on the
   server all the same.
 
+  Do not put it inside another form. HTML has no form in a form: the browser drops this one and
+  ends the other too early.
+
   What the person is dragging or typing stays theirs until they let go. Everything else follows
   the server, so an agent can go on working in the same card. Say so with `state`:
 

@@ -46,6 +46,7 @@
 .lui-agent-tune .lui-agent-tune-scrub { align-self: stretch; padding-inline: 2px; cursor: ew-resize; touch-action: none; user-select: none; -webkit-user-select: none; }
 .lui-agent-tune-scrub:hover { color: var(--lantern-fg-muted); }
 .lui-agent-tune-numbers input { flex: 1 0 3ch; min-width: 0; padding: 0; border: 0; outline: none; background: none; color: var(--lantern-fg); font: inherit; font-variant-numeric: tabular-nums; appearance: textfield; }
+@media (pointer: coarse) { .lui-agent-tune-numbers label { gap: 0; } } /* The number is larger there. */
 .lui-agent-tune-numbers input::-webkit-inner-spin-button { display: none; }
 .lui-agent-tune-numbers input + span { flex: none; max-width: 40%; padding-right: 2px; font-size: var(--lui-agent-text-2xs); }
 

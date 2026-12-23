@@ -140,7 +140,8 @@
 .lui-agent-menu .lui-dropdown-item, .lui-dropdown-menu.lui-agent-menu .lui-dropdown-header { white-space: nowrap; }
 .lui-agent-menu .lui-dropdown-header { padding: 0.25rem 0.5rem; font-size: var(--lui-agent-text-3xs); font-weight: 500; color: var(--lantern-fg-subtle); }
 .lui-agent-menu .lui-dropdown-separator { margin: 0.25rem; }
-.lui-agent-menu .lui-select-check { color: inherit; }
+/* One arrow, down. Safari keeps the two. */
+.lui-agent-menu .lui-select-caret path { d: path("M6 9l6 6 6-6"); stroke-width: 2.4; }
 .lui-agent-menu :is(.lui-dropdown-item, .lui-select-option):is(:hover, [data-highlighted]) { background: var(--lantern-surface-hover); }
 @supports (anchor-scope: --lui-agent-row) {
   .lui-dropdown-menu.lui-agent-menu, .lui-agent-menu .lui-select-options { position: relative; anchor-scope: --lui-agent-row; }

@@ -72,7 +72,7 @@ defmodule LanternUI.Agent.Flowchart do
     attr(:x, :any, doc: "Its place, from `on_move`. Goes with `y`.")
     attr(:y, :any, doc: "Its place, from `on_move`. Goes with `x`.")
     attr(:width, :integer, doc: "Width in pixels, 300 without it.")
-    attr(:height, :integer, doc: "Height of a card with a block, so that there is room for it.")
+    attr(:height, :integer, doc: "Height of a card with a block. The next step comes after it.")
   end
 
   def flowchart(assigns) do
@@ -128,8 +128,8 @@ defmodule LanternUI.Agent.Flowchart do
         <.select id="value" name="value" label="Value" value={@value} options={["Mint", "Pistachio"]} />
       </.flowchart_rule>
 
-  It is a form of its own. `on_change` gets the values by name. The `label` of a list is only
-  heard here.
+  It is a form of its own, so the flowchart cannot be inside another form. `on_change` gets the
+  values by name. The `label` of a list is only heard here.
   """
   attr(:id, :string, required: true, doc: "Element id.")
   attr(:word, :string, required: true, doc: "How the line starts, such as `If` or `and`.")
