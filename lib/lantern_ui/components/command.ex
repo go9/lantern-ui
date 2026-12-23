@@ -93,6 +93,7 @@ defmodule LanternUI.Components.Command do
     default: "command_select",
     doc:
       "Event with `%{\"value\" => value}` when an item without a `phx-click` is chosen. " <>
+        "With ⌘ or Ctrl held, `\"mod\" => true` comes with it, for a second way to open. " <>
         "`nil` sends none."
   )
 

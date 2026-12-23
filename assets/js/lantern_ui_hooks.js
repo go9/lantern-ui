@@ -1335,7 +1335,7 @@ const LanternCommand = {
 
     this.el.addEventListener("click", (e) => {
       const item = e.target.closest('[data-part="item"]')
-      if (item && !item.disabled) this.select(item)
+      if (item && !item.disabled) this.select(item, e.metaKey || e.ctrlKey)
     })
     this.el.addEventListener("input", (e) => {
       if (e.target === this.input) this.search(parseInt(this.el.dataset.debounce, 10))
@@ -1508,12 +1508,12 @@ const LanternCommand = {
     delay ? (this.searchTimer = setTimeout(push, delay)) : push()
   },
 
-  select(item) {
+  select(item, mod) {
     // An item carrying its own phx-click is already handled by LiveView —
     // pushing on_select too would fire the consumer's handler twice.
     const event = this.el.dataset.onSelect
     if (event && !item.hasAttribute("phx-click")) {
-      this.pushTo(event, { value: item.dataset.value ?? null })
+      this.pushTo(event, { value: item.dataset.value ?? null, ...(mod && { mod }) })
     }
     if (this.el.dataset.closeOnSelect != null && item.dataset.keepOpen == null) this.hide()
   },
@@ -1537,7 +1537,8 @@ const LanternCommand = {
       this.setActive(to)
     } else if (e.key === "Enter" && items[at]) {
       // A real click, so that an item's own phx-click runs too.
-      items[at].click()
+      const { metaKey, ctrlKey } = e
+      items[at].dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, metaKey, ctrlKey }))
     } else return
     e.preventDefault()
   },

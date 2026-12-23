@@ -606,3 +606,13 @@ test("an item can keep the palette open for a page, where the keys are the page'
   assert.equal(input.value, "ask")
   ctx.unmount()
 })
+
+test("Enter with the command key says so", () => {
+  const h = mountHook(LanternCommand, fixture({ open: true, onSelect: "open", items: [item({ id: "a", label: "A", value: "a" })] }), { rootId: "cmd" })
+  const input = h.el.querySelector('[data-part="input"]')
+  keydown(input, "Enter")
+  h.hook.show()
+  keydown(input, "Enter", { metaKey: true })
+  assert.deepEqual(h.pushEvent.filter(({ event }) => event === "open").map(({ payload }) => payload), [{ value: "a" }, { value: "a", mod: true }])
+  h.unmount()
+})

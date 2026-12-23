@@ -194,7 +194,9 @@ defmodule LanternUI.Components.Tabs do
     attr(:"phx-target", :any, doc: "LiveView target for the click event.")
 
     attr(:on_close, :any,
-      doc: "Event that closes the tab. Adds a cross, and Delete on the keyboard."
+      doc:
+        "Event that closes the tab. Adds a cross, and Delete on the keyboard. " <>
+          "A long name in a `span` ends in …."
     )
   end
 
