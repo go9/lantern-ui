@@ -3,7 +3,8 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 
-import { hooks, keydown, mountHook } from "./helpers/dom.mjs"
+import * as dates from "../../priv/static/hooks/dates.js"
+import { keydown, mountHook } from "./helpers/dom.mjs"
 
 const DATE = ["month", "day", "year"]
 const TIME = ["hour", "minute", "meridiem"]
@@ -11,7 +12,7 @@ const TIME = ["hour", "minute", "meridiem"]
 function mount(value = "", mode = "date", keys = { date: DATE, time: TIME, datetime: [...DATE, ...TIME] }[mode]) {
   const parts = keys.map((key) => `<input data-key="${key}">`).join("")
   const m = mountHook(
-    hooks.LanternDatetimeField,
+    dates.LanternDatetimeField,
     `<form><div id="f" data-mode="${mode}"><input id="due" name="due" value="${value}">${parts}` +
       `<button type="button" data-part="clear"></button></div><button id="after"></button></form>`,
     { rootId: "f" }

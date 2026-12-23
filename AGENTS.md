@@ -8,7 +8,7 @@ library.
 ## Layout
 
 - `lib/lantern_ui/components/*.ex` — one module per component. `lib/lantern_ui.ex` is the registry (`use LanternUI`).
-- `assets/js/lantern_ui_hooks.js` and `assets/js/zag/*` — hooks. `priv/static/` holds the **committed** bundles; rebuild with `npm run build` and commit them.
+- `assets/js/lantern_ui_hooks.js` — hooks. `assets/js/zag/*` and `assets/js/hooks/*` load when a page first needs them. `priv/static/` holds the **committed** bundles; rebuild with `npm run build` and commit them.
 - `priv/static/lantern_ui.css`, `lantern_ui_theme.css` — all styling (`lui-*` classes, `--lantern-*` tokens).
 - `docs/` — recipes, behaviours, scale. `skills/` — agent skills for consumers. `eval/` — the AI-reliability eval harness.
 - `test/` — ExUnit; `test/js/` — jsdom hook tests (`npm test`).

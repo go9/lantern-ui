@@ -3,7 +3,10 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 
+import * as dates from "../../priv/static/hooks/dates.js"
 import { hooks, keydown, mountHook } from "./helpers/dom.mjs"
+
+const LanternPicker = { ...dates.LanternPicker, ...hooks.runtime }
 
 const mounts = []
 
@@ -16,7 +19,7 @@ test.afterEach(async () => {
 function mount({ value = "2026-12-24", mode = "date", panel = "" } = {}) {
   const keys = ["month", "day", "year", ...(mode === "datetime" ? ["hour", "minute", "meridiem"] : [])]
   const m = mountHook(
-    hooks.LanternPicker,
+    LanternPicker,
     `<div id="p"><div class="lui-dtf" data-mode="${mode}"><input name="due" value="${value}">` +
       keys.map((key) => `<input data-key="${key}">`).join("") +
       `<button data-part="toggle"></button></div>` +
@@ -24,7 +27,7 @@ function mount({ value = "2026-12-24", mode = "date", panel = "" } = {}) {
   )
   for (const name of ["Event", "Element", "HTMLElement", "Node", "getComputedStyle", "ResizeObserver"])
     globalThis[name] = m.window[name]
-  const field = Object.assign(Object.create(hooks.LanternDatetimeField), { el: m.el.firstElementChild })
+  const field = Object.assign(Object.create(dates.LanternDatetimeField), { el: m.el.firstElementChild })
   field.mounted()
   m.input = m.el.querySelector("input")
   m.toggle = m.el.querySelector('[data-part="toggle"]')
@@ -146,7 +149,7 @@ test("a patch that disables the picker closes the calendar", () => {
 })
 
 test("a time picker has no calendar, and destroying an open picker is safe", () => {
-  const time = mountHook(hooks.LanternPicker, `<div><div class="lui-dtf"></div></div>`)
+  const time = mountHook(LanternPicker, `<div><div class="lui-dtf"></div></div>`)
   time.hook.updated()
   time.unmount()
   const m = mount()

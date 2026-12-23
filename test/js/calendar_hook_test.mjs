@@ -3,10 +3,11 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 
-import { hooks, keydown, mountHook } from "./helpers/dom.mjs"
+import { LanternCalendar } from "../../priv/static/hooks/dates.js"
+import { keydown, mountHook } from "./helpers/dom.mjs"
 
 const mount = (attrs = 'data-value="2026-12-24"') =>
-  mountHook(hooks.LanternCalendar, `<div id="cal" class="lui-cal" ${attrs}></div>`)
+  mountHook(LanternCalendar, `<div id="cal" class="lui-cal" ${attrs}></div>`)
 
 const title = (m) => m.el.querySelector(".lui-cal-title").textContent
 const day = (m, date) => m.el.querySelector(`[data-date="${date}"]`)
