@@ -84,6 +84,7 @@ defmodule Rubric.Measure do
       {"tree", 20, one_item: %{n: "two"}},
       {"copy_button", 0, value: %{n: "two"}},
       {"tags_input", 0, value: %{n: "two"}},
+      {"toggle_group", 0, value: %{n: "two"}},
       {"file_upload", 0, label: %{n: "two"}},
       {"shortcut", 0, value: %{n: "two"}},
       {"collapsible", 0, header: %{n: "two"}, open: %{on: true}},
@@ -342,6 +343,15 @@ defmodule Rubric.Measure do
 
   defp html("tags_input", assigns),
     do: ~H|<.tags_input name="tags" label="Tags" value={["bug", @n]} />|
+
+  defp html("toggle_group", assigns) do
+    ~H"""
+    <.toggle_group name="days" label="Days" value={[@n]}>
+      <:toggle value="one">One</:toggle>
+      <:toggle value="two">Two</:toggle>
+    </.toggle_group>
+    """
+  end
 
   defp html("file_upload", assigns) do
     ~H"""

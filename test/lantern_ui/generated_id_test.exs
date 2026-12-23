@@ -80,6 +80,9 @@ defmodule LanternUI.GeneratedIdTest do
           label={"F #{@tick}"}
         />
       </section>
+      <section data-case="checkbox">
+        <.checkbox name="c" label={"C #{@tick}"} indeterminate={@tick == 0} />
+      </section>
       <section data-case="stat">
         <.stat_grid>
           <:stat label={"S #{@tick}"} value={@tick} sparkline_series={[1, 2, @tick]} />

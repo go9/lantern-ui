@@ -486,6 +486,7 @@ defmodule LanternUI.ComponentsTest do
                :thumbnail,
                :timeline,
                :toast,
+               :toggle_group,
                :tooltip,
                :top_shell,
                :topology_svg,

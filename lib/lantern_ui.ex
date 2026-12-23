@@ -126,7 +126,8 @@ defmodule LanternUI do
     copy_button: LanternUI.Components.CopyButton,
     shortcut: LanternUI.Components.Shortcut,
     tags_input: LanternUI.Components.TagsInput,
-    file_upload: LanternUI.Components.FileUpload
+    file_upload: LanternUI.Components.FileUpload,
+    toggle_group: LanternUI.Components.ToggleGroup
   }
 
   @doc false

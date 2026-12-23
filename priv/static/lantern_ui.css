@@ -107,7 +107,7 @@
 .lui-btn[data-color="success"] { --lui-c: var(--lantern-success); --lui-c-fg: var(--lantern-success-fg, #ffffff); }
 .lui-btn[data-color="info"]    { --lui-c: var(--lantern-info, var(--lantern-accent)); --lui-c-fg: var(--lantern-info-fg, #ffffff); }
 .lui-btn[data-variant="soft"],
-.lui-btn[aria-pressed="true"],
+.lui-btn:is([aria-pressed="true"], :has(:checked)),
 .lui-btn[data-color]:not([data-color="primary"]) {
   --lui-c-text: color-mix(in oklab, var(--lui-c) 75%, var(--lantern-fg));
   --lui-c-line: color-mix(in oklab, var(--lui-c) 40%, var(--lantern-border));
@@ -155,8 +155,8 @@
 .lui-btn[data-variant="ghost"]:hover { background: var(--lantern-surface-sunken); }
 
 /* A toggle that is on looks the same in every variant. */
-.lui-btn[aria-pressed="true"],
-.lui-btn[aria-pressed="true"]:hover {
+.lui-btn:is([aria-pressed="true"], :has(:checked)),
+.lui-btn:is([aria-pressed="true"], :has(:checked)):hover {
   --lui-c: var(--lantern-accent);
   background: var(--lantern-accent-soft);
   color: var(--lui-c-text);
@@ -203,6 +203,8 @@
   border-inline-start-color: color-mix(in oklab, currentColor 30%, transparent);
 }
 .lui-btn-group .lui-btn:focus-visible { position: relative; z-index: 1; }
+.lui-toggles { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.lui-toggles .lui-btn { position: relative; }
 
 /* Two things in one place, the second one after copying: the button keeps its width. */
 .lui-copy, .lui-copy-swap { display: inline-grid; }
@@ -635,9 +637,11 @@
   background: var(--lantern-surface); cursor: inherit;
   transition: background var(--lantern-duration) var(--lantern-ease),
     border-color var(--lantern-duration) var(--lantern-ease); }
-.lui-checkbox:checked { background: var(--lantern-accent); border-color: var(--lantern-accent);
+.lui-checkbox:is(:checked, :indeterminate) { background: var(--lantern-accent) center no-repeat; border-color: var(--lantern-accent); }
+.lui-checkbox:checked {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M3.5 8.5l3 3 6-7' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  background-size: 0.75rem; background-position: center; background-repeat: no-repeat; }
+  background-size: 0.75rem; }
+.lui-checkbox:indeterminate { background-image: linear-gradient(white, white); background-size: 0.5rem 2px; }
 .lui-checkbox:focus-visible { outline: none;
   box-shadow: 0 0 0 3px var(--lantern-ring-soft, rgba(37, 99, 235, 0.25)); }
 .lui-checkbox-label { display: flex; flex-direction: column; gap: 0.1rem; color: var(--lantern-fg); }
@@ -5437,9 +5441,9 @@ a.lui-waterfall-lane-inner:focus-visible {
 
 .lui-dt-chip { box-sizing: border-box; height: var(--lui-control-h-md); padding-inline: var(--lui-control-px-md); gap: var(--lui-gap-4); }
 .lui-dt-chip .lui-icon { width: var(--lui-control-icon-sm); height: var(--lui-control-icon-sm); }
-.lui-kbd { height: var(--lui-control-h-md); min-height: var(--lui-control-h-md); border-radius: var(--lui-control-radius); font-size: var(--lui-control-font-md); padding-inline: var(--lui-control-px-md); }
-.lui-kbd[data-size="xs"], .lui-kbd[data-size="sm"] { height: var(--lui-control-h-sm); min-height: var(--lui-control-h-sm); font-size: var(--lui-control-font-sm); padding-inline: var(--lui-control-px-sm); }
-.lui-kbd[data-size="lg"] { height: var(--lui-control-h-lg); min-height: var(--lui-control-h-lg); font-size: var(--lui-control-font-lg); padding-inline: var(--lui-control-px-lg); }
+.lui-kbd { height: var(--lui-control-h-md); min-height: var(--lui-control-h-md); font-size: var(--lui-control-font-md); padding-inline: var(--lui-control-px-md); }
+.lui-kbd[data-size="xs"], .lui-kbd[data-size="sm"] { height: var(--lui-control-h-sm); }
+.lui-kbd[data-size="lg"] { height: var(--lui-control-h-lg); }
 
 .lui-action-bar-inline { gap: var(--lui-gap-4); }
 .lui-action-bar-more-trigger { box-sizing: border-box; height: var(--lui-control-h-sm); min-width: var(--lui-control-h-sm); padding-inline: var(--lui-control-px-sm); }
@@ -5465,7 +5469,7 @@ a.lui-waterfall-lane-inner:focus-visible {
 .lui-datatable-expanded .lui-dt-overview, .lui-dt-overview[hidden] { display: none; }
 .lui-chart-card__settings .lui-chart-settings__trigger { height: var(--lui-control-h-md); min-height: var(--lui-control-h-md); padding-inline: var(--lui-control-px-md); font-size: var(--lui-control-font-md); }
 
-.lui-btn:focus-visible, .lui-input-wrap:focus-within, .lui-color-wrap:focus-within,
+.lui-btn:is(:focus-visible, :has(:focus-visible)), .lui-input-wrap:focus-within, .lui-color-wrap:focus-within,
 .lui-dtf:focus-within, .lui-select-native:focus-visible, .lui-select-toggle:focus-visible,
 .lui-autocomplete-control:focus-within, .lui-tabs-list:focus-within .lui-tab:focus-visible,
 .lui-switch:has(.lui-switch-input:focus-visible), .lui-dt-chip:focus-visible,
@@ -5547,10 +5551,7 @@ a.lui-waterfall-lane-inner:focus-visible {
 [data-lui-control-scale="legacy"] .lui-switch[data-size="lg"] .lui-switch-track { height: 1.6rem; }
 [data-lui-control-scale="legacy"] .lui-action-bar-menu .lui-menu-trigger .lui-action-bar-more-trigger { height: var(--lantern-control-h); }
 [data-lui-control-scale="legacy"] .lui-pg:not(.lui-pg-size) { box-sizing: content-box; }
-[data-lui-control-scale="legacy"] .lui-kbd[data-size="xs"] { height: auto; min-height: 1.15rem; padding: 0 0.25rem; font-size: 0.65rem; }
-[data-lui-control-scale="legacy"] .lui-kbd[data-size="sm"] { height: auto; min-height: 1.35rem; padding: 0 0.35rem; font-size: 0.75rem; }
-[data-lui-control-scale="legacy"] .lui-kbd[data-size="md"] { height: auto; min-height: 1.6rem; padding: 0 0.45rem; font-size: 0.85rem; }
-[data-lui-control-scale="legacy"] .lui-kbd[data-size="lg"] { height: auto; min-height: 1.85rem; padding: 0 0.55rem; font-size: 0.95rem; }
+[data-lui-control-scale="legacy"] .lui-kbd[data-size] { height: auto; }
 [data-lui-control-scale="legacy"] .lui-btn { line-height: normal; font-size: var(--lantern-text); }
 [data-lui-control-scale="legacy"] .lui-btn[data-size^="icon"] { padding: 0; }
 [data-lui-control-scale="legacy"] .lui-btn[data-size="xs"] { padding-inline: 0.5rem; font-size: var(--lantern-text-sm); }
