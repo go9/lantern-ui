@@ -108,7 +108,7 @@ defmodule LanternUI.QA.ConsistencyLive do
                 variant={button_variant}
                 label={(String.starts_with?(size, "icon") && "Add item") || nil}
                 data-qa-control="button"
-                data-qa-size={normalize_size(size)}
+                data-qa-size={String.replace_prefix(size, "icon-", "")}
                 aria-label={(String.starts_with?(size, "icon") && "Add item") || nil}
               >
                 <.icon :if={String.starts_with?(size, "icon")} name="plus" />
@@ -179,7 +179,7 @@ defmodule LanternUI.QA.ConsistencyLive do
         <section class="lui-consistency-section">
           <h2>Form controls</h2>
           <div
-            :for={size <- ~w(sm md lg)}
+            :for={size <- ~w(xs sm md lg xl)}
             class="lui-consistency-formrow"
             data-qa-toolbar-row={"form-#{size}"}
           >

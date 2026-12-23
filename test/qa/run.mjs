@@ -127,7 +127,7 @@ const rows = []
 if (CONSISTENCY_ONLY) {
   const reportDir = process.env.QA_REPORT_DIR || SHOTS
   fs.mkdirSync(reportDir, { recursive: true })
-  const scale = { sm: 28, md: 32, lg: 36 }
+  const scale = { xs: 24, sm: 28, md: 32, lg: 36, xl: 40 }
   const combos = [
     { vw: 1440, theme: "light" },
     { vw: 1440, theme: "dark" },
@@ -161,10 +161,8 @@ if (CONSISTENCY_ONLY) {
           return r.width > 0 && r.height > 0 && s.display !== "none" && s.visibility !== "hidden" && !el.closest("[hidden]")
         }
         const normalized = (raw) => {
-          const size = raw || "md"
-          if (["xs", "sm", "icon-xs", "icon-sm"].includes(size)) return "sm"
-          if (["lg", "xl", "icon-lg", "icon-xl"].includes(size)) return "lg"
-          return "md"
+          const size = (raw || "md").replace("icon-", "")
+          return size in scale ? size : "md"
         }
         const targetFor = (el) => {
           const kind = el.dataset.qaControl

@@ -402,7 +402,7 @@ Runs an action, or follows a link when it has `navigate`, `patch` or `href`.
 - `pressed` (:boolean) — State of a toggle (`aria-pressed`).
 - `rest` (:global) — HTML and `phx-*` attributes for the button or link.
 - `reveal` (:boolean, default false) — Show it only while its parent is hovered or focused.
-- `size` (:string, values: xs, sm, md, lg, xl, icon-xs, icon-sm, icon-md, icon, icon-lg, icon-xl, default "md") — Three heights: `xs` and `sm` are 28px, `md` is 32px, `lg` and `xl` are 36px.
+- `size` (:string, values: xs, sm, md, lg, xl, icon-xs, icon-sm, icon-md, icon, icon-lg, icon-xl, default "md") — Height: `xs` 24px, `sm` 28px, `md` 32px, `lg` 36px, `xl` 40px, like the inputs.
 - `variant` (:string, values: solid, soft, surface, outline, dashed, ghost, default "outline") — How loud it is.
 Slots:
 - `:inner_block` (required) — Text, an icon or both.

@@ -44,16 +44,20 @@
   --lui-page-gutter: 1.5rem;
   --lui-page-gap: 1rem;
   --lui-shell-h: calc(var(--lui-topline-h) + var(--lui-actionbar-h));
+  --lui-control-h-xs: 1.5rem;
   --lui-control-h-sm: 1.75rem;
   --lui-control-h-md: 2rem;
   --lui-control-h-lg: 2.25rem;
+  --lui-control-h-xl: 2.5rem;
   --lui-control-font-sm: 0.75rem;
   --lui-control-font-md: 0.8125rem;
   --lui-control-font-lg: 0.875rem;
   --lui-control-line-height: 1;
+  --lui-control-px-xs: 0.5rem;
   --lui-control-px-sm: 0.625rem;
   --lui-control-px-md: 0.75rem;
   --lui-control-px-lg: 0.875rem;
+  --lui-control-px-xl: 1rem;
   --lui-control-icon-sm: 0.875rem;
   --lui-control-icon-md: 1rem;
   --lui-control-icon-lg: 1.125rem;
@@ -293,10 +297,6 @@
 }
 .lui-outer-affix { display: inline-flex; align-items: center; }
 
-.lui-field[data-size="xs"] .lui-input-wrap { height: 1.5rem; }
-.lui-field[data-size="sm"] .lui-input-wrap { height: 1.75rem; }
-.lui-field[data-size="lg"] .lui-input-wrap { height: 2.25rem; }
-.lui-field[data-size="xl"] .lui-input-wrap { height: 2.5rem; }
 
 /* ── Color input ──
  * A native <input type="color"> styled as a swatch, plus a read-only hex
@@ -367,10 +367,6 @@
   text-transform: uppercase;
 }
 
-.lui-field[data-size="xs"] .lui-color-wrap { height: 1.5rem; }
-.lui-field[data-size="sm"] .lui-color-wrap { height: 1.75rem; }
-.lui-field[data-size="lg"] .lui-color-wrap { height: 2.25rem; }
-.lui-field[data-size="xl"] .lui-color-wrap { height: 2.5rem; }
 
 /* ── Calendar ── */
 .lui-cal {
@@ -2726,10 +2722,6 @@
   cursor: not-allowed;
   pointer-events: none;
 }
-.lui-field[data-size="xs"] .lui-textarea { font-size: 0.75rem; padding: 0.35rem 0.5rem; }
-.lui-field[data-size="sm"] .lui-textarea { font-size: var(--lantern-text-sm); padding: 0.4rem 0.55rem; }
-.lui-field[data-size="lg"] .lui-textarea { font-size: 0.875rem; padding: 0.6rem 0.75rem; }
-.lui-field[data-size="xl"] .lui-textarea { font-size: 0.9375rem; padding: 0.7rem 0.85rem; }
 
 /* ── Alert ── */
 .lui-alert {
@@ -5318,8 +5310,36 @@ a.lui-waterfall-lane-inner:focus-visible {
 }
 
 /* ── Shared control scale ────────────────────────────────────────────────
- * All size-bearing controls map to the same 28/32/36px targets. The legacy
+ * Five heights: 24, 28, 32, 36 and 40px. A button or field sets --lui-h, -px,
+ * -font and -glyph for its size, and the controls read them. The legacy
  * opt-out below restores the prior per-component measurements. */
+.lui-btn, .lui-field {
+  --lui-h: var(--lui-control-h-md);
+  --lui-px: var(--lui-control-px-md);
+  --lui-font: var(--lui-control-font-md);
+  --lui-glyph: var(--lui-control-icon-md);
+}
+:is(.lui-btn, .lui-field):is([data-size$="xs"], [data-size$="sm"]) {
+  --lui-h: var(--lui-control-h-sm);
+  --lui-px: var(--lui-control-px-sm);
+  --lui-font: var(--lui-control-font-sm);
+  --lui-glyph: var(--lui-control-icon-sm);
+}
+:is(.lui-btn, .lui-field):is([data-size$="lg"], [data-size$="xl"]) {
+  --lui-h: var(--lui-control-h-lg);
+  --lui-px: var(--lui-control-px-lg);
+  --lui-font: var(--lui-control-font-lg);
+  --lui-glyph: var(--lui-control-icon-lg);
+}
+:is(.lui-btn, .lui-field)[data-size$="xs"] {
+  --lui-h: var(--lui-control-h-xs);
+  --lui-px: var(--lui-control-px-xs);
+  --lui-font: var(--lui-control-font-xs, var(--lui-control-font-sm));
+}
+:is(.lui-btn, .lui-field)[data-size$="xl"] {
+  --lui-h: var(--lui-control-h-xl);
+  --lui-px: var(--lui-control-px-xl);
+}
 .lui-btn {
   box-sizing: border-box;
   gap: var(--lui-gap-8);
@@ -5327,54 +5347,9 @@ a.lui-waterfall-lane-inner:focus-visible {
   font-size: var(--lui-control-font-md);
   line-height: var(--lui-control-line-height);
 }
-.lui-btn[data-size="xs"],
-.lui-btn[data-size="icon-xs"] {
-  height: var(--lui-control-h-xs, var(--lui-control-h-sm));
-  font-size: var(--lui-control-font-xs, var(--lui-control-font-sm));
-  padding-inline: var(--lui-control-px-xs, var(--lui-control-px-sm));
-}
-.lui-btn[data-size="sm"],
-.lui-btn[data-size="icon-sm"] {
-  height: var(--lui-control-h-sm);
-  font-size: var(--lui-control-font-sm);
-  padding-inline: var(--lui-control-px-sm);
-}
-.lui-btn[data-size="md"],
-.lui-btn[data-size="icon-md"],
-.lui-btn[data-size="icon"] {
-  height: var(--lui-control-h-md);
-  font-size: var(--lui-control-font-md);
-  padding-inline: var(--lui-control-px-md);
-}
-.lui-btn[data-size="lg"],
-.lui-btn[data-size="xl"],
-.lui-btn[data-size="icon-lg"],
-.lui-btn[data-size="icon-xl"] {
-  height: var(--lui-control-h-lg);
-  font-size: var(--lui-control-font-lg);
-  padding-inline: var(--lui-control-px-lg);
-}
-.lui-btn[data-size^="icon"] { padding-inline: 0; }
-.lui-btn[data-size="icon-xs"] { width: var(--lui-control-h-xs, var(--lui-control-h-sm)); }
-.lui-btn[data-size="icon-sm"] { width: var(--lui-control-h-sm); }
-.lui-btn[data-size="icon-md"], .lui-btn[data-size="icon"] {
-  width: var(--lui-control-h-md);
-}
-.lui-btn[data-size="icon-lg"], .lui-btn[data-size="icon-xl"] {
-  width: var(--lui-control-h-lg);
-}
-.lui-btn[data-size="xs"] .lui-icon, .lui-btn[data-size="sm"] .lui-icon,
-.lui-btn[data-size="icon-xs"] .lui-icon, .lui-btn[data-size="icon-sm"] .lui-icon {
-  width: var(--lui-control-icon-sm); height: var(--lui-control-icon-sm);
-}
-.lui-btn[data-size="md"] .lui-icon, .lui-btn[data-size="icon-md"] .lui-icon,
-.lui-btn[data-size="icon"] .lui-icon {
-  width: var(--lui-control-icon-md); height: var(--lui-control-icon-md);
-}
-.lui-btn[data-size="lg"] .lui-icon, .lui-btn[data-size="xl"] .lui-icon,
-.lui-btn[data-size="icon-lg"] .lui-icon, .lui-btn[data-size="icon-xl"] .lui-icon {
-  width: var(--lui-control-icon-lg); height: var(--lui-control-icon-lg);
-}
+.lui-btn[data-size] { height: var(--lui-h); padding-inline: var(--lui-px); font-size: var(--lui-font); }
+.lui-btn[data-size^="icon"] { width: var(--lui-h); padding-inline: 0; }
+.lui-btn[data-size] .lui-icon { width: var(--lui-glyph); height: var(--lui-glyph); }
 
 .lui-input-wrap, .lui-color-wrap, .lui-dtf, .lui-select-native,
 .lui-select-toggle, .lui-autocomplete-control, .lui-dt-search {
@@ -5383,67 +5358,25 @@ a.lui-waterfall-lane-inner:focus-visible {
 }
 .lui-input-wrap { gap: var(--lui-gap-8); padding-inline: var(--lui-control-px-md); }
 .lui-input { font-size: var(--lui-control-font-md); line-height: var(--lui-control-line-height); }
-.lui-field[data-size] .lui-select-toggle { box-sizing: border-box; border-radius: var(--lui-control-radius); }
-.lui-field[data-size="xs"] .lui-select-toggle,
-.lui-field[data-size="sm"] .lui-select-toggle { height: var(--lui-control-h-sm); padding-inline: var(--lui-control-px-sm); font-size: var(--lui-control-font-sm); }
-.lui-field[data-size="md"] .lui-select-toggle { height: var(--lui-control-h-md); padding-inline: var(--lui-control-px-md); font-size: var(--lui-control-font-md); }
-.lui-field[data-size="lg"] .lui-select-toggle,
-.lui-field[data-size="xl"] .lui-select-toggle { height: var(--lui-control-h-lg); padding-inline: var(--lui-control-px-lg); font-size: var(--lui-control-font-lg); }
-.lui-field[data-size="xs"] .lui-input-wrap,
-.lui-field[data-size="sm"] .lui-input-wrap,
-.lui-field[data-size="xs"] .lui-select-native,
-.lui-field[data-size="sm"] .lui-select-native,
-.lui-field[data-size="xs"] .lui-autocomplete-control,
-.lui-field[data-size="sm"] .lui-autocomplete-control {
-  height: var(--lui-control-h-sm);
-  min-height: var(--lui-control-h-sm);
-  padding-inline: var(--lui-control-px-sm);
+.lui-field[data-size] :is(.lui-input-wrap, .lui-color-wrap, .lui-select-native, .lui-select-toggle, .lui-autocomplete-control) {
+  height: var(--lui-h);
 }
-.lui-field[data-size="xs"] .lui-input, .lui-field[data-size="sm"] .lui-input,
-.lui-field[data-size="xs"] .lui-select-native, .lui-field[data-size="sm"] .lui-select-native,
-.lui-field[data-size="xs"] .lui-autocomplete-input, .lui-field[data-size="sm"] .lui-autocomplete-input {
-  font-size: var(--lui-control-font-sm);
-  line-height: var(--lui-control-line-height);
-}
-.lui-field[data-size="md"] .lui-input-wrap,
-.lui-field[data-size="md"] .lui-select-native,
-.lui-field[data-size="md"] .lui-autocomplete-control {
-  height: var(--lui-control-h-md); min-height: var(--lui-control-h-md);
-}
-.lui-field[data-size="lg"] .lui-input-wrap,
-.lui-field[data-size="xl"] .lui-input-wrap,
-.lui-field[data-size="lg"] .lui-select-native,
-.lui-field[data-size="xl"] .lui-select-native,
-.lui-field[data-size="lg"] .lui-autocomplete-control,
-.lui-field[data-size="xl"] .lui-autocomplete-control {
-  height: var(--lui-control-h-lg); min-height: var(--lui-control-h-lg);
-  padding-inline: var(--lui-control-px-lg);
-}
-.lui-field[data-size="lg"] .lui-input, .lui-field[data-size="xl"] .lui-input,
-.lui-field[data-size="lg"] .lui-select-native, .lui-field[data-size="xl"] .lui-select-native,
-.lui-field[data-size="lg"] .lui-autocomplete-input, .lui-field[data-size="xl"] .lui-autocomplete-input {
-  font-size: var(--lui-control-font-lg);
-  line-height: var(--lui-control-line-height);
-}
+.lui-field[data-size] .lui-input-wrap { min-height: var(--lui-h); }
+.lui-field[data-size] :is(.lui-input-wrap, .lui-select-native, .lui-select-toggle, .lui-autocomplete-control) { padding-inline: var(--lui-px); }
+.lui-field[data-size] :is(.lui-input, .lui-select-native, .lui-select-toggle, .lui-autocomplete-input) { font-size: var(--lui-font); }
+.lui-field[data-size] .lui-select-native { line-height: var(--lui-control-line-height); }
 .lui-select-native { height: var(--lui-control-h-md); padding-inline: var(--lui-control-px-md); }
 .lui-select-native-wrap { --lui-select-px: var(--lui-control-px-md); --lui-select-icon: var(--lui-control-icon-md); }
-.lui-field[data-size="xs"] .lui-select-native-wrap,
-.lui-field[data-size="sm"] .lui-select-native-wrap { --lui-select-px: var(--lui-control-px-sm); --lui-select-icon: var(--lui-control-icon-sm); }
-.lui-field[data-size="lg"] .lui-select-native-wrap,
-.lui-field[data-size="xl"] .lui-select-native-wrap { --lui-select-px: var(--lui-control-px-lg); --lui-select-icon: var(--lui-control-icon-lg); }
+.lui-field[data-size] .lui-select-native-wrap { --lui-select-px: var(--lui-px); --lui-select-icon: var(--lui-glyph); }
 .lui-select-native, .lui-field[data-size] .lui-select-native {
   padding-right: calc(var(--lui-select-px) + var(--lui-select-icon) + var(--lui-gap-8));
 }
 .lui-select-native-wrap .lui-select-caret { right: var(--lui-select-px); width: var(--lui-select-icon); height: var(--lui-select-icon); font-size: inherit; }
 .lui-select-native:focus-visible, .lui-select-toggle:focus-visible { outline: none; }
-.lui-autocomplete-control { height: var(--lui-control-h-md); min-height: var(--lui-control-h-md); padding-inline: var(--lui-control-px-md); }
+.lui-autocomplete-control { height: var(--lui-control-h-md); padding-inline: var(--lui-control-px-md); }
 .lui-autocomplete-input { font-size: var(--lui-control-font-md); line-height: var(--lui-control-line-height); }
 .lui-textarea { border-radius: var(--lui-control-radius); font-size: var(--lui-control-font-md); }
-.lui-field[data-size="xs"] .lui-textarea,
-.lui-field[data-size="sm"] .lui-textarea { font-size: var(--lui-control-font-sm); padding: var(--lui-control-px-sm); }
-.lui-field[data-size="md"] .lui-textarea { font-size: var(--lui-control-font-md); padding: var(--lui-control-px-md); }
-.lui-field[data-size="lg"] .lui-textarea,
-.lui-field[data-size="xl"] .lui-textarea { font-size: var(--lui-control-font-lg); padding: var(--lui-control-px-lg); }
+.lui-field[data-size] .lui-textarea { font-size: var(--lui-font); padding: var(--lui-px); }
 
 .lui-tabs-list[data-variant="segmented"] {
   box-sizing: border-box;
@@ -5545,18 +5478,6 @@ a.lui-waterfall-lane-inner:focus-visible {
   --lui-control-px-lg: 1rem;
   --lui-control-radius: var(--lantern-radius);
 }
-[data-lui-control-scale="legacy"] .lui-btn[data-size="xs"],
-[data-lui-control-scale="legacy"] .lui-btn[data-size="icon-xs"] { height: 1.5rem; }
-[data-lui-control-scale="legacy"] .lui-btn[data-size="sm"],
-[data-lui-control-scale="legacy"] .lui-btn[data-size="icon-sm"] { height: 1.75rem; }
-[data-lui-control-scale="legacy"] .lui-btn[data-size="lg"],
-[data-lui-control-scale="legacy"] .lui-btn[data-size="icon-lg"] { height: 2.25rem; }
-[data-lui-control-scale="legacy"] .lui-btn[data-size="xl"],
-[data-lui-control-scale="legacy"] .lui-btn[data-size="icon-xl"] { height: 2.5rem; }
-[data-lui-control-scale="legacy"] .lui-btn[data-size="icon-xs"] { width: 1.5rem; }
-[data-lui-control-scale="legacy"] .lui-btn[data-size="icon-sm"] { width: 1.75rem; }
-[data-lui-control-scale="legacy"] .lui-btn[data-size="icon-lg"] { width: 2.25rem; }
-[data-lui-control-scale="legacy"] .lui-btn[data-size="icon-xl"] { width: 2.5rem; }
 [data-lui-control-scale="legacy"] .lui-dt-chip { height: auto; padding: 0.2rem 0.5rem; }
 [data-lui-control-scale="legacy"] .lui-field[data-size] .lui-select-toggle { box-sizing: border-box; height: var(--lantern-control-h); padding: 0 var(--lantern-control-px); border-radius: var(--lantern-radius); font-size: var(--lantern-text); }
 [data-lui-control-scale="legacy"] .lui-textarea { border-radius: var(--lantern-radius); font-size: var(--lantern-text); padding: 0.5rem 0.625rem; }
@@ -5573,14 +5494,6 @@ a.lui-waterfall-lane-inner:focus-visible {
 [data-lui-control-scale="legacy"] .lui-select-native,
 [data-lui-control-scale="legacy"] .lui-autocomplete-control,
 [data-lui-control-scale="legacy"] .lui-dt-search { box-sizing: content-box; }
-[data-lui-control-scale="legacy"] .lui-field[data-size="xs"] .lui-input-wrap,
-[data-lui-control-scale="legacy"] .lui-field[data-size="xs"] .lui-select-native { height: 1.5rem; }
-[data-lui-control-scale="legacy"] .lui-field[data-size="sm"] .lui-input-wrap,
-[data-lui-control-scale="legacy"] .lui-field[data-size="sm"] .lui-select-native { height: 1.75rem; }
-[data-lui-control-scale="legacy"] .lui-field[data-size="lg"] .lui-input-wrap,
-[data-lui-control-scale="legacy"] .lui-field[data-size="lg"] .lui-select-native { height: 2.25rem; }
-[data-lui-control-scale="legacy"] .lui-field[data-size="xl"] .lui-input-wrap,
-[data-lui-control-scale="legacy"] .lui-field[data-size="xl"] .lui-select-native { height: 2.5rem; }
 [data-lui-control-scale="legacy"] .lui-autocomplete-control { min-height: var(--lantern-control-h); height: auto; }
 [data-lui-control-scale="legacy"] .lui-tabs-list[data-size="sm"],
 [data-lui-control-scale="legacy"] .lui-tabs-list[data-size="md"] { box-sizing: content-box; height: auto; }

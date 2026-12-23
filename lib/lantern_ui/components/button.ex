@@ -61,7 +61,7 @@ defmodule LanternUI.Components.Button do
     default: "md",
     values: @sizes,
     doc:
-      "Three heights: `xs` and `sm` are 28px, `md` is 32px, `lg` and `xl` are 36px. " <>
+      "Height: `xs` 24px, `sm` 28px, `md` 32px, `lg` 36px, `xl` 40px, like the inputs. " <>
         "The `icon-*` sizes are square, and `icon` is `icon-md`."
   )
 
