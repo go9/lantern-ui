@@ -30,8 +30,6 @@ defmodule Rubric.Measure do
       {"menu", 10, label: %{n: "two"}},
       {"kbd", 0, keys: %{n: "two"}},
       {"form", 0, value: %{v: "b"}, error: %{errors: ["is invalid"]}},
-      {"editable", 0, value: %{n: "two"}, error: %{errors: ["is invalid"]}},
-      {"field_rows", 5, one_item: %{n: "two"}, disabled: %{on: true}},
       {"textarea", 0, value: %{v: "b"}, error: %{errors: ["is invalid"]}},
       {"select", 50, [value: %{v: "c2"}, disabled: %{on: true}], %{v: "c1", options: options}},
       {"autocomplete", 50, [value: %{v: "c2"}, disabled: %{on: true}],
@@ -56,7 +54,6 @@ defmodule Rubric.Measure do
       {"table", 50, [one_row: %{rows: List.update_at(rows, 10, &%{&1 | qty: 999})}],
        %{rows: rows}},
       {"sortable", 10, one_item: %{n: "two"}},
-      {"selection_bar", 0, count: %{page: 2}},
       {"list_row", 0, title: %{n: "two"}},
       {"description_list", 5, one_item: %{n: "two"}},
       {"pagination", 7, page: %{page: 2}},
@@ -69,8 +66,6 @@ defmodule Rubric.Measure do
       {"alert", 0, title: %{n: "two"}},
       {"toast", 0, position: %{n: "two"}},
       {"badge", 0, text: %{n: "two"}},
-      {"status_dot", 0, text: %{n: "two"}},
-      {"prose", 0, body: %{n: "two"}},
       {"status_glyph", 0, label: %{n: "two"}},
       {"action_bar", 3, one_item: %{n: "two"}},
       {"media_tile", 0, alt: %{n: "two"}, selected: %{on: true}},
@@ -92,8 +87,6 @@ defmodule Rubric.Measure do
       {"sheet", 0, body: %{n: "two"}, open: %{on: true}},
       {"command", 10, one_item: %{n: "two"}, open: %{on: true}},
       {"popover", 0, body: %{n: "two"}},
-      {"info_tip", 0, body: %{n: "two"}},
-      {"secret_dialog", 0, body: %{n: "two"}},
       {"tooltip", 0, value: %{n: "two"}},
       {"layout", 10, one_item: %{n: "two"}},
       {"tabs", 3, active: %{v: "b"}, body: %{n: "two"}},
@@ -112,6 +105,10 @@ defmodule Rubric.Measure do
       {"loading_state", 0, label: %{n: "two"}},
       {"text", 0, text: %{n: "two"}},
       {"thinking", 5, one_item: %{n: "two"}, state: %{v: "done"}},
+      {"prompt_bar", 0, placeholder: %{n: "two"}, streaming: %{on: true}},
+      {"chat", 5, one_item: %{n: "two"}, streaming: %{on: true}},
+      {"search", 5, one_item: %{n: "two"}},
+      {"sidebar_nav", 10, one_item: %{n: "two"}, active: %{v: "b"}},
       {"approval_card", 9, one_item: %{n: "two"}, done: %{on: true}},
       {"approval_expired", 0, state: %{v: "expired"}, reason: %{n: "two"}},
       {"agent_ask", 3, state: %{v: "working"}, title: %{n: "two"}, error: %{errors: ["No"]}},
@@ -120,13 +117,8 @@ defmodule Rubric.Measure do
       {"flow_canvas", 39, one_box: %{n: "two"}, selected: %{v: "n3"}},
       {"copy_button", 0, value: %{n: "two"}},
       {"tags_input", 2, value: %{n: "two"}},
-      {"activity_feed", 20, one_item: %{n: "two"}},
-      {"gantt", 40, one_item: %{n: "two"}, now: %{page: 2}},
-      {"filter_bar", 21, value: %{n: "two"}},
       {"toggle_group", 0, value: %{n: "two"}},
       {"file_upload", 0, label: %{n: "two"}},
-      {"board", 20, one_item: %{n: "two"}},
-      {"browser_storage", 0, value: %{n: "two"}},
       {"shortcut", 0, value: %{n: "two"}},
       {"collapsible", 0, header: %{n: "two"}, open: %{on: true}},
       {"relative_time", 0, datetime: %{date: ~D[2026-12-02]}},
@@ -144,10 +136,24 @@ defmodule Rubric.Measure do
       {"code_block", 20, one_item: %{n: "two"}},
       {"recommendation_card", 3, selected: %{v: "b"}, accepted: %{on: true}},
       {"selection_actions", 5, state: %{v: "working"}, text: %{n: "two"}},
-      {"prompt_bar", 0, placeholder: %{n: "two"}, streaming: %{on: true}},
-      {"chat", 5, one_item: %{n: "two"}, streaming: %{on: true}},
-      {"search", 5, one_item: %{n: "two"}},
-      {"sidebar_nav", 10, one_item: %{n: "two"}, active: %{v: "b"}}
+      # 5 options, a tag, and the 5 rows of its menu
+      {"automation_sentence", 11, value: %{n: "When {o1} o"}, state: %{v: "edited"}},
+      {"fine_tune_card", 8, value: %{page: 2}, state: %{v: "edited"}},
+      # 10 cards and 9 lines
+      {"flowchart", 19, one_card: %{n: "two"}, selected: %{v: "s3"}},
+      {"editable", 0, value: %{n: "two"}, error: %{errors: ["is invalid"]}},
+      {"field_rows", 5, one_item: %{n: "two"}, disabled: %{on: true}},
+      {"selection_bar", 0, count: %{page: 2}},
+      {"status_dot", 0, text: %{n: "two"}},
+      {"prose", 0, body: %{n: "two"}},
+      {"info_tip", 0, body: %{n: "two"}},
+      {"secret_dialog", 0, body: %{n: "two"}},
+      {"activity_feed", 20, one_item: %{n: "two"}},
+      {"gantt", 40, one_item: %{n: "two"}, now: %{page: 2}},
+      {"filter_bar", 21, value: %{n: "two"}},
+      {"board", 20, one_item: %{n: "two"}},
+      {"browser_storage", 0, value: %{n: "two"}},
+      {"steps", 5, one_item: %{n: "two"}, state: %{v: "done"}}
     ]
   end
 
@@ -205,39 +211,6 @@ defmodule Rubric.Measure do
   defp html("toast", assigns), do: ~H|<.toast_group id="to" data-name={@n} />|
   defp html("progress", assigns), do: ~H|<.progress value={@page} label="Upload" />|
   defp html("status_glyph", assigns), do: ~H|<.status_glyph status="done" label={@n} />|
-
-  defp html("status_dot", assigns), do: ~H|<.status_dot color="success">{@n}</.status_dot>|
-  defp html("prose", assigns), do: ~H|<.prose>
-  <p>{@n}</p>
-</.prose>|
-  defp html("info_tip", assigns), do: ~H|<.info_tip id="it" label="About">{@n}</.info_tip>|
-
-  defp html("secret_dialog", assigns),
-    do: ~H|<.secret_dialog id="sd" title="Key">{@n}</.secret_dialog>|
-
-  defp html("editable", assigns),
-    do:
-      ~H|<.editable id="ed" label="Name" value={@n} on_save="save" error={List.first(@errors)} />|
-
-  defp html("selection_bar", assigns) do
-    ~H"""
-    <.selection_bar count={@page} on_clear="clear"><.button>Archive</.button></.selection_bar>
-    """
-  end
-
-  defp html("field_rows", assigns) do
-    ~H"""
-    <.field_rows
-      rows={for i <- 1..5, do: if(i == 3, do: @n, else: i)}
-      label="E-mails"
-      on_add="add"
-      on_remove="remove"
-      disabled={@on}
-    >
-      <:row :let={email}><.input name="emails[]" value={email} aria-label="E-mail" /></:row>
-    </.field_rows>
-    """
-  end
 
   defp html("action_bar", assigns) do
     ~H"""
@@ -604,6 +577,40 @@ defmodule Rubric.Measure do
     """
   end
 
+  defp html("prompt_bar", assigns),
+    do: ~H|<.prompt_bar id="pb" on_send="send" placeholder={@n} streaming={@on} on_stop="stop" />|
+
+  defp html("chat", assigns) do
+    ~H"""
+    <.chat id="ch" streaming={@on}>
+      <.chat_message :for={i <- 1..5} id={"m#{i}"} title="Sales">
+        {if i == 3, do: @n, else: "Message #{i}"}
+      </.chat_message>
+    </.chat>
+    """
+  end
+
+  defp html("search", assigns) do
+    ~H"""
+    <.search id="se">
+      <:result :for={i <- 1..5} value={i}>{if i == 3, do: @n, else: "Result #{i}"}</:result>
+    </.search>
+    """
+  end
+
+  defp html("sidebar_nav", assigns) do
+    ~H"""
+    <.sidebar_nav id="sn">
+      <:chat
+        :for={i <- 1..10}
+        label={if i == 3, do: @n, else: "Chat #{i}"}
+        active={i == if(@v == "b", do: 2, else: 1)}
+        on_click="open"
+      />
+    </.sidebar_nav>
+    """
+  end
+
   defp html("approval_card", assigns) do
     ~H"""
     <.approval_card id="ac" label="Launch" on_submit="go" done={if @on, do: "Sent"}>
@@ -662,43 +669,6 @@ defmodule Rubric.Measure do
   defp html("tags_input", assigns),
     do: ~H|<.tags_input name="tags" label="Tags" value={["bug", @n]} />|
 
-  defp html("activity_feed", assigns) do
-    ~H"""
-    <.activity_feed id="f" label="Activity" follow>
-      <.activity_item :for={i <- 1..20} id={"a-#{i}"} icon="check" at={~U[2026-12-01 10:00:00Z]}>
-        {if i == 5, do: @n, else: "Packed box #{i}"}
-      </.activity_item>
-    </.activity_feed>
-    """
-  end
-
-  defp html("gantt", assigns) do
-    ~H"""
-    <.gantt
-      id="g"
-      label="Jobs"
-      now={DateTime.add(~U[2026-12-01 12:00:00Z], @page)}
-      from={~U[2026-11-30 12:00:00Z]}
-    >
-      <.gantt_row
-        :for={i <- 1..20}
-        from={~U[2026-11-30 12:00:00Z]}
-        id={"g-#{i}"}
-        title={if i == 5, do: @n, else: "Job #{i}"}
-        bars={[%{from: ~U[2026-12-01 10:00:00Z], to: ~U[2026-12-01 11:00:00Z], label: "Done"}]}
-      />
-    </.gantt>
-    """
-  end
-
-  defp html("filter_bar", assigns) do
-    ~H"""
-    <.filter_bar on_change="filter">
-      <:filter key="k" label="K" options={for i <- 1..20, do: {"Option #{i}", i}} value={@n} />
-    </.filter_bar>
-    """
-  end
-
   defp html("toggle_group", assigns) do
     ~H"""
     <.toggle_group name="days" label="Days" value={[@n]}>
@@ -717,21 +687,6 @@ defmodule Rubric.Measure do
     />
     """
   end
-
-  defp html("board", assigns) do
-    ~H"""
-    <.board :let={b} id="b" label="Orders" on_drop="move">
-      <.board_column board={b} key="new" title="New" count={20}>
-        <.board_card :for={i <- 1..20} id={"b-#{i}"} value={i} patch={"/orders/#{i}"}>
-          {if i == 5, do: @n, else: "Order #{i}"}
-          <:footer>Ada</:footer>
-        </.board_card>
-      </.board_column>
-    </.board>
-    """
-  end
-
-  defp html("browser_storage", assigns), do: ~H|<.browser_storage key={@n} on_load="kept" />|
 
   defp html("shortcut", assigns), do: ~H|<.shortcut id="sc" key="c" phx-value-n={@n} />|
   defp html("copy_button", assigns), do: ~H|<.copy_button id="cb" value={@n} />|
@@ -925,37 +880,136 @@ defmodule Rubric.Measure do
     """
   end
 
-  defp html("prompt_bar", assigns),
-    do: ~H|<.prompt_bar id="pb" on_send="send" placeholder={@n} streaming={@on} on_stop="stop" />|
-
-  defp html("chat", assigns) do
+  defp html("automation_sentence", assigns) do
     ~H"""
-    <.chat id="ch" streaming={@on}>
-      <.chat_message :for={i <- 1..5} id={"m#{i}"} title="Sales">
-        {if i == 3, do: @n, else: "Message #{i}"}
-      </.chat_message>
-    </.chat>
+    <.automation_sentence
+      id="as"
+      value={if @n == "one", do: "When {o1} ", else: @n}
+      on_change="write"
+      on_toggle="toggle"
+      enabled={if(@v == "edited", do: true)}
+    >
+      <:option :for={i <- 1..5} value={"o#{i}"} label={"option #{i}"} kind="trigger" after="when" />
+    </.automation_sentence>
     """
   end
 
-  defp html("search", assigns) do
+  defp html("fine_tune_card", assigns) do
     ~H"""
-    <.search id="se">
-      <:result :for={i <- 1..5} value={i}>{if i == 3, do: @n, else: "Result #{i}"}</:result>
-    </.search>
+    <.fine_tune_card id="ft" title="Card" on_change="tune" state={if(@v == "edited", do: @v)}>
+      <:choice name="layout" label="Layout" value="Row" options={["Row", "Grid"]} />
+      <:number :for={i <- 1..4} name={"n#{i}"} label="Width" value={if i == 1, do: @page, else: i} />
+      <:select name="type" label="Type" value="Classic" options={["Classic"]} />
+    </.fine_tune_card>
     """
   end
 
-  defp html("sidebar_nav", assigns) do
+  defp html("flowchart", assigns) do
     ~H"""
-    <.sidebar_nav id="sn">
-      <:chat
+    <.flowchart id="fw" label="New orders" on_select="select" selected={@v}>
+      <:step
         :for={i <- 1..10}
-        label={if i == 3, do: @n, else: "Chat #{i}"}
-        active={i == if(@v == "b", do: 2, else: 1)}
-        on_click="open"
+        id={"s#{i}"}
+        kind="Step"
+        title={if i == 5, do: @n, else: "Step #{i}"}
+        icon="inbox"
       />
-    </.sidebar_nav>
+    </.flowchart>
+    """
+  end
+
+  defp html("status_dot", assigns), do: ~H|<.status_dot color="success">{@n}</.status_dot>|
+  defp html("prose", assigns), do: ~H|<.prose>
+  <p>{@n}</p>
+</.prose>|
+  defp html("info_tip", assigns), do: ~H|<.info_tip id="it" label="About">{@n}</.info_tip>|
+
+  defp html("secret_dialog", assigns),
+    do: ~H|<.secret_dialog id="sd" title="Key">{@n}</.secret_dialog>|
+
+  defp html("editable", assigns),
+    do:
+      ~H|<.editable id="ed" label="Name" value={@n} on_save="save" error={List.first(@errors)} />|
+
+  defp html("selection_bar", assigns) do
+    ~H"""
+    <.selection_bar count={@page} on_clear="clear"><.button>Archive</.button></.selection_bar>
+    """
+  end
+
+  defp html("field_rows", assigns) do
+    ~H"""
+    <.field_rows
+      rows={for i <- 1..5, do: if(i == 3, do: @n, else: i)}
+      label="E-mails"
+      on_add="add"
+      on_remove="remove"
+      disabled={@on}
+    >
+      <:row :let={email}><.input name="emails[]" value={email} aria-label="E-mail" /></:row>
+    </.field_rows>
+    """
+  end
+
+  defp html("activity_feed", assigns) do
+    ~H"""
+    <.activity_feed id="f" label="Activity" follow>
+      <.activity_item :for={i <- 1..20} id={"a-#{i}"} icon="check" at={~U[2026-12-01 10:00:00Z]}>
+        {if i == 5, do: @n, else: "Packed box #{i}"}
+      </.activity_item>
+    </.activity_feed>
+    """
+  end
+
+  defp html("gantt", assigns) do
+    ~H"""
+    <.gantt
+      id="g"
+      label="Jobs"
+      now={DateTime.add(~U[2026-12-01 12:00:00Z], @page)}
+      from={~U[2026-11-30 12:00:00Z]}
+    >
+      <.gantt_row
+        :for={i <- 1..20}
+        from={~U[2026-11-30 12:00:00Z]}
+        id={"g-#{i}"}
+        title={if i == 5, do: @n, else: "Job #{i}"}
+        bars={[%{from: ~U[2026-12-01 10:00:00Z], to: ~U[2026-12-01 11:00:00Z], label: "Done"}]}
+      />
+    </.gantt>
+    """
+  end
+
+  defp html("filter_bar", assigns) do
+    ~H"""
+    <.filter_bar on_change="filter">
+      <:filter key="k" label="K" options={for i <- 1..20, do: {"Option #{i}", i}} value={@n} />
+    </.filter_bar>
+    """
+  end
+
+  defp html("board", assigns) do
+    ~H"""
+    <.board :let={b} id="b" label="Orders" on_drop="move">
+      <.board_column board={b} key="new" title="New" count={20}>
+        <.board_card :for={i <- 1..20} id={"b-#{i}"} value={i} patch={"/orders/#{i}"}>
+          {if i == 5, do: @n, else: "Order #{i}"}
+          <:footer>Ada</:footer>
+        </.board_card>
+      </.board_column>
+    </.board>
+    """
+  end
+
+  defp html("browser_storage", assigns), do: ~H|<.browser_storage key={@n} on_load="kept" />|
+
+  defp html("steps", assigns) do
+    ~H"""
+    <.steps label="Progress">
+      <:step :for={i <- 1..5} state={if i == 2, do: @v, else: "todo"}>
+        {if i == 5, do: @n, else: "Step #{i}"}
+      </:step>
+    </.steps>
     """
   end
 

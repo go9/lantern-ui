@@ -6,5 +6,8 @@
   {"name": "behind, on the same row", "from": [300, 0, 200, 64], "to": [0, 0, 200, 80], "path": "M500 32C532 32 532 112 500 112L-3 112C-35 112 -35 40 -3 40", "at": [249, 112]},
   {"name": "to itself", "from": [0, 0, 200, 64], "to": [0, 0, 200, 64], "path": "M200 32C256 32 152 120 152 67", "at": [172, 84]},
   {"name": "with a label, one column on", "from": [0, 0, 200, 64], "to": [340, 100, 200, 64], "letters": 12, "path": "M200 32C269 32 268 132 337 132", "at": [269, 82]},
-  {"name": "with a label, past other columns", "from": [0, 0, 200, 64], "to": [1020, 300, 200, 64], "letters": 12, "path": "M200 32C609 32 608 332 1017 332", "at": [271, 35]}
+  {"name": "with a label, past other columns", "from": [0, 0, 200, 64], "to": [1020, 300, 200, 64], "letters": 12, "path": "M200 32C609 32 608 332 1017 332", "at": [271, 35]},
+  {"name": "down", "down": true, "from": [0, 0, 200, 64], "to": [100, 164, 200, 64], "path": "M100 64C100 113 200 112 200 161", "at": [150, 113]},
+  {"name": "down, behind", "down": true, "from": [0, 200, 200, 64], "to": [300, 0, 200, 64], "path": "M100 264C100 296 250 296 250 264L250 -3C250 -35 400 -35 400 -3", "at": [250, 131]},
+  {"name": "down, with a label, past other rows", "down": true, "from": [0, 0, 200, 64], "to": [100, 700, 200, 64], "letters": 12, "path": "M100 64C100 381 200 380 200 697", "at": [101, 114]}
 ]

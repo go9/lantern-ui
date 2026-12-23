@@ -4,7 +4,7 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import test from "node:test"
 
-for (const file of ["lantern_ui.css", "lantern_ui_theme.css", "lantern_ui_agent.css", "lantern_ui_preset_app.css"]) {
+for (const file of ["lantern_ui.css", "lantern_ui_theme.css", "lantern_ui_agent.css", "lantern_ui_preset_beautiful.css", "lantern_ui_preset_app.css"]) {
   test(`${file}: every rule for a component is in the components layer`, () => {
     const css = readFileSync(new URL(`../../priv/static/${file}`, import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "")
     const around = []

@@ -147,30 +147,40 @@ defmodule LanternUI do
   def __all__, do: Map.merge(@components, LanternUI.Agent.__components__())
 
   @doc """
-  Opens a `modal`, `alert_dialog`, `sheet`, `popover`, `select` or `editable` by id, in the browser or from the server.
+  Opens a `modal`, `alert_dialog`, `sheet`, `popover`, `command`, `select` or `editable` by id, in
+  the browser or from the server.
 
-      <.button phx-click={LanternUI.open_dialog("confirm")}>Open</.button>
-      {:noreply, LanternUI.open_dialog(socket, "confirm")}
+      <.button phx-click={LanternUI.open("confirm")}>Open</.button>
+      {:noreply, LanternUI.open(socket, "confirm")}
 
   """
-  def open_dialog(id) when is_binary(id), do: open_dialog(%Phoenix.LiveView.JS{}, id)
+  def open(id) when is_binary(id), do: open(%Phoenix.LiveView.JS{}, id)
 
-  def open_dialog(%Phoenix.LiveView.Socket{} = socket, id),
+  def open(%Phoenix.LiveView.Socket{} = socket, id),
     do: Phoenix.LiveView.push_event(socket, "lantern:dialog:open", %{id: id})
 
-  def open_dialog(%Phoenix.LiveView.JS{} = js, id),
+  def open(%Phoenix.LiveView.JS{} = js, id),
     do: Phoenix.LiveView.JS.dispatch(js, "lantern:dialog:open", to: "##{id}")
 
   @doc """
-  Closes what `open_dialog` opens, in the browser or from the server.
+  Closes what `open` opens, in the browser or from the server.
   """
-  def close_dialog(id) when is_binary(id), do: close_dialog(%Phoenix.LiveView.JS{}, id)
+  def close(id) when is_binary(id), do: close(%Phoenix.LiveView.JS{}, id)
 
-  def close_dialog(%Phoenix.LiveView.Socket{} = socket, id),
+  def close(%Phoenix.LiveView.Socket{} = socket, id),
     do: Phoenix.LiveView.push_event(socket, "lantern:dialog:close", %{id: id})
 
-  def close_dialog(%Phoenix.LiveView.JS{} = js, id),
+  def close(%Phoenix.LiveView.JS{} = js, id),
     do: Phoenix.LiveView.JS.dispatch(js, "lantern:dialog:close", to: "##{id}")
+
+  @doc "The earlier name of `open/1`."
+  defdelegate open_dialog(id), to: __MODULE__, as: :open
+  @doc "The earlier name of `open/2`."
+  defdelegate open_dialog(socket_or_js, id), to: __MODULE__, as: :open
+  @doc "The earlier name of `close/1`."
+  defdelegate close_dialog(id), to: __MODULE__, as: :close
+  @doc "The earlier name of `close/2`."
+  defdelegate close_dialog(socket_or_js, id), to: __MODULE__, as: :close
 
   @doc """
   Shows a secret one time, in the `secret_dialog` with this id.

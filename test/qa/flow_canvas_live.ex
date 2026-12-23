@@ -55,6 +55,7 @@ defmodule LanternUI.QA.FlowCanvasLive do
         on_refuse="refuse"
         on_move={@keep && "move"}
         on_reset={@keep && "reset"}
+        style="height: 26rem"
       >
         <:node :let={node}>
           <b>{node.label}</b>

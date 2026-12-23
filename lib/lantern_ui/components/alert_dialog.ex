@@ -13,16 +13,16 @@ defmodule LanternUI.Components.AlertDialog do
   alias LanternUI.Shared
 
   @doc """
-  A question with two answers. `LanternUI.open_dialog/1` and `close_dialog/1` open and close it.
+  A question with two answers. `LanternUI.open/1` and `close/1` open and close it.
   Say in the title what happens, and on the buttons what they do:
 
-      <.button color="danger" phx-click={LanternUI.open_dialog("delete-project")}>Delete</.button>
+      <.button color="danger" phx-click={LanternUI.open("delete-project")}>Delete</.button>
 
       <.alert_dialog id="delete-project">
         <:title>Delete Website?</:title>
         <:description>Its 12 tickets are deleted too. This cannot be undone.</:description>
         <:cancel>
-          <.button phx-click={LanternUI.close_dialog("delete-project")}>Keep it</.button>
+          <.button phx-click={LanternUI.close("delete-project")}>Keep it</.button>
         </:cancel>
         <:action>
           <.button variant="solid" color="danger" phx-click="delete-project">Delete</.button>
@@ -43,7 +43,7 @@ defmodule LanternUI.Components.AlertDialog do
         <:title>Delete this workspace?</:title>
         <:description>All 40 projects are deleted too.</:description>
         <:cancel>
-          <.button phx-click={LanternUI.close_dialog("delete-workspace")}>Keep it</.button>
+          <.button phx-click={LanternUI.close("delete-workspace")}>Keep it</.button>
         </:cancel>
         <:action><.button variant="solid" color="danger">Delete</.button></:action>
       </.alert_dialog>
@@ -54,7 +54,7 @@ defmodule LanternUI.Components.AlertDialog do
   Check the name on the server too: `%{"confirm" => name}`. With an `error` it stays open, with
   what people typed.
   """
-  attr(:id, :string, required: true, doc: "DOM id, for `open_dialog` and `close_dialog`.")
+  attr(:id, :string, required: true, doc: "DOM id, for `open` and `close`.")
 
   attr(:open, :boolean,
     default: false,

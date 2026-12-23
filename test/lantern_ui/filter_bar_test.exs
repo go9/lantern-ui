@@ -80,4 +80,24 @@ defmodule LanternUI.FilterBarTest do
     assert has_element?(view, "#f-owner-Mira[data-close]")
     refute has_element?(view, "#f-status-7[data-close]")
   end
+
+  defp targeted(assigns) do
+    import Phoenix.Component, only: [sigil_H: 2]
+    import LanternUI.Components.FilterBar
+
+    ~H"""
+    <.filter_bar id="f" on_change="filter" phx-target="3">
+      <:filter key="s" label="S" options={["a"]} value="a" />
+    </.filter_bar>
+    """
+  end
+
+  test "phx-target is where every press goes" do
+    html = render_component(&targeted/1)
+    doc = Floki.parse_fragment!(html)
+    assert Floki.find(doc, "[phx-click]:not([phx-target='3'])") == []
+    assert length(Floki.find(doc, "[phx-click]")) == 2
+    # Typing in it is no change of a form around the bar.
+    assert Floki.attribute(doc, "input", "form") == [""]
+  end
 end

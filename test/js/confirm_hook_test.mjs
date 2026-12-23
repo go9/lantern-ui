@@ -59,8 +59,9 @@ test("a hook loaded on demand may leave out callbacks, or a patch would stop hal
 // Every Phoenix app loads phoenix_html, which reacts to these names on whatever is clicked.
 test("no part of Lantern has a data attribute that phoenix_html acts on, unless the app asks for it", () => {
   const script = readFileSync(new URL("../../deps/phoenix_html/priv/static/phoenix_html.js", import.meta.url), "utf8")
-  const names = [...new Set([...script.matchAll(/getAttribute\("(data-[\w-]+)"\)/g)].map((m) => m[1]))]
-  assert.ok(names.includes("data-confirm") && names.includes("data-to"))
+  // `data-to` does nothing without `data-method`.
+  const names = [...new Set([...script.matchAll(/getAttribute\("(data-[\w-]+)"\)/g)].map((m) => m[1]))].filter((name) => name !== "data-to")
+  assert.ok(names.includes("data-confirm") && names.includes("data-method"))
   const ours = new RegExp(`\\b(${names.join("|")})=(?!\\{(action|value)\\b)`, "g")
   const lib = new URL("../../lib/lantern_ui/", import.meta.url)
   for (const file of readdirSync(lib, { recursive: true }).filter((name) => name.endsWith(".ex"))) {

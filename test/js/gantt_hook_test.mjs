@@ -128,6 +128,33 @@ test("a patch keeps the window, and the end of what is loaded asks for more once
     assert.deepEqual(pushEvent, [{ event: "load", payload: { from: iso(31), to: iso(61) } }])
   }))
 
+test("the map is a slider: arrows, Home and End", () =>
+  gantt(({ $, hours }) => {
+    const map = $(".lui-gantt-map")
+    const end = hours()[0]
+    assert.ok(keydown(map, "Home").defaultPrevented)
+    assert.ok(hours()[0] <= 0)
+    assert.equal(map.getAttribute("aria-valuenow"), "0")
+    keydown(map, "ArrowUp")
+    assert.ok(hours()[0] > 0)
+    keydown(map, "ArrowDown")
+    keydown(map, "End")
+    assert.ok(Math.abs(hours()[0] - end) < 1)
+    assert.equal(keydown($(".bar"), "Home").defaultPrevented, false, "elsewhere the page scrolls")
+  }))
+
+test("Escape hides the tooltip, and leaves the dialog around the chart open", () =>
+  gantt(({ $, fire, document }) => {
+    let heard = 0
+    document.addEventListener("keydown", () => heard++)
+    fire($(".bar"), "pointerover", { clientX: 5 })
+    keydown($(".bar"), "Escape")
+    assert.equal($(".bar").hasAttribute("aria-describedby"), false)
+    assert.equal(heard, 0)
+    keydown($(".bar"), "Escape")
+    assert.equal(heard, 1)
+  }))
+
 test("one tooltip speaks for the bar under the pointer", () =>
   gantt(({ $, fire }) => {
     fire($(".bar"), "pointerover", { clientX: 5 })

@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs"
 import { afterEach, test } from "node:test"
 
 import { keydown, mountHook } from "./helpers/dom.mjs"
+import { claimEscape, leaveLayer } from "../../assets/js/layer.js"
 import { areaOf, curve, fit, LanternFlowCanvas, loose, makeRoom, refusal, zoomAt } from "../../assets/js/hooks/flow_canvas.js"
 
 const box = ([x, y, w, h]) => ({ x, y, w, h })
@@ -54,14 +55,15 @@ test("the area around boxes has some air", () => {
 })
 
 // The same file is read by test/lantern_ui/flow_canvas_test.exs.
-for (const { name, from, to, letters, path, at } of JSON.parse(readFileSync(new URL("../fixtures/flow_curves.json", import.meta.url)))) {
-  test(`a line to a box ${name}`, () => assert.deepEqual(curve(box(from), box(to), letters), [path, ...at]))
+for (const { name, from, to, letters, down, path, at } of JSON.parse(readFileSync(new URL("../fixtures/flow_curves.json", import.meta.url)))) {
+  test(`a line to a box ${name}`, () => assert.deepEqual(curve(box(from), box(to), letters, down), [path, ...at]))
 }
 
 test("a loose line starts at the handle and ends at the pointer, also behind it", () => {
   const from = box([0, 0, 200, 64])
   assert.match(loose(from, { x: 500, y: 90 }), /^M200 32C.* 500 90$/)
   assert.match(loose(from, { x: -50, y: 90 }), /^M200 32C320 32 -170 90 -50 90$/)
+  assert.match(loose(from, { x: 90, y: 500 }, true), /^M100 64C100 184 90 380 90 500$/)
 })
 
 test("who may connect to whom", () => {
@@ -279,6 +281,93 @@ test("an Escape that means something here goes no further", () => {
   assert.equal(escaped, 0)
   keydown(t.box("repo", "output"), "Escape")
   assert.equal(escaped, 1)
+})
+
+test("Escape is for a list that is open on a selected box first", () => {
+  const t = mount(page('data-on-select="select"'))
+  t.find('[data-node="web"]').toggleAttribute("data-selected", true)
+  const list = t.document.body.appendChild(t.document.createElement("div"))
+  claimEscape(list)
+  keydown(t.box("web"), "Escape")
+  assert.deepEqual(sent(t), [])
+  leaveLayer(list)
+  keydown(t.box("web"), "Escape")
+  assert.equal(sent(t).length, 1)
+})
+
+test("the keys of the canvas pan and zoom, and Delete takes the line that is picked", () => {
+  const t = mount(page('data-on-disconnect="cut"'))
+  const view = t.find('[data-part="view"]')
+  const at = (name) => view.style.getPropertyValue(`--${name}`)
+  const after = (key) => (keydown(view, key), [at("x"), at("y"), at("z")].join(" "))
+  assert.equal(after("ArrowLeft"), "50px 0px 1")
+  assert.equal(after("ArrowUp"), "50px 50px 1")
+  assert.equal(after("ArrowRight"), "0px 50px 1")
+  assert.equal(after("ArrowDown"), "0px 0px 1")
+  for (const [key, zoom] of [["+", 1.25], ["-", 1], ["=", 1.25]]) {
+    keydown(view, key)
+    close(Number(at("z")), zoom)
+  }
+  keydown(view, "0")
+  assert.equal(t.hook.fitted, "all")
+  for (const key of ["Delete", "Backspace"]) {
+    t.find('[data-part="line"]').focus()
+    keydown(t.find('[data-part="line"]'), key)
+  }
+  assert.ok(sent(t).some(([event, { source, target }]) => event === "cut" && source === "repo" && target === "web"))
+})
+
+test("a control that lost the focus because its box was moved has it again", () => {
+  const t = mount()
+  t.box("web").focus()
+  t.hook.beforeUpdate()
+  t.find('[data-part="world"]').append(t.find('[data-node="web"]'))
+  t.document.activeElement.blur()
+  t.hook.updated()
+  assert.equal(t.document.activeElement, t.box("web"))
+})
+
+test("data-follow: the boxes and the view go where the layout has them, until people pan", () => {
+  const t = mount(page("data-follow"))
+  const web = t.find('[data-node="web"]')
+  const view = t.find('[data-part="view"]')
+  const patch = (x) => {
+    t.hook.beforeUpdate()
+    web.style.setProperty("--x", x)
+    t.hook.updated()
+  }
+  patch(900)
+  assert.equal(web.style.translate, "", "the style sheet")
+  assert.equal(view.style.getPropertyValue("--z"), "")
+  keydown(view, "ArrowRight")
+  const panned = view.style.getPropertyValue("--x")
+  patch(500)
+  assert.equal(view.style.getPropertyValue("--x"), panned)
+  assert.equal(web.style.translate, "")
+  t.hook.reset()
+  assert.equal(view.style.getPropertyValue("--x"), "")
+})
+
+test("data-follow: no box and no view leaves the canvas, which grows with a box higher than it was given", () => {
+  const html = page("data-follow").replace("--sx:0;--sy:0", "--gx:-32;--gy:-32;--gw:564;--gh:128")
+  const t = mount(html)
+  const view = t.find('[data-part="view"]')
+  const web = t.find('[data-node="web"]')
+  Object.defineProperties(view, { clientWidth: { value: 600 }, clientHeight: { value: 142 } })
+  const place = () => web.style.translate
+  t.hook.move("web", 5000, 5000)
+  assert.equal(place(), "342px 24px", "8 pixels from the end and the bottom")
+  t.hook.move("web", -5000, -5000)
+  assert.equal(place(), "-42px -24px")
+  t.hook.show({ x: 5000, y: -5000, z: 1 })
+  assert.deepEqual(t.hook.view, { x: 74, y: 15, z: 1 }, "24 from where it is in the middle")
+  t.hook.show({ x: 5000, y: 0, z: 2 })
+  assert.equal(t.hook.view.x, 88, "24 past its end")
+
+  Object.defineProperty(web, "offsetHeight", { value: 264 })
+  t.hook.beforeUpdate()
+  t.hook.updated()
+  assert.equal(view.style.getPropertyValue("--gh"), "304")
 })
 
 test("after destroyed nothing listens any more, also when it never mounted", () => {

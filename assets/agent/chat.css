@@ -4,17 +4,19 @@
 .lui-agent-chat-head > :last-child { flex: none; }
 .lui-agent-chat-head > :first-child { gap: 0; overflow-x: auto; scrollbar-width: none; }
 .lui-agent-chat-head > :first-child > button { flex: none; overflow: hidden; max-width: 12rem; text-overflow: ellipsis; white-space: nowrap; padding: 0.1875rem 0.5rem; border: 0; border-radius: 0.375rem; background: none; color: var(--lantern-fg-muted); font: inherit; font-size: var(--lui-agent-text); line-height: 1.5; cursor: pointer; transition: background-color 100ms ease, color 100ms ease; }
+.lui-agent-chat-head > :first-child > span { overflow: hidden; padding: 0.1875rem 0.5rem; text-overflow: ellipsis; white-space: nowrap; color: var(--lantern-fg); font-size: var(--lui-agent-text); font-weight: 500; line-height: 1.5; }
 .lui-agent-chat-head > :first-child > button:is(:hover, [aria-pressed="true"]) { color: var(--lantern-fg); }
 .lui-agent-chat-head > :first-child > [aria-pressed="true"] { background: var(--lantern-surface-sunken); }
 .lui-agent-chat-head button:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: -2px; }
-.lui-agent-chat-head .lui-btn { width: 1.5rem; height: 1.5rem; min-width: 0; padding: 0; border-radius: 0.375rem; color: var(--lantern-fg-muted); }
-.lui-agent-chat-head .lui-btn:hover { background: var(--lantern-surface-hover); }
+.lui-agent-chat-head .lui-btn { width: 1.5rem; height: 1.5rem; min-width: 0; padding: 0; border-radius: 0.375rem; color: var(--lui-agent-mark); }
+.lui-agent-chat-head .lui-btn:hover { background: var(--lantern-surface-hover); color: var(--lantern-fg); }
 .lui-agent-chat-head .lui-btn .lui-icon { width: 0.9375rem; height: 0.9375rem; stroke-width: 2; }
 
 .lui-agent-chat .lui-message-scroller-content { gap: 0.625rem; padding: 0.625rem 0.75rem 0.25rem; }
 .lui-agent-chat .lui-message-scroller-content > [phx-update="stream"] { display: contents; }
 .lui-agent-chat .lui-message-scroller-viewport:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: -2px; }
-.lui-agent-chat-message { font-size: var(--lui-agent-text); line-height: 1.5; transform-origin: top left; transition: opacity 400ms var(--lui-agent-ease), filter 400ms var(--lui-agent-ease), scale 400ms var(--lui-agent-ease); animation: lui-agent-rise 400ms var(--lui-agent-ease); }
+/* An item is clipped while it is off screen, so its box has room for the edges and shadows of a card. */
+.lui-agent-chat-message { margin: -0.375rem -0.75rem; padding: 0.375rem 0.75rem; font-size: var(--lui-agent-text); line-height: 1.5; transform-origin: top left; transition: opacity 400ms var(--lui-agent-ease), filter 400ms var(--lui-agent-ease), scale 400ms var(--lui-agent-ease); animation: lui-agent-rise 400ms var(--lui-agent-ease); }
 /* The original is at 0.55, too weak to read. */
 .lui-agent-chat-message[data-pending] { opacity: 0.65; filter: blur(0.5px); scale: 0.985; }
 .lui-agent-chat-message[data-pending] .lui-message-header { color: var(--lantern-fg); }
@@ -26,6 +28,10 @@
 .lui-agent-chat .lui-message .lui-message-bubble { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; overflow-wrap: anywhere; }
 .lui-agent-chat .lui-message[data-align="end"] { padding-left: 3.5rem; }
 .lui-agent-chat .lui-message[data-align="end"] .lui-message-bubble { padding: 0.375rem 0.75rem; border-radius: 0.75rem; background: var(--lantern-surface-sunken); line-height: 1.4; }
+/* Other parts inside a message, such as thinking, tools and an answer: below each other, as wide as it. */
+.lui-agent-chat .lui-message[data-align="start"] :is(.lui-message-body, .lui-message-bubble) { width: 100%; }
+.lui-agent-chat .lui-message-bubble > [class^="lui-agent-"]:is(div, form, section) { max-width: none; }
+.lui-agent-chat .lui-message-bubble > * + [class^="lui-agent-"]:is(div, form, section) { margin-top: 0.625rem; }
 
 /* The prompt bar, flat and always in two rows. */
 .lui-agent-chat-foot { flex: none; padding: 0.375rem; }

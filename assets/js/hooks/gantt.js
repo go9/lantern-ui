@@ -2,6 +2,8 @@
 // seconds from the start of the history. This sets `--a` (start of the window) and `--s` (its
 // length) on the chart, and CSS places the bars, so moving touches no bar.
 
+import { send } from "../lazy.js"
+
 const MIN = 600
 const HOUR = 3600
 const DAY = 86400
@@ -111,9 +113,7 @@ export const LanternGantt = {
     this.asking = setTimeout(() => {
       this.asked = [Math.max(0, a - s), Math.min(this.now, a + 2 * s)]
       const [start, end] = this.asked.map((at) => new Date((this.epoch + at) * 1000).toISOString())
-      const target = this.el.getAttribute("phx-target")
-      if (target) this.pushEventTo(target, onRange, { from: start, to: end })
-      else this.pushEvent(onRange, { from: start, to: end })
+      send(this, onRange, { from: start, to: end })
     }, 150)
   },
 
@@ -211,9 +211,13 @@ export const LanternGantt = {
     }, { capture: true })
 
     on("keydown", (e) => {
+      if (e.key === "Escape" && this.told) {
+        e.stopPropagation()
+        return this.say()
+      }
       if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented || e.target.closest("input, textarea, select, [popover]")) return
       const zoom = { "+": "in", "=": "in", "-": "out", 0: "fit" }[e.key]
-      const move = e.target.closest(".lui-gantt-map") && { ArrowLeft: -0.25, ArrowRight: 0.25 }[e.key]
+      const move = e.target.closest(".lui-gantt-map") && { ArrowLeft: -0.25, ArrowDown: -0.25, ArrowRight: 0.25, ArrowUp: 0.25, Home: -Infinity, End: Infinity }[e.key]
       if (!zoom && !move) return
       e.preventDefault()
       if (zoom) this.zoom(zoom)

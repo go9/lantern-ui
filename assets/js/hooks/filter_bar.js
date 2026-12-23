@@ -1,6 +1,6 @@
 // filter_bar/1: one list with the filters, and the values of the one that is open.
-import { onEscape } from "../layer.js"
 import { Choices } from "../../agent/choices.js"
+import { onEscape } from "../../agent/parts.js"
 
 class Options extends Choices {
   point(option) {
@@ -18,7 +18,7 @@ export const LanternFilterBar = {
   // Without a filter to add there is no button, and a patch can bring one.
   setUp() {
     this.field = this.el.querySelector("input")
-    this.release?.()
+    this.release = this.release?.()
     if (!this.field) return
     this.all ??= this.field.placeholder
     this.panel = this.field.closest('[data-part="content"]')
@@ -27,11 +27,6 @@ export const LanternFilterBar = {
     this.field.addEventListener("keydown", (e) => {
       if (e.key === "Backspace" && !this.field.value && this.open) this.go()
       else this.list.key(e)
-    })
-    // One step back, then the popover closes.
-    this.release = onEscape(this.panel, () => {
-      if (!this.open || !this.panel.contains(document.activeElement)) return false
-      this.go()
     })
     this.show(true)
   },
@@ -65,6 +60,8 @@ export const LanternFilterBar = {
   // To the values of the filter behind `option`, or to the list of filters.
   go(option) {
     this.open = option?.dataset.open
+    // One step back, then the popover closes.
+    this.release = this.open ? this.release ?? onEscape(this.panel, () => this.go()) : this.release?.()
     this.field.value = ""
     this.field.placeholder = option?.dataset.placeholder ?? this.all
     this.show(true)

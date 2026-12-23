@@ -29,7 +29,7 @@ defmodule LanternUI.Components.Editable do
   `was` is the text that the field opened with. Compare it when several people edit the same
   thing, so that nobody overwrites a change that they did not see.
 
-  `LanternUI.open_dialog("title")`, with the id, opens the field from elsewhere, such as from
+  `LanternUI.open("title")`, with the id, opens the field from elsewhere, such as from
   a `shortcut`.
 
   With an `error` the field stays open. A text that did not change is not sent.

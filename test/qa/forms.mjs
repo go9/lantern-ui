@@ -5,6 +5,8 @@
 import assert from "node:assert/strict"
 import puppeteer from "puppeteer-core"
 
+import { watchNetwork } from "./idle.mjs"
+
 const BASE = process.env.BASE || "http://127.0.0.1:4013"
 assert.equal((await fetch(`${BASE}/forms`)).status, 200)
 // Until LiveView has the answer to every event, so a slow machine compares the same moments.
@@ -117,12 +119,13 @@ const browser = await puppeteer.launch({
 const errors = []
 async function open(query) {
   const page = await browser.newPage()
+  const idle = watchNetwork(page)
   page.setDefaultTimeout(10000)
   await page.emulateFocusedPage(true) // the pages share a window
   page.on("pageerror", (error) => errors.push(error.message))
   await page.goto(`${BASE}/forms${query}`)
   await page.waitForSelector(".phx-connected")
-  await page.waitForNetworkIdle({ idleTime: 200 })
+  await idle()
   return page
 }
 

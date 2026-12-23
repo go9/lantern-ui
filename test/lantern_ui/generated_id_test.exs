@@ -140,6 +140,40 @@ defmodule LanternUI.GeneratedIdTest do
           <:step>{@tick}</:step>
         </.thinking>
       </section>
+      <section data-case="prompt_bar">
+        <.prompt_bar on_send="tick" placeholder={"P #{@tick}"}>
+          <:source name={"S #{@tick}"} />
+          <:tools>
+            <.model_picker on_change="tick">
+              <:model value="a">{@tick}</:model>
+            </.model_picker>
+          </:tools>
+        </.prompt_bar>
+        <.prompt_bar on_send="tick" placeholder={"P #{@tick}"}>
+          <:source name={"S #{@tick}"} />
+          <:tools>
+            <.model_picker on_change="tick">
+              <:model value="a">{@tick}</:model>
+            </.model_picker>
+          </:tools>
+        </.prompt_bar>
+      </section>
+      <section data-case="chat">
+        <.chat :for={_ <- 1..2} label={"C #{@tick}"}>
+          <.chat_message>{@tick}</.chat_message>
+        </.chat>
+      </section>
+      <section data-case="search">
+        <.search :for={_ <- 1..2} label={"S #{@tick}"}>
+          <:result>{@tick}</:result>
+        </.search>
+      </section>
+      <section data-case="sidebar_nav">
+        <.sidebar_nav :for={_ <- 1..2} label={"N #{@tick}"}>
+          <:workspace name={"W #{@tick}"}>{@tick}</:workspace>
+          <:chat label={"C #{@tick}"} />
+        </.sidebar_nav>
+      </section>
       <section data-case="agent tables">
         <.diff_table title={"T #{@tick}"} rows={[%{id: 1, change: "added"}]} on_toggle="tick">
           <:col label="A">{@tick}</:col>
@@ -200,46 +234,33 @@ defmodule LanternUI.GeneratedIdTest do
           <:option value="b" title="B">{@tick}</:option>
         </.recommendation_card>
       </section>
+      <section data-case="automation_sentence">
+        <.automation_sentence
+          :for={_ <- 1..2}
+          title={"A #{@tick}"}
+          value={"#{@tick} {a} {b} #{@tick}"}
+          on_change="write"
+          on_toggle="toggle"
+          enabled={if @tick > 0, do: true}
+        >
+          <:option value="a" label={"a #{@tick}"} kind="trigger" />
+          <:option value="b" label="b" kind="action">{@tick}</:option>
+        </.automation_sentence>
+      </section>
+      <section data-case="fine_tune_card">
+        <.fine_tune_card title={"F #{@tick}"} on_change="tune">
+          <:choice name="layout" label="Layout" value={@tick} options={[0, 1, 2]} />
+          <:number name="width" label="Width" value={@tick} />
+          <:select name="type" label="Type" value={@tick} options={[0, 1, 2]} />
+        </.fine_tune_card>
+        <.fine_tune_card title={"F #{@tick}"} on_change="tune" />
+      </section>
       <section data-case="selection_actions">
         <.selection_actions :for={_ <- 1..2} on_action="x">
           {@tick}
           <:action name="a">{@tick}</:action>
           <:action name="b" more>{@tick}</:action>
         </.selection_actions>
-      </section>
-      <section data-case="prompt_bar">
-        <.prompt_bar on_send="tick" placeholder={"P #{@tick}"}>
-          <:source name={"S #{@tick}"} />
-          <:tools>
-            <.model_picker on_change="tick">
-              <:model value="a">{@tick}</:model>
-            </.model_picker>
-          </:tools>
-        </.prompt_bar>
-        <.prompt_bar on_send="tick" placeholder={"P #{@tick}"}>
-          <:source name={"S #{@tick}"} />
-          <:tools>
-            <.model_picker on_change="tick">
-              <:model value="a">{@tick}</:model>
-            </.model_picker>
-          </:tools>
-        </.prompt_bar>
-      </section>
-      <section data-case="chat">
-        <.chat :for={_ <- 1..2} label={"C #{@tick}"}>
-          <.chat_message>{@tick}</.chat_message>
-        </.chat>
-      </section>
-      <section data-case="search">
-        <.search :for={_ <- 1..2} label={"S #{@tick}"}>
-          <:result>{@tick}</:result>
-        </.search>
-      </section>
-      <section data-case="sidebar_nav">
-        <.sidebar_nav :for={_ <- 1..2} label={"N #{@tick}"}>
-          <:workspace name={"W #{@tick}"}>{@tick}</:workspace>
-          <:chat label={"C #{@tick}"} />
-        </.sidebar_nav>
       </section>
       """
     end

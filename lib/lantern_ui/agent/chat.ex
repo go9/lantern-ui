@@ -34,7 +34,11 @@ defmodule LanternUI.Agent.Chat do
       </.chat>
   """
   attr(:id, :string, default: nil, doc: "Element id. One is generated without it.")
-  attr(:label, :string, default: nil, doc: "Name for screen readers. Without it: `Chat`.")
+
+  attr(:label, :string,
+    default: nil,
+    doc: "What this chat is. It is the title when there are no tabs. `Chat` without it."
+  )
 
   attr(:streaming, :boolean,
     default: false,
@@ -68,6 +72,7 @@ defmodule LanternUI.Agent.Chat do
     >
       <div :if={@tab != [] or @actions != []} class="lui-agent-chat-head">
         <div>
+          <span :if={@tab == []} aria-hidden="true">{@label}</span>
           <button
             :for={tab <- @tab}
             type="button"
@@ -79,7 +84,11 @@ defmodule LanternUI.Agent.Chat do
         </div>
         <div>{render_slot(@actions)}</div>
       </div>
-      <.message_scroller id={"#{@id}-messages"} label="Messages" busy={@streaming == true}>
+      <.message_scroller
+        id={"#{@id}-messages"}
+        label={Shared.translate("Messages")}
+        busy={@streaming == true}
+      >
         {render_slot(@inner_block)}
       </.message_scroller>
       <div :if={@composer != []} class="lui-agent-chat-foot">{render_slot(@composer)}</div>
@@ -124,9 +133,10 @@ defmodule LanternUI.Agent.Chat do
     >
       <.message align={if @from == "user", do: "end", else: "start"}>
         <:header :if={@title || @detail || @time}>
-          <b>{@title}</b> <span>{@detail}</span> {@time && "for #{@time}"}
+          <b>{@title}</b>
+          <span>{@detail}</span> {@time && Shared.translate("for %{time}", time: @time)}
         </:header>
-        <span :if={@from == "user"} class="lui-sr-only">You:</span>
+        <span :if={@from == "user"} class="lui-sr-only">{Shared.translate("You:")}</span>
         {render_slot(@inner_block)}
       </.message>
     </.message_scroller_item>

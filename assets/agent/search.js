@@ -1,5 +1,5 @@
-import { onEscape } from "../js/layer.js"
 import { Choices } from "./choices.js"
+import { onEscape } from "./parts.js"
 
 export const LanternAgentSearch = {
   mounted() {
@@ -12,10 +12,7 @@ export const LanternAgentSearch = {
       this.say()
     })
     this.field.addEventListener("keydown", (e) => this.list.key(e))
-    this.release = onEscape(this.el, () => {
-      if (!this.field.value || document.activeElement !== this.field) return false
-      this.write("")
-    })
+    for (const type of ["focus", "blur"]) this.field.addEventListener(type, () => this.listen())
     this.el.addEventListener("pointerleave", () => this.list.point())
     this.el.addEventListener("submit", (e) => e.preventDefault())
     this.el.addEventListener("click", ({ target }) => {
@@ -39,7 +36,13 @@ export const LanternAgentSearch = {
   },
 
   destroyed() {
-    this.release()
+    this.release?.()
+  },
+
+  // Escape empties the field. An empty one leaves the key to the dialog around it.
+  listen() {
+    if (!this.field.value || document.activeElement !== this.field) this.release = this.release?.()
+    else this.release ??= onEscape(this.el, () => this.write(""))
   },
 
   write(text) {
@@ -56,6 +59,7 @@ export const LanternAgentSearch = {
       (option, i) => limit === undefined || (query ? option.textContent.toLowerCase().includes(query) : i < limit),
     )
     this.clear.hidden = !this.field.value
+    this.listen()
     this.field.setAttribute("aria-expanded", String(this.list.shown().length > 0))
   },
 

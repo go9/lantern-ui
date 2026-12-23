@@ -3,6 +3,7 @@
 import { readFileSync } from "node:fs"
 import { createRequire } from "node:module"
 import puppeteer from "puppeteer-core"
+import { watchNetwork } from "../test/qa/idle.mjs"
 
 const base = process.argv[2]
 const axe = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8")
@@ -15,6 +16,7 @@ const browser = await puppeteer.launch({
 
 async function visit(path, scheme, work) {
   const page = await browser.newPage()
+  const idle = watchNetwork(page)
   try {
     await page.setBypassCSP(true)
     await page.emulateMediaFeatures([
@@ -24,9 +26,11 @@ async function visit(path, scheme, work) {
     await page.setViewport({ width: 1280, height: 900 })
     const response = await page.goto(base + path, { waitUntil: "load", timeout: 60000 })
     if (!response.ok()) throw new Error(`${path} answers ${response.status()}`)
-    // A tab in the background draws no frames, so poll on a timer.
+    // A tab in the background draws no frames. There even the shortest transition stays at its
+    // start, such as a button that was disabled, and a wait has to poll on a timer.
+    await page.addStyleTag({ content: "*, ::before, ::after { transition: none !important }" })
     await page.waitForFunction(() => !document.querySelector("[data-phx-main]:not(.phx-connected)"), { polling: 100 })
-    await page.waitForNetworkIdle({ idleTime: 300 }) // hooks that load on demand
+    await idle(300) // hooks that load on demand
     return await work(page)
   } finally {
     await page.close()
@@ -35,7 +39,10 @@ async function visit(path, scheme, work) {
 
 const links = (page) =>
   page.$$eval("a[href]", (all) => all.map((a) => new URL(a.href)).filter((url) => url.origin === location.origin).map((url) => url.pathname))
-const paths = [...new Set((await Promise.all(["/", "/components"].map((path) => visit(path, "light", links)))).flat())]
+// The first page alone: two at once would each get a session cookie of their own, and LiveView
+// loads the page again whose cookie lost.
+const home = await visit("/", "light", links)
+const paths = [...new Set([...home, ...(await visit("/components", "light", links))])]
   .filter((path) => /^\/(components|docs)\/./.test(path))
   .sort()
 if (!paths.length) throw new Error(`no docs pages found at ${base}`)

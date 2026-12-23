@@ -13,4 +13,5 @@ check 59000 lantern_ui.css lantern_ui_theme.css
 # With the chunks it imports right away. The components load on demand.
 check 12000 lantern_ui_agent.js $(grep -oE 'import[^(]{0,200}"\./chunks/[^"]+"' lantern_ui_agent.js | grep -oE 'chunks/[^"]+')
 check 30000 lantern_ui_agent.css
+check 3000 lantern_ui_preset_beautiful.css
 exit $status

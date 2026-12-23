@@ -21,7 +21,7 @@ A port of [Beautiful UI](https://github.com/slev12397/beautiful-ui) at `d89776f`
 | A name or a value in a sentence | `<.entity_chip>`, `<.pill>` |
 | A status on its own | `<.pill dot>` |
 | A clock | `Parts.timer`; `Parts.clock/2` when it has stopped |
-| How long it takes, then how long it took | `Parts.elapsed` with `started_at` and `finished_at` |
+| How long it takes, then how long it took | `<.relative_time format="elapsed">`; `Parts.elapsed` where the original shows a clock (`1:05`) |
 | Fold open, or glide to a new height | `Parts.reveal`, with `Parts.toggle/1` on its button |
 | Text that types itself | `Parts.stream_text` |
 | Highlight that glides between rows | `Parts.glide`; `moveMark` in a hook with its own keys |
@@ -30,7 +30,7 @@ A port of [Beautiful UI](https://github.com/slev12397/beautiful-ui) at `d89776f`
 | A card | class `lui-agent-card` |
 | A pill button | `<.button size="sm" class="lui-agent-btn">`: primary is `solid`, secondary `outline`, ghost `surface`, quiet `ghost` |
 | An icon button | `<.button size="icon-sm" variant="ghost">` |
-| A menu, popover or tooltip | Lantern's own |
+| A menu, popover or tooltip | Lantern's own. `class="lui-agent-menu"` on a `dropdown` or `select` lets the highlight glide. |
 | Copy a text | `Parts.copy`. It copies `data-lui-copy` of the element if there is one. |
 | A button whose width glides when its text changes | hook `LanternAgentWidth` on an element around it, or `glideWidth` in a hook of your own |
 | A timer in a hook | `every(ms, fn)`: rests while the tab is hidden; compute from the clock, stop it in `destroyed()` |

@@ -28,16 +28,14 @@ These rules win over what Phoenix wrote in this file about Tailwind, design and 
 A form with one question.
 
 - `class` (:any) — Extra classes.
-- `comment` (:string) — Text of a button that opens a field for words with either answer, such as `Add a comment`.
+- `comment` (:string) — For `approve` and `yes_no`: text of a button that opens a field for words with either answer, such as `Add a comment`.
 - `confirm_word` (:string) — For `secret`: a word people type before they can send it.
 - `decline` (:string) — Text of the other button of `approve` and `yes_no`.
 - `decline_reason` (:string) — Asks for a reason after a press on the other button: the hint in its field.
 - `disabled_reason` (:string) — Why the main button does not work yet.
-- `discuss` (:string) — Text of a button that answers by talking first.
-- `dismiss` (:string) — Text of a button that puts the question away.
 - `error` (:string) — What is wrong with the answer.
 - `focus_next` (:string) — Id of what gets the focus when the question goes away while the focus is in it.
-- `help` (:string) — A line under the field, such as where a secret goes.
+- `help` (:string) — For `text` and `secret`: a line under the field, such as where it goes.
 - `id` (:string, required) — Element id.
 - `max` (:integer) — For `choices`: how many to pick at most.
 - `min` (:integer) — For `choices`: how many to pick at least.
@@ -184,6 +182,33 @@ Slots:
 - `:icon` — A small picture of what it is about.
 - `:inner_block` — Details in one or two lines.
 
+### LanternUI.Agent.AutomationSentence
+
+`automation_sentence/1` is an automation written the way you would say it.
+
+#### `automation_sentence/1`
+
+The sentence is one string.
+
+- `class` (:any) — Extra classes.
+- `enabled` (:boolean) — Whether it runs.
+- `id` (:string) — Element id.
+- `on_change` (:string, required) — Event for every edit, with the new sentence as `value`.
+- `on_toggle` (:string) — Event for on and off, with `enabled`.
+- `placeholder` (:string) — Text while there is no sentence.
+- `ready` (:boolean, default true) — Whether it says enough to be turned on.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `title` (:string) — Text above the sentence.
+- `value` (:string) — The sentence, with tags as `{value}`.
+- `writing` (:boolean, default false) — An agent is writing: shows the caret and the options without focus.
+Slots:
+- `:option` — What can become a tag.
+  - `value` — What stands in the sentence, without braces.
+  - `label` — The words the person writes and reads.
+  - `kind` — What it does.
+  - `after` — The word or sign that has to come before it.
+  - `hint` — A few words at the end of its row.
+
 ### LanternUI.Agent.Chat
 
 `chat/1` is a small panel with a conversation and a place to write, `chat_message/1` is one message in it.
@@ -194,7 +219,7 @@ A card with a fixed height.
 
 - `class` (:any) — Extra classes.
 - `id` (:string) — Element id.
-- `label` (:string) — Name for screen readers.
+- `label` (:string) — What this chat is.
 - `rest` (:global) — HTML and `phx-*` attributes.
 - `streaming` (:boolean, default false) — An answer is coming in.
 Slots:
@@ -341,6 +366,89 @@ Slots:
   - `value` — The status as the rows have it.
   - `color` — A color of Lantern, `cyan`, or 1 to 6 from its charts, for the dot and the tag.
   - `count` — How many rows have it.
+
+### LanternUI.Agent.FineTuneCard
+
+`fine_tune_card/1` is a small inspector: the properties an agent has set, open to correction by dragging, typing or choosing.
+
+#### `fine_tune_card/1`
+
+The card is a form.
+
+- `class` (:any) — Extra classes.
+- `id` (:string) — Element id.
+- `label` (:string) — Words for the state.
+- `on_change` (:string, required) — Event for every edit, with all values of the card by name.
+- `rest` (:global) — HTML and `phx-*` attributes, `phx-target` for instance.
+- `state` (:string, values: , working, edited) — `working` shimmers beside the title, `edited` has a check.
+- `title` (:string, required) — What is being adjusted.
+Slots:
+- `:choice` — Two to four options side by side.
+  - `name` — Name of the value in the event.
+  - `label` — Heading above the options.
+  - `value` — The chosen option.
+  - `options` — Texts, or `{label, value}` pairs.
+- `:number` — A number to drag or type, two in a row.
+  - `name` — Name of the value in the event.
+  - `label` — Its name, and the handle to drag.
+  - `short` — What to show for a long label.
+  - `value` — The number.
+  - `default` — The number it had.
+  - `min` — Lowest number, 0 without it.
+  - `max` — Highest number, 100 without it.
+  - `step` — Distance between two values, 1 without it.
+  - `suffix` — Unit after the number.
+- `:select` — One of a longer list, at the foot of the card.
+  - `name` — Name of the value in the event.
+  - `label` — Text before the list.
+  - `value` — The chosen option.
+  - `options` — Texts, or `{label, value}` pairs.
+  - `placeholder` — Text while nothing is chosen.
+
+### LanternUI.Agent.Flowchart
+
+`flowchart/1` draws a workflow from top to bottom.
+
+#### `flowchart/1`
+
+Every step comes after the one before it.
+
+- `class` (:any) — Extra classes.
+- `id` (:string, required) — Element id.
+- `label` (:string, required) — What the workflow does, for screen readers.
+- `on_move` (:string) — Event with `id`, `x` and `y` after a card moved.
+- `on_reset` (:string) — Event for Reset layout.
+- `on_select` (:string) — Event with the `id` of the pressed step, or `nil`.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `selected` (:string) — Id of the selected step.
+Slots:
+- `:step` (required) — A card.
+  - `id` — Its id in the events.
+  - `title` — What it does.
+  - `kind` — What kind of step it is, in a label above the card.
+  - `caption` — Text under the title.
+  - `icon` — Name of an icon.
+  - `color` — CSS color of the kind and the icon.
+  - `from` — Id or ids of the steps before it, `[]` for none.
+  - `from_label` — Words on the line to it, such as `Yes`.
+  - `x` — Its place, from `on_move`.
+  - `y` — Its place, from `on_move`.
+  - `width` — Width in pixels, 300 without it.
+  - `height` — Height of a card with a block.
+
+#### `flowchart_rule/1`
+
+One line of a condition: a word, what it is about, and the lists to choose from.
+
+- `class` (:any) — Extra classes.
+- `icon` (:string) — Name of an icon before the subject.
+- `id` (:string, required) — Element id.
+- `on_change` (:string, required) — Event with the values of the line.
+- `rest` (:global) — HTML and `phx-*` attributes, `phx-target` for instance.
+- `subject` (:string) — What the condition looks at.
+- `word` (:string, required) — How the line starts, such as `If` or `and`.
+Slots:
+- `:inner_block` (required) — `select/1` components and texts.
 
 ### LanternUI.Agent.InsightCards
 
@@ -775,12 +883,12 @@ Slots:
 One task.
 
 - `class` (:any) — Extra classes.
-- `finished_at` ({:struct, DateTime}) — Stops the clock.
+- `finished_at` ({:struct, DateTime}) — Stops the time.
 - `id` (:string) — Element id.
 - `open` (:boolean, default false) — Show the steps, until the person opens or closes them.
 - `rank` (:integer) — The number in the ring.
 - `rest` (:global) — HTML and `phx-*` attributes.
-- `started_at` ({:struct, DateTime}) — Shows a clock that runs from here, in UTC.
+- `started_at` ({:struct, DateTime}) — Shows how long it takes since then, such as `1m 5s`.
 - `state` (:string, values: todo, running, retrying, failed, done, default "todo") — `running` turns the ring, the last three have a badge and a pill.
 Slots:
 - `:end` — At the right: an amount, a link, a button.
@@ -871,14 +979,14 @@ Slots:
 Add a tool when the agent uses it, and the files at the end.
 
 - `class` (:any) — Extra classes.
-- `finished_at` ({:struct, DateTime}) — Stops the clock and folds up the list.
+- `finished_at` ({:struct, DateTime}) — Stops the time and folds up the list.
 - `id` (:string) — Element id.
 - `label` (:string, required) — What was done, in a few words.
 - `more` (:integer) — How many files are left out: `+2 more` after them.
 - `on_more` (:any) — Event or `JS` command.
 - `open` (:boolean) — Show the list.
 - `rest` (:global) — HTML and `phx-*` attributes.
-- `started_at` ({:struct, DateTime}) — Shows a clock that runs from here, in UTC.
+- `started_at` ({:struct, DateTime}) — Shows how long it takes since then, such as `1m 5s`.
 Slots:
 - `:file` — A changed file.
   - `name` — The name.
@@ -995,7 +1103,7 @@ Sections that open and close in place.
 - `on_change` (:string) — Event sent with `%{"id" => id, "value" => ids}` when a person toggles an item.
 - `on_change_client` (:string) — Name of a bubbling DOM `CustomEvent` dispatched on toggle.
 - `prevent_all_closed` (:boolean, default false) — Keep at least one item expanded.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
+- `rest` (:global) — HTML attributes.
 - `value` (:list) — Ids of the open items.
 Slots:
 - `:inner_block` (required) — One or more `accordion_item/1` components.
@@ -1116,7 +1224,7 @@ A question with two answers.
 - `class` (:any) — Extra classes on the window.
 - `confirm` (:string) — What people must type before the action unlocks.
 - `error` (:string) — Why it did not work.
-- `id` (:string, required) — DOM id, for `open_dialog` and `close_dialog`.
+- `id` (:string, required) — DOM id, for `open` and `close`.
 - `on_close` ({:struct, Phoenix.LiveView.JS}) — Runs when it closes, unless the server closed it with `open`.
 - `on_confirm` (:any) — Event of the action when there is a `confirm`.
 - `open` (:boolean, default false) — Whether it is open.
@@ -1228,7 +1336,7 @@ Slots:
 
 A card of a `board_column/1`.
 
-- `busy` (:boolean, default false) — It waits for something: dimmed, and it stays.
+- `busy` (:boolean, default false) — It waits for something: grey, and it stays.
 - `class` (:any) — Extra classes.
 - `color` (:string, values: neutral, primary, accent, info, success, warning, danger, promo, default "neutral") — An edge in this color.
 - `fresh` (:boolean, default false) — It just came: a ring that fades.
@@ -1236,9 +1344,9 @@ A card of a `board_column/1`.
 - `id` (:string, required) — DOM id.
 - `locked` (:boolean, default false) — It stays in its column.
 - `navigate` (:string) — Go to another LiveView.
-- `on_click` (:any) — Event, sent with the `value` as `id`, or a `JS` command.
+- `on_click` (:any) — Instead of a link: event, sent with the `value` as `id`, or a `JS` command.
 - `patch` (:string) — Change the URL of this LiveView.
-- `rest` (:global) — HTML attributes.
+- `rest` (:global) — HTML attributes, and `phx-target` for `on_click`.
 - `value` (:any, required) — What `ids` and `before_id` say for this card.
 Slots:
 - `:footer` — A small line below.
@@ -1490,7 +1598,7 @@ A dialog with a search input above a list of items.
 - `container_class` (:any) — Extra classes for the overlay around it.
 - `debounce` (:integer, default 200) — Milliseconds without a key before `on_search` is sent.
 - `hotkey` (:any, default "k") — Key that opens and closes it with ⌘ or Ctrl.
-- `id` (:string, required) — Id, for `LanternUI.open_dialog/1` and `close_dialog/1`.
+- `id` (:string, required) — Id, for `LanternUI.open/1` and `close/1`.
 - `label` (:string) — Accessible name.
 - `loading` (:boolean, default false) — Shows a spinner above the items.
 - `on_search` (:any, default "command_search") — Event with `%{"query" => text}`, sent on open and while people type.
@@ -2051,6 +2159,7 @@ Slots:
 Boxes on a canvas, with lines between them.
 
 - `class` (:any) — Extra classes.
+- `direction` (:string, values: right, down, default "right") — Where the lines go: from left to right, or from top to bottom.
 - `edges` (:list, default []) — The lines: maps with `source` and `target`, see above.
 - `id` (:string, required) — DOM id.
 - `label` (:string, required) — What the canvas shows, for screen readers.
@@ -2175,7 +2284,7 @@ The chart, with a `gantt_row/1` for each line.
 - `loaded` (:any) — `{from, to}` of the bars that are here.
 - `marks` (:list, default []) — For the map of the whole history: maps with `at` and maybe a `color`.
 - `now` (:any, required) — The time on the server.
-- `on_range` (:any) — Event with `from` and `to` when people look beyond `loaded`.
+- `on_range` (:any) — Event with `from` and `to` when people look beyond `loaded`, which it needs.
 - `rest` (:global) — HTML attributes, and `phx-target` for `on_range`.
 - `start_at` (:any) — Start of the part that shows at first.
 Slots:
@@ -2211,7 +2320,7 @@ One line: its name at the left, and its bars and pins on the time axis.
 - `open` (:boolean) — Whether the rows below it show.
 - `patch` (:string) — Or a change of the URL of this one.
 - `pins` (:list, default []) — The pins, see above.
-- `rest` (:global) — HTML attributes.
+- `rest` (:global) — HTML attributes, and `phx-target` for `on_toggle`.
 - `title` (:string, required) — Name of the row.
 Slots:
 - `:status` — A line under the name.
@@ -2735,7 +2844,7 @@ A window over the page.
 - `class` (:any) — Extra classes on the window.
 - `close_on_outside_click` (:boolean, default true) — Close with a click outside.
 - `hide_close_button` (:boolean, default false) — Leave out the button in the corner.
-- `id` (:string, required) — DOM id, for `open_dialog` and `close_dialog`.
+- `id` (:string, required) — DOM id, for `open` and `close`.
 - `on_close` ({:struct, Phoenix.LiveView.JS}) — Runs when it closes, unless the server closed it with `open`.
 - `open` (:boolean, default false) — Whether it is open.
 - `placement` (:string, values: center, top, default "center") — `top` keeps the top edge still when the content changes height.
@@ -3056,7 +3165,7 @@ Picks from a list of options.
 - `native` (:boolean, default false) — Use the browser's own list.
 - `on_change` (:string) — Event sent on a pick with `%{"id" => id, "value" => values}`, always a list.
 - `on_change_client` (:string) — Name of a bubbling DOM event with the same content in `detail`.
-- `options` (:list, default []) — Values, `{label, value}` tuples, `%{label, value, keywords}` maps, or `{group, options}`.
+- `options` (:list, default []) — Values, `{label, value}` tuples, `%{label, value, keywords, hint}` maps, or `{group, options}`.
 - `placeholder` (:string) — Shown while nothing is chosen.
 - `prompt` (:string) — First, empty option of a `native` select.
 - `rest` (:global) — `form`, `required` and `phx-change` go to the form control, the rest to the button.
@@ -3084,7 +3193,7 @@ Put it after the list, or before it with `position="top"`.
 - `on_all` (:any) — Event or `JS` command that picks everything.
 - `on_clear` (:any) — Event or `JS` command that picks nothing.
 - `position` (:string, values: bottom, top, default "bottom") — The end of the window where it stays.
-- `rest` (:global) — HTML and `phx-*` attributes.
+- `rest` (:global) — HTML attributes.
 Slots:
 - `:inner_block` (required) — The buttons.
 
@@ -3215,7 +3324,7 @@ A panel at an edge.
 - `close_on_outside_click` (:boolean, default true) — Close with a click outside.
 - `controlled` (:boolean, default false) — Deprecated.
 - `hide_close_button` (:boolean, default false) — Leave out the button in the corner.
-- `id` (:string, required) — DOM id, for `open_dialog` and `close_dialog`.
+- `id` (:string, required) — DOM id, for `open` and `close`.
 - `modal` (:boolean, default true) — `false` leaves the page beside it in use.
 - `on_change` (:string) — Deprecated.
 - `on_close` ({:struct, Phoenix.LiveView.JS}) — Runs when it closes, unless the server closed it with `open`.
@@ -3325,6 +3434,7 @@ Up and down buttons for the item around them, for people who cannot drag or do n
 
 - `class` (:any) — Extra classes.
 - `label` (:string, required) — What moves, for the names of the buttons.
+- `rest` (:global) — HTML attributes.
 
 #### `sortable/1`
 
@@ -3521,6 +3631,7 @@ A line with a switch that has fields of its own, such as the opening hours of a 
 - `label` (:string, required) — Text beside the switch.
 - `name` (:string) — Form name; derived from field when omitted.
 - `off` (:string) — What to say while it is off.
+- `rest` (:global) — HTML attributes.
 Slots:
 - `:inner_block` (required) — The fields.
 
@@ -3885,7 +3996,7 @@ Renders the tree.
 - `on_select` (:string) — Server event pushed on activate (`%{id}`).
 - `on_toggle` (:string) — Server event pushed on expand/collapse (`%{id, expanded}`).
 - `remember` (:string) — Name under which the browser remembers what is open.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
+- `rest` (:global) — HTML attributes.
 Slots:
 - `:empty` — Shown instead of the tree while it has no items.
 - `:inner_block` — One or more `tree_item/1` children.
@@ -4690,13 +4801,13 @@ From `docs/components.md` (Accordion):
 From `docs/components.md` (Destructive confirmations):
 
 ```heex
-<.button phx-click={LanternUI.open_dialog("delete-project")}>Delete…</.button>
+<.button phx-click={LanternUI.open("delete-project")}>Delete…</.button>
 
 <.alert_dialog id="delete-project">
   <:title>Delete this project?</:title>
   <:description>This permanently deletes the project and its data.</:description>
   <:cancel>
-    <.button phx-click={LanternUI.close_dialog("delete-project")}>Cancel</.button>
+    <.button phx-click={LanternUI.close("delete-project")}>Cancel</.button>
   </:cancel>
   <:action>
     <.button color="danger" phx-click="delete-project">Delete project</.button>

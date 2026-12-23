@@ -27,7 +27,7 @@ defmodule LanternUI.Components.Theme do
   (see `priv/static/lantern_ui_theme.css`). `preset="shadcn-app"` adds the dense
   app overlay on top (`data-lantern-preset="app"`, import `lantern_ui_preset_app.css`: Inter/Space Grotesk, warm
   accent, 13.5px table rows, 224px sidebar, 42px bar; see `docs/shadcn-preset.md`).
-  `preset="beautiful"` needs the CSS of `LanternUI.Agent`.
+  `preset="beautiful"`: import `lantern_ui_preset_beautiful.css` after `lantern_ui_agent.css`.
   Or set the attributes by hand on `<html>` or any subtree — no hook needed.
   """
   use Phoenix.Component

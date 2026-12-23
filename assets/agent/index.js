@@ -1,9 +1,6 @@
 // The hooks of LanternUI.Agent, built into priv/static/lantern_ui_agent.js by `npm run build`.
 import { lazyHook } from "../js/lazy.js"
 import * as parts from "./parts.js"
-import * as prompt from "./prompt_bar.js"
-import * as search from "./search.js"
-import * as sidebar from "./sidebar_nav.js"
 
 const { LanternAgentTimer, LanternAgentHeight, LanternAgentGlide, LanternAgentStream, LanternAgentCopy, LanternAgentWidth } = parts
 
@@ -25,14 +22,16 @@ export default {
   ...lazy(() => import("./agent_screen.js"), "LanternAgentScreen"),
   ...lazy(() => import("./approval_card.js"), "LanternAgentApproval", "LanternAgentChoices"),
   ...lazy(() => import("./approval_expired.js"), "LanternAgentExpired"),
+  ...lazy(() => import("./automation_sentence.js"), "LanternAgentAutomationSentence"),
   ...lazy(() => import("./credential_setup.js"), "LanternAgentCredentials"),
+  ...lazy(() => import("./fine_tune_card.js"), "LanternAgentFineTuneCard"),
   ...lazy(() => import("./insight_cards.js"), "LanternAgentInsights", "LanternAgentScrub", "LanternAgentSplit"),
+  ...lazy(() => import("./prompt_bar.js"), "LanternAgentModels", "LanternAgentPrompt"),
   ...lazy(() => import("./records_table.js"), "LanternAgentRecords"),
+  ...lazy(() => import("./search.js"), "LanternAgentSearch"),
   ...lazy(() => import("./selection_actions.js"), "LanternAgentSelection"),
+  ...lazy(() => import("./sidebar_nav.js"), "LanternAgentSidebar"),
   ...lazy(() => import("./streaming_text.js"), "LanternAgentAnswer", "LanternAgentSent"),
   ...lazy(() => import("./task_plan.js"), "LanternAgentTaskPlan"),
   ...lazy(() => import("./tool_chips.js"), "LanternAgentToolFile", "LanternAgentTools"),
-  ...prompt,
-  ...search,
-  ...sidebar,
 }

@@ -31,10 +31,16 @@ defmodule Rubric.Facts do
 
     gates(stem, path, source, hooks, module)
 
+    # First, since a test may change the working directory of this VM for a moment.
+    broken = Enum.map(hooks, &{&1, copy_broken(&1, stem)})
+
     hook_tasks =
       Task.async(fn ->
-        hooks
-        |> Task.async_stream(&{&1, break_hook(&1, stem)}, max_concurrency: 2, timeout: :infinity)
+        broken
+        |> Task.async_stream(fn {hook, copy} -> {hook, test_hook(copy)} end,
+          max_concurrency: 2,
+          timeout: :infinity
+        )
         |> Enum.map(fn {:ok, result} -> result end)
       end)
 
@@ -214,37 +220,37 @@ defmodule Rubric.Facts do
 
   # Q9: the hook. A line at the end of its file takes `updated` away, or `mounted` without one.
 
-  defp break_hook(hook, stem) do
-    case hook_source(hook) do
-      nil ->
-        "not defined in #{list(@hooks)}: break it by hand"
+  defp copy_broken(hook, stem) do
+    if source = hook_source(hook) do
+      {file, object} = source
+      copy = Path.join(System.tmp_dir!(), "rubric-#{hook}-#{System.pid()}")
+      File.mkdir_p!(copy)
 
-      {file, object} ->
-        copy = Path.join(System.tmp_dir!(), "rubric-#{hook}-#{System.pid()}")
-        File.mkdir_p!(copy)
+      for entry <- File.ls!("."),
+          entry not in ~w(_build deps node_modules .git doc eval screenshots),
+          do: File.cp_r!(entry, Path.join(copy, entry))
 
-        try do
-          for entry <- File.ls!("."),
-              entry not in ~w(_build deps node_modules .git doc),
-              do: File.cp_r!(entry, Path.join(copy, entry))
+      File.ln_s!(Path.expand("node_modules"), Path.join(copy, "node_modules"))
 
-          File.ln_s!(Path.expand("node_modules"), Path.join(copy, "node_modules"))
+      File.write!(
+        Path.join(copy, file),
+        "\n#{object}[#{object}.updated ? 'updated' : 'mounted'] = () => {}\n",
+        [:append]
+      )
 
-          File.write!(
-            Path.join(copy, file),
-            "\n#{object}[#{object}.updated ? 'updated' : 'mounted'] = () => {}\n",
-            [:append]
-          )
-
-          {_, 0} = System.cmd("npm", ["run", "build"], cd: copy, stderr_to_stdout: true)
-
-          near = js_tests(~r/\b#{hook}\b|\/#{stem}\.js/)
-          killed? = (near != [] and js_fails?(copy, near)) or js_fails?(copy, js_tests(~r//))
-          "#{if killed?, do: "killed", else: "SURVIVED"} (#{object} in #{file})"
-        after
-          File.rm_rf!(copy)
-        end
+      near = js_tests(~r/\b#{hook}\b|\/#{stem}\.js/)
+      %{copy: copy, near: near, all: js_tests(~r//), what: "#{object} in #{file}"}
     end
+  end
+
+  defp test_hook(nil), do: "not defined in #{list(@hooks)}: break it by hand"
+
+  defp test_hook(%{copy: copy, near: near, all: all, what: what}) do
+    {_, 0} = System.cmd("npm", ["run", "build"], cd: copy, stderr_to_stdout: true)
+    killed? = (near != [] and js_fails?(copy, near)) or js_fails?(copy, all)
+    "#{if killed?, do: "killed", else: "SURVIVED"} (#{what})"
+  after
+    File.rm_rf!(copy)
   end
 
   defp js_fails?(copy, files) do

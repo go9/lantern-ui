@@ -696,7 +696,7 @@ defmodule LanternUI.Lint do
   end
 
   defp hint(:toggle_click, _match) do
-    "only shows or hides something; do it in the browser with JS.toggle/1 or open_dialog/1, or keep it in the address"
+    "only shows or hides something; do it in the browser with JS.toggle/1 or open/1, or keep it in the address"
   end
 
   defp allowed?(rel, allows), do: Enum.any?(allows, &path_match?(rel, &1))

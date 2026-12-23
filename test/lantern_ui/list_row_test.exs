@@ -208,4 +208,56 @@ defmodule LanternUI.ListRowTest do
     assert Floki.attribute(doc, "#a", "data-color") == ["danger"]
     assert doc |> Floki.find("summary span") |> Enum.map(&Floki.text/1) == ["2 more", "Show less"]
   end
+
+  test "with content a row keeps its link and its buttons, beside what opens it" do
+    assigns = %{}
+
+    row = ~H"""
+    <.list_row title="Retry" navigate="/t/1" target="_blank" id="r" data-x="1" selected open>
+      <:action><.button phx-click="undo">Undo</.button></:action>
+      <:content>Why</:content>
+    </.list_row>
+    <.list_row title="Plain" selected>
+      <:content>Why</:content>
+    </.list_row>
+    """
+
+    doc = row |> rendered_to_string() |> Floki.parse_fragment!()
+    assert Floki.attribute(doc, "#r[data-x] > .lui-list-row a", "href") == ["/t/1"]
+    assert Floki.attribute(doc, "a", "target") == ["_blank"]
+    assert Floki.attribute(doc, "#r", "target") == []
+    assert Floki.attribute(doc, "a", "aria-current") == ["true"]
+    assert Floki.attribute(doc, ".lui-list-row-action button", "phx-click") == ["undo"]
+    assert Floki.attribute(doc, "#r > details[open] > summary", "aria-label") == ["Retry"]
+    assert text(doc, "body") =~ "Why"
+    # HTML allows nothing to press inside a summary.
+    assert Floki.find(doc, "summary a, summary button") == []
+    # A link over the whole line would leave nothing to open it with.
+    assert Floki.find(doc, ".lui-list-row-cover") == []
+    assert Floki.attribute(doc, "summary.lui-list-row", "aria-current") == ["true"]
+  end
+
+  test "selected says so beside a button, with and without a link" do
+    assigns = %{}
+
+    row = ~H"""
+    <.list_row title="A" selected>
+      <:action><.button>x</.button></:action>
+    </.list_row>
+    <.list_row title="B" selected navigate="/b">
+      <:action><.button>x</.button></:action>
+    </.list_row>
+    """
+
+    doc = row |> rendered_to_string() |> Floki.parse_fragment!()
+    assert doc |> Floki.find("[aria-current=true]") |> Enum.map(&elem(&1, 0)) == ["div", "a"]
+  end
+
+  test "the examples of rows that open have an id, because the browser finds them by it" do
+    {:docs_v1, _, _, _, _, _, docs} = Code.fetch_docs(LanternUI.Components.ListRow)
+    [text] = for {{:function, :list_row, 1}, _, _, %{"en" => text}, _} <- docs, do: text
+    rows = Regex.scan(~r/<\.list_row\b(?:(?!<\/\.list_row>).)*<:content>/s, text)
+    assert rows != []
+    for [row] <- rows, do: assert(row =~ ~r/^<\.list_row[^>]* id=/)
+  end
 end

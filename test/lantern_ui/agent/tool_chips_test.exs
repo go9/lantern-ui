@@ -52,7 +52,7 @@ defmodule LanternUI.Agent.ToolChipsTest do
     refute open?(run(to: @to))
     assert open?(run(to: @to, open: true))
     refute open?(run(open: false))
-    assert text(run(to: @to), "button.lui-agent-tools-toggle") =~ "0:12"
+    assert text(run(to: @to), "button.lui-agent-tools-toggle time") == "12s"
     assert [_] = Floki.find(run([]), "#t.mine[data-x]")
   end
 

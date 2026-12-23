@@ -32,6 +32,8 @@ defmodule LanternUI.Agent.Search do
 
       def handle_event("find", %{"query" => query}, socket), do: ...
 
+  It is a form itself, so put it outside of others.
+
   In a `popover` it is the list behind a button: of things to add, or of places to go to with
   `navigate`. `group` puts headings between them:
 
@@ -51,7 +53,7 @@ defmodule LanternUI.Agent.Search do
 
   attr(:placeholder, :string,
     default: nil,
-    doc: "Shown in the empty field. Without it: `Search…`."
+    doc: "Shown in the empty field. `Search…` without it."
   )
 
   attr(:on_select, :any,
@@ -76,12 +78,12 @@ defmodule LanternUI.Agent.Search do
 
   attr(:empty, :string,
     default: nil,
-    doc: "Shown when nothing matches. Without it: `No results found`."
+    doc: "Shown when nothing matches. `No results found` without it."
   )
 
   attr(:hint, :string,
     default: nil,
-    doc: "What to do then, on a second line. Without it: `Adjust your search to try again`."
+    doc: "What to do then, on a second line. `Adjust your search to try again` without it."
   )
 
   attr(:class, :any, default: nil, doc: "Extra classes.")
@@ -104,17 +106,21 @@ defmodule LanternUI.Agent.Search do
   end
 
   def search(assigns) do
+    placeholder = assigns.placeholder || Shared.translate("Search…")
+
     assigns =
       assigns
       |> Shared.put_id(assigns.id, "search")
+      |> assign(placeholder: placeholder, label: assigns.label || placeholder)
+      |> assign(empty: assigns.empty || Shared.translate("No results found"))
+      |> assign(hint: assigns.hint || Shared.translate("Adjust your search to try again"))
+      |> assign(limit: assigns.limit || 5)
       |> assign(
-        label: assigns.label || assigns.placeholder || Shared.translate("Search"),
-        limit: assigns.limit || 5,
-        groups:
-          assigns.result
-          |> Enum.with_index()
-          |> Enum.chunk_by(fn {result, _} -> result[:group] end)
-          |> Enum.map(fn [{result, _} | _] = rows -> {result[:group], rows} end)
+        :groups,
+        assigns.result
+        |> Enum.with_index()
+        |> Enum.chunk_by(fn {result, _} -> result[:group] end)
+        |> Enum.map(fn [{result, _} | _] = rows -> {result[:group], rows} end)
       )
 
     ~H"""
@@ -141,40 +147,45 @@ defmodule LanternUI.Agent.Search do
             aria-controls={"#{@id}-list"}
             aria-autocomplete="list"
             aria-label={@label}
-            placeholder={@placeholder || Shared.translate("Search…")}
+            placeholder={@placeholder}
             autocomplete="off"
             phx-debounce="200"
           />
         </div>
-        <button type="button" data-part="clear" aria-label="Clear search" hidden>
+        <button type="button" data-part="clear" aria-label={Shared.translate("Clear search")} hidden>
           <.icon name="x-mark" />
         </button>
       </div>
-      <div class="lui-agent-glide">
+      <%!-- Chrome makes what scrolls a tab stop of its own, unless it is told otherwise. --%>
+      <div
+        id={"#{@id}-list"}
+        class="lui-agent-glide"
+        role="listbox"
+        aria-label={@label}
+        tabindex="-1"
+      >
         <span class="lui-agent-glide-mark" aria-hidden="true"></span>
-        <div id={"#{@id}-list"} role="listbox" aria-label={@label}>
-          <div
-            :for={{group, rows} <- @groups}
-            class="lui-agent-search-group"
-            role={if group, do: "group", else: "presentation"}
-            aria-label={group}
-          >
-            <div :if={group} class="lui-agent-search-label" aria-hidden="true">{group}</div>
-            <.row
-              :for={{result, i} <- rows}
-              :key={result[:id] || i}
-              id={result[:id] || "#{@id}-#{i}"}
-              result={result}
-              hidden={!@on_search && i >= @limit}
-              on_select={@on_select}
-            />
-          </div>
+        <div
+          :for={{group, rows} <- @groups}
+          class="lui-agent-search-group"
+          role={if group, do: "group", else: "presentation"}
+          aria-label={group}
+        >
+          <div :if={group} class="lui-agent-search-label" aria-hidden="true">{group}</div>
+          <.row
+            :for={{result, i} <- rows}
+            :key={result[:id] || i}
+            id={result[:id] || "#{@id}-#{i}"}
+            result={result}
+            hidden={!@on_search && i >= @limit}
+            on_select={@on_select}
+          />
         </div>
       </div>
       <div class="lui-agent-search-empty" data-part="empty" hidden={@result != []}>
         <span aria-hidden="true"><.icon name="magnifying-glass" /></span>
-        <b>{@empty || Shared.translate("No results found")}</b>
-        <span>{@hint || Shared.translate("Adjust your search to try again")}</span>
+        <b>{@empty}</b>
+        <span>{@hint}</span>
       </div>
       <span id={"#{@id}-status"} class="lui-sr-only" role="status" phx-update="ignore"></span>
     </form>
@@ -187,7 +198,7 @@ defmodule LanternUI.Agent.Search do
   attr(:on_select, :any, required: true)
 
   defp row(assigns) do
-    assigns = assign(assigns, :to, Parts.destination(assigns.result))
+    assigns = assign(assigns, :to, Parts.link_to(assigns.result) |> Keyword.drop([:target, :rel]))
 
     ~H"""
     <.link

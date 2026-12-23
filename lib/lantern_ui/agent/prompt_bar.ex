@@ -29,9 +29,15 @@ defmodule LanternUI.Agent.PromptBar do
       end
 
   The field belongs to the person: no patch changes it, and it empties when your event is done.
-  With an `error` the text stays. `message_id` is the same when the same text is sent again, for
-  instance after a lost connection. Use it as a unique key, and no message is there twice. The
-  bar is a form itself, so put it outside of others.
+  What they type until then stays, as the next message. With an `error` the text stays too.
+
+  When the connection is lost during a send, nobody knows whether the message arrived. Its text
+  stays, and sent again it has the same `message_id`. Use that as a unique key, and no message is
+  there twice. The bar is a form itself, so put it outside of others.
+
+  A new `value` puts a text into the field, for instance a suggestion, and `""` empties it. `nil`,
+  the same text and a new connection change nothing. So to offer the same text twice, set `value`
+  to `nil` in between, for instance in your `on_send` event.
 
   `@` opens the sources and `/` the commands. Choosing one writes its name, or runs `on_click`:
 
@@ -82,8 +88,8 @@ defmodule LanternUI.Agent.PromptBar do
   attr(:value, :string,
     default: nil,
     doc:
-      "Text to start with. A new one replaces what is there, for instance a suggestion, but " <>
-        "never while the person is in the field."
+      "Text to start with. A new one replaces what is there, but never `nil`, and never while " <>
+        "the person is in the field."
   )
 
   attr(:draft, :string,
@@ -95,12 +101,12 @@ defmodule LanternUI.Agent.PromptBar do
 
   attr(:label, :string,
     default: nil,
-    doc: "Name of the field for screen readers. Without it: `Prompt`."
+    doc: "Name of the field for screen readers. `Prompt` without it."
   )
 
   attr(:placeholder, :string,
     default: nil,
-    doc: "Shown in the empty field. Without it: `Write a message…`."
+    doc: "Shown in the empty field. `Write a message…` without it."
   )
 
   attr(:variant, :string, default: "rounded", values: ~w(rounded pill), doc: "Its corners.")
@@ -147,7 +153,7 @@ defmodule LanternUI.Agent.PromptBar do
   attr(:upload, Phoenix.LiveView.UploadConfig,
     default: nil,
     doc:
-      "Your `@uploads` entry. Use `auto_upload: true`, so that files are ready when Send is used."
+      "Your `@uploads` entry. With `auto_upload: true` a file goes up at once, and Send waits for it."
   )
 
   attr(:on_remove, :any,
@@ -198,6 +204,8 @@ defmodule LanternUI.Agent.PromptBar do
       assigns
       |> Shared.put_id(assigns.id, "prompt")
       |> assign(:plus?, assigns.source != [] or assigns.upload != nil)
+      |> assign(:label, assigns.label || Shared.translate("Prompt"))
+      |> assign(:placeholder, assigns.placeholder || Shared.translate("Write a message…"))
 
     ~H"""
     <form
@@ -213,7 +221,17 @@ defmodule LanternUI.Agent.PromptBar do
       data-paste={@paste_as_file}
       data-error={@error && ""}
       data-ready={@ready}
-      data-hold={@hold || @streaming || @disabled}
+      data-full={@upload && upload_errors(@upload) != []}
+      data-hold={@hold || @streaming || @disabled || (@upload && waits?(@upload))}
+      data-listening={@dictation && Shared.translate("Listening…")}
+      data-no-microphone={
+        @dictation && Shared.translate("The browser does not let this page use the microphone.")
+      }
+      data-paste-name={@paste_as_file && Shared.translate("Pasted text.txt")}
+      data-too-long={
+        @max_length &&
+          Shared.translate("%{count} characters too many. The limit is %{limit}.")
+      }
       {@rest}
     >
       {render_slot(@above)}
@@ -230,7 +248,9 @@ defmodule LanternUI.Agent.PromptBar do
           size="icon-sm"
           variant="ghost"
           data-part="plus"
-          aria-label={if @source == [], do: "Add files", else: "Add files and sources"}
+          aria-label={
+            Shared.translate(if(@source == [], do: "Add files", else: "Add files and sources"))
+          }
           aria-expanded={@source != [] && "false"}
           disabled={@disabled}
         >
@@ -243,15 +263,15 @@ defmodule LanternUI.Agent.PromptBar do
           phx-update="ignore"
           data-value={@value}
           data-draft={@draft}
-          data-placeholder={@placeholder || Shared.translate("Write a message…")}
+          data-placeholder={@placeholder}
           data-disabled={@disabled}
         >
           <input type="hidden" name="message_id" />
           <textarea
             name="text"
             rows="1"
-            aria-label={@label || Shared.translate("Prompt")}
-            placeholder={@placeholder || Shared.translate("Write a message…")}
+            aria-label={@label}
+            placeholder={@placeholder}
             disabled={@disabled}
             enterkeyhint="send"
           >{Phoenix.HTML.Form.normalize_value("textarea", @value)}</textarea>
@@ -264,7 +284,7 @@ defmodule LanternUI.Agent.PromptBar do
           size="icon-sm"
           variant="ghost"
           data-part="dictate"
-          aria-label="Dictate"
+          aria-label={Shared.translate("Dictate")}
           pressed={false}
           hidden
         >
@@ -272,7 +292,12 @@ defmodule LanternUI.Agent.PromptBar do
         </.button>
         <.dropdown :if={@action != []} id={"#{@id}-more"} placement="top-end">
           <:toggle>
-            <.button type="button" size="icon-sm" variant="ghost" aria-label="More ways to send">
+            <.button
+              type="button"
+              size="icon-sm"
+              variant="ghost"
+              aria-label={Shared.translate("More ways to send")}
+            >
               <.icon name="ellipsis-horizontal" />
             </.button>
           </:toggle>
@@ -296,7 +321,7 @@ defmodule LanternUI.Agent.PromptBar do
           data-part="stop"
           size="icon-sm"
           variant="solid"
-          aria-label="Stop"
+          aria-label={Shared.translate("Stop")}
           phx-click={@on_stop}
         >
           <.glyph name="stop" />
@@ -307,7 +332,7 @@ defmodule LanternUI.Agent.PromptBar do
           type="submit"
           size="icon-sm"
           variant="solid"
-          aria-label="Send"
+          aria-label={Shared.translate("Send")}
           disabled
         >
           <.glyph name="send" />
@@ -333,7 +358,6 @@ defmodule LanternUI.Agent.PromptBar do
     <div :if={@files != []} class="lui-agent-prompt-files">
       <.prompt_file
         :for={entry <- @files}
-        :key={entry.ref}
         id={"#{@id}-file-#{entry.ref}"}
         name={entry.client_name}
         progress={if !entry.done?, do: entry.progress}
@@ -355,10 +379,16 @@ defmodule LanternUI.Agent.PromptBar do
   end
 
   defp reason(nil), do: nil
-  defp reason(:too_large), do: "Too large"
-  defp reason(:too_many_files), do: "Too many files"
-  defp reason(:not_accepted), do: "This kind of file cannot be sent"
-  defp reason(_external), do: "The upload failed"
+  defp reason(:too_large), do: Shared.translate("Too large")
+  defp reason(:too_many_files), do: Shared.translate("Too many files")
+  defp reason(:not_accepted), do: Shared.translate("This kind of file cannot be sent")
+  defp reason(_external), do: Shared.translate("The upload failed")
+
+  # LiveView sends nothing with too many files. Without `auto_upload` it is Send that uploads.
+  defp waits?(upload) do
+    upload_errors(upload) != [] or
+      (upload.auto_upload? and Enum.any?(upload.entries, &(&1.valid? and not &1.done?)))
+  end
 
   attr(:id, :string, required: true)
   attr(:upload, :any, required: true)
@@ -370,14 +400,14 @@ defmodule LanternUI.Agent.PromptBar do
     <.menu
       :if={@source != []}
       id={"#{@id}-sources"}
-      label="Sources"
-      hint="Type to search sources & files"
+      label={Shared.translate("Sources")}
+      hint={Shared.translate("Type to search sources & files")}
     >
       <.row
         :if={@upload}
         id={"#{@id}-attach"}
-        name="Add photos & files"
-        description="Upload from your computer"
+        name={Shared.translate("Add photos & files")}
+        description={Shared.translate("Upload from your computer")}
         data-part="attach"
       >
         <.glyph name="clip" />
@@ -395,8 +425,8 @@ defmodule LanternUI.Agent.PromptBar do
     <.menu
       :if={@command != []}
       id={"#{@id}-commands"}
-      label="Commands"
-      hint="Type to search commands"
+      label={Shared.translate("Commands")}
+      hint={Shared.translate("Type to search commands")}
     >
       <.row
         :for={{command, i} <- Enum.with_index(@command)}
@@ -424,7 +454,7 @@ defmodule LanternUI.Agent.PromptBar do
     >
       <span class="lui-agent-glide-mark" aria-hidden="true"></span>
       <div id={"#{@id}-list"} role="listbox" aria-label={@label}>{render_slot(@inner_block)}</div>
-      <p data-part="empty" hidden>No matches for “<span></span>”</p>
+      <p data-part="empty" data-text={Shared.translate("No matches for “%{query}”")} hidden></p>
       <p class="lui-agent-prompt-hint">{@hint}</p>
     </div>
     """
@@ -454,7 +484,9 @@ defmodule LanternUI.Agent.PromptBar do
       </span>
       <b>{@name}</b>
       <span class="lui-agent-prompt-about">{@description}</span>
-      <em :if={@connected != nil}>{if @connected, do: "Connected", else: "Connect"}</em>
+      <em :if={@connected != nil}>
+        {Shared.translate(if(@connected, do: "Connected", else: "Connect"))}
+      </em>
     </div>
     """
   end
@@ -495,7 +527,7 @@ defmodule LanternUI.Agent.PromptBar do
         class="lui-agent-file-progress"
         style={"--p: #{@progress}%"}
         role="progressbar"
-        aria-label={"Uploading #{@name}"}
+        aria-label={Shared.translate("Uploading %{name}", name: @name)}
         aria-valuenow={@progress}
       />
       <%= if !@progress || @error do %>
@@ -503,11 +535,11 @@ defmodule LanternUI.Agent.PromptBar do
         <.icon :if={@inner_block == []} name="document" />
       <% end %>
       <span class="lui-agent-file-name">{@name}</span>
-      <span :if={@error}>{@error}</span>
+      <span :if={@error} class="lui-agent-file-error">{@error}</span>
       <button
         :if={@on_remove}
         type="button"
-        aria-label={"Remove #{@name}"}
+        aria-label={Shared.translate("Remove %{name}", name: @name)}
         phx-click={@on_remove}
         {@values}
       >
@@ -603,14 +635,14 @@ defmodule LanternUI.Agent.PromptBar do
       <.popover id={"#{@id}-popover"} placement="top-start" class="lui-agent-models">
         <.button type="button" size="sm" variant="ghost" class="lui-agent-models-button">
           <span>
-            <span class="lui-sr-only">Model: </span>
+            <span class="lui-sr-only">{Shared.translate("Model:")}</span>
             <%= cond do %>
               <% @label -> %>
                 {@label}
               <% @chosen -> %>
                 {render_slot(@chosen)}{@level_name && " · #{@level_name}"}
               <% true -> %>
-                Choose a model
+                {Shared.translate("Choose a model")}
             <% end %>
           </span>
           <.icon name="chevron-down" />
@@ -637,8 +669,8 @@ defmodule LanternUI.Agent.PromptBar do
                 aria-expanded="true"
                 aria-controls={"#{@id}-list"}
                 aria-autocomplete="list"
-                aria-label="Search models"
-                placeholder="Search models"
+                aria-label={Shared.translate("Search models")}
+                placeholder={Shared.translate("Search models")}
                 autocomplete="off"
               />
             </div>
@@ -647,33 +679,41 @@ defmodule LanternUI.Agent.PromptBar do
               id={"#{@id}-groups-#{:erlang.phash2(@groups)}"}
               phx-update="ignore"
             >
-              <.radios name={"#{@id}-group"} label="Provider" options={@groups} value={@group} />
+              <.radios
+                name={"#{@id}-group"}
+                label={Shared.translate("Provider")}
+                options={@groups}
+                value={@group}
+              />
             </div>
-            <div class="lui-agent-models-scroll">
-              <div class="lui-agent-glide">
-                <span class="lui-agent-glide-mark" aria-hidden="true"></span>
-                <div id={"#{@id}-list"} role="listbox" aria-label="Models" tabindex={!@search && "0"}>
-                  <div
-                    :for={{model, i} <- Enum.with_index(@model)}
-                    id={"#{@id}-#{i}"}
-                    role="option"
-                    aria-selected={to_string(model.value == @value)}
-                    data-glide-row
-                    data-group={length(@groups) > 1 && model[:group]}
-                    phx-click={@on_change}
-                    phx-value-model={model.value}
-                  >
-                    <b>{render_slot(model)}</b>
-                    <span>{model[:description]}</span>
-                  </div>
-                </div>
+            <%!-- Chrome makes what scrolls a tab stop of its own, unless it is told otherwise. --%>
+            <div
+              id={"#{@id}-list"}
+              class="lui-agent-glide"
+              role="listbox"
+              aria-label={Shared.translate("Models")}
+              tabindex={if @search, do: "-1", else: "0"}
+            >
+              <span class="lui-agent-glide-mark" aria-hidden="true"></span>
+              <div
+                :for={{model, i} <- Enum.with_index(@model)}
+                id={"#{@id}-#{i}"}
+                role="option"
+                aria-selected={to_string(model.value == @value)}
+                data-glide-row
+                data-group={length(@groups) > 1 && model[:group]}
+                phx-click={@on_change}
+                phx-value-model={model.value}
+              >
+                <b>{render_slot(model)}</b>
+                <span>{model[:description]}</span>
               </div>
-              <p data-part="empty" hidden>No model matches.</p>
             </div>
+            <p data-part="empty" hidden>{Shared.translate("No model matches.")}</p>
             <.radios
               :if={@levels != []}
               name={"#{@id}-level"}
-              label="Thinking"
+              label={Shared.translate("Thinking")}
               options={@levels}
               value={@level}
               on_change={@on_level}

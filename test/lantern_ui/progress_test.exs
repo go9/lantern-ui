@@ -210,6 +210,7 @@ defmodule LanternUI.ProgressTest do
 
       assert Floki.attribute(doc, "li:last-child i", "style") == ["width: 0.0%", "width: 0.0%"]
       assert Floki.attribute(doc, "li", "title") == []
+      assert doc |> Floki.find("li[data-started]") |> Floki.text() |> String.trim() == "Pick"
       assert doc |> Floki.find("li:first-child") |> Floki.text() |> String.trim() == "Pick"
     end
 

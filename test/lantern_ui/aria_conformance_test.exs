@@ -13,26 +13,29 @@ defmodule LanternUI.ARIAConformanceTest do
   import Phoenix.Component
   import Phoenix.LiveViewTest, only: [rendered_to_string: 1]
 
-  alias LanternUI.Agent.Chat
-  alias LanternUI.Agent.PromptBar
-  alias LanternUI.Agent.Search
-  alias LanternUI.Agent.SidebarNav
   alias LanternUI.ARIAConformance
   alias LanternUI.Agent.AgentAsk
   alias LanternUI.Agent.AgentAvatar
   alias LanternUI.Agent.AgentScreen
   alias LanternUI.Agent.ApprovalCard
   alias LanternUI.Agent.ApprovalExpired
+  alias LanternUI.Agent.AutomationSentence
+  alias LanternUI.Agent.Chat
   alias LanternUI.Agent.CodeBlock
   alias LanternUI.Agent.ContextCards
   alias LanternUI.Agent.CredentialSetup
   alias LanternUI.Agent.DiffTable
   alias LanternUI.Agent.FilterTable
+  alias LanternUI.Agent.FineTuneCard
+  alias LanternUI.Agent.Flowchart
   alias LanternUI.Agent.InsightCards
   alias LanternUI.Agent.LoadingState
+  alias LanternUI.Agent.PromptBar
   alias LanternUI.Agent.RecommendationCard
   alias LanternUI.Agent.RecordsTable
+  alias LanternUI.Agent.Search
   alias LanternUI.Agent.SelectionActions
+  alias LanternUI.Agent.SidebarNav
   alias LanternUI.Agent.StreamingText
   alias LanternUI.Agent.TaskPlan
   alias LanternUI.Agent.TaskRows
@@ -41,10 +44,12 @@ defmodule LanternUI.ARIAConformanceTest do
   alias LanternUI.Charts
   alias LanternUI.Components.Accordion
   alias LanternUI.Components.ActionBar
+  alias LanternUI.Components.ActivityFeed
   alias LanternUI.Components.Alert
   alias LanternUI.Components.AlertDialog
   alias LanternUI.Components.Autocomplete
   alias LanternUI.Components.Avatar
+  alias LanternUI.Components.Board
   alias LanternUI.Components.Breadcrumb
   alias LanternUI.Components.Button
   alias LanternUI.Components.Calendar
@@ -59,11 +64,17 @@ defmodule LanternUI.ARIAConformanceTest do
   alias LanternUI.Components.DescriptionList
   alias LanternUI.Components.DiffViewer
   alias LanternUI.Components.Dropdown
+  alias LanternUI.Components.Editable
   alias LanternUI.Components.EmptyState
+  alias LanternUI.Components.EnvInput
+  alias LanternUI.Components.FieldRows
   alias LanternUI.Components.FileUpload
+  alias LanternUI.Components.FilterBar
   alias LanternUI.Components.FlowCanvas
   alias LanternUI.Components.Form
+  alias LanternUI.Components.Gantt
   alias LanternUI.Components.Layout
+  alias LanternUI.Components.ListRow
   alias LanternUI.Components.Loading
   alias LanternUI.Components.LogView
   alias LanternUI.Components.MediaTile
@@ -76,7 +87,9 @@ defmodule LanternUI.ARIAConformanceTest do
   alias LanternUI.Components.PriceCell
   alias LanternUI.Components.Progress
   alias LanternUI.Components.Radio
+  alias LanternUI.Components.SecretDialog
   alias LanternUI.Components.Select
+  alias LanternUI.Components.SelectionBar
   alias LanternUI.Components.Separator
   alias LanternUI.Components.Settings
   alias LanternUI.Components.Sheet
@@ -90,11 +103,10 @@ defmodule LanternUI.ARIAConformanceTest do
   alias LanternUI.Components.Switch
   alias LanternUI.Components.Table
   alias LanternUI.Components.Tabs
-  alias LanternUI.Components.FilterBar
   alias LanternUI.Components.TagsInput
   alias LanternUI.Components.Textarea
-  alias LanternUI.Components.ToggleGroup
   alias LanternUI.Components.Thumbnail
+  alias LanternUI.Components.ToggleGroup
   alias LanternUI.Components.Tooltip
   alias LanternUI.Components.TopShell
   alias LanternUI.Components.Tree
@@ -111,6 +123,8 @@ defmodule LanternUI.ARIAConformanceTest do
         flunk("ARIA conformance violations:\n" <> ARIAConformance.report(violations))
     end
   end
+
+  defp violations(html, opts), do: ARIAConformance.audit(html, opts)
 
   # `aria-expanded` is server-rendered as a literal and flipped by the hook at
   # runtime (lantern_ui_hooks.js:350,360,855,867,983). `aria-activedescendant`
@@ -193,6 +207,85 @@ defmodule LanternUI.ARIAConformanceTest do
         """
       end)
       |> assert_conformant(hook_owned: @hook_owned)
+    end
+
+    test "prompt_bar: named menus and a named model list" do
+      # The field points at the menu while one is open, which test/js/agent_prompt_bar_test.mjs checks.
+      html =
+        render(fn assigns ->
+          ~H"""
+          <PromptBar.prompt_bar id="prompt" on_send="send" error="Not now">
+            <:above><PromptBar.prompt_file name="a.txt" progress={40} on_remove="remove" /></:above>
+            <:source name="Mail" />
+            <:command name="restock" />
+            <:tools>
+              <PromptBar.model_picker
+                id="models"
+                value="a"
+                on_change="model"
+                search
+                levels={["Low", "High"]}
+              >
+                <:model value="a" group="One">A</:model>
+                <:model value="b" group="Two">B</:model>
+              </PromptBar.model_picker>
+            </:tools>
+            <:action value="queue">Later</:action>
+          </PromptBar.prompt_bar>
+          """
+        end)
+
+      # The two roles that lack a name are Lantern's own popover and dropdown panels.
+      found = ARIAConformance.audit(html, hook_owned: ["aria-expanded", "aria-activedescendant"])
+
+      assert Enum.map(found, &{&1.kind, &1.role}) --
+               [
+                 {:missing_accessible_name, "dialog"},
+                 {:missing_accessible_name, "menu"}
+               ] == []
+    end
+
+    test "chat: a named region with a log" do
+      render(fn assigns ->
+        ~H"""
+        <Chat.chat id="chat">
+          <:tab active>Sales</:tab>
+          <Chat.chat_message title="Sales">Pulled</Chat.chat_message>
+        </Chat.chat>
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "search: combobox controls a named listbox" do
+      render(fn assigns ->
+        ~H"""
+        <Search.search id="search">
+          <:result>One</:result>
+          <:result href="/two">Two</:result>
+        </Search.search>
+        """
+      end)
+      |> assert_conformant(hook_owned: ["aria-expanded", "aria-activedescendant"])
+    end
+
+    test "sidebar_nav: the heading controls the list" do
+      html =
+        render(fn assigns ->
+          ~H"""
+          <SidebarNav.sidebar_nav id="sidebar">
+            <:workspace name="Ops"><button role="menuitem">Settings</button></:workspace>
+            <:item label="Inbox" active>i</:item>
+            <:chat label="One" />
+          </SidebarNav.sidebar_nav>
+          """
+        end)
+
+      # Lantern's dropdown panel: the hook names it after its button.
+      assert [{:missing_accessible_name, "menu"}] =
+               html
+               |> ARIAConformance.audit(hook_owned: @hook_owned)
+               |> Enum.map(&{&1.kind, &1.role})
     end
 
     test "autocomplete: combobox controls a named listbox with resolvable option ids" do
@@ -733,6 +826,18 @@ defmodule LanternUI.ARIAConformanceTest do
       |> assert_conformant()
     end
 
+    test "split_pane" do
+      render(fn assigns ->
+        ~H"""
+        <SplitPane.split_pane id="split" label="Width of the list">
+          <:primary>a</:primary>
+          <:secondary>b</:secondary>
+        </SplitPane.split_pane>
+        """
+      end)
+      |> assert_conformant()
+    end
+
     test "tags_input, toggle_group, file_upload: help and errors resolve" do
       for text <- [[help_text: "Help"], [errors: ["Wrong"]]] do
         render(fn assigns ->
@@ -755,17 +860,6 @@ defmodule LanternUI.ARIAConformanceTest do
           on_cancel="cancel"
           label="Files"
         />
-        """
-      end)
-      |> assert_conformant()
-    end
-
-    test "filter_bar: a combobox over its list, and named buttons" do
-      render(fn assigns ->
-        ~H"""
-        <FilterBar.filter_bar on_change="filter">
-          <:filter key="status" label="Status" options={["Open", "Closed"]} value="Open" multiple />
-        </FilterBar.filter_bar>
         """
       end)
       |> assert_conformant()
@@ -828,98 +922,6 @@ defmodule LanternUI.ARIAConformanceTest do
         """
       end)
       |> assert_conformant(hook_owned: @hook_owned ++ ["aria-label"])
-    end
-
-    test "top_shell, top_nav_item and command_trigger: the menu button controls the links" do
-      render(fn assigns ->
-        ~H"""
-        <TopShell.top_shell id="top">
-          <:brand>Acme</:brand>
-          <:nav><TopShell.top_nav_item label="Orders" navigate="/orders" active /></:nav>
-          <:search><TopShell.command_trigger target="search" /></:search>
-          <Command.command id="search">
-            <Command.command_item>Soup</Command.command_item>
-          </Command.command>
-        </TopShell.top_shell>
-        """
-      end)
-      |> assert_conformant()
-    end
-
-    test "action_bar: a notice and a menu that its button names" do
-      render(fn assigns ->
-        ~H"""
-        <ActionBar.action_bar
-          id="actions"
-          actions={[%{id: "edit", label: "Edit"}, %{id: "gone", label: "Refund", enabled: false}]}
-          notice={%{id: "late", color: "danger", title: "Late"}}
-        />
-        """
-      end)
-      # The menu hook names its menu.
-      |> assert_conformant(hook_owned: ["aria-label"])
-    end
-
-    test "navlist, navlink, side_panel and side_panel_section: named landmarks" do
-      render(fn assigns ->
-        ~H"""
-        <Navlist.navlist heading="Workspace">
-          <Navlist.navlink navigate="/" active>Home</Navlist.navlink>
-          <Navlist.navlink>
-            Settings
-            <:item navigate="/settings">General</:item>
-          </Navlist.navlink>
-        </Navlist.navlist>
-        <Button.button pressed aria-controls="panel">Properties</Button.button>
-        <SidePanel.side_panel id="panel" aria-label="Properties">
-          <SidePanel.side_panel_section title="People">Ada</SidePanel.side_panel_section>
-        </SidePanel.side_panel>
-        """
-      end)
-      |> assert_conformant()
-    end
-
-    test "media_tile, thumbnail, meter, price_cell, price_cell_group and the glyphs have names" do
-      render(fn assigns ->
-        ~H"""
-        <MediaTile.media_tile_grid>
-          <MediaTile.media_tile id="mug" image_alt="Mug" selectable selected on_select="pick" />
-          <MediaTile.media_tile image_alt="Cup" navigate="/cup" />
-        </MediaTile.media_tile_grid>
-        <Thumbnail.thumbnail id="soup" src="/soup.jpg" alt="Soup" />
-        <Thumbnail.thumbnail id="none" />
-        <Meter.meter value={3} />
-        <PriceCell.price_cell_group label="Condition">
-          <PriceCell.price_cell label="NM" price="$4" selected />
-        </PriceCell.price_cell_group>
-        <StatusGlyph.status_glyph status="done" label="Done" />
-        <StatusGlyph.priority_glyph priority="high" label="High" />
-        """
-      end)
-      |> assert_conformant()
-    end
-
-    test "waterfall and waterfall_lane: a list named by its label" do
-      render(fn assigns ->
-        ~H"""
-        <Waterfall.waterfall label="Step" ticks={[%{label: "0s", pct: 0}]}>
-          <Waterfall.waterfall_lane label="Build" status="done" width={40} navigate="/build" selected />
-        </Waterfall.waterfall>
-        """
-      end)
-      |> assert_conformant()
-    end
-
-    test "split_pane" do
-      render(fn assigns ->
-        ~H"""
-        <SplitPane.split_pane id="split" label="Width of the list">
-          <:primary>a</:primary>
-          <:secondary>b</:secondary>
-        </SplitPane.split_pane>
-        """
-      end)
-      |> assert_conformant()
     end
 
     test "the agent tables: headings, rows, and names for every control" do
@@ -1010,85 +1012,6 @@ defmodule LanternUI.ARIAConformanceTest do
       |> assert_conformant(hook_owned: ["aria-expanded", "aria-label"])
     end
 
-    test "prompt_bar: named menus and a named model list" do
-      # The field points at the menu while one is open, which test/js/agent_prompt_bar_test.mjs checks.
-      html =
-        render(fn assigns ->
-          ~H"""
-          <PromptBar.prompt_bar id="prompt" on_send="send" error="Not now">
-            <:above><PromptBar.prompt_file name="a.txt" progress={40} on_remove="remove" /></:above>
-            <:source name="Mail" />
-            <:command name="restock" />
-            <:tools>
-              <PromptBar.model_picker
-                id="models"
-                value="a"
-                on_change="model"
-                search
-                levels={["Low", "High"]}
-              >
-                <:model value="a" group="One">A</:model>
-                <:model value="b" group="Two">B</:model>
-              </PromptBar.model_picker>
-            </:tools>
-            <:action value="queue">Later</:action>
-          </PromptBar.prompt_bar>
-          """
-        end)
-
-      # The two roles that lack a name are Lantern's own popover and dropdown panels.
-      found = ARIAConformance.audit(html, hook_owned: ["aria-expanded", "aria-activedescendant"])
-
-      assert Enum.map(found, &{&1.kind, &1.role}) --
-               [
-                 {:missing_accessible_name, "dialog"},
-                 {:missing_accessible_name, "menu"}
-               ] == []
-    end
-
-    test "chat: a named region with a log" do
-      render(fn assigns ->
-        ~H"""
-        <Chat.chat id="chat">
-          <:tab active>Sales</:tab>
-          <Chat.chat_message title="Sales">Pulled</Chat.chat_message>
-        </Chat.chat>
-        """
-      end)
-      |> assert_conformant()
-    end
-
-    test "search: combobox controls a named listbox" do
-      render(fn assigns ->
-        ~H"""
-        <Search.search id="search">
-          <:result>One</:result>
-          <:result href="/two">Two</:result>
-        </Search.search>
-        """
-      end)
-      |> assert_conformant(hook_owned: ["aria-expanded", "aria-activedescendant"])
-    end
-
-    test "sidebar_nav: the heading controls the list" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <SidebarNav.sidebar_nav id="sidebar">
-            <:workspace name="Ops"><button role="menuitem">Settings</button></:workspace>
-            <:item label="Inbox" active>i</:item>
-            <:chat label="One" />
-          </SidebarNav.sidebar_nav>
-          """
-        end)
-
-      # Lantern's dropdown panel: the hook names it after its button.
-      assert [{:missing_accessible_name, "menu"}] =
-               html
-               |> ARIAConformance.audit(hook_owned: @hook_owned)
-               |> Enum.map(&{&1.kind, &1.role})
-    end
-
     test "context_cards and code_block: named, with nothing to control" do
       render(fn assigns ->
         ~H"""
@@ -1130,6 +1053,243 @@ defmodule LanternUI.ARIAConformanceTest do
         """
       end)
       |> assert_conformant(hook_owned: ["aria-expanded", "aria-label"])
+    end
+
+    test "top_shell, top_nav_item and command_trigger: the menu button controls the links" do
+      render(fn assigns ->
+        ~H"""
+        <TopShell.top_shell id="top">
+          <:brand>Acme</:brand>
+          <:nav><TopShell.top_nav_item label="Orders" navigate="/orders" active /></:nav>
+          <:search><TopShell.command_trigger target="search" /></:search>
+          <Command.command id="search">
+            <Command.command_item>Soup</Command.command_item>
+          </Command.command>
+        </TopShell.top_shell>
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "action_bar: a notice and a menu that its button names" do
+      render(fn assigns ->
+        ~H"""
+        <ActionBar.action_bar
+          id="actions"
+          actions={[%{id: "edit", label: "Edit"}, %{id: "gone", label: "Refund", enabled: false}]}
+          notice={%{id: "late", color: "danger", title: "Late"}}
+        />
+        """
+      end)
+      # The menu hook names its menu.
+      |> assert_conformant(hook_owned: ["aria-label"])
+    end
+
+    test "navlist, navlink, side_panel and side_panel_section: named landmarks" do
+      render(fn assigns ->
+        ~H"""
+        <Navlist.navlist heading="Workspace">
+          <Navlist.navlink navigate="/" active>Home</Navlist.navlink>
+          <Navlist.navlink>
+            Settings
+            <:item navigate="/settings">General</:item>
+          </Navlist.navlink>
+        </Navlist.navlist>
+        <Button.button pressed aria-controls="panel">Properties</Button.button>
+        <SidePanel.side_panel id="panel" aria-label="Properties">
+          <SidePanel.side_panel_section title="People">Ada</SidePanel.side_panel_section>
+        </SidePanel.side_panel>
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "media_tile, thumbnail, meter, price_cell, price_cell_group and the glyphs have names" do
+      render(fn assigns ->
+        ~H"""
+        <MediaTile.media_tile_grid>
+          <MediaTile.media_tile id="mug" image_alt="Mug" selectable selected on_select="pick" />
+          <MediaTile.media_tile image_alt="Cup" navigate="/cup" />
+        </MediaTile.media_tile_grid>
+        <Thumbnail.thumbnail id="soup" src="/soup.jpg" alt="Soup" />
+        <Thumbnail.thumbnail id="none" />
+        <Meter.meter value={3} />
+        <PriceCell.price_cell_group label="Condition">
+          <PriceCell.price_cell label="NM" price="$4" selected />
+        </PriceCell.price_cell_group>
+        <StatusGlyph.status_glyph status="done" label="Done" />
+        <StatusGlyph.priority_glyph priority="high" label="High" />
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "waterfall and waterfall_lane: a list named by its label" do
+      render(fn assigns ->
+        ~H"""
+        <Waterfall.waterfall label="Step" ticks={[%{label: "0s", pct: 0}]}>
+          <Waterfall.waterfall_lane label="Build" status="done" width={40} navigate="/build" selected />
+        </Waterfall.waterfall>
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "automation_sentence: the field controls the options, the switch has a name" do
+      render(fn assigns ->
+        ~H"""
+        <AutomationSentence.automation_sentence
+          id="rule"
+          value="When"
+          on_change="write"
+          on_toggle="toggle"
+          enabled
+        >
+          <:option value="review" label="a review comes in" kind="trigger" after="when" />
+        </AutomationSentence.automation_sentence>
+        """
+      end)
+      |> assert_conformant(hook_owned: @hook_owned)
+    end
+
+    test "fine_tune_card: every field has a name" do
+      render(fn assigns ->
+        ~H"""
+        <FineTuneCard.fine_tune_card id="tune" title="Card" on_change="tune" state="working">
+          <:choice name="layout" label="Layout" value="Row" options={["Row", "Grid"]} />
+          <:number name="width" label="Width" short="W" value={324} max={999} />
+          <:select name="type" label="Type" options={["Classic"]} />
+        </FineTuneCard.fine_tune_card>
+        """
+      end)
+      |> assert_conformant(hook_owned: @hook_owned)
+    end
+
+    test "flowchart: cards, lines and lists have names" do
+      render(fn assigns ->
+        ~H"""
+        <Flowchart.flowchart id="flow" label="New orders" on_select="select" selected="check">
+          <:step id="order" kind="Trigger" title="New order" icon="inbox" />
+          <:step id="check" title="Check" height={56}>
+            <Flowchart.flowchart_rule id="rule" word="If" subject="total" on_change="rule">
+              is <Select.select name="total" label="Total" value="100" options={["100", "500"]} />
+            </Flowchart.flowchart_rule>
+          </:step>
+        </Flowchart.flowchart>
+        """
+      end)
+      |> assert_conformant(hook_owned: @hook_owned)
+    end
+
+    test "filter_bar: a combobox over its list, and named buttons" do
+      render(fn assigns ->
+        ~H"""
+        <FilterBar.filter_bar on_change="filter">
+          <:filter key="status" label="Status" options={["Open", "Closed"]} value="Open" multiple />
+        </FilterBar.filter_bar>
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "env_input, field_rows, selection_bar and secret_dialog: named groups and a named dialog" do
+      render(fn assigns ->
+        ~H"""
+        <EnvInput.env_input id="env" name="env" label="Variables" help_text="One per line" />
+        <FieldRows.field_rows rows={["a"]} label="Send to" on_add="add" on_remove="remove">
+          <:row :let={mail}><input name="to[]" value={mail} aria-label="E-mail" /></:row>
+        </FieldRows.field_rows>
+        <SelectionBar.selection_bar count={2} on_clear="clear" on_all="all">
+          <button>Archive</button>
+        </SelectionBar.selection_bar>
+        <SecretDialog.secret_dialog id="key" title="Your key">Once.</SecretDialog.secret_dialog>
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "list_rows, list_row and show_more: a named group" do
+      render(fn assigns ->
+        ~H"""
+        <ListRow.list_rows label="Keys">
+          <ListRow.list_row title="A" navigate="/a" selected>
+            <:action><button>Remove</button></:action>
+          </ListRow.list_row>
+          <ListRow.list_row title="B" id="b">
+            <:content>Why</:content>
+          </ListRow.list_row>
+          <ListRow.show_more label="1 more"><ListRow.list_row title="C" /></ListRow.show_more>
+        </ListRow.list_rows>
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "activity_feed: a named log, with a list for each section" do
+      render(fn assigns ->
+        ~H"""
+        <ActivityFeed.activity_feed id="activity" label="Activity" follow>
+          <ActivityFeed.activity_section label="Pack">
+            <ActivityFeed.activity_item color="danger" code="mix test">Failed</ActivityFeed.activity_item>
+          </ActivityFeed.activity_section>
+        </ActivityFeed.activity_feed>
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "board: a named region, and columns named by their headings" do
+      render(fn assigns ->
+        ~H"""
+        <Board.board :let={b} id="orders" label="Orders" on_drop="move">
+          <Board.board_column
+            :for={fold <- [true, false]}
+            board={b}
+            key={fold}
+            title="New"
+            collapsed={fold}
+            on_collapse="fold"
+          >
+            <Board.board_card id="order-1" value={1} on_click="open" busy>Order 1</Board.board_card>
+          </Board.board_column>
+        </Board.board>
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "editable: the field points at its error" do
+      render(fn assigns ->
+        ~H"""
+        <Editable.editable id="title" value="Plan" label="Title" on_save="rename" error="Too short" />
+        <Editable.editable id="empty" label="Title" on_save="rename" />
+        <Editable.editable id="fixed" value="Plan" label="Title" on_save="rename" disabled />
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "gantt: a named group with a map as a slider, and bars and pins with names" do
+      render(fn assigns ->
+        assigns =
+          Map.merge(assigns, %{now: ~U[2026-12-02 00:00:00Z], from: ~U[2026-12-01 00:00:00Z]})
+
+        ~H"""
+        <Gantt.gantt id="jobs" label="Jobs" now={@now} from={@from} marks={[%{at: @from}]}>
+          <Gantt.gantt_heading>By hand</Gantt.gantt_heading>
+          <Gantt.gantt_row
+            from={@from}
+            id="import"
+            title="Import"
+            open
+            on_toggle="toggle"
+            bars={[%{from: @from, to: nil, label: "Running", tip: "Since 0:00"}]}
+            pins={[%{at: @now, label: "Errors", count: 2, href: "/errors"}]}
+          />
+        </Gantt.gantt>
+        """
+      end)
+      |> assert_conformant()
     end
   end
 end

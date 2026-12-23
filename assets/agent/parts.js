@@ -1,7 +1,7 @@
 // What several agent components do in the browser. README.md says when to use which.
 
 import { copyText } from "../js/clipboard.js"
-import { claimEscape, leaveLayer, topLayer } from "../js/layer.js"
+import { claimEscape, isComposing, leaveLayer, topLayer } from "../js/layer.js"
 
 export const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
@@ -27,7 +27,7 @@ export const every = (ms, fn) => {
 // of the library, which then leave the key alone. Returns a function that gives the key back.
 export const onEscape = (el, close) => {
   const key = (e) => {
-    if (e.key !== "Escape" || e.isComposing || e.defaultPrevented || topLayer() !== el) return
+    if (e.key !== "Escape" || isComposing(e) || e.defaultPrevented || topLayer() !== el) return
     e.preventDefault()
     close()
   }

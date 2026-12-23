@@ -39,7 +39,23 @@ defmodule LanternUI.TranslateTest do
     changes =
       for {change, id} <- Enum.with_index(~w(added removed added)), do: %{id: id, change: change}
 
-    assigns = %{changes: changes, soon: soon, later: DateTime.add(soon, 600)}
+    entries =
+      for {ref, done?} <- [{"0", false}, {"1", true}, {"2", true}, {"3", true}, {"4", true}],
+          do: %Phoenix.LiveView.UploadEntry{
+            ref: ref,
+            client_name: "7",
+            done?: done?,
+            valid?: true
+          }
+
+    upload = %Phoenix.LiveView.UploadConfig{
+      ref: "u",
+      name: :files,
+      entries: entries,
+      errors: [{"u", :too_many_files}, {"1", :too_large}, {"2", :not_accepted}, {"3", :external}]
+    }
+
+    assigns = %{changes: changes, soon: soon, later: DateTime.add(soon, 600), upload: upload}
 
     html =
       rendered_to_string(~H"""
@@ -141,10 +157,56 @@ defmodule LanternUI.TranslateTest do
       <.recommendation_card :for={accepted <- [true, false]} title="7" accepted={accepted}>
         <:option :for={n <- 0..3} value={"#{n}"} title="7" confidence={n}>7</:option>
       </.recommendation_card>
+      <.automation_sentence
+        :for={enabled <- [nil, true, false]}
+        on_change="w"
+        on_toggle="t"
+        enabled={enabled}
+      />
+      <.automation_sentence title="7" value="{7}" on_change="w">
+        <:option
+          :for={kind <- ~w(trigger filter action channel schedule)}
+          value="7"
+          label="7"
+          kind={kind}
+        />
+      </.automation_sentence>
+      <.fine_tune_card :for={state <- [nil, "working", "edited"]} title="7" state={state} on_change="t">
+        <:select name="7" label="7" options={["7"]} />
+      </.fine_tune_card>
+      <.flowchart id="flow" label="7" on_reset="r">
+        <:step id="7" title="7" /><:step id="8" title="7">7</:step>
+      </.flowchart>
       <.selection_actions :for={state <- ~w(idle working review)} state={state} on_action="a">
         7
         <:action name="7" more>7</:action>
       </.selection_actions>
+      <.prompt_bar
+        id="prompt"
+        on_send="s"
+        on_change="c"
+        on_remove="r"
+        upload={@upload}
+        max_length={7}
+        paste_as_file={7}
+        dictation
+      >
+        <:source :for={connected <- [true, false]} name="7" connected={connected} />
+        <:command name="7" />
+        <:tools>
+          <.model_picker on_change="m" search levels={["7"]}>
+            <:model :for={group <- ["7", "8"]} value={group} group={group}>7</:model>
+          </.model_picker>
+        </:tools>
+        <:action value="7">7</:action>
+      </.prompt_bar>
+      <.prompt_bar id="stop" on_send="s" on_change="c" upload={@upload} streaming on_stop="s" />
+      <.chat>
+        <.chat_message from="user" time="7">7</.chat_message>
+      </.chat>
+      <.search />
+      <.sidebar_nav list_label="7"><:chat label="7" /></.sidebar_nav>
+      <.sidebar_nav><:chat label="7" /></.sidebar_nav>
       """)
 
     assert untranslated(html) == []
@@ -236,13 +298,17 @@ defmodule LanternUI.TranslateTest do
     assert untranslated(html) == []
   end
 
+  # Also what a hook writes.
+  @words ~w(aria-label title placeholder data-text data-placeholder data-listening
+    data-no-microphone data-paste-name data-too-long)
+
   defp untranslated(html) do
     doc = Floki.parse_fragment!(html)
 
     texts =
       Floki.text(doc, sep: "\n") <>
         "\n" <>
-        Enum.map_join(~w(aria-label title placeholder), "\n", fn name ->
+        Enum.map_join(@words, "\n", fn name ->
           doc |> Floki.attribute("[#{name}]", name) |> Enum.join("\n")
         end)
 

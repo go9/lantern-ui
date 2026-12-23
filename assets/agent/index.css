@@ -8,6 +8,7 @@
 @import "./agent_screen.css" layer(components);
 @import "./approval_card.css" layer(components);
 @import "./approval_expired.css" layer(components);
+@import "./automation_sentence.css" layer(components);
 @import "./chat.css" layer(components);
 @import "./code_block.css" layer(components);
 @import "./context_cards.css" layer(components);
@@ -15,6 +16,8 @@
 @import "./data_colors.css" layer(components);
 @import "./diff_table.css" layer(components);
 @import "./filter_table.css" layer(components);
+@import "./fine_tune_card.css" layer(components);
+@import "./flowchart.css" layer(components);
 @import "./insight_cards.css" layer(components);
 @import "./loading_state.css" layer(components);
 @import "./prompt_bar.css" layer(components);
@@ -28,5 +31,3 @@
 @import "./task_rows.css" layer(components);
 @import "./thinking.css" layer(components);
 @import "./tool_chips.css" layer(components);
-/* Last: it overrides the tokens above. */
-@import "./beautiful.css";

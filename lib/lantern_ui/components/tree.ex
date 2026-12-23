@@ -72,7 +72,7 @@ defmodule LanternUI.Components.Tree do
   )
 
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the tree root.")
-  attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
+  attr(:rest, :global, doc: "HTML attributes. `phx-target` sends the events to a LiveComponent.")
 
   slot(:inner_block,
     doc: "One or more `tree_item/1` children. Receives the tree state: `<.tree :let={t}>`."

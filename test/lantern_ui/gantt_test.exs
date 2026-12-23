@@ -95,8 +95,47 @@ defmodule LanternUI.GanttTest do
   test "marks are places in the whole history" do
     doc = chart(%{more: [marks: [%{at: DateTime.add(@now, -12, :hour), color: "danger"}]]})
     assert all(doc, ".lui-gantt-map i", "style") == ["left:75.0%"]
-    # A tooltip takes its name from its own text.
-    violations = LanternUI.ARIAConformance.audit(Floki.raw_html(doc))
-    assert Enum.reject(violations, &(&1.role == "tooltip")) == []
+    assert LanternUI.ARIAConformance.audit(Floki.raw_html(doc)) == []
+  end
+
+  test "no bars, pins or marks can be nil" do
+    assigns = %{now: @now}
+
+    doc =
+      ~H"""
+      <.gantt id="g" label="Jobs" now={@now} from={@now} marks={nil}>
+        <.gantt_row from={@now} id="r" title="Import" bars={nil} pins={nil} />
+      </.gantt>
+      """
+      |> rendered_to_string()
+      |> Floki.parse_document!()
+
+    assert [_] = Floki.find(doc, "#r")
+    assert Floki.find(doc, "#g .lui-gantt-map, #r button") == []
+  end
+
+  test "a bar with a tip takes the focus, also without a link" do
+    doc = chart(%{})
+    assert all(doc, "[data-tip]", "tabindex") == ["0"]
+    assert all(doc, ".lui-gantt-track a.lui-gantt-bar", "tabindex") == []
+  end
+
+  test "a row opens and closes for the component of its phx-target" do
+    assigns = %{now: @now}
+
+    doc =
+      ~H"""
+      <.gantt_row from={@now} id="r" title="Nightly" open on_toggle="toggle" phx-target="#jobs" />
+      """
+      |> rendered_to_string()
+      |> Floki.parse_fragment!()
+
+    assert all(doc, "button", "phx-target") == ["#jobs"]
+    assert all(doc, "button", "aria-expanded") == ["true"]
+    assert [_] = Floki.find(doc, ".lui-gantt-name[data-strong]")
+  end
+
+  test "on_range without loaded would never fire, so it says so" do
+    assert_raise ArgumentError, ~r/loaded/, fn -> chart(%{more: [on_range: "load"]}) end
   end
 end

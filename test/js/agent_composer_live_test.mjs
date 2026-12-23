@@ -2,7 +2,7 @@
 // a lost connection.
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import hooks from "../../priv/static/lantern_ui_agent.js"
+import hooks from "./helpers/agent.mjs"
 import { live } from "./helpers/live.mjs"
 
 globalThis.ResizeObserver = class {
@@ -22,7 +22,7 @@ const prompt = (label, rows) => [
    <div id="p-sources" class="lui-agent-prompt-menu" popover="manual" hidden ${keep(["hidden", "style"])}>
      <span class="lui-agent-glide-mark"></span>
      <div id="p-sources-list" role="listbox">${rows.map((name, i) => `<div id="p-source-${i}" role="option" data-name="${name}">${name}</div>`).join("")}</div>
-     <p data-part="empty" hidden><span></span></p></div>`,
+     <p data-part="empty" data-text="%{query}" hidden></p></div>`,
   `</form>`,
 ]
 

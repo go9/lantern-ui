@@ -95,7 +95,7 @@ defmodule LanternUI.Agent.StreamingTextTest do
 </.streaming_text>|
       end)
 
-    assert text(html, "#a-next") == "Follow-ups"
+    assert text(html, "#a-next") == "Ask next"
 
     assert Floki.attribute(html, ~s([aria-labelledby="a-next"] button), "phx-click") |> length() ==
              5

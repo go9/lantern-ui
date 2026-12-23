@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { afterEach, mock, test } from "node:test"
 import { mountHook, press } from "./helpers/dom.mjs"
-import { LanternSecretDialog } from "../../assets/js/hooks/secret_dialog.js"
+import { LanternSecretDialog } from "../../assets/js/secret_dialog.js"
 import { HIDE_AFTER, LanternCopy, LanternSecret } from "../../assets/js/hooks/copy_button.js"
 
 let ctx

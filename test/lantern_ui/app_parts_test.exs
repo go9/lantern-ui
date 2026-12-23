@@ -4,6 +4,7 @@ defmodule LanternUI.AppPartsTest do
   use LanternUI
 
   import Phoenix.LiveViewTest
+  alias Phoenix.LiveView.JS
 
   defp doc(fun, assigns \\ %{}), do: fun |> render_component(assigns) |> Floki.parse_fragment!()
   defp text(doc, at), do: doc |> Floki.find(at) |> Floki.text() |> String.trim()
@@ -567,8 +568,116 @@ defmodule LanternUI.AppPartsTest do
 
     assert [field] = Floki.find(doc, "textarea#env")
     assert Floki.attribute(field, "name") == []
+    assert Floki.attribute(field, "form") == [""]
     assert Floki.attribute(field, "aria-describedby") == ["env-error"]
     assert Floki.attribute(doc, "label", "for") == ["env"]
     assert Floki.attribute(doc, "[phx-hook=LanternEnvInput]", "data-known") == [~s(["PORT"])]
+    assert Floki.attribute(doc, "[phx-hook=LanternEnvInput]", "data-name") == ["env"]
+  end
+
+  test "selection_bar sends its own events to phx-target" do
+    doc =
+      doc(fn assigns ->
+        ~H|<.selection_bar count={2} on_clear="c" on_all="a" phx-target="3">x</.selection_bar>|
+      end)
+
+    assert Floki.attribute(doc, "button", "phx-target") == ["3", "3"]
+  end
+
+  test "a setting without on_change says what happened, and can be off" do
+    doc =
+      doc(fn assigns ->
+        ~H"""
+        <.setting label="A" error="Taken">1</.setting>
+        <.setting label="B" saved="Kept">2</.setting>
+        <.setting label="C" disabled disabled_reason="Owners only."><input /></.setting>
+        <.setting label="D" disabled_reason="Owners only.">4</.setting>
+        """
+      end)
+
+    assert [a, b, c, d] = Floki.find(doc, "div.lui-setting")
+    assert text(a, ".lui-setting-status .lui-error") == "Taken"
+    assert text(b, ".lui-setting-status") == "Kept"
+    assert [_] = Floki.find(c, "fieldset.lui-setting-value[disabled] input")
+    assert length(Floki.find(c, "input")) == 1
+    assert text(c, ".lui-setting-text p") == "Owners only."
+    assert Floki.find(d, "p, fieldset, .lui-setting-status") == []
+  end
+
+  test "field_rows takes nil rows, and has no button that does nothing" do
+    doc = doc(fn assigns -> ~H|<.field_rows rows={nil} label="To">
+  <:row>x</:row>
+</.field_rows>| end)
+    assert Floki.find(doc, ".lui-field-row, button") == []
+
+    doc =
+      doc(fn assigns -> ~H|<.field_rows rows={["a"]} label="To">
+  <:row>x</:row>
+</.field_rows>| end)
+
+    assert length(Floki.find(doc, ".lui-field-row")) == 1
+    assert Floki.find(doc, "button") == []
+
+    doc =
+      doc(fn assigns ->
+        ~H|<.field_rows rows={["a"]} label="To" on_add="a" on_remove="r" disabled>
+  <:row>x</:row>
+</.field_rows>|
+      end)
+
+    assert Floki.find(doc, "button") == []
+  end
+
+  test "secret_dialog has its title, and on_close can be an event" do
+    doc =
+      doc(fn assigns ->
+        ~H|<.secret_dialog id="s" title="Your codes" on_close="saved">Once.</.secret_dialog>|
+      end)
+
+    assert text(doc, "h2") == "Your codes"
+    assert Floki.attribute(doc, "#s", "data-on-close") == [~s([["push",{"event":"saved"}]])]
+
+    doc =
+      doc(fn assigns ->
+        ~H|<.secret_dialog id="s" title="T" on_close={JS.hide(to: "#x")}>Once.</.secret_dialog>|
+      end)
+
+    assert [js] = Floki.attribute(doc, "#s", "data-on-close")
+    assert js =~ "hide"
+  end
+
+  test "prose has two sizes" do
+    doc =
+      doc(fn assigns ->
+        ~H|<.prose>a</.prose><.prose size="sm">b</.prose><.prose size={nil}>c</.prose>|
+      end)
+
+    assert Floki.attribute(doc, ".lui-prose", "data-size") == ["md", "sm", "md"]
+  end
+
+  test "suggestions that are still empty have an id for later" do
+    doc = doc(fn assigns -> ~H|<.input name="city" suggestions={[]} />| end)
+    assert [id] = Floki.attribute(doc, "datalist", "id")
+    assert id != "-suggestions"
+    assert Floki.attribute(doc, "input", "list") == [id]
+  end
+
+  test "a line with a switch, and move_buttons, take HTML attributes" do
+    doc =
+      doc(fn assigns ->
+        ~H"""
+        <.switch_row label="Mon" data-x="1">x</.switch_row>
+        <.move_buttons label="A" data-x="2" />
+        """
+      end)
+
+    assert Floki.attribute(doc, "[data-x]", "data-x") == ["1", "2"]
+  end
+
+  test "open and close are open_dialog and close_dialog" do
+    assert LanternUI.open("m") == LanternUI.open_dialog("m")
+    assert LanternUI.close(JS.push("x"), "m") == LanternUI.close_dialog(JS.push("x"), "m")
+    socket = %Phoenix.LiveView.Socket{}
+    assert LanternUI.open(socket, "m") == LanternUI.open_dialog(socket, "m")
   end
 end

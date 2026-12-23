@@ -80,13 +80,13 @@ four slots are required; cancel is focused first, backdrop clicks are ignored,
 and Escape closes while restoring focus to the trigger.
 
 ```heex
-<.button phx-click={LanternUI.open_dialog("delete-project")}>Delete…</.button>
+<.button phx-click={LanternUI.open("delete-project")}>Delete…</.button>
 
 <.alert_dialog id="delete-project">
   <:title>Delete this project?</:title>
   <:description>This permanently deletes the project and its data.</:description>
   <:cancel>
-    <.button phx-click={LanternUI.close_dialog("delete-project")}>Cancel</.button>
+    <.button phx-click={LanternUI.close("delete-project")}>Cancel</.button>
   </:cancel>
   <:action>
     <.button color="danger" phx-click="delete-project">Delete project</.button>
@@ -114,7 +114,7 @@ among the `options`.
 ## Command palette
 
 `command` is a dialog with a search input over a list of actions. It opens with ⌘K or Ctrl+K, and
-with `LanternUI.open_dialog/1` like a `modal`. The LiveView gets the text and renders the items
+with `LanternUI.open/1` like a `modal`. The LiveView gets the text and renders the items
 that match:
 
 ```heex

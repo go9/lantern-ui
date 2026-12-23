@@ -57,7 +57,7 @@ defmodule LanternUI.Components.Select do
       </.select>
 
   `variant="text"` looks like text until people point at it, for the values of a detail page.
-  `LanternUI.open_dialog(id)` opens the list from somewhere else, such as a `shortcut`.
+  `LanternUI.open(id)` opens the list from somewhere else, such as a `shortcut`.
 
   In a form, `phx-change` on the form reports a pick, as with any input. Without a form, use
   `on_change`:
@@ -74,7 +74,8 @@ defmodule LanternUI.Components.Select do
   attr(:options, :list,
     default: [],
     doc:
-      "Values, `{label, value}` tuples, `%{label, value, keywords}` maps, or `{group, options}`."
+      "Values, `{label, value}` tuples, `%{label, value, keywords, hint}` maps, or `{group, options}`. " <>
+        "The `hint` is a few words at the end of the row."
   )
 
   attr(:value, :any, default: nil, doc: "The chosen value, or a list of them with `multiple`.")
@@ -153,7 +154,9 @@ defmodule LanternUI.Components.Select do
 
   attr(:rest, :global,
     include: ~w(form required),
-    doc: "`form`, `required` and `phx-change` go to the form control, the rest to the button."
+    doc:
+      "`form`, `required` and `phx-change` go to the form control, the rest to the button. " <>
+        "`phx-target` is also where `on_change` goes."
   )
 
   slot(:option, doc: "One option. `:let` is a map with `label` and `value`. Not with `native`.")
@@ -260,6 +263,7 @@ defmodule LanternUI.Components.Select do
       id={"#{@id}-select"}
       class="lui-select"
       phx-hook="LanternSelect"
+      phx-target={@control[:"phx-target"]}
       phx-mounted={Shared.ignore_zag_attrs("select")}
       data-zag
       data-value={Jason.encode!(@values)}
@@ -389,6 +393,7 @@ defmodule LanternUI.Components.Select do
       data-value={@option.value}
       data-label={@slot != [] && @option.label}
       data-keywords={@option.keywords}
+      data-hint={@option[:hint]}
       aria-selected={to_string(@option.selected)}
     >
       <%= if @slot == [] do %>

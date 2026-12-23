@@ -1,5 +1,4 @@
-import { onEscape } from "../js/layer.js"
-import { moveMark } from "./parts.js"
+import { moveMark, onEscape } from "./parts.js"
 
 export const LanternAgentSidebar = {
   mounted() {
@@ -22,12 +21,11 @@ export const LanternAgentSidebar = {
       const open = list.querySelector("[data-active]")
       moveMark(list.querySelector(".lui-agent-glide-mark"), open?.offsetParent ? open : undefined)
     })
-    this.release = onEscape(this.el, () => {
-      const form = this.field?.form
-      if (!this.el.hasAttribute("data-searching") || !form?.contains(document.activeElement)) return false
-      this.search(false)
-    })
-    this.field?.form.addEventListener("submit", (e) => e.preventDefault())
+    const form = this.field?.form
+    form?.addEventListener("submit", (e) => e.preventDefault())
+    // Escape closes the search from inside it, and is free for the page otherwise.
+    form?.addEventListener("focusin", () => (this.release ??= onEscape(this.el, () => this.search(false))))
+    form?.addEventListener("focusout", () => (this.release = this.release?.()))
   },
 
   beforeUpdate() {
@@ -42,7 +40,7 @@ export const LanternAgentSidebar = {
   },
 
   destroyed() {
-    this.release()
+    this.release?.()
   },
 
   part(name) {

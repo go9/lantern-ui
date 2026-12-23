@@ -77,6 +77,9 @@ defmodule LanternUI.Components.DiffViewer do
   attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
 
   def diff_viewer(assigns) do
+    if assigns.patch && (assigns.old || assigns.new),
+      do: raise(ArgumentError, "diff_viewer: `patch`, or `old` and `new`, not both")
+
     parts =
       if assigns.patch,
         do: patch_parts(assigns.patch),

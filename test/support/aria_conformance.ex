@@ -56,7 +56,8 @@ defmodule LanternUI.ARIAConformance do
   }
 
   # Roles that need an accessible name from *either* source.
-  @needs_accessible_name ~w(dialog alertdialog menu menubar listbox tablist tooltip meter region slider tree)
+  # A tooltip is not here: ARIA takes its name from its text.
+  @needs_accessible_name ~w(dialog alertdialog menu menubar listbox tablist meter region slider tree)
 
   defmodule Violation do
     @moduledoc false

@@ -3,6 +3,8 @@
 import assert from "node:assert/strict"
 import puppeteer from "puppeteer-core"
 
+import { watchNetwork } from "./idle.mjs"
+
 const BASE = process.env.BASE || "http://127.0.0.1:4013"
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 const browser = await puppeteer.launch({
@@ -14,6 +16,7 @@ const browser = await puppeteer.launch({
 // One open page with short names for what every test does.
 async function visit(query = "", { width = 1000, height = 700, touch = false, script = true, motion = "reduce", early } = {}) {
   const page = await browser.newPage()
+  const idle = watchNetwork(page)
   const errors = []
   page.on("pageerror", (error) => errors.push(error.message))
   await page.setJavaScriptEnabled(script)
@@ -23,7 +26,7 @@ async function visit(query = "", { width = 1000, height = 700, touch = false, sc
   await page.goto(`${BASE}/flow_canvas?${query}`)
   if (script) {
     await page.waitForSelector(".phx-connected")
-    await page.waitForNetworkIdle({ idleTime: 150 })
+    await idle()
   }
   const box = (id, part = "", canvas = "flow") =>
     page.$eval(`#${canvas} [data-node="${id}"] ${part}`, (el) => {
@@ -268,8 +271,9 @@ const tests = {
     const seen = await t.page.evaluate(() => window.seen)
     assert.equal(new Set(seen).size, 1, seen.join())
     await t.page.click('#flow [data-part="reset"]')
-    await sleep(400)
     await t.logged(String.raw`reset$`)
+    // It glides back, on a busy machine a little later.
+    for (let i = 0; i < 20 && Math.abs((await t.box("web")).y - y) > 2; i++) await sleep(100)
     near((await t.box("web")).y, y, 2)
     return t
   },
@@ -503,7 +507,8 @@ const tests = {
     await t.grab(await t.out("repo"))
     const before = await t.box("web")
     await t.page.mouse.move(365, 200)
-    await sleep(500)
+    // It moves with each frame, so a busy computer needs longer.
+    for (let i = 0; i < 40 && (await t.box("web")).x >= before.x - 60; i++) await sleep(100)
     assert.ok((await t.box("web")).x < before.x - 60)
     await t.press("Escape")
     await t.page.mouse.up()

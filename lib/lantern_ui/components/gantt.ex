@@ -74,7 +74,7 @@ defmodule LanternUI.Components.Gantt do
 
   attr(:on_range, :any,
     default: nil,
-    doc: "Event with `from` and `to` when people look beyond `loaded`."
+    doc: "Event with `from` and `to` when people look beyond `loaded`, which it needs."
   )
 
   attr(:marks, :list,
@@ -96,6 +96,10 @@ defmodule LanternUI.Components.Gantt do
 
   def gantt(assigns) do
     %{now: now, from: from} = assigns
+
+    if assigns.on_range && !assigns.loaded,
+      do: raise(ArgumentError, "gantt: `on_range` needs `loaded`, or it is never sent")
+
     start = assigns.start_at || DateTime.add(now, -1, :day)
     start = Enum.max([start, from], DateTime)
     span = max(DateTime.diff(now, start), 600) * 1.04
@@ -103,6 +107,7 @@ defmodule LanternUI.Components.Gantt do
     assigns =
       assign(assigns,
         ranges: @ranges,
+        marks: assigns.marks || [],
         style: "--a:#{seconds(start, from)};--s:#{round(span)};--now:#{seconds(now, from)}",
         history: max(DateTime.diff(now, from), 1)
       )
@@ -257,7 +262,8 @@ defmodule LanternUI.Components.Gantt do
 
   attr(:open, :boolean,
     default: nil,
-    doc: "Whether the rows below it show. It gets a button to open and close it."
+    doc:
+      "Whether the rows below it show. It gets a button to open and close it, which `nil` leaves out."
   )
 
   attr(:on_toggle, :any,
@@ -269,7 +275,7 @@ defmodule LanternUI.Components.Gantt do
   attr(:patch, :string, default: nil, doc: "Or a change of the URL of this one.")
   attr(:href, :string, default: nil, doc: "Or a page to load.")
   attr(:class, :any, default: nil, doc: "Extra classes.")
-  attr(:rest, :global, doc: "HTML attributes.")
+  attr(:rest, :global, doc: "HTML attributes, and `phx-target` for `on_toggle`.")
   slot(:status, doc: "A line under the name.")
   slot(:trailing, doc: "At the end of the name, such as a link or a badge.")
 
@@ -287,6 +293,7 @@ defmodule LanternUI.Components.Gantt do
           aria-expanded={to_string(@open)}
           phx-click={@on_toggle}
           phx-value-id={@id}
+          phx-target={@rest[:"phx-target"]}
         >
           <.icon name="chevron-right" />
         </.button>
@@ -298,8 +305,8 @@ defmodule LanternUI.Components.Gantt do
         <div :if={@trailing != []} class="lui-gantt-trailing">{render_slot(@trailing)}</div>
       </div>
       <div class="lui-gantt-track" data-part="track">
-        <.bar :for={bar <- @bars} bar={bar} from={@from} />
-        <.pin :for={pin <- @pins} pin={pin} from={@from} />
+        <.bar :for={bar <- @bars || []} bar={bar} from={@from} />
+        <.pin :for={pin <- @pins || []} pin={pin} from={@from} />
       </div>
     </li>
     """
@@ -355,7 +362,7 @@ defmodule LanternUI.Components.Gantt do
       label={label}
       style={style}
     /></.link>
-    <span :if={!linked?(@to)} role="img" {@look}><.part
+    <span :if={!linked?(@to)} role="img" tabindex={@bar[:tip] && "0"} {@look}><.part
       :for={{label, style} <- @parts}
       label={label}
       style={style}

@@ -162,6 +162,13 @@ defmodule LanternUI.SelectTest do
     assert Floki.find(doc, "[role=listbox] [role=status]") == []
   end
 
+  test "the hint of an option is no part of its label" do
+    assigns = %{options: [%{label: "Mint", value: "m", hint: "12 left"}, "Lime"]}
+    doc = parse(~H|<.select name="s" options={@options} value="m" />|)
+    assert html_attr(doc, "[role=option]", "data-hint") == ["12 left"]
+    refute Floki.text(doc) =~ "12 left"
+  end
+
   test "without a label, a searchable select's popup takes the caller's aria-label" do
     assigns = %{}
     doc = parse(~H|<.select name="s" options={["a"]} searchable aria-label="Bin" />|)
@@ -306,6 +313,12 @@ defmodule LanternUI.SelectTest do
     assert log =~ "select/1 search_threshold is deprecated"
     assert log =~ "select/1 include_hidden is deprecated"
     assert log =~ "select/1 controlled is deprecated"
+  end
+
+  test "phx-target is on the hook, which sends the event" do
+    assigns = %{}
+    doc = parse(~H|<.select name="s" options={["a"]} on_change="pick" phx-target="3" />|)
+    assert html_attr(doc, "[phx-hook]", "phx-target") == ["3"]
   end
 
   # Callers pass `disabled={@x && ...}`, which can be nil. The types do not stop that.

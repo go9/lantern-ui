@@ -16,6 +16,7 @@ Set `QA_REPORT_DIR` to save screenshots and JSON measurements. Mutation evidence
 `patch.mjs` opens each component on `/patch`, then sends a server patch and drops the socket, and checks that each is still open, keeps its selection and has focus where it was. Known failures are in `test/known_failures/patch.txt`.
 
 `forms.mjs` takes the same steps on `/forms` and on `/forms?plain`, which has plain HTML fields in the same forms, and checks that both show, post and focus the same after every step: edits, patches, reset, a dropped socket, and rows without ids.
+`prompt_bar.mjs` writes in the prompt bar on `/prompt_bar` during slow answers, uploads and lost connections, and checks that no message is lost or sent twice.
 `navigation.mjs` measures the app shell on a phone (every control in the bar can be tapped at its centre), split panes and settings pages on `/navigation`. Set `QA_NAV_SHOTS` to save screenshots.
 
 The floating-layer first-frame check samples every animation frame from first

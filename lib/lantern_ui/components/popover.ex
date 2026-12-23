@@ -24,12 +24,12 @@ defmodule LanternUI.Components.Popover do
       </.popover>
 
   It closes with Escape, a click outside or the button, and the focus goes back to the button.
-  `LanternUI.close_dialog/1` closes it from inside, and `close_dialog/2` from the server:
+  `LanternUI.close/1` closes it from inside, and `close/2` from the server:
 
       <.popover id="invite">
         <.button>Invite</.button>
         <:content>
-          <.button phx-click={LanternUI.close_dialog("invite")}>Done</.button>
+          <.button phx-click={LanternUI.close("invite")}>Done</.button>
         </:content>
       </.popover>
 
@@ -69,7 +69,11 @@ defmodule LanternUI.Components.Popover do
 
   attr(:controlled, :boolean, default: false, doc: "Deprecated. `open` alone does it.")
   attr(:on_change, :string, default: nil, doc: "Deprecated. Use `on_close`.")
-  attr(:rest, :global, doc: "HTML attributes for the element around the button.")
+
+  attr(:rest, :global,
+    doc:
+      "HTML attributes for the element around the button. `phx-target` is where `on_change` goes."
+  )
 
   slot(:inner_block, required: true, doc: "The button.")
   slot(:content, required: true, doc: "The panel. It has no padding of its own.")
