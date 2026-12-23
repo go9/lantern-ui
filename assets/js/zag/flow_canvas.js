@@ -6,6 +6,8 @@
 // on the page again after each patch. Places are in canvas units, with x from the start edge,
 // so right-to-left differs only where the screen is read or written.
 
+import { reopenLayers, topLayer } from "../layer.js"
+
 const READABLE = 0.8 // the smallest zoom of the first view; the style sheet has the same number
 const [ZOOM_MIN, ZOOM_MAX] = [0.25, 2]
 const [PAD, GAP] = [32, 40] // around all boxes, and between two
@@ -157,6 +159,7 @@ export const LanternFlowCanvas = {
   },
 
   direct() {
+    this.fluid = "follow" in this.el.dataset // no box or view of its own, unless people move one
     this.rtl = this.win.getComputedStyle(this.el).direction === "rtl"
     this.down = "down" in this.el.dataset
   },
@@ -172,9 +175,11 @@ export const LanternFlowCanvas = {
   },
 
   beforeUpdate() {
-    this.focused = this.el.contains(this.el.ownerDocument.activeElement)
+    const { activeElement } = this.el.ownerDocument
+    this.focused = this.el.contains(activeElement) && activeElement
     this.direct()
-    this.view ??= this.now() // the style sheet would follow the new layout
+    if (this.fluid) this.part("world").toggleAttribute("data-ready", true)
+    else this.view ??= this.now() // the style sheet would follow the new layout
   },
 
   updated() {
@@ -189,11 +194,15 @@ export const LanternFlowCanvas = {
     if (gesture?.box && (!this.boxes.has(gesture.box) || (gesture.kind === "move" && this.fixed()))) this.endGesture()
     if (this.link && !this.boxes.has(this.link.to)) this.link.to = null
     // Until people move something themselves, the view keeps showing everything.
-    if (this.fitted && this.view && !this.gesture && !this.link && changed(before, this.boxes)) this.view = this.best()
+    if (this.fitted && this.view && !this.gesture && !this.link && changed(before, this.boxes)) this.show(this.best())
     this.paint()
+    reopenLayers(this.el)
     // What had the focus is gone, or is the button of another line now.
-    const { activeElement: active, body } = this.el.ownerDocument
-    if (this.focused && (active === body || (active.dataset.part === "line" && !this.picked))) this.part("view").focus({ preventScroll: true })
+    const { focused, el: { ownerDocument: page } } = this
+    const lost = () => page.activeElement === page.body
+    const view = () => this.part("view").focus({ preventScroll: true })
+    if (focused && lost()) focused.focus({ preventScroll: true }) // its box was moved
+    if (focused && (lost() || (page.activeElement.dataset.part === "line" && !this.picked))) view()
   },
 
   disconnected() {
@@ -241,9 +250,9 @@ export const LanternFlowCanvas = {
         // The server gave the box another place since: that one counts.
         if (box.placed && moved.was !== `${x} ${y}` && !this.unsaved.has(id)) delete this.moved[id]
       }
-      const kept = this.moved[id] ?? (box.placed ? null : this.seen.get(id))
+      const kept = this.moved[id] ?? (box.placed || this.fluid ? null : this.seen.get(id))
       if (kept) Object.assign(box, { x: kept.x, y: kept.y })
-      else if (!box.placed && this.seen.size) fresh.push(box)
+      else if (!box.placed && !this.fluid && this.seen.size) fresh.push(box)
       if (!fresh.includes(box)) this.boxes.set(id, box)
     }
     // The layout moves boxes for a new line or box, but people know where the old ones are.
@@ -286,14 +295,14 @@ export const LanternFlowCanvas = {
 
   // ── The view ──
 
-  /** Puts a view on the page and keeps it. */
+  /** Puts a view on the page and keeps it. Without one, the style sheet has it again. */
   show(view) {
     this.view = view
     this.part("world").toggleAttribute("data-ready", true) // from here on it moves smoothly; the first view is just there
     const { style } = this.part("view")
-    style.setProperty("--x", `${view.x}px`)
-    style.setProperty("--y", `${view.y}px`)
-    style.setProperty("--z", view.z)
+    style.setProperty("--x", view && `${view.x}px`)
+    style.setProperty("--y", view && `${view.y}px`)
+    style.setProperty("--z", view && view.z)
   },
 
   /** The view as it is now, also when the style sheet decides or it is still moving. */
@@ -304,6 +313,7 @@ export const LanternFlowCanvas = {
   },
 
   best() {
+    if (this.fluid && this.fitted === "first") return null
     const boxes = [...this.boxes.values()].map((box) => ({ ...box, w: box.el.offsetWidth || box.w, h: box.el.offsetHeight || box.h }))
     if (!boxes.length) return { x: 0, y: 0, z: 1 }
     const [x, y] = ["--sx", "--sy"].map((name) => Number(this.part("view").style.getPropertyValue(name)))
@@ -858,6 +868,8 @@ export const LanternFlowCanvas = {
     if (event.key !== "Escape" || event.isComposing) return
     const { gesture, link, picked } = this
     const { target } = event
+    const top = topLayer()
+    if (top && top !== this.el && !top.contains(this.el)) return // for the list that is open on a box
     // With the focus nowhere, or on a dialog around the canvas, an Escape is for the canvas too.
     if (gesture?.live) this.endGesture({ undo: true })
     else if (link && !link.sent && (this.el.contains(target) || target.contains?.(this.el))) {

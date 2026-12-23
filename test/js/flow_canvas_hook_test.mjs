@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs"
 import { afterEach, test } from "node:test"
 
 import { keydown, mountHook } from "./helpers/dom.mjs"
+import { claimEscape, leaveLayer } from "../../assets/js/layer.js"
 import { areaOf, curve, fit, LanternFlowCanvas, loose, makeRoom, refusal, zoomAt } from "../../assets/js/zag/flow_canvas.js"
 
 const box = ([x, y, w, h]) => ({ x, y, w, h })
@@ -280,6 +281,49 @@ test("an Escape that means something here goes no further", () => {
   assert.equal(escaped, 0)
   keydown(t.box("repo", "output"), "Escape")
   assert.equal(escaped, 1)
+})
+
+test("Escape is for a list that is open on a selected box first", () => {
+  const t = mount(page('data-on-select="select"'))
+  t.find('[data-node="web"]').toggleAttribute("data-selected", true)
+  const list = t.document.body.appendChild(t.document.createElement("div"))
+  claimEscape(list)
+  keydown(t.box("web"), "Escape")
+  assert.deepEqual(sent(t), [])
+  leaveLayer(list)
+  keydown(t.box("web"), "Escape")
+  assert.equal(sent(t).length, 1)
+})
+
+test("a control that lost the focus because its box was moved has it again", () => {
+  const t = mount()
+  t.box("web").focus()
+  t.hook.beforeUpdate()
+  t.find('[data-part="world"]').append(t.find('[data-node="web"]'))
+  t.document.activeElement.blur()
+  t.hook.updated()
+  assert.equal(t.document.activeElement, t.box("web"))
+})
+
+test("data-follow: the boxes and the view go where the layout has them, until people pan", () => {
+  const t = mount(page("data-follow"))
+  const web = t.find('[data-node="web"]')
+  const view = t.find('[data-part="view"]')
+  const patch = (x) => {
+    t.hook.beforeUpdate()
+    web.style.setProperty("--x", x)
+    t.hook.updated()
+  }
+  patch(900)
+  assert.equal(web.style.translate, "", "the style sheet")
+  assert.equal(view.style.getPropertyValue("--z"), "")
+  keydown(view, "ArrowRight")
+  const panned = view.style.getPropertyValue("--x")
+  patch(500)
+  assert.equal(view.style.getPropertyValue("--x"), panned)
+  assert.equal(web.style.translate, "")
+  t.hook.reset()
+  assert.equal(view.style.getPropertyValue("--x"), "")
 })
 
 test("after destroyed nothing listens any more, also when it never mounted", () => {

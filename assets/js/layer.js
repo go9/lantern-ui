@@ -83,6 +83,11 @@ export function enterLayer(el) {
   }
 }
 
+// The browser closes a panel when a patch moves it, as it does with all that comes after a new item.
+export function reopenLayers(root) {
+  for (const el of layers.open) if (root.contains(el) && el.hasAttribute("popover") && !isOpen(el)) enterLayer(el)
+}
+
 // Zag's popper computes its first position asynchronously. Keep the content
 // hidden while it does so; the positioner itself must remain measurable.
 export function markLayerPositioned(el, { placed = true } = {}) {
