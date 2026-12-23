@@ -349,10 +349,13 @@ defmodule Rubric.Measure do
   defp html("loading_state", assigns),
     do: ~H|<.loading_state id="ls" label={@n} started_at={~U[2026-12-01 09:00:00Z]} />|
 
-  defp html("text", assigns),
-    do: ~H|<.shimmer>{@n}</.shimmer>
- <.entity_chip name={@n} />
-<.pill dot>{@n}</.pill>|
+  defp html("text", assigns) do
+    ~H"""
+    <.shimmer>{@n}</.shimmer>
+    <.entity_chip name={@n} />
+    <.pill dot>{@n}</.pill>
+    """
+  end
 
   defp html("thinking", assigns) do
     ~H"""
