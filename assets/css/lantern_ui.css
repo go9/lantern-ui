@@ -1846,7 +1846,7 @@ a.lui-settings-nav-item:hover { background: var(--lui-nav-fill, var(--lantern-su
 .lui-tabs-list[data-variant="underline"] .lui-tab-active { color: var(--lantern-fg);
   border-bottom-color: var(--lantern-accent); font-weight: var(--lui-weight-strong, 600); }
 .lui-tab .lui-badge { margin-left: 0.1rem; }
-.lui-tab-active .lui-badge { color: var(--lantern-accent); }
+.lui-tab-active .lui-badge[data-color="neutral"] { color: var(--lantern-accent); }
 .lui-tab-closable { flex: none; position: relative; display: inline-flex; height: 100%; }
 .lui-tabs-list[data-size] .lui-tab-closable > .lui-tab { padding-inline-end: 1.75rem; }
 .lui-tab-close { position: absolute; inset-inline-end: 0.125rem; inset-block: 0; margin-block: auto; }

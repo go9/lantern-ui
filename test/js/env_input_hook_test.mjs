@@ -29,6 +29,7 @@ const mount = () => {
       <textarea></textarea><div phx-update="ignore"><p role="status"></p><ul hidden></ul><div></div></div></div>`,
   )
   const { document, window, el } = ctx
+  globalThis.requestAnimationFrame = (run) => run()
   const form = document.createElement("form")
   el.before(form)
   form.append(el)
@@ -80,5 +81,6 @@ test("takes the lines that people paste into the field for one name", () => {
   assert.equal(paste(one, "A=1\nB=2").defaultPrevented, true)
   assert.equal(el.querySelector("textarea").value, "A=1\nB=2")
   assert.equal(ctx.ran, "show")
+  assert.equal(ctx.document.activeElement, el.querySelector("textarea"))
   assert.equal(el.querySelectorAll("li").length, 2)
 })

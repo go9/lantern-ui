@@ -140,8 +140,9 @@
   .lui-alert[data-color="danger"]:not([data-variant]) :is(.lui-alert-title, .lui-alert-body) { color: var(--lantern-danger); }
   /* As big as text on a phone, also where the browser does not zoom in. */
   @media (max-width: 48rem) { :is(.lui-input, .lui-textarea, .lui-select-native) { font-size: 1rem !important; } }
-  .lui-tabs-list[data-variant="segmented"] { border: 0; border-radius: var(--lantern-radius-md); }
-  .lui-tabs-list[data-variant="segmented"] .lui-tab-active { box-shadow: var(--lantern-shadow-sm), 0 0 0 1px light-dark(transparent, var(--lantern-border)); }
+  /* No ground behind the row: only the chosen one is raised. The 1px keeps its edge in view. */
+  .lui-tabs-list[data-variant="segmented"] { padding: 1px; border: 0; background: none; }
+  .lui-tabs-list[data-variant="segmented"] .lui-tab-active { box-shadow: var(--lui-card-shadow); }
   /* A dark line under the open tab only; a count is a quiet word. */
   .lui-tabs-list[data-variant="underline"] { width: auto; box-shadow: none; }
   .lui-tabs-list[data-variant="underline"] .lui-tab { border-radius: 0; }
