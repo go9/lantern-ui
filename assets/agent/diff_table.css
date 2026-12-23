@@ -44,13 +44,13 @@
 .lui-agent-diff [data-change="removed"]:not([data-excluded]) .lui-badge.lui-agent-pill-dot { background: color-mix(in oklab, var(--lantern-surface-raised) 50%, transparent); }
 .lui-agent-diff [data-change="removed"]:not([data-excluded]) .lui-agent-pill-dot::before { opacity: 0.5; }
 
-.lui-agent-diff [data-change="removed"]:not([data-excluded]) { background: var(--lantern-tone-danger-bg); }
-.lui-agent-diff [data-change="removed"]:not([data-excluded]) [role="cell"] { color: var(--lantern-danger); }
+.lui-agent-diff [data-change="removed"]:not([data-excluded]) { background: var(--lantern-tone-danger-bg, color-mix(in oklab, var(--lantern-danger) 8%, var(--lantern-surface-raised))); }
+.lui-agent-diff [data-change="removed"]:not([data-excluded]) [role="cell"] { color: color-mix(in oklab, var(--lantern-danger) 88%, var(--lantern-fg)); }
 .lui-agent-diff [data-change="removed"]:not([data-excluded]) [role="cell"]:not(:first-child) {
   text-decoration: line-through color-mix(in oklab, var(--lantern-danger) 50%, transparent);
 }
-.lui-agent-diff [data-change="added"]:not([data-excluded]) { background: var(--lantern-tone-success-bg); }
-.lui-agent-diff [data-change="added"]:not([data-excluded]) [role="cell"] { color: var(--lantern-success); }
+.lui-agent-diff [data-change="added"]:not([data-excluded]) { background: var(--lantern-tone-success-bg, color-mix(in oklab, var(--lantern-success) 8%, var(--lantern-surface-raised))); }
+.lui-agent-diff [data-change="added"]:not([data-excluded]) [role="cell"] { color: color-mix(in oklab, var(--lantern-success) 88%, var(--lantern-fg)); }
 .lui-agent-diff [data-change="added"][data-excluded] [role="cell"] { color: var(--lantern-fg-subtle); }
 
 /* The whole row is the label of its checkbox. Fields and buttons in a cell stay on top of it. */
@@ -116,7 +116,7 @@
   gap: 0.375rem;
   padding: 0.25rem 0.625rem 0.25rem 0.25rem;
   border-radius: 999px;
-  background: var(--lantern-tone-success-bg);
+  background: var(--lantern-tone-success-bg, color-mix(in oklab, var(--lantern-success) 8%, var(--lantern-surface-raised)));
   color: var(--lantern-success);
   font-size: var(--lui-agent-text-sm);
   font-weight: 500;
