@@ -56,11 +56,28 @@ defmodule LanternUI.Components.Table do
         <:col>Region</:col>
         <:col><span class="lui-sr-only">Actions</span></:col>
       </.table_head>
+
+  A column with a `sort` is a link that sorts. The page keeps the order as one string, `"name"`
+  up and `"-name"` down, and makes the URL:
+
+      <.table_head sort={@sort} patch_fn={&~p"/projects?sort=\#{&1}"}>
+        <:col sort="name">Project</:col>
+        <:col sort="cost" sort_first="desc" numeric>Cost</:col>
+      </.table_head>
   """
+  attr(:sort, :string, default: nil, doc: "The order now: a column's `sort`, with `-` when down.")
+
+  attr(:patch_fn, :any,
+    default: nil,
+    doc: "Function from the new order to the URL to patch. Columns with a `sort` need it."
+  )
+
   attr(:class, :any, default: nil, doc: "Extra classes.")
   attr(:rest, :global, doc: "HTML and `phx-*` attributes for the `thead`.")
 
   slot :col, doc: "The header of one column." do
+    attr(:sort, :string, doc: "Name of this column in the order. Makes the title a link.")
+    attr(:sort_first, :string, values: ~w(asc desc), doc: "Direction of the first press. `asc`.")
     attr(:numeric, :boolean, doc: "Lines up with cells that are `numeric`.")
     attr(:class, :any, doc: "Extra classes.")
   end
@@ -75,13 +92,36 @@ defmodule LanternUI.Components.Table do
           :for={col <- @col}
           class={Class.merge(["lui-th", col[:numeric] && "lui-th-num", col[:class]])}
           scope="col"
+          aria-sort={col[:sort] && direction(@sort, col.sort)}
         >
-          {render_slot(col)}
+          <%= if col[:sort] do %>
+            <.link patch={@patch_fn.(next(@sort, col))} class="lui-th-sort">
+              {render_slot(col)}
+              <span class="lui-th-sort-icon" aria-hidden="true">
+                {Shared.sort_arrow(direction(@sort, col.sort))}
+              </span>
+            </.link>
+          <% else %>
+            {render_slot(col)}
+          <% end %>
         </th>
         {render_slot(@inner_block)}
       </tr>
     </thead>
     """
+  end
+
+  # The value of `aria-sort`.
+  defp direction(name, name), do: "ascending"
+  defp direction("-" <> name, name), do: "descending"
+  defp direction(_sort, _name), do: "none"
+
+  defp next(sort, %{sort: name} = col) do
+    case direction(sort, name) do
+      "ascending" -> "-" <> name
+      "descending" -> name
+      "none" -> if col[:sort_first] == "desc", do: "-" <> name, else: name
+    end
   end
 
   @doc """
@@ -91,15 +131,23 @@ defmodule LanternUI.Components.Table do
         <.table_row :for={{id, order} <- @streams.orders} id={id}>
           <:cell>{order.name}</:cell>
         </.table_row>
+        <:empty>No orders yet.</:empty>
       </.table_body>
+
+  `:empty` shows while there are no rows, also in a stream.
   """
   attr(:class, :any, default: nil, doc: "Extra classes.")
   attr(:rest, :global, doc: "HTML and `phx-*` attributes for the `tbody`.")
   slot(:inner_block, required: true, doc: "The rows.")
+  slot(:empty, doc: "One line for when there are no rows. It can hold a link.")
 
   def table_body(assigns) do
     ~H"""
     <tbody class={Class.merge(["lui-tbody", @class])} {@rest}>
+      <%!-- CSS hides it next to a row. A stream needs the id. --%>
+      <tr :if={@empty != []} id={@rest[:id] && "#{@rest.id}-empty"} class="lui-tr lui-tr-empty">
+        <td class="lui-td" colspan="100">{render_slot(@empty)}</td>
+      </tr>
       {render_slot(@inner_block)}
     </tbody>
     """
@@ -113,33 +161,84 @@ defmodule LanternUI.Components.Table do
         <:cell numeric>18 ms</:cell>
       </.table_row>
 
+  With `navigate`, `patch` or `href` the whole row is a link, named by its first cell. Links and
+  buttons in the other cells still work:
+
+      <.table_row navigate={~p"/orders/1"}>
+        <:cell truncate>Desk lamp with a very long name</:cell>
+        <:cell><.button size="sm">Ship</.button></:cell>
+      </.table_row>
+
   Color alone does not tell a screen reader which row it is. Say it in a cell, or with
   `aria-current="true"`.
   """
   attr(:selected, :boolean, default: false, doc: "Tints the row.")
+  attr(:navigate, :string, default: nil, doc: "Go to another LiveView.")
+  attr(:patch, :string, default: nil, doc: "Change the URL of this LiveView.")
+  attr(:href, :string, default: nil, doc: "Load a page, here or on another site.")
   attr(:class, :any, default: nil, doc: "Extra classes.")
   attr(:rest, :global, doc: "HTML and `phx-*` attributes for the `tr`.")
 
   slot :cell, doc: "One cell." do
     attr(:numeric, :boolean, doc: "Lines up numbers on the right.")
+
+    attr(:truncate, :boolean,
+      doc: "One line, cut off at the end. The column takes the width left."
+    )
+
     attr(:class, :any, doc: "Extra classes.")
   end
 
   slot(:inner_block, doc: "`td` elements of your own, after the cells.")
 
   def table_row(assigns) do
+    assigns = assign(assigns, :linked?, !!(assigns.navigate || assigns.patch || assigns.href))
+
     ~H"""
-    <tr class={Class.merge(["lui-tr", @selected && "lui-tr-selected", @class])} {@rest}>
+    <tr
+      class={
+        Class.merge([
+          "lui-tr",
+          @selected && "lui-tr-selected",
+          @linked? && "lui-row-linked",
+          @class
+        ])
+      }
+      {@rest}
+    >
       <td
-        :for={cell <- @cell}
-        class={Class.merge(["lui-td", cell[:numeric] && "lui-td-num", cell[:class]])}
+        :for={{cell, index} <- Enum.with_index(@cell)}
+        class={
+          Class.merge([
+            "lui-td",
+            cell[:numeric] && "lui-td-num",
+            cell[:truncate] && "lui-td-truncate",
+            cell[:class]
+          ])
+        }
       >
-        {render_slot(cell)}
+        <.cell truncate={cell[:truncate]}>
+          <.link
+            :if={@linked? && index == 0}
+            navigate={@navigate}
+            patch={@patch}
+            href={@href}
+            class="lui-row-main"
+          >
+            {render_slot(cell)}
+          </.link>
+          <%= if !@linked? || index > 0 do %>
+            {render_slot(cell)}
+          <% end %>
+        </.cell>
       </td>
       {render_slot(@inner_block)}
     </tr>
     """
   end
+
+  defp cell(%{truncate: true} = assigns), do: ~H"<div>{render_slot(@inner_block)}</div>"
+  defp cell(assigns), do: ~H"{render_slot(@inner_block)}"
 
   @doc """
   A last row that is one button, to add a row or to show more of them.

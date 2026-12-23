@@ -560,7 +560,7 @@ defmodule LanternUI.Components.DataTable do
             else: Shared.translate("Sort ascending")
         }
       >
-        {arrow(sort(@params, @meta, @sorted.field))}
+        {Shared.sort_arrow(sort(@params, @meta, @sorted.field))}
       </Button.button>
     </div>
     """
@@ -932,7 +932,7 @@ defmodule LanternUI.Components.DataTable do
             >
               <.link :if={url} patch={url} class="lui-th-sort">
                 {col[:label]}
-                <span class="lui-th-sort-icon" aria-hidden="true">{arrow(sort)}</span>
+                <span class="lui-th-sort-icon" aria-hidden="true">{Shared.sort_arrow(sort)}</span>
               </.link>
               {if !url, do: col[:label]}
             </th>
@@ -1371,10 +1371,6 @@ defmodule LanternUI.Components.DataTable do
       true -> "ascending"
     end
   end
-
-  defp arrow("ascending"), do: "↑"
-  defp arrow("descending"), do: "↓"
-  defp arrow("none"), do: "↕"
 
   defp order(params, meta) do
     [by, directions] =

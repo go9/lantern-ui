@@ -197,4 +197,9 @@ defmodule LanternUI.Shared do
       ids -> Enum.join(ids, " ")
     end
   end
+
+  @doc "The arrow in the header of a column, from its `aria-sort`."
+  def sort_arrow("ascending"), do: "↑"
+  def sort_arrow("descending"), do: "↓"
+  def sort_arrow("none"), do: "↕"
 end

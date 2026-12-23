@@ -133,6 +133,8 @@
   .lui-badge[data-color="warning"] { --lui-badge-c-soft: var(--lantern-tone-warning-bg); }
   .lui-badge[data-color="danger"] { --lui-badge-c-soft: var(--lantern-tone-danger-bg); }
   .lui-alert { --lui-alert-bg: var(--lui-slot); }
+  /* A table that stands by itself has a frame; the one in a data_table has its own. */
+  .lui-table-wrap { --lui-panel-border-width: 1px; --lui-table-radius: var(--lantern-radius-md); }
 }
 @media (prefers-reduced-motion: reduce) { [data-lantern-theme="beautiful"] { --lui-press: none; } }
 /* No shadows are drawn here, so the edge has to be a border. */
