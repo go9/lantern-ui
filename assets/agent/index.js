@@ -4,7 +4,7 @@ import * as parts from "./parts.js"
 import { LanternAgentAvatar } from "./agent_avatar.js"
 import { LanternAgentScreen } from "./agent_screen.js"
 import { LanternAgentTaskPlan } from "./task_plan.js"
-import { LanternAgentToolFile } from "./tool_chips.js"
+import { LanternAgentToolFile, LanternAgentTools } from "./tool_chips.js"
 
 const { LanternAgentTimer, LanternAgentHeight, LanternAgentGlide, LanternAgentStream } = parts
 
@@ -18,4 +18,5 @@ export default {
   LanternAgentScreen,
   LanternAgentTaskPlan,
   LanternAgentToolFile,
+  LanternAgentTools,
 }

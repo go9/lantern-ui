@@ -111,6 +111,9 @@
 .lui-agent-tools .lui-agent-tools-diff > p { display: flex; gap: 0.5rem; padding: 0.375rem 0.625rem; border-bottom: 1px solid var(--lantern-border); line-height: 1.5; }
 .lui-agent-tools-diff > p > span { flex: 1; }
 .lui-agent-tools-diff > code { display: block; padding-block: 0.25rem; }
-.lui-agent-tools-diff > code > span { padding-inline: 0.625rem; }
+.lui-agent-tools-diff > code > span { position: relative; padding-inline: 1.875rem 0.625rem; }
+.lui-agent-tools-diff > code > span::before { position: absolute; left: 0.625rem; }
+.lui-agent-tools-diff [data-kind="added"]::before { content: "+"; }
+.lui-agent-tools-diff [data-kind="removed"]::before { content: "−"; }
 .lui-agent-tools-diff [data-kind="added"] { background: var(--lantern-tone-success-bg); }
 .lui-agent-tools-diff [data-kind="removed"] { background: var(--lantern-tone-danger-bg); }

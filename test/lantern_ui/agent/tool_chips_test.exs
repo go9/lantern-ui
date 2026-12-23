@@ -76,17 +76,24 @@ defmodule LanternUI.Agent.ToolChipsTest do
     assert Enum.map(lines, &Floki.attribute(&1, "data-kind")) == [["added"], ["removed"], []]
   end
 
+  test "in a diff the sign has a column of its own, so that the code lines up" do
+    html = files(more: nil, on_more: nil)
+    lines = Floki.find(html, "#t-file-0-diff code > span")
+    assert Enum.map(lines, &Floki.text/1) == ["a", "b", "  c", ""]
+    assert Enum.map(lines, &Floki.attribute(&1, "data-kind")) == [["added"], ["removed"], [], []]
+  end
+
   defp files(assigns) do
     render(
       fn assigns ->
         ~H"""
         <ToolChips.tool_chips id="t" label="Edits" more={@more} on_more={@on_more}>
-          <:file name="a.ex" added={74} removed={41} diff="+a\n-b" />
+          <:file name="a.ex" added={74} removed={41} diff={@diff} />
           <:file name="b.css" added={13} removed={0} />
         </ToolChips.tool_chips>
         """
       end,
-      Map.new(assigns)
+      Enum.into(assigns, %{diff: "+a\n-b\n   c\n"})
     )
   end
 

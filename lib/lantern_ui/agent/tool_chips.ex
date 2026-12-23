@@ -14,7 +14,12 @@ defmodule LanternUI.Agent.ToolChips do
   @doc ~S"""
   Add a tool when the agent uses it, and the files at the end.
 
-      <.tool_chips label="4 tool calls" started_at={@run.started_at} finished_at={@run.finished_at}>
+      <.tool_chips
+        id="run"
+        label="4 tool calls"
+        started_at={@run.started_at}
+        finished_at={@run.finished_at}
+      >
         <:tool label="Think" icon="sparkles" note="Planning the week">
           Weekend demand carries pistachio, so it goes first.
         </:tool>
@@ -23,7 +28,7 @@ defmodule LanternUI.Agent.ToolChips do
       </.tool_chips>
 
   It is open until there is a `finished_at`, or as `open` says. A tool with `output` or a block
-  opens too. What the person opens or closes stays that way.
+  opens too. What the person opens or closes stays that way, and keeps the list open.
 
   In `output` and `diff`, lines that start with `+` are green and those with `-` red.
   """
@@ -73,7 +78,12 @@ defmodule LanternUI.Agent.ToolChips do
       )
 
     ~H"""
-    <div id={@id} class={Class.merge(["lui-agent-tools", @class])} {@rest}>
+    <div
+      id={@id}
+      class={Class.merge(["lui-agent-tools", @class])}
+      phx-hook="LanternAgentTools"
+      {@rest}
+    >
       <button
         type="button"
         class="lui-agent-tools-toggle"
@@ -125,7 +135,6 @@ defmodule LanternUI.Agent.ToolChips do
         class="lui-agent-tool-line"
         aria-expanded="false"
         aria-controls={"#{@id}-output"}
-        phx-click={Parts.toggle("#{@id}-output")}
       ><.line tool={@tool} /><.icon name="chevron-down" /></button>
       <div :if={!@opens?} class="lui-agent-tool-line"><.line tool={@tool} /></div>
       <Parts.reveal :if={@opens?} id={"#{@id}-output"} open={false}>
@@ -177,7 +186,7 @@ defmodule LanternUI.Agent.ToolChips do
         phx-mounted={JS.ignore_attributes("style")}
       >
         <p><.name file={@file} /></p>
-        <.code text={@file.diff} />
+        <.code text={@file.diff} signs />
       </div>
     </span>
     """
@@ -194,10 +203,14 @@ defmodule LanternUI.Agent.ToolChips do
   end
 
   attr(:text, :string, required: true)
+  attr(:signs, :boolean, default: false, doc: "CSS writes the sign, in a column of its own.")
 
   defp code(assigns) do
     ~H"""
-    <code><span :for={line <- String.split(@text, ["\r\n", "\n"])} data-kind={kind(line)}>{line}</span></code>
+    <code><span
+      :for={line <- String.split(@text, ["\r\n", "\n"])}
+      data-kind={kind(line)}
+    >{if @signs, do: String.replace(line, ~r/^[-+ ]/, ""), else: line}</span></code>
     """
   end
 
