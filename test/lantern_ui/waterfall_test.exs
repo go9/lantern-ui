@@ -44,7 +44,7 @@ defmodule LanternUI.WaterfallTest do
       # if one ever gets its own template the bars stop being comparable and
       # the ruler silently becomes decoration.
       rule =
-        "priv/static/lantern_ui.css"
+        "assets/css/lantern_ui.css"
         |> File.read!()
         |> String.split("\n\n")
         |> Enum.find(&(&1 =~ "grid-template-columns: var(--lui-waterfall-label-w)"))
@@ -61,7 +61,7 @@ defmodule LanternUI.WaterfallTest do
       # work in the failure color. Every color the active bar carries — fill,
       # text, and the still-running fade — must route through the token, or an
       # override leaves a red remnant.
-      css = File.read!("priv/static/lantern_ui.css")
+      css = File.read!("assets/css/lantern_ui.css")
 
       active_rules =
         css

@@ -121,6 +121,14 @@ defmodule LanternUI.Deprecated do
           "eval task 03 steers models to property_row; same rows as dense description_list"
       },
       %{
+        component: :topology_svg,
+        replacement:
+          "<.flow_canvas> (edges take source and target, on_select sends id, a node's state goes in the :node slot)",
+        since: "0.13",
+        removed_in: "1.0",
+        evidence: "fixed columns, raises on a backward edge; flow_canvas draws every graph"
+      },
+      %{
         component: :page_header,
         replacement: "<.page_shell>",
         since: "0.10",

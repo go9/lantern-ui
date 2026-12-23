@@ -101,7 +101,7 @@ defmodule LanternUI.StatTest do
 
     assert Floki.text(Floki.parse_fragment!(html)) =~ value
 
-    css = File.read!("priv/static/lantern_ui.css")
+    css = File.read!("assets/css/lantern_ui.css")
     assert css =~ ~r/\.lui-dt-stat \{[^}]*max-width: 100%;[^}]*overflow-wrap: break-word;/
     assert css =~ ~r/\.lui-dt-stat-label \{ min-width: 0;/
   end
@@ -306,7 +306,7 @@ defmodule LanternUI.StatTest do
   end
 
   test "tone accents use theme tokens while text keeps contrast-safe foreground tokens" do
-    css = File.read!("priv/static/lantern_ui.css")
+    css = File.read!("assets/css/lantern_ui.css")
     assert css =~ ~r/\.lui-dt-stat-value[^}]*color: var\(--lantern-fg\)/
     assert css =~ ~r/\.lui-dt-stat-sub[^}]*color: var\(--lantern-fg-muted\)/
     refute css =~ ~r/\.lui-dt-stat\[data-color\] \.lui-dt-stat-sub/

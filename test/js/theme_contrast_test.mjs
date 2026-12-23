@@ -7,7 +7,7 @@ import test from "node:test"
 import { readFileSync } from "node:fs"
 import { contrast, contrastRgb, mix, over, srgb, themeCss as css } from "./helpers/color.mjs"
 
-const components = readFileSync(new URL("../../priv/static/lantern_ui.css", import.meta.url), "utf8")
+const components = readFileSync(new URL("../../assets/css/lantern_ui.css", import.meta.url), "utf8")
 
 // Body of the first rule whose selector line starts with `selector {`.
 const block = (selector) => {

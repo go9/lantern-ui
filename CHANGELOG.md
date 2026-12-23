@@ -38,7 +38,25 @@ All notable changes to this project are documented here. The format follows
 - `LanternUI.Agent`, an optional part for apps with AI agents, with its own CSS and script: `use LanternUI.Agent`. An app that does not use it loads nothing more.
 - Agent: `loading_state` and `thinking` show what goes on, with the texts `shimmer`, `entity_chip` and `pill`.
 - Agent: `approval_card`, `choices`, `approval_expired`, `agent_ask`, `agent_asks` and `credential_setup` ask a person for an answer, a permission or a key.
-- The preset `beautiful` for the whole of Lantern: `data-lantern-theme="beautiful"`. It is in the CSS of `LanternUI.Agent`.
+- The preset `beautiful` for a whole app, light and dark: `data-lantern-theme="beautiful"`. It is in the CSS of `LanternUI.Agent`.
+- 21 variables for the look of buttons, fields, panels, navigation and labels, such as `--lui-button-radius`. See `docs/theming.md`.
+- `flow_canvas`: boxes with lines between them, and people join two by dragging, by touch or with the keyboard. Your server decides what may be joined, and the layout is done for you.
+- `copy_button` and `copy_field`: copy an icon, a text, a command or a secret, also on a page without HTTPS.
+- `relative_time`: "5 minutes ago", kept right in the browser.
+- `file_upload`: a drop area and a row for each file, with progress, cancel and try again.
+- `tags_input`: Enter or a comma adds a tag, Backspace removes one, and a paste splits.
+- `toggle_group`: buttons that are on or off, one or several.
+- `collapsible`: one section that opens and closes, and can remember it.
+- `shortcut`: a key that counts only while nobody types and nothing lies on top.
+- `setting`: a row that saves by itself and says so.
+- `alert_dialog`: `confirm` asks people to type a text before the action unlocks.
+- `sheet`: `modal={false}` leaves the page in use.
+- `tabs`: tabs that close, and tabs that the browser switches without the server.
+- `dropdown`: items that hold a choice (`checked`, `radio`), and `keep_open`.
+- `progress`: named parts in one bar.
+- `button`, items of a `dropdown` and `switch`: `disabled_reason` says why it is off.
+- `checkbox`: a dash when only some of its list is on.
+- `data-lantern-list-nav="page"`: `j` and `k` work from anywhere on the page.
 
 ### Changed
 - `button`: `color` shows in every variant. An `outline` or `ghost` `danger` button has red text, and the outline a red border; it looked like a neutral one.
@@ -88,12 +106,14 @@ All notable changes to this project are documented here. The format follows
 - `breadcrumb` puts the middle of a long path in a menu.
 - `pagination` works without JavaScript, and shows "3 of 20" on a phone.
 - `settings_form` needs an `id`.
+- The shipped CSS is minified, a third smaller. A patch that searches its text no longer finds it.
 
 ### Deprecated
 - `area_chart` and `line_chart`: use `time_series_chart`. `alert` `hide_close`, `stat_card` `href` inside the app, `sparkline` `color` and the chart's `select_event` and `hover_event` also warn; `docs/UPGRADING.md` says what to write.
 - `menu`: use `dropdown`, which takes the same items. `controlled` and `on_change` on `popover` and `sheet`, `toggle_class` on `dropdown`, and `aria_label` and `aria_labelledby` on `modal` warn too.
 - `select`: `controlled`, `include_hidden` and `search_threshold`.
 - `sortable` `event`: use `on_drop`. `message` `tone`: use `color`. Atoms where a string is documented.
+- `topology_svg`: use `flow_canvas`, which finds the columns itself and also draws lines that go back.
 
 ### Removed
 - `bar_chart`, `chart_settings`, `kbd_group`, and the hooks `ChartHover` and `LineHover`. See `docs/UPGRADING.md`.
@@ -149,6 +169,8 @@ All notable changes to this project are documented here. The format follows
 - `settings_form` keeps what was typed after a lost connection.
 - `split_pane` fills its box without running over it.
 - `tabs` with links no longer reload the page, and each tab is tied to its panel.
+- `data-lantern-list-nav`: Enter on a button in a row presses that button.
+- A remembered `<details>` keeps its state after a reload.
 
 ## [0.12.0] - 2026-12-22
 

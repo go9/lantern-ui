@@ -101,7 +101,7 @@ defmodule LanternUI.SettingsTest do
   end
 
   describe "section dividers" do
-    @css File.read!("priv/static/lantern_ui.css")
+    @css File.read!("assets/css/lantern_ui.css")
 
     test "draw between bare sections and between sections each wrapped in a form" do
       assert @css =~
@@ -229,5 +229,62 @@ defmodule LanternUI.SettingsTest do
     assert {:settings_section, 1} in imports
     assert {:danger_zone, 1} in imports
     assert {:danger_zone_item, 1} in imports
+  end
+
+  describe "setting/1" do
+    defp setting(assigns) do
+      defaults = %{help: nil, saved: false, error: nil, disabled: false, disabled_reason: nil}
+
+      render(
+        fn assigns ->
+          ~H"""
+          <Settings.setting
+            for="digest"
+            label="Weekly digest"
+            on_change="save"
+            help={@help}
+            saved={@saved}
+            error={@error}
+            disabled={@disabled}
+            disabled_reason={@disabled_reason}
+            class={nil}
+          >
+            <input id="digest" name="digest" />
+          </Settings.setting>
+          """
+        end,
+        Map.merge(defaults, assigns)
+      )
+      |> parse()
+    end
+
+    test "is its own form, with a label for the control, and does not save on a reconnect" do
+      doc = setting(%{help: "Every Monday."})
+      [form] = q(doc, "form#digest-setting")
+      assert Floki.attribute(form, "phx-change") == ["save"]
+      assert Floki.attribute(form, "phx-submit") == ["save"]
+      assert Floki.attribute(form, "phx-auto-recover") == ["ignore"]
+      assert text(q(doc, "label[for=digest]")) == "Weekly digest"
+      assert text(q(doc, "#digest-setting-help")) == "Every Monday."
+      assert Floki.attribute(doc, "fieldset", "aria-describedby") == ["digest-setting-help"]
+      assert text(q(doc, "[role=status]")) == ""
+    end
+
+    test "says what happened, and an error wins" do
+      assert text(q(setting(%{saved: true}), "[role=status]")) == "Saved"
+      assert text(q(setting(%{saved: true, error: "No."}), "[role=status]")) == "No."
+    end
+
+    test "locked: the control is off, and the reason shows only then" do
+      doc = setting(%{disabled: true, disabled_reason: "Set by Acme."})
+      assert Floki.attribute(doc, "fieldset", "disabled") != []
+      assert text(q(doc, "#digest-setting-help")) == "Set by Acme."
+      assert q(setting(%{disabled_reason: "Set by Acme."}), "#digest-setting-help") == []
+    end
+
+    test "every optional attribute can be nil" do
+      nothing = Map.new(~w(help saved error disabled disabled_reason)a, &{&1, nil})
+      assert Floki.attribute(setting(nothing), "fieldset", "disabled") == []
+    end
   end
 end

@@ -52,6 +52,11 @@ defmodule LanternUI.Components.Switch do
 
   attr(:disabled, :boolean, default: false, doc: "Render disabled and non-interactive.")
 
+  attr(:disabled_reason, :string,
+    default: nil,
+    doc: "Why it is `disabled`. Shows after the `description`."
+  )
+
   attr(:rest, :global,
     include: ~w(autofocus form required),
     doc: "Arbitrary HTML/`phx-*` attributes passed through."
@@ -61,8 +66,12 @@ defmodule LanternUI.Components.Switch do
     do: assigns |> Shared.assign_field() |> switch()
 
   def switch(assigns) do
+    reason = if assigns.disabled, do: assigns.disabled_reason
+    notes = Enum.filter([assigns.description, reason], & &1)
+
     assigns =
       assigns
+      |> assign(:description, if(notes != [], do: Enum.join(notes, " ")))
       |> Shared.assign_errors()
       |> assign(
         :checked,

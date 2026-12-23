@@ -1,5 +1,7 @@
 // log_view/1 with `follow` or `copy`. Loaded when a page has one.
 
+import { copyText } from "../clipboard.js"
+
 const SAY_FOR = 2000
 
 export const LogView = {
@@ -33,15 +35,10 @@ export const LogView = {
 
   async copy() {
     const lines = this.el.querySelector('[data-part="lines"]')
-    const text = [...lines.children].map(lineText).join("\n")
-    try {
-      await navigator.clipboard.writeText(text)
-      this.say("copied")
-    } catch {
-      // Without HTTPS, or when people said no. Selected lines copy with the keyboard.
-      getSelection().selectAllChildren(lines)
-      this.say("refused")
-    }
+    if (await copyText([...lines.children].map(lineText).join("\n"), this.el)) return this.say("copied")
+    // Selected lines copy with the keyboard.
+    getSelection().selectAllChildren(lines)
+    this.say("refused")
   },
 
   say(word) {

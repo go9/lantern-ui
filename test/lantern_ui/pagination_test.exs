@@ -56,7 +56,7 @@ defmodule LanternUI.PaginationTest do
     doc = doc(%{@meta | current_page: 9, total_pages: 20})
     assert Floki.attribute(doc, ".lui-pages", "data-short") == ["9 of 20"]
 
-    css = File.read!("priv/static/lantern_ui.css")
+    css = File.read!("assets/css/lantern_ui.css")
     assert css =~ ".lui-pager .lui-pages > * { display: none; }"
     assert css =~ ".lui-pages::before { content: attr(data-short);"
   end

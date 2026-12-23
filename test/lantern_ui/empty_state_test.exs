@@ -38,7 +38,7 @@ defmodule LanternUI.EmptyStateTest do
     html = parse(~H'<.empty_state kind="error" title="t" />')
     assert Floki.attribute(html, ".lui-empty", "data-kind") == ["error"]
 
-    assert File.read!("priv/static/lantern_ui.css") =~
+    assert File.read!("assets/css/lantern_ui.css") =~
              ~s|.lui-empty[data-kind="error"] .lui-empty-icon { color: var(--lantern-danger); }|
   end
 

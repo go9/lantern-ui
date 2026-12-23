@@ -6,7 +6,7 @@ defmodule LanternUI.BadgeTest do
   import Phoenix.LiveViewTest, only: [rendered_to_string: 1]
 
   defp parse(rendered), do: rendered |> rendered_to_string() |> Floki.parse_fragment!()
-  defp css, do: File.read!("priv/static/lantern_ui.css")
+  defp css, do: File.read!("assets/css/lantern_ui.css")
 
   test "defaults to a neutral, soft, md badge around its content" do
     assigns = %{}

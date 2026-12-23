@@ -10,7 +10,7 @@ const COLOR = /oklch\([^)]+\)/g
 for (const [i, name] of ["light", "dark"].entries()) {
   // A token's color in this theme, over `background` when it is see-through.
   const color = (token, background) => {
-    const value = css.match(new RegExp(`  --(?:lantern|lui-agent)-${token}: ([^;]+);`))?.[1]
+    const value = css.match(new RegExp(`  --(?:lantern|lui-agent|lui)-${token}: ([^;]+);`))?.[1]
     assert.ok(value, `the preset must set ${token}`)
     const ref = value.match(/^var\(--(?:lantern|lui-agent)-([\w-]+)\)$/)
     if (ref) return color(ref[1], background)
@@ -35,6 +35,11 @@ for (const [i, name] of ["light", "dark"].entries()) {
     for (const text of ["fg", "fg-muted"]) check(text, "hover-strong", color("hover-strong"))
     for (const text of ["fg", "fg-muted", "accent"])
       check(text, "accent-soft", color("accent-soft", color("surface-raised")))
+  })
+
+  test(`beautiful ${name}: text and placeholder in a field`, () => {
+    for (const ground of ["surface", "surface-raised"])
+      for (const text of ["fg", "fg-muted"]) check(text, `a field on ${ground}`, color("field-bg", color(ground)))
   })
 
   test(`beautiful ${name}: colored text on its tint, and chart lines`, () => {
