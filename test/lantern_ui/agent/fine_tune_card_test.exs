@@ -123,7 +123,7 @@ defmodule LanternUI.Agent.FineTuneCardTest do
   end
 
   test "a list has an id that does not come from its name" do
-    assert [id] = Floki.attribute(card(nil), ".lui-agent-tune-foot > label", "for")
+    assert [id] = Floki.attribute(card(nil), ".lui-agent-tune-foot label", "for")
     assert [_] = Floki.find(card(nil), "##{id}")
     refute id =~ "type"
   end

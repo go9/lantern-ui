@@ -87,7 +87,8 @@ defmodule LanternUI.Agent.FineTuneCard do
   def fine_tune_card(assigns) do
     assigns =
       assigns
-      |> Shared.put_id(assigns.id, "fine-tune")
+      # `id` stays what was given: a list with an id made from a generated one would be a new one.
+      |> Shared.put_id(:form_id, assigns.id, "fine-tune")
       |> assign(
         :status,
         assigns.label ||
@@ -100,7 +101,7 @@ defmodule LanternUI.Agent.FineTuneCard do
 
     ~H"""
     <form
-      id={@id}
+      id={@form_id}
       class={Class.merge(["lui-agent-card lui-agent-tune", @class])}
       phx-hook="LanternAgentFineTuneCard"
       phx-change={@on_change}
@@ -157,9 +158,9 @@ defmodule LanternUI.Agent.FineTuneCard do
         </div>
       </div>
       <div :for={{select, i} <- Enum.with_index(@select)} class="lui-agent-tune-foot">
-        <label for={"#{@id}-select-#{i}"}>{select.label}</label>
         <Select.select
-          id={"#{@id}-select-#{i}"}
+          id={@id && "#{@id}-select-#{i}"}
+          label={select.label}
           name={select.name}
           value={select[:value]}
           options={select.options}

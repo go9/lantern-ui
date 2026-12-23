@@ -49,10 +49,10 @@
 .lui-agent-tune-numbers input::-webkit-inner-spin-button { display: none; }
 .lui-agent-tune-numbers input + span { flex: none; max-width: 40%; padding-right: 2px; font-size: var(--lui-agent-text-2xs); }
 
-.lui-agent-tune-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: var(--lui-agent-pad-foot); border-top: 1px solid var(--lantern-border); }
+.lui-agent-tune-foot { padding: var(--lui-agent-pad-foot); border-top: 1px solid var(--lantern-border); }
 .lui-agent-tune-foot + .lui-agent-tune-foot { padding-top: 0; border-top: 0; }
-.lui-agent-tune-foot > label { color: var(--lantern-fg-subtle); overflow-wrap: anywhere; }
-.lui-agent-tune-foot .lui-field { flex: none; width: 7.5rem; }
+.lui-agent-tune-foot .lui-label { color: var(--lantern-fg-subtle); font-weight: 400; }
+.lui-agent-tune-foot .lui-field { display: grid; grid-template-columns: 1fr 7.5rem; align-items: center; gap: 0.5rem; }
 .lui-agent-tune-foot .lui-field .lui-select-toggle { height: 1.625rem; padding: 0.25rem 0.25rem 0.25rem 0.5rem; border-color: transparent; border-radius: var(--lantern-radius-sm); background: var(--lui-agent-inset); box-shadow: var(--lui-agent-shadow-hairline); font-size: var(--lui-agent-text-xs); transition: box-shadow 200ms ease; }
 .lui-agent-tune-foot .lui-select-toggle:is([aria-expanded="true"], :focus-visible) { box-shadow: 0 0 0 1px var(--lui-agent-accent); }
 .lui-agent-tune-foot .lui-select-toggle:focus-visible { box-shadow: 0 0 0 2px var(--lantern-ring); }
