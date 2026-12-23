@@ -83,4 +83,30 @@ defmodule LanternUI.Agent.LoadingStateTest do
     assert [_] = Floki.find(html, ~s(.lui-agent-loading-media [data-variant="drive"]))
     assert [_] = Floki.find(html, ~s(.lui-agent-loading-media img[alt="A cone"]))
   end
+
+  test "says what it runs, and stands still when nothing is heard" do
+    render = fn state ->
+      render(fn assigns ->
+        assigns = assign(assigns, :state, state)
+
+        ~H"""
+        <LoadingState.loading_state label="Tests" state={@state} code="mix test">
+          <:trailing>Heard 12s ago</:trailing>
+        </LoadingState.loading_state>
+        """
+      end)
+    end
+
+    working = render.("working")
+    assert working |> Floki.find("code") |> Floki.text() == "mix test"
+    assert working |> Floki.find(".lui-agent-loading-end") |> Floki.text() == "Heard 12s ago"
+
+    quiet = render.("quiet")
+    assert Floki.attribute(quiet, "data-state") == ["quiet"]
+    assert quiet |> Floki.find("[role=status]") |> Floki.text() |> String.trim() == "Tests"
+
+    for gone <-
+          ~w(code .lui-agent-loading-line>.lui-agent-cells .lui-agent-shimmer .lui-agent-timer),
+        do: assert(Floki.find(quiet, gone) == [])
+  end
 end
