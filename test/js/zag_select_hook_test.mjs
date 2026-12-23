@@ -155,13 +155,15 @@ async function pick(el, value) {
   await sleep()
 }
 
-/** A key is its name, or an object with more about the event. */
+/** A key is its name, or an object with more about the event. Tells whether the browser may act on it. */
 async function press(ctx, target, ...keys) {
+  let allowed
   for (const key of keys) {
     const init = typeof key === "string" ? { key } : key
-    target.dispatchEvent(new ctx.window.KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init }))
+    allowed = target.dispatchEvent(new ctx.window.KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init }))
     await sleep()
   }
+  return allowed
 }
 
 /** Records what the form would send, at each change. */
@@ -322,7 +324,7 @@ describe("keyboard", () => {
       part(el, "trigger").focus()
       await press(ctx, part(el, "trigger"), "Enter")
       for (let i = 0; i < 50 && ctx.document.activeElement !== inside; i++) await sleep()
-      await press(ctx, inside, "ArrowDown", "Tab")
+      assert.ok(await press(ctx, inside, "ArrowDown", "Tab"), "the browser moves the focus")
       assert.deepEqual(chosen(el), ["archived"])
       assert.equal(isOpen(el), false)
       assert.equal(ctx.document.activeElement, part(el, "trigger"))

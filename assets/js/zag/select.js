@@ -88,10 +88,12 @@ export class LanternSelect extends Component {
   }
 
   /** Tab goes on from the button, as with a native select, and takes the marked option along. */
-  leave() {
+  leave(event) {
     const { highlightedValue, multiple } = this.api
     if (highlightedValue != null && !multiple) this.api.selectValue(highlightedValue)
-    this.el.querySelector(part("trigger")).focus()
+    event.stopPropagation() // the list keeps Tab inside
+    // A dialog around it may have moved the focus already.
+    if (!event.defaultPrevented) this.el.querySelector(part("trigger")).focus()
     // Without this a frame later the button would take the focus back.
     this.machine.service.send({ type: "CLOSE", restoreFocus: false })
   }
@@ -244,7 +246,7 @@ export const LanternZagSelect = createZagLiveHook({
     dom.add("pointerdown", prepareOpen, true)
     dom.add("keydown", (event) => {
       if (isComposing(event)) return event.stopPropagation()
-      if (event.key === "Tab" && component.api.open) component.leave()
+      if (event.key === "Tab" && component.api.open) return component.leave(event)
       if (["Enter", " ", "ArrowDown"].includes(event.key)) prepareOpen(event)
       // In the search box these keys edit the text. Zag would choose or move with them.
       if (event.target === component.searchInput && [" ", "Home", "End"].includes(event.key)) event.stopPropagation()

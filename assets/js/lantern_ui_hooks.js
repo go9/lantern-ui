@@ -670,7 +670,8 @@ function trapFocus(container, initialFocusSelector = null) {
     e.preventDefault()
   }
 
-  container.addEventListener("keydown", onKeydown)
+  // Before a select in it closes on Tab, and stops the event.
+  container.addEventListener("keydown", onKeydown, true)
   const initial = initialFocusSelector && container.querySelector(initialFocusSelector)
   const initialTarget =
     initial?.matches(FOCUSABLE) && initial.offsetParent !== null
@@ -680,7 +681,7 @@ function trapFocus(container, initialFocusSelector = null) {
   if (target) target.focus()
 
   return () => {
-    container.removeEventListener("keydown", onKeydown)
+    container.removeEventListener("keydown", onKeydown, true)
     if (prev && prev.focus) prev.focus()
   }
 }
