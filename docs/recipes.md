@@ -151,7 +151,6 @@ server event, and keyboard contract.
   title="Tickets"
   fill
   views={["list"]}
-  show_checkboxes={false}
   search_field={:title}
   data-lantern-list-nav
 >
@@ -194,7 +193,7 @@ operate on the combined rows.
 
 ```heex
 <.data_table id="projects" group={[{"Pinned", @pinned}, {"All projects", @others}]}
-  meta={@meta} path="/projects" active_view={@view} column_settings={false}>
+  meta={@meta} path="/projects" active_view={@view}>
   <:col :let={row} field={:name} label="Project" sortable>{row.name}</:col>
   <:col :let={row} field={:tickets} label="Tickets" sortable>{row.tickets}</:col>
   <:card :let={row}>{row.name}</:card>
@@ -221,7 +220,7 @@ Live demo: run the QA host and open `/table_bands`. Browser coverage:
 
 ## Flat table with placeholder row
 
-**When to use:** A dense record table: URL sort and filters, a status/kind column on every row, counted filter chips, an optional cards slot for the narrow layout, and a subdued full-width add/intent row. The add row is a real button (Tab / Enter / Space, optional `kbd`); do not fake a disabled record. `fill` vs document scroll as in Fill list pages. No grouped bands. Row navigate opens the record; extra per-row controls go in `:row_action`, not a second click on the row. Multi-row matrix heads are not this recipe.
+**When to use:** A dense record table: URL sort and filters, a status/kind column on every row, counted filter chips, an optional cards slot for the narrow layout, and a subdued full-width add/intent row. The add row is a real button (Tab / Enter / Space); do not fake a disabled record. `fill` vs document scroll as in Fill list pages. No grouped bands. Row navigate opens the record; extra per-row controls go in `:row_action`, not a second click on the row. Multi-row matrix heads are not this recipe.
 
 ```heex
 <.data_table
@@ -233,7 +232,6 @@ Live demo: run the QA host and open `/table_bands`. Browser coverage:
   fill
   row_navigate={& &1.href}
   search_field={:name}
-  show_checkboxes={false}
 >
   <:filter
     field={:kind}
@@ -255,7 +253,7 @@ Live demo: run the QA host and open `/table_bands`. Browser coverage:
       </:meta>
     </.list_row>
   </:card>
-  <:placeholder label="Add entity" kbd="A" event="add_entity" />
+  <:placeholder label="Add entity" event="add_entity" />
 </.data_table>
 ```
 
@@ -716,7 +714,6 @@ end
       path="/tickets"
       fill
       views={["list"]}
-      show_checkboxes={false}
       search_field={:title}
       row_navigate={& &1.href}
       data-lantern-list-nav

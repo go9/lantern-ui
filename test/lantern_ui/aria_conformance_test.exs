@@ -32,6 +32,7 @@ defmodule LanternUI.ARIAConformanceTest do
   alias LanternUI.Components.Command
   alias LanternUI.Components.DatePicker
   alias LanternUI.Components.DatetimeField
+  alias LanternUI.Components.DataTable
   alias LanternUI.Components.Dropdown
   alias LanternUI.Components.Menu
   alias LanternUI.Components.MessageScroller
@@ -42,6 +43,7 @@ defmodule LanternUI.ARIAConformanceTest do
   alias LanternUI.Components.Sheet
   alias LanternUI.Components.Slider
   alias LanternUI.Components.Switch
+  alias LanternUI.Components.Table
   alias LanternUI.Components.Tabs
   alias LanternUI.Components.Tooltip
   alias LanternUI.Components.Tree
@@ -132,6 +134,25 @@ defmodule LanternUI.ARIAConformanceTest do
       |> assert_conformant()
     end
 
+    test "table, table_head, table_body, table_row and table_placeholder_row: native roles" do
+      render(fn assigns ->
+        ~H"""
+        <Table.table>
+          <Table.table_head>
+            <:col>Item</:col>
+          </Table.table_head>
+          <Table.table_body>
+            <Table.table_row selected>
+              <:cell>Desk lamp</:cell>
+            </Table.table_row>
+            <Table.table_placeholder_row label="Add item" phx-click="add" />
+          </Table.table_body>
+        </Table.table>
+        """
+      end)
+      |> assert_conformant()
+    end
+
     test "area_chart and line_chart, until they go" do
       for name <- [:area_chart, :line_chart] do
         point = %{date: ~D[2026-12-01], value: 1}
@@ -171,6 +192,64 @@ defmodule LanternUI.ARIAConformanceTest do
         """
       end)
       |> assert_conformant()
+    end
+
+    test "data_table and row_menu: every bar, group, panel and menu has a name" do
+      assigns_for = fn view ->
+        %{
+          __changed__: nil,
+          view: view,
+          rows: [%{id: 1, name: "One"}, %{id: 2, name: "Two"}],
+          meta: %{
+            flop: %{page_size: 10, order_by: [:name], order_directions: [:asc]},
+            params: %{"filters" => %{"0" => %{"field" => "name", "value" => "o"}}},
+            current_page: 1,
+            total_pages: 2,
+            page_size: 10,
+            total_count: 12
+          }
+        }
+      end
+
+      for view <- ~w(table list cards) do
+        assigns = assigns_for.(view)
+
+        ~H"""
+        <DataTable.data_table
+          id="users"
+          group={[{"Pinned", [hd(@rows)]}, {"Others", tl(@rows)}]}
+          meta={@meta}
+          path="/users"
+          title="Users"
+          search_field={:name}
+          selected_ids={[1]}
+          row_navigate={&"/users/#{&1.id}"}
+          row_toggle={fn _ -> %Phoenix.LiveView.JS{} end}
+          row_expanded={&(&1.id == 1)}
+          active_view={@view}
+          column_settings
+          expandable
+        >
+          <:tab label="All" count={12} />
+          <:tab label="Old" filters={[%{field: "age", value: "9"}]} />
+          <:filter field={:name} type={:text} label="Name" />
+          <:filter field={:age} type={:range} label="Age" />
+          <:overview>Numbers</:overview>
+          <:col :let={user} label="Name" field={:name} sortable>{user.name}</:col>
+          <:col label="Age">9</:col>
+          <:list_item :let={user}>{user.name}</:list_item>
+          <:card :let={user}>{user.name}</:card>
+          <:row_detail>More</:row_detail>
+          <:row_action :let={user}>
+            <DataTable.row_menu id={"menu-#{user.id}"}>Edit</DataTable.row_menu>
+          </:row_action>
+          <:bulk_action label="Delete" event="delete" />
+        </DataTable.data_table>
+        """
+        |> rendered_to_string()
+        # The tooltip and the menus take their names from their own trigger.
+        |> assert_conformant(hook_owned: ["aria-label", "aria-expanded"])
+      end
     end
 
     test "sheet: dialog has an accessible name and no dangling idrefs" do

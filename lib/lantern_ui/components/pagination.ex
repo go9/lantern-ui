@@ -96,10 +96,11 @@ defmodule LanternUI.Components.Pagination do
             {@page_size} / page <Icon.icon name="chevron-up-down" />
           </button>
         </:toggle>
+        <%!-- Each entry holds all it shows, so another page does not send these links again. --%>
         <Dropdown.dropdown_link
-          :for={size <- @page_size_options}
-          patch={@patch_fn.(%{page: 1, page_size: size})}
-          data-selected={size == @page_size || nil}
+          :for={{size, path, selected} <- sizes(@page_size_options, @page_size, @patch_fn)}
+          patch={path}
+          data-selected={selected}
         >
           {size} / page
         </Dropdown.dropdown_link>
@@ -184,6 +185,9 @@ defmodule LanternUI.Components.Pagination do
     </.link>
     """
   end
+
+  defp sizes(sizes, current, patch_fn),
+    do: for(size <- sizes, do: {size, patch_fn.(%{page: 1, page_size: size}), size == current})
 
   @doc false
   # Page window with :gap markers: 1 … (page±sibling_count) … total.

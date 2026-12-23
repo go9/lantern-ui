@@ -1284,7 +1284,8 @@ const LanternCollapse = {
   },
 
   restore() {
-    const stored = localStorage.getItem(this.key())
+    let stored
+    try { stored = localStorage.getItem(this.key()) } catch (_) {}
     if (stored === "true") this.el.setAttribute("data-collapsed", "")
     if (stored === "false") this.el.removeAttribute("data-collapsed")
     this.syncExpanded()
@@ -1312,10 +1313,6 @@ const LanternCollapse = {
   updated() {
     this.restore()
   },
-
-  destroyed() {
-    this.cleanup?.forEach((fn) => fn())
-  },
 }
 
 // `LanternSelect` serves two implementations behind one public hook name.
@@ -1324,319 +1321,141 @@ const LanternCollapse = {
 // code. Everything else — notably `searchable` — stays on the legacy hook.
 const LanternSelect = lazyZag(() => import("./zag/select.js").then((m) => m.LanternZagSelect), LanternSelectLegacy)
 
-// data_table chrome: the built-in search box (debounced) and filter selects
-// build Flop filter params client-side and patch the URL — zero page-level
-// handlers. Patching goes through a synthetic data-phx-link anchor so we ride
-// LiveView's own patch navigation (version-safe).
+// The toolbar of a data_table. Search, filters and sort become Flop parameters in the URL, and
+// the patch goes through a link that LiveView knows, so a page needs no event handlers.
 const LanternTableChrome = {
   mounted() {
-    this.path = this.el.dataset.path
-    this.expanded = this.el.dataset.expanded === "true"
-    this.dispatchExpanded()
-    this.defaultDensity = this.el.dataset.density || "comfortable"
-    this.restoreDisplay()
+    this.updated()
 
-    this.onInput = (e) => {
-      const t = e.target
-      if (t.matches('[data-part="search"]')) {
+    this.el.addEventListener("input", ({ target }) => {
+      if (target.matches('[data-part="search"]')) {
         clearTimeout(this.debounce)
-        this.debounce = setTimeout(() => this.apply(t.dataset.field), 300)
+        this.debounce = setTimeout(() => this.apply(), 300)
       }
-      if (t.matches('[data-part="filter-search"], [data-part="column-search"]')) {
-        const selector = t.matches('[data-part="filter-search"]') ? '[data-filter-option]' : '.lui-dt-column-option'
-        const query = t.value.trim().toLowerCase()
-        this.el.querySelectorAll(selector).forEach((item) => {
-          item.hidden = !item.textContent.toLowerCase().includes(query)
-        })
+      if (target.matches('[data-part="filter-search"]')) {
+        const query = target.value.trim().toLowerCase()
+        this.all('[data-part="add-filter"]').forEach((el) => { el.hidden = !el.textContent.toLowerCase().includes(query) })
       }
-    }
-    this.onChange = (e) => {
-      if (e.target.matches('[data-part="sort"]')) {
-        const path = e.target.selectedOptions[0]?.dataset.sortPath
+    })
+    this.el.addEventListener("change", ({ target }) => {
+      if (target.matches('[data-part="sort"]')) {
+        const path = target.selectedOptions[0]?.dataset.sortPath
         if (path) this.patch(path)
-        return
       }
-      const rich = e.target.closest('[data-part="filter-rich"]')
-      if (e.target.matches('[data-part="filter-op"]')) {
-        this.el.querySelectorAll(`[data-part="filter"][data-field="${CSS.escape(e.target.dataset.field)}"]`).forEach((input) => {
-          input.dataset.op = e.target.value
-        })
-        const rich = this.el.querySelector(`[data-filter-editor="${CSS.escape(e.target.dataset.field)}"] [data-part="filter-rich"]`)
-        if (rich) rich.dataset.op = e.target.value
+      if (target.matches('[data-part="filter-op"]')) {
+        target.closest("[data-filter-editor]").querySelector('[data-part="filter"]').dataset.op = target.value
       }
-      if (e.target.matches('[data-part="column-toggle"]')) this.saveDisplay()
-      if (e.target.matches('[data-part="density"]')) {
-        this.el.dataset.density = e.target.dataset.density
-        this.el.querySelectorAll('[data-part="density"]').forEach((button) => {
-          button.setAttribute('aria-checked', String(button === e.target))
-        })
-        this.saveDisplay()
+      if (target.matches('[data-part="column-toggle"]')) this.saveColumns()
+    })
+    this.el.addEventListener("click", ({ target }) => {
+      const field = target.closest('[data-part="add-filter"]')
+      if (field) this.showFilter(field.dataset.field)
+      // The panel opens with the list of fields.
+      if (target.closest('.lui-dt-filters [data-part="trigger"]')) this.showFilter(null)
+      if (target.closest('[data-part="apply-filters"]')) {
+        target.closest(".lui-dt-filters")?.dispatchEvent(new CustomEvent("lantern:dialog:close"))
+        this.apply(true)
       }
-      // Filter controls are drafts until Apply. Search and quick-filter links
-      // remain immediate so the toolbar stays useful without opening the panel.
-      if (
-        (e.target.matches('[data-part="filter"]') || rich) &&
-        !e.target.closest(".lui-dt-filterpanel-inner")
-      ) {
-        this.apply((rich || e.target).dataset.field)
-      }
-    }
-    this.onClick = (e) => {
-      const filterRoot = this.el.querySelector('[id$="-filters"]')
-      const filterPanel = filterRoot?.querySelector('[data-part="content"]')
-      const filterFields = filterPanel?.querySelector('.lui-dt-addfilter')
-      const filterActions = filterPanel?.querySelector('[data-part="filter-actions"]')
-      const filterTrigger = e.target.closest('[data-part="trigger"]')
-      if (filterTrigger && filterRoot?.contains(filterTrigger)) {
-        filterFields?.removeAttribute('hidden')
-        filterActions?.setAttribute('hidden', '')
-        filterPanel?.querySelectorAll('[data-filter-editor]').forEach((row) => { row.hidden = true })
-      }
-      const addFilter = e.target.closest('[data-part="add-filter"]')
-      if (addFilter) {
-        const field = addFilter.dataset.field
-        filterFields?.setAttribute('hidden', '')
-        filterActions?.removeAttribute('hidden')
-        this.el.querySelectorAll('[data-filter-editor]').forEach((row) => { row.hidden = row.dataset.filterEditor !== field })
-        this.el.querySelector(`[data-filter-editor="${CSS.escape(field)}"] input, [data-filter-editor="${CSS.escape(field)}"] select`)?.focus()
-        return
-      }
-      const density = e.target.closest('[data-part="density"]')
-      if (density) {
-        this.el.dataset.density = density.dataset.density
-        this.el.querySelectorAll('[data-part="density"]').forEach((button) => button.setAttribute('aria-checked', String(button === density)))
-        this.saveDisplay()
-        return
-      }
-      const resetDisplay = e.target.closest('[data-part="reset-display"]')
-      if (resetDisplay) {
-        localStorage.removeItem(this.displayKey())
-        const hidden = JSON.parse(this.el.dataset.hiddenColumns || '[]')
-        this.el.querySelectorAll('[data-part="column-toggle"]').forEach((input) => { input.checked = !hidden.includes(input.dataset.columnKey) })
-        this.el.dataset.density = this.defaultDensity
-        this.el.querySelectorAll('[data-part="density"]').forEach((button) => button.setAttribute('aria-checked', String(button.dataset.density === this.defaultDensity)))
-        this.updateColumns(hidden)
-        return
-      }
-      const saveOpen = e.target.closest('.lui-dt-save-view-open')
-      if (saveOpen) { this.el.querySelector('[data-part="save-view-dialog"]')?.showModal(); return }
-      const saveCancel = e.target.closest('[data-part="save-view-cancel"]')
-      if (saveCancel) { saveCancel.closest('dialog')?.close(); return }
-      const rename = e.target.closest('.lui-dt-rename-view')
-      if (rename) {
-        const dialog = this.el.querySelector('[data-part="rename-view-dialog"]')
-        if (dialog) { dialog.dataset.viewId = rename.dataset.viewId || ''; dialog.showModal() }
-        return
-      }
-      const apply = e.target.closest('[data-part="apply-filters"]')
-      if (apply) {
-        filterFields?.removeAttribute('hidden')
-        filterActions?.setAttribute('hidden', '')
-        filterPanel?.querySelectorAll('[data-filter-editor]').forEach((row) => { row.hidden = true })
-        filterPanel?.querySelector('[data-part="filter-search"]')?.setAttribute('value', '')
-        filterPanel?.querySelectorAll('[data-filter-option]').forEach((item) => { item.hidden = false })
-        filterRoot?.dispatchEvent(new CustomEvent('lantern:popover:set-open', { bubbles: true, detail: { open: false } }))
-        this.apply("*")
-        return
-      }
-
-      const save = e.target.closest('[data-part="save-view-confirm"]')
-      if (save) {
-        const input = this.el.querySelector('[data-part="save-view-dialog"] [data-part="view-name"]')
-        if (input) save.setAttribute('phx-value-name', input.value.trim())
-        return
-      }
-      const renameSave = e.target.closest('[data-part="rename-view-confirm"]')
-      if (renameSave) {
-        const dialog = renameSave.closest('dialog')
-        const input = dialog?.querySelector('[data-part="view-name"]')
-        if (input) renameSave.setAttribute('phx-value-name', input.value.trim())
-        renameSave.setAttribute('phx-value-id', dialog?.dataset.viewId || '')
-        return
-      }
-      const renameCancel = e.target.closest('[data-part="rename-view-cancel"]')
-      if (renameCancel) { renameCancel.closest('dialog')?.close(); return }
-      const reset = e.target.closest('[data-part="reset-filters"], [data-part="clear-filters"]')
-      if (!reset) return
-      // Each rich filter clears through its own control, so it can reset its
-      // label and aria state; that fires a change we do not want to act on
-      // once per filter, hence the suspend.
-      this.suspended = true
-      this.el.querySelectorAll('[data-part="filter"]').forEach((sel) => (sel.value = ""))
-      this.el
-        .querySelectorAll('[data-part="filter-rich"] input[data-part="value"]')
-        .forEach((i) => i.remove())
-      this.el
-        .querySelectorAll('[data-part="filter-rich"] [data-part="clear"]')
-        .forEach((btn) => btn.click())
-      this.suspended = false
-      this.apply("*")
-    }
-    this.el.addEventListener("input", this.onInput)
-    this.el.addEventListener("change", this.onChange)
-    this.el.addEventListener("click", this.onClick)
+    })
     this.onKeydown = (e) => {
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return
-      const radio = e.target?.closest?.('[data-part="density"]')
-      if (radio && ["ArrowLeft", "ArrowUp", "ArrowRight", "ArrowDown"].includes(e.key)) {
-        const options = [...this.el.querySelectorAll('[data-part="density"]')]
-        const index = options.indexOf(radio)
-        const delta = e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 1
-        e.preventDefault()
-        options[(index + delta + options.length) % options.length]?.click()
-        options[(index + delta + options.length) % options.length]?.focus()
-        return
-      }
-      const option = e.target?.closest?.('[data-part="add-filter"]')
-      const search = e.target?.closest?.('[data-part="filter-search"]')
-      if ((option || search) && ["ArrowDown", "ArrowUp"].includes(e.key)) {
-        const options = [...this.el.querySelectorAll('[data-part="add-filter"]:not([hidden])')]
-        const index = options.indexOf(option)
-        const next = search || index < 0
-          ? options[0]
-          : options[(index + (e.key === "ArrowUp" ? -1 : 1) + options.length) % options.length]
-        if (next) { e.preventDefault(); next.focus() }
+      if (e.target?.matches?.('.lui-dt-filters input') && e.key === "Enter") {
+        if (this.el.contains(e.target)) this.el.querySelector('[data-part="apply-filters"]:not([hidden])')?.click()
         return
       }
       if (!this.el.dataset.expandable) return
       const owner = e.target?.closest?.('[data-expandable="true"]')
       if (owner && owner !== this.el) return
-      if (!owner && e.__lanternTableExpandHandled) return
-      if (e.key === "Escape" && this.expanded && !e.defaultPrevented) {
-        // Focused controls and open popovers/dialogs get first use of Escape.
-        if (e.target?.closest?.(
-          'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="dialog"], [role="menu"], [role="listbox"], [data-part="content"], [data-part="positioner"], [aria-expanded="true"]'
-        )) return
-        e.__lanternTableExpandHandled = true
-        e.preventDefault()
-        this.patch(this.expandedUrl(false))
-        return
-      }
-      if (e.key.toLowerCase() !== "e" || !e.shiftKey) return
-      if (e.target?.closest?.('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"]')) return
-      e.__lanternTableExpandHandled = true
+      const leave = e.key === "Escape" && this.expanded
+      if (!leave && !(e.shiftKey && e.key.toLowerCase() === "e")) return
+      // A field keeps its keys, and an open popover or dialog gets Escape first.
+      const fields = 'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"]'
+      const popups = ', [role="dialog"], [role="menu"], [role="listbox"], [data-part="content"], [data-part="positioner"], [aria-expanded="true"]'
+      if (e.target?.closest?.(leave ? fields + popups : fields)) return
       e.preventDefault()
-      this.patch(this.expandedUrl(!this.expanded))
+      this.el.querySelector('[data-part="expand"]').click()
     }
     document.addEventListener("keydown", this.onKeydown)
   },
 
-  displayKey() { return `lui-dt-display:${this.el.dataset.tableId || this.el.id}` },
+  all(selector) { return [...this.el.querySelectorAll(selector)] },
 
-  restoreDisplay() {
-    let state
-    try { state = JSON.parse(localStorage.getItem(this.displayKey()) || 'null') } catch (_) { state = null }
-    const hidden = state?.hidden || JSON.parse(this.el.dataset.hiddenColumns || '[]')
-    const density = state?.density || this.el.dataset.density || 'comfortable'
-    this.el.dataset.density = density
-    this.el.querySelectorAll('[data-part="column-toggle"]').forEach((input) => { input.checked = !hidden.includes(input.dataset.columnKey) })
-    this.el.querySelectorAll('[data-part="density"]').forEach((button) => button.setAttribute('aria-checked', String(button.dataset.density === density)))
-    this.updateColumns(hidden)
+  // One field, or the list of fields. A table with a single filter has no list.
+  showFilter(field) {
+    const editors = this.all("[data-filter-editor]")
+    if (editors.length < 2) return
+    this.el.querySelector(".lui-dt-addfilter").hidden = !!field
+    this.el.querySelector('[data-part="apply-filters"]').hidden = !field
+    editors.forEach((editor) => { editor.hidden = editor.dataset.filterEditor !== field })
+    if (field) this.el.querySelector("[data-filter-editor]:not([hidden])")
+      ?.querySelector('input, select:not([tabindex], [data-part="filter-op"]), button')?.focus()
   },
 
-  updateColumns(hidden) {
-    const hiddenSet = new Set(hidden)
-    this.el.querySelectorAll('th[data-column-key], td[data-column-key]').forEach((cell) => { cell.hidden = hiddenSet.has(cell.dataset.columnKey) })
+  // Hidden columns are a stylesheet of their own, so no patch and no new row brings them back.
+  columnsKey() { return `lui-columns:${this.el.dataset.tableId}` },
+
+  restoreColumns() {
+    const toggles = this.all('[data-part="column-toggle"]')
+    let hidden = []
+    try { hidden = JSON.parse(localStorage.getItem(this.columnsKey())) || [] } catch (_) {}
+    toggles.forEach((toggle) => { toggle.checked = !hidden.includes(toggle.dataset.column) })
+    this.hideColumns(toggles.filter((toggle) => !toggle.checked))
   },
 
-  saveDisplay(persist = true) {
-    const hidden = [...this.el.querySelectorAll('[data-part="column-toggle"]:not(:checked)')].map((input) => input.dataset.columnKey)
-    const density = this.el.dataset.density || 'comfortable'
-    this.updateColumns(hidden)
-    if (persist) localStorage.setItem(this.displayKey(), JSON.stringify({ hidden, density }))
-    if (this.el.dataset.displayEvent) this.pushEvent(this.el.dataset.displayEvent, { hidden_columns: hidden, density })
+  saveColumns() {
+    const hidden = this.all('[data-part="column-toggle"]:not(:checked)')
+    try { localStorage.setItem(this.columnsKey(), JSON.stringify(hidden.map((toggle) => toggle.dataset.column))) } catch (_) {}
+    this.hideColumns(hidden)
   },
 
-  expandedUrl(expanded) {
-    const url = new URL(window.location.href)
-    if (expanded) url.searchParams.set("expand", "1")
-    else url.searchParams.delete("expand")
-    return `${url.pathname}${url.search}${url.hash}`
+  hideColumns(toggles) {
+    if (!document.adoptedStyleSheets) return
+    const others = [...document.adoptedStyleSheets].filter((sheet) => sheet !== this.sheet)
+    this.sheet = toggles.length ? new CSSStyleSheet() : null
+    const rows = `#${CSS.escape(this.el.dataset.tableId)} > .lui-table-wrap > .lui-table > * > tr`
+    toggles.forEach(({ dataset }) => this.sheet.insertRule(
+      `${rows} > :nth-child(${Number(dataset.cell)}):not([colspan]) { display: none }`
+    ))
+    document.adoptedStyleSheets = this.sheet ? [...others, this.sheet] : others
   },
 
-  dispatchExpanded() {
+  setExpanded(expanded) {
+    if (expanded === this.expanded) return
+    this.expanded = expanded
     this.el.dispatchEvent(new CustomEvent("lantern:table-expand", {
       bubbles: true,
-      detail: { tableId: this.el.dataset.tableId, expanded: this.expanded },
+      detail: { tableId: this.el.dataset.tableId, expanded },
     }))
   },
 
   updated() {
-    this.restoreDisplay()
-    const expanded = this.el.dataset.expanded === "true"
-    if (expanded === this.expanded) return
-    this.expanded = expanded
-    this.dispatchExpanded()
+    this.restoreColumns()
+    this.setExpanded(this.el.dataset.expanded === "true")
   },
 
-  // `source` is the field the reader just changed, or "*" for clear-all: the
-  // one case where a filter a control owns is allowed to disappear.
-  apply(source) {
-    if (this.suspended) return
-    // Read the dataset now rather than at mount: a patch rewrites these, and a
-    // cached copy would send back the sort and tab state the page had when it
-    // first loaded.
-    const base = JSON.parse(this.el.dataset.params || "{}")
-    // Filters the URL already carries (a tab preset, a chip). Rebuilding only
-    // what the search box and filter panel can show would silently drop them,
-    // so a search would knock you out of the tab you were in.
-    const kept = JSON.parse(this.el.dataset.keepFilters || "[]")
-    const filters = []
-    const search = this.el.querySelector('[data-part="search"]')
-    if (search && search.value.trim() !== "") {
-      filters.push({ field: search.dataset.field, op: search.dataset.op, value: search.value.trim() })
-    }
-    this.el.querySelectorAll('[data-part="filter"]').forEach((sel) => {
-      if (sel.value !== "") {
-        filters.push({ field: sel.dataset.field, op: sel.dataset.op, value: sel.value })
-      }
+  // A search keeps every other filter of the URL. `withPanel` is Apply: the panel then replaces
+  // the filters that it has a control for.
+  apply(withPanel) {
+    const read = (parts) => this.all(parts).flatMap((el) => {
+      const { field, op } = el.dataset
+      const native = el.querySelector('[data-part="native"]')
+      const values = (native ? [...native.selectedOptions] : [el]).map((one) => one.value.trim()).filter(Boolean)
+      return values.length ? [{ field, op, value: op === "in" ? values : values[0] }] : []
     })
-    this.el.querySelectorAll('[data-part="filter-rich"]').forEach((wrap) => {
-      // A rich filter keeps its value on the hidden <select> the select
-      // component drives, whether it is single or multiple. The hidden-input
-      // form is what the datetime and autocomplete controls use.
-      const native = wrap.querySelector('select[data-part="native"]')
-      const values = native
-        ? [...native.selectedOptions].map((o) => o.value).filter((v) => v !== "")
-        : [...wrap.querySelectorAll('input[data-part="value"]')]
-            .map((i) => i.value)
-            .filter((v) => v !== "")
-      if (values.length === 0) return
-      if (wrap.dataset.op === "in") {
-        filters.push({ field: wrap.dataset.field, op: "in", values })
-      } else {
-        filters.push({ field: wrap.dataset.field, op: wrap.dataset.op, value: values[0] })
-      }
+    const panel = withPanel ? read('[data-part="filter"], [data-part="filter-rich"]') : []
+    const kept = JSON.parse(this.el.dataset.keepFilters || "[]").filter(({ owned }) => !(withPanel && owned))
+    const search = read('[data-part="search"]').filter(({ field, op }) => !panel.some((other) => other.field === field && other.op === op))
+
+    // Read now, not at mount: a patch changes the sort and the tab.
+    const query = new URLSearchParams()
+    const put = (key, value) => [value].flat().forEach((one) => query.append(Array.isArray(value) ? `${key}[]` : key, one))
+    Object.entries(JSON.parse(this.el.dataset.params || "{}")).forEach(([key, value]) => put(key, value))
+    ;[...kept, ...search, ...panel].forEach(({ field, op, value }, i) => {
+      put(`filters[${i}][field]`, field)
+      if (op && op !== "==") put(`filters[${i}][op]`, op)
+      put(`filters[${i}][value]`, value)
     })
-
-    // A kept filter stays unless a control already supplies that field, or it is
-    // a panel-owned filter the reader just changed or cleared. Kept filters go
-    // first so the URL keeps its order.
-    const supplied = new Set(filters.map((f) => f.field))
-    const survivors = kept.filter(
-      (f) => !supplied.has(f.field) && !(f.owned && (source === "*" || source === f.field))
-    )
-    survivors.forEach((f) => delete f.owned)
-    filters.unshift(...survivors)
-
-    const params = { ...base }
-    delete params.page
-    filters.forEach((f, i) => {
-      params[`filters[${i}][field]`] = f.field
-      if (f.op && f.op !== "==") params[`filters[${i}][op]`] = f.op
-      if (f.values) params[`filters[${i}][value]`] = f.values
-      else params[`filters[${i}][value]`] = f.value
-    })
-
-    const query = Object.entries(params)
-      .flatMap(([k, v]) =>
-        Array.isArray(v)
-          ? v.map((item) => `${encodeURIComponent(k)}[]=${encodeURIComponent(item)}`)
-          : [`${encodeURIComponent(k)}=${encodeURIComponent(v)}`]
-      )
-      .join("&")
-
-    this.patch(`${this.path}?${query}`)
+    this.patch(`${query}` ? `${this.el.dataset.path}?${query}` : this.el.dataset.path)
   },
 
   patch(url) {
@@ -1644,60 +1463,58 @@ const LanternTableChrome = {
     a.href = url
     a.setAttribute("data-phx-link", "patch")
     a.setAttribute("data-phx-link-state", "push")
-    a.style.display = "none"
+    a.hidden = true
+    // Stays until the answer: its class shows that the rows are on their way.
+    a.className = "phx-click-loading"
     this.el.appendChild(a)
+    window.addEventListener("phx:page-loading-stop", () => a.remove(), { once: true })
     a.click()
-    a.remove()
   },
 
   destroyed() {
     clearTimeout(this.debounce)
-    this.el.removeEventListener("input", this.onInput)
-    this.el.removeEventListener("change", this.onChange)
-    this.el.removeEventListener("click", this.onClick)
+    this.hideColumns([])
     document.removeEventListener("keydown", this.onKeydown)
-    if (this.expanded) {
-      this.expanded = false
-      this.dispatchExpanded()
-    }
+    this.setExpanded(false)
   },
 }
 
-// data_table `row_click`: the whole row runs a JS command. Rows that link use a
-// real anchor instead (see `.lui-row-link`); this is only for rows that do not.
-// A click or Enter that lands on something interactive inside the row belongs to
-// that thing, so it is ignored here.
+// The rows of a data_table. With `row_click` the whole row runs a JS command: a click or Enter
+// on something interactive in it belongs to that thing. (Rows that link have a real anchor.)
+// With checkboxes, Shift-click selects every row from the last box to this one.
 const ROW_INTERACTIVE =
   'a, button, input, select, textarea, label, summary, [role="button"], [data-row-ignore]'
 
 const LanternRowClick = {
   mounted() {
-    this.run = (e, row) => {
-      const code = row.dataset.rowClick
-      if (code) this.liveSocket.execJS(row, code)
-    }
-    this.target = (e) => {
-      const row = e.target.closest("[data-row-click]")
-      if (!row || !this.el.contains(row)) return null
-      const hit = e.target.closest(ROW_INTERACTIVE)
-      return hit && hit !== row && row.contains(hit) ? null : row
-    }
-    this.onClick = (e) => {
+    const run = (row) => this.liveSocket.execJS(row, row.dataset.rowClick)
+    this.el.addEventListener("click", (e) => {
       if (e.defaultPrevented || e.button !== 0) return
-      const row = this.target(e)
-      if (row) this.run(e, row)
-    }
-    this.onKeydown = (e) => {
-      if (e.key !== "Enter" || e.target.closest("[data-row-click]") !== e.target) return
-      this.run(e, e.target)
-    }
-    this.el.addEventListener("click", this.onClick)
-    this.el.addEventListener("keydown", this.onKeydown)
+      if (e.target.matches(".lui-dt-check")) return this.select(e, e.target)
+      const row = e.target.closest("[data-row-click]")
+      const hit = e.target.closest(ROW_INTERACTIVE)
+      if (row && !(hit && hit !== row && row.contains(hit))) run(row)
+    })
+    this.el.addEventListener("keydown", ({ key, target }) => {
+      if (key === "Enter" && target.matches("[data-row-click]")) run(target)
+    })
+    this.updated()
   },
 
-  destroyed() {
-    this.el.removeEventListener("click", this.onClick)
-    this.el.removeEventListener("keydown", this.onKeydown)
+  // Only a script can set the third state of a checkbox.
+  updated() {
+    const all = this.el.querySelector(".lui-th-check input")
+    if (all) all.indeterminate = "some" in all.dataset
+  },
+
+  // Remembers the id and not the box: on another page the same box stands for another row.
+  select(e, box) {
+    const boxes = [...this.el.querySelectorAll(".lui-dt-check")]
+    const id = (one) => one.getAttribute("phx-value-id")
+    const [from, to] = [boxes.findIndex((one) => id(one) === this.last), boxes.indexOf(box)].sort((a, b) => a - b)
+    // A real click on each, so the server hears of every box that changes.
+    if (e.shiftKey && from >= 0) boxes.slice(from, to + 1).forEach((one) => { if (one.checked !== box.checked) one.click() })
+    this.last = id(box)
   },
 }
 

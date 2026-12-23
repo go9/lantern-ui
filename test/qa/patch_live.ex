@@ -7,9 +7,18 @@ defmodule LanternUI.QA.PatchLive do
 
   @options [{"Active", "active"}, {"Archived", "archived"}, {"Deleted", "deleted"}]
 
+  @meta %{
+    flop: %{page_size: 10, order_by: nil, order_directions: nil},
+    params: %{},
+    current_page: 1,
+    total_pages: 1,
+    page_size: 10,
+    total_count: 3
+  }
+
   def mount(_params, _session, socket) do
     mount = System.unique_integer([:positive])
-    {:ok, assign(socket, tick: 0, mount: mount, options: @options)}
+    {:ok, assign(socket, tick: 0, mount: mount, options: @options, meta: @meta)}
   end
 
   def handle_event("tick", _params, socket), do: {:noreply, update(socket, :tick, &(&1 + 1))}
@@ -64,6 +73,19 @@ defmodule LanternUI.QA.PatchLive do
       <.command_item id="command-one" value="one">One</.command_item>
       <.command_item id="command-two" value="two">Two</.command_item>
     </.command>
+    <.data_table
+      id="table"
+      rows={@options}
+      row_id={&elem(&1, 1)}
+      meta={@meta}
+      path="/patch"
+      column_settings
+    >
+      <:filter field={:name} type={:text} label="Name" />
+      <:filter field={:state} type={:text} label="State" />
+      <:col :let={{name, _}} label="Name">{name} {@tick}</:col>
+      <:col :let={{_, state}} label="State">{state}</:col>
+    </.data_table>
     """
   end
 end

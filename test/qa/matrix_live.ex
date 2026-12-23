@@ -170,7 +170,7 @@ defmodule LanternUI.QA.MatrixLive do
         path="/qa"
         fill
         search_field={:name}
-        saved_view_event="saved-view"
+        column_settings
       >
         <:tab label="All items" count={3} />
         <:tab label="Open" count={2} filters={[%{field: "status", value: "open"}]} />
@@ -279,7 +279,6 @@ defmodule LanternUI.QA.MatrixLive do
           rows={@rows}
           meta={@meta}
           path="/qa"
-          show_checkboxes={false}
         >
           <:col :let={row} label="Item">{row.name}</:col>
           <:col :let={row} label="Current status">Ready {row.id}</:col>
@@ -365,7 +364,6 @@ defmodule LanternUI.QA.MatrixLive do
             rows={@rows}
             meta={@meta}
             path="/qa"
-            show_checkboxes={false}
             search_field={:name}
             expandable
             expanded={@expand?}
@@ -448,11 +446,8 @@ defmodule LanternUI.QA.MatrixLive do
             expandable
             expanded={@expand?}
             search_field={:name}
-            saved_view_event="saved-view"
-            available_views={["table", "cards"]}
-            active_saved_view="mine"
+            column_settings
           >
-            <:view id="mine" name="My items" params={%{"order_by" => ["name"]}} />
             <:filter
               field={:status}
               label="Status"

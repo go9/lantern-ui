@@ -1,8 +1,6 @@
 # Doc examples that do not compile. Fix one and delete its line; never add one.
 command.moduledoc 1
 command.moduledoc 2
-data_table.moduledoc 1
-data_table.row_menu 1
 layout.moduledoc 1
 page.moduledoc 1
 settings.moduledoc 3
