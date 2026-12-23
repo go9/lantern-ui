@@ -183,8 +183,8 @@ defmodule LanternUI.StatTest do
     refute informative =~ ~s(aria-hidden="true")
   end
 
-  test "every color reaches the card, and no color is a plain card" do
-    for color <- ~w(neutral info success warning danger promo) do
+  test "every color reaches the card, and neutral or nil is a plain card" do
+    for color <- ~w(info success warning danger promo) do
       html =
         render(
           fn assigns ->
@@ -202,6 +202,7 @@ defmodule LanternUI.StatTest do
       render(fn assigns ->
         ~H"""
         <Stat.stat_card label="Metric" value="100" color={nil} sparkline_series={[]} />
+        <Stat.stat_card label="Metric" value="100" color="neutral" />
         """
       end)
 

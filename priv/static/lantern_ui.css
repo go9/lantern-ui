@@ -2083,7 +2083,6 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
 .lui-dt-stat-sub { font-size: var(--lantern-text-sm); color: var(--lantern-fg-muted); margin-top: 0.1rem; }
 .lui-dt-stat-sparkline { margin-top: 0.35rem; width: 100%; height: 1.75rem; color: var(--lui-stat-c, var(--lantern-chart-1)); }
 .lui-dt-stat-sparkline svg { display: block; width: 100%; height: 100%; }
-.lui-dt-stat[data-color="neutral"] { --lui-stat-c: var(--lantern-fg-muted); --lui-stat-bg: var(--lantern-tone-neutral-bg, var(--lantern-surface-raised)); }
 .lui-dt-stat[data-color="info"] { --lui-stat-c: var(--lantern-info); --lui-stat-bg: var(--lantern-tone-info-bg); }
 .lui-dt-stat[data-color="success"] { --lui-stat-c: var(--lantern-success); --lui-stat-bg: var(--lantern-tone-success-bg); }
 .lui-dt-stat[data-color="warning"] { --lui-stat-c: var(--lantern-warning); --lui-stat-bg: var(--lantern-tone-warning-bg); }

@@ -41,9 +41,9 @@ defmodule LanternUI.Components.Stat do
   attr(:subtitle, :string, default: nil, doc: "A quiet line under the value.")
 
   attr(:color, :string,
-    default: nil,
-    values: @colors ++ [nil],
-    doc: "What the number means. No color is a plain card."
+    default: "neutral",
+    values: @colors,
+    doc: "What the number means. `neutral` is a plain card."
   )
 
   attr(:sparkline_series, :list, default: nil, doc: "Numbers for a trend line, oldest first.")
@@ -67,6 +67,8 @@ defmodule LanternUI.Components.Stat do
 
   def stat_card(assigns) do
     assigns = legacy_href(assigns)
+    # The plain card carries no color at all.
+    assigns = assign(assigns, :color, assigns.color != "neutral" && assigns.color)
 
     # Generated here: the id is not marked as changed, so a patch keeps the chart.
     assigns =
