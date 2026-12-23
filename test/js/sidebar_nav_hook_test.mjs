@@ -474,7 +474,7 @@ test("the restore script applies a kept choice as the page is parsed", async () 
   const { readFile } = await import("node:fs/promises")
   const { JSDOM } = await import("jsdom")
   const source = await readFile(new URL("../../lib/lantern_ui/components/layout.ex", import.meta.url), "utf8")
-  const [, script] = source.match(/phx-no-format>(.*?)<\/script>/)
+  const [[, script]] = source.matchAll(/phx-no-format>(.*?)<\/script>/g)
 
   const run = (stored, attr = "") => {
     const dom = new JSDOM(`<div id="shell" ${attr}><script>${script}</script></div>`, {
@@ -584,5 +584,46 @@ test("the current page's item is scrolled into view, and only when it changes", 
         assert.equal(nav.scrollTop, 0, "a patch leaves it where the person put it")
       },
     },
+  ])
+})
+
+// A full page load paints before the hook is there.
+test("the inline script puts back groups and scroll, and shows the current item, before the first paint", async () => {
+  const { readFile } = await import("node:fs/promises")
+  const { JSDOM } = await import("jsdom")
+  const source = await readFile(new URL("../../lib/lantern_ui/components/layout.ex", import.meta.url), "utf8")
+  const [, [, script]] = source.matchAll(/phx-no-format>(.*?)<\/script>/g)
+
+  // The list is 100px high; the current item is `at` px down in it.
+  const run = (page, at, { open, active } = {}) => {
+    const dom = new JSDOM(`<div class="lui-app" id="shell">${GROUPS(open, active).replace("</div></aside>", `</div><script>${script}</script></aside>`).replace('<div id="shell">', "<div>")}</div>`, {
+      runScripts: "dangerously",
+      url: "https://lantern.test/",
+      beforeParse(window) {
+        if (page) window.sessionStorage.setItem("lui-sidebar-page:shell", JSON.stringify(page))
+        window.Element.prototype.getBoundingClientRect = function () {
+          if (!this.matches(".lui-nav-item")) return { top: 0, bottom: 100, height: 100 }
+          const top = at - this.closest(".lui-app-nav").scrollTop
+          return { top, bottom: top + 20, height: 20 }
+        }
+      },
+    })
+    const el = dom.window.document.getElementById("shell")
+    return [el.querySelector(".lui-app-nav").scrollTop, openGroups({ el }).join()]
+  }
+
+  const kept = { top: 30, open: { "0:Forms": [false, true], "2:Charts": [true, false] } }
+  assert.deepEqual(run(null, 0), [0, ""])
+  assert.deepEqual(run(kept, 50, { active: "Dates" }), [30, "Forms"], "in view: the list stays")
+  assert.deepEqual(run(kept, 400, { active: "Dates" }), [360, "Forms"], "out of view: it is centred")
+  assert.deepEqual(run(kept, 50, { open: "Charts" }), [30, "Forms"], "closed by the person: stays closed")
+  assert.deepEqual(run(kept, 50, { open: "Dates" }), [30, "Forms,Dates"], "opened by the server")
+})
+
+test("scrolling between the first paint and the connection is kept", () => {
+  const nav = (m) => $(m, ".lui-app-nav")
+  navigate([
+    { html: GROUPS(), act: (m) => (nav(m).scrollTop = 30) },
+    { html: GROUPS(), before: (m) => (nav(m).top = 80), act: (m) => assert.equal(nav(m).scrollTop, 80) },
   ])
 })

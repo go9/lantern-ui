@@ -336,7 +336,8 @@ const LanternSidebar = {
     this.page = { top: 0, open: {}, ...storedJson(this.pageKey, "sessionStorage") }
     this.restoreDisclosures(true)
     const nav = this.nav()
-    if (nav) nav.scrollTop = this.page.top
+    // On a full page load the inline script was here first, and kept `nav.top` since.
+    if (nav) nav.scrollTop = nav.top ?? this.page.top
     this.showActive()
     this.onLeave = () => {
       this.page.top = this.nav()?.scrollTop
@@ -542,7 +543,9 @@ const LanternSidebar = {
   // Scroll the nav to the current page's item, when that is another one and out of sight.
   showActive() {
     const nav = this.nav()
-    const active = [...(nav?.querySelectorAll(".lui-nav-item-active") || [])].pop()
+    // On the rail the items of a group are not there; the group itself is.
+    const active = [...(nav?.querySelectorAll(".lui-nav-item-active") || [])]
+      .filter((el) => el.getBoundingClientRect().height).pop()
     if (active === this.active) return
     this.active = active
     if (!active) return

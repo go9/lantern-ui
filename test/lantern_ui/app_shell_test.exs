@@ -35,19 +35,24 @@ defmodule LanternUI.AppShellTest do
       assert Floki.attribute(folded, "#app", "data-collapsed") == ["data-collapsed"]
     end
 
-    test "collapsible={false} removes the button and the restore script" do
+    test "collapsible={false} removes the button and its restore script" do
       doc = parsed(%{collapsible: false, collapsed: false})
 
       assert toggle(doc) == []
-      assert Floki.find(doc, "script") == []
+      # Left: the one that puts back the scroll position, once the list has its height.
+      assert [_] = Floki.find(doc, "script")
+      assert [_] = Floki.find(doc, "aside > script:last-child")
     end
 
-    test "the moduledoc's CSP hash is the hash of the script that is rendered" do
+    test "the moduledoc's CSP hashes are those of the scripts that are rendered" do
       html = render(&shell/1, %{collapsible: nil, collapsed: nil})
-      [_, script] = Regex.run(~r|<script>(.*?)</script>|s, html)
       {:docs_v1, _, _, _, %{"en" => moduledoc}, _, _} = Code.fetch_docs(Layout)
 
-      assert moduledoc =~ "'sha256-" <> Base.encode64(:crypto.hash(:sha256, script)) <> "'"
+      assert [_, _] = scripts = Regex.scan(~r|<script>(.*?)</script>|s, html)
+
+      for [_, script] <- scripts do
+        assert moduledoc =~ "'sha256-" <> Base.encode64(:crypto.hash(:sha256, script)) <> "'"
+      end
     end
 
     test "the script comes before everything it affects" do
