@@ -541,7 +541,11 @@ defmodule LanternUI.Charts do
 
       <.sparkline series={@errors} style="color: var(--lantern-danger)" />
   """
-  attr(:series, :list, default: [], doc: "The numbers, from left to right.")
+  attr(:series, :list,
+    default: [],
+    doc: "The numbers, from left to right. A nil keeps its place and breaks the line."
+  )
+
   attr(:height, :integer, default: 40, doc: "Height in pixels.")
 
   attr(:aria_label, :string,
@@ -550,11 +554,18 @@ defmodule LanternUI.Charts do
   )
 
   attr(:class, :any, default: nil, doc: "Extra classes.")
-  attr(:rest, :global, doc: "HTML and `phx-*` attributes for the `svg`.")
+
+  attr(:rest, :global,
+    include: ~w(color),
+    doc: "HTML and `phx-*` attributes for the `svg`."
+  )
 
   def sparkline(assigns) do
-    numbers = Enum.filter(assigns.series || [], &is_number/1)
-    assigns = assign(assigns, :line, if(numbers != [], do: Plot.sparkline(numbers)))
+    {color, rest} = Map.pop(assigns.rest, :color)
+    if color, do: Deprecated.warn(:color, ~s|style="color: ..." on <.sparkline>|)
+
+    rest = if color, do: Map.put_new(rest, :style, "color:#{color}"), else: rest
+    assigns = assign(assigns, line: Plot.sparkline(assigns.series || []), rest: rest)
 
     ~H"""
     <svg
@@ -566,8 +577,8 @@ defmodule LanternUI.Charts do
       aria-hidden={!@aria_label && "true"}
       {@rest}
     >
-      <svg viewBox="0 0 10000 10000" preserveAspectRatio="none"><path d={@line.d} /></svg>
-      <circle cx="100%" cy={Plot.percent(@line.y)} r="2.5" />
+      <.run :for={run <- @line.runs} run={run} />
+      <circle :for={{x, y} <- @line.dots} cx={Plot.percent(x)} cy={Plot.percent(y)} r="2.5" />
     </svg>
     """
   end

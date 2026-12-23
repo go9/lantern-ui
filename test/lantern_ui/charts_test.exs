@@ -671,7 +671,7 @@ defmodule LanternUI.ChartsTest do
     test "is the shape of the numbers, with a dot on the last" do
       doc =
         render(&Charts.sparkline/1,
-          series: [1, 3, nil, 2],
+          series: [1, 3, 2],
           height: 20,
           class: "wide",
           rest: %{style: "color: red"}
@@ -683,6 +683,31 @@ defmodule LanternUI.ChartsTest do
       assert at(doc, ".lui-sparkline", "style") == ["color: red"]
       assert ["M-200 10000V9000H0C" <> _] = at(doc, "path", "d")
       assert at(doc, "circle", "cy") == ["50.0%"]
+    end
+
+    test "a nil keeps its place and breaks the line" do
+      doc = render(&Charts.sparkline/1, series: [1, 2, nil, 4, nil, 6, 7, nil, nil])
+      assert at(doc, "svg > svg", "x") == ["0.0%", "62.5%"]
+      assert at(doc, "svg > svg", "width") == ["12.5%", "12.5%"]
+      # The 4 alone, and the 7 where the numbers end.
+      assert at(doc, "circle", "cx") == ["37.5%", "75.0%"]
+      assert render(&Charts.sparkline/1, series: [nil, nil]) == []
+
+      assert_raise ArgumentError, ~r/a sparkline draws numbers and nil, got: "12"/, fn ->
+        render(&Charts.sparkline/1, series: [1, "12"])
+      end
+    end
+
+    test "the color of 0.12 still works, and warns" do
+      :persistent_term.erase({LanternUI.Deprecated, :color})
+
+      log =
+        capture_log(fn ->
+          doc = render(&Charts.sparkline/1, series: [1, 2], rest: %{color: "var(--loss)"})
+          assert at(doc, ".lui-sparkline", "style") == ["color:var(--loss)"]
+        end)
+
+      assert log =~ ~s|use style="color: ..." on <.sparkline> instead|
     end
 
     test "is hidden from screen readers until it has a name" do

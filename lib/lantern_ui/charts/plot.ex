@@ -364,7 +364,7 @@ defmodule LanternUI.Charts.Plot do
           "bar" -> %{bars: bars(item.spans, marks), bar: i}
           "stacked_bar" -> %{bars: bars(item.spans, marks)}
           "points" -> %{dots: dots(item.spans, marks)}
-          "line" -> lines(item.spans, marks, opts)
+          "line" -> lines(item.spans, marks, opts.curve, opts.glyphs?)
         end
       end
 
@@ -395,29 +395,51 @@ defmodule LanternUI.Charts.Plot do
 
   # A line and the area under it are one path. It goes down to zero beyond both ends of the line,
   # where the box around it cuts it off: the stroke of those sides is never seen.
-  defp lines(spans, marks, opts) do
+  defp lines(spans, marks, curve, glyphs? \\ false) do
     runs = split(spans, marks)
 
     %{
       runs:
         for [{first, _}, _ | _] = run <- runs do
           {last, _} = List.last(run)
-          d = IO.iodata_to_binary(closed(run, marks.zero, opts.curve))
+          d = IO.iodata_to_binary(closed(run, marks.zero, curve))
           %{x: first, width: last - first, d: d}
         end,
-      dots: if(opts.glyphs?, do: Enum.concat(runs), else: for([dot] <- runs, do: dot))
+      dots: if(glyphs?, do: Enum.concat(runs), else: for([dot] <- runs, do: dot))
     }
   end
 
-  @doc "A line through `numbers` with the area under it, and where it ends."
-  def sparkline(numbers) do
-    numbers = if match?([_], numbers), do: numbers ++ numbers, else: numbers
-    {low, high} = Enum.min_max(numbers)
-    # Kept off the edges, where half of the stroke would be cut off.
-    ys = for y <- numbers, do: 9000 - 0.8 * Geometry.scale(y, low, high)
-    last = length(ys) - 1
-    points = for {y, i} <- Enum.with_index(ys), do: {i / last * 10_000, y}
-    %{y: List.last(ys), d: IO.iodata_to_binary(closed(points, 10_000, "monotone"))}
+  @doc """
+  The lines and dots of a sparkline. A nil keeps its place and breaks the line, as in a chart. The
+  last dot is where the numbers end. Nil when there are none.
+  """
+  def sparkline(values) do
+    ys =
+      for value <- values do
+        case number(value) do
+          {:ok, y} ->
+            y
+
+          :error ->
+            raise ArgumentError, "a sparkline draws numbers and nil, got: #{inspect(value)}"
+        end
+      end
+
+    ys = if match?([_], ys), do: ys ++ ys, else: ys
+    numbers = Enum.reject(ys, &is_nil/1)
+
+    if numbers != [] do
+      {low, high} = Enum.min_max(numbers)
+      # Kept off the edges, where half of the stroke would be cut off.
+      value = &round(9000 - 0.8 * Geometry.scale(&1, low, high))
+      at = along(Enum.to_list(1..length(ys)))
+
+      drawn =
+        lines(Enum.map(ys, &(&1 && {0, &1})), %{at: at, value: value, zero: 10_000}, "monotone")
+
+      {last, y} = at |> Enum.zip(ys) |> Enum.reject(&match?({_, nil}, &1)) |> List.last()
+      %{drawn | dots: Enum.uniq(drawn.dots ++ [{last, value.(y)}])}
+    end
   end
 
   defp closed([{first, y} | _] = points, zero, curve) do
