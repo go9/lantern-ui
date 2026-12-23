@@ -17,6 +17,10 @@ All notable changes to this project are documented here. The format follows
 - `time_series_chart` draws every chart: `line`, `area`, `stacked_area`, `bar`, `stacked_bar` and `points`. A click in the legend hides a series, a stack says its total, and annotations are in the table for screen readers.
 - `chart_card`: a `:heading` slot, for a title that is not an `h2`.
 - Token `--lantern-promo`, the violet of a `promo` badge, alert and stat.
+- Dates: order, separators and clock for the whole app (`config :lantern_ui, date_format: "dd.mm.yyyy 24h"`) or for one field (`format`). Names of months and days, and every other word, go through `config :lantern_ui, :translate`.
+- `date_range_picker`: one calendar for both days, two months wide when there is room, with the days between marked.
+- `calendar`: lists of months and years. The arrows stop at `min` and `max`.
+- Date and time fields accept a pasted date or time, in ISO 8601 or as the field shows it.
 
 ### Changed
 - `button`: `color` shows in every variant. An `outline` or `ghost` `danger` button has red text, and the outline a red border; it looked like a neutral one.
@@ -41,13 +45,15 @@ All notable changes to this project are documented here. The format follows
 - Charts: the six colors are easier to tell apart, and an area has the color of its series instead of green or red. Labels are short and say the year or the time when they need it. One new value sends its row and its series, not the whole chart.
 - `time_series_chart` raises for a `y` that is not a number and for an unknown `type`, and says which. It drew nothing, or a line.
 - `sparkline` keeps the place of a `nil` and breaks the line there.
-- The script for charts loads when a page has one.
+- The scripts for charts and for dates load when a page has one, from `priv/static/hooks`.
+- The calendar button of a date picker is a tab stop, and larger on a phone.
 
 ### Deprecated
 - `area_chart` and `line_chart`: use `time_series_chart`. `alert` `hide_close`, `stat_card` `href` inside the app, `sparkline` `color` and the chart's `select_event` and `hover_event` also warn; `docs/UPGRADING.md` says what to write.
 
 ### Removed
 - `bar_chart`, `chart_settings`, `kbd_group`, and the hooks `ChartHover` and `LineHover`. See `docs/UPGRADING.md`.
+- Attributes and slots of the date fields that did nothing or have a shorter way now. See `docs/UPGRADING.md`.
 
 ### Fixed
 - `button`: text on a `soft` button, and on a hovered one of any variant, reaches 4.5:1.
@@ -66,6 +72,10 @@ All notable changes to this project are documented here. The format follows
 - `icon` sits on the line of the text beside it.
 - `loading` says its label once.
 - Escape in a chart inside a dialog closes the values, not also the dialog.
+- Date fields: February 29 can be typed over a date of another year. The form got February 28.
+- Date fields: a second click on a part no longer mixes old and new digits, and deleting one part keeps the others.
+- Date fields: `1430` is half past two in the afternoon, also on a clock of 12 hours. Home and End work.
+- `calendar` shows no day for a value it cannot read, instead of raising.
 
 ## [0.12.0] - 2026-12-22
 
