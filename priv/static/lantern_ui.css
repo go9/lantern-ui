@@ -1524,7 +1524,6 @@ button.lui-breadcrumb-link { cursor: pointer; }
 /* Collapsed rail: hide text, center icons, flip the collapse chevron. Desktop
    only — the mobile drawer has room for the full labels. */
 @media (min-width: 769px) {
-  /* Out of sight, still the item's name. */
   .lui-app[data-collapsed] .lui-nav-item-label { position: absolute; width: 1px; height: 1px;
     overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .lui-app[data-collapsed] .lui-nav-group-label,
@@ -3167,11 +3166,7 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
 .lui-price-grid td { padding: 0; }
 @media (prefers-reduced-motion: reduce) { .lui-price-cell { transition: none; } }
 
-/* ── Accordion ──
- * Server renders the anatomy + initial open state; the LanternAccordion hook
- * toggles panels and drives the APG keyboard model. Panels stay in the DOM and
- * are hidden via [hidden] so idrefs resolve and collapsed content leaves the
- * tab order. Only the chevron animates (reduced-motion disables it). */
+/* ── Accordion ── */
 .lui-accordion {
   background: var(--lantern-surface-raised);
   border: 1px solid var(--lantern-border);
@@ -5090,7 +5085,6 @@ a.lui-waterfall-lane-inner:focus-visible {
   outline-offset: var(--lui-focus-ring-offset);
   box-shadow: none;
 }
-/* Inside the ring: the scrolling tab list would clip one outside. */
 .lui-tabs-list:focus-within .lui-tab:focus-visible { outline-offset: calc(-1 * var(--lui-focus-ring-width)); }
 
 /* Set this on the application root to recover the pre-scale component metrics. */
@@ -5416,7 +5410,6 @@ a.lui-waterfall-lane-inner:focus-visible {
   :is(.lui-tr, .lui-dt-card, .lui-dt-list-row):is(:hover, :focus-within) .lui-reveal { opacity: 1; }
 }
 
-/* Split pane: immediate resizing, with no motion to suppress. */
 .lui-split-pane { display: flex; min-inline-size: 0; min-block-size: 0; }
 .lui-split-pane-primary { flex: 0 0 calc((100% - var(--lantern-space-sm, var(--lui-gap-4))) * var(--lantern-split-size)); }
 .lui-split-pane-secondary { flex: 1 1 0; }
