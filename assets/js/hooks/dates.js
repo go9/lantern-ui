@@ -333,6 +333,8 @@ export const LanternDatetimeField = {
       this.server = this.value = null
       setTimeout(() => this.updated())
     }
+    // LiveView patches an input that waited for its own answer without calling updated().
+    new MutationObserver(() => this.updated()).observe(this.input, { attributeFilter: ["value"] })
     this.form?.addEventListener("reset", this.onReset)
     this.updated()
   },

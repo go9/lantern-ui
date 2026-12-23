@@ -27,6 +27,7 @@ function mount({ value = "2026-12-24", mode = "date", panel = "" } = {}) {
   )
   for (const name of ["Event", "Element", "HTMLElement", "Node", "getComputedStyle", "ResizeObserver"])
     globalThis[name] = m.window[name]
+  globalThis.MutationObserver = m.window.MutationObserver
   const field = Object.assign(Object.create(dates.LanternDatetimeField), { el: m.el.firstElementChild })
   field.mounted()
   m.input = m.el.querySelector("input")
@@ -171,7 +172,9 @@ function period({ from = "2026-12-20", to = "2027-01-05", panel = "" } = {}) {
   for (const name of ["Event", "Element", "HTMLElement", "Node", "getComputedStyle", "ResizeObserver"])
     globalThis[name] = m.window[name]
   m.fields = [...m.el.querySelectorAll(".lui-dtf")]
-  for (const el of m.fields) Object.assign(Object.create(dates.LanternDatetimeField), { el }).mounted()
+  globalThis.MutationObserver = m.window.MutationObserver
+  m.hooks = m.fields.map((el) => Object.assign(Object.create(dates.LanternDatetimeField), { el }))
+  for (const hook of m.hooks) hook.mounted()
   m.inputs = m.fields.map((el) => el.querySelector("input"))
   m.values = () => m.inputs.map((el) => el.value)
   m.toggle = m.el.querySelector('[data-part="toggle"]')
@@ -232,6 +235,28 @@ test("an end before the start changes places, clicked or typed", () => {
   assert.ok(m.values()[0] > m.values()[1])
   m.document.getElementById("after").focus()
   assert.ok(m.values()[0] < m.values()[1])
+})
+
+test("a picked period stays on show when only its input was patched", async () => {
+  const m = period({ from: "2026-12-01", to: "2026-12-22" })
+  const pick = async (day) => {
+    m.toggle.click()
+    m.day(day).click()
+    m.day(day).click()
+    // What LiveView does: a patch while the old value is still there, and then the answer, for
+    // which it patches the input alone and tells no hook.
+    for (const hook of m.hooks) hook.updated()
+    for (const input of m.inputs) input.setAttribute("value", day)
+    await new Promise((resolve) => setTimeout(resolve))
+  }
+  await pick("2026-12-08")
+  await pick("2026-12-05")
+  assert.deepEqual(m.values(), ["2026-12-05", "2026-12-05"])
+  assert.equal([...m.fields[1].querySelectorAll("[data-key]")].map((el) => el.value).join("/"), "12/05/2026")
+
+  m.inputs[1].setAttribute("value", "2026-12-31") // the server has the last word
+  await new Promise((resolve) => setTimeout(resolve))
+  assert.equal(m.fields[1].querySelector('[data-key="day"]').value, "31")
 })
 
 test("leaving halfway keeps the old period", () => {
