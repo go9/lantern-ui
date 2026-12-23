@@ -30,6 +30,7 @@ defmodule LanternUI.Agent do
     code_block: LanternUI.Agent.CodeBlock,
     context_cards: LanternUI.Agent.ContextCards,
     loading_state: LanternUI.Agent.LoadingState,
+    recommendation_card: LanternUI.Agent.RecommendationCard,
     text: LanternUI.Agent.Text,
     thinking: LanternUI.Agent.Thinking
   }

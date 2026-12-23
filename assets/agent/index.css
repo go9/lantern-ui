@@ -6,6 +6,7 @@
 @import "./code_block.css";
 @import "./context_cards.css";
 @import "./loading_state.css";
+@import "./recommendation_card.css";
 @import "./thinking.css";
 /* Last: it overrides the tokens above. */
 @import "./beautiful.css";
