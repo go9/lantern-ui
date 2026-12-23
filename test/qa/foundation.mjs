@@ -12,6 +12,11 @@ async function open(page, path = "/foundation") {
   await page.goto(`${BASE}${path}`)
   await page.waitForSelector(".phx-connected")
   await page.waitForFunction(() => !document.querySelector("[data-loading]"))
+  // The machines load on demand; a click before that is lost.
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll("[data-zag]")].every((el) => Object.keys(el).some((key) => key.startsWith("__lantern"))),
+    { timeout: 30000 }
+  )
   await new Promise((resolve) => setTimeout(resolve, 200))
 }
 const settle = () => new Promise((resolve) => setTimeout(resolve, 250))
