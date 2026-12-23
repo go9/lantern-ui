@@ -226,9 +226,8 @@ The toolbar of `data_table/1` holds only what the slots and attributes ask for,
 and a table without any of it has no toolbar. Search, tabs, sorting and the chips
 of applied filters patch the URL at once.
 
-One `:filter` applies as soon as its value changes. With several, the panel
-offers the fields to add, and nothing changes until "Apply filter". Every filter
-is removed with its chip.
+With several `:filter` slots the panel offers the fields to add. Nothing changes
+until "Apply filter" or Enter. Every filter is removed with its chip.
 
 `column_settings` adds a button that shows and hides every column but the first.
 The browser remembers the choice for each table `id`.
@@ -273,7 +272,16 @@ models explicit row selections. For a large matching result set, set
 selected count as `meta.total_count - excluded_ids` and marks rows selected
 without building a set of every matching ID. Selection events remain generic:
 `toggle_select`, `select_all_page`, `select_all_matching`, and
-`clear_selection`.
+`clear_selection`. Each has the id of the table as `table`. After a Shift-click
+`toggle_select` also has `ids`, every row from the last checkbox to this one:
+
+```elixir
+def handle_event("toggle_select", %{"id" => id} = params, socket) do
+  ids = MapSet.new(params["ids"] || [id])
+  change = if id in socket.assigns.selected, do: &MapSet.difference/2, else: &MapSet.union/2
+  {:noreply, update(socket, :selected, &change.(&1, ids))}
+end
+```
 
 `selection_label`, `select_all_label`, and `clear_label` provide caller-owned
 labels for translation. The first two accept `%{count}` as a placeholder,

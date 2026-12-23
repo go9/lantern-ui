@@ -2214,21 +2214,24 @@
    must not show through it. */
 .lui-datatable .lui-th { background: var(--lui-table-head-bg, var(--lantern-surface-raised)); }
 @media screen {
-  /* It stops under the bars of the page that stick too. A browser without `overflow-y: clip`
-     beside a sideways scroll leaves it in place. */
+  /* A browser without `overflow-y: clip` beside a sideways scroll leaves it in place. */
   .lui-datatable > .lui-table-wrap > .lui-table > .lui-thead .lui-th { position: sticky;
-    top: var(--lui-table-top, var(--lui-shell-appbar-offset, 0px)); z-index: 2; }
+    top: var(--lui-table-top, 0px); z-index: 2; }
   /* No rows between the header, or the selection, and the edge of the page. The frame clips both. */
   .lui-datatable > .lui-table-wrap > .lui-table > .lui-thead .lui-th::before, .lui-dt-bulkbar::after {
     content: ""; position: absolute; bottom: 100%; inset-inline: 0; height: 100vh; background: inherit; }
   .lui-dt-bulkbar::after { inset-block: 100% auto; }
 }
-.lui-top { --lui-table-top: var(--lantern-top-shell-h); }
-.lui-app-main:has(> .lui-app-breadcrumb) { --lui-table-top: max(2.5rem, var(--lui-shell-appbar-offset)); }
-.lui-page-shell { --lui-table-top: calc(var(--lui-shell-appbar-offset, 0px) + var(--lui-topline-h)); }
-.lui-page-shell:has(> .lui-action-bar) { --lui-table-top: calc(var(--lui-shell-appbar-offset, 0px) + var(--lui-shell-h)); }
-.lui-page-shell-strip { --lui-table-top: calc(var(--lui-shell-appbar-offset, 0px) + var(--lui-strip-h)); }
-.lui-datatable-fill, .lui-datatable-expanded, [role="dialog"], [role="alertdialog"] { --lui-table-top: 0px; }
+/* Directly in a shell it stops under the bars that stick too. Deeper it does not: in a box that
+   clips, that space would push the header down over the first rows. */
+.lui-top { --lui-bars-h: var(--lantern-top-shell-h); }
+.lui-app-main:has(> .lui-app-breadcrumb) { --lui-bars-h: max(2.5rem, var(--lui-shell-appbar-offset)); }
+.lui-page-shell { --lui-bars-h: calc(var(--lui-shell-appbar-offset, 0px) + var(--lui-topline-h)); }
+.lui-page-shell:has(> .lui-action-bar) { --lui-bars-h: calc(var(--lui-shell-appbar-offset, 0px) + var(--lui-shell-h)); }
+.lui-page-shell-strip { --lui-bars-h: calc(var(--lui-shell-appbar-offset, 0px) + var(--lui-strip-h)); }
+:where(.lui-app-main, .lui-top-main, .lui-page-content, [data-phx-session], .lui-page-content > .lui-stack) > .lui-datatable {
+  --lui-table-top: var(--lui-bars-h, var(--lui-shell-appbar-offset, 0px)); }
+.lui-datatable-fill, .lui-datatable-expanded { --lui-table-top: 0px; }
 
 /* Fill mode (`<.data_table fill>`): takes the height that its flex parent has left, and
    only the rows scroll. */

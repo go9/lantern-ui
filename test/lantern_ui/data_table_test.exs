@@ -1106,6 +1106,18 @@ defmodule LanternUI.DataTableTest do
     assert text(doc, "#m [data-part=content] button") == ["Edit"]
   end
 
+  # The space for the bars of a page would push the header over the first rows of such a box.
+  test "in a box that clips, the header leaves no space for the bars of the page" do
+    css = File.read!("priv/static/lantern_ui.css")
+    assert css =~ "top: var(--lui-table-top, 0px)"
+
+    assert [_, parents] =
+             Regex.run(~r/:where\((.*)\) > \.lui-datatable \{\s*--lui-table-top/, css)
+
+    refute parents =~ "card"
+    assert length(String.split(css, "--lui-table-top:")) == 3
+  end
+
   test "the title is over the overview" do
     doc = doc(title: "People", overview: [entry(:overview)])
     assert [_] = Floki.find(doc, ".lui-dt-header + #t-overview")

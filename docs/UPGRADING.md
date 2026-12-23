@@ -81,6 +81,8 @@ What works differently:
   follows `row_navigate`, `row_patch` and `row_click`.
 - The bar with the bulk actions is under the rows and stays in view. It is gone
   while no row matches the filters.
+- The header of the table stays in view too. Directly in a shell it stops under the
+  bars of the page. Deeper in it, set `--lui-table-top` to their height.
 - The selection events have the id of the table as `table`. After a Shift-click
   `toggle_select` also has `ids`. A handler that ignores them selects one row.
 - The search box shows the filter with its field and `search_op` only. Write the
