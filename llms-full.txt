@@ -181,6 +181,45 @@ Slots:
 - `:icon` — A small picture of what it is about.
 - `:inner_block` — Details in one or two lines.
 
+### LanternUI.Agent.CodeBlock
+
+`code_block/1` shows code with line numbers, or what changed in it line by line and word by word.
+
+#### `code_block/1`
+
+Give it the code, and it draws the lines.
+
+- `class` (:any) — Extra classes.
+- `code` (:string, required) — The code, or the new code next to `old`.
+- `filename` (:string) — Name of the file.
+- `highlight` (:any) — Function that takes code and returns `{type, meta, text}` tokens.
+- `id` (:string) — Element id.
+- `old` (:string) — The code before the change.
+- `rest` (:global) — HTML and `phx-*` attributes.
+
+### LanternUI.Agent.ContextCards
+
+`context_cards/1` shows the passages an answer is based on, each with the file or page it comes from.
+
+#### `context_cards/1`
+
+Render one card for each passage.
+
+- `class` (:any) — Extra classes.
+- `count` (:any) — How many passages were found, next to the heading.
+- `label` (:string) — Heading above the cards.
+- `rest` (:global) — HTML and `phx-*` attributes.
+Slots:
+- `:card` — One passage.
+  - `title` — What the passage is about.
+  - `detail` — Its size, page or score, in grey at the end of the line.
+  - `source` — Name of the file or page it comes from.
+  - `badge` — Kind of source in three or four letters, such as `PDF`.
+  - `color` — Color of the badge.
+  - `navigate` — Go to the source in another LiveView.
+  - `patch` — Show the source in this LiveView.
+  - `href` — Address of the source.
+
 ### LanternUI.Agent.CredentialSetup
 
 `credential_setup/1` connects a service by hand: a field for each key and one button.
@@ -333,6 +372,30 @@ Render it while the work goes on, and remove it when the result is there.
 Slots:
 - `:inner_block` — A picture or a video to look at meanwhile.
 
+### LanternUI.Agent.RecommendationCard
+
+`recommendation_card/1` shows what the agent suggests and how sure it is.
+
+#### `recommendation_card/1`
+
+Put the best option first.
+
+- `accepted` (:boolean, default false) — The person said yes.
+- `class` (:any) — Extra classes.
+- `id` (:string) — Element id.
+- `on_accept` (:any) — Event or `JS` command for the accepted option.
+- `on_select` (:any) — Event or `JS` command for a picked alternative.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `selected` (:string) — Value of the option on show.
+- `title` (:string, required) — The question to the person.
+Slots:
+- `:option` (required) — One thing the agent could do.
+  - `value` — What your events get.
+  - `title` — One line for the list of alternatives.
+  - `confidence` — How sure the agent is, in bars.
+  - `label` — The confidence in words.
+  - `action` — Text of the button.
+
 ### LanternUI.Agent.RecordsTable
 
 `records_table/1` is a spreadsheet of records where a column can be something an agent works out: sorting, selection, a menu for each column, and a calculation below it.
@@ -396,6 +459,89 @@ Tags in one line.
 - `class` (:any) — Extra classes.
 - `rest` (:global) — HTML and `phx-*` attributes.
 - `tags` (:list, required) — Names, or `{name, color}`.
+
+### LanternUI.Agent.SelectionActions
+
+`selection_actions/1` lets people select a passage and hand it to the agent.
+
+#### `selected_text/1`
+
+The passage the agent works on, marked in the text.
+
+- `class` (:any) — Extra classes.
+- `id` (:string, required) — Element id.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `streaming` (:boolean, default false) — More of the new text may come.
+- `text` (:string, required) — The passage, or as much of the new one as there is.
+
+#### `selection_actions/1`
+
+Put it around the text.
+
+- `class` (:any) — Extra classes.
+- `id` (:string) — Element id.
+- `label` (:string) — What the agent is doing.
+- `on_action` (:string, required) — Event for every action.
+- `placeholder` (:string) — Hint in that field.
+- `prompt` (:boolean, default true) — Show a field for a request in words.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `state` (:string, values: idle, working, review, default "idle") — `working` shows the label.
+- `target` (:any) — `@myself` when a LiveComponent handles the event.
+Slots:
+- `:action` — Something the agent can do with a passage: an icon and a word.
+  - `name` — What your event gets.
+  - `more` — Show it only after a click on the arrow.
+- `:inner_block` (required) — The text people can select in.
+
+### LanternUI.Agent.StreamingText
+
+An answer that types itself out while the agent writes it, with its sources and what to ask next.
+
+#### `citation/1`
+
+Names a source right where the text uses it.
+
+- `class` (:any) — Extra classes.
+- `href` (:string) — Address of the page.
+- `image` (:string) — URL of the site's icon.
+- `navigate` (:string) — A page of your app instead of `href`.
+- `patch` (:string) — As `navigate`, within the same LiveView.
+- `rest` (:global) — HTML and `phx-*` attributes.
+Slots:
+- `:inner_block` — The name to show.
+
+#### `sent_message/1`
+
+What the person wrote, with buttons to copy it and to change it and send it again.
+
+- `class` (:any) — Extra classes.
+- `id` (:string) — Element id.
+- `on_edit` (:any) — Event or `JS` command that gets the changed text.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `text` (:string, required) — The message.
+
+#### `streaming_text/1`
+
+Render all the text there is so far, and set `streaming` while more may come.
+
+- `class` (:any) — Extra classes.
+- `copy_text` (:string) — What the copy button copies, such as the Markdown.
+- `feedback` (:string, values: , up, down) — The chosen thumb.
+- `id` (:string) — Element id.
+- `on_feedback` (:any) — Event or `JS` command of the two thumbs.
+- `on_retry` (:any) — Event or `JS` command that answers again.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `streaming` (:boolean, default false) — More text may come.
+Slots:
+- `:follow_up` — Something to ask next.
+  - `on_click` — Event or `JS` command that asks it.
+- `:inner_block` (required) — The answer so far.
+- `:source` — A page the answer is based on.
+  - `title` — Name of the page or the site.
+  - `href` — Address of the page.
+  - `navigate` — A page of your app instead of `href`.
+  - `patch` — As `navigate`, within the same LiveView.
+  - `image` — URL of the site's icon.
 
 ### LanternUI.Agent.TaskPlan
 
@@ -1714,7 +1860,7 @@ Noninteractive host identity, built on `badge/1`.
 An icon as big as the text around it, in the text's color.
 
 - `class` (:any) — Extra classes.
-- `name` (:string, required, values: adjustments-horizontal, arrow-down-tray, arrow-path, arrow-right, arrow-trending-up, arrow-up-tray, arrows-pointing-in, arrows-pointing-out, bars-3, bookmark, calendar, calendar-days, chart-bar, check, check-circle, chevron-down, chevron-left, chevron-right, chevron-up, chevron-up-down, circle-stack, clock, cloud, command-line, cursor-arrow-rays, document, ellipsis-horizontal, ellipsis-vertical, exclamation-circle, eye, eye-slash, folder, folder-open, funnel, globe-alt, inbox, information-circle, magnifying-glass, map-pin, minus, pencil-square, photo, plus, presentation-chart-line, printer, sparkles, square-2-stack, squares-2x2, trash, view-columns, window, x-mark) — One of the names above.
+- `name` (:string, required, values: adjustments-horizontal, arrow-down-tray, arrow-path, arrow-right, arrow-trending-up, arrow-turn-down-right, arrow-up, arrow-up-right, arrow-up-tray, arrows-pointing-in, arrows-pointing-out, bars-3, bars-3-bottom-left, bookmark, calendar, calendar-days, chart-bar, check, check-circle, chevron-down, chevron-left, chevron-right, chevron-up, chevron-up-down, circle-stack, clock, cloud, code-bracket, command-line, cursor-arrow-rays, document, ellipsis-horizontal, ellipsis-vertical, exclamation-circle, eye, eye-slash, face-smile, folder, folder-open, funnel, globe-alt, hand-thumb-down, hand-thumb-up, inbox, information-circle, magnifying-glass, map-pin, minus, pencil-square, photo, plus, presentation-chart-line, printer, question-mark-circle, scissors, sparkles, square-2-stack, squares-2x2, trash, view-columns, window, x-mark) — One of the names above.
 - `rest` (:global) — HTML and `phx-*` attributes.
 
 ### LanternUI.Components.IconButton

@@ -39,6 +39,9 @@ All notable changes to this project are documented here. The format follows
 - Agent: `loading_state` and `thinking` show what goes on, with the texts `shimmer`, `entity_chip` and `pill`.
 - Agent: `approval_card`, `choices`, `approval_expired`, `agent_ask`, `agent_asks` and `credential_setup` ask a person for an answer, a permission or a key.
 - Agent: `task_rows`, `task_plan`, `tool_chips` and `agent_screen` show the work of an agent, and `agent_avatar` gives it a face. A person can change a plan, start it, stop it and answer its questions.
+- Agent: `streaming_text` types an answer out while it is written, with its sources and what to ask next. What a person selected or opened in it stays. `citation` and `sent_message` go with it.
+- Agent: `code_block`, `context_cards` and `recommendation_card` show code or a change in it, the passages behind an answer, and what the agent suggests.
+- Agent: `selection_actions` hands a selected passage to the agent, and `selected_text` marks it.
 - Agent: `diff_table`, `filter_table`, `records_table` and `insight_cards` show what an agent wants to change, what it found, and what it means.
 - The preset `beautiful` for a whole app, light and dark: `data-lantern-theme="beautiful"`. It is in the CSS of `LanternUI.Agent`.
 - 21 variables for the look of buttons, fields, panels, navigation and labels, such as `--lui-button-radius`. See `docs/theming.md`.

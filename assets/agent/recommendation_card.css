@@ -1,0 +1,53 @@
+.lui-agent-recommendation { width: 100%; max-width: 23.75rem; overflow: hidden; }
+.lui-agent-recommendation :is(p, ul) { margin: 0; padding: 0; list-style: none; }
+.lui-agent-recommendation .lui-agent-recommendation-title { padding: var(--lui-agent-pad-card) var(--lui-agent-pad-card) 0; font-size: var(--lui-agent-text-lg); font-weight: 500; line-height: 1.5; }
+.lui-agent-recommendation-text {
+  min-height: 3rem;
+  padding: 0.375rem var(--lui-agent-pad-card) var(--lui-agent-pad-card);
+  color: var(--lantern-fg-muted);
+  font-size: var(--lui-agent-text);
+  line-height: 1.625;
+  text-wrap: pretty;
+  animation: lui-agent-fade 180ms ease-out;
+}
+.lui-agent-recommendation-text :is(b, strong) { color: var(--lantern-fg); font-weight: 500; }
+
+.lui-agent-confidence { display: flex; flex: none; gap: 2px; }
+.lui-agent-confidence i { width: 4px; height: 10px; border-radius: 999px; background: var(--lantern-border-strong); transition: background-color 300ms; }
+.lui-agent-confidence[data-level="1"] :nth-child(1),
+.lui-agent-confidence[data-level="2"] :nth-child(-n + 2) { background: var(--lui-agent-warning); }
+.lui-agent-confidence[data-level="3"] i { background: var(--lui-agent-success); }
+
+.lui-agent-recommendation-others { transition-timing-function: var(--lui-agent-ease-link); }
+.lui-agent-recommendation-others > div { box-sizing: border-box; padding: 0.5rem; border-top: 1px solid var(--lantern-border); }
+.lui-agent-recommendation-others p { padding: 0 0.375rem 0.25rem; color: var(--lantern-fg-subtle); font-size: var(--lui-agent-text-3xs); font-weight: 500; line-height: 1.5; }
+.lui-agent-recommendation-others button {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  padding: 0.375rem;
+  border: 0;
+  border-radius: var(--lantern-radius-md);
+  background: none;
+  color: var(--lantern-fg);
+  font: inherit;
+  font-size: var(--lui-agent-text-sm);
+  line-height: 1.5;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 100ms;
+}
+.lui-agent-recommendation-others button:hover { background: var(--lantern-surface-hover); }
+.lui-agent-recommendation-others button:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: -2px; }
+.lui-agent-recommendation-others button > span:not([class]) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lui-agent-recommendation-others small { flex: none; color: var(--lantern-fg-subtle); font-size: var(--lui-agent-text-3xs); }
+
+.lui-agent-recommendation-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem; padding: var(--lui-agent-pad-foot); padding-right: 0.5rem; }
+.lui-agent-recommendation-sure { display: flex; align-items: center; gap: 0.5rem; margin-right: auto; color: var(--lantern-fg-muted); font-size: var(--lui-agent-text-sm); font-weight: 500; }
+.lui-agent-recommendation-foot .lui-btn.lui-agent-btn { overflow: hidden; max-width: 100%; height: auto; min-height: var(--lui-control-h-sm); padding-block: 0.125rem; font-size: var(--lui-agent-text-sm); white-space: normal; }
+.lui-agent-recommendation-foot > [phx-hook] { max-width: 100%; }
+.lui-agent-recommendation:focus { outline: none; }
+.lui-agent-recommendation:focus-visible { box-shadow: 0 0 0 2px var(--lantern-ring); }
+.lui-agent-recommendation-foot .lui-btn[aria-expanded="true"] { background: var(--lantern-surface-hover); }
+.lui-agent-recommendation .lui-btn[aria-disabled="true"] { cursor: default; }

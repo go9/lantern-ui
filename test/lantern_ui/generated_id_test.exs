@@ -182,6 +182,28 @@ defmodule LanternUI.GeneratedIdTest do
       <section data-case="agent_avatar">
         <.agent_avatar :for={_ <- 1..2} name={"A #{@tick}"} />
       </section>
+      <section data-case="streaming_text">
+        <.sent_message :for={_ <- 1..2} text={"Q #{@tick}"} on_edit="x" />
+        <.streaming_text :for={_ <- 1..2} copy_text={"#{@tick}"} streaming={@tick == 0}>
+          {@tick}
+          <:source title={"S #{@tick}"} href="/s" />
+          <:follow_up>{@tick}</:follow_up>
+        </.streaming_text>
+      </section>
+      <section data-case="code_block"><.code_block :for={_ <- 1..2} code={"c #{@tick}"} /></section>
+      <section data-case="recommendation_card">
+        <.recommendation_card :for={_ <- 1..2} title={"R #{@tick}"} accepted={@tick > 0}>
+          <:option value="a" title="A">{@tick}</:option>
+          <:option value="b" title="B">{@tick}</:option>
+        </.recommendation_card>
+      </section>
+      <section data-case="selection_actions">
+        <.selection_actions :for={_ <- 1..2} on_action="x">
+          {@tick}
+          <:action name="a">{@tick}</:action>
+          <:action name="b" more>{@tick}</:action>
+        </.selection_actions>
+      </section>
       """
     end
   end

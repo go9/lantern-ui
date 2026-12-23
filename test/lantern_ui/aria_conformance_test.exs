@@ -19,12 +19,17 @@ defmodule LanternUI.ARIAConformanceTest do
   alias LanternUI.Agent.AgentScreen
   alias LanternUI.Agent.ApprovalCard
   alias LanternUI.Agent.ApprovalExpired
+  alias LanternUI.Agent.CodeBlock
+  alias LanternUI.Agent.ContextCards
   alias LanternUI.Agent.CredentialSetup
   alias LanternUI.Agent.DiffTable
   alias LanternUI.Agent.FilterTable
   alias LanternUI.Agent.InsightCards
   alias LanternUI.Agent.LoadingState
+  alias LanternUI.Agent.RecommendationCard
   alias LanternUI.Agent.RecordsTable
+  alias LanternUI.Agent.SelectionActions
+  alias LanternUI.Agent.StreamingText
   alias LanternUI.Agent.TaskPlan
   alias LanternUI.Agent.TaskRows
   alias LanternUI.Agent.Thinking
@@ -892,6 +897,64 @@ defmodule LanternUI.ARIAConformanceTest do
         """
       end)
       |> assert_conformant(hook_owned: @hook_owned)
+    end
+
+    test "streaming_text: the buttons control the sources, the message has a named field" do
+      render(fn assigns ->
+        ~H"""
+        <StreamingText.sent_message id="sent" text="Cones?" on_edit="resend" />
+        <StreamingText.streaming_text id="answer" on_retry="again" on_feedback="rate" feedback="up">
+          Yes <StreamingText.citation href="https://example.com" />
+          <:source title="Page" href="https://example.com" />
+          <:follow_up on_click="ask">How many?</:follow_up>
+        </StreamingText.streaming_text>
+        """
+      end)
+      # A tooltip takes its name from its own text.
+      |> assert_conformant(hook_owned: ["aria-expanded", "aria-label"])
+    end
+
+    test "context_cards and code_block: named, with nothing to control" do
+      render(fn assigns ->
+        ~H"""
+        <ContextCards.context_cards label="Found" count={1}>
+          <:card title="Rule" source="a.pdf" badge="PDF" href="https://example.com">Text</:card>
+        </ContextCards.context_cards>
+        <CodeBlock.code_block id="code" code="a" />
+        <CodeBlock.code_block id="diff" code="a" old="b" />
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "recommendation_card: the button controls the other options" do
+      render(fn assigns ->
+        ~H"""
+        <RecommendationCard.recommendation_card id="card" title="Order?" accepted>
+          <:option value="a" title="A" confidence={3}>A</:option>
+          <:option value="b" title="B">B</:option>
+        </RecommendationCard.recommendation_card>
+        """
+      end)
+      |> assert_conformant(hook_owned: @hook_owned)
+    end
+
+    test "selection_actions: the text is described, and the arrow controls the other actions" do
+      render(fn assigns ->
+        ~H"""
+        <SelectionActions.selection_actions
+          :for={state <- ~w(idle working review)}
+          id={"selection-#{state}"}
+          on_action="edit"
+          state={state}
+        >
+          <SelectionActions.selected_text id={"mark-#{state}"} text="Text" />
+          <:action name="explain">Explain</:action>
+          <:action name="shorten" more>Shorten</:action>
+        </SelectionActions.selection_actions>
+        """
+      end)
+      |> assert_conformant(hook_owned: ["aria-expanded", "aria-label"])
     end
   end
 end

@@ -58,6 +58,14 @@ their replacement. Full attribute tables are in llms-full.txt. The
 
 - `approval_expired/1` — Your LiveView decides the state.
 
+### LanternUI.Agent.CodeBlock
+
+- `code_block/1` — Give it the code, and it draws the lines.
+
+### LanternUI.Agent.ContextCards
+
+- `context_cards/1` — Render one card for each passage.
+
 ### LanternUI.Agent.CredentialSetup
 
 - `credential_setup/1` — The keys go to `on_submit` once, as params with the names of the fields.
@@ -80,12 +88,27 @@ their replacement. Full attribute tables are in llms-full.txt. The
 
 - `loading_state/1` — Render it while the work goes on, and remove it when the result is there.
 
+### LanternUI.Agent.RecommendationCard
+
+- `recommendation_card/1` — Put the best option first.
+
 ### LanternUI.Agent.RecordsTable
 
 - `records_action/1` — One thing to do in the menu of a column.
 - `records_setting/1` — One line in the menu of a column: a name, and what it is set to.
 - `records_table/1` — Each row is a map or a struct with an `id` and a `name`:
 - `tags/1` — Tags in one line.
+
+### LanternUI.Agent.SelectionActions
+
+- `selected_text/1` — The passage the agent works on, marked in the text.
+- `selection_actions/1` — Put it around the text.
+
+### LanternUI.Agent.StreamingText
+
+- `citation/1` — Names a source right where the text uses it.
+- `sent_message/1` — What the person wrote, with buttons to copy it and to change it and send it again.
+- `streaming_text/1` — Render all the text there is so far, and set `streaming` while more may come.
 
 ### LanternUI.Agent.TaskPlan
 

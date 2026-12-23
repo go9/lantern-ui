@@ -2,7 +2,7 @@
 import { lazyHook } from "../js/lazy.js"
 import * as parts from "./parts.js"
 
-const { LanternAgentTimer, LanternAgentHeight, LanternAgentGlide, LanternAgentStream } = parts
+const { LanternAgentTimer, LanternAgentHeight, LanternAgentGlide, LanternAgentStream, LanternAgentCopy, LanternAgentWidth } = parts
 
 // The browser gets the script of a component when a page first shows it.
 const lazy = (load, ...names) =>
@@ -14,6 +14,8 @@ export default {
   LanternAgentHeight,
   LanternAgentGlide,
   LanternAgentStream,
+  LanternAgentCopy,
+  LanternAgentWidth,
   // One line per component, in alphabetical order.
   ...lazy(() => import("./agent_ask.js"), "LanternAgentAsk", "LanternAgentAsks"),
   ...lazy(() => import("./agent_avatar.js"), "LanternAgentAvatar"),
@@ -23,6 +25,8 @@ export default {
   ...lazy(() => import("./credential_setup.js"), "LanternAgentCredentials"),
   ...lazy(() => import("./insight_cards.js"), "LanternAgentInsights", "LanternAgentScrub", "LanternAgentSplit"),
   ...lazy(() => import("./records_table.js"), "LanternAgentRecords"),
+  ...lazy(() => import("./selection_actions.js"), "LanternAgentSelection"),
+  ...lazy(() => import("./streaming_text.js"), "LanternAgentAnswer", "LanternAgentSent"),
   ...lazy(() => import("./task_plan.js"), "LanternAgentTaskPlan"),
   ...lazy(() => import("./tool_chips.js"), "LanternAgentToolFile", "LanternAgentTools"),
 }

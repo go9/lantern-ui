@@ -228,6 +228,75 @@ const components = {
     selection: () => [document.querySelector("#screen-view").open, document.querySelector("#screen-view").role].join(),
     selected: "true,dialog",
   },
+  sent: {
+    open: async (page) => {
+      await page.hover("#sent")
+      await page.click("#sent [data-edit]")
+      await page.keyboard.type(" kept")
+    },
+    panel: "#sent textarea",
+    selection: () => document.querySelector("#sent textarea").value,
+    selected: "Cones[?] kept",
+  },
+  answer: {
+    open: async (page) => {
+      await page.click("#answer .lui-agent-answer-sources")
+      await settle()
+      await settle()
+      await page.focus("#answer li a")
+    },
+    panel: "#answer li",
+    selection: () =>
+      [
+        document.querySelector("#answer .lui-agent-answer-sources").ariaExpanded,
+        document.querySelector("#answer-sources").offsetHeight > 20,
+      ].join(),
+    selected: "true,true",
+  },
+  stream: {
+    open: async (page) => {
+      await page.click("#stream summary")
+      await page.evaluate(() => {
+        const text = document.querySelector("#stream p").firstChild
+        getSelection().setBaseAndExtent(text, 5, text, 9)
+      })
+    },
+    panel: "#stream details span",
+    selection: () => [getSelection(), document.querySelector("#stream p").textContent.length > 400].join(),
+    selected: "this,true",
+  },
+  card: {
+    open: async (page) => {
+      await page.click("#card [aria-expanded]")
+      await settle()
+      await settle()
+      await page.focus("#card li button")
+    },
+    panel: "#card li",
+    selection: () =>
+      [
+        document.querySelector("#card [aria-expanded]").ariaExpanded,
+        document.querySelector("#card-others").offsetHeight > 20,
+      ].join(),
+    selected: "true,true",
+  },
+  passage: {
+    open: async (page) => {
+      await page.focus("#passage > div")
+      // "One" is the third word
+      await press(page, "ArrowRight", "ArrowRight", "ArrowRight", "Tab")
+      await page.keyboard.type("kept")
+      await settle()
+    },
+    panel: "#passage input",
+    selection: () =>
+      [
+        document.querySelector("#passage input").value,
+        [...CSS.highlights.get("lui-agent-selection")].map(String),
+        document.querySelector("#passage .lui-agent-selection-bar").dataset.typing,
+      ].join(),
+    selected: "kept,One,",
+  },
 }
 
 const state = async (page, { panel, selection }) => ({

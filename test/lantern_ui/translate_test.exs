@@ -127,6 +127,24 @@ defmodule LanternUI.TranslateTest do
       <.agent_screen name="7" recording_since={@soon} />
       <.agent_screen name="7" connecting />
       <.agent_avatar :for={state <- ~w(working waiting)} name="7" state={state} />
+      <.streaming_text streaming on_retry="r" on_feedback="f">
+        7 <:source title="7" />
+        <:follow_up>7</:follow_up>
+      </.streaming_text>
+      <.streaming_text>
+        7 <:source :for={_ <- 1..2} title="7" />
+      </.streaming_text>
+      <.sent_message text="7" on_edit="e" />
+      <.code_block code="7" />
+      <.code_block code="7" old="8" />
+      <.context_cards />
+      <.recommendation_card :for={accepted <- [true, false]} title="7" accepted={accepted}>
+        <:option :for={n <- 0..3} value={"#{n}"} title="7" confidence={n}>7</:option>
+      </.recommendation_card>
+      <.selection_actions :for={state <- ~w(idle working review)} state={state} on_action="a">
+        7
+        <:action name="7" more>7</:action>
+      </.selection_actions>
       """)
 
     assert untranslated(html) == []
