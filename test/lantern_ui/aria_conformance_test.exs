@@ -13,6 +13,10 @@ defmodule LanternUI.ARIAConformanceTest do
   import Phoenix.Component
   import Phoenix.LiveViewTest, only: [rendered_to_string: 1]
 
+  alias LanternUI.Agent.AgentAsk
+  alias LanternUI.Agent.ApprovalCard
+  alias LanternUI.Agent.ApprovalExpired
+  alias LanternUI.Agent.CredentialSetup
   alias LanternUI.Agent.LoadingState
   alias LanternUI.Agent.Thinking
   alias LanternUI.ARIAConformance
@@ -87,6 +91,60 @@ defmodule LanternUI.ARIAConformanceTest do
       render(fn assigns ->
         ~H"""
         <LoadingState.loading_state id="loading" label="Reading 12 files" />
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "approval_card and choices: pages named by their questions" do
+      render(fn assigns ->
+        ~H"""
+        <ApprovalCard.approval_card id="launch" label="Launch" on_submit="go" on_dismiss="no">
+          <:page id="a" title="How many?">
+            <ApprovalCard.choices name="a" options={[1]} other="?" />
+          </:page>
+          <:page id="b" title="Where?"><ApprovalCard.choices name="b" options={[1]} multiple /></:page>
+        </ApprovalCard.approval_card>
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "approval_expired: a status for every state" do
+      render(fn assigns ->
+        ~H"""
+        <ApprovalExpired.approval_expired
+          :for={state <- ~w(waiting sending expired approved)}
+          id={state}
+          state={state}
+          title="Send it?"
+          reason="Low stock"
+          expires_at={~U[2026-12-01 09:00:00Z]}
+        />
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "agent_ask and agent_asks: fields named by the question, with their error" do
+      render(fn assigns ->
+        ~H"""
+        <AgentAsk.agent_asks id="asks">
+          <:ask :for={type <- ~w(approve choice text secret file)} id={type} title="May I?">
+            <AgentAsk.agent_ask id={"ask-#{type}"} type={type} title="May I?" error="No" options={["A"]} />
+          </:ask>
+        </AgentAsk.agent_asks>
+        """
+      end)
+      |> assert_conformant(hook_owned: @hook_owned)
+    end
+
+    test "credential_setup: each field points at its note" do
+      render(fn assigns ->
+        ~H"""
+        <CredentialSetup.credential_setup id="keys" title="Connect chat">
+          <:field name="token" label="Token" error="Too short" />
+        </CredentialSetup.credential_setup>
         """
       end)
       |> assert_conformant()

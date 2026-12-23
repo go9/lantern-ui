@@ -3,6 +3,7 @@ defmodule LanternUI.TranslateTest do
   use ExUnit.Case
 
   use LanternUI
+  use LanternUI.Agent
   import Phoenix.Component
   import Phoenix.LiveViewTest
 
@@ -29,6 +30,52 @@ defmodule LanternUI.TranslateTest do
 
     assert html |> Floki.parse_fragment!() |> Floki.attribute("button", "aria-label") ==
              ~w(Schließen Schließen Aktionen)
+  end
+
+  test "every text of the agent components is translated" do
+    use_translator(:mark)
+    soon = DateTime.add(DateTime.utc_now(), 60)
+    assigns = %{soon: soon, later: DateTime.add(soon, 600)}
+
+    html =
+      rendered_to_string(~H"""
+      <.loading_state />
+      <.thinking>
+        <:step state="failed">7</:step>
+      </.thinking>
+      <.thinking state="done" more={7}>
+        <:step>7</:step>
+      </.thinking>
+      <.agent_ask :for={type <- ~w(approve yes_no text)} id={type} type={type} title="7" />
+      <.agent_ask :for={state <- ~w(working done)} id={state} state={state} title="7" />
+      <.agent_asks id="asks">
+        <:ask :for={n <- 1..2} id={n} title="7">7</:ask>
+      </.agent_asks>
+      <.approval_card id="card" label="7" on_submit="s" on_dismiss="d">
+        <:page id="1"><.choices name="7" options={["7"]} recommended="7" /></:page>
+        <:page id="2">7</:page>
+      </.approval_card>
+      <.approval_expired
+        :for={state <- ~w(waiting sending expired timed_out failed approved declined)}
+        id={state}
+        state={state}
+        title="7"
+        reason="7"
+        expires_at={@soon}
+      />
+      <.approval_expired id="later" title="7" expires_at={@later} />
+      <.approval_expired id="open" title="7" />
+      <.credential_setup
+        :for={state <- ~w(editing checking connected)}
+        id={state}
+        state={state}
+        title="7"
+      >
+        <:field name="k" label="7" ending="7" />
+      </.credential_setup>
+      """)
+
+    assert untranslated(html) == []
   end
 
   test "every text inside a component is translated" do
@@ -89,6 +136,10 @@ defmodule LanternUI.TranslateTest do
       </.app_shell>
       """)
 
+    assert untranslated(html) == []
+  end
+
+  defp untranslated(html) do
     doc = Floki.parse_fragment!(html)
 
     texts =
@@ -104,6 +155,6 @@ defmodule LanternUI.TranslateTest do
           not String.contains?(line, "["),
           do: String.trim(line)
 
-    assert Enum.uniq(left) == []
+    Enum.uniq(left)
   end
 end

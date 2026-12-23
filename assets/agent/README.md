@@ -50,5 +50,6 @@ Radii, padding, type sizes, curves and shared keyframes are in `base.css`, with 
 ## Easy to miss
 
 - A patch must not restart anything. Give ids with `Shared.put_id`, let the hook compare before it starts over, and protect what it writes with `JS.ignore_attributes`.
+- Words of the component itself go through `Shared.translate`, and an attribute for one is `nil` by default. A hook gets its words in a `data-` attribute. `translate_test.exs` finds the ones you forgot.
 - `role="status"` says a new state once. Streamed words, clocks and steps stay outside it, and it does not work inside a button.
 - The original's grey and colored text fails 4.5:1. Use the text tokens, and measure hover and pressed too: `fg-subtle` is too weak on `--lui-agent-hover-strong`, and `danger` on a hovered row in dark.

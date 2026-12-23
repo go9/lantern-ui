@@ -27,6 +27,10 @@ defmodule LanternUI.Agent do
 
   # One line per component, in alphabetical order. Names must differ from LanternUI's.
   @components %{
+    agent_ask: LanternUI.Agent.AgentAsk,
+    approval_card: LanternUI.Agent.ApprovalCard,
+    approval_expired: LanternUI.Agent.ApprovalExpired,
+    credential_setup: LanternUI.Agent.CredentialSetup,
     loading_state: LanternUI.Agent.LoadingState,
     text: LanternUI.Agent.Text,
     thinking: LanternUI.Agent.Thinking

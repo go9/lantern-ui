@@ -57,7 +57,7 @@ defmodule LanternUI.Agent.LoadingState do
     <div id={@id} class={Class.merge(["lui-agent-loading", @class])} {@rest}>
       <div class="lui-agent-loading-line">
         <.cells variant={@variant || "drive"} />
-        <span role="status"><.shimmer>{@label || "Working"}</.shimmer></span>
+        <span role="status"><.shimmer>{@label || Shared.translate("Working")}</.shimmer></span>
         <Parts.timer id={"#{@id}-timer"} ms={Parts.since(@started_at)} />
       </div>
       <div :if={@inner_block != []} class="lui-agent-loading-media">
