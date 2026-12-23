@@ -196,6 +196,14 @@ defmodule LanternUI.AppShellTest do
     assert ARIAConformance.audit(html, hook_owned: ["aria-label", "aria-expanded"]) == []
   end
 
+  test "without a sidebar header the drawer's close button is above the first row, not on it" do
+    assert parsed(%{collapsible: true, collapsed: false})
+           |> Floki.find(".lui-app-sidebar-close + .lui-app-nav") != []
+
+    assert File.read!("priv/static/lantern_ui.css") =~
+             ".lui-app-sidebar-close + .lui-app-nav { margin-top: 3rem; }"
+  end
+
   test "a dismissed notice stays away in every page layout" do
     for layout <- ~w(stacked strip bare), dismissed <- [false, true] do
       html =

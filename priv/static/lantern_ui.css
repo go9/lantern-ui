@@ -1395,19 +1395,14 @@ button.lui-breadcrumb-link { cursor: pointer; }
 /* Sidebar header (`app_shell` `:sidebar_header`): above the nav, e.g. a
    workspace switcher. On the icon rail it stays, so it should collapse to an
    avatar; `.lui-app[data-collapsed]` is the hook for that. */
-.lui-app-sidebar-header { flex: none; padding: 0.6rem 0.6rem 0.5rem; border-bottom: 1px solid var(--lantern-border); }
-.lui-app[data-collapsed] .lui-app-sidebar-header { padding-inline: 0.4rem; display: flex; justify-content: center; }
-
-/* Shared workspace header + page strip row. The app owns the switcher content;
-   Lantern owns the shell row geometry so both sides share a height and border. */
-.lui-app-sidebar-header { box-sizing: border-box; height: var(--lui-strip-h); min-height: var(--lui-strip-h);
-  display: flex; align-items: center; padding-block: 0; }
+.lui-app-sidebar-header { flex: none; box-sizing: border-box; height: var(--lui-strip-h);
+  display: flex; align-items: center; padding: 0 0.6rem; border-bottom: 1px solid var(--lantern-border); }
+.lui-app[data-collapsed] .lui-app-sidebar-header { padding-inline: 0; justify-content: center; }
 .lui-app-main .lui-page-shell-strip > .lui-page-strip {
   margin-inline: calc(-1 * var(--lui-page-gutter)); padding-inline: var(--lui-page-gutter);
 }
 .lui-app-main:has(.lui-page-shell-strip) { padding-top: 0; }
 .lui-app-main:has(.lui-page-shell-strip) .lui-page-content { padding-top: var(--lui-page-gap); }
-.lui-app[data-collapsed] .lui-app-sidebar-header { padding-inline: 0; }
 
 /* Nav */
 .lui-nav-group { margin-bottom: 1rem; }
@@ -1585,8 +1580,8 @@ button.lui-breadcrumb-link { cursor: pointer; }
   /* The drawer is a modal sheet: its own close button, and no page scroll
      behind it. The lock is pure CSS, so no script can leak or stomp it. */
   .lui-app-sidebar-close { display: inline-flex; }
-  .lui-app-sidebar:has(> .lui-app-sidebar-close) > .lui-app-sidebar-header {
-    padding-right: 3rem; }
+  .lui-app-sidebar-header { padding-right: 3rem; }
+  .lui-app-sidebar-close + .lui-app-nav { margin-top: 3rem; }
   html:has(.lui-app[data-nav-open]), html:has(.lui-app[data-nav-open]) body { overflow: hidden; }
 }
 
