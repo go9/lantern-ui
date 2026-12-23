@@ -26,6 +26,8 @@ All notable changes to this project are documented here. The format follows
 - `data_table`: a filter for a range of dates, Shift-click to select a range of rows, and checkboxes on cards and lists too.
 - `data_table`: the header and the bar of the selected rows stay in view, sortable columns show it, and the rows fade while the server works.
 - `data_table`: every selection event has the id of its table as `table`.
+- `command` without `on_search` filters its own items while people type.
+- `select` and `autocomplete`: `required` works.
 
 ### Changed
 - `button`: `color` shows in every variant. An `outline` or `ghost` `danger` button has red text, and the outline a red border; it looked like a neutral one.
@@ -59,15 +61,20 @@ All notable changes to this project are documented here. The format follows
 - `data_table`: the toolbar has only what the page asks for. The button for columns needs `column_settings`, and checkboxes show when there is a `:bulk_action`.
 - `data_table`: selecting one of 500 rows sends 0.3 KB instead of 21 KB, and the rows can be a stream.
 - `table_placeholder_row`: `kbd` shows the key and no longer binds it, because it fired while people typed.
+- `select` with several choices shows their names, and "3 selected" only when they do not fit. Tab takes the marked option along.
+- `command` marks its first item when it opens, so Enter runs it.
+- `select` and `autocomplete` follow a `value` that changes on the server, without `controlled`.
 
 ### Deprecated
 - `area_chart` and `line_chart`: use `time_series_chart`. `alert` `hide_close`, `stat_card` `href` inside the app, `sparkline` `color` and the chart's `select_event` and `hover_event` also warn; `docs/UPGRADING.md` says what to write.
 - `menu`: use `dropdown`, which takes the same items. `controlled` and `on_change` on `popover` and `sheet`, `toggle_class` on `dropdown`, and `aria_label` and `aria_labelledby` on `modal` warn too.
+- `select`: `controlled`, `include_hidden` and `search_threshold`.
 
 ### Removed
 - `bar_chart`, `chart_settings`, `kbd_group`, and the hooks `ChartHover` and `LineHover`. See `docs/UPGRADING.md`.
 - Attributes and slots of the date fields and the popups that did nothing or have a shorter way now, and the hook `LanternMenu`. See `docs/UPGRADING.md`.
 - Saved views, `hidden_columns`, `info_modal_id`, `bordered` and the labels of the buttons of `data_table`. See `docs/UPGRADING.md`.
+- Attributes and slots of `select`, `autocomplete` and `command` that had no effect or a simpler way. See `docs/UPGRADING.md`.
 
 ### Fixed
 - `button`: text on a `soft` button, and on a hovered one of any variant, reaches 4.5:1.
@@ -97,6 +104,10 @@ All notable changes to this project are documented here. The format follows
 - `alert_dialog` on a phone keeps its answers in view.
 - `data_table` inside a form: Enter in the search or a filter no longer submits the form.
 - `data_table`: clearing the search keeps another filter on the same field, a tab is on only when its operators match, and Enter in a filter applies only its own panel.
+- `select`, `autocomplete` and `command`: Enter that ends a composed word, as in Japanese, no longer chooses.
+- `autocomplete`: a choice survives a patch and a reconnect, Enter waits for the results, and the list opens in full again after a choice.
+- `select` and `autocomplete` show what the form will send after a reset.
+- `command`: Tab stays inside, and with two palettes on a page the hotkey opens one.
 
 ## [0.12.0] - 2026-12-22
 
