@@ -78,7 +78,7 @@ defmodule LanternUI.Components.FieldRows do
               type="button"
               size="icon-sm"
               variant="ghost"
-              label={Shared.translate("Remove %{n}", n: row.index + 1)}
+              aria-label={Shared.translate("Remove %{n}", n: row.index + 1)}
               name={"#{@param}_drop][]"}
               value={row.index}
               phx-click={JS.dispatch("change")}
@@ -96,7 +96,7 @@ defmodule LanternUI.Components.FieldRows do
             type="button"
             size="icon-sm"
             variant="ghost"
-            label={Shared.translate("Remove %{n}", n: index + 1)}
+            aria-label={Shared.translate("Remove %{n}", n: index + 1)}
             phx-click={@on_remove}
             phx-value-index={index}
             phx-target={@rest[:"phx-target"]}

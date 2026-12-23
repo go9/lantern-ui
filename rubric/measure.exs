@@ -30,6 +30,8 @@ defmodule Rubric.Measure do
       {"menu", 10, label: %{n: "two"}},
       {"kbd", 0, keys: %{n: "two"}},
       {"form", 0, value: %{v: "b"}, error: %{errors: ["is invalid"]}},
+      {"editable", 0, value: %{n: "two"}, error: %{errors: ["is invalid"]}},
+      {"field_rows", 5, one_item: %{n: "two"}, disabled: %{on: true}},
       {"textarea", 0, value: %{v: "b"}, error: %{errors: ["is invalid"]}},
       {"select", 50, [value: %{v: "c2"}, disabled: %{on: true}], %{v: "c1", options: options}},
       {"autocomplete", 50, [value: %{v: "c2"}, disabled: %{on: true}],
@@ -54,6 +56,7 @@ defmodule Rubric.Measure do
       {"table", 50, [one_row: %{rows: List.update_at(rows, 10, &%{&1 | qty: 999})}],
        %{rows: rows}},
       {"sortable", 10, one_item: %{n: "two"}},
+      {"selection_bar", 0, count: %{page: 2}},
       {"list_row", 0, title: %{n: "two"}},
       {"description_list", 5, one_item: %{n: "two"}},
       {"pagination", 7, page: %{page: 2}},
@@ -66,6 +69,8 @@ defmodule Rubric.Measure do
       {"alert", 0, title: %{n: "two"}},
       {"toast", 0, position: %{n: "two"}},
       {"badge", 0, text: %{n: "two"}},
+      {"status_dot", 0, text: %{n: "two"}},
+      {"prose", 0, body: %{n: "two"}},
       {"status_glyph", 0, label: %{n: "two"}},
       {"action_bar", 3, one_item: %{n: "two"}},
       {"media_tile", 0, alt: %{n: "two"}, selected: %{on: true}},
@@ -87,6 +92,8 @@ defmodule Rubric.Measure do
       {"sheet", 0, body: %{n: "two"}, open: %{on: true}},
       {"command", 10, one_item: %{n: "two"}, open: %{on: true}},
       {"popover", 0, body: %{n: "two"}},
+      {"info_tip", 0, body: %{n: "two"}},
+      {"secret_dialog", 0, body: %{n: "two"}},
       {"tooltip", 0, value: %{n: "two"}},
       {"layout", 10, one_item: %{n: "two"}},
       {"tabs", 3, active: %{v: "b"}, body: %{n: "two"}},
@@ -197,6 +204,39 @@ defmodule Rubric.Measure do
   defp html("toast", assigns), do: ~H|<.toast_group id="to" data-name={@n} />|
   defp html("progress", assigns), do: ~H|<.progress value={@page} label="Upload" />|
   defp html("status_glyph", assigns), do: ~H|<.status_glyph status="done" label={@n} />|
+
+  defp html("status_dot", assigns), do: ~H|<.status_dot color="success">{@n}</.status_dot>|
+  defp html("prose", assigns), do: ~H|<.prose>
+  <p>{@n}</p>
+</.prose>|
+  defp html("info_tip", assigns), do: ~H|<.info_tip id="it" label="About">{@n}</.info_tip>|
+
+  defp html("secret_dialog", assigns),
+    do: ~H|<.secret_dialog id="sd" title="Key">{@n}</.secret_dialog>|
+
+  defp html("editable", assigns),
+    do:
+      ~H|<.editable id="ed" label="Name" value={@n} on_save="save" error={List.first(@errors)} />|
+
+  defp html("selection_bar", assigns) do
+    ~H"""
+    <.selection_bar count={@page} on_clear="clear"><.button>Archive</.button></.selection_bar>
+    """
+  end
+
+  defp html("field_rows", assigns) do
+    ~H"""
+    <.field_rows
+      rows={for i <- 1..5, do: if(i == 3, do: @n, else: i)}
+      label="E-mails"
+      on_add="add"
+      on_remove="remove"
+      disabled={@on}
+    >
+      <:row :let={email}><.input name="emails[]" value={email} aria-label="E-mail" /></:row>
+    </.field_rows>
+    """
+  end
 
   defp html("action_bar", assigns) do
     ~H"""
