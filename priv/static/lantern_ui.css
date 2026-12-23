@@ -390,7 +390,7 @@
   justify-content: space-between;
   margin-bottom: 0.5rem;
 }
-.lui-cal-title { font-weight: 600; }
+.lui-cal-title { font-weight: 600; white-space: nowrap; }
 .lui-cal-nav, .lui-cal-day, .lui-dtf-btn, .lui-cal-title select {
   display: inline-flex;
   align-items: center;
