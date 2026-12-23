@@ -144,6 +144,9 @@ defmodule LanternUI.Components.Icon do
 
   @names @paths |> Map.keys() |> Enum.sort()
 
+  # Closed outlines that still read as themselves when a pressed button fills them.
+  @fillable ~w(bookmark)
+
   @doc """
   Renders an icon by name. Available: `#{Enum.join(@names, "`, `")}`.
   """
@@ -157,11 +160,15 @@ defmodule LanternUI.Components.Icon do
   attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
 
   def icon(assigns) do
-    assigns = assign(assigns, :paths, paths_for(assigns.name))
+    assigns =
+      assign(assigns,
+        paths: paths_for(assigns.name),
+        fill_class: assigns.name in @fillable && "lui-icon-fillable"
+      )
 
     ~H"""
     <svg
-      class={LanternUI.Class.merge(["lui-icon", @class])}
+      class={LanternUI.Class.merge(["lui-icon", @fill_class, @class])}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"

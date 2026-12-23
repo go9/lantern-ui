@@ -85,7 +85,7 @@ defmodule LanternUI.Components.Button do
   attr(:pressed, :boolean,
     default: nil,
     doc:
-      "Toggle state. Omit for an ordinary button; true fills inline icons and sets aria-pressed."
+      "Toggle state. Omit for an ordinary button; true sets aria-pressed and fills a bookmark icon."
   )
 
   attr(:reveal, :boolean,

@@ -5926,8 +5926,8 @@ a.lui-waterfall-lane-inner:focus-visible {
 
 /* Toggle actions share nav action semantics; reveal never removes tab stops. */
 .lui-btn[aria-pressed="true"], .lui-nav-action[aria-pressed="true"] { color: var(--lantern-accent); opacity: 1; }
-.lui-btn[aria-pressed="true"] .lui-icon,
-.lui-nav-action[aria-pressed="true"] .lui-icon { fill: currentColor; }
+.lui-btn[aria-pressed="true"] .lui-icon-fillable,
+.lui-nav-action[aria-pressed="true"] .lui-icon-fillable { fill: currentColor; }
 @media (hover: hover) and (pointer: fine) {
   .lui-reveal:not([aria-pressed="true"]) { opacity: 0; }
   .lui-reveal:focus-visible, :hover > .lui-reveal, :focus-within > .lui-reveal,
