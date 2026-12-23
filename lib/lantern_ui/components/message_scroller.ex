@@ -22,6 +22,9 @@ defmodule LanternUI.Components.MessageScroller do
   use Phoenix.Component
   alias LanternUI.Class
 
+  defp word(:messages), do: "Messages"
+  defp word(:latest), do: "Jump to latest"
+
   @doc """
   Renders the scrolling transcript. Give it a height, or put it in a flex column.
 
@@ -76,7 +79,7 @@ defmodule LanternUI.Components.MessageScroller do
         class="lui-message-scroller-viewport"
         data-part="viewport"
         role="region"
-        aria-label={@label || "Messages"}
+        aria-label={@label || word(:messages)}
         tabindex="0"
       >
         <div
@@ -106,7 +109,7 @@ defmodule LanternUI.Components.MessageScroller do
             stroke="currentColor"
             stroke-width="1.5"
           ><path d="M3 6l5 5 5-5" /></svg>
-          <span>Jump to latest</span>
+          <span>{word(:latest)}</span>
         </button>
       </div>
     </div>
