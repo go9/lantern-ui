@@ -111,6 +111,21 @@ What changed without a new attribute:
 - A sheet at the side is at most 85% of the screen wide, so the page stays visible on a phone.
 - The button in the `:toggle` slot of a dropdown, or in a popover, never submits the form around it.
 
+### Navigation and layout
+
+| Before | Now |
+|---|---|
+| `<.accordion controlled>` | removed: `value` alone does it |
+| `animation_duration` of `<.accordion>` | removed: write nothing |
+| `<.tabs_list controlled>` | removed: `active_tab` alone does it |
+| the `LanternPagination` hook, arrow keys in the pager | removed: drop the import. Tab moves through the pager, as in every row of links |
+| `<.settings_form>` without an `id` | `id` is required: LiveView finds the form by it after a reconnect. It is on the `form` now, and the section inside is `<id>-section` |
+| `<.accordion value={...}>` without `on_change` stays as the server set it | people open and close it, and your next change of `value` wins. So does a change of `expanded` on `nav_item`, `collapsed` on `app_shell` and `size` on `split_pane` |
+| your own code that keeps the sidebar's scroll position and open groups | delete it: `app_shell` does it. It has a second inline script, so a Content-Security-Policy with hashes needs the new one from the `LanternUI.Components.Layout` docs |
+| a breadcrumb of more than four steps shows them all | the middle ones are in a "…" menu |
+| `.lui-nav-link-label`, `.lui-nav-link-out` | `.lui-nav-item-label`; the arrow is CSS. The links stay on the folded sidebar |
+| `data-state` in the HTML of an accordion item | `data-expanded` |
+
 ## 0.9.x to 0.10.x
 
 ### Breaking changes and required review
