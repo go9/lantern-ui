@@ -42,6 +42,23 @@ test("ChartHover escapes every point value and coordinate", () => {
   ctx.unmount()
 })
 
+test("LineHover lists only the series that have a point at the time it shows", () => {
+  const point = (x, t) => ({ x, y: 50, v: `v${x}`, t })
+  const series = [
+    { label: "early", color: "red", pts: [point(1, "00:00"), point(30, "10:00")] },
+    { label: "late", color: "blue", pts: [point(30, "10:00"), point(90, "00:00")] },
+  ]
+  const ctx = mount("LineHover", `data-series='${attr(series)}'`)
+  const shown = (clientX) => {
+    ctx.svg.dispatchEvent(new ctx.window.MouseEvent("mousemove", { clientX }))
+    return [...ctx.layer.querySelectorAll("text")].map((el) => el.textContent)
+  }
+  assert.deepEqual(shown(1), ["00:00", "early", "v1"]) // "late" has a 00:00 too, a day later
+  assert.deepEqual(shown(31), ["10:00", "early", "v30", "late", "v30"])
+  assert.deepEqual(shown(95), ["00:00", "late", "v90"])
+  ctx.unmount()
+})
+
 const FULL = {
   ChartHover: ["points", [{ x: 1, y: 1, p: "1", d: "a" }]],
   LineHover: ["series", [{ label: "a", color: "red", pts: [{ x: 1, y: 1, v: "1", t: "a" }] }]],

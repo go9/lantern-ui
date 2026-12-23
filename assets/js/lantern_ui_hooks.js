@@ -189,22 +189,15 @@ const LineHover = {
     const fg = "var(--lantern-fg, var(--foreground, #111827))"
     const fgMuted = "var(--lantern-fg-muted, var(--foreground-softer, #6b7280))"
 
-    const rows = []
-    let crossX = null
-    let tLabel = ""
-    for (const s of this.series) {
-      if (!s.pts || !s.pts.length) continue
-      const pt = this.nearest(s.pts, vx)
-      if (crossX === null) {
-        crossX = pt.x
-        tLabel = pt.t
-      }
-      rows.push({ label: s.label, color: s.color, v: pt.v, x: pt.x, y: pt.y })
-    }
-    if (crossX === null) return
+    const cross = this.nearest(this.series.flatMap((s) => s.pts), vx)
+    if (!cross) return
+    // Only points at the time the tooltip shows. Far away, the same label is another day.
+    const rows = this.series
+      .map((s) => ({ ...this.nearest(s.pts, cross.x), label: s.label, color: s.color }))
+      .filter((r) => r.t === cross.t && !(Math.abs(r.x - cross.x) > this.vbWidth / 3))
 
     let out =
-      `<line x1="${esc(crossX)}" x2="${esc(crossX)}" y1="${this.top}" y2="${this.bottom}" ` +
+      `<line x1="${esc(cross.x)}" x2="${esc(cross.x)}" y1="${this.top}" y2="${this.bottom}" ` +
       `stroke="${fg}" stroke-width="1" stroke-dasharray="4 3" opacity="0.4"/>`
     for (const r of rows) {
       out += `<circle cx="${esc(r.x)}" cy="${esc(r.y)}" r="3" fill="${esc(r.color)}" stroke="${surface}" stroke-width="1.5"/>`
@@ -217,12 +210,12 @@ const LineHover = {
     const valueW = Math.max(...rows.map((r) => String(r.v).length)) * 6.5
     const boxW = Math.min(Math.max(120, 22 + labelW + 16 + valueW + 10), this.vbWidth - 8)
     const boxH = 20 + rows.length * rowH
-    const bx = Math.min(Math.max(crossX + 10, 4), this.vbWidth - boxW - 4)
+    const bx = Math.min(Math.max(cross.x + 10, 4), this.vbWidth - boxW - 4)
     const by = Math.max(this.top, Math.min(this.bottom - boxH, rows[0].y - boxH / 2))
     out +=
       `<rect x="${bx}" y="${by}" width="${boxW}" height="${boxH}" rx="6" ` +
       `fill="${surface}" stroke="${fg}" stroke-opacity="0.2" stroke-width="0.5"/>`
-    out += `<text x="${bx + 10}" y="${by + 14}" font-size="10.5" fill="${fgMuted}">${esc(tLabel)}</text>`
+    out += `<text x="${bx + 10}" y="${by + 14}" font-size="10.5" fill="${fgMuted}">${esc(cross.t)}</text>`
     rows.forEach((r, i) => {
       const ry = by + 14 + (i + 1) * rowH
       out += `<circle cx="${bx + 12}" cy="${ry - 3.5}" r="3.5" fill="${esc(r.color)}"/>`

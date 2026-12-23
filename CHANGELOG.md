@@ -30,6 +30,7 @@ All notable changes to this project are documented here. The format follows
 - Charts escape every value in the hover layer, survive emptied data and clean up on destroy. `theme` removes its listener and no longer injects a `<style>`.
 - A labelled `slider` keeps its accessible name; `radio` and `select` no longer point at a label that does not exist.
 - The hidden data table of `time_series_chart` no longer adds blank page below the chart.
+- The `line_chart` tooltip lists only the series that have a point at the time it shows.
 - The Hex package ships `LICENSE` and `THIRD_PARTY_NOTICES.md`.
 
 ## [0.11.0] - 2026-11-30
