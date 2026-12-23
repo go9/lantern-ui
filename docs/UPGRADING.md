@@ -79,6 +79,7 @@ smaller library to learn and to download.
 CSS and tests that look inside:
 
 - `[data-tone]` on `.lui-alert` and `.lui-dt-stat` is `[data-color]`, `--lui-stat-tone-c` is `--lui-stat-c`, and `.lui-kbd-sep` is gone.
+- An `alert` with `:actions` and no `title` is one line, with the buttons at its end.
 - `promo` is violet (`--lantern-promo`) on badges, alerts and stat cards, unless you set `--lantern-accent-text`.
 
 ### Charts
