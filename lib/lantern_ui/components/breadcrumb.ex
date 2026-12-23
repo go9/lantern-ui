@@ -1,31 +1,32 @@
 defmodule LanternUI.Components.Breadcrumb do
   @moduledoc """
-  Compact path breadcrumb — layout chrome + file/tree navigation.
-
-  Product-app chrome (home icon + chevrons + labels):
-
-      <.breadcrumb home="/" items={[
-        %{label: "Acme", path: "/o/acme"},
-        %{label: "Tickets", path: nil}
-      ]} />
-
-  Interactive / S3 explorer (slot API):
-
-      <.breadcrumb aria_label="Object path">
-        <:item navigate="/b">my-bucket</:item>
-        <:item phx-click="navigate" phx-value-prefix="photos/">photos</:item>
-        <:item current>2026</:item>
-      </.breadcrumb>
+  `breadcrumb/1` shows where a page sits: the steps above it, then the page itself.
   """
   use Phoenix.Component
 
   alias LanternUI.Class
 
+  @doc """
+  The trail to the current page. The last step is the page people are on, so it is
+  not a link. `home` adds a house icon in front.
+
+      <.breadcrumb
+        home="/"
+        items={[%{label: "Acme", path: "/o/acme"}, %{label: "Tickets", path: nil}]}
+      />
+
+  Use the slot when a step runs an event, or needs `patch` or `href`:
+
+      <.breadcrumb aria_label="Folder">
+        <:item phx-click="open" phx-value-prefix="photos/">photos</:item>
+        <:item>2026</:item>
+      </.breadcrumb>
+  """
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
 
   attr(:items, :list,
     default: [],
-    doc: "Optional list of %{label:, path: | nil} maps (alternative to :item slots)."
+    doc: "`%{label: ..., path: ... | nil}` maps, as an alternative to the `:item` slot."
   )
 
   attr(:home, :string,
@@ -52,7 +53,10 @@ defmodule LanternUI.Components.Breadcrumb do
   attr(:rest, :global, doc: "Arbitrary HTML/phx-* attributes passed through.")
 
   slot :item, doc: "One path segment; link, button, or current page." do
-    attr(:current, :boolean, doc: "Mark as the current page (plain text, aria-current).")
+    attr(:current, :boolean,
+      doc: "Marks an earlier step as the current page; the last always is."
+    )
+
     attr(:navigate, :string, doc: "LiveView navigate target for this segment.")
     attr(:patch, :string, doc: "LiveView patch target for this segment.")
     attr(:href, :string, doc: "External or full-page href for this segment.")
@@ -62,14 +66,20 @@ defmodule LanternUI.Components.Breadcrumb do
   end
 
   def breadcrumb(assigns) do
+    assigns = assign(assigns, :items, assigns.items || [])
+
     ~H"""
-    <nav class={Class.merge(["lui-breadcrumb", @class])} aria-label={@aria_label} {@rest}>
+    <nav
+      class={Class.merge(["lui-breadcrumb", @class])}
+      aria-label={@aria_label || "Breadcrumb"}
+      {@rest}
+    >
       <ol class="lui-breadcrumb-list" role="list">
         <li :if={@home} class="lui-breadcrumb-item lui-breadcrumb-item-home">
           <.link
             navigate={@home}
             class="lui-breadcrumb-home"
-            aria-label={@home_label}
+            aria-label={@home_label || "Home"}
             title={@home_title}
           >
             <.home_icon />
@@ -106,17 +116,15 @@ defmodule LanternUI.Components.Breadcrumb do
         <% else %>
           <li :for={{item, i} <- Enum.with_index(@items)} class="lui-breadcrumb-item">
             <.sep :if={i > 0 or @home} separator={@separator} />
-            <%= if item_path(item) && i < length(@items) - 1 do %>
-              <.link class="lui-breadcrumb-link" navigate={item_path(item)}>
-                {item_label(item)}
-              </.link>
-            <% else %>
-              <span
-                class="lui-breadcrumb-current"
-                aria-current={i == length(@items) - 1 && "page"}
-              >
-                {item_label(item)}
-              </span>
+            <%= cond do %>
+              <% i == length(@items) - 1 -> %>
+                <span class="lui-breadcrumb-current" aria-current="page">{item_label(item)}</span>
+              <% item_path(item) -> %>
+                <.link class="lui-breadcrumb-link" navigate={item_path(item)}>
+                  {item_label(item)}
+                </.link>
+              <% true -> %>
+                <span class="lui-breadcrumb-link">{item_label(item)}</span>
             <% end %>
           </li>
         <% end %>

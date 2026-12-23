@@ -751,9 +751,10 @@
 .lui-breadcrumb { min-width: 0; line-height: 1; overflow: visible; }
 .lui-breadcrumb-list { display: flex; flex-wrap: nowrap; align-items: center; gap: 0;
   list-style: none; margin: 0; padding: 0; font-size: 0.6875rem; line-height: 1.15;
-  min-width: 0; overflow-x: auto; }
-.lui-breadcrumb-item { display: inline-flex; align-items: center; gap: 0; min-width: 0;
-  flex: none; }
+  min-width: 0; }
+.lui-breadcrumb-item { display: inline-flex; align-items: center; gap: 0; min-width: 0; }
+.lui-breadcrumb-item-home { flex: none; }
+.lui-breadcrumb :focus-visible { outline: var(--lui-focus-ring-width) solid var(--lui-focus-ring-color); }
 .lui-breadcrumb-sep { display: inline-flex; align-items: center; color: var(--lantern-fg-subtle);
   user-select: none; flex: none; margin: 0 0.05rem; }
 .lui-breadcrumb-icon { width: 0.75rem; height: 0.75rem; display: block; flex: none; }
@@ -766,10 +767,11 @@
 .lui-breadcrumb-home:hover { color: var(--lantern-fg); background: var(--lantern-surface-sunken); }
 .lui-breadcrumb-link { border: none; background: none; padding: 0.05rem 0.15rem;
   font: inherit; font-size: 0.6875rem; font-weight: 500; color: var(--lantern-fg-muted);
-  text-decoration: none; cursor: pointer; border-radius: var(--lantern-radius-sm);
+  text-decoration: none; border-radius: var(--lantern-radius-sm);
   max-width: 12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   line-height: 1.15; }
-.lui-breadcrumb-link:hover { color: var(--lantern-fg);
+button.lui-breadcrumb-link { cursor: pointer; }
+.lui-breadcrumb-link:where(a, button):hover { color: var(--lantern-fg);
   background: var(--lantern-surface-sunken); }
 /* The current (last) crumb IS the page title — hosts no longer render a separate
    heading — so it reads as one: bold, a step up in size from the trail links,
