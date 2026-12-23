@@ -9,6 +9,9 @@
 .lui-agent-ask-answer .lui-input-wrap:has([aria-invalid]) { border-color: var(--lantern-danger); }
 .lui-agent-ask-answer > input[type="file"] { max-width: 100%; color: var(--lantern-fg-muted); font: inherit; }
 .lui-agent-ask-answer > input[type="file"]::file-selector-button { height: 1.6875rem; margin-inline-end: 0.625rem; padding-inline: 0.75rem; border: 0; border-radius: 999px; background: var(--lantern-surface-sunken); color: var(--lantern-fg); font: inherit; font-weight: 500; cursor: pointer; }
+/* LiveView empties the input. The names of the files stand below it instead of "No file chosen". */
+.lui-agent-ask-answer > input[type="file"]:has(+ p) { color: transparent; }
+.lui-agent-ask-answer > p { margin-top: 0.375rem; font-size: var(--lui-agent-text-sm); overflow-wrap: anywhere; }
 .lui-agent-ask-answer > input[type="file"]:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: 2px; border-radius: var(--lantern-radius-md); }
 
 .lui-agent-ask-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; min-height: 1.6875rem; margin: auto 0 0 -0.125rem; }

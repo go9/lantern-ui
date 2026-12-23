@@ -215,6 +215,7 @@ defmodule LanternUI.Agent.AgentAsk do
       aria-labelledby={"#{@id}-title"}
       aria-describedby={@error && "#{@id}-error"}
     />
+    <p :for={entry <- (@upload && @upload.entries) || []}>{entry.client_name}</p>
     <input
       :if={!@upload}
       type="file"

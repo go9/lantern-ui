@@ -41,7 +41,7 @@ export const LanternAgentAsks = {
     this.el.addEventListener("keydown", (event) => {
       if (event.key !== "Escape" || event.defaultPrevented || !this.order.length || this.folded()) return
       event.preventDefault()
-      this.fold(true, true)
+      this.fold(true)
     })
     const point = ({ clientY }) => {
       const y = clientY - (this.front()?.getBoundingClientRect().top ?? 0)
@@ -109,15 +109,14 @@ export const LanternAgentAsks = {
     el?.focus({ preventScroll: true })
   },
 
-  click({ target, detail }) {
-    const byKey = detail === 0
-    if (target.closest("[data-fold]")) this.fold(true, byKey)
-    else if (target.closest(".lui-agent-asks-pill")) this.fold(false, byKey)
-    else if (target.matches(".lui-agent-asks-front")) this.flip(target.parentElement, byKey)
+  click({ target }) {
+    if (target.closest("[data-fold]")) this.fold(true)
+    else if (target.closest(".lui-agent-asks-pill")) this.fold(false)
+    else if (target.matches(".lui-agent-asks-front")) this.flip(target.parentElement)
   },
 
   // The picked card lifts clear of the stack, then the two trade places.
-  flip(card, byKey) {
+  flip(card) {
     const front = this.front()
     const depth = this.order.indexOf(card.id)
     if (depth < 1 || this.timer || this.lift) return
@@ -126,7 +125,7 @@ export const LanternAgentAsks = {
       this.order[0] = card.id
       this.order[depth] = front.id
       this.place()
-      if (byKey) this.focus(card.firstElementChild)
+      this.focus(card.firstElementChild)
     }
     if (calm() || !card.animate) return swap()
     this.lift = card.animate([{ transform: getComputedStyle(card).transform }, { transform: lifted(depth) }], { duration: 140, easing: "ease-out", fill: "forwards" })
@@ -143,7 +142,7 @@ export const LanternAgentAsks = {
   },
 
   // One surface grows or shrinks between the card and the small button.
-  fold(folded, byKey) {
+  fold(folded) {
     if (this.folded() === folded || this.timer || this.lift) return
     const [pill, card] = [this.deck.querySelector(".lui-agent-asks-pill"), this.front()]
     const [from, to] = folded ? [card, pill] : [pill, card]
@@ -151,7 +150,7 @@ export const LanternAgentAsks = {
     const start = size(from)
     this.fan(false)
     this.el.toggleAttribute("data-folded", folded)
-    if (byKey) this.focus(folded ? pill : card.firstElementChild)
+    this.focus(folded ? pill : card.firstElementChild)
     if (calm() || !to.animate) return
     from.setAttribute("data-out", "")
     to.setAttribute("data-in", "")

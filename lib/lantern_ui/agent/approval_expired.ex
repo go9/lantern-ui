@@ -11,6 +11,7 @@ defmodule LanternUI.Agent.ApprovalExpired do
 
   alias LanternUI.Agent.Parts
   alias LanternUI.Class
+  alias Phoenix.LiveView.JS
 
   @states ~w(waiting sending expired timed_out failed approved declined)
   @labels %{
@@ -127,7 +128,15 @@ defmodule LanternUI.Agent.ApprovalExpired do
       phx-submit={@on_submit}
       {@rest}
     >
-      <p class="lui-sr-only" role="status">{news(assigns)}</p>
+      <p class="lui-sr-only" role="status">
+        <%!-- The time that was left when it was asked. Said once, and not again with every patch. --%>
+        <span
+          :if={@state == "waiting"}
+          id={"#{@id}-news-#{@expires_at && DateTime.to_unix(@expires_at)}"}
+          phx-update="ignore"
+        >{waiting(@expires_at)}</span>
+        {if @state != "waiting", do: news(assigns)}
+      </p>
       <Parts.reveal id={"#{@id}-fold"} open>
         <div :if={@over?} id={"#{@id}-over"} class="lui-agent-expired-over">
           <span class="lui-agent-expired-mark" aria-hidden="true">
@@ -173,6 +182,7 @@ defmodule LanternUI.Agent.ApprovalExpired do
           <span
             id={"#{@id}-until-#{DateTime.to_unix(@expires_at)}"}
             style={"--left: #{left(@expires_at)}ms"}
+            phx-mounted={JS.ignore_attributes("style")}
           >
             Expires in
             <Parts.timer
@@ -227,9 +237,9 @@ defmodule LanternUI.Agent.ApprovalExpired do
   end
 
   # What a screen reader hears. The clock itself stays silent.
-  defp news(%{state: "waiting", expires_at: nil}), do: "Waiting for an answer."
+  defp waiting(nil), do: "Waiting for an answer."
 
-  defp news(%{state: "waiting", expires_at: at}) do
+  defp waiting(at) do
     seconds = div(left(at), 1000)
 
     time =
