@@ -1,518 +1,319 @@
 defmodule LanternUI.Components.DataTable do
   @moduledoc """
-  The admin data table — one Flop-driven table.
+  `data_table/1` shows rows that people sort, search, filter, select and page through.
+  `row_menu/1` is the menu at the end of a row. A short list that needs none of this is a
+  `table`.
 
-      <.data_table id="orders" rows={@orders} meta={@meta} path={~p"/orders"}>
-        <:col label="Order" field={:reference} sortable :let={o}>{o.reference}</:col>
-        <:col label="Total" field={:total} sortable td_class="lui-td-num" :let={o}>
-          {o.total}
-        </:col>
-        <:bulk_action label="Delete" icon="trash" event="bulk-delete" />
-        <:row_action :let={o}>…</:row_action>
-        <:empty>No orders yet.</:empty>
-        <:placeholder label="Add order" kbd="A" event="add_order" />
-      </.data_table>
+  The URL holds the state. Sorting, searching, filtering and paging patch `path` with
+  [Flop](https://hexdocs.pm/flop) parameters, and your `handle_params/3` loads the rows. So a
+  reload, the back button and a shared link show the same table.
 
-  - `meta` is a `Flop.Meta` (duck-typed — any map with `flop`, `params`,
-    `current_page`, `total_pages`, `page_size`, `total_count` works), so
-    lantern_ui carries no flop dependency.
-  - Sorting, pagination, and page size are **patch navigation** against
-    `path` — table state lives in the URL. Existing query params
-    (`meta.params`, e.g. filters) are preserved.
-  - Rows can be links: `row_navigate={&~p"/orders/\#{&1.id}"}` (or `row_patch`) stretches
-    one real anchor over each row — keyboard Enter, middle-click and open-in-new-tab
-    work, and checkboxes, buttons, menus and links inside the row keep their own
-    clicks. `row_click={fn row -> JS.push("open", value: %{id: row.id}) end}` runs a
-    command on click/Enter instead, for rows that are not links.
-  - Selection is server-owned: rows emit `toggle_select` (`phx-value-id`),
-    the header checkbox emits `select_all_page`, the bulk bar emits
-    `select_all_matching`, `clear_selection`, and each `bulk_action`'s `event`
-    — all to `target` (defaults to the parent LiveView). Set `all_matching?`
-    with `excluded_ids` to represent every result without materializing IDs.
-
-  Ordered row bands are opt-in: `group={[{"Pinned", @pinned}, {"All projects", @others}]}`
-  replaces `rows`. The caller filters and sorts inside each band. Empty bands
-  disappear and a single populated band has no label. Table bands are named
-  rowgroups; card bands are named lists. List view stays flat.
-
-  Non-table layouts get a compact Sort select and direction control from sortable
-  `:col` fields, sharing the header's `order_by` / `order_directions` URLs.
-
-  The built-in search box keeps every other active filter (tab presets, filter
-  panel values) in the URL it patches.
-
-  Filter chips, quick filters, and the Filters & view popover share one chrome
-  row. Filter changes are staged in the popover until Apply; search and quick
-  filter navigation remain immediate. A collapsible `:overview` slot accepts
-  arbitrary content; `:stat` remains available for simple metric cards. Saved-view
-  controls emit a generic consumer event and do not prescribe persistence.
-  Filter chips and quick filters share the toolbar row with Filters and View
-  controls. Filters opens a field list, then a compact editor
-  with one Apply filter action; applied filters appear as removable chips.
-  Search and quick-filter navigation remain immediate. Saved-view entries use
-  `:view` slots and emit generic consumer events without prescribing persistence.
+  `meta` is the `Flop.Meta` that comes with the rows. Without Flop, pass a map with the same
+  keys: `flop` (a map with `page_size`, `order_by` and `order_directions`), `params` (the
+  query, with string keys), `current_page`, `total_pages`, `page_size` and `total_count`.
   """
   use Phoenix.Component
 
   alias LanternUI.Class
+  alias LanternUI.Components.Badge
   alias LanternUI.Components.Button
   alias LanternUI.Components.Checkbox
   alias LanternUI.Components.Dropdown
   alias LanternUI.Components.EmptyState
   alias LanternUI.Components.Icon
-  alias LanternUI.Components.Badge
   alias LanternUI.Components.Pagination
   alias LanternUI.Components.Popover
   alias LanternUI.Components.Select
   alias LanternUI.Components.Stat
   alias LanternUI.Components.Table
   alias LanternUI.Components.Tabs
+  alias LanternUI.Shared
+  alias Phoenix.LiveView.LiveStream
 
-  attr(:id, :string, required: true, doc: "Stable DOM id for the table root and chrome.")
-  attr(:rows, :list, default: [], doc: "Current page of row structs/maps to render.")
+  # What decides how a row is marked.
+  @mark_sources [:row_id, :selected_ids, :all_matching?, :excluded_ids, :current_id]
+
+  @doc """
+  Shows one page of rows, with the controls that the slots and attributes ask for.
+
+      <.data_table
+        id="orders"
+        rows={@orders}
+        meta={@meta}
+        path={~p"/orders"}
+        search_field={:customer}
+        row_navigate={&~p"/orders/\#{&1.id}"}
+      >
+        <:filter field={:status} label="Status" options={~w(paid shipped)} />
+        <:col :let={order} label="Customer" field={:customer} sortable>{order.customer}</:col>
+        <:col :let={order} label="Total" field={:total} sortable numeric>{order.total}</:col>
+        <:empty>No orders yet.</:empty>
+      </.data_table>
+
+  A `:bulk_action` adds checkboxes. The server keeps the selection and handles the events
+  `toggle_select`, `select_all_page`, `select_all_matching`, `clear_selection` and the event of
+  each action. Each comes with the id of the table as `table`, and `toggle_select` with the
+  row's `id`. A Shift-click sends one `toggle_select` for each row that changes.
+
+      <.data_table id="users" rows={@users} meta={@meta} path={~p"/users"} selected_ids={@selected}>
+        <:col :let={user} label="Email">{user.email}</:col>
+        <:bulk_action label="Delete" icon="trash" color="danger" event="delete" />
+      </.data_table>
+
+  `rows` can be a stream. `meta.total_count` then says whether the table is empty. LiveView
+  does not render the rows of a stream again, so insert a row again when its selection changes:
+
+      <.data_table id="log" rows={@streams.entries} meta={@meta} path={~p"/log"}>
+        <:col :let={entry} label="Event">{entry.event}</:col>
+      </.data_table>
+
+  `:card` and `:list_item` show the same rows as cards or as a plain list. With two layouts
+  the toolbar has a switch, and the choice is `view` in the query:
+
+      <.data_table id="files" rows={@files} meta={@meta} path={~p"/files"} active_view={@view}>
+        <:col :let={file} label="Name">{file.name}</:col>
+        <:card :let={file}>{file.name}</:card>
+      </.data_table>
+  """
+  attr(:id, :string, required: true, doc: "Id of the table. Its parts build theirs from it.")
+  attr(:rows, :any, default: [], doc: "The rows of this page: a list or a stream.")
 
   attr(:group, :list,
     default: nil,
     doc:
-      "Ordered {label, rows} bands, replacing rows. Empty bands are omitted; one populated band hides its label."
+      "Rows in labelled bands, instead of `rows`: `[{\"Pinned\", @pinned}, {\"Others\", @others}]`. " <>
+        "Empty bands are left out, and one band alone has no label."
   )
 
-  attr(:meta, :map, required: true, doc: "Flop.Meta (or same-shaped map)")
-  attr(:path, :string, required: true, doc: "base path for sort/pagination patches")
+  attr(:meta, :map, required: true, doc: "The `Flop.Meta` of the rows, or a map like it.")
+  attr(:path, :string, required: true, doc: "Path that sorting, filtering and paging patch.")
 
-  attr(:selected_ids, :any,
-    default: MapSet.new(),
-    doc: "MapSet (or enumerable) of selected row ids."
-  )
-
-  attr(:all_matching?, :boolean,
-    default: false,
-    doc: "Whether all results matching the current query are selected."
-  )
-
-  attr(:excluded_ids, :any,
-    default: MapSet.new(),
-    doc: "MapSet of matching row ids explicitly excluded while `all_matching?` is true."
-  )
-
-  attr(:selection_label, :string,
-    default: "%{count} selected",
-    doc: "Bulk selection summary; `%{count}` is replaced with the selected count."
-  )
-
-  attr(:select_all_label, :string,
-    default: "Select all %{count}",
-    doc: "Action to select every result matching the current query; `%{count}` is replaced."
-  )
-
-  attr(:clear_label, :string, default: "Clear", doc: "Bulk selection clear action label.")
-
-  attr(:row_id, :any, default: nil, doc: "row -> id fn; defaults to & &1.id")
+  attr(:row_id, :any, default: nil, doc: "Function from a row to its id. Default: `& &1.id`.")
 
   attr(:row_navigate, :any,
     default: nil,
     doc:
-      "row -> path fn; makes the whole row a `navigate` link (list and table views). " <>
-        "Rendered as a real anchor stretched over the row, so Enter, middle-click and " <>
-        "\"open in new tab\" work; checkboxes, buttons, menus and links inside the row stay clickable."
+      "Function from a row to a path. The whole row is a link, and controls in it keep their own click."
   )
 
-  attr(:row_patch, :any,
+  attr(:row_patch, :any, default: nil, doc: "Like `row_navigate`, but patches this LiveView.")
+
+  attr(:row_click, :any,
     default: nil,
-    doc:
-      "row -> path fn; like `row_navigate` but a `patch` link. Ignored when `row_navigate` is set."
+    doc: "Function from a row to a `JS` command, run on click and Enter, for rows without a link."
   )
 
   attr(:row_toggle, :any,
     default: nil,
-    doc:
-      "row -> `Phoenix.LiveView.JS` fn; adds a leading toggle button (`aria-expanded`) per row " <>
-        "that reveals the `:row_detail` slot. Table view only."
+    doc: "Function from a row to a `JS` command that opens and closes its `:row_detail`."
   )
 
   attr(:row_expanded, :any,
     default: nil,
-    doc: "row -> boolean fn; whether the row's `:row_detail` is shown. Defaults to collapsed."
-  )
-
-  attr(:row_click, :any,
-    default: nil,
-    doc:
-      "row -> `Phoenix.LiveView.JS` fn; the whole row runs the command on click or Enter " <>
-        "(clicks on interactive children are ignored). Use when the row is not a link. " <>
-        "Ignored when `row_navigate` or `row_patch` is set."
+    doc: "Function from a row to whether its `:row_detail` is open."
   )
 
   attr(:current_id, :any,
     default: nil,
-    doc:
-      "Id of the row to mark as the current one (`aria-current=\"true\"` and a highlight), " <>
-        "e.g. the record a link pointed at. Distinct from the checkbox selection."
+    doc: "Id of the row that the page is about. It is marked, apart from the selection."
   )
 
   attr(:show_checkboxes, :boolean,
-    default: true,
-    doc: "Show row selection checkboxes and bulk bar."
-  )
-
-  attr(:target, :any, default: nil, doc: "LiveView target for selection and bulk events.")
-  attr(:title, :string, default: nil, doc: "Optional table heading above the toolbar.")
-  attr(:subtitle, :string, default: nil, doc: "Secondary line under the table title.")
-
-  attr(:info_modal_id, :string,
     default: nil,
-    doc: "modal id the title's info button opens (LanternUI.open_dialog)"
+    doc: "Checkboxes to select rows, in every layout. Default: when there is a `:bulk_action`."
   )
 
-  attr(:page_size_options, :list,
-    default: [10, 25, 50, 100],
-    doc: "Choices for the page-size control."
+  attr(:selected_ids, :any, default: [], doc: "Ids of the selected rows, a `MapSet` or a list.")
+
+  attr(:all_matching?, :boolean,
+    default: false,
+    doc: "Every result is selected, on all pages, except `excluded_ids`."
   )
 
-  attr(:pagination, :boolean,
-    default: true,
-    doc: "Render the pagination bar. Turn off for an unpaginated list that shows every row."
+  attr(:excluded_ids, :any, default: [], doc: "Ids left out of `all_matching?`.")
+
+  attr(:selection_label, :string,
+    default: "%{count} selected",
+    doc: "Text of the selection bar, with `%{count}`."
   )
 
-  attr(:search_field, :atom,
+  attr(:select_all_label, :string,
+    default: "Select all %{count}",
+    doc: "Text of the button that selects every result, with `%{count}`."
+  )
+
+  attr(:clear_label, :string, default: "Clear", doc: "Text of the button that selects nothing.")
+
+  attr(:target, :any,
     default: nil,
-    doc: "Flop filter field the built-in search box binds to"
+    doc: "`phx-target` of the selection, bulk and placeholder events."
   )
 
-  attr(:search_op, :string, default: "ilike", doc: "Flop op for the search filter")
-
-  attr(:search_placeholder, :string,
-    default: "Search…",
-    doc: "Placeholder for the toolbar search input."
+  attr(:title, :string,
+    default: nil,
+    doc:
+      "Heading of the table, on a page with more than the table. The title of the page is in `page_shell/1`."
   )
 
-  attr(:filters_label, :string,
-    default: "Filters",
-    doc: "Label for the filters popover."
-  )
+  attr(:subtitle, :string, default: nil, doc: "One line under the title.")
+  attr(:search_field, :atom, default: nil, doc: "Adds a search box that filters on this field.")
+  attr(:search_op, :string, default: "ilike", doc: "Flop operator of the search.")
+  attr(:search_placeholder, :string, default: "Search…", doc: "Placeholder and name of the box.")
+  attr(:filters_label, :string, default: "Filters", doc: "Text of the filter button.")
 
   attr(:quick_filters_label, :string,
     default: "Quick filters",
-    doc: "Accessible label for the quick filter tabs."
+    doc: "Name of the `:tab` row for screen readers."
   )
 
   attr(:active_filters_label, :string,
     default: "Active filters",
-    doc: "Accessible label for the active filter chips."
+    doc: "Name of the row of applied filters for screen readers."
   )
 
-  attr(:view_label, :string, default: "View", doc: "Label for the display and view switcher.")
-
-  attr(:save_view_label, :string,
-    default: "Save current view",
-    doc: "Label for saving the current view."
-  )
-
-  attr(:load_view_label, :string,
-    default: "Load saved view",
-    doc: "Label for opening saved views."
-  )
-
-  attr(:apply_label, :string, default: "Apply", doc: "Label for applying filter changes.")
-  attr(:reset_label, :string, default: "Reset", doc: "Label for resetting filter controls.")
-
-  attr(:clear_filters_label, :string,
-    default: "Clear filters",
-    doc: "Label for clearing active filters."
-  )
-
-  attr(:saved_view_event, :string,
-    default: nil,
-    doc: "Optional LiveView event for generic saved-view actions."
-  )
-
-  attr(:saved_views_label, :string,
-    default: "Saved views",
-    doc: "Heading for saved-view event hooks."
-  )
-
-  attr(:available_views, :list,
-    default: nil,
-    doc:
-      "Available layout views, equivalent to `views`; intersected with layouts supplied by slots."
-  )
-
-  attr(:active_saved_view, :string,
-    default: nil,
-    doc: "Id or name of the currently active saved view."
-  )
-
-  attr(:hidden_columns, :list,
-    default: [],
-    doc: "Initially hidden table column keys (field names or column-N keys)."
-  )
-
-  attr(:density, :string,
-    default: "comfortable",
-    values: ~w(compact comfortable),
-    doc: "Initial table row density."
-  )
-
-  attr(:display_event, :string,
-    default: nil,
-    doc: "Optional event receiving hidden_columns and density changes."
+  attr(:column_settings, :boolean,
+    default: false,
+    doc: "Adds a button to show and hide every column but the first. The browser remembers it."
   )
 
   attr(:active_view, :string,
     default: nil,
-    doc: "The layout to render (`table`, `list` or `cards`); falls back to the first available."
+    doc: "Layout to show: `table`, `list` or `cards`. Default: the first one that has a slot."
   )
 
-  attr(:column_settings, :boolean,
-    default: true,
-    doc:
-      "Offer the column-visibility and density controls. Set false to drop them; " <>
-        "the table/grid layout switch then renders inline as a segmented toggle."
-  )
+  attr(:views, :list, default: nil, doc: "Layouts to offer. Default: every one that has a slot.")
 
   attr(:card_layout, :string,
     default: "row",
     values: ~w(row tile),
     doc:
-      "`row` puts row actions beside the card body; `tile` lays the selection " <>
-        "checkbox and row actions over the card's top corners (image-first tiles)."
+      "`tile` puts the checkbox and the row actions on top of the card, for cards with a picture."
   )
 
-  attr(:views, :list,
-    default: nil,
-    doc:
-      "Allowed views, as strings. Intersected with the views that have slots " <>
-        "(`:col` → table, `:list_item` → list, `:card` → cards). Omit to accept " <>
-        "every slotted view. Use e.g. `[\"list\"]` to pin a page that still " <>
-        "declares `:col` to list-only."
+  attr(:density, :string,
+    default: "comfortable",
+    values: ~w(compact comfortable),
+    doc: "Height of the rows."
   )
+
+  attr(:pagination, :boolean,
+    default: true,
+    doc: "The bar with the number of results, the page size and the pages."
+  )
+
+  attr(:page_size_options, :list, default: [10, 25, 50, 100], doc: "Page sizes to choose from.")
 
   attr(:flush, :boolean,
     default: false,
-    doc:
-      "Drop the panel chrome — border, radius, shadow, raised surface — and pull " <>
-        "the header, toolbar, cells and pagination out to the page gutter, so the " <>
-        "table reads as the page rather than as a card sitting on it. This is what " <>
-        "the list and card views already do for themselves; `flush` is how a table " <>
-        "view asks for it. Use it when the table IS the page."
+    doc: "No border and no side padding, for a table that is the page."
   )
-
-  attr(:bordered, :boolean,
-    default: true,
-    doc:
-      "Render the table chrome inside one bordered card. Set false when embedding without a card."
-  )
-
-  attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
 
   attr(:fill, :boolean,
     default: false,
-    doc:
-      "Stretch to the parent's height (the parent must be a flex column with a definite height). " <>
-        "The rows area — table body, list, or cards — scrolls internally; overview, chrome, and " <>
-        "pagination stay pinned. Without it the table is its natural content height."
+    doc: "Fills the height of a flex column, and only the rows scroll."
   )
 
   attr(:expandable, :boolean,
     default: false,
-    doc: "Render an Expand control and enable the Shift+E / Escape shortcuts."
+    doc: "Adds a button, and Shift+E, that give the table the whole window (`expand=1`)."
   )
 
-  attr(:expanded, :boolean,
-    default: false,
-    doc: "URL-owned expanded state; set from handle_params when `expand=1`."
-  )
+  attr(:expanded, :boolean, default: false, doc: "The query has `expand=1`.")
+  attr(:class, :any, default: nil, doc: "Extra classes.")
+  attr(:rest, :global, doc: "HTML and `phx-*` attributes for the outer element.")
 
-  attr(:expand_label, :string,
-    default: "Expand table",
-    doc: "Tooltip shown on the expand control."
-  )
-
-  attr(:expanded_label, :string,
-    default: "Exit expand",
-    doc: "Tooltip text shown while the table is expanded."
-  )
-
-  attr(:expand_aria_label, :string,
-    default: "Expand table",
-    doc: "Accessible label for the expand control."
-  )
-
-  attr(:expanded_aria_label, :string,
-    default: "Exit expand",
-    doc: "Accessible label for the control while the table is expanded."
-  )
-
-  attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
-
-  slot(:header_action, doc: "Actions rendered in the title row (right side).")
-  slot(:toolbar, doc: "Extra controls in the filter/search toolbar.")
-
-  slot :col,
-    doc:
-      "One data column; body is rendered per row via :let. Optional when view is list or cards." do
-    attr(:label, :string, doc: "Header label for the column.")
-    attr(:field, :atom, doc: "Flop sort field when sortable.")
-    attr(:sortable, :boolean, doc: "Enable sort patch links on the header.")
-    attr(:class, :any, doc: "Extra classes on the header cell.")
-    attr(:td_class, :any, doc: "Extra classes on body cells for this column.")
+  slot :col, doc: "A column. Its content is one cell, and `:let` is the row." do
+    attr(:label, :string, doc: "Text of the header.")
+    attr(:field, :atom, doc: "Field to sort by.")
+    attr(:sortable, :boolean, doc: "The header sorts by `field`.")
+    attr(:numeric, :boolean, doc: "Lines up numbers on the right.")
 
     attr(:hide_below, :string,
       doc:
-        ~s|Drop the column when the table is narrower than "sm" (40rem), "md" (48rem) or "lg" (64rem).|
+        "Hides the column when the table is narrower than `sm` (40rem), `md` (48) or `lg` (64)."
     )
+
+    attr(:class, :any, doc: "Extra classes for the header.")
+    attr(:td_class, :any, doc: "Extra classes for the cells.")
   end
 
-  slot :bulk_action, doc: "Action shown in the bulk bar when rows are selected." do
-    attr(:label, :string, doc: "Button label for the bulk action.")
-    attr(:icon, :string, doc: "Optional leading icon name.")
-    attr(:event, :string, doc: "phx-click event name fired to target.")
-    attr(:color, :string, doc: "Button color token (e.g. danger).")
+  slot(:row_action, doc: "The end of each row, usually a `row_menu`. `:let` is the row.")
+  slot(:row_detail, doc: "Full width under a row that `row_expanded` opens. Not in a stream.")
+  slot(:card, doc: "A row as a card. `:let` is the row.")
+  slot(:list_item, doc: "A row as a line of a plain list. `:let` is the row.")
+  slot(:empty, doc: "Shown when there are no rows.")
+
+  slot :bulk_action, doc: "A button for the selected rows." do
+    attr(:label, :string, doc: "Text.")
+    attr(:event, :string, doc: "`phx-click` event.")
+    attr(:icon, :string, doc: "Icon before the text.")
+    attr(:color, :string, doc: "Color of the button, such as `danger`.")
   end
 
-  slot(:row_action, doc: "Per-row trailing actions cell; receives the row via :let.")
-
-  slot(:row_detail,
-    doc:
-      "Full-width detail under an expanded row (needs `row_toggle`); receives the row via :let."
-  )
-
-  slot(:empty, doc: "Empty-state content when there are no rows.")
-
-  slot :placeholder,
-    doc:
-      "Full-width add/intent row after the records. A real control, not a fake disabled record. Table view only." do
-    attr(:label, :string, required: true, doc: "Accessible name and visible add/intent copy.")
-    attr(:kbd, :string, doc: "Optional keycap hint; binds window keydown with event.")
-    attr(:icon, :string, doc: "Leading icon name; defaults to plus.")
-    attr(:navigate, :string, doc: "LiveView navigate target for the control.")
-    attr(:patch, :string, doc: "LiveView patch target for the control.")
-    attr(:href, :string, doc: "External/full-page href for the control.")
-    attr(:event, :string, doc: "phx-click event name fired to target.")
-  end
-
-  slot(:overview, doc: "Arbitrary collapsible overview content above the table.")
-
-  slot :stat, doc: "Overview metric card above the table." do
-    attr(:label, :string, doc: "Stat caption under or beside the value.")
-    attr(:value, :any, doc: "Primary metric value to display.")
-    attr(:icon, :string, doc: "Optional heroicon name shown top-right of the label row.")
-    attr(:subtitle, :string, doc: "Optional muted caption under the value.")
-    attr(:href, :string, doc: "Optional link target wrapping the stat.")
-    attr(:class, :any, doc: "Extra classes on this stat card.")
-  end
-
-  slot :tab, doc: "Filter preset tab in the table chrome." do
-    attr(:label, :string, doc: "Tab label text.")
-    attr(:count, :integer, doc: "Optional badge count beside the label.")
+  slot :tab,
+    doc: "A set of filters, one click away. The search and filters on other fields stay." do
+    attr(:label, :string, doc: "Text.")
+    attr(:count, :integer, doc: "Number of results.")
 
     attr(:filters, :list,
-      doc:
-        ~S|Flop filter preset, e.g. [%{field: "status", value: "pending"}]; omit for the unfiltered tab|
+      doc: ~S|Its filters: `[%{field: "status", value: "paid"}]`. Without any it shows every row.|
     )
   end
 
-  slot :filter, doc: "Toolbar filter control bound to a Flop field." do
-    attr(:field, :atom, doc: "Flop filter field atom.")
-    attr(:label, :string, doc: "Accessible/visible label for the control.")
-    attr(:type, :atom, doc: ":select (default) | :text | :range")
-    attr(:op, :string, doc: "Flop filter op (e.g. ==, ilike); defaults by type.")
-    attr(:options, :list, doc: "Select options as values or {label, value} tuples.")
-    attr(:prompt, :string, doc: "Blank/prompt option label for select filters.")
-    attr(:placeholder, :string, doc: "Placeholder for text filters.")
-    attr(:multiple, :boolean, doc: "multi-select filter (Flop op: in)")
-    attr(:searchable, :boolean, doc: "search box in the filter's listbox")
+  slot :filter, doc: "A field in the filter panel." do
+    attr(:field, :atom, doc: "Field to filter on.")
+    attr(:label, :string, doc: "Name of the field.")
+
+    attr(:type, :atom,
+      doc: "`:select` (default), `:text`, `:range` for numbers or `:date_range` for a date field."
+    )
+
+    attr(:op, :string, doc: "Flop operator. Default: `==`, or `ilike` for text.")
+    attr(:options, :list, doc: "Choices of a select: values or `{label, value}`.")
+    attr(:prompt, :string, doc: "Text of a select without a choice.")
+    attr(:placeholder, :string, doc: "Placeholder of a text field.")
+    attr(:multiple, :boolean, doc: "Several choices (operator `in`).")
+    attr(:searchable, :boolean, doc: "A search box in the choices.")
   end
 
-  slot(:card, doc: "per-row card rendering for the cards view; enables the view toggle")
+  slot(:toolbar, doc: "More controls in the toolbar.")
+  slot(:header_action, doc: "Buttons next to the title.")
+  slot(:overview, doc: "Content above the table that people can fold away.")
 
-  slot(:list_item, doc: "per-row simple list rendering; enables the list view")
+  slot :stat, doc: "A number in the overview." do
+    attr(:label, :string, doc: "What it counts.")
+    attr(:value, :any, doc: "The number. The content of the slot replaces it.")
+    attr(:icon, :string, doc: "Icon next to the label.")
+    attr(:subtitle, :string, doc: "One line under the number.")
+    attr(:href, :string, doc: "Makes it a link.")
+    attr(:class, :any, doc: "Extra classes.")
+  end
 
-  slot :view, doc: "A saved view with a name and optional id and params." do
-    attr(:id, :string, doc: "Saved view identifier emitted with the apply event.")
-    attr(:name, :string, required: true, doc: "Visible saved view name.")
-    attr(:params, :map, doc: "Saved view parameters supplied to the consumer event.")
+  slot :placeholder, doc: "A last row that adds one, as in `table_placeholder_row`." do
+    attr(:label, :string, required: true, doc: "Text.")
+    attr(:event, :string, doc: "`phx-click` event.")
+    attr(:kbd, :string, doc: "Shortcut shown after the text. It does not bind the key.")
+    attr(:icon, :string, doc: "Icon before the text. Default: `plus`.")
+    attr(:navigate, :string, doc: "Go to another LiveView.")
+    attr(:patch, :string, doc: "Change the URL of this LiveView.")
+    attr(:href, :string, doc: "Load a page, here or on another site.")
   end
 
   def data_table(assigns) do
-    groups =
-      case assigns.group do
-        nil -> [{nil, assigns.rows}]
-        groups -> Enum.reject(groups, fn {_label, rows} -> rows == [] end)
-      end
-
-    groups = if groups == [], do: [{nil, []}], else: groups
-
-    assigns =
-      assign(assigns,
-        rows: Enum.flat_map(groups, &elem(&1, 1)),
-        row_groups: Enum.with_index(groups),
-        show_groups?: length(groups) > 1
-      )
-
-    # Phoenix stores the new :view slot in assigns.view. Keep accepting the old
-    # string-valued view attr while the slot uses the same public name.
-    legacy_view =
-      assigns.active_view || if(is_binary(assigns.view), do: assigns.view, else: "table")
-
-    saved_view_slots = if is_list(assigns.view), do: assigns.view, else: []
-
     assigns =
       assigns
-      |> assign(:saved_view_slots, saved_view_slots)
-      |> assign(:view, legacy_view)
-      |> assign(:row_id_fn, assigns.row_id || (& &1.id))
-      |> assign(:row_click?, !assigns.row_navigate && !assigns.row_patch && !!assigns.row_click)
-      |> assign(:selected_id_set, MapSet.new(assigns.selected_ids))
-      |> assign(:excluded_id_set, MapSet.new(assigns.excluded_ids))
-      |> assign(:page_ids, Enum.map(assigns.rows, assigns.row_id || (& &1.id)))
-      |> assign(
-        :active_filters,
-        active_filters(assigns.meta, assigns.search_field, assigns.filter)
-      )
-      |> assign(:total_count, Map.get(assigns.meta, :total_count) || 0)
-      |> assign(:selection_count, selection_count(assigns))
-
-    assigns =
-      assign(
-        assigns,
-        :all_selected?,
-        assigns.page_ids != [] and
-          Enum.all?(assigns.page_ids, &selected_id?(&1, assigns))
-      )
-
-    assigns = resolve_views(assigns)
-    sortable_cols = Enum.filter(assigns.col, &(&1[:sortable] && &1[:field]))
-    {order_by, _directions} = current_order(assigns.meta)
-
-    sort_field =
-      Enum.find_value(sortable_cols, fn col ->
-        if order_by == [to_string(col.field)], do: col.field
-      end)
-
-    assigns = assign(assigns, sortable_cols: sortable_cols, sort_field: sort_field)
-
-    assigns =
-      assign(
-        assigns,
-        :sort_meta,
-        Map.put(assigns.meta, :params, base_params(assigns.meta) |> Map.put("view", assigns.view))
-      )
-
-    assigns =
-      assign(
-        assigns,
-        :placeholder_colspan,
-        placeholder_colspan(assigns)
-      )
-
-    assigns =
-      assign(
-        assigns,
-        :inline_layout?,
-        !assigns.column_settings and length(assigns.layout_views) > 1 and
-          !assigns.saved_view_event and assigns.saved_view_slots == []
-      )
+      |> Shared.put_defaults(__MODULE__, :data_table)
+      |> derive(:layouts, [:views, :list_item, :card, :col], &layouts/1)
+      |> derive(:view, [:active_view, :layouts], &view/1)
+      |> derive(:bands, [:rows, :group | @mark_sources], &bands/1)
+      # Never marked as changed: only the rows of a stream read it, and each is rendered once.
+      |> then(&Map.put(&1, :marks, stream?(&1) && Map.take(&1, @mark_sources)))
+      |> derive(:empty?, [:bands, :meta], &empty?/1)
+      |> derive(:params, [:meta, :layouts, :view, :expandable, :expanded], &params/1)
+      |> derive(:active_tab, [:meta, :tab, :search_field, :search_op], &active_tab/1)
+      |> derive(:chips, [:meta, :filter, :tab, :search_field, :search_op], &chips/1)
+      |> derive(:checkboxes?, [:show_checkboxes, :bulk_action], &checkboxes?/1)
+      |> derive(:selected, [:meta | @mark_sources], &selected_count/1)
 
     ~H"""
     <div
@@ -520,7 +321,6 @@ defmodule LanternUI.Components.DataTable do
       class={
         Class.merge([
           "lui-datatable",
-          (!@bordered || @flush) && "lui-datatable-borderless",
           @fill && "lui-datatable-fill",
           @flush && "lui-datatable-flush",
           @expandable && @expanded && "lui-datatable-expanded",
@@ -529,814 +329,27 @@ defmodule LanternUI.Components.DataTable do
       }
       data-view={@view}
       data-density={@density}
-      data-hidden-columns={Jason.encode!(@hidden_columns)}
-      data-expanded={if @expandable && @expanded, do: "true"}
-      phx-hook={@row_click? && "LanternRowClick"}
+      phx-hook={(@checkboxes? || (@row_click && !@row_navigate && !@row_patch)) && "LanternRowClick"}
       {@rest}
     >
-      <section
-        :if={@overview != [] || @stat != []}
-        id={"#{@id}-overview"}
-        class="lui-dt-overview"
-        hidden={@expandable && @expanded}
-        phx-hook="LanternCollapse"
-      >
-        <button
-          type="button"
-          class="lui-dt-overview-head"
-          data-part="collapse-toggle"
-          aria-controls={"#{@id}-overview-body"}
-        >
-          <span>Overview</span>
-          <Icon.icon name="chevron-down" class="lui-dt-overview-chev" />
-        </button>
-        <div id={"#{@id}-overview-body"} class="lui-dt-overview-body" data-part="collapse-body">
-          {render_slot(@overview)}
-          <div :if={@stat != []} class="lui-dt-stats">
-            <Stat.stat_card
-              :for={stat <- @stat}
-              label={stat[:label]}
-              value={if stat[:inner_block], do: render_slot(stat), else: stat[:value]}
-              icon={stat[:icon]}
-              subtitle={stat[:subtitle]}
-              href={stat[:href]}
-              class={stat[:class]}
-            />
-          </div>
-        </div>
-      </section>
-
-      <div :if={@title || @header_action != []} class="lui-dt-header">
-        <div :if={@title} class="lui-dt-titles">
-          <div class="lui-dt-titlerow">
-            <h2 class="lui-dt-title">{@title}</h2>
-            <button
-              :if={@info_modal_id}
-              type="button"
-              class="lui-dt-info"
-              phx-click={LanternUI.open_dialog(@info_modal_id)}
-              aria-label="About this table"
-            >
-              <Icon.icon name="information-circle" />
-            </button>
-          </div>
-          <p :if={@subtitle} class="lui-dt-subtitle">{@subtitle}</p>
-        </div>
-        <div class="lui-dt-header-actions">{render_slot(@header_action)}</div>
-      </div>
-
+      {header(assigns)}
+      {overview(assigns)}
+      {if toolbar?(assigns), do: toolbar(assigns)}
+      {body(assigns)}
       <div
-        :if={
-          @tab != [] || @toolbar != [] || @search_field || @filter != [] || @saved_view_event ||
-            @card != [] || @list_item != [] || @expandable || @col != []
-        }
-        id={"#{@id}-chrome"}
-        class="lui-dt-chromerow"
-        phx-hook="LanternTableChrome"
-        data-path={@path}
-        data-table-id={@id}
-        data-expandable={if @expandable, do: "true"}
-        data-expanded={if @expandable && @expanded, do: "true"}
-        data-params={
-          Jason.encode!(chrome_base_params(@meta, @view, @card != [] || @list_item != [], @expanded))
-        }
-        data-keep-filters={Jason.encode!(unowned_filters(@meta, @search_field, @filter))}
-        data-display-event={@display_event}
-      >
-        <div :if={@tab != []} class="lui-dt-quickfilters" aria-label={@quick_filters_label}>
-          <Tabs.tabs_list active_tab={active_tab(@tab, @meta, @search_field)} size="sm">
-            <:tab
-              :for={{tab, i} <- Enum.with_index(@tab)}
-              name={"tab-#{i}"}
-              patch={tab_path(@path, @meta, tab[:filters] || [], @search_field)}
-            >
-              {tab[:label]}
-              <Badge.badge
-                :if={tab[:count] && to_string(tab[:count]) != to_string(@total_count)}
-                size="sm"
-                color="neutral"
-              >
-                {tab[:count]}
-              </Badge.badge>
-            </:tab>
-          </Tabs.tabs_list>
-        </div>
-
-        <div :if={@active_filters != []} class="lui-dt-chips" aria-label={@active_filters_label}>
-          <.link
-            :for={filter <- @active_filters}
-            patch={
-              remove_filter_path(@path, @meta, filter.index, @view, @card != [] || @list_item != [])
-            }
-            class="lui-dt-chip"
-            aria-label={"Remove #{filter.label} filter: #{filter.value}"}
-          >
-            <span>{filter.label}: {filter.value}</span>
-            <Icon.icon name="x-mark" />
-          </.link>
-        </div>
-
-        <div class="lui-dt-spacer"></div>
-
-        {render_slot(@toolbar)}
-
-        <div :if={@view != "table" && @sortable_cols != []} class="lui-dt-sort">
-          <label for={"#{@id}-sort"}>Sort</label>
-          <div class="lui-select-native-wrap">
-            <select id={"#{@id}-sort"} class="lui-select-native" data-part="sort" aria-label="Sort by">
-              <option :if={is_nil(@sort_field)} value="" selected disabled>Choose field</option>
-              <option
-                :for={col <- @sortable_cols}
-                value={col.field}
-                selected={@sort_field == col.field}
-                data-sort-path={sort_path(@path, @sort_meta, col.field)}
-              >
-                {col[:label] || to_string(col.field)}
-              </option>
-            </select>
-            <Icon.icon name="chevron-up-down" class="lui-select-caret" />
-          </div>
-          <Button.button
-            :if={@sort_field}
-            size="icon-sm"
-            variant="ghost"
-            patch={sort_path(@path, @sort_meta, @sort_field)}
-            label={
-              if sort_direction(@meta, @sort_field) == "ascending",
-                do: "Sort descending",
-                else: "Sort ascending"
-            }
-          >
-            {sort_indicator(@meta, @sort_field)}
-          </Button.button>
-        </div>
-
-        <div :if={@search_field} class="lui-dt-search">
-          <Icon.icon name="magnifying-glass" />
-          <input
-            type="text"
-            placeholder={@search_placeholder}
-            value={filter_value(@meta, @search_field)}
-            data-part="search"
-            data-field={@search_field}
-            data-op={@search_op}
-            aria-label={@search_placeholder}
-          />
-        </div>
-
-        <Popover.popover
-          :if={@filter != []}
-          id={"#{@id}-filters"}
-          class="lui-dt-filterpanel lui-dt-filterpanel-filters"
-          container_class="lui-dt-filters"
-          placement="bottom-end"
-        >
-          <Button.button size="sm" variant="outline" type="button" aria-label={@filters_label}>
-            <Icon.icon name="funnel" /> {@filters_label}
-          </Button.button>
-          <:content>
-            <div class="lui-dt-filterpanel-inner">
-              <div class="lui-dt-addfilter">
-                <div :if={length(@filter) > 7} class="lui-dt-searchline">
-                  <Icon.icon name="magnifying-glass" />
-                  <input
-                    id={"#{@id}-filter-search"}
-                    type="search"
-                    placeholder="Search fields…"
-                    aria-label="Search fields"
-                    data-part="filter-search"
-                  />
-                </div>
-                <div class="lui-command-listbox" role="listbox" aria-label="Available filters">
-                  <button
-                    :for={filter <- @filter}
-                    type="button"
-                    class="lui-command-item"
-                    role="option"
-                    data-part="add-filter"
-                    data-field={filter[:field]}
-                    data-filter-option
-                  >{filter[:label] || to_string(filter[:field])}</button>
-                </div>
-              </div>
-              <div
-                :for={filter <- @filter}
-                class="lui-dt-filterrow"
-                data-filter-editor={filter[:field]}
-                hidden
-              >
-                <div class="lui-dt-filterhead">
-                  <label class="lui-dt-filterlabel" for={"#{@id}-filter-value-#{filter[:field]}"}>{filter[
-                    :label
-                  ] || to_string(filter[:field])}</label>
-                  <select
-                    :if={filter[:type] == :text || filter[:type] == :select}
-                    class="lui-dt-operator"
-                    data-part="filter-op"
-                    data-field={filter[:field]}
-                    aria-label={"#{filter[:label] || filter[:field]} operator"}
-                  >
-                    <option value={filter[:op] || if(filter[:type] == :text, do: "ilike", else: "==")}>
-                      Matches
-                    </option>
-                    <option :if={filter[:type] == :text} value="==">Is</option>
-                    <option :if={filter[:type] == :text} value="not_ilike">Does not contain</option>
-                    <option :if={filter[:type] == :select} value="!=">Is not</option>
-                  </select>
-                </div>
-                <%= case filter[:type] || :select do %>
-                  <% :text -> %>
-                    <input
-                      id={"#{@id}-filter-value-#{filter[:field]}"}
-                      type="text"
-                      class="lui-dt-filtertext"
-                      data-part="filter"
-                      data-field={filter[:field]}
-                      data-op={filter[:op] || "ilike"}
-                      value={filter_value(@meta, filter[:field])}
-                      placeholder={filter[:placeholder] || "Any"}
-                    />
-                  <% :range -> %>
-                    <div class="lui-dt-filterrange">
-                      <input
-                        type="number"
-                        class="lui-dt-filtertext"
-                        data-part="filter"
-                        data-field={filter[:field]}
-                        data-op=">="
-                        value={filter_value(@meta, filter[:field], ">=")}
-                        placeholder="Min"
-                        aria-label={"#{filter[:label]} min"}
-                      />
-                      <span class="lui-dt-rangesep">–</span>
-                      <input
-                        type="number"
-                        class="lui-dt-filtertext"
-                        data-part="filter"
-                        data-field={filter[:field]}
-                        data-op="<="
-                        value={filter_value(@meta, filter[:field], "<=")}
-                        placeholder="Max"
-                        aria-label={"#{filter[:label]} max"}
-                      />
-                    </div>
-                  <% _ -> %>
-                    <%= if filter[:multiple] || filter[:searchable] do %>
-                      <div
-                        data-part="filter-rich"
-                        data-field={filter[:field]}
-                        data-op={if filter[:multiple], do: "in", else: filter[:op] || "=="}
-                      >
-                        <Select.select
-                          id={"#{@id}-filter-#{filter[:field]}"}
-                          name={"_dt_filter_#{filter[:field]}"}
-                          value={
-                            if filter[:multiple],
-                              do: filter_values(@meta, filter[:field]),
-                              else: filter_value(@meta, filter[:field])
-                          }
-                          options={filter[:options] || []}
-                          placeholder={filter[:prompt] || "Any"}
-                          multiple={filter[:multiple] || false}
-                          searchable={filter[:searchable] || false}
-                          size="sm"
-                        />
-                      </div>
-                    <% else %>
-                      <div class="lui-select-native-wrap">
-                        <select
-                          id={"#{@id}-filter-value-#{filter[:field]}"}
-                          class="lui-select-native"
-                          data-part="filter"
-                          data-field={filter[:field]}
-                          data-op={filter[:op] || "=="}
-                          aria-label={filter[:label] || to_string(filter[:field])}
-                        >
-                          <option value="">{filter[:prompt] || "Any"}</option>
-                          <option
-                            :for={opt <- filter[:options] || []}
-                            value={opt_value(opt)}
-                            selected={
-                              to_string(opt_value(opt)) == filter_value(@meta, filter[:field])
-                            }
-                          >
-                            {opt_label(opt)}
-                          </option>
-                        </select>
-                        <Icon.icon name="chevron-up-down" class="lui-select-caret" />
-                      </div>
-                    <% end %>
-                <% end %>
-              </div>
-              <footer class="lui-dt-filterfooter" data-part="filter-actions" hidden>
-                <button type="button" class="lui-dt-applyfilters" data-part="apply-filters">Apply filter</button>
-              </footer>
-            </div>
-          </:content>
-        </Popover.popover>
-
-        <Tabs.tabs_list
-          :if={@inline_layout?}
-          id={"#{@id}-layout"}
-          active_tab={@view}
-          variant="segmented"
-          size="sm"
-          class="lui-dt-layout-switch"
-          role="radiogroup"
-          aria-label="Layout"
-        >
-          <:tab
-            :for={layout_view <- @layout_views}
-            name={layout_view}
-            patch={view_path(@path, @meta, layout_view)}
-          >
-            {layout_view_label(layout_view)}
-          </:tab>
-        </Tabs.tabs_list>
-
-        <Popover.popover
-          :if={
-            (@column_settings && @col != []) || (length(@layout_views) > 1 && !@inline_layout?) ||
-              @saved_view_event || @saved_view_slots != []
-          }
-          id={"#{@id}-display"}
-          class="lui-dt-displaypanel"
-          placement="bottom-end"
-        >
-          <Button.button size="md" variant="outline" type="button" aria-label={@view_label}><Icon.icon name="view-columns" />
-          {@view_label}</Button.button>
-          <:content>
-            <div class="lui-dt-display-content" data-part="display-settings">
-              <div :if={length(@layout_views) > 1} class="lui-dt-view-section">
-                <span class="lui-dt-panel-title">Layout</span>
-                <.link
-                  :for={layout_view <- @layout_views}
-                  patch={view_path(@path, @meta, layout_view)}
-                  class="lui-dt-view-option"
-                >
-                  <Icon.icon :if={@view == layout_view} name="check" /> {layout_view_label(
-                    layout_view
-                  )}
-                </.link>
-              </div>
-              <div :if={@column_settings && @col != []} class="lui-dt-view-section">
-                <span class="lui-dt-panel-title">Columns</span>
-                <input
-                  :if={length(@col) > 6}
-                  type="search"
-                  class="lui-dt-column-search"
-                  placeholder="Search columns…"
-                  aria-label="Search columns"
-                  data-part="column-search"
-                />
-                <div class="lui-dt-column-list" role="group" aria-label="Column visibility">
-                  <Checkbox.checkbox
-                    :for={{col, index} <- Enum.with_index(@col)}
-                    class="lui-dt-column-option"
-                    label={col[:label] || column_key(col, index)}
-                    data-part="column-toggle"
-                    data-column-key={column_key(col, index)}
-                    checked={column_key(col, index) not in @hidden_columns}
-                  />
-                </div>
-              </div>
-              <div :if={@column_settings && @col != []} class="lui-dt-density">
-                <span class="lui-dt-filterlabel">Density</span>
-                <div
-                  class="lui-segmented lui-dt-density-switch"
-                  role="radiogroup"
-                  aria-label="Density"
-                >
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={to_string(@density == "compact")}
-                    data-part="density"
-                    data-density="compact"
-                  >Compact</button>
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={to_string(@density == "comfortable")}
-                    data-part="density"
-                    data-density="comfortable"
-                  >Comfortable</button>
-                </div>
-              </div>
-              <div :if={@saved_view_event || @saved_view_slots != []} class="lui-dt-view-section">
-                <span class="lui-dt-panel-title">{@saved_views_label}</span>
-                <div :for={saved_view <- @saved_view_slots} class="lui-dt-saved-view-row">
-                  <% saved_id = saved_view[:id] || saved_view[:name] %>
-                  <button
-                    type="button"
-                    class="lui-dt-savedview"
-                    data-part="saved-view"
-                    data-view-id={saved_id}
-                    phx-click={@saved_view_event}
-                    phx-value-action="apply"
-                    phx-value-id={saved_id}
-                    phx-value-params={Jason.encode!(saved_view[:params] || %{})}
-                  >
-                    <Icon.icon
-                      :if={to_string(@active_saved_view) == to_string(saved_id)}
-                      name="check"
-                    /> {saved_view[:name]}
-                  </button>
-                  <button
-                    :if={@saved_view_event}
-                    type="button"
-                    class="lui-dt-savedview-action lui-dt-rename-view"
-                    data-view-id={saved_id}
-                    phx-click={@saved_view_event}
-                    phx-value-action="rename"
-                    phx-value-id={saved_id}
-                  >Rename</button>
-                  <button
-                    :if={@saved_view_event}
-                    type="button"
-                    class="lui-dt-savedview-action"
-                    phx-click={@saved_view_event}
-                    phx-value-action="delete"
-                    phx-value-id={saved_id}
-                  >Delete</button>
-                </div>
-                <button
-                  :if={@saved_view_event}
-                  type="button"
-                  class="lui-dt-view-option lui-dt-save-view-open"
-                >{@save_view_label}…</button>
-                <button
-                  :if={@saved_view_event}
-                  type="button"
-                  class="lui-dt-view-option"
-                  phx-click={@saved_view_event}
-                  phx-value-action="list"
-                  phx-value-params={Jason.encode!(saved_view_params(@meta, @view))}
-                >{@load_view_label}</button>
-              </div>
-              <footer :if={@col != []} class="lui-dt-view-footer">
-                <button type="button" class="lui-dt-reset-display" data-part="reset-display">Reset</button>
-              </footer>
-            </div>
-          </:content>
-        </Popover.popover>
-        <dialog
-          :if={@saved_view_event}
-          class="lui-dt-save-dialog"
-          data-part="save-view-dialog"
-          aria-label={@saved_views_label}
-        >
-          <h3 data-part="save-view-title">Save current view</h3>
-          <input
-            type="text"
-            class="lui-dt-view-name"
-            placeholder="View name"
-            aria-label="View name"
-            data-part="view-name"
-          />
-          <div class="lui-dt-save-actions">
-            <button type="button" data-part="save-view-cancel">Cancel</button>
-            <button
-              type="button"
-              class="lui-dt-save-confirm"
-              data-part="save-view-confirm"
-              phx-click={@saved_view_event}
-              phx-value-action="save"
-              phx-value-params={Jason.encode!(saved_view_params(@meta, @view))}
-            >Save</button>
-          </div>
-        </dialog>
-        <dialog
-          :if={@saved_view_event}
-          class="lui-dt-save-dialog"
-          data-part="rename-view-dialog"
-          aria-label="Rename view"
-        >
-          <h3>Rename view</h3><input
-            type="text"
-            class="lui-dt-view-name"
-            placeholder="View name"
-            aria-label="New view name"
-            data-part="view-name"
-          />
-          <div class="lui-dt-save-actions">
-            <button type="button" data-part="rename-view-cancel">Cancel</button><button
-              type="button"
-              class="lui-dt-save-confirm"
-              data-part="rename-view-confirm"
-              phx-click={@saved_view_event}
-              phx-value-action="rename"
-            >Save</button>
-          </div>
-        </dialog>
-
-        <.link
-          :if={@expandable}
-          patch={expand_path(@path, @meta, @expanded)}
-          class="lui-dt-expand"
-          aria-label={if @expanded, do: @expanded_aria_label, else: @expand_aria_label}
-          title={if @expanded, do: @expanded_label, else: @expand_label}
-          data-part="expand"
-        >
-          <Icon.icon name={if @expanded, do: "arrows-pointing-in", else: "arrows-pointing-out"} />
-        </.link>
-      </div>
-
-      <div :if={@selection_count > 0} class="lui-dt-bulkbar">
-        <span class="lui-dt-bulkcount">{label_with_count(@selection_label, @selection_count)}</span>
-        <button
-          :if={!@all_matching? && @selection_count < @total_count}
-          type="button"
-          class="lui-dt-selectall"
-          phx-click="select_all_matching"
-          phx-target={@target}
-        >
-          {label_with_count(@select_all_label, @total_count)}
-        </button>
-        <Button.button
-          :for={action <- @bulk_action}
-          size="sm"
-          variant={if action[:color] == "danger", do: "solid", else: "outline"}
-          color={action[:color] || "primary"}
-          phx-click={action[:event]}
-          phx-target={@target}
-        >
-          <Icon.icon :if={action[:icon]} name={action[:icon]} /> {action[:label]}
-        </Button.button>
-        <Button.button size="sm" variant="ghost" phx-click="clear_selection" phx-target={@target}>
-          {@clear_label}
-        </Button.button>
-      </div>
-
-      <div
-        :if={@card != [] && @view == "cards"}
-        class="lui-dt-cards"
-        data-card-layout={@card_layout}
-      >
-        <%= if @rows == [] do %>
-          <%= if @empty != [] do %>
-            {render_slot(@empty)}
-          <% else %>
-            <EmptyState.empty_state icon="inbox" title="Nothing here yet" />
-          <% end %>
-        <% else %>
-          <div
-            :for={{{label, rows}, _index} <- @row_groups}
-            class="lui-dt-card-band"
-            role="list"
-            aria-label={@show_groups? && label}
-          >
-            <div :if={@show_groups?} class="lui-dt-band" role="presentation">{label}</div>
-            <div
-              :for={row <- rows}
-              :if={@card_layout == "tile"}
-              class={
-                Class.merge([
-                  "lui-dt-card lui-dt-card-tile",
-                  selected_id?(@row_id_fn.(row), assigns) && "lui-dt-card-selected",
-                  row_linked?(assigns, row) && "lui-row-linked",
-                  current_row?(assigns, row) && "lui-row-current"
-                ])
-              }
-              role="listitem"
-              aria-current={current_row?(assigns, row) && "true"}
-              {row_click_attrs(assigns, row)}
-            >
-              <div id={"#{@id}-card-#{@row_id_fn.(row)}-main"} class="lui-dt-card-main">
-                {render_slot(@card, row)}
-              </div>
-              <.row_anchor
-                :if={row_link(assigns, row)}
-                link={row_link(assigns, row)}
-                labelledby={"#{@id}-card-#{@row_id_fn.(row)}-main"}
-              />
-              <input
-                :if={@show_checkboxes}
-                type="checkbox"
-                class="lui-checkbox lui-dt-card-check"
-                checked={selected_id?(@row_id_fn.(row), assigns)}
-                phx-click="toggle_select"
-                phx-value-id={@row_id_fn.(row)}
-                phx-target={@target}
-                aria-label="Select row"
-              />
-              <div :if={@row_action != []} class="lui-dt-card-actions">
-                {render_slot(@row_action, row)}
-              </div>
-            </div>
-            <div
-              :for={row <- rows}
-              :if={@card_layout == "row"}
-              class={Class.merge(["lui-dt-card", current_row?(assigns, row) && "lui-row-current"])}
-              role="listitem"
-              aria-current={current_row?(assigns, row) && "true"}
-            >
-              <%= if @row_action != [] do %>
-                <div class="lui-dt-card-main">{render_slot(@card, row)}</div>
-                <div class="lui-dt-card-actions">{render_slot(@row_action, row)}</div>
-              <% else %>
-                {render_slot(@card, row)}
-              <% end %>
-            </div>
-          </div>
-        <% end %>
-      </div>
-
-      <div :if={@list_item != [] && @view == "list"} class="lui-dt-list">
-        <%= if @rows == [] do %>
-          <%= if @empty != [] do %>
-            {render_slot(@empty)}
-          <% else %>
-            <EmptyState.empty_state icon="inbox" title="Nothing here yet" />
-          <% end %>
-        <% else %>
-          <div
-            :for={row <- @rows}
-            class={
-              Class.merge([
-                "lui-dt-list-row",
-                row_linked?(assigns, row) && "lui-row-linked",
-                current_row?(assigns, row) && "lui-row-current"
-              ])
-            }
-            aria-current={current_row?(assigns, row) && "true"}
-            data-lantern-list-item={row_linked?(assigns, row) || nil}
-            {row_click_attrs(assigns, row)}
-          >
-            <div id={"#{@id}-row-#{@row_id_fn.(row)}-main"} class="lui-dt-list-main">
-              {render_slot(@list_item, row)}
-            </div>
-            <div :if={@row_action != []} class="lui-dt-list-actions">
-              {render_slot(@row_action, row)}
-            </div>
-            <.row_anchor
-              :if={row_link(assigns, row)}
-              link={row_link(assigns, row)}
-              labelledby={"#{@id}-row-#{@row_id_fn.(row)}-main"}
-            />
-          </div>
-        <% end %>
-      </div>
-
-      <div
-        :if={!(@card != [] && @view == "cards") && !(@list_item != [] && @view == "list")}
-        class="lui-table-wrap"
-      >
-        <table class="lui-table">
-          <thead class="lui-thead">
-            <tr>
-              <th :if={@row_toggle} class="lui-th lui-th-toggle" scope="col">
-                <span class="lui-sr-only">Expand</span>
-              </th>
-              <th :if={@show_checkboxes} class="lui-th lui-th-check" scope="col">
-                <input
-                  type="checkbox"
-                  class="lui-checkbox"
-                  checked={@all_selected?}
-                  phx-click="select_all_page"
-                  phx-target={@target}
-                  aria-label="Select all on page"
-                />
-              </th>
-              <th
-                :for={{col, index} <- Enum.with_index(@col)}
-                class={Class.merge(["lui-th", col[:class]])}
-                data-column-key={column_key(col, index)}
-                data-column-label={col[:label] || column_key(col, index)}
-                data-hide-below={col[:hide_below]}
-                scope="col"
-                aria-sort={col[:sortable] && col[:field] && sort_direction(@meta, col.field)}
-              >
-                <.link
-                  :if={col[:sortable] && col[:field]}
-                  patch={sort_path(@path, @meta, col.field)}
-                  class="lui-th-sort"
-                >
-                  {col[:label]}
-                  <span class="lui-th-sort-icon">{sort_indicator(@meta, col.field)}</span>
-                </.link>
-                <span :if={!(col[:sortable] && col[:field])}>{col[:label]}</span>
-              </th>
-              <th :if={@row_action != []} class="lui-th lui-th-actions" scope="col"></th>
-            </tr>
-          </thead>
-          <tbody
-            :for={{{label, rows}, index} <- @row_groups}
-            class="lui-tbody"
-            role={@show_groups? && "rowgroup"}
-            aria-label={@show_groups? && label}
-          >
-            <tr :if={@show_groups?} class="lui-dt-band">
-              <th colspan={@placeholder_colspan} scope="rowgroup">{label}</th>
-            </tr>
-            <%= for row <- rows do %>
-              <tr
-                class={
-                  Class.merge([
-                    "lui-tr",
-                    selected_id?(@row_id_fn.(row), assigns) && "lui-tr-selected",
-                    row_linked?(assigns, row) && "lui-row-linked",
-                    current_row?(assigns, row) && "lui-row-current"
-                  ])
-                }
-                aria-current={current_row?(assigns, row) && "true"}
-                {row_click_attrs(assigns, row)}
-              >
-                <td :if={@row_toggle} class="lui-td lui-td-toggle">
-                  <button
-                    type="button"
-                    class="lui-dt-row-toggle"
-                    phx-click={@row_toggle.(row)}
-                    aria-expanded={to_string(row_expanded?(assigns, row))}
-                    aria-controls={"#{@id}-row-#{@row_id_fn.(row)}-detail"}
-                    aria-label="Toggle details"
-                  >
-                    <Icon.icon name={
-                      if row_expanded?(assigns, row), do: "chevron-down", else: "chevron-right"
-                    } />
-                  </button>
-                </td>
-                <td :if={@show_checkboxes} class="lui-td lui-td-check">
-                  <input
-                    type="checkbox"
-                    class="lui-checkbox"
-                    checked={selected_id?(@row_id_fn.(row), assigns)}
-                    phx-click="toggle_select"
-                    phx-value-id={@row_id_fn.(row)}
-                    phx-target={@target}
-                    aria-label="Select row"
-                  />
-                </td>
-                <td
-                  :for={{col, i} <- Enum.with_index(@col)}
-                  data-column-key={column_key(col, i)}
-                  data-hide-below={col[:hide_below]}
-                  id={i == 0 && row_link(assigns, row) && "#{@id}-row-#{@row_id_fn.(row)}-main"}
-                  class={Class.merge(["lui-td", col[:td_class]])}
-                >
-                  {render_slot(col, row)}
-                  <.row_anchor
-                    :if={i == 0 && row_link(assigns, row)}
-                    link={row_link(assigns, row)}
-                    labelledby={"#{@id}-row-#{@row_id_fn.(row)}-main"}
-                  />
-                </td>
-                <td :if={@row_action != []} class="lui-td lui-td-actions">
-                  {render_slot(@row_action, row)}
-                </td>
-              </tr>
-              <tr
-                :if={@row_toggle && @row_detail != [] && row_expanded?(assigns, row)}
-                id={"#{@id}-row-#{@row_id_fn.(row)}-detail"}
-                class="lui-tr lui-tr-detail"
-              >
-                <td colspan={@placeholder_colspan} class="lui-td lui-td-detail">
-                  {render_slot(@row_detail, row)}
-                </td>
-              </tr>
-            <% end %>
-            <Table.table_placeholder_row
-              :for={ph <- if index == length(@row_groups) - 1, do: @placeholder, else: []}
-              colspan={@placeholder_colspan}
-              label={ph.label}
-              kbd={ph[:kbd]}
-              icon={ph[:icon] || "plus"}
-              navigate={ph[:navigate]}
-              patch={ph[:patch]}
-              href={ph[:href]}
-              phx-click={ph[:event]}
-              phx-target={@target}
-            />
-          </tbody>
-        </table>
-      </div>
-      <%!-- Outside the scrolling wrap so it centres on the visible width, not on
-            the full width of a table that is wider than the screen. --%>
-      <div
-        :if={
-          @rows == [] && (@empty != [] || @placeholder == []) &&
-            !(@card != [] && @view == "cards") && !(@list_item != [] && @view == "list")
-        }
+        :if={@empty? && (@empty != [] || @placeholder == [] || @view != "table")}
         class="lui-dt-empty"
       >
-        <%= if @empty != [] do %>
-          {render_slot(@empty)}
-        <% else %>
-          <EmptyState.empty_state icon="inbox" title="Nothing here yet" />
-        <% end %>
+        {render_slot(@empty)}
+        <EmptyState.empty_state :if={@empty == []} icon="inbox" title="Nothing here yet" />
       </div>
-
-      <%!-- Shown whenever there are rows, not only when there is more than one
-            page. The bar is not just a pager: it carries the result count and the
-            page size, and on a single page those are the two things that tell a
-            reader nothing is hidden below the fold. Withholding it there reads as
-            a table that has not finished loading. An empty table has no count to
-            report, so that is where it goes. --%>
+      {selection_bar(assigns)}
+      <%!-- Also on a single page: the number of results says that nothing is missing. --%>
       <Pagination.pagination
-        :if={@pagination and @rows != []}
+        :if={@pagination && !@empty?}
         id={"#{@id}-pagination"}
         meta={@meta}
-        patch_fn={&page_path(@path, @meta, &1)}
+        patch_fn={&page_url(@path, @params, @meta, &1)}
         page_size_options={@page_size_options}
         class="lui-dt-pagination"
       />
@@ -1344,95 +357,833 @@ defmodule LanternUI.Components.DataTable do
     """
   end
 
-  defp placeholder_colspan(assigns) do
-    n =
-      length(assigns.col) +
-        if(assigns.show_checkboxes, do: 1, else: 0) +
-        if(assigns.row_action != [], do: 1, else: 0) +
-        if(assigns.row_toggle, do: 1, else: 0)
+  # ── Above the rows ────────────────────────────────────────────────────────
 
-    max(n, 1)
-  end
-
-  defp row_expanded?(%{row_expanded: f}, row) when is_function(f, 1), do: !!f.(row)
-  defp row_expanded?(_assigns, _row), do: false
-
-  defp column_key(col, index),
-    do: if(col[:field], do: to_string(col[:field]), else: "column-#{index}")
-
-  defp selection_count(%{all_matching?: true, meta: meta, excluded_ids: excluded_ids}) do
-    max((Map.get(meta, :total_count) || 0) - MapSet.size(MapSet.new(excluded_ids)), 0)
-  end
-
-  defp selection_count(%{selected_ids: selected_ids}), do: MapSet.size(MapSet.new(selected_ids))
-
-  defp current_row?(%{current_id: nil}, _row), do: false
-
-  defp current_row?(assigns, row),
-    do: to_string(assigns.row_id_fn.(row)) == to_string(assigns.current_id)
-
-  defp selected_id?(id, %{all_matching?: true, excluded_id_set: excluded_ids}),
-    do: not MapSet.member?(excluded_ids, id)
-
-  defp selected_id?(id, %{selected_id_set: selected_ids}), do: MapSet.member?(selected_ids, id)
-
-  defp label_with_count(label, count),
-    do: String.replace(label, "%{count}", Integer.to_string(count))
-
-  # The row's destination: `{:navigate | :patch, path}` or nil. Link wins over
-  # `row_click`, which is a hook-driven fallback for rows that run a JS command.
-  defp row_link(%{row_navigate: f}, row) when is_function(f, 1), do: {:navigate, f.(row)}
-  defp row_link(%{row_patch: f}, row) when is_function(f, 1), do: {:patch, f.(row)}
-  defp row_link(_assigns, _row), do: nil
-
-  defp row_linked?(assigns, row), do: !!row_link(assigns, row) or assigns.row_click?
-
-  defp row_click_attrs(%{row_click?: true, row_click: f}, row) do
-    # A %JS{} renders as its encoded ops through Phoenix.HTML.Safe. Never
-    # Jason.encode! it: JS has no Jason.Encoder in apps on the built-in JSON
-    # library, and the row crashed the LiveView there.
-    [{"data-row-click", f.(row)}, {"tabindex", "0"}]
-  end
-
-  defp row_click_attrs(_assigns, _row), do: []
-
-  # A real anchor stretched over the row (see `.lui-row-link`): it is what makes
-  # Enter, middle-click and "open in new tab" work, and the row's first cell
-  # names it. Interactive children sit above it, so they keep their own clicks.
-  attr(:link, :any, required: true)
-  attr(:labelledby, :string, required: true)
-
-  defp row_anchor(assigns) do
-    {kind, to} = assigns.link
-    assigns = assign(assigns, :link_attrs, [{kind, to}])
-
+  defp overview(assigns) do
     ~H"""
-    <.link {@link_attrs} class="lui-row-link" aria-labelledby={@labelledby}></.link>
+    <section
+      :if={@overview != [] || @stat != []}
+      id={"#{@id}-overview"}
+      class="lui-dt-overview"
+      hidden={@expandable && @expanded}
+      phx-hook="LanternCollapse"
+    >
+      <button
+        type="button"
+        class="lui-dt-overview-head"
+        data-part="collapse-toggle"
+        aria-expanded="true"
+        aria-controls={"#{@id}-overview-body"}
+      >
+        <span>{Shared.translate("Overview")}</span>
+        <Icon.icon name="chevron-down" class="lui-dt-overview-chev" />
+      </button>
+      <div id={"#{@id}-overview-body"} class="lui-dt-overview-body" data-part="collapse-body">
+        {render_slot(@overview)}
+        <div :if={@stat != []} class="lui-dt-stats">
+          <Stat.stat_card
+            :for={stat <- @stat}
+            label={stat[:label]}
+            value={if stat[:inner_block], do: render_slot(stat), else: stat[:value]}
+            icon={stat[:icon]}
+            subtitle={stat[:subtitle]}
+            navigate={stat[:href]}
+            class={stat[:class]}
+          />
+        </div>
+      </div>
+    </section>
     """
   end
 
-  # ── URL builders ──────────────────────────────────────────────────────────
-  # Start from meta.params (the current query string, incl. filters) and layer
-  # page/order keys on top — the baseline admin_table's exact behavior.
+  defp header(assigns) do
+    ~H"""
+    <div :if={@title || @header_action != []} class="lui-dt-header">
+      <div :if={@title} class="lui-dt-titles">
+        <h2 class="lui-dt-title">{@title}</h2>
+        <p :if={@subtitle} class="lui-dt-subtitle">{@subtitle}</p>
+      </div>
+      <div class="lui-dt-header-actions">{render_slot(@header_action)}</div>
+    </div>
+    """
+  end
+
+  defp toolbar?(assigns) do
+    Enum.any?([:tab, :toolbar, :filter, :chips], &(assigns[&1] != [])) or
+      !!(assigns.search_field || assigns.expandable) or length(assigns.layouts) > 1 or
+      columns?(assigns) or sort_select?(assigns)
+  end
+
+  defp columns?(assigns),
+    do: !!assigns.column_settings and assigns.view == "table" and length(assigns.col) > 1
+
+  # Only the table has headers to sort by.
+  defp sort_select?(assigns), do: assigns.view != "table" and Enum.any?(assigns.col, &sortable?/1)
+
+  # The hook builds the URL of a search or a filter from these data attributes. `form=""` keeps
+  # the controls out of a form around the table: Enter would submit it.
+  defp toolbar(assigns) do
+    ~H"""
+    <div
+      id={"#{@id}-chrome"}
+      class="lui-dt-chromerow"
+      phx-hook="LanternTableChrome"
+      data-path={@path}
+      data-table-id={@id}
+      data-expandable={@expandable && "true"}
+      data-expanded={@expandable && @expanded && "true"}
+      data-params={Jason.encode!(Map.drop(@params, ["filters", "page"]))}
+      data-keep-filters={Jason.encode!(kept_filters(@params, @search_field, @search_op, @filter))}
+    >
+      <div :if={@tab != []} class="lui-dt-quickfilters">
+        <Tabs.tabs_list
+          id={"#{@id}-tabs"}
+          active_tab={@active_tab}
+          role="radiogroup"
+          aria-label={@quick_filters_label}
+        >
+          <:tab
+            :for={{tab, i} <- Enum.with_index(@tab)}
+            name={"tab-#{i}"}
+            patch={tab_url(@path, @params, @tab, tab, @search_field, @search_op)}
+          >
+            {tab[:label]}
+            <Badge.badge
+              :if={tab[:count] && not (@active_tab == "tab-#{i}" and tab[:count] == total(@meta))}
+              size="sm"
+              color="neutral"
+            >
+              {tab[:count]}
+            </Badge.badge>
+          </:tab>
+        </Tabs.tabs_list>
+      </div>
+
+      <div :if={@chips != []} class="lui-dt-chips" role="group" aria-label={@active_filters_label}>
+        <.link
+          :for={chip <- @chips}
+          patch={chip_url(@path, @params, chip.index)}
+          class="lui-dt-chip"
+          aria-label={"Remove filter: #{chip.text}"}
+        >
+          <span>{chip.text}</span>
+          <Icon.icon name="x-mark" />
+        </.link>
+      </div>
+
+      <div class="lui-dt-spacer"></div>
+      {render_slot(@toolbar)}
+      {if sort_select?(assigns), do: sort_select(assigns)}
+
+      <div :if={@search_field} class="lui-dt-search">
+        <Icon.icon name="magnifying-glass" />
+        <input
+          type="text"
+          placeholder={@search_placeholder}
+          value={search_value(@params, @search_field, @search_op)}
+          form=""
+          data-part="search"
+          data-field={@search_field}
+          data-op={@search_op}
+          aria-label={@search_placeholder}
+        />
+      </div>
+
+      {if @filter != [], do: filters(assigns)}
+
+      <Tabs.tabs_list
+        :if={length(@layouts) > 1}
+        id={"#{@id}-layout"}
+        active_tab={@view}
+        role="radiogroup"
+        aria-label={Shared.translate("Layout")}
+      >
+        <:tab
+          :for={layout <- @layouts}
+          name={layout}
+          patch={url(@path, Map.put(@params, "view", layout))}
+        >
+          {Shared.translate(if layout == "cards", do: "Grid", else: String.capitalize(layout))}
+        </:tab>
+      </Tabs.tabs_list>
+
+      {if columns?(assigns), do: columns(assigns)}
+
+      <Button.button
+        :if={@expandable}
+        size="icon"
+        variant="ghost"
+        label={Shared.translate(if @expanded, do: "Exit expand", else: "Expand table")}
+        kbd={if @expanded, do: "Esc", else: "⇧E"}
+        patch={expand_url(@path, @params, @expanded)}
+        data-part="expand"
+      >
+        <Icon.icon name={if @expanded, do: "arrows-pointing-in", else: "arrows-pointing-out"} />
+      </Button.button>
+    </div>
+    """
+  end
+
+  defp sort_select(assigns) do
+    assigns =
+      assigns
+      |> derive(:sortable, [:col], &Enum.filter(&1.col, fn col -> sortable?(col) end))
+      |> derive(:sorted, [:sortable, :params, :meta], &sorted/1)
+
+    ~H"""
+    <div class="lui-dt-sort">
+      <label for={"#{@id}-sort"}>{Shared.translate("Sort")}</label>
+      <div class="lui-select-native-wrap">
+        <select id={"#{@id}-sort"} class="lui-select-native" form="" data-part="sort">
+          <option :if={!@sorted} value="" selected disabled>
+            {Shared.translate("Choose field")}
+          </option>
+          <option
+            :for={col <- @sortable}
+            value={col.field}
+            selected={col == @sorted}
+            data-sort-path={sort_url(@path, @params, @meta, col.field)}
+          >
+            {col[:label] || col.field}
+          </option>
+        </select>
+        <Icon.icon name="chevron-up-down" class="lui-select-caret" />
+      </div>
+      <Button.button
+        :if={@sorted}
+        size="icon"
+        variant="ghost"
+        patch={sort_url(@path, @params, @meta, @sorted.field)}
+        label={
+          if sort(@params, @meta, @sorted.field) == "ascending",
+            do: Shared.translate("Sort descending"),
+            else: Shared.translate("Sort ascending")
+        }
+      >
+        {arrow(sort(@params, @meta, @sorted.field))}
+      </Button.button>
+    </div>
+    """
+  end
+
+  defp sorted(%{sortable: columns, params: params, meta: meta}) do
+    {by, _directions} = order(params, meta)
+    Enum.find(columns, &(by == [to_string(&1.field)]))
+  end
+
+  # Fields first, then the chosen one, and nothing changes until Apply. The panel is the
+  # reader's draft: a server patch leaves it alone, and new filters give it a new id.
+  defp filters(assigns) do
+    assigns =
+      assigns
+      |> derive(:one?, [:filter], &match?([_], &1.filter))
+      |> derive(:applied, [:params, :search_field, :search_op], &applied/1)
+      |> derive(:draft, [:applied, :filter], &draft/1)
+
+    ~H"""
+    <Popover.popover
+      id={"#{@id}-filters"}
+      class="lui-dt-filterpanel"
+      container_class="lui-dt-filters"
+      placement="bottom-end"
+    >
+      <Button.button type="button">
+        <Icon.icon name="funnel" /> {@filters_label}
+      </Button.button>
+      <:content>
+        <div id={"#{@id}-filters-#{@draft}"} class="lui-dt-filterpanel-inner" phx-update="ignore">
+          <div class="lui-dt-addfilter" hidden={@one?}>
+            <input
+              :if={length(@filter) > 7}
+              type="search"
+              class="lui-dt-filtertext"
+              placeholder={Shared.translate("Search fields…")}
+              aria-label={Shared.translate("Search fields")}
+              form=""
+              data-part="filter-search"
+            />
+            <button
+              :for={filter <- @filter}
+              type="button"
+              class="lui-dropdown-item"
+              data-part="add-filter"
+              data-field={filter.field}
+            >
+              {name(filter)}
+            </button>
+          </div>
+          <div
+            :for={filter <- @filter}
+            class="lui-dt-filterrow"
+            data-filter-editor={filter.field}
+            hidden={!@one?}
+          >
+            <.filter
+              id={"#{@id}-filter-#{filter.field}"}
+              filter={filter}
+              type={filter[:type] || :select}
+              params={@applied}
+            />
+          </div>
+          <Button.button
+            type="button"
+            variant="solid"
+            data-part="apply-filters"
+            hidden={!@one?}
+          >
+            {Shared.translate("Apply filter")}
+          </Button.button>
+        </div>
+      </:content>
+    </Popover.popover>
+    """
+  end
+
+  defp applied(%{params: params, search_field: field, search_op: op}),
+    do: %{"filters" => Enum.reject(filters_in(params), &search?(&1, field, op))}
+
+  defp draft(%{applied: applied, filter: filters}),
+    do: :erlang.phash2({applied, Enum.map(filters, &Map.drop(&1, [:inner_block, :__slot__]))})
+
+  attr(:id, :string, required: true)
+  attr(:filter, :map, required: true)
+  attr(:type, :atom, required: true)
+  attr(:params, :map, required: true)
+
+  defp filter(%{type: type} = assigns) when type in [:range, :date_range] do
+    {input, from, to} =
+      if type == :range, do: {"number", "Min", "Max"}, else: {"date", "From", "To"}
+
+    assigns =
+      assign(assigns,
+        input: input,
+        ends: [{">=", Shared.translate(from)}, {"<=", Shared.translate(to)}]
+      )
+
+    ~H"""
+    <span class="lui-dt-filterlabel">{name(@filter)}</span>
+    <div class="lui-dt-filterrange">
+      <label :for={{op, text} <- @ends}>
+        <span :if={@type == :date_range}>{text}</span>
+        <input
+          type={@input}
+          class="lui-dt-filtertext"
+          form=""
+          data-part="filter"
+          data-field={@filter.field}
+          data-op={op}
+          value={filter_value(@params, @filter.field, op)}
+          placeholder={text}
+          aria-label={"#{name(@filter)}, #{String.downcase(text)}"}
+        />
+      </label>
+    </div>
+    """
+  end
+
+  defp filter(%{type: :text} = assigns) do
+    ~H"""
+    <.filter_head
+      id={@id}
+      filter={@filter}
+      params={@params}
+      ops={[
+        {@filter[:op] || "ilike", "contains"},
+        {"==", "is"},
+        {"not_ilike", "does not contain"}
+      ]}
+    />
+    <input
+      id={@id}
+      type="text"
+      class="lui-dt-filtertext"
+      form=""
+      data-part="filter"
+      data-field={@filter.field}
+      data-op={current_op(@params, @filter, "ilike")}
+      value={filter_value(@params, @filter.field)}
+      placeholder={@filter[:placeholder] || Shared.translate("Any")}
+    />
+    """
+  end
+
+  defp filter(%{filter: %{multiple: true}} = assigns), do: rich_filter(assigns)
+  defp filter(%{filter: %{searchable: true}} = assigns), do: rich_filter(assigns)
+
+  defp filter(assigns) do
+    ~H"""
+    <.filter_head
+      id={@id}
+      filter={@filter}
+      params={@params}
+      ops={[{@filter[:op] || "==", "is"}, {"!=", "is not"}]}
+    />
+    <Select.select
+      native
+      id={@id}
+      size="sm"
+      value={filter_value(@params, @filter.field)}
+      options={@filter[:options] || []}
+      prompt={@filter[:prompt] || Shared.translate("Any")}
+      form=""
+      data-part="filter"
+      data-field={@filter.field}
+      data-op={current_op(@params, @filter, "==")}
+    />
+    """
+  end
+
+  # A `select` with a list of its own keeps its value on the hidden `<select>` in it.
+  defp rich_filter(assigns) do
+    ~H"""
+    <div
+      data-part="filter-rich"
+      data-field={@filter.field}
+      data-op={if @filter[:multiple], do: "in", else: @filter[:op] || "=="}
+    >
+      <Select.select
+        id={@id}
+        name={"_dt_filter_#{@filter.field}"}
+        label={name(@filter)}
+        size="sm"
+        value={
+          if @filter[:multiple],
+            do: filter_values(@params, @filter.field),
+            else: filter_value(@params, @filter.field)
+        }
+        options={@filter[:options] || []}
+        placeholder={@filter[:prompt] || Shared.translate("Any")}
+        multiple={@filter[:multiple] || false}
+        searchable={@filter[:searchable] || false}
+        form=""
+      />
+    </div>
+    """
+  end
+
+  attr(:id, :string, required: true)
+  attr(:filter, :map, required: true)
+  attr(:params, :map, required: true)
+  attr(:ops, :list, required: true)
+
+  defp filter_head(assigns) do
+    ~H"""
+    <div class="lui-dt-filterhead">
+      <label class="lui-dt-filterlabel" for={@id}>{name(@filter)}</label>
+      <select
+        class="lui-dt-operator"
+        form=""
+        data-part="filter-op"
+        data-field={@filter.field}
+        aria-label={Shared.translate("%{name}: how to compare", name: name(@filter))}
+      >
+        <option
+          :for={{op, text} <- @ops}
+          value={op}
+          selected={op == current_op(@params, @filter, nil)}
+        >
+          {Shared.translate(text)}
+        </option>
+      </select>
+    </div>
+    """
+  end
+
+  # `data-cell` is the place of the column in a row, counted from 1. The first column stays: it
+  # says which row this is, and holds its link.
+  defp columns(assigns) do
+    assigns =
+      derive(assigns, :cells, [:col, :row_toggle, :checkboxes?], fn assigns ->
+        before = Enum.count([assigns.row_toggle, assigns.checkboxes?], & &1)
+        Enum.with_index(tl(assigns.col), before + 2)
+      end)
+
+    ~H"""
+    <Popover.popover id={"#{@id}-columns"} class="lui-dt-filterpanel" placement="bottom-end">
+      <Button.button type="button">
+        <Icon.icon name="view-columns" /> {Shared.translate("Columns")}
+      </Button.button>
+      <:content>
+        <div class="lui-dt-filterpanel-inner" role="group" aria-label={Shared.translate("Columns")}>
+          <Checkbox.checkbox
+            :for={{col, cell} <- @cells}
+            checked
+            label={col[:label] || Shared.translate("Column %{number}", number: cell)}
+            form=""
+            data-part="column-toggle"
+            data-column={col[:field] || col[:label] || cell}
+            data-cell={cell}
+          />
+        </div>
+      </:content>
+    </Popover.popover>
+    """
+  end
+
+  # Under the rows, so that they stay in place when it comes. Rows that a filter hides are not
+  # there to act on.
+  defp selection_bar(assigns) do
+    ~H"""
+    <div :if={@selected > 0 && !@empty?} class="lui-dt-bulkbar">
+      <span class="lui-dt-bulkcount" role="status">{count(@selection_label, @selected)}</span>
+      <button
+        :if={!@all_matching? && @selected < total(@meta)}
+        type="button"
+        class="lui-dt-selectall"
+        phx-click="select_all_matching"
+        phx-value-table={@id}
+        phx-target={@target}
+      >
+        {count(@select_all_label, total(@meta))}
+      </button>
+      <Button.button
+        type="button"
+        size="sm"
+        variant="ghost"
+        phx-click="clear_selection"
+        phx-value-table={@id}
+        phx-target={@target}
+      >
+        {@clear_label}
+      </Button.button>
+      <div class="lui-dt-bulkactions">
+        <Button.button
+          :for={action <- @bulk_action}
+          type="button"
+          size="sm"
+          variant={if action[:color] == "danger", do: "solid", else: "outline"}
+          color={action[:color] || "primary"}
+          phx-click={action[:event]}
+          phx-value-table={@id}
+          phx-target={@target}
+        >
+          <Icon.icon :if={action[:icon]} name={action[:icon]} /> {action[:label]}
+        </Button.button>
+      </div>
+    </div>
+    """
+  end
+
+  # ── The rows ──────────────────────────────────────────────────────────────
+  # LiveView compares each `{at, row}` with the last one, and sends a row when it changed or when
+  # an assign in it did. So a row reads the caller's attributes and `at`, which holds its marks.
+
+  defp body(%{view: "cards"} = assigns) do
+    ~H"""
+    <div class="lui-dt-cards" data-card-layout={@card_layout}>
+      <div
+        :for={{label, rows} <- @bands}
+        id={@marks && "#{@id}-rows"}
+        phx-update={@marks && "stream"}
+        class="lui-dt-card-band"
+        role="list"
+        aria-label={label}
+      >
+        <div :if={label} class="lui-dt-band" role="presentation">{label}</div>
+        {cards(assign(assigns, :entries, rows))}
+      </div>
+    </div>
+    """
+  end
+
+  defp body(%{view: "list"} = assigns) do
+    ~H"""
+    <div
+      :for={{_label, rows} <- flat(@bands)}
+      id={@marks && "#{@id}-rows"}
+      phx-update={@marks && "stream"}
+      class="lui-dt-list"
+    >
+      {list_rows(assign(assigns, :entries, rows))}
+    </div>
+    """
+  end
+
+  defp body(assigns) do
+    assigns = derive(assigns, :page, [:rows, :group, :meta | @mark_sources], &page_selected/1)
+
+    ~H"""
+    <div class="lui-table-wrap">
+      <table class="lui-table">
+        <thead class="lui-thead">
+          <tr>
+            <th :if={@row_toggle} class="lui-th lui-th-toggle" scope="col">
+              <span class="lui-sr-only">{Shared.translate("Details")}</span>
+            </th>
+            <th :if={@checkboxes?} class="lui-th lui-th-check" scope="col">
+              <input
+                type="checkbox"
+                class="lui-checkbox"
+                form=""
+                checked={@page == :all}
+                data-some={@page == :some}
+                phx-click="select_all_page"
+                phx-value-table={@id}
+                phx-target={@target}
+                aria-label={Shared.translate("Select all on page")}
+              />
+            </th>
+            <th
+              :for={{col, sort, url} <- headers(@col, @path, @params, @meta)}
+              class={Class.merge(["lui-th", col[:numeric] && "lui-th-num", col[:class]])}
+              data-hide-below={col[:hide_below]}
+              scope="col"
+              aria-sort={sort}
+            >
+              <.link :if={url} patch={url} class="lui-th-sort">
+                {col[:label]}
+                <span class="lui-th-sort-icon" aria-hidden="true">{arrow(sort)}</span>
+              </.link>
+              {if !url, do: col[:label]}
+            </th>
+            <th :if={@row_action != []} class="lui-th lui-th-actions" scope="col">
+              <span class="lui-sr-only">{Shared.translate("Actions")}</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody
+          :for={{label, rows} <- @bands}
+          id={@marks && "#{@id}-rows"}
+          phx-update={@marks && "stream"}
+          class="lui-tbody"
+          aria-label={label}
+        >
+          <tr :if={label} class="lui-dt-band">
+            <th colspan={width(@col, @row_action, @row_toggle, @checkboxes?)} scope="rowgroup">
+              {label}
+            </th>
+          </tr>
+          {table_rows(assign(assigns, :entries, rows))}
+        </tbody>
+        <tbody :if={@placeholder != []} class="lui-tbody">
+          <Table.table_placeholder_row
+            :for={row <- @placeholder}
+            colspan={width(@col, @row_action, @row_toggle, @checkboxes?)}
+            label={row.label}
+            kbd={row[:kbd]}
+            icon={row[:icon] || "plus"}
+            navigate={row[:navigate]}
+            patch={row[:patch]}
+            href={row[:href]}
+            phx-click={row[:event]}
+            phx-value-table={@id}
+            phx-target={@target}
+          />
+        </tbody>
+      </table>
+    </div>
+    """
+  end
+
+  defp table_rows(assigns) do
+    ~H"""
+    <%= for {at, row} <- @entries do %>
+      <tr
+        id={is_binary(at) && at}
+        class={[
+          "lui-tr",
+          mark(at, row, @marks).selected? && "lui-tr-selected",
+          linked?(row, @row_navigate, @row_patch, @row_click) && "lui-row-linked",
+          mark(at, row, @marks).current? && "lui-row-current"
+        ]}
+        aria-current={mark(at, row, @marks).current? && "true"}
+        data-row-click={command(row, @row_navigate, @row_patch, @row_click)}
+        tabindex={command(row, @row_navigate, @row_patch, @row_click) && "0"}
+      >
+        <td :if={@row_toggle} class="lui-td lui-td-toggle">
+          <button
+            type="button"
+            class="lui-dt-row-toggle"
+            phx-click={@row_toggle.(row)}
+            aria-expanded={to_string(!!call(@row_expanded, row))}
+            aria-controls={call(@row_expanded, row) && "#{@id}-row-#{id(row, @row_id)}-detail"}
+            aria-label={Shared.translate("Details")}
+          >
+            <Icon.icon name={if call(@row_expanded, row), do: "chevron-down", else: "chevron-right"} />
+          </button>
+        </td>
+        <td :if={@checkboxes?} class="lui-td lui-td-check">
+          <.row_check
+            checked={mark(at, row, @marks).selected?}
+            row={id(row, @row_id)}
+            table={@id}
+            target={@target}
+          />
+        </td>
+        <td
+          :for={{col, i} <- Enum.with_index(@col)}
+          id={
+            i == 0 && (@checkboxes? || link(row, @row_navigate, @row_patch)) &&
+              "#{@id}-row-#{id(row, @row_id)}-main"
+          }
+          class={["lui-td", col[:numeric] && "lui-td-num", col[:td_class]]}
+          data-hide-below={col[:hide_below]}
+        >
+          {render_slot(col, row)}<.row_link
+            :if={i == 0 && link(row, @row_navigate, @row_patch)}
+            navigate={call(@row_navigate, row)}
+            patch={call(@row_patch, row)}
+            labelledby={"#{@id}-row-#{id(row, @row_id)}-main"}
+          />
+        </td>
+        <td :if={@row_action != []} class="lui-td lui-td-actions">
+          {render_slot(@row_action, row)}
+        </td>
+      </tr>
+      <tr
+        :if={@row_toggle && @row_detail != [] && call(@row_expanded, row)}
+        id={"#{@id}-row-#{id(row, @row_id)}-detail"}
+        class="lui-tr"
+      >
+        <td colspan={width(@col, @row_action, @row_toggle, @checkboxes?)} class="lui-td lui-td-detail">
+          {render_slot(@row_detail, row)}
+        </td>
+      </tr>
+    <% end %>
+    """
+  end
+
+  defp list_rows(assigns) do
+    ~H"""
+    <div
+      :for={{at, row} <- @entries}
+      id={is_binary(at) && at}
+      class={[
+        "lui-dt-list-row",
+        mark(at, row, @marks).selected? && "lui-row-selected",
+        linked?(row, @row_navigate, @row_patch, @row_click) && "lui-row-linked",
+        mark(at, row, @marks).current? && "lui-row-current"
+      ]}
+      aria-current={mark(at, row, @marks).current? && "true"}
+      data-lantern-list-item={linked?(row, @row_navigate, @row_patch, @row_click)}
+      data-row-click={command(row, @row_navigate, @row_patch, @row_click)}
+      tabindex={command(row, @row_navigate, @row_patch, @row_click) && "0"}
+    >
+      <.row_check
+        :if={@checkboxes?}
+        checked={mark(at, row, @marks).selected?}
+        row={id(row, @row_id)}
+        table={@id}
+        target={@target}
+      />
+      <div id={"#{@id}-row-#{id(row, @row_id)}-main"} class="lui-dt-list-main">
+        {render_slot(@list_item, row)}
+      </div>
+      <div :if={@row_action != []} class="lui-dt-list-actions">
+        {render_slot(@row_action, row)}
+      </div>
+      <.row_link
+        :if={link(row, @row_navigate, @row_patch)}
+        navigate={call(@row_navigate, row)}
+        patch={call(@row_patch, row)}
+        labelledby={"#{@id}-row-#{id(row, @row_id)}-main"}
+      />
+    </div>
+    """
+  end
+
+  defp cards(assigns) do
+    ~H"""
+    <div
+      :for={{at, row} <- @entries}
+      id={is_binary(at) && at}
+      class={[
+        "lui-dt-card",
+        @card_layout == "tile" && "lui-dt-card-tile",
+        mark(at, row, @marks).selected? && "lui-row-selected",
+        linked?(row, @row_navigate, @row_patch, @row_click) && "lui-row-linked",
+        mark(at, row, @marks).current? && "lui-row-current"
+      ]}
+      role="listitem"
+      aria-current={mark(at, row, @marks).current? && "true"}
+      data-row-click={command(row, @row_navigate, @row_patch, @row_click)}
+      tabindex={command(row, @row_navigate, @row_patch, @row_click) && "0"}
+    >
+      <.row_check
+        :if={@checkboxes?}
+        checked={mark(at, row, @marks).selected?}
+        row={id(row, @row_id)}
+        table={@id}
+        target={@target}
+      />
+      <div id={"#{@id}-row-#{id(row, @row_id)}-main"} class="lui-dt-card-main">
+        {render_slot(@card, row)}
+      </div>
+      <.row_link
+        :if={link(row, @row_navigate, @row_patch)}
+        navigate={call(@row_navigate, row)}
+        patch={call(@row_patch, row)}
+        labelledby={"#{@id}-row-#{id(row, @row_id)}-main"}
+      />
+      <div :if={@row_action != []} class="lui-dt-card-actions">
+        {render_slot(@row_action, row)}
+      </div>
+    </div>
+    """
+  end
+
+  # Named by the first cell, or by the whole card or line.
+  attr(:checked, :boolean, required: true)
+  attr(:row, :any, required: true)
+  attr(:table, :string, required: true)
+  attr(:target, :any, required: true)
+
+  defp row_check(assigns) do
+    ~H"""
+    <input
+      type="checkbox"
+      class="lui-checkbox lui-dt-check"
+      form=""
+      checked={@checked}
+      phx-click="toggle_select"
+      phx-value-id={@row}
+      phx-value-table={@table}
+      phx-target={@target}
+      aria-label={Shared.translate("Select row")}
+      aria-labelledby={"#{@table}-row-#{@row}-main"}
+    />
+    """
+  end
+
+  # A real link stretched over the row, so Enter, a middle click and "open in new tab" work.
+  attr(:navigate, :string, required: true)
+  attr(:patch, :string, required: true)
+  attr(:labelledby, :string, required: true)
+
+  defp row_link(assigns) do
+    ~H"""
+    <.link navigate={@navigate} patch={@patch} class="lui-row-link" aria-labelledby={@labelledby}></.link>
+    """
+  end
 
   @doc """
-  The standard per-row menu for a `:row_action` slot: a ⋮ trigger with an
-  accessible name and a 40px hit target, opening a dropdown of the given items.
+  A menu with the actions of one row, behind a button at its end.
 
-      <:row_action :let={row}>
-        <.row_menu id={"row-menu-\#{row.id}"}>
-          <.dropdown_button phx-click="edit" phx-value-id={row.id}>Edit</.dropdown_button>
-        </.row_menu>
-      </:row_action>
+      <.data_table id="keys" rows={@keys} meta={@meta} path={~p"/keys"}>
+        <:col :let={key} label="Name">{key.name}</:col>
+        <:row_action :let={key}>
+          <.row_menu id={"key-\#{key.id}"} label={"Actions for \#{key.name}"}>
+            <.dropdown_button phx-click="rename" phx-value-id={key.id}>Rename</.dropdown_button>
+          </.row_menu>
+        </:row_action>
+      </.data_table>
   """
-  attr(:id, :string, required: true, doc: "Stable DOM id for the dropdown.")
-  attr(:label, :string, default: "Row actions", doc: "Accessible name of the trigger.")
-  attr(:class, :any, default: nil, doc: "Classes for the menu panel.")
-  slot(:inner_block, required: true, doc: "Menu items.")
+  attr(:id, :string, required: true, doc: "Id of the menu, different in each row.")
+
+  attr(:label, :string,
+    default: "Row actions",
+    doc: "Name of the button for screen readers. Say which row it is."
+  )
+
+  attr(:class, :any, default: nil, doc: "Extra classes for the menu.")
+  attr(:rest, :global, doc: "HTML and `phx-*` attributes for the outer element.")
+  slot(:inner_block, required: true, doc: "The items: `dropdown_button` and `dropdown_link`.")
 
   def row_menu(assigns) do
+    assigns = Shared.put_defaults(assigns, __MODULE__, :row_menu)
+
     ~H"""
-    <Dropdown.dropdown id={@id} placement="bottom-end" class={@class}>
+    <Dropdown.dropdown id={@id} placement="bottom-end" class={@class} {@rest}>
       <:toggle>
         <Button.button variant="ghost" size="sm" label={@label} class="lui-row-menu-trigger">
           <Icon.icon name="ellipsis-vertical" />
@@ -1443,167 +1194,203 @@ defmodule LanternUI.Components.DataTable do
     """
   end
 
-  @doc false
-  def page_path(path, meta, page_params) do
-    params =
-      base_params(meta)
-      |> Map.put("page", Map.fetch!(page_params, :page))
-      |> maybe_put("page_size", page_params[:page_size] || flop_get(meta, :page_size))
+  # ── What to show ──────────────────────────────────────────────────────────
 
-    path <> "?" <> Plug.Conn.Query.encode(params)
+  # `assign` marks a value as changed on every render, and LiveView would send the toolbar, the
+  # headers and the pages again with every row. This does it only when a source has changed.
+  defp derive(assigns, key, sources, fun) do
+    if Enum.any?(sources, &changed?(assigns, &1)),
+      do: assign(assigns, key, fun.(assigns)),
+      else: Map.put(assigns, key, fun.(assigns))
   end
 
-  @doc false
-  def sort_path(path, meta, field) do
-    field_s = to_string(field)
-    {current_by, current_dirs} = current_order(meta)
+  defp view(%{active_view: view, layouts: layouts}),
+    do: if(view in layouts, do: view, else: hd(layouts))
 
-    {order_by, order_directions} =
-      if current_by == [field_s] do
-        dir = List.first(current_dirs) |> to_string()
-        {[field_s], [if(dir == "asc", do: "desc", else: "asc")]}
-      else
-        {[field_s], ["asc"]}
+  # At most two, so that one click is enough to switch.
+  defp layouts(assigns) do
+    slots =
+      case {assigns.list_item != [], assigns.card != [], assigns.col != []} do
+        {true, true, _} -> ["list", "cards"]
+        {true, false, true} -> ["list", "table"]
+        {false, true, true} -> ["table", "cards"]
+        {true, false, false} -> ["list"]
+        {false, true, false} -> ["cards"]
+        _ -> ["table"]
       end
 
+    case assigns.views && Enum.filter(slots, &(&1 in Enum.map(assigns.views, fn v -> "#{v}" end))) do
+      [_ | _] = allowed -> allowed
+      _ -> slots
+    end
+  end
+
+  # `[{label, [{at, row}]}]`, with a label only when there is more than one band. `at` is the
+  # marks of the row. A stream goes through as it is: only `for` in a template can read it, its
+  # `at` is the DOM id, and its rows look up their marks in `@marks`.
+  defp bands(%{group: nil, rows: %LiveStream{} = rows}), do: [{nil, rows}]
+  defp bands(%{group: nil, rows: rows} = assigns), do: [{nil, entries(rows, assigns)}]
+
+  defp bands(%{group: groups} = assigns) do
+    case Enum.reject(groups, fn {_label, rows} -> rows == [] end) do
+      [_, _ | _] = many -> for {label, rows} <- many, do: {label, entries(rows, assigns)}
+      rest -> [{nil, rest |> Enum.flat_map(&elem(&1, 1)) |> entries(assigns)}]
+    end
+  end
+
+  defp entries(rows, assigns), do: Enum.map(rows, &{marks(&1, assigns), &1})
+
+  defp marks(row, assigns),
+    do: %{selected?: selected?(row, assigns), current?: current?(row, assigns)}
+
+  defp mark(%{} = marks, _row, _assigns), do: marks
+  defp mark(_dom_id, row, assigns), do: marks(row, assigns)
+
+  defp flat([_one] = bands), do: bands
+  defp flat(bands), do: [{nil, Enum.flat_map(bands, &elem(&1, 1))}]
+
+  defp stream?(%{group: group, rows: rows}), do: is_nil(group) and is_struct(rows, LiveStream)
+
+  defp empty?(%{bands: [{nil, %LiveStream{}}], meta: meta}), do: total(meta) == 0
+  defp empty?(%{bands: bands}), do: bands == [{nil, []}]
+
+  defp checkboxes?(%{show_checkboxes: nil, bulk_action: actions}), do: actions != []
+  defp checkboxes?(%{show_checkboxes: show?}), do: show?
+
+  defp width(cols, action, toggle, checkboxes?),
+    do: max(length(cols) + Enum.count([action != [], toggle, checkboxes?], & &1), 1)
+
+  # ── One row ───────────────────────────────────────────────────────────────
+
+  defp call(nil, _row), do: nil
+  defp call(fun, row), do: fun.(row)
+
+  defp id(row, nil), do: row.id
+  defp id(row, fun), do: fun.(row)
+
+  defp link(row, navigate, patch), do: call(navigate, row) || call(patch, row)
+
+  defp command(row, nil, nil, click), do: call(click, row)
+  defp command(_row, _navigate, _patch, _click), do: nil
+
+  defp linked?(_row, nil, nil, nil), do: false
+  defp linked?(row, nil, nil, click), do: !!call(click, row)
+  defp linked?(row, navigate, patch, _click), do: !!link(row, navigate, patch)
+
+  defp current?(_row, %{current_id: nil}), do: false
+  defp current?(row, a), do: to_string(id(row, a.row_id)) == to_string(a.current_id)
+
+  defp selected?(row, %{all_matching?: true} = a), do: id(row, a.row_id) not in a.excluded_ids
+  defp selected?(row, a), do: id(row, a.row_id) in a.selected_ids
+
+  # `:all`, `:some` or `:none` of the rows on this page.
+  defp page_selected(%{marks: %{}, selected: selected} = assigns) do
+    cond do
+      selected == 0 -> :none
+      selected == total(assigns.meta) -> :all
+      true -> :some
+    end
+  end
+
+  defp page_selected(%{bands: bands}) do
+    marks = for {_label, rows} <- bands, {at, _row} <- rows, uniq: true, do: at.selected?
+
+    case marks do
+      [true] -> :all
+      [_, _] -> :some
+      _ -> :none
+    end
+  end
+
+  defp selected_count(%{all_matching?: true} = a),
+    do: max(total(a.meta) - Enum.count(a.excluded_ids), 0)
+
+  defp selected_count(%{selected_ids: selected}), do: Enum.count(selected)
+
+  # `Map.get`: a `Flop.Meta` is a struct.
+  defp total(meta), do: Map.get(meta, :total_count) || 0
+
+  defp count(label, count), do: String.replace(label, "%{count}", to_string(count))
+
+  defp name(filter), do: filter[:label] || to_string(filter.field)
+
+  defp sortable?(col), do: !!(col[:sortable] && col[:field])
+
+  # ── The query ─────────────────────────────────────────────────────────────
+  # Every link starts from the current query, so sorting keeps the filters and paging the sort.
+
+  defp params(%{meta: meta, layouts: layouts, view: view} = assigns) do
+    params = Map.get(meta, :params) || %{}
+    # `Plug.Conn.Query` cannot encode a list of maps.
     params =
-      base_params(meta)
-      |> Map.put("order_by", order_by)
-      |> Map.put("order_directions", order_directions)
+      if is_list(params["filters"]), do: put_filters(params, params["filters"]), else: params
+
+    # Flop does not know these two, so they are not in its params.
+    params = if match?([_, _], layouts), do: Map.put(params, "view", view), else: params
+    if assigns.expandable && assigns.expanded, do: Map.put(params, "expand", "1"), else: params
+  end
+
+  defp url(path, params) when params == %{}, do: path
+  defp url(path, params), do: path <> "?" <> Plug.Conn.Query.encode(params)
+
+  defp page_url(path, params, meta, change) do
+    size = change[:page_size] || flop(meta, :page_size)
+    params = Map.put(params, "page", change.page)
+    url(path, if(size, do: Map.put(params, "page_size", size), else: params))
+  end
+
+  defp expand_url(path, params, true), do: url(path, Map.delete(params, "expand"))
+  defp expand_url(path, params, _expanded), do: url(path, Map.put(params, "expand", "1"))
+
+  defp sort_url(path, params, meta, field) do
+    direction = if sort(params, meta, field) == "ascending", do: "desc", else: "asc"
+
+    url(
+      path,
+      params
+      |> Map.merge(%{"order_by" => [to_string(field)], "order_directions" => [direction]})
       |> Map.delete("page")
-
-    path <> "?" <> Plug.Conn.Query.encode(params)
+    )
   end
 
-  @doc """
-  The `aria-sort` value for a sortable column: `"ascending"`, `"descending"`, or
-  `"none"`.
-
-  ARIA requires this on the header *cell* (the `<th>`), not on the inner sort
-  link, and only on columns that are actually sortable — `"none"` means "sortable
-  but not the current sort key", which is a different claim from a plain column
-  with no sort affordance at all.
-  """
-  def sort_direction(meta, field) do
-    field_s = to_string(field)
-    {current_by, current_dirs} = current_order(meta)
-
-    if current_by == [field_s] do
-      if to_string(List.first(current_dirs)) == "desc", do: "descending", else: "ascending"
-    else
-      "none"
+  defp headers(cols, path, params, meta) do
+    for col <- cols do
+      if sortable?(col),
+        do: {col, sort(params, meta, col.field), sort_url(path, params, meta, col.field)},
+        else: {col, nil, nil}
     end
   end
 
-  @doc false
-  def sort_indicator(meta, field) do
-    case sort_direction(meta, field) do
-      "ascending" -> "↑"
-      "descending" -> "↓"
-      "none" -> ""
+  # The value of `aria-sort`.
+  defp sort(params, meta, field) do
+    {by, directions} = order(params, meta)
+
+    cond do
+      by != [to_string(field)] -> "none"
+      match?(["desc" <> _ | _], directions) -> "descending"
+      true -> "ascending"
     end
   end
 
-  defp base_params(meta) do
-    meta |> Map.get(:params, %{}) |> Kernel.||(%{})
+  defp arrow("ascending"), do: "↑"
+  defp arrow("descending"), do: "↓"
+  defp arrow("none"), do: "↕"
+
+  defp order(params, meta) do
+    [by, directions] =
+      for key <- [:order_by, :order_directions] do
+        (params[to_string(key)] || flop(meta, key)) |> List.wrap() |> Enum.map(&to_string/1)
+      end
+
+    {by, directions}
   end
 
-  defp current_order(meta) do
-    params = base_params(meta)
+  defp flop(meta, key), do: Map.get(Map.get(meta, :flop) || %{}, key)
 
-    by =
-      (params["order_by"] || flop_get(meta, :order_by) || [])
-      |> List.wrap()
-      |> Enum.map(&to_string/1)
-
-    dirs =
-      (params["order_directions"] || flop_get(meta, :order_directions) || ["asc"])
-      |> List.wrap()
-      |> Enum.map(&to_string/1)
-
-    {by, dirs}
-  end
-
-  defp flop_get(meta, key) do
-    case Map.get(meta, :flop) do
-      nil -> nil
-      flop -> Map.get(flop, key)
-    end
-  end
-
-  defp maybe_put(map, _key, nil), do: map
-  defp maybe_put(map, key, value), do: Map.put(map, key, value)
-
-  # ── Chrome helpers ────────────────────────────────────────────────────────
-
-  # Params the client-side chrome hook layers filters onto: everything except
-  # filters and page (a filter change resets to page 1).
-  # The chrome hook rebuilds the URL from these on every search/filter/clear, so
-  # anything omitted here is silently dropped. `view` lives outside Flop's params,
-  # which is why searching used to bounce you back to the default view.
-  defp chrome_base_params(meta, view, toggleable?, expanded?) do
-    base = base_params(meta) |> Map.drop(["filters", "page"])
-
-    base = if toggleable?, do: Map.put(base, "view", view), else: base
-    if expanded?, do: Map.put(base, "expand", "1"), else: base
-  end
-
-  # The chrome row rebuilds `filters` from the controls it can see, so anything
-  # a control cannot show has to be handed back to the hook or a keystroke in the
-  # search box would drop it — a tab preset, or a preset on a field whose panel
-  # select has no matching option. Every filter except the search term goes
-  # back, flagged `owned` when a panel control exists for its field: the hook
-  # lets an owned control override its filter, and drops it only when that
-  # control is the one the reader just changed or cleared.
-  defp unowned_filters(meta, search_field, filter_slots) do
-    owned = MapSet.new(filter_slots, &to_string(&1[:field]))
-    search = search_field && to_string(search_field)
-
-    base_params(meta)
-    |> Map.get("filters", %{})
-    |> normalize_filters()
-    |> Enum.reject(&(to_string(&1["field"]) == search))
-    |> Enum.map(fn f ->
-      %{
-        "field" => f["field"],
-        "op" => f["op"],
-        "value" => f["value"],
-        "owned" => to_string(f["field"]) in owned
-      }
-    end)
-  end
-
-  defp filter_value(meta, field, op \\ nil) do
-    field_s = to_string(field)
-
-    base_params(meta)
-    |> Map.get("filters", %{})
-    |> normalize_filters()
-    |> Enum.find_value("", fn f ->
-      f["field"] == field_s and (is_nil(op) or f["op"] == op) and to_string(f["value"] || "")
-    end)
-  end
-
-  defp keep_search(filters, _meta, nil), do: filters
-
-  defp keep_search(filters, meta, search_field) do
-    field_s = to_string(search_field)
-
-    current =
-      base_params(meta)
-      |> Map.get("filters", %{})
-      |> normalize_filters()
-      |> Enum.find(&(&1["field"] == field_s and to_string(&1["value"] || "") != ""))
-
-    case current do
-      nil -> filters
-      found -> Map.put(filters, to_string(map_size(filters)), found)
-    end
-  end
-
-  defp normalize_filters(filters) when is_map(filters) do
+  # `params["filters"]` is a list, or a map like `%{"0" => filter}`.
+  defp filters_in(%{"filters" => %{} = filters}) do
     filters
-    |> Enum.sort_by(fn {key, _value} ->
+    |> Enum.sort_by(fn {key, _filter} ->
       case Integer.parse(to_string(key)) do
         {index, ""} -> {0, index}
         _ -> {1, to_string(key)}
@@ -1612,193 +1399,122 @@ defmodule LanternUI.Components.DataTable do
     |> Enum.map(&elem(&1, 1))
   end
 
-  defp normalize_filters(filters) when is_list(filters), do: filters
-  defp normalize_filters(_), do: []
+  defp filters_in(%{"filters" => filters}) when is_list(filters), do: filters
+  defp filters_in(_params), do: []
 
-  defp active_filters(meta, search_field, filter_slots) do
-    search = search_field && to_string(search_field)
+  defp put_filters(params, filters) do
+    params = Map.drop(params, ["page", "filters"])
+    indexed = for {filter, i} <- Enum.with_index(filters), into: %{}, do: {to_string(i), filter}
+    if filters == [], do: params, else: Map.put(params, "filters", indexed)
+  end
 
-    meta
-    |> base_params()
-    |> Map.get("filters", %{})
-    |> normalize_filters()
-    |> Enum.with_index()
-    |> Enum.flat_map(fn {filter, index} ->
-      field = to_string(filter["field"] || "")
-      value = filter["value"]
+  defp find_filter(params, field, op \\ nil) do
+    field = to_string(field)
+    Enum.find(filters_in(params), &(&1["field"] == field and (is_nil(op) or &1["op"] == op)))
+  end
 
-      if is_nil(value) or value == "" do
-        []
-      else
-        slot = Enum.find(filter_slots, &(to_string(&1[:field]) == field))
-        label = if field == search, do: "Search", else: (slot && slot[:label]) || field
-        values = List.wrap(value) |> Enum.map(&option_name(slot, &1)) |> Enum.join(", ")
-        [%{index: index, label: label, value: values}]
-      end
+  # The search box has the filters of its field and operator. A `:filter` on the same field with
+  # another operator is a filter of its own.
+  defp search?(filter, field, op),
+    do: filter["field"] == to_string(field) and op(filter) == op
+
+  defp search_value(params, field, op),
+    do: to_string((Enum.find(filters_in(params), &search?(&1, field, op)) || %{})["value"])
+
+  defp op(filter), do: to_string(filter["op"] || "==")
+
+  defp filter_value(params, field, op \\ nil),
+    do: to_string((find_filter(params, field, op) || %{})["value"])
+
+  defp filter_values(params, field),
+    do: List.wrap((find_filter(params, field) || %{})["value"])
+
+  defp current_op(params, filter, default),
+    do: (find_filter(params, filter.field) || %{})["op"] || filter[:op] || default
+
+  # The filters without the search. The hook keeps them when the reader searches. When they apply
+  # the panel, it keeps those that are not `owned` by a control in it.
+  defp kept_filters(params, search_field, search_op, slots) do
+    fields = Enum.map(slots, &to_string(&1.field))
+
+    for filter <- filters_in(params), !search?(filter, search_field, search_op) do
+      filter
+      |> Map.take(["field", "op", "value"])
+      |> Map.put("owned", filter["field"] in fields)
+    end
+  end
+
+  # The search has its own box, which shows it.
+  defp chips(assigns) do
+    params = Map.get(assigns.meta, :params) || %{}
+
+    for {filter, index} <- Enum.with_index(filters_in(params)),
+        filter["value"] not in [nil, "", []],
+        !search?(filter, assigns.search_field, assigns.search_op),
+        !(assigns.active_tab && filter["field"] in tab_fields(assigns.tab)) do
+      slot = Enum.find(assigns.filter, %{}, &(to_string(&1.field) == filter["field"]))
+      values = filter["value"] |> List.wrap() |> Enum.map_join(", ", &option_label(slot, &1))
+
+      %{
+        index: index,
+        text: "#{slot[:label] || filter["field"]}#{op_text(filter["op"])} #{values}"
+      }
+    end
+  end
+
+  defp op_text("!="), do: " is not"
+  defp op_text("not_ilike"), do: " does not contain"
+  defp op_text(op) when op in [">=", "<=", ">", "<"], do: " #{op}"
+  defp op_text(_op), do: ":"
+
+  defp option_label(slot, value) do
+    Enum.find_value(slot[:options] || [], to_string(value), fn option ->
+      {label, option} = if is_tuple(option), do: option, else: {option, option}
+      if to_string(option) == to_string(value), do: to_string(label)
     end)
   end
 
-  defp option_name(nil, value), do: to_string(value)
+  defp chip_url(path, params, index),
+    do: url(path, put_filters(params, List.delete_at(filters_in(params), index)))
 
-  defp option_name(slot, value) do
-    case Enum.find(slot[:options] || [], &(to_string(opt_value(&1)) == to_string(value))) do
-      nil -> to_string(value)
-      option -> opt_label(option)
-    end
+  # The tabs own the fields that any of them filters on. The search and the other filters stay:
+  # it is the same question, one tab over.
+  defp tab_url(path, params, tabs, tab, field, op) do
+    {_owned, others} = split_filters(params, tabs, field, op)
+    url(path, put_filters(params, tab_filters(tab) ++ others))
   end
 
-  defp remove_filter_path(path, meta, index, view, toggleable?) do
-    params =
-      base_params(meta)
-      |> Map.delete("page")
-      |> then(fn params -> if toggleable?, do: Map.put(params, "view", view), else: params end)
+  defp active_tab(%{tab: tabs} = assigns) do
+    params = Map.get(assigns.meta, :params) || %{}
+    {owned, _others} = split_filters(params, tabs, assigns.search_field, assigns.search_op)
 
-    filters =
-      params
-      |> Map.get("filters", %{})
-      |> normalize_filters()
-      |> Enum.with_index()
-      |> Enum.reject(fn {_filter, filter_index} -> filter_index == index end)
-      |> Enum.map(&elem(&1, 0))
-      |> Enum.with_index()
-      |> Map.new(fn {filter, filter_index} -> {to_string(filter_index), filter} end)
+    index =
+      Enum.find_index(tabs, &(comparable(tab_filters(&1)) == comparable(owned)))
 
-    params =
-      if filters == %{},
-        do: Map.delete(params, "filters"),
-        else: Map.put(params, "filters", filters)
-
-    path <> "?" <> Plug.Conn.Query.encode(params)
+    index && "tab-#{index}"
   end
 
-  defp saved_view_params(meta, view) do
-    base_params(meta)
-    |> Map.delete("page")
-    |> Map.put("view", view)
+  defp split_filters(params, tabs, field, op) do
+    fields = tab_fields(tabs)
+
+    params
+    |> filters_in()
+    |> Enum.split_with(&(&1["field"] in fields and !search?(&1, field, op)))
   end
 
-  # A tab is active when its filter preset matches the current filters exactly
-  # (both normalized to field=>value); the presetless tab is active otherwise
-  # when no filters are applied. The search filter is not part of that
-  # comparison — see `tab_path/4`.
-  defp active_tab(tabs, meta, search_field) do
-    current =
-      base_params(meta)
-      |> Map.get("filters", %{})
-      |> normalize_filters()
-      |> Map.new(fn f -> {to_string(f["field"]), to_string(f["value"] || "")} end)
-      |> Map.drop([to_string(search_field)])
+  defp tab_filters(tab), do: Enum.map(tab[:filters] || [], &string_keys/1)
 
-    idx =
-      Enum.find_index(tabs, fn tab ->
-        preset =
-          (tab[:filters] || [])
-          |> Enum.map(&normalize_preset/1)
-          |> Map.new(fn f -> {f.field, f.value} end)
+  defp tab_fields(tabs),
+    do: for(tab <- tabs, filter <- tab_filters(tab), do: to_string(filter["field"]))
 
-        preset == current
-      end)
-
-    if idx, do: "tab-#{idx}"
+  defp comparable(filters) do
+    filters
+    |> Enum.map(
+      &{to_string(&1["field"]), op(&1),
+       Enum.map(List.wrap(&1["value"]), fn v -> to_string(v) end)}
+    )
+    |> Enum.sort()
   end
 
-  defp normalize_preset(%{} = f) do
-    %{
-      field: to_string(f[:field] || f["field"]),
-      value: to_string(f[:value] || f["value"] || ""),
-      op: f[:op] || f["op"]
-    }
-  end
-
-  # A tab is a preset: picking one replaces whatever was in the filter panel.
-  # The search box is the exception, because it is not a slice — it is the
-  # reader still looking for the same thing, one tab over. Wiping it on every
-  # tab click makes the tabs feel like they undo your work.
-  defp tab_path(path, meta, preset, search_field) do
-    filters =
-      preset
-      |> Enum.map(&normalize_preset/1)
-      |> Enum.with_index()
-      |> Map.new(fn {f, i} ->
-        base = %{"field" => f.field, "value" => f.value}
-        {to_string(i), if(f.op, do: Map.put(base, "op", f.op), else: base)}
-      end)
-      |> keep_search(meta, search_field)
-
-    params =
-      base_params(meta)
-      |> Map.delete("page")
-      |> then(fn p ->
-        if filters == %{}, do: Map.delete(p, "filters"), else: Map.put(p, "filters", filters)
-      end)
-
-    path <> "?" <> Plug.Conn.Query.encode(params)
-  end
-
-  defp view_path(path, meta, view) do
-    params = base_params(meta) |> Map.put("view", view)
-    path <> "?" <> Plug.Conn.Query.encode(params)
-  end
-
-  defp expand_path(path, meta, expanded?) do
-    params = base_params(meta)
-    params = if expanded?, do: Map.delete(params, "expand"), else: Map.put(params, "expand", "1")
-    if map_size(params) == 0, do: path, else: path <> "?" <> Plug.Conn.Query.encode(params)
-  end
-
-  defp filter_values(meta, field) do
-    field_s = to_string(field)
-
-    base_params(meta)
-    |> Map.get("filters", %{})
-    |> normalize_filters()
-    |> Enum.find_value([], fn f -> f["field"] == field_s && List.wrap(f["value"] || []) end)
-  end
-
-  defp layout_view_label("cards"), do: "Grid"
-  defp layout_view_label(view), do: String.capitalize(view)
-
-  defp resolve_views(assigns) do
-    available =
-      assigns
-      |> slotted_views()
-      |> restrict_views(assigns.available_views || assigns.views)
-
-    view =
-      cond do
-        assigns.view in available -> assigns.view
-        available != [] -> hd(available)
-        true -> assigns.view
-      end
-
-    assign(assigns, layout_views: available, view: view)
-  end
-
-  defp slotted_views(assigns) do
-    has_list? = assigns.list_item != []
-    has_cards? = assigns.card != []
-    has_table? = assigns.col != []
-
-    cond do
-      has_list? and has_cards? -> ["list", "cards"]
-      has_list? and has_table? -> ["list", "table"]
-      has_cards? and has_table? -> ["table", "cards"]
-      has_list? -> ["list"]
-      has_cards? -> ["cards"]
-      has_table? -> ["table"]
-      true -> []
-    end
-  end
-
-  defp restrict_views(from_slots, nil), do: from_slots
-
-  defp restrict_views(from_slots, allowed) when is_list(allowed) do
-    allowed = Enum.map(allowed, &to_string/1)
-    Enum.filter(from_slots, &(&1 in allowed))
-  end
-
-  defp opt_value({_label, value}), do: value
-  defp opt_value(value), do: value
-  defp opt_label({label, _value}), do: label
-  defp opt_label(value), do: to_string(value)
+  defp string_keys(filter), do: Map.new(filter, fn {key, value} -> {to_string(key), value} end)
 end

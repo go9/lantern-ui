@@ -12,7 +12,6 @@ defmodule LanternUI.Agent.AutomationSentence do
 
   alias LanternUI.Class
   alias LanternUI.Shared
-  alias Phoenix.LiveView.JS
 
   @kinds ~w(trigger filter action channel schedule)
 
@@ -112,8 +111,11 @@ defmodule LanternUI.Agent.AutomationSentence do
       |> Shared.put_id(assigns.id, "sentence")
       |> assign(:parts, parts)
       |> assign(:tail, tail)
-      |> assign(:title, assigns.title || "New automation")
-      |> assign(:placeholder, assigns.placeholder || "When something happens, do something…")
+      |> assign(:title, assigns.title || Shared.translate("New automation"))
+      |> assign(
+        :placeholder,
+        assigns.placeholder || Shared.translate("When something happens, do something…")
+      )
 
     ~H"""
     <div
@@ -164,7 +166,7 @@ defmodule LanternUI.Agent.AutomationSentence do
         id={"#{@id}-options"}
         class="lui-agent-sentence-options"
         role="listbox"
-        aria-label="Suggestions"
+        aria-label={Shared.translate("Suggestions")}
         hidden
       >
         <span class="lui-agent-glide-mark"></span>
@@ -182,7 +184,9 @@ defmodule LanternUI.Agent.AutomationSentence do
         </div>
       </div>
       <div :if={@on_toggle} class="lui-agent-sentence-foot">
-        <span class="lui-agent-sentence-hint" aria-hidden="true">Tab to complete</span>
+        <span class="lui-agent-sentence-hint" aria-hidden="true">
+          {Shared.translate("Tab to complete")}
+        </span>
         <.button
           :if={is_nil(@enabled)}
           type="button"
@@ -190,21 +194,12 @@ defmodule LanternUI.Agent.AutomationSentence do
           variant="solid"
           class="lui-agent-btn"
           disabled={@ready == false}
-          phx-click={JS.dispatch("lui-agent:toggle", detail: %{checked: true})}
         >
-          Turn on
+          {Shared.translate("Turn on")}
         </.button>
         <span :if={!is_nil(@enabled)} class="lui-agent-sentence-switch" data-on={@enabled}>
-          {if @enabled, do: "On", else: "Off"}
-          <.switch
-            id={"#{@id}-switch"}
-            name="enabled"
-            form=""
-            controlled
-            checked={@enabled}
-            aria-label={@title}
-            on_change_client="lui-agent:toggle"
-          />
+          {Shared.translate(if @enabled, do: "On", else: "Off")}
+          <.switch id={"#{@id}-switch"} form="" checked={@enabled} aria-label={@title} />
         </span>
       </div>
     </div>
@@ -231,21 +226,18 @@ defmodule LanternUI.Agent.AutomationSentence do
         ><.glyph option={@option} /><span>{@option.label}</span></button>
       </:toggle>
       <.dropdown_header :if={@option.kind}>{kind(@option)}</.dropdown_header>
-      <button
+      <.dropdown_button
         :for={other <- @options}
         :if={other.kind == @option.kind}
-        type="button"
-        class="lui-dropdown-item"
-        role="menuitemradio"
-        aria-checked={to_string(other.value == @option.value)}
-        tabindex="-1"
+        radio
+        checked={other.value == @option.value}
         data-tag={@part.n}
         data-to={other.value}
       >
         {other.label}
-      </button>
+      </.dropdown_button>
       <.dropdown_separator />
-      <.dropdown_button data-tag={@part.n}><.icon name="x-mark" />Remove</.dropdown_button>
+      <.dropdown_button data-tag={@part.n}><.icon name="x-mark" />{Shared.translate("Remove")}</.dropdown_button>
     </.dropdown>
     """
   end
@@ -285,7 +277,7 @@ defmodule LanternUI.Agent.AutomationSentence do
     {part, seen |> count(:all) |> count(i)}
   end
 
-  defp kind(option), do: option.kind |> to_string() |> String.capitalize()
+  defp kind(option), do: option.kind |> to_string() |> String.capitalize() |> Shared.translate()
 
   defp count(seen, key), do: Map.update(seen, key, 1, &(&1 + 1))
 end

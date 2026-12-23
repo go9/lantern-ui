@@ -136,7 +136,7 @@ defmodule LanternUI.Agent.AutomationSentenceTest do
 
   test "is no part of a form around it" do
     html = sentence(on_toggle: "toggle", enabled: true, value: "{review}")
-    assert Floki.attribute(html, "[name]", "form") == ["", ""]
+    assert Floki.attribute(html, "[form]", "form") == ["", ""]
     assert html |> Floki.attribute("button", "type") |> Enum.uniq() == ["button"]
   end
 

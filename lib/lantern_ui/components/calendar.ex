@@ -1,128 +1,168 @@
 defmodule LanternUI.Components.Calendar do
   @moduledoc """
-  A month-grid calendar primitive — the pane the date pickers compose.
-
-      <.calendar id="cal" selected={~D[2026-02-03]} />
-      <.calendar id="cal" month={~D[2026-02-01]} week_start={1} min="2026-01-01" />
-
-  Server-renders the full initial grid (6 rows × 7 days, WAI-ARIA grid roles);
-  the `LanternCalendar` JS hook takes over month navigation and keyboard
-  interaction client-side (no LiveView round-trips — works in dead views and
-  embedded hosts). Selecting a day writes the ISO date to the element's
-  `data-value` and emits a `lantern:change` CustomEvent; pickers listen to that.
-
-  States: selected day = monochrome-primary fill, today = coral ring,
-  adjacent-month days dimmed, out-of-`min`/`max` days disabled.
+  `calendar/1` shows one month of days to pick from. For a date in a form use `date_picker/1`.
   """
 
   use Phoenix.Component
 
   alias LanternUI.Class
+  alias LanternUI.Dates
+  alias LanternUI.Shared
 
-  @week_days ~w(Su Mo Tu We Th Fr Sa)
+  @doc """
+  A month of days. The browser turns the pages, with the arrows or the lists of months and years;
+  the server hears which day was picked.
 
-  attr(:id, :string, required: true, doc: "Stable DOM id (state is persisted per id).")
-  attr(:month, Date, default: nil, doc: "month to display; defaults to selected || today")
-  attr(:selected, Date, default: nil, doc: "Currently selected date; highlighted in the grid.")
+      <.calendar selected={@day} on_change="pick_day" />
+      <.calendar min={~D[2026-12-07]} max={~D[2026-12-20]} week_start={1} on_change="pick_day" />
+
+  `on_change` names the event, and `phx-target` its component:
+
+      def handle_event("pick_day", %{"value" => day}, socket),
+        do: {:noreply, assign(socket, day: Date.from_iso8601!(day))}
+
+  Browser code can listen for `lantern:change`, with the day in `detail.value`.
+
+  The arrow keys move by a day or a week, Home and End to the ends of the week, Page Up and Page
+  Down by a month, and with Shift by a year. Enter picks the day.
+  """
+  attr(:id, :string, default: nil, doc: "Id of the calendar, sent with `on_change`.")
+
+  attr(:selected, :any,
+    default: nil,
+    doc: "The picked day, a `Date` or text such as `2026-12-24`."
+  )
+
+  attr(:month, :any,
+    default: nil,
+    doc: "Any day of the month to show. Without it: the month of `selected`, or this month."
+  )
+
+  attr(:min, :any, default: nil, doc: "First day that can be picked.")
+  attr(:max, :any, default: nil, doc: "Last day that can be picked.")
 
   attr(:week_start, :integer,
     default: 0,
     values: 0..6,
-    doc: "First weekday column; 0 is Sunday, 1 is Monday."
+    doc: "First day of the week: 0 is Sunday, 1 is Monday."
   )
 
-  attr(:min, :string, default: nil, doc: "ISO date; earlier days are disabled")
-  attr(:max, :string, default: nil, doc: "ISO date; later days are disabled")
-  attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
-  attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
+  attr(:on_change, :string,
+    default: nil,
+    doc: "Event sent to the server when a day is picked, with its `id` and `value`."
+  )
+
+  attr(:class, :any, default: nil, doc: "Extra classes.")
+  attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
 
   def calendar(assigns) do
-    month = assigns.month || assigns.selected || Date.utc_today()
-    month = Date.beginning_of_month(month)
+    [selected, month, min, max] =
+      for key <- [:selected, :month, :min, :max], do: Dates.to_date(assigns[key])
 
+    week_start = assigns.week_start || 0
+
+    # The day that Tab goes to. Its month is the one on show.
+    day =
+      if selected &&
+           (month == nil || Date.beginning_of_month(month) == Date.beginning_of_month(selected)),
+         do: selected,
+         else: month || Date.utc_today()
+
+    day = if min && Date.before?(day, min), do: min, else: day
+    day = if max && Date.after?(day, max), do: max, else: day
+    week_days = Dates.week_days()
+
+    # The browser draws the days again from the `data-*` of the root, so a patch does not have to
+    # send them: `Map.put` leaves them out of change tracking.
     assigns =
       assigns
-      |> assign(:month, month)
-      |> assign(:weeks, weeks(month, assigns.week_start))
-      |> assign(:weekday_labels, weekday_labels(assigns.week_start))
-      |> assign(:today, Date.utc_today())
-      |> assign(:min_d, assigns.min && Date.from_iso8601!(assigns.min))
-      |> assign(:max_d, assigns.max && Date.from_iso8601!(assigns.max))
+      |> Shared.put_id(assigns.id, "calendar")
+      |> assign(selected: selected, month: month, min: min, max: max, week_start: week_start)
+      |> Map.put(:days, days(day, week_start, selected, min, max))
+      |> Map.put(:title, Dates.title(day))
+      |> Map.put(:shown, day)
+      |> Map.put(:first?, min && Date.compare(Date.beginning_of_month(day), min) != :gt)
+      |> Map.put(:last?, max && Date.compare(Date.end_of_month(day), max) != :lt)
+      |> Map.put(:week_days, Enum.drop(week_days, week_start) ++ Enum.take(week_days, week_start))
 
     ~H"""
     <div
       id={@id}
       class={Class.merge(["lui-cal", @class])}
       phx-hook="LanternCalendar"
-      phx-update="ignore"
-      data-month={Date.to_iso8601(@month)}
-      data-value={@selected && Date.to_iso8601(@selected)}
-      data-week-start={@week_start}
+      data-value={@selected}
+      data-month={@month}
       data-min={@min}
       data-max={@max}
+      data-week-start={@week_start}
+      data-on-change={@on_change}
+      data-words={Dates.words(:calendar)}
       {@rest}
     >
       <div class="lui-cal-head">
-        <button type="button" class="lui-cal-nav" data-part="prev" aria-label="Previous month">
-          <LanternUI.Components.Icon.icon name="chevron-left" />
-        </button>
-        <span class="lui-cal-title" data-part="title" aria-live="polite">{title(@month)}</span>
-        <button type="button" class="lui-cal-nav" data-part="next" aria-label="Next month">
-          <LanternUI.Components.Icon.icon name="chevron-right" />
-        </button>
+        <button
+          type="button"
+          class="lui-cal-nav"
+          data-part="prev"
+          aria-label={Shared.translate("Previous month")}
+          disabled={@first?}
+        />
+        <%!-- The browser adds the other months and years. --%>
+        <span class="lui-cal-title">
+          <span><select data-part="month" aria-label={Shared.translate("month")}><option>
+            {Dates.month(@shown)}
+          </option></select></span><span><select
+            data-part="year"
+            aria-label={Shared.translate("year")}
+          ><option>{@shown.year}</option></select></span>
+        </span>
+        <span class="lui-sr-only" aria-live="polite">{@title}</span>
+        <button
+          type="button"
+          class="lui-cal-nav"
+          data-part="next"
+          aria-label={Shared.translate("Next month")}
+          disabled={@last?}
+        />
       </div>
-
-      <div role="grid" data-part="grid" class="lui-cal-grid" aria-label="Calendar">
+      <div role="grid" class="lui-cal-grid" aria-label={@title}>
         <div role="row" class="lui-cal-row">
-          <span :for={wd <- @weekday_labels} role="columnheader" class="lui-cal-wd">{wd}</span>
+          <span :for={name <- @week_days} role="columnheader" class="lui-cal-wd">{name}</span>
         </div>
-        <div :for={week <- @weeks} role="row" class="lui-cal-row">
+        <div :for={week <- @days} role="row" class="lui-cal-row">
           <button
             :for={day <- week}
             type="button"
             role="gridcell"
             class="lui-cal-day"
-            data-date={Date.to_iso8601(day)}
-            data-outside={day.month != @month.month || nil}
-            data-today={day == @today || nil}
-            aria-selected={day == @selected && "true"}
-            aria-label={Calendar.strftime(day, "%B %-d, %Y")}
-            disabled={disabled?(day, @min_d, @max_d)}
-            tabindex={if(focusable?(day, @selected, @month), do: "0", else: "-1")}
-          >
-            {day.day}
-          </button>
+            data-date={day.date}
+            data-outside={day.outside?}
+            aria-selected={day.selected? && "true"}
+            aria-label={Dates.day_name(day.date)}
+            disabled={day.disabled?}
+            tabindex={if day.tab?, do: 0, else: -1}
+          >{day.date.day}</button>
         </div>
       </div>
     </div>
     """
   end
 
-  @doc false
-  def weeks(month_start, week_start) do
-    days_back = Integer.mod(Date.day_of_week(month_start, :sunday) - 1 - week_start, 7)
-    first = Date.add(month_start, -days_back)
+  # Six weeks, so that the calendar keeps its height from month to month.
+  defp days(shown, week_start, selected, min, max) do
+    first = Date.beginning_of_month(shown)
+    start = Date.add(first, -Integer.mod(Date.day_of_week(first, :sunday) - 1 - week_start, 7))
 
-    for w <- 0..5 do
-      for d <- 0..6, do: Date.add(first, w * 7 + d)
+    for week <- 0..5 do
+      for day <- 0..6, date = Date.add(start, week * 7 + day) do
+        %{
+          date: date,
+          outside?: date.month != shown.month,
+          selected?: date == selected,
+          disabled?: (min && Date.before?(date, min)) || (max && Date.after?(date, max)),
+          tab?: date == shown
+        }
+      end
     end
-  end
-
-  defp weekday_labels(week_start) do
-    {a, b} = Enum.split(@week_days, week_start)
-    b ++ a
-  end
-
-  defp title(month), do: Calendar.strftime(month, "%B %Y")
-
-  defp disabled?(day, min_d, max_d) do
-    (min_d && Date.before?(day, min_d)) || (max_d && Date.after?(day, max_d)) || false
-  end
-
-  # Roving tabindex: the selected day (when visible) or the 1st of the month.
-  defp focusable?(day, selected, month) do
-    if selected && selected.month == month.month && selected.year == month.year,
-      do: day == selected,
-      else: day == month
   end
 end

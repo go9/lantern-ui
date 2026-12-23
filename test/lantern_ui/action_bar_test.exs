@@ -55,9 +55,9 @@ defmodule LanternUI.ActionBarTest do
       assert Floki.find(doc, "#page-actions-action-ZXhwb3J0-inline") != []
       assert Floki.find(doc, "#page-actions-action-ZXhwb3J0-menu[href='/export']") != []
       assert Floki.find(doc, "#page-actions-action-ZGVsZXRl-inline") != []
-      assert Floki.find(doc, "#page-actions-action-ZGVsZXRl-menu[data-tone='danger']") != []
+      assert Floki.find(doc, "#page-actions-action-ZGVsZXRl-menu[data-danger]") != []
       assert Floki.find(doc, "[role='menu']") != []
-      assert Floki.text(Floki.find(doc, ".lui-sr-only")) =~ "More"
+      assert Floki.find(doc, "[data-part='trigger'] > button[aria-label='More']") != []
     end
 
     test "scopes duplicate action ids to their own bars" do
@@ -65,8 +65,14 @@ defmodule LanternUI.ActionBarTest do
         render(fn assigns ->
           ~H"""
           <div>
-            <ActionBar.action_bar id="left" actions={[%{id: "edit", label: "Edit"}]} />
-            <ActionBar.action_bar id="right" actions={[%{id: "edit", label: "Edit"}]} />
+            <ActionBar.action_bar
+              id="left"
+              actions={[%{id: "edit", label: "Edit"}, %{id: "copy", label: "Copy"}]}
+            />
+            <ActionBar.action_bar
+              id="right"
+              actions={[%{id: "edit", label: "Edit"}, %{id: "copy", label: "Copy"}]}
+            />
           </div>
           """
         end)
@@ -78,11 +84,34 @@ defmodule LanternUI.ActionBarTest do
       assert length(Floki.find(doc, "#right-action-ZWRpdA-menu")) == 1
     end
 
+    test "one action has no menu that repeats it, unless it is only in the menu" do
+      html =
+        render(fn assigns ->
+          ~H"""
+          <div>
+            <ActionBar.action_bar id="one" actions={[%{id: "edit", label: "Edit"}]} />
+            <ActionBar.action_bar
+              id="hidden"
+              actions={[%{id: "edit", label: "Edit", promotable: false}]}
+            />
+          </div>
+          """
+        end)
+
+      doc = Floki.parse_fragment!(html)
+      assert length(Floki.find(doc, "#one-action-ZWRpdA-inline")) == 1
+      assert Floki.find(doc, "#one [role='menu']") == []
+      assert length(Floki.find(doc, "#hidden [role='menuitem']")) == 1
+    end
+
     test "encodes unusual descriptor ids in the bar-prefixed DOM ids" do
       html =
         render(fn assigns ->
           ~H"""
-          <ActionBar.action_bar id="safe-actions" actions={[%{id: "delete:item", label: "Delete"}]} />
+          <ActionBar.action_bar
+            id="safe-actions"
+            actions={[%{id: "delete:item", label: "Delete"}, %{id: "copy", label: "Copy"}]}
+          />
           """
         end)
 
@@ -194,7 +223,7 @@ defmodule LanternUI.ActionBarTest do
         end)
 
       doc = Floki.parse_fragment!(html)
-      assert [notice] = Floki.find(doc, "[data-action-bar-notice][data-tone='promo']")
+      assert [notice] = Floki.find(doc, "[data-action-bar-notice][data-color='promo']")
       assert Floki.attribute(notice, "data-notice-id") == ["sync-4"]
       assert Floki.attribute(notice, "data-tone-slots") == ["data-tone-slots"]
       assert Floki.attribute(notice, "role") == ["status"]

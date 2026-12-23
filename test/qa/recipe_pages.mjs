@@ -49,7 +49,6 @@ for (const width of [1440, 375]) {
       const m = await page.evaluate(() => {
         const px = (e) => (e ? e.getBoundingClientRect() : null)
         const container = document.querySelector(".lui-page-container")
-        const heading = document.querySelector(".lui-page-heading-title, .lui-settings-page-title")
         const first = document.querySelector(".lui-datatable, .lui-page-section, .lui-settings-section, .lui-form-group, .lui-empty, .lui-skeleton")
         const root = parseFloat(getComputedStyle(document.documentElement).fontSize)
         const main = document.querySelector(".lui-page-container")
@@ -60,8 +59,8 @@ for (const width of [1440, 375]) {
           root,
           overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
           containerW: px(container).width,
-          containerLeft: px(container).left,
-          headingLeft: px(heading)?.left ?? null,
+          contentLeft: px(container).left + parseFloat(getComputedStyle(container).paddingLeft),
+          titles: document.querySelectorAll(".lui-page-heading-title, .lui-settings-page-title").length,
           firstLeft: document.querySelector(".lui-settings-nav") ? px(document.querySelector(".lui-settings-nav")).left : px(first)?.left ?? null,
           maxControl: Math.max(0, ...controls.map((e) => px(e).height)),
           maxRow: Math.max(0, ...rows.map((e) => px(e).height)),
@@ -82,8 +81,8 @@ for (const width of [1440, 375]) {
         }
       })
       ok(id, m.overflow <= 0, `horizontal overflow ${m.overflow}px`)
-      ok(id, m.headingLeft === null || Math.abs(m.headingLeft - m.containerLeft - 0) < 40, "heading not inside the container gutter")
-      ok(id, m.firstLeft === null || m.headingLeft === null || Math.abs(m.firstLeft - m.headingLeft) <= 1, `content left ${m.firstLeft} != heading left ${m.headingLeft}`)
+      ok(id, m.titles === 0, "the body repeats the title of the page")
+      ok(id, m.firstLeft === null || Math.abs(m.firstLeft - m.contentLeft) <= 1, `content left ${m.firstLeft} != container's ${m.contentLeft}`)
       ok(id, m.containerW <= (c.name === "form" ? 36 : 80) * m.root + 1, `container ${m.containerW}px wider than its named max`)
       ok(id, m.maxRow <= 44, `row ${m.maxRow}px > 44`)
       ok(id, m.maxControl <= 32.5, `control ${m.maxControl}px > 32`)

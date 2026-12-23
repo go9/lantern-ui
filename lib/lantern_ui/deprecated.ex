@@ -11,24 +11,53 @@ defmodule LanternUI.Deprecated do
   require Logger
 
   @doc """
-  Emit a deprecation warning once per BEAM node per component name.
+  Emit a deprecation warning once per BEAM node per component name, or per `{component, attr}`.
 
   `removed_in` is the version the component goes away in.
   """
   def warn(component, replacement, removed_in \\ "1.0")
       when is_atom(component) and is_binary(replacement) and is_binary(removed_in) do
-    key = {__MODULE__, component}
+    once(
+      component,
+      "#{component}/1 is deprecated and will be removed in #{removed_in}; use #{replacement} instead"
+    )
+  end
 
-    unless :persistent_term.get(key, false) do
-      :persistent_term.put(key, true)
+  @doc """
+  The same for attributes of a component that stays: warns when one of them is set.
 
-      Logger.warning(
-        "LanternUI #{component}/1 is deprecated and will be removed in #{removed_in}; use #{replacement} instead"
+      warn_attrs(:modal, assigns, aria_label: "aria-label")
+  """
+  def warn_attrs(component, assigns, replacements) do
+    for {attr, replacement} <- replacements, assigns[attr] do
+      once(
+        {component, attr},
+        "#{component}/1 #{attr} is deprecated and will be removed in 1.0; use #{replacement} instead"
       )
     end
 
     :ok
   end
+
+  @doc false
+  # For a renamed attr or value: one warning per `key` per node.
+  def once(key, message) do
+    unless :persistent_term.get({__MODULE__, key}, false) do
+      :persistent_term.put({__MODULE__, key}, true)
+      Logger.warning("LanternUI " <> message)
+    end
+
+    :ok
+  end
+
+  @doc false
+  # Enum attrs are strings. An atom, the old form, still works until 1.0 and warns.
+  def string(value, attr) when is_atom(value) and not is_nil(value) do
+    once({attr, value}, "#{attr}={#{inspect(value)}} is deprecated; write #{attr}=\"#{value}\"")
+    Atom.to_string(value)
+  end
+
+  def string(value, _attr), do: value
 
   @doc """
   Deprecated components: `%{component, replacement, since, removed_in, evidence}`.
@@ -41,6 +70,27 @@ defmodule LanternUI.Deprecated do
   """
   def deprecated do
     [
+      %{
+        component: :area_chart,
+        replacement: ~s|<.time_series_chart type="area">|,
+        since: "0.13",
+        removed_in: "1.0",
+        evidence: "drew the same chart with an engine, a tooltip and a color of its own"
+      },
+      %{
+        component: :line_chart,
+        replacement: "<.time_series_chart>",
+        since: "0.13",
+        removed_in: "1.0",
+        evidence: "drew the same chart with an engine, a tooltip and a color of its own"
+      },
+      %{
+        component: :menu,
+        replacement: "<.dropdown>",
+        since: "0.13",
+        removed_in: "1.0",
+        evidence: "the same button with a list as dropdown/1; it takes the same items"
+      },
       %{
         component: :icon_button,
         replacement: ~s|<.button size="icon" label="...">|,
@@ -71,6 +121,13 @@ defmodule LanternUI.Deprecated do
           "eval task 03 steers models to property_row; same rows as dense description_list"
       },
       %{
+        component: :page_heading,
+        replacement: "title and actions of page_shell",
+        since: "0.13",
+        removed_in: "1.0",
+        evidence: "repeats in the body the title that page_shell already shows"
+      },
+      %{
         component: :topology_svg,
         replacement:
           "<.flow_canvas> (edges take source and target, on_select sends id, a node's state goes in the :node slot)",
@@ -84,7 +141,7 @@ defmodule LanternUI.Deprecated do
         since: "0.10",
         removed_in: "1.0",
         evidence:
-          "shell contract 0.10: page_header draws a second visible title row under the breadcrumb; page_shell makes the breadcrumb the one title (docs/recipes.md Block 1)"
+          "shell contract 0.10: page_header draws a second visible title row under the breadcrumb; page_shell makes the breadcrumb the one title"
       }
     ]
   end

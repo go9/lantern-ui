@@ -10,7 +10,7 @@ defmodule Rubric.Measure do
 
   @base %{n: "one", on: false, v: "a", errors: [], date: ~D[2026-12-01], page: 1, type: :line}
 
-  # {file stem, repeated items, [what changes: new assigns], more first assigns}
+  # {file stem and maybe one of its components, repeated items, [what changes: new assigns], more first assigns}
   defp scenarios do
     options = for i <- 1..50, do: {"Country #{i}", "c#{i}"}
     rows = for i <- 1..50, do: %{id: i, name: "Row #{i}", qty: i, status: "ok"}
@@ -41,6 +41,10 @@ defmodule Rubric.Measure do
       {"slider", 0, value: %{page: 2}},
       {"calendar", 42, selected: %{date: ~D[2026-12-02]}},
       {"date_picker", 0, value: %{date: ~D[2026-12-02]}},
+      {"date_picker date_time_picker", 0, value: %{date: ~D[2026-12-02]}},
+      {"date_picker time_picker", 0, disabled: %{on: true}},
+      # Two fields that share a calendar.
+      {"date_picker date_range_picker", 2, value: %{date: ~D[2026-12-02]}},
       {"datetime_field", 0, value: %{date: ~D[2026-12-02]}},
       {"data_table", 50,
        [
@@ -53,7 +57,8 @@ defmodule Rubric.Measure do
       {"list_row", 0, title: %{n: "two"}},
       {"description_list", 5, one_item: %{n: "two"}},
       {"pagination", 7, page: %{page: 2}},
-      {"charts", 270, [type: %{type: :area}], %{series: series()}},
+      {"charts", 270, [type: %{type: :area}, one_value: %{series: series(55)}],
+       %{series: series()}},
       {"stat", 0, value: %{n: "two"}},
       {"timeline", 5, one_item: %{n: "two"}},
       {"log_view", 20, one_line: %{n: "two"}},
@@ -82,23 +87,57 @@ defmodule Rubric.Measure do
       {"message_scroller", 10, one_item: %{n: "two"}},
       {"avatar", 0, initials: %{n: "two"}},
       {"theme", 0, preset: %{n: "two"}},
+      {"settings", 3, one_item: %{n: "two"}},
+      {"split_pane", 0, body: %{n: "two"}},
       {"tree", 20, one_item: %{n: "two"}},
+      {"diff_viewer", 20, one_line: %{n: "two"}},
+      {"loading_state", 0, label: %{n: "two"}},
+      {"text", 0, text: %{n: "two"}},
+      {"thinking", 5, one_item: %{n: "two"}, state: %{v: "done"}},
       # 5 options, a tag, and the 5 rows of its menu
       {"automation_sentence", 11, value: %{n: "When {o1} o"}, state: %{v: "edited"}},
       {"fine_tune_card", 8, value: %{page: 2}, state: %{v: "edited"}},
       # 10 cards and 9 lines
       {"flowchart", 19, one_card: %{n: "two"}, selected: %{v: "s3"}},
-      {"loading_state", 0, label: %{n: "two"}},
-      {"text", 0, text: %{n: "two"}},
-      {"thinking", 5, one_item: %{n: "two"}, state: %{v: "done"}},
+      {"approval_card", 9, one_item: %{n: "two"}, done: %{on: true}},
+      {"approval_expired", 0, state: %{v: "expired"}, reason: %{n: "two"}},
+      {"agent_ask", 3, state: %{v: "working"}, title: %{n: "two"}, error: %{errors: ["No"]}},
+      {"credential_setup", 2, state: %{v: "checking"}, error: %{n: "two"}},
       # 20 boxes and 19 lines
-      {"flow_canvas", 39, one_box: %{n: "two"}, selected: %{v: "n3"}}
+      {"flow_canvas", 39, one_box: %{n: "two"}, selected: %{v: "n3"}},
+      {"copy_button", 0, value: %{n: "two"}},
+      {"tags_input", 2, value: %{n: "two"}},
+      {"toggle_group", 0, value: %{n: "two"}},
+      {"file_upload", 0, label: %{n: "two"}},
+      {"shortcut", 0, value: %{n: "two"}},
+      {"collapsible", 0, header: %{n: "two"}, open: %{on: true}},
+      {"relative_time", 0, datetime: %{date: ~D[2026-12-02]}},
+      {"diff_table", 10, one_item: %{n: "two"}, excluded: %{page: 2}},
+      {"filter_table", 10, one_item: %{n: "two"}, value: %{v: "done"}},
+      {"records_table", 50, one_item: %{n: "two"}, selected: %{page: 3}},
+      {"insight_cards", 2, one_item: %{n: "two"}},
+      {"task_rows", 5, one_item: %{n: "two"}, state: %{v: "done"}},
+      {"task_plan", 5, one_item: %{n: "two"}, state: %{v: "done"}},
+      {"tool_chips", 5, one_item: %{n: "two"}, state: %{v: "done"}},
+      {"agent_screen", 0, name: %{n: "two"}, cursor: %{page: 2}},
+      {"agent_avatar", 0, name: %{n: "two"}, state: %{v: "done"}},
+      {"streaming_text", 5, text: %{n: "one two"}, state: %{on: true}},
+      {"context_cards", 5, one_item: %{n: "two"}},
+      {"code_block", 20, one_item: %{n: "two"}},
+      {"recommendation_card", 3, selected: %{v: "b"}, accepted: %{on: true}},
+      {"selection_actions", 5, state: %{v: "working"}, text: %{n: "two"}}
     ]
   end
 
-  defp series do
+  # With another value at one place when it is given.
+  defp series(new \\ nil) do
     for s <- 1..3 do
-      points = for i <- 1..90, do: %{x: i, y: :math.sin(i / 9 + s) * 50 + s * 10}
+      points =
+        for i <- 1..90 do
+          y = :math.sin(i / 9 + s) * 50 + s * 10
+          %{x: i, y: if({s, i} == {2, 40} && new, do: new, else: y)}
+        end
+
       %{id: "s#{s}", label: "S#{s}", points: points}
     end
   end
@@ -125,6 +164,56 @@ defmodule Rubric.Measure do
 
   defp html("date_picker", assigns),
     do: ~H|<.date_picker id="dp" name="d" label="Date" value={@date} />|
+
+  defp html("date_picker date_time_picker", assigns),
+    do: ~H|<.date_time_picker id="dp" name="d" label="Date" value={@date} />|
+
+  defp html("date_picker time_picker", assigns),
+    do: ~H|<.time_picker id="dp" name="d" label="Time" value="08:45" disabled={@on} />|
+
+  defp html("date_picker date_range_picker", assigns) do
+    form = to_form(%{"from" => assigns.date, "to" => "2026-12-24"}, as: :period)
+    assigns = assign(assigns, :form, form)
+    ~H|<.date_range_picker label="Period" start_field={@form[:from]} end_field={@form[:to]} />|
+  end
+
+  defp html("automation_sentence", assigns) do
+    ~H"""
+    <.automation_sentence
+      id="as"
+      value={if @n == "one", do: "When {o1} ", else: @n}
+      on_change="write"
+      on_toggle="toggle"
+      enabled={if(@v == "edited", do: true)}
+    >
+      <:option :for={i <- 1..5} value={"o#{i}"} label={"option #{i}"} kind="trigger" after="when" />
+    </.automation_sentence>
+    """
+  end
+
+  defp html("fine_tune_card", assigns) do
+    ~H"""
+    <.fine_tune_card id="ft" title="Card" on_change="tune" state={if(@v == "edited", do: @v)}>
+      <:choice name="layout" label="Layout" value="Row" options={["Row", "Grid"]} />
+      <:number :for={i <- 1..4} name={"n#{i}"} label="Width" value={if i == 1, do: @page, else: i} />
+      <:select name="type" label="Type" value="Classic" options={["Classic"]} />
+    </.fine_tune_card>
+    """
+  end
+
+  defp html("flowchart", assigns) do
+    ~H"""
+    <.flowchart id="fw" label="New orders" on_select="select" selected={@v}>
+      <:step
+        :for={i <- 1..10}
+        id={"s#{i}"}
+        kind="Step"
+        title={if i == 5, do: @n, else: "Step #{i}"}
+        icon="inbox"
+      />
+    </.flowchart>
+    """
+  end
 
   defp html("kbd", assigns), do: ~H|<.kbd keys={["⌘", @n]} />|
   defp html("stat", assigns), do: ~H|<.stat_card id="st" label="Revenue" value={@n} />|
@@ -178,9 +267,11 @@ defmodule Rubric.Measure do
 
   defp html("menu", assigns) do
     ~H"""
-    <.menu id="mn" label={@n}>
-      <.menu_item :for={i <- 1..10}>Item {i}</.menu_item>
-    </.menu>
+    <.menubar id="mn" label="Bar">
+      <.menubar_menu id="mn-file" label={@n}>
+        <.menu_item :for={i <- 1..10}>Item {i}</.menu_item>
+      </.menubar_menu>
+    </.menubar>
     """
   end
 
@@ -240,7 +331,7 @@ defmodule Rubric.Measure do
     <.timeline>
       <.timeline_item
         :for={i <- 1..5}
-        status={:done}
+        status="done"
         label="Deployed"
         at="2h ago"
         title={if i == 3, do: @n, else: "Step #{i}"}
@@ -252,9 +343,12 @@ defmodule Rubric.Measure do
   defp html("log_view", assigns) do
     ~H"""
     <.log_view id="lv" label="Log">
-      <.log_line :for={i <- 1..20} at="12:00:00" severity={:info}>
-        {if i == 3, do: @n, else: "Line #{i}"}
-      </.log_line>
+      <.log_line
+        :for={i <- 1..20}
+        at="12:00:00"
+        severity="info"
+        text={if i == 3, do: @n, else: "Line #{i}"}
+      />
     </.log_view>
     """
   end
@@ -309,6 +403,25 @@ defmodule Rubric.Measure do
     """
   end
 
+  defp html("settings", assigns) do
+    ~H"""
+    <.settings_page title="Settings">
+      <.settings_section :for={i <- 1..3} title={"Section #{i}"}>
+        {if i == 2, do: @n, else: "Body"}
+      </.settings_section>
+    </.settings_page>
+    """
+  end
+
+  defp html("split_pane", assigns) do
+    ~H"""
+    <.split_pane id="sp" label="Width of the list">
+      <:primary>List</:primary>
+      <:secondary>{@n}</:secondary>
+    </.split_pane>
+    """
+  end
+
   defp html("breadcrumb", assigns) do
     ~H"""
     <.breadcrumb>
@@ -347,47 +460,24 @@ defmodule Rubric.Measure do
 
   defp html("tree", assigns) do
     ~H"""
-    <.tree id="tr" label="Files">
-      <.tree_item :for={i <- 1..20} id={"tr-#{i}"} label={if i == 5, do: @n, else: "Node #{i}"} />
+    <.tree :let={t} id="tr" label="Files">
+      <.tree_item
+        :for={i <- 1..20}
+        tree={t}
+        id={"tr-#{i}"}
+        label={if i == 5, do: @n, else: "Node #{i}"}
+      />
     </.tree>
     """
   end
 
-  defp html("automation_sentence", assigns) do
+  defp html("diff_viewer", assigns) do
     ~H"""
-    <.automation_sentence
-      id="as"
-      value={if @n == "one", do: "When {o1} ", else: @n}
-      on_change="write"
-      on_toggle="toggle"
-      enabled={if(@v == "edited", do: true)}
-    >
-      <:option :for={i <- 1..5} value={"o#{i}"} label={"option #{i}"} kind="trigger" after="when" />
-    </.automation_sentence>
-    """
-  end
-
-  defp html("fine_tune_card", assigns) do
-    ~H"""
-    <.fine_tune_card id="ft" title="Card" on_change="tune" state={if(@v == "edited", do: @v)}>
-      <:choice name="layout" label="Layout" value="Row" options={["Row", "Grid"]} />
-      <:number :for={i <- 1..4} name={"n#{i}"} label="Width" value={if i == 1, do: @page, else: i} />
-      <:select name="type" label="Type" value="Classic" options={["Classic"]} />
-    </.fine_tune_card>
-    """
-  end
-
-  defp html("flowchart", assigns) do
-    ~H"""
-    <.flowchart id="fw" label="New orders" on_select="select" selected={@v}>
-      <:step
-        :for={i <- 1..10}
-        id={"s#{i}"}
-        kind="Step"
-        title={if i == 5, do: @n, else: "Step #{i}"}
-        icon="inbox"
-      />
-    </.flowchart>
+    <.diff_viewer
+      id="dv"
+      old={Enum.map_join(1..20, "\n", &"Line #{&1}")}
+      new={Enum.map_join(1..20, "\n", &if(&1 == 10, do: "Line #{@n}", else: "Line #{&1}"))}
+    />
     """
   end
 
@@ -409,6 +499,98 @@ defmodule Rubric.Measure do
     </.thinking>
     """
   end
+
+  defp html("approval_card", assigns) do
+    ~H"""
+    <.approval_card id="ac" label="Launch" on_submit="go" done={if @on, do: "Sent"}>
+      <:page :for={i <- 1..3} id={i} title={if i == 2, do: @n, else: "Question #{i}"}>
+        <.choices name={"q#{i}"} options={["Food trucks", "Freezers", "Scoop shops"]} other="Else" />
+      </:page>
+    </.approval_card>
+    """
+  end
+
+  defp html("approval_expired", assigns) do
+    ~H"""
+    <.approval_expired
+      id="ae"
+      title="Send the order?"
+      state={if @v == "expired", do: "expired", else: "waiting"}
+      reason={@n}
+      expires_at={~U[2026-12-01 09:00:00Z]}
+      on_submit="go"
+    >
+      12 tubs
+    </.approval_expired>
+    """
+  end
+
+  defp html("agent_ask", assigns) do
+    ~H"""
+    <.agent_ask
+      id="ask"
+      type="choice"
+      title={@n}
+      options={["Food trucks", "Freezers", "Scoop shops"]}
+      state={if @v == "working", do: "working", else: "waiting"}
+      error={List.first(@errors)}
+      on_submit="go"
+    >
+      The first market decides the packaging.
+    </.agent_ask>
+    """
+  end
+
+  defp html("credential_setup", assigns) do
+    ~H"""
+    <.credential_setup
+      id="cs"
+      title="Connect chat"
+      state={if @v == "checking", do: "checking", else: "editing"}
+      on_submit="go"
+    >
+      <:field name="token" label="Bot token" hint="Permissions" prefix="xoxb-" error={@n} />
+      <:field name="secret" label="Signing secret" pattern="[a-f0-9]{32}" />
+    </.credential_setup>
+    """
+  end
+
+  defp html("tags_input", assigns),
+    do: ~H|<.tags_input name="tags" label="Tags" value={["bug", @n]} />|
+
+  defp html("toggle_group", assigns) do
+    ~H"""
+    <.toggle_group name="days" label="Days" value={[@n]}>
+      <:toggle value="one">One</:toggle>
+      <:toggle value="two">Two</:toggle>
+    </.toggle_group>
+    """
+  end
+
+  defp html("file_upload", assigns) do
+    ~H"""
+    <.file_upload
+      upload={%Phoenix.LiveView.UploadConfig{name: :f, ref: "f-ref"}}
+      on_cancel="x"
+      label={@n}
+    />
+    """
+  end
+
+  defp html("shortcut", assigns), do: ~H|<.shortcut id="sc" key="c" phx-value-n={@n} />|
+  defp html("copy_button", assigns), do: ~H|<.copy_button id="cb" value={@n} />|
+
+  defp html("collapsible", assigns) do
+    ~H"""
+    <.collapsible open={@on}>
+      <:header>{@n}</:header>
+      Text
+    </.collapsible>
+    """
+  end
+
+  defp html("relative_time", assigns),
+    do: ~H|<.relative_time id="rt" datetime={NaiveDateTime.new!(@date, ~T[12:00:00])} />|
 
   defp html("flow_canvas", assigns) do
     ~H"""
@@ -432,15 +614,172 @@ defmodule Rubric.Measure do
     """
   end
 
+  defp html("diff_table", assigns) do
+    ~H"""
+    <.diff_table
+      id="dt"
+      title="Menu"
+      rows={for i <- 1..10, do: %{id: i, change: if(rem(i, 4) == 0, do: "added")}}
+      excluded={[@page * 4]}
+      on_toggle="toggle"
+    >
+      <:col :let={row} label="Flavor">{if row.id == 3, do: @n, else: "Flavor #{row.id}"}</:col>
+      <:col :let={row} label="Supplier">Supplier {row.id}</:col>
+    </.diff_table>
+    """
+  end
+
+  defp html("filter_table", assigns) do
+    ~H"""
+    <.filter_table
+      id="ft"
+      label="Tasks"
+      rows={for i <- 1..10, do: %{id: i, status: if(rem(i, 2) == 0, do: "done", else: "todo")}}
+      value={@v}
+      on_change="filter"
+    >
+      <:filter value="todo" color="warning">To do</:filter>
+      <:filter value="done" color="success">Done</:filter>
+      <:col :let={row} label="Task">{if row.id == 3, do: @n, else: "Task #{row.id}"}</:col>
+      <:col label="Status" />
+    </.filter_table>
+    """
+  end
+
+  defp html("records_table", assigns) do
+    ~H"""
+    <.records_table
+      id="rt"
+      label="Companies"
+      rows={
+        for i <- 1..50, do: %{id: i, name: "Company #{i}", note: if(i == 3, do: @n, else: "Note")}
+      }
+      selected={[@page]}
+      on_select="select"
+      on_sort="sort"
+    >
+      <:col :let={row} label="Company" key="name" sortable>{row.name}</:col>
+      <:col :let={row} label="Links">company-{row.id}.example.com</:col>
+      <:col :let={row} label="Note">{row.note}</:col>
+    </.records_table>
+    """
+  end
+
+  defp html("insight_cards", assigns) do
+    ~H"""
+    <.insight_cards id="ic">
+      <:card>
+        <p>{@n}</p>
+        <.insight_chart id="ic1" label="Trend">
+          <:series name="Mint" values={[3, 1, 4, 1, 5]} />
+        </.insight_chart>
+      </:card>
+      <:card>
+        <p>Two</p>
+      </:card>
+    </.insight_cards>
+    """
+  end
+
+  defp html("task_rows", assigns) do
+    ~H"""
+    <.task_rows>
+      <.task_row
+        :for={i <- 1..5}
+        id={"tr-#{i}"}
+        state={if(i == 3 and @v == "done", do: "done", else: "running")}
+      >
+        {if i == 3, do: @n, else: "Task #{i}"}
+        <:step detail="sent">Draft</:step>
+      </.task_row>
+    </.task_rows>
+    """
+  end
+
+  defp html("task_plan", assigns) do
+    ~H"""
+    <.task_plan
+      id="tp"
+      title="Restock"
+      state={if(@v == "done", do: "done", else: "running")}
+      on_stop="stop"
+    >
+      <:step :for={i <- 1..5} id={i} state="done">{if i == 3, do: @n, else: "Step #{i}"}</:step>
+    </.task_plan>
+    """
+  end
+
+  defp html("tool_chips", assigns) do
+    ~H"""
+    <.tool_chips id="tc" label="5 tool calls" open={@v != "done"}>
+      <:tool :for={i <- 1..5} label={if i == 3, do: @n, else: "Edit #{i}"} target="a.ex" output="+a" />
+    </.tool_chips>
+    """
+  end
+
+  defp html("agent_screen", assigns),
+    do: ~H|<.agent_screen id="as" name={@n} cursor={{@page, 20}} />|
+
+  defp html("agent_avatar", assigns),
+    do:
+      ~H|<.agent_avatar id="aa" name={@n} state={if(@v == "done", do: "idle", else: "working")} />|
+
+  defp html("streaming_text", assigns) do
+    ~H"""
+    <.streaming_text id="st" streaming={@on} on_retry="again" on_feedback="rate">
+      <p>{@n}</p>
+      <:source :for={i <- 1..3} title={"Page #{i}"} href={"https://example.com/#{i}"} image="/a.svg" />
+      <:follow_up :for={i <- 1..2} on_click="ask">Question {i}</:follow_up>
+    </.streaming_text>
+    """
+  end
+
+  defp html("context_cards", assigns) do
+    ~H"""
+    <.context_cards label="Found" count={5}>
+      <:card :for={i <- 1..5} title={"Rule #{i}"} source="rules.pdf" badge="PDF" href="/rules">
+        {if i == 3, do: @n, else: "Text #{i}"}
+      </:card>
+    </.context_cards>
+    """
+  end
+
+  defp html("code_block", assigns) do
+    lines = for i <- 1..20, do: if(i == 7, do: "call(#{assigns.n})", else: "line(#{i})")
+    assigns = assign(assigns, :code, Enum.join(lines, "\n"))
+    ~H|<.code_block id="cb" filename="a.ex" code={@code} />|
+  end
+
+  defp html("recommendation_card", assigns) do
+    ~H"""
+    <.recommendation_card id="rc" title="Order?" selected={@v} accepted={@on} on_accept="order">
+      <:option value="a" title="Cones" confidence={3}>Order cones</:option>
+      <:option value="b" title="Cups" confidence={2}>Order cups</:option>
+      <:option value="c" title="All">Order it all</:option>
+    </.recommendation_card>
+    """
+  end
+
+  defp html("selection_actions", assigns) do
+    ~H"""
+    <.selection_actions id="sa" on_action="edit" state={if(@v == "a", do: "idle", else: @v)}>
+      <p id="sa-p">{@n}</p>
+      <:action :for={i <- 1..5} name={"do-#{i}"} more={i > 2}>Do {i}</:action>
+    </.selection_actions>
+    """
+  end
+
   def run(only) do
-    for scenario <- scenarios(), stem = elem(scenario, 0), only == [] or stem in only do
-      {stem, items, changes, extra} =
+    for scenario <- scenarios(),
+        [stem | _] = String.split(elem(scenario, 0)),
+        only == [] or stem in only do
+      {name, items, changes, extra} =
         case scenario do
-          {stem, items, changes} -> {stem, items, changes, %{}}
+          {name, items, changes} -> {name, items, changes, %{}}
           full -> full
         end
 
-      measure(stem, items, changes, Map.merge(@base, extra))
+      measure(name, items, changes, Map.merge(@base, extra))
       stem
     end
     |> then(&(only -- &1))

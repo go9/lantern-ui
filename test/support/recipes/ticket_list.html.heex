@@ -1,0 +1,36 @@
+<.data_table
+  id="tickets"
+  rows={@tickets}
+  meta={@meta}
+  path="/tickets"
+  fill
+  views={["list"]}
+  search_field={:title}
+  data-lantern-list-nav
+>
+  <:filter
+    field={:status}
+    label="Status"
+    options={[{"In progress (1)", "in_progress"}, {"To do (1)", "todo"}]}
+    prompt="All statuses"
+  />
+  <:list_item :let={ticket}>
+    <.list_row
+      identifier={ticket.identifier}
+      title={ticket.title}
+      parent={ticket.parent}
+      navigate={ticket.href}
+      selected={ticket.selected}
+      data-lantern-list-item
+    >
+      <:leading>
+        <.status_glyph status={ticket.status} />
+        <span>{ticket.status |> Atom.to_string() |> String.replace("_", " ")}</span>
+      </:leading>
+      <:meta>
+        <.badge size="sm">{ticket.tag}</.badge>
+      </:meta>
+      <:trailing>{ticket.date}</:trailing>
+    </.list_row>
+  </:list_item>
+</.data_table>

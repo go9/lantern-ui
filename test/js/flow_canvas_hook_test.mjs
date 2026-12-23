@@ -1,4 +1,4 @@
-// The sums of `assets/js/zag/flow_canvas.js`, and what LanternFlowCanvas keeps over a patch.
+// The sums of `assets/js/hooks/flow_canvas.js`, and what LanternFlowCanvas keeps over a patch.
 // The gestures themselves need a real browser: test/qa/flow_canvas.mjs.
 
 import assert from "node:assert/strict"
@@ -7,7 +7,7 @@ import { afterEach, test } from "node:test"
 
 import { keydown, mountHook } from "./helpers/dom.mjs"
 import { claimEscape, leaveLayer } from "../../assets/js/layer.js"
-import { areaOf, curve, fit, LanternFlowCanvas, loose, makeRoom, refusal, zoomAt } from "../../assets/js/zag/flow_canvas.js"
+import { areaOf, curve, fit, LanternFlowCanvas, loose, makeRoom, refusal, zoomAt } from "../../assets/js/hooks/flow_canvas.js"
 
 const box = ([x, y, w, h]) => ({ x, y, w, h })
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`)
@@ -90,7 +90,7 @@ const node = (id, x, more = "") => `
     <button data-part="box"></button><button data-part="output"></button>
   </div>`
 
-const words = JSON.stringify({ none: "Nothing takes {from}.", keys: "Connect {from}.", to: "Connect {from} to", target: "{to}", no: "{from} cannot connect to {to}.", joined: "{from} is already connected to {to}." })
+const words = JSON.stringify({ none: "Nothing takes %{from}.", keys: "Connect %{from}.", to: "Connect %{from} to", target: "%{to}", no: "%{from} cannot connect to %{to}.", joined: "%{from} is already connected to %{to}." })
 
 const page = (attrs = "", web = 300) => `
   <div id="flow" data-words='${words}' data-on-connect="connect" data-on-select="select" ${attrs}>

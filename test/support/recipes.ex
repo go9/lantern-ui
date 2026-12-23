@@ -5,9 +5,8 @@ defmodule LanternUI.Recipes do
 
   @names ~w(
     linear_list_row
-    grouped_list
+    ticket_list
     flat_table
-    record_page
     inbox
     project_overview
     icon_toolbar

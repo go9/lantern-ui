@@ -21,6 +21,11 @@
 .lui-btn.lui-agent-btn:active { scale: 0.96; }
 .lui-btn.lui-agent-btn[data-variant="outline"] { border-color: transparent; box-shadow: var(--lui-agent-shadow-button); }
 
+/* The check takes the place of the icon while the text is on the clipboard. */
+.lui-agent-copy:not([data-copied]) > .lui-icon:nth-of-type(2),
+.lui-agent-copy[data-copied] > .lui-icon:nth-of-type(1) { display: none; }
+.lui-btn.lui-agent-copy[data-copied] { color: var(--lantern-success); }
+
 /* <.progress shape="ring" size="sm" class="lui-agent-ring">: thin, with its caption inside. */
 .lui-agent-ring { display: inline-grid; place-items: center; }
 .lui-agent-ring > * { grid-area: 1 / 1; }

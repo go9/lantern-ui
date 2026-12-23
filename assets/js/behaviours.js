@@ -1,14 +1,9 @@
 // Library behaviours consumers opt into with data attributes — no page-local
 // hook. `installBehaviours(document)` is idempotent per document.
 
-const PERSIST_PREFIX = "lantern:persist:"
+import { keyIsFree } from "./layer.js"
 
-function typingTarget(el) {
-  if (!el || el === document.body) return false
-  const tag = el.tagName
-  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true
-  return Boolean(el.isContentEditable)
-}
+const PERSIST_PREFIX = "lantern:persist:"
 
 function listItems(list) {
   return [...list.querySelectorAll("[data-lantern-list-item]")].filter(
@@ -33,30 +28,26 @@ function openListItem(item) {
 }
 
 function onListNavKey(e) {
-  if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return
-  if (typingTarget(e.target)) return
-  const list = e.target.closest?.("[data-lantern-list-nav]")
-  if (!list) return
+  const list =
+    e.target.closest?.("[data-lantern-list-nav]") || document.querySelector('[data-lantern-list-nav="page"]')
+  if (!list || !keyIsFree(e, list)) return
 
   const items = listItems(list)
   if (items.length === 0) return
   const current = items.find((item) => item === e.target || item.contains(e.target))
-  if (e.key === "Enter") {
-    if (!current) return
+  let next = null
+  if (!current) {
+    // From elsewhere on the page only the letters count, and the first one returns to the row people left.
+    if (e.key === "j" || e.key === "k") next = items.find((item) => item.tabIndex === 0) || items[0]
+  } else if (e.key === "Enter") {
+    if (current !== e.target) return
     e.preventDefault()
     openListItem(current)
     return
-  }
-
-  const from = current || items[0]
-  const idx = items.indexOf(from)
-  let next = null
-
-  if (e.key === "j" || e.key === "ArrowDown") next = items[Math.min(idx + 1, items.length - 1)]
-  else if (e.key === "k" || e.key === "ArrowUp") next = items[Math.max(idx - 1, 0)]
+  } else if (e.key === "j" || e.key === "ArrowDown") next = items[Math.min(items.indexOf(current) + 1, items.length - 1)]
+  else if (e.key === "k" || e.key === "ArrowUp") next = items[Math.max(items.indexOf(current) - 1, 0)]
   else if (e.key === "Home") next = items[0]
   else if (e.key === "End") next = items[items.length - 1]
-  else return
 
   if (next && next !== current) {
     e.preventDefault()
@@ -145,6 +136,18 @@ function restoreAll(doc) {
   }
 }
 
+// `color_input`: the text posts, and the picker beside it, which has no name, follows and fills it.
+function onColor(e) {
+  const { target, type } = e
+  if (target.matches?.(".lui-color-swatch")) {
+    e.stopPropagation()
+    target.nextElementSibling.value = target.value
+    target.nextElementSibling.dispatchEvent(new Event(type, { bubbles: true }))
+  } else if (target.matches?.(".lui-color-hex")) {
+    target.previousElementSibling.value = target.value.replace(/^#(.)(.)(.)$/, "#$1$1$2$2$3$3")
+  }
+}
+
 export function installBehaviours(doc = typeof document === "undefined" ? null : document) {
   if (!doc?.documentElement) return
   if (doc.documentElement.dataset.lanternBehaviours === "1") {
@@ -154,8 +157,11 @@ export function installBehaviours(doc = typeof document === "undefined" ? null :
   doc.documentElement.dataset.lanternBehaviours = "1"
   doc.addEventListener("keydown", onListNavKey, true)
   doc.addEventListener("click", onPersistClick)
-  doc.addEventListener("toggle", onPersistToggle, true)
+  doc.addEventListener("input", onColor)
+  doc.addEventListener("change", onColor)
   restoreAll(doc)
+  // Joining puts `open` back the way the server sent it.
+  doc.defaultView?.addEventListener("phx:page-loading-stop", () => restoreAll(doc))
   const Observer = doc.defaultView?.MutationObserver
   if (!Observer) return
   let timer = 0
@@ -166,21 +172,14 @@ export function installBehaviours(doc = typeof document === "undefined" ? null :
   mo.observe(doc.documentElement, { childList: true, subtree: true })
 }
 
+// Only what a person does counts: a patch opens and closes a `<details>` too.
 function onPersistClick(e) {
-  const toggle = e.target.closest("[data-lantern-persist-toggle]")
-  if (!toggle) return
+  const toggle = e.target.closest("[data-lantern-persist-toggle], details[data-lantern-persist] > summary")
+  if (!toggle || e.defaultPrevented) return
   const root = persistRoot(toggle)
   const key = root.getAttribute("data-lantern-persist")
   if (!key) return
   const next = !isPersistedOpen(root)
-  setPersistedOpen(root, next)
+  if (root.tagName !== "DETAILS") setPersistedOpen(root, next)
   writePersist(root, key, next ? "open" : "closed")
-}
-
-function onPersistToggle(e) {
-  const root = e.target
-  if (!root.matches?.("details[data-lantern-persist]")) return
-  const key = root.getAttribute("data-lantern-persist")
-  if (!key) return
-  writePersist(root, key, root.open ? "open" : "closed")
 }

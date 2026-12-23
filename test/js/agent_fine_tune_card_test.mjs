@@ -2,7 +2,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import { mountHook } from "./helpers/dom.mjs"
-import hooks from "../../priv/static/lantern_ui_agent.js"
+import hooks from "./helpers/agent.mjs"
 
 const HTML = `<form>
   <label data-value="324"><span class="lui-agent-tune-scrub">W</span><input type="number" name="width" value="324" min="40" max="999"></label>

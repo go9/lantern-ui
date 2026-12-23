@@ -4,18 +4,12 @@
 // (MIT, © 2025 Netoum.com); hook wiring adapted from Corex
 // `assets/hooks/select.ts`. See THIRD_PARTY_NOTICES.md. Lantern differences:
 //
-// - No groups, no redirect, no update_trigger flag, no value-input part —
-//   lantern options are flat `{value, label}` pairs and the single hidden
+// - No groups, no redirect, no update_trigger flag, no value-input part: the
+//   options are read from the server's own markup and the single hidden
 //   <select> is the only form control.
-// - Toggle label keeps lantern's contract: placeholder when empty, the
-//   label when one is picked, "N selected" for multi-picks (Zag's
-//   `valueAsString` would join labels instead).
-// - `max` (multi-select cap) is lantern-only; enforced by reverting picks
-//   past the cap.
-// - Event namespace is `lantern:*`, matching `LanternUI.open_dialog`.
-// - Positioning is fixed to bottom-start + sameWidth (what the legacy
-//   `LanternSelect` hook did through floating-ui); no per-instance
-//   `data-position-*` attrs in this prototype.
+// - The button shows the placeholder, the labels, or "N selected" when they do not fit.
+// - A search box in the list filters the options (`filter`).
+// - The machine owns the value until the server sends another `data-value`.
 
 import { connect, machine, collection } from "@zag-js/select"
 import {
@@ -23,6 +17,7 @@ import {
   VanillaMachine,
   canPushEvent,
   createZagLiveHook,
+  datasetKeyChanged,
   dispatchInputFormEvents,
   getBoolean,
   getDir,
@@ -30,106 +25,97 @@ import {
   idMatches,
   notifyChange,
   parseDatasetValueList,
-  partPropsMethod,
   readPayloadId,
-  readStringListControlledZagProps,
-  readUpdatedServerStringList,
-  safeParseJson,
   syncInputFormAssociation,
 } from "./bridge.js"
 
-import { floating, markLayerPositioned, prepareLayerPositioning, syncLayer } from "../layer.js"
+import { floating, isComposing, markLayerPositioned, prepareLayerPositioning, syncLayer } from "../layer.js"
 const SCOPE = "select"
 
 const part = (name) => `[data-scope="${SCOPE}"][data-part="${name}"]`
 
+const itemElements = (el) => [...el.querySelectorAll(part("item"))]
+
 function readItems(el) {
-  const raw = el.getAttribute("data-items") ?? "[]"
-  const parsed = safeParseJson(raw, [])
-  return Array.isArray(parsed) ? parsed : []
+  return itemElements(el).map(({ dataset, textContent }) => ({
+    value: dataset.value ?? "",
+    label: textContent.trim(),
+    keywords: dataset.keywords?.split("\n") ?? [],
+  }))
 }
 
-function collectionConfig(items) {
-  return {
-    items,
-    itemToValue: (item) => String(item.value ?? ""),
-    itemToString: (item) => item.label,
-    isItemDisabled: (item) => !!item.disabled,
-  }
-}
-
-function findItem(options, value) {
-  return options.find((item) => String(item.value ?? "") === String(value))
-}
+const itemCollection = (items) =>
+  collection({ items, itemToValue: (item) => item.value, itemToString: (item) => item.label })
 
 export class LanternSelect extends Component {
   constructor(el, props) {
     super(el, props)
-    this._options = props.collection?.items ?? []
-    this.placeholder = getString(this.el, "placeholder") || ""
+    this.options = props.collection.items
   }
 
-  get options() {
-    return Array.isArray(this._options) ? this._options : []
+  get searchInput() {
+    return this.el.querySelector('[data-part="search-input"]')
   }
 
-  setOptions(options) {
-    this._options = Array.isArray(options) ? options : []
+  get query() {
+    return this.searchInput?.value.trim().toLowerCase() ?? ""
   }
 
+  /** The options the search leaves, all of them without a search. */
   getCollection() {
-    return collection(collectionConfig(this.options))
+    const { query, options = [] } = this
+    const found = ({ label, keywords }) => [label.toLowerCase(), ...keywords].some((text) => text.includes(query))
+    return itemCollection(query ? options.filter(found) : options)
+  }
+
+  /** Applies the search and marks the best match: a whole keyword (a scanned code), or the first. */
+  filter() {
+    const { query } = this
+    const items = this.getCollection()
+    this.machine.updateProps({ collection: items })
+    const best = query && (items.items.find((item) => item.keywords.includes(query)) ?? items.items[0])
+    if (best) this.api.setHighlightValue(best.value)
+    else this.api.clearHighlightValue()
+    this.render()
   }
 
   initMachine(props) {
-    const getCollection = this.getCollection.bind(this)
-    return new VanillaMachine(machine, {
-      ...props,
-      get collection() {
-        return getCollection()
-      },
-    })
+    return new VanillaMachine(machine, props)
   }
 
   initApi() {
     return this.zagConnect(connect)
   }
 
-  applyItemProps() {
-    const contentEl = this.el.querySelector(part("content"))
-    if (!contentEl) return
-    const isOwnedByContent = (el) => el.closest(part("content")) === contentEl
-
-    contentEl.querySelectorAll(part("item")).forEach((itemEl) => {
-      if (!isOwnedByContent(itemEl)) return
-      const item = findItem(this.options, itemEl.dataset.value ?? "")
-      if (!item) return
-
-      this.spreadProps(itemEl, this.api.getItemProps({ item }))
-
-      const textEl = itemEl.querySelector(part("item-text"))
-      if (textEl) this.spreadProps(textEl, this.api.getItemTextProps({ item }))
-
-      const indicatorEl = itemEl.querySelector(part("item-indicator"))
-      if (indicatorEl) this.spreadProps(indicatorEl, this.api.getItemIndicatorProps({ item }))
-    })
+  /** Tab goes on from the button, as with a native select, and takes the marked option along. */
+  leave(event) {
+    const { highlightedValue, multiple } = this.api
+    if (highlightedValue != null && !multiple) this.api.selectValue(highlightedValue)
+    event.stopPropagation() // the list keeps Tab inside
+    // A dialog around it may have moved the focus already.
+    if (!event.defaultPrevented) this.el.querySelector(part("trigger")).focus()
+    // Without this a frame later the button would take the focus back.
+    this.machine.service.send({ type: "CLOSE", restoreFocus: false })
   }
 
-  /** Lantern toggle contract: placeholder / single label / "N selected". */
-  updateTriggerText() {
-    const valueText = this.el.querySelector(`${part("trigger")} ${part("item-text")}`)
-    if (!valueText) return
-    const values = this.api.value ?? []
-    if (values.length === 0) {
-      valueText.textContent = this.placeholder
-      valueText.setAttribute("data-empty", "")
-    } else if (values.length === 1) {
-      valueText.textContent = findItem(this.options, values[0])?.label ?? this.placeholder
-      valueText.removeAttribute("data-empty")
-    } else {
-      valueText.textContent = `${values.length} selected`
-      valueText.removeAttribute("data-empty")
+  applyItemProps() {
+    const found = this.getCollection()
+    for (const el of itemElements(this.el)) {
+      const item = found.find(el.dataset.value ?? "")
+      el.hidden = !item
+      if (item) this.spreadProps(el, this.api.getItemProps({ item }))
     }
+    const empty = this.el.querySelector(".lui-select-noresults")
+    if (empty) empty.hidden = found.size > 0
+  }
+
+  updateTriggerText() {
+    const text = this.el.querySelector(".lui-select-value")
+    const { value } = this.api
+    const chosen = this.options.filter((item) => value.includes(item.value))
+    text.textContent = chosen.length ? chosen.map((item) => item.label).join(", ") : text.dataset.placeholder
+    text.toggleAttribute("data-empty", !chosen.length)
+    if (chosen.length > 1 && text.scrollWidth > text.clientWidth) text.textContent = `${chosen.length} selected`
   }
 
   /** Mirror `values` onto the form control. */
@@ -149,17 +135,11 @@ export class LanternSelect extends Component {
     const hiddenSelect = this.el.querySelector(part("hidden-select"))
     if (!hiddenSelect?.name || !hiddenSelect.form?.hasAttribute("phx-change")) return
     this.setHiddenValue(hiddenSelect, values)
-    if (!getBoolean(this.el, "controlled")) return dispatchInputFormEvents(hiddenSelect)
-    // Zag reports nothing here, because its value waits for the server. LiveView needs the event
-    // on the control itself, and Zag must not take it for another pick.
-    this.syncing = true
-    hiddenSelect.dispatchEvent(new CustomEvent("change", { bubbles: true }))
-    this.syncing = false
+    dispatchInputFormEvents(hiddenSelect)
   }
 
   render() {
-    const root = this.el.querySelector(part("root")) ?? this.el
-    this.spreadProps(root, this.api.getRootProps())
+    this.spreadProps(this.el.querySelector(part("root")), this.api.getRootProps())
 
     const hiddenSelect = this.el.querySelector(part("hidden-select"))
     if (hiddenSelect) {
@@ -171,20 +151,27 @@ export class LanternSelect extends Component {
       syncInputFormAssociation(hiddenSelect, this.el)
     }
 
-    for (const name of ["control", "trigger", "clear-trigger", "positioner"]) {
-      const el = this.el.querySelector(part(name))
-      if (!el) continue
-      if (name === "positioner") syncLayer(el, this.api.open, { positionBeforeReveal: true })
-      this.spreadProps(el, this.api[partPropsMethod(name)]())
-    }
+    const trigger = this.el.querySelector(part("trigger"))
+    // The server says whether the list is a listbox or, with a search box, a dialog.
+    const { "aria-haspopup": _popup, ...triggerProps } = this.api.getTriggerProps()
+    this.spreadProps(trigger, triggerProps)
 
-    const contentEl = this.el.querySelector(part("content"))
-    if (contentEl) {
-      this.spreadProps(contentEl, this.api.getContentProps())
-      this.applyItemProps()
-    }
+    const clear = this.el.querySelector(part("clear-trigger"))
+    if (clear) this.spreadProps(clear, { ...this.api.getClearTriggerProps(), hidden: !this.api.value.some(Boolean) })
 
-    this.placeholder = getString(this.el, "placeholder") || ""
+    const positioner = this.el.querySelector(part("positioner"))
+    syncLayer(positioner, this.api.open, { positionBeforeReveal: true })
+    this.spreadProps(positioner, this.api.getPositionerProps())
+
+    const search = this.searchInput
+    const content = this.api.getContentProps()
+    // Focus stays in the search box: it is the tab stop, and it announces the marked option.
+    if (search) content.tabIndex = -1
+    delete content["aria-labelledby"] // it names a label that is not there; the server gave an aria-label
+    this.spreadProps(this.el.querySelector(part("content")), content)
+    if (search && content["data-activedescendant"]) search.setAttribute("aria-activedescendant", content["data-activedescendant"])
+    else search?.removeAttribute("aria-activedescendant")
+    this.applyItemProps()
     this.updateTriggerText()
   }
 }
@@ -193,64 +180,31 @@ export class LanternSelect extends Component {
 // Hook wiring
 // ---------------------------------------------------------------------------
 
-function serverValueKey(el) {
-  return JSON.stringify(parseDatasetValueList(el.dataset.value).map(String).sort())
+const serverValue = (el) => parseDatasetValueList(el.dataset.value)
+const sameValues = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort())
+
+/** Takes the server's value, and tells nobody: the server knows. */
+function followServer(hook, select) {
+  hook.fromServer = true
+  select.api.setValue(serverValue(hook.el))
+  queueMicrotask(() => { hook.fromServer = false })
 }
 
-function selectLayoutProps(el) {
-  const props = {
-    id: el.id,
-    disabled: getBoolean(el, "disabled"),
-    multiple: getBoolean(el, "multiple"),
-    invalid: getBoolean(el, "invalid"),
-    dir: getDir(el),
-    form: getString(el, "form"),
-    positioning: floating({
-      placement: "bottom-start",
-      sameWidth: true,
-      onPositioned: (details) => markLayerPositioned(el.querySelector(part("positioner")), details),
-    }),
-  }
-  const triggerId = getString(el, "triggerId")
-  if (triggerId) props.ids = { trigger: triggerId }
-  return props
-}
-
-function createOnValueChange(getEl, pushEvent, canPush, getLastValue, setLastValue) {
-  return (details) => {
-    const el = getEl()
-    if (el.__lanternSelect?.syncing) return
-    const next = (details.value ?? []).map(String)
-
-    // Lantern-only multi cap: revert picks past `max`, keep the rest.
-    const max = Number.parseInt(el.dataset.max || "", 10)
-    if (el.hasAttribute("data-multiple") && Number.isFinite(max) && max > 0 && next.length > max) {
-      const component = getEl().__lanternSelect
-      component?.api.setValue(getLastValue())
-      return
-    }
-    setLastValue(next)
-
-    // Controlled mode: a change that already matches the server value is an
-    // echo of our own patch — do not re-sync or re-notify.
-    if (getBoolean(el, "controlled")) {
-      const echo = JSON.stringify([...next].sort()) === serverValueKey(el)
-      if (echo) return
-    }
-
-    const component = getEl().__lanternSelect
-    component?.syncHiddenSelect(next)
-
-    notifyChange({
-      el,
-      canPushServer: canPush(),
-      pushEvent,
-      payload: { id: el.id, value: next },
-      serverEventName: getString(el, "onChange"),
-      clientEventName: getString(el, "onChangeClient"),
-    })
-  }
-}
+const layoutProps = (el) => ({
+  id: el.id,
+  ids: { trigger: el.dataset.triggerId },
+  disabled: getBoolean(el, "disabled"),
+  multiple: getBoolean(el, "multiple"),
+  invalid: getBoolean(el, "invalid"),
+  required: getBoolean(el, "required"),
+  composite: !el.querySelector('[data-part="search-input"]'),
+  dir: getDir(el),
+  positioning: floating({
+    placement: "bottom-start",
+    sameWidth: true,
+    onPositioned: (details) => markLayerPositioned(el.querySelector(part("positioner")), details),
+  }),
+})
 
 export const LanternZagSelect = createZagLiveHook({
   key: "select",
@@ -258,112 +212,107 @@ export const LanternZagSelect = createZagLiveHook({
 
   mount(hook, { dom, server }) {
     const el = hook.el
-    const pushEvent = hook.pushEvent.bind(hook)
-    const canPush = () => canPushEvent(hook.liveSocket)
+    const controlled = getBoolean(el, "controlled")
 
-    let lastValue = null
-    const onValueChange = createOnValueChange(
-      () => hook.el,
-      pushEvent,
-      canPush,
-      () => lastValue ?? [],
-      (next) => {
-        lastValue = next
-      }
-    )
-
-    const items = readItems(el)
     const component = new LanternSelect(el, {
-      ...selectLayoutProps(el),
-      collection: collection(collectionConfig(items)),
-      onValueChange,
-      ...readStringListControlledZagProps(el),
+      ...layoutProps(el),
+      collection: itemCollection(readItems(el)),
+      [controlled ? "value" : "defaultValue"]: serverValue(el),
+      onOpenChange({ open }) {
+        if (open || !component.searchInput?.value) return
+        component.searchInput.value = ""
+        component.filter()
+      },
+      onValueChange({ value }) {
+        if (hook.fromServer && sameValues(value, serverValue(el))) return
+        if (controlled && sameValues(value, serverValue(el))) return
+        component.syncHiddenSelect(value)
+        notifyChange({
+          el,
+          canPushServer: canPushEvent(hook.liveSocket),
+          pushEvent: hook.pushEvent.bind(hook),
+          payload: { id: el.id, value },
+          serverEventName: getString(el, "onChange"),
+          clientEventName: getString(el, "onChangeClient"),
+        })
+      },
     })
-    component.setOptions(items)
-    lastValue = [...(component.api.value ?? [])].map(String)
     el.__lanternSelect = component
-    hook.lastItemsJson = el.getAttribute("data-items") ?? "[]"
+
     const prepareOpen = (event) => {
-      const trigger = event.target?.closest?.(part("trigger"))
-      if (trigger && el.contains(trigger) && !component.api.open) {
+      if (event.target.closest(part("trigger")) && !component.api.open)
         prepareLayerPositioning(el.querySelector(part("positioner")))
-      }
     }
     dom.add("pointerdown", prepareOpen, true)
     dom.add("keydown", (event) => {
+      if (isComposing(event)) return event.stopPropagation()
+      if (event.key === "Tab" && component.api.open) return component.leave(event)
       if (["Enter", " ", "ArrowDown"].includes(event.key)) prepareOpen(event)
+      // In the search box these keys edit the text. Zag would choose or move with them.
+      if (event.target === component.searchInput && [" ", "Home", "End"].includes(event.key)) event.stopPropagation()
+      if (["Delete", "Backspace"].includes(event.key) && event.target.matches(part("trigger")) && el.querySelector(part("clear-trigger")))
+        component.api.clearValue()
     }, true)
+    for (const type of ["input", "change"]) {
+      dom.add(type, (event) => {
+        if (event.target !== component.searchInput) return
+        event.stopPropagation() // it is not a field of the form
+        if (type === "input") component.filter()
+      })
+    }
 
-    // Zag also fires a change when the server sets the value. That is no edit.
-    dom.add("change", (event) => {
-      if (getBoolean(el, "controlled") && !component.syncing && event.target.form?.hasAttribute("phx-change"))
-        event.stopPropagation()
-    })
+    hook.onReset = (event) => {
+      if (event.target === el.querySelector(part("hidden-select"))?.form) followServer(hook, component)
+    }
+    document.addEventListener("reset", hook.onReset)
 
-    dom.add("lantern:select:set-value", (event) => {
-      const value = event.detail?.value
-      if (value !== undefined) component.api.setValue(value.map(String))
-    })
+    // In a closed modal the names have no width, so whether they fit shows when it opens.
+    hook.resize = new ResizeObserver(() => component.updateTriggerText())
+    hook.resize.observe(el)
 
-    dom.add("lantern:select:set-open", (event) => {
-      if (typeof event.detail?.open === "boolean") component.api.setOpen(event.detail.open)
-    })
-
-    server.add("lantern:select:set-value", (payload) => {
-      if (!idMatches(el.id, readPayloadId(payload))) return
-      const value = payload?.value
-      if (Array.isArray(value)) component.api.setValue(value.map(String))
-    })
-
-    server.add("lantern:select:set-open", (payload) => {
-      if (!idMatches(el.id, readPayloadId(payload))) return
-      if (typeof payload?.open === "boolean") component.api.setOpen(payload.open)
-    })
+    const setValue = ({ value } = {}) => Array.isArray(value) && component.api.setValue(value.map(String))
+    const setOpen = ({ open } = {}) => typeof open === "boolean" && component.api.setOpen(open)
+    for (const [name, set] of [["lantern:select:set-value", setValue], ["lantern:select:set-open", setOpen]]) {
+      dom.add(name, (event) => set(event.detail))
+      server.add(name, (payload) => idMatches(el.id, readPayloadId(payload)) && set(payload))
+    }
 
     return component
   },
 
+  destroy(hook) {
+    document.removeEventListener("reset", hook.onReset)
+    hook.resize?.disconnect()
+  },
+
   update(hook, select) {
-    // Options replaced server-side (e.g. new choices): refresh the collection.
-    const json = hook.el.getAttribute("data-items") ?? "[]"
-    let itemsChanged = false
-    if (json !== hook.lastItemsJson) {
-      hook.lastItemsJson = json
-      select.setOptions(readItems(hook.el))
-      itemsChanged = true
-    }
+    const items = readItems(hook.el)
+    const itemsChanged = JSON.stringify(items) !== JSON.stringify(select.options)
+    select.options = items
 
-    const valuePatch = readUpdatedServerStringList(hook.el, hook.beforeAttrs)
-
-    // Drop client selections whose options disappeared server-side.
-    if (itemsChanged && valuePatch.value === undefined) {
-      const available = new Set(select.options.map((item) => String(item.value ?? "")))
-      const current = (select.api.value ?? []).map(String)
-      const next = current.filter((v) => available.has(v))
-      if (next.length !== current.length) select.api.setValue(next)
-    }
+    const value = serverValue(hook.el)
+    const valueChanged = datasetKeyChanged(hook.beforeAttrs, hook.el, "value")
+    const controlled = getBoolean(hook.el, "controlled")
 
     select.updateProps(
       {
-        ...selectLayoutProps(hook.el),
+        ...layoutProps(hook.el),
         collection: select.getCollection(),
-        ...(valuePatch.value !== undefined ? { value: valuePatch.value } : {}),
+        ...(controlled && valueChanged ? { value } : {}),
       },
       { force: itemsChanged }
     )
 
-    // Always re-render: a morph may have reset server-rendered text (the
-    // trigger label) or option selectedness to stale assigns while the
-    // machine holds newer client state. render() re-asserts machine truth
-    // without dispatching form events.
-    select.render()
-
-    hook.el.removeAttribute("data-loading")
-    if (getBoolean(hook.el, "disabled")) return
-    const trigger = hook.el.querySelector(part("trigger"))
-    if (trigger && !trigger.hasAttribute("disabled")) {
-      trigger.disabled = false
-      trigger.removeAttribute("disabled")
+    if (valueChanged && !controlled) {
+      followServer(hook, select)
+    } else if (itemsChanged) {
+      // A chosen option that the server took away is no longer chosen.
+      const chosen = select.api.value
+      const left = chosen.filter((v) => items.some((item) => item.value === v))
+      if (left.length < chosen.length) select.api.setValue(left)
     }
+
+    // A patch may have put back the server's text and form value.
+    select.render()
   },
 })

@@ -30,7 +30,7 @@ defmodule LanternUI.FlowCanvasWordsTest do
     assert doc |> Floki.find("li") |> Floki.text() |> String.trim() == "<{to} connects to B>"
 
     [words] = Floki.attribute(doc, "data-words")
-    assert Jason.decode!(words)["no"] == "<{from} cannot connect to {to}.>"
+    assert Jason.decode!(words)["no"] == "<%{from} cannot connect to %{to}.>"
 
     for name <- Floki.attribute(doc, "button:not([data-part=box])", "aria-label"),
         do: assert(name =~ "<")

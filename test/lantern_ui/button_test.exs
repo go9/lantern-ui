@@ -117,6 +117,18 @@ defmodule LanternUI.ButtonTest do
         assert html_attr(doc, "data-disabled") != []
       end
     end
+
+    test "a disabled link has no events left for a script to fire" do
+      assigns = %{}
+
+      doc =
+        parse(
+          ~H|<.button href="#" disabled id="go" phx-click="go" phx-value-id="1" onclick="go()">Go</.button>|
+        )
+
+      assert html_attr(doc, "id") == ["go"]
+      for name <- ~w(phx-click phx-value-id onclick), do: assert(html_attr(doc, name) == [])
+    end
   end
 
   test "disabled sets the native attribute, with and without a tooltip" do
@@ -127,6 +139,76 @@ defmodule LanternUI.ButtonTest do
           parse(~H|<.button disabled size="icon" label="Save">x</.button>|)
         ] do
       assert html_attr(doc, "button.lui-btn", "disabled") != []
+    end
+  end
+
+  describe "disabled_reason" do
+    test "stays in the tab order, does nothing, and says why" do
+      assigns = %{}
+
+      doc =
+        parse(~H"""
+        <.button
+          disabled
+          disabled_reason="Only owners."
+          phx-click="go"
+          name="a"
+          form="f"
+          id="b"
+          data-x="1"
+        >
+          Go
+        </.button>
+        """)
+
+      for {name, value} <- [
+            {"type", "button"},
+            {"aria-disabled", "true"},
+            {"id", "b"},
+            {"data-x", "1"}
+          ],
+          do: assert(html_attr(doc, "button.lui-btn", name) == [value])
+
+      for name <- ~w(disabled phx-click name form),
+          do: assert(html_attr(doc, "button.lui-btn", name) == [])
+
+      assert doc |> Floki.find("[role=tooltip]") |> Floki.text() =~ "Only owners."
+      # Enter in a field presses the first submit button of its form, and this one is off.
+      assert html_attr(doc, "button[hidden]", "form") == ["f"]
+      assert html_attr(doc, "button[hidden]", "disabled") != []
+    end
+
+    test "on a link and on an icon, whose tooltip keeps the name" do
+      assigns = %{}
+      doc = parse(~H|<.button navigate="/x" disabled disabled_reason="No.">Go</.button>|)
+      assert html_attr(doc, "a.lui-btn", "tabindex") == ["0"]
+      assert html_attr(doc, "a.lui-btn", "href") == []
+
+      doc =
+        parse(
+          ~H|<.button type="button" size="icon" label="Pin" disabled disabled_reason="No.">x</.button>|
+        )
+
+      assert doc |> Floki.find("[role=tooltip] span") |> Enum.map(&Floki.text/1) == [
+               "Pin:",
+               "No."
+             ]
+
+      assert Floki.find(doc, "button[hidden]") == []
+    end
+
+    test "counts only while disabled" do
+      assigns = %{nothing: nil}
+
+      doc =
+        parse(~H|<.button disabled={@nothing} disabled_reason="No." phx-click="go">Go</.button>|)
+
+      assert html_attr(doc, "phx-click") == ["go"]
+      assert html_attr(doc, "aria-disabled") == []
+      assert Floki.find(doc, "[role=tooltip]") == []
+
+      doc = parse(~H|<.button disabled disabled_reason={@nothing}>Go</.button>|)
+      assert html_attr(doc, "disabled") != []
     end
   end
 

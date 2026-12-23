@@ -8,9 +8,18 @@ defmodule LanternUI.QA.PatchLive do
 
   @options [{"Active", "active"}, {"Archived", "archived"}, {"Deleted", "deleted"}]
 
+  @meta %{
+    flop: %{page_size: 10, order_by: nil, order_directions: nil},
+    params: %{},
+    current_page: 1,
+    total_pages: 1,
+    page_size: 10,
+    total_count: 3
+  }
+
   def mount(_params, _session, socket) do
     mount = System.unique_integer([:positive])
-    {:ok, assign(socket, tick: 0, mount: mount, options: @options)}
+    {:ok, assign(socket, tick: 0, mount: mount, options: @options, meta: @meta)}
   end
 
   def handle_event("tick", _params, socket), do: {:noreply, update(socket, :tick, &(&1 + 1))}
@@ -43,6 +52,10 @@ defmodule LanternUI.QA.PatchLive do
         <:header>Two</:header><:panel>2 {@tick}</:panel>
       </.accordion_item>
     </.accordion>
+    <.collapsible id="collapsible">
+      <:header>Section {@tick}</:header>
+      <input id="collapsible-input" aria-label="Section text" />
+    </.collapsible>
     <.tabs id="tabs-root">
       <.tabs_list id="tabs" aria-label={"Tabs #{@tick}"}>
         <:tab name="a">A</:tab>
@@ -68,6 +81,61 @@ defmodule LanternUI.QA.PatchLive do
     <.thinking id="thinking" state="done" label={"Thought #{@tick}"}>
       <:step on_click="look">Step {@tick}</:step>
     </.thinking>
+    <.data_table
+      id="table"
+      rows={@options}
+      row_id={&elem(&1, 1)}
+      meta={@meta}
+      path="/patch"
+      column_settings
+    >
+      <:filter field={:name} type={:text} label="Name" />
+      <:filter field={:state} type={:text} label="State" />
+      <:col :let={{name, _}} label="Name">{name} {@tick}</:col>
+      <:col :let={{_, state}} label="State">{state}</:col>
+    </.data_table>
+    <%!-- These also get another state with the patch. --%>
+    <.task_rows>
+      <.task_row id="task" state={if @tick == 0, do: "running", else: "done"} rank={1}>
+        Task
+        <:step>Step {@tick}</:step>
+      </.task_row>
+    </.task_rows>
+    <.task_plan
+      id="plan"
+      title="Plan"
+      state={if @tick == 0, do: "running", else: "waiting"}
+      on_stop="stop"
+      on_approve="approve"
+    >
+      <:step id="one" state={if @tick == 0, do: "running", else: "waiting"} ask="Go on?">One</:step>
+    </.task_plan>
+    <.tool_chips id="tools" label={"Run #{@tick}"} finished_at={if @tick > 0, do: DateTime.utc_now()}>
+      <:tool label="Read" output={"line #{@tick}"} />
+    </.tool_chips>
+    <.agent_screen id="screen" name="Agent" recording_since={if @tick > 0, do: DateTime.utc_now()}>
+      <:actions><button id="screen-action">Patched {@tick}</button></:actions>
+    </.agent_screen>
+    <.sent_message id="sent" text="Cones?" on_edit="look" data-tick={@tick} />
+    <.streaming_text id="answer" copy_text={"#{@tick}"}>
+      Answer {@tick}
+      <:source title={"Page #{@tick}"} href="https://example.com" />
+    </.streaming_text>
+    <.streaming_text id="stream" streaming>
+      <p>Read this. {String.duplicate("More words. ", 40 + @tick * 20)}</p>
+      <details>
+        <summary>Steps</summary><span>Step {@tick}</span>
+      </details>
+    </.streaming_text>
+    <.recommendation_card id="card" title={"Order #{@tick}?"} on_select="look">
+      <:option value="a" title="A">A</:option>
+      <:option value="b" title="B">B {@tick}</:option>
+    </.recommendation_card>
+    <.selection_actions id="passage" on_action="look">
+      <p id="passage-text" phx-no-format>Number {@tick} One two three</p>
+      <:action name="explain">Explain {@tick}</:action>
+      <:action name="shorten" more>Shorten</:action>
+    </.selection_actions>
     """
   end
 end

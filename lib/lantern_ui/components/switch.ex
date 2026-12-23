@@ -1,22 +1,12 @@
 defmodule LanternUI.Components.Switch do
   @moduledoc """
-  Toggle switch for binary settings.
+  A switch for a setting that acts at once. Where there is a Save button, use `checkbox/1`.
 
-      <.switch field={@form[:notifications]} label="Enable notifications" />
-      <.switch name="dark" checked={@dark} label="Dark mode" size="sm" color="accent" />
+  A hidden input sends `unchecked_value` when the switch is off, so the server always gets
+  the field.
 
-  A hidden input always submits `unchecked_value` so forms receive a param even
-  when the switch is off.
-
-  The toggle is Zag-driven (a `@zag-js/switch` state machine, loaded on
-  demand): the hook root carries `data-zag` plus `data-scope="switch"` /
-  `data-part` anatomy, and Zag owns checked state, keyboard, and ARIA while
-  the native inputs stay the form surface. Styling stays `lui-*` tokens.
-  Two modes:
-
-    * client (default) — Zag owns the value from the initial `checked`.
-    * server-driven (`controlled`) — the server value (`checked`) is truth;
-      toggles flow out through `on_change`, patches flow in.
+  In a form, `phx-change` hears about it. Outside one, use `phx-click`: the event has the
+  `value` when the switch is on, and no `value` when it is off.
   """
   use Phoenix.Component
 
@@ -24,6 +14,12 @@ defmodule LanternUI.Components.Switch do
   alias LanternUI.Components.Form
   alias LanternUI.Shared
 
+  @doc """
+  A form `field`, or `name` and `checked`.
+
+      <.switch field={@form[:notifications]} label="Notifications" />
+      <.switch name="public" checked={@public} label="Public page" phx-click="public" />
+  """
   attr(:id, :any, default: nil, doc: "Element id; derived from field when omitted.")
   attr(:name, :string, default: nil, doc: "Form input name; derived from field when omitted.")
   attr(:value, :any, default: nil, doc: "Current value used to derive checked state.")
@@ -40,7 +36,13 @@ defmodule LanternUI.Components.Switch do
   attr(:description, :string, default: nil, doc: "Helper text under the label stack.")
   attr(:errors, :list, default: [], doc: "Validation messages; derived from field when used.")
   attr(:size, :string, default: "md", values: ~w(sm md lg), doc: "Track and thumb size.")
-  attr(:color, :string, default: "accent", doc: "On-state track color token.")
+
+  attr(:color, :string,
+    default: "accent",
+    values: ~w(primary accent info success warning danger),
+    doc: "Color of the track when on."
+  )
+
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
 
   attr(:field, Phoenix.HTML.FormField,
@@ -50,23 +52,13 @@ defmodule LanternUI.Components.Switch do
 
   attr(:disabled, :boolean, default: false, doc: "Render disabled and non-interactive.")
 
-  attr(:controlled, :boolean,
-    default: false,
-    doc: "Server-driven checked state: `checked` is truth, patches flow into the machine."
-  )
-
-  attr(:on_change, :string,
+  attr(:disabled_reason, :string,
     default: nil,
-    doc: "Server event pushed on toggle (`lantern:switch:set-checked` replies)."
-  )
-
-  attr(:on_change_client, :string,
-    default: nil,
-    doc: "Bubbling DOM CustomEvent dispatched on toggle."
+    doc: "Why it is `disabled`. Shows after the `description`."
   )
 
   attr(:rest, :global,
-    include: ~w(form phx-change phx-target phx-click),
+    include: ~w(autofocus form required),
     doc: "Arbitrary HTML/`phx-*` attributes passed through."
   )
 
@@ -74,71 +66,67 @@ defmodule LanternUI.Components.Switch do
     do: assigns |> Shared.assign_field() |> switch()
 
   def switch(assigns) do
+    reason = if assigns.disabled, do: assigns.disabled_reason
+    notes = Enum.filter([assigns.description, reason], & &1)
+
     assigns =
       assigns
-      |> assign(:invalid?, assigns.errors != [])
-      |> then(fn a ->
-        if is_nil(a.checked),
-          do: assign(a, :checked, to_string(a.value) == to_string(a.checked_value)),
-          else: a
-      end)
+      |> assign(:description, if(notes != [], do: Enum.join(notes, " ")))
+      |> Shared.assign_errors()
+      |> assign(
+        :checked,
+        Shared.checked?(assigns.checked, assigns.value, assigns.checked_value || "true")
+      )
+      # References need an id that stays: a generated one changes when its text does.
+      |> assign(:ref, assigns.id)
       |> Shared.put_id(:input_id, assigns.id, "switch")
-      |> then(&assign(&1, :checked_json, Jason.encode!(!!&1.checked)))
 
     ~H"""
     <div
-      id={"#{@input_id}-switch"}
       class={Class.merge(["lui-switch-field", @class])}
-      phx-hook="LanternSwitch"
-      phx-mounted={Shared.ignore_zag_attrs("switch")}
-      data-zag
-      data-input-id={@input_id}
-      data-controlled={@controlled || nil}
-      data-value={if @controlled, do: @checked_json}
-      data-default-value={unless @controlled, do: @checked_json}
+      data-size={@size || "md"}
       data-disabled={@disabled || nil}
       data-invalid={@invalid? || nil}
-      data-on-change={@on_change}
-      data-on-change-client={@on_change_client}
     >
-      <div class="lui-switch-row">
-        <label
-          class="lui-switch"
-          data-scope="switch"
-          data-part="root"
-          data-size={@size}
-          data-color={@color}
-          data-disabled={@disabled || nil}
+      <label class="lui-switch" style={"--lui-c: var(--lantern-#{@color || "accent"})"}>
+        <input
+          type="hidden"
+          name={@name}
+          value={to_string(@unchecked_value || "false")}
+          disabled={@disabled}
+          form={@rest[:form]}
+        />
+        <input
+          type="checkbox"
+          role="switch"
+          id={@input_id}
+          name={@name}
+          value={to_string(@checked_value || "true")}
+          checked={@checked}
+          disabled={@disabled}
+          class="lui-switch-input"
+          aria-labelledby={@ref && @label && "#{@ref}-label"}
+          aria-invalid={@invalid? && "true"}
+          {Shared.described(@ref, @errors, @description, nil, @rest)}
+          {@rest}
+        />
+        <span class="lui-switch-track" aria-hidden="true"><span class="lui-switch-thumb"></span></span>
+      </label>
+      <div :if={@label || @description || @invalid?} class="lui-switch-texts">
+        <Form.label
+          :if={@label}
+          id={@ref && "#{@ref}-label"}
+          for={@input_id}
+          sublabel={@sublabel}
+          class="lui-switch-label"
         >
-          <input
-            type="hidden"
-            name={@name}
-            value={to_string(@unchecked_value)}
-            disabled={@disabled}
-            form={@rest[:form]}
-          />
-          <input
-            type="checkbox"
-            id={@input_id}
-            name={@name}
-            value={to_string(@checked_value)}
-            checked={@checked}
-            disabled={@disabled}
-            class="lui-switch-input"
-            aria-invalid={@invalid? && "true"}
-            aria-describedby={@invalid? && @input_id && "#{@input_id}-error"}
-            {@rest}
-          />
-          <span class="lui-switch-track" data-scope="switch" data-part="control" aria-hidden="true">
-            <span class="lui-switch-thumb" data-scope="switch" data-part="thumb"></span>
-          </span>
-        </label>
-        <Form.label :if={@label} for={@input_id} sublabel={@sublabel} class="lui-switch-label">
           {@label}
         </Form.label>
+        <p :if={@description} id={@ref && "#{@ref}-description"} class="lui-description">
+          {@description}
+        </p>
+        <Shared.field_footer id={@ref} errors={@errors} help_text={nil} />
       </div>
-      <p :if={@description} class="lui-description">{@description}</p>
-      <Form.error :for={msg <- @errors} id={@input_id && "#{@input_id}-error"}>{msg}</Form.error>
     </div>
     """
   end

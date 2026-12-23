@@ -90,7 +90,12 @@ defmodule LanternUI.Agent.FineTuneCard do
       |> Shared.put_id(assigns.id, "fine-tune")
       |> assign(
         :status,
-        assigns.label || %{"working" => "Adjust", "edited" => "Edited"}[assigns.state]
+        assigns.label ||
+          case assigns.state do
+            "working" -> Shared.translate("Adjust")
+            "edited" -> Shared.translate("Edited")
+            _ -> nil
+          end
       )
 
     ~H"""
@@ -158,10 +163,9 @@ defmodule LanternUI.Agent.FineTuneCard do
           name={select.name}
           value={select[:value]}
           options={select.options}
-          placeholder={select[:placeholder] || "Select…"}
+          placeholder={select[:placeholder] || Shared.translate("Select…")}
           size="sm"
           class="lui-agent-menu"
-          controlled
         />
       </div>
     </form>

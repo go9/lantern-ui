@@ -6,28 +6,12 @@ Each recipe is one when-to-use line plus one HEEx block built **only** from lant
 
 Swap the fixture assigns (`@ticket`, `@paths`, …) for the host's LiveView assigns. String paths in the recipes compile without verified routes; prefer `~p` in the app.
 
-## Page shell
+A whole list, detail, settings or dashboard page is not here: `mix lantern.gen.page` writes it. Which page to start from, and what to use for what, is in [the lantern-page skill](https://github.com/go9/lantern-ui/blob/main/skills/lantern-page/references/pages.md).
 
-Every routed page renders exactly one `<.page_shell>`. It owns the page's breadcrumb row (the last crumb is the current page, and it is the page title), one visually hidden `h1`, and the action row. Pass ancestors as `breadcrumbs`, the title as `title`, and page actions as `actions` descriptors. Do not put a second breadcrumb row or a visible title beside it. `<.page_header>` is deprecated and removed in 1.0; migrate to `<.page_shell>`. The one exception is the sign-in page (Block 7): it is not an app route and has no shell, so it uses a card title.
+Every page of an app but the sign-in page renders one `<.page_shell>`, with the way back in `breadcrumbs` and the page's buttons in `actions`.
 
-## Page recipes
-
-For the shadcn app preset, the index, detail, settings, form and empty pages are documented in [page-recipes.md](page-recipes.md).
-
-## Page blocks
-
-Whole pages that look finished, copied as one block. Each block is one when-to-use line plus one HEEx block built **only** from lantern components (same source as `test/support/blocks/`), and each renders in both the default theme and the shadcn preset — see `test/fixtures/blocks_gallery/` for the screenshots.
-
-Blocks inherit the host's body font and measure: the gallery fixture sets `font-family: var(--lantern-font)` on the body the way a host app does, `stack/1` owns vertical rhythm, and only the page measure (max-width, centering) stays an inline style. No Tailwind utilities anywhere — the blocks render identically with or without a host utility layer. Screenshots live in `test/fixtures/blocks_gallery/` (the HTML docs regenerate via `mix test`; only the JPEGs are committed).
-
-- **app_shell** — use this when the page needs the full frame: sidebar nav, a page shell (breadcrumb trail, title, actions), and content in one shell.
-- **dashboard** — use this when the page answers "where do we stand": stat cards, one chart, recent activity.
-- **index** — use this when the page is a record list: flat table, filter chips with counts, search, pagination, row click. Add-intent rows use the placeholder recipe, not a fake disabled record.
-- **detail** — use this when the page is one record: page shell with its actions, body card, right inspector panel.
-- **settings** — use this when the page edits preferences: stacked section cards, each with its own form and save row.
-- **form** — use this when the page creates or edits one record: single card, inline validation errors, cancel/save footer.
-- **login** — use this when the page signs someone in: centered card, one primary action, SSO second.
-- **destructive** — use this when the page ends something: confirm dialog plus the empty, loading, and error states around it.
+- The title of a page is in its header, once: `title` of `page_shell`. Nothing in the body repeats it.
+- Tabs switch between views of one thing, and the address holds the open tab. Different things are different pages. What fits on one page has no tabs.
 
 ## Fill list pages
 
@@ -35,7 +19,7 @@ Blocks inherit the host's body font and measure: the gallery fixture sets `font-
 
 Without `fill`, column headers stick only inside the table wrap's horizontal scrollport (so they stay put while you pan columns), not at the viewport. With `fill`, the wrap is the vertical scroll region and headers pin there. Do not add a second grouped header row; multi-row matrix heads are a later API.
 
-Grouped tables and group headers are banned. A page that listed rows under tinted collapsible group headers becomes one flat list: a status column on each row, rows ordered by status then recency, and quick-filter chips or a tabs-free filter. Whatever the group header said (status name, count) must stay visible per row or in the filter chips with counts.
+A list is flat: status is a column and a filter, never a heading above rows. Only rows that the reader pinned get a band, with `group` of `data_table`.
 
 ## Media grid
 
@@ -132,15 +116,15 @@ server event, and keyboard contract.
   </:leading>
   <:meta>
     <.badge size="sm">{@ticket.tag}</.badge>
-    <.progress shape="ring" completed={@ticket.completed} scope={@ticket.scope} size="sm" />
+    <.progress shape="ring" value={@ticket.completed} max={@ticket.scope} size="sm" />
   </:meta>
   <:trailing>{@ticket.date}</:trailing>
 </.list_row>
 ```
 
-## Flat ticket list with toolbar
+## Ticket list
 
-**When to use:** A ticket index as one flat `data_table`: a status column on each row (glyph + name), rows ordered by status then recency, a status filter with counts, and search. Title and actions live in the table header; no tabs, no group bands. Row click opens the record.
+**When to use:** A ticket index as one flat `data_table`: a status column on each row (glyph + name), rows ordered by status then recency, a status filter with counts, and search. The title and the actions are in `page_shell`. Row click opens the record.
 
 ```heex
 <.data_table
@@ -148,10 +132,8 @@ server event, and keyboard contract.
   rows={@tickets}
   meta={@meta}
   path="/tickets"
-  title="Tickets"
   fill
   views={["list"]}
-  show_checkboxes={false}
   search_field={:title}
   data-lantern-list-nav
 >
@@ -183,10 +165,10 @@ server event, and keyboard contract.
 </.data_table>
 ```
 
-## Pinned project bands with shared table/grid sorting
+## Pinned rows above the others
 
-Use ordered bands only when a meaningful partition (such as user pins) must
-stay above the other rows. Flat indexes remain the default. Filter and sort
+Only for rows that the reader pinned: they stay above the others in a band. Every other
+list is flat. Filter and sort
 inside each group on the server, using the same `order_by` and
 `order_directions` params for both layouts. Empty groups are omitted; labels
 appear only when at least two groups contain rows. Pagination and selection
@@ -194,7 +176,7 @@ operate on the combined rows.
 
 ```heex
 <.data_table id="projects" group={[{"Pinned", @pinned}, {"All projects", @others}]}
-  meta={@meta} path="/projects" active_view={@view} column_settings={false}>
+  meta={@meta} path="/projects" active_view={@view}>
   <:col :let={row} field={:name} label="Project" sortable>{row.name}</:col>
   <:col :let={row} field={:tickets} label="Tickets" sortable>{row.tickets}</:col>
   <:card :let={row}>{row.name}</:card>
@@ -221,7 +203,7 @@ Live demo: run the QA host and open `/table_bands`. Browser coverage:
 
 ## Flat table with placeholder row
 
-**When to use:** A dense record table: URL sort and filters, a status/kind column on every row, counted filter chips, an optional cards slot for the narrow layout, and a subdued full-width add/intent row. The add row is a real button (Tab / Enter / Space, optional `kbd`); do not fake a disabled record. `fill` vs document scroll as in Fill list pages. No grouped bands. Row navigate opens the record; extra per-row controls go in `:row_action`, not a second click on the row. Multi-row matrix heads are not this recipe.
+**When to use:** A dense record table: URL sort and filters, a status/kind column on every row, counted filter chips, an optional cards slot for the narrow layout, and a subdued full-width add/intent row. The add row is a real button (Tab / Enter / Space); do not fake a disabled record. `fill` vs document scroll as in Fill list pages. Row navigate opens the record; extra per-row controls go in `:row_action`, not a second click on the row. Multi-row matrix heads are not this recipe.
 
 ```heex
 <.data_table
@@ -229,11 +211,9 @@ Live demo: run the QA host and open `/table_bands`. Browser coverage:
   rows={@entities}
   meta={@meta}
   path="/entities"
-  title="Entities"
   fill
   row_navigate={& &1.href}
   search_field={:name}
-  show_checkboxes={false}
 >
   <:filter
     field={:kind}
@@ -255,42 +235,8 @@ Live demo: run the QA host and open `/table_bands`. Browser coverage:
       </:meta>
     </.list_row>
   </:card>
-  <:placeholder label="Add entity" kbd="A" event="add_entity" />
+  <:placeholder label="Add entity" event="add_entity" />
 </.data_table>
-```
-
-## Record page with inspector rail
-
-**When to use:** A record page: a `page_shell` names the record and carries its actions, the body card's header holds the panel toggle, the card body holds the long content (the description card is the host slot), and a collapsible side panel shows property rows.
-
-```heex
-<.page_shell id="ticket-shell" title={@ticket.title} breadcrumbs={@crumbs}>
-  <.card title="Description" description={@ticket.identifier}>
-    <:actions>
-      <.side_panel_toggle
-        id="ticket-panel-toggle"
-        panel_id="ticket-panel"
-        panel_key="ticket"
-        open={@panel_open}
-        kbd="]"
-      />
-    </:actions>
-    {@ticket.body}
-  </.card>
-  <.side_panel id="ticket-panel" open={@panel_open} aria-label="Ticket properties">
-    <.inspector aria-label="Ticket">
-      <.inspector_section title="Properties">
-        <.description_list layout="dense">
-          <:item label="Status">{@ticket.status}</:item>
-          <:item label="Priority">{@ticket.priority}</:item>
-          <:item label="Tags">
-            <.badge size="sm">{@ticket.tag}</.badge>
-          </:item>
-        </.description_list>
-      </.inspector_section>
-    </.inspector>
-  </.side_panel>
-</.page_shell>
 ```
 
 ## Three-column inbox
@@ -351,8 +297,8 @@ Live demo: run the QA host and open `/table_bands`. Browser coverage:
     <.card title="Progress" description={@project.summary}>
       <.progress
         shape="ring"
-        completed={@project.completed}
-        scope={@project.scope}
+        value={@project.completed}
+        max={@project.scope}
         label="Progress"
       >
         {@project.completed} / {@project.scope}
@@ -419,7 +365,7 @@ Live demo: run the QA host and open `/table_bands`. Browser coverage:
 
 ## Conversation thread
 
-**When to use:** An inbox thread: conversation list, follow-aware transcript, an action card in the stream, and a composer that keeps a pending or rejected draft. Do not add a chat framework. `follow={true}` starts at the latest message; scrolling away pauses follow and makes Jump to latest keyboard reachable; appending while the reader is in history must not steal the viewport. Keep `@draft` on send failure (the textarea value is the assign). Give action buttons stable ids so a patch cannot drop focus. Autosize and Enter-to-send are out of scope — use the existing textarea and an explicit Send.
+**When to use:** An inbox thread: conversation list, follow-aware transcript, a request to approve in the stream, and a composer that keeps a pending or rejected draft. Do not add a chat framework. `follow={true}` starts at the latest message; scrolling away pauses follow and makes Jump to latest keyboard reachable; appending while the reader is in history must not steal the viewport. Keep `@draft` on send failure (the textarea value is the assign). Give action buttons stable ids so a patch cannot drop focus. Autosize and Enter-to-send are out of scope — use the existing textarea and an explicit Send.
 
 ```heex
 <.card_grid>
@@ -459,7 +405,7 @@ Live demo: run the QA host and open `/table_bands`. Browser coverage:
       >
         <.message
           align={if message.role == :user, do: "end", else: "start"}
-          tone={if message.role == :user, do: "primary", else: "surface"}
+          color={if message.role == :user, do: "primary", else: "neutral"}
         >
           <:avatar><.avatar size="sm" initials={message.initials} /></:avatar>
           <:header>{message.author}</:header>
@@ -472,7 +418,9 @@ Live demo: run the QA host and open `/table_bands`. Browser coverage:
         id={"action-#{@action.id}"}
         message_id={"action-#{@action.id}"}
       >
-        <.card title={@action.title} description={@action.summary}>
+        <.message>
+          <:header>{@action.title}</:header>
+          <p>{@action.summary}</p>
           {@action.body}
           <:footer>
             <.button
@@ -493,13 +441,13 @@ Live demo: run the QA host and open `/table_bands`. Browser coverage:
               Reject
             </.button>
           </:footer>
-        </.card>
+        </.message>
       </.message_scroller_item>
     </.message_scroller>
     <:footer>
       <.stack gap="sm">
         <.alert :if={@send_error} color="danger" title="Message not sent">{@send_error}</.alert>
-        <form phx-change="draft" phx-submit="send">
+        <form id="reply-form" phx-change="draft" phx-submit="send">
           <.stack gap="sm">
             <.textarea
               id="composer"
@@ -520,7 +468,7 @@ Live demo: run the QA host and open `/table_bands`. Browser coverage:
 
 ## Run trace
 
-**When to use:** A live run or Ask trace: timeline events with disclosure payloads inside a follow-aware scroller. Mark each event as a scroller item (`data-part="item"`, `data-message-id`, optional `data-scroll-anchor`) so append/follow/jump-to-latest reuse Chat Kit. Keep collecting events when the reader has scrolled away — pausing follow is not pausing ingest. Live / paused / done is a text badge (never color or motion alone); the spinner is extra and already static under `prefers-reduced-motion`. Native `details` keep their open state across patches after mount. Do not group events into bands; filter or a phase column if you need grouping.
+**When to use:** A live run or Ask trace: timeline events with disclosure payloads inside a follow-aware scroller. Mark each event as a scroller item (`data-part="item"`, `data-message-id`, optional `data-scroll-anchor`) so append/follow/jump-to-latest reuse Chat Kit. Keep collecting events when the reader has scrolled away — pausing follow is not pausing ingest. Live / paused / done is a text badge (never color or motion alone); the spinner is extra and already static under `prefers-reduced-motion`. Native `details` keep their open state across patches after mount. Events are one flat list; add a filter or a phase column if you need more.
 
 ```heex
 <.card title={@run.title} description={@run.summary}>
@@ -556,9 +504,12 @@ Live demo: run the QA host and open `/table_bands`. Browser coverage:
       >
         <:detail :if={event.detail}>
           <.log_view id={"event-#{event.id}-payload"} label="Payload">
-            <.log_line at={event.at} channel={event.channel} severity={event.severity}>
-              {event.detail}
-            </.log_line>
+            <.log_line
+              at={event.at}
+              channel={event.channel}
+              severity={event.severity}
+              text={event.detail}
+            />
           </.log_view>
         </:detail>
       </.timeline_item>
@@ -567,9 +518,9 @@ Live demo: run the QA host and open `/table_bands`. Browser coverage:
 </.card>
 ```
 
-## Block 1: app shell with sidebar and page shell
+## App shell
 
-**When to use:** The page needs the full frame — brand, a workspace switcher at the top of the sidebar, sidebar nav with groups and count badges, and a `page_shell` with its breadcrumb trail, title, and actions — in one shell. `layout="strip"` puts the trail on the left and the notice and actions on the right of one row under the app bar; leave it off for the 0.10 stacked topline with its floating action row. `compact` opts the app chrome into the slim topline (36px, 38px at 46.1875rem and below); leave it off to keep the 0.9 layout. `:sidebar_header` holds the switcher; on the icon rail it should collapse to an avatar (`.lui-app[data-collapsed]`). Pass the trail to `<.page_shell breadcrumbs>`, not to the app shell's `:breadcrumb` slot, so the route keeps one breadcrumb row. Hosts with plain `use LanternUI` write `<.app_shell>`; the fixture below calls it fully qualified only because the test module defines its own `app_shell/1` template function.
+**When to use:** Once per app, in `Layouts.app`, around every page. `:sidebar_header` holds a workspace switcher; on the icon rail it should fold to an avatar (`.lui-app[data-collapsed]`). `compact` makes the top bar slim. The path to the page goes in `breadcrumbs` of `page_shell`, not in the `:breadcrumb` slot of the shell. In your app write `<.app_shell>`; the full name is here because of the test that renders it.
 
 ```heex
 <LanternUI.Components.Layout.app_shell id="demo-app" compact>
@@ -603,7 +554,6 @@ Live demo: run the QA host and open `/table_bands`. Browser coverage:
   </:sidebar_footer>
   <.page_shell
     id="tickets-shell"
-    layout="strip"
     title="Tickets"
     breadcrumbs={@shell_crumbs}
     actions={[
@@ -620,465 +570,77 @@ Live demo: run the QA host and open `/table_bands`. Browser coverage:
 </LanternUI.Components.Layout.app_shell>
 ```
 
-## Block 2: dashboard with stats, chart, and activity
+## Chart in a card
 
-**When to use:** The page answers "where do we stand" — a stat-cards row, one chart card, and a recent-activity card. No tabs, no custom metric grids.
-
-```heex
-<.page_shell
-  id="dashboard-shell"
-  title="Dashboard"
-  breadcrumbs={@shell_crumbs}
-  actions={[
-    %{id: "export", label: "Export", icon: "arrow-down-tray", priority: 1, "phx-click": "export"},
-    %{id: "new", label: "New ticket", icon: "plus", priority: 10, navigate: "/tickets/new"}
-  ]}
->
-  <.stack gap="lg" style="max-width: 1120px; margin: 0 auto;">
-    <.stat_grid>
-      <:stat :for={stat <- @stats} label={stat.label} value={stat.value} subtitle={stat.subtitle} />
-    </.stat_grid>
-    <.card title="Merged per day" description="Last 14 days across 4 repos.">
-      <.area_chart
-        id="dashboard-merged"
-        series={@series}
-        height={220}
-        aria_label="Merged tickets per day"
-      />
-    </.card>
-    <.card flush title="Recent activity" description="Latest updates, most recent first.">
-      <.list_row
-        :for={item <- @activity}
-        identifier={item.identifier}
-        title={item.title}
-        navigate={item.href}
-      >
-        <:leading><.status_glyph status={item.status} /></:leading>
-        <:trailing>{item.date}</:trailing>
-      </.list_row>
-    </.card>
-  </.stack>
-</.page_shell>
-```
-
-## Generic time-series chart
-
-Use `time_series_chart/1` when a dashboard needs named series, stacked or
-grouped bars, or an opt-in line, area, or points view. Each series owns a stable
-id and an ordered list of `%{x, y}` points. All x values in one chart use the
-same domain type: dates/date-times, numbers, or category strings. NaiveDateTime
-values are interpreted as UTC. A series
-`color` may be a single CSS custom-property reference such as
-`"var(--lantern-chart-1)"`; invalid CSS is ignored and the chart palette is
-used. Missing x keys break line and area paths; stacked area and bar modes treat
-missing values as zero. Stacks accumulate positive and negative values on
-separate sides of zero.
+A chart draws what the LiveView gives it, so a period, a type or a choice of series is an assign like any other.
+`on_select` tells the LiveView which `x` the reader chose, for a panel that shows more about it.
 
 ```heex
-<.time_series_chart
-  id="portfolio-performance"
-  aria_label="Portfolio value over time"
-  series={[
-    %{id: :collection, label: "Collection", points: @collection_points},
-    %{id: :inventory, label: "Inventory", points: @inventory_points}
-  ]}
-  type={@chart_type}
-  curve={@curve}
-  visible_series={@visible_series}
-/>
-```
-
-The SVG keeps the requested pixel `height` (240 by default); the hook fits its
-server-rendered 960px geometry to the measured container width on mount and
-ResizeObserver changes. Without JavaScript, SVG aspect ratio stays uniform.
-Tick labels are skipped when they would overlap, and y labels get measured left
-padding.
-
-For a positive value chart whose changes should remain visible without a
-long flat line, pass `baseline={:auto}`; use `y_min={number}` when the caller
-owns a lower bound. Bars and gains should generally keep the zero baseline.
-`value_format` stays caller-owned: use a compact money formatter for currency
-ticks and tooltip values. A single-point line always renders a marker.
-
-The raw data table is visually hidden but remains available to screen readers
-by default. Pass `data_table={:disclosure}` only where a visible raw-data
-table is useful.
-
-The component includes zero in its signed y domain. Chart choices and visible
-series remain LiveView assigns; validate form events in the parent LiveView and
-pass the resulting values back as attrs. Set `type` to `:stacked_area`, `:bar`,
-`:stacked_bar`, or `:grouped_bar` for those renderers, and use
-`orientation={:horizontal}` for horizontal bars. Comparison series align on x
-keys and render as a dashed overlay. Annotations use the same x keys and may
-set a semantic `tone`. A chart with non-empty points must use one x domain
-throughout: dates/date-times, numbers, or category strings. Mixed domains raise
-`ArgumentError` with the conflicting domain kinds; malformed points are ignored,
-and a truly empty chart uses `empty_message`.
-
-Bar hover snaps to the rendered bar and highlights it without a crosshair. The
-other bars fade slightly; line, area, and point charts retain their crosshair. The
-clamped HTML tooltip uses the page font, theme tokens, and one aligned value
-per series; it does not scale with the SVG.
-
-Opt into selection events when a caller-owned panel should follow the point a
-reader chooses. `select_event` pushes on pointer click/tap and keyboard Enter or
-Space;
-`hover_event` is optional and debounced. Both events carry `%{chart_id, x,
-values}`, where `x` is the normalized x key and `values` maps each series id to
-its raw value (or `nil` when that series has no point at the key). If a
-comparison series repeats a primary series id, its value key is
-`comparison:<id>:<index>`. Date keys remain ISO dates; date-time keys remain
-ISO date-times. The chart continues to render from server assigns. For bar
-types, `reference_lines` draws
-token-colored dashed values and adds their labels and values to the data table;
-the caller remains responsible for computing averages.
-
-```heex
-<.time_series_chart
-  id="monthly-sales"
-  type={:bar}
-  select_event="select_sales_month"
-  hover_event="hover_sales_month"
-  reference_lines={[%{label: "Average", value: @average_sales}]}
-  series={@sales_series}
-/>
-```
-
-Handle `"select_sales_month"` or `"hover_sales_month"` in the parent LiveView's
-`handle_event/3`; validate the chart id and x key before updating any panel.
-
-Dense bars have a measurable server-rendered markup cost: each SVG bar is about
-100 bytes, so 1,000 bars add roughly 100 KB before the chart wrapper, labels, and
-other SVG content. Keep that cost in mind when choosing grouped or stacked bars
-for large series.
-
-`mise exec -- mix run bench/time_series_chart.exs` measures the full server render
-(normalization, geometry, SVG, interaction data, and HTML encoding) over 101
-samples after warmup. On an Apple M1 Mac mini with Elixir 1.15.7 / OTP 26, the
-single-series p95 was 13.88 ms for 365 points and 43.78 ms for 1,000 points;
-maximum HTML sizes were 178,316 and 485,372 bytes. Four series measured 34.8 ms
-p95 / 300,444 bytes at 365 points and 103.44 ms p95 / 815,859 bytes at 1,000
-points. The single-series 1,000-point result meets the 50 ms target; the four
-series result is a larger workload with proportionally more paths and serialized
-interaction data.
-
-For an empty chart, pass one `empty` message to `chart_card/1`; it replaces
-the headline value, chart content, and footer. Add an optional
-`<:empty_action>` only when the reader can act on the empty state.
-
-Compose the chart with `chart_card/1` when it needs a headline and caller-owned
-tabs, ranges, settings, or footer content. `chart_settings/1` uses the existing
-Popover and sends one native `phx-change` event; the parent validates the nested
-`chart_settings` params and passes the resulting assigns back to both components.
-
-```heex
-<.chart_card id="portfolio-card" title="Portfolio value" value={@total_value}>
-  <:tabs><.button size="sm" variant="ghost">Value</.button></:tabs>
-  <:range_controls>
-    <.button size="sm" variant="outline" phx-click="range" phx-value-range="6M">6M</.button>
-    <.button size="sm" variant="outline" phx-click="range" phx-value-range="1Y">1Y</.button>
-  </:range_controls>
-  <:settings_trigger>
-    <.chart_settings
-      id="portfolio-settings"
-      series={@series}
-      type={Atom.to_string(@chart_type)}
-      curve={Atom.to_string(@curve)}
-      visible_series={@visible_series}
-      grid={@grid}
-      axes={@axes}
-      glyphs={@glyphs}
-      cumulative={@cumulative}
-      compare_previous={@compare_previous}
-      phx-change="chart_settings"
-    />
-  </:settings_trigger>
+<.chart_card title="Orders" value={@total}>
+  <:actions>
+    <.button :for={days <- [7, 30]} size="sm" pressed={@days == days} phx-click="days" phx-value-days={days}>
+      {days} days
+    </.button>
+  </:actions>
   <.time_series_chart
-    id="portfolio-chart"
-    aria_label="Portfolio value over time"
-    series={@series}
-    type={@chart_type}
-    curve={@curve}
-    visible_series={@visible_series}
-    grid={@grid}
-    axes={@axes}
-    glyphs={@glyphs}
+    id="orders"
+    type="bar"
+    aria_label="Orders per day"
+    series={[%{id: "orders", label: "Orders", points: @points}]}
+    reference_lines={[%{label: "Average", value: @average}]}
+    on_select="open_day"
   />
-  <:footer_note>Values update daily.</:footer_note>
 </.chart_card>
 ```
 
-The settings form submits `%{"chart_settings" => params}` in one event. `type`
-and `curve` are strings in the submitted event; the component accepts chart
-types as either atoms or strings. `visible_series` is an array of checked ids
-and is omitted when none are checked. `grid`, `axes`, `glyphs`, `cumulative`, and
-`compare_previous` submit as `"true"` or `"false"` strings. Settings and range
-state stay with the parent LiveView. The chart's hover tooltip follows the
-nearest shared x value, keyboard points support arrows plus Home/End/Escape, and
-the expandable data table remains available for assistive technology and print.
+```elixir
+def handle_event("open_day", %{"chart_id" => "orders", "x" => day}, socket) do
+  with {:ok, day} <- Date.from_iso8601(day) do
+    {:noreply, assign(socket, orders: Orders.on(day))}
+  else
+    _ -> {:noreply, socket}
+  end
+end
+```
 
-## Block 3: flat index table with filter chips
+## Form page
 
-**When to use:** The page is a record list — one flat `data_table` with filter chips carrying counts, a status column on each row, search, pagination, row click, and an empty state. Title and the primary action live in the `page_shell`; no tabs, no group bands. `row_navigate` (or `row_patch`) makes each row one real link — Enter, middle-click and open-in-new-tab work, and checkboxes, buttons and menus inside the row keep their own clicks; use `row_click` with a `JS` command when the row is not a link. Do not also put `navigate` on the `list_row`. `fill` pins pagination only when the parent bounds the height (see "Fill list pages" above) — without a bound the table takes its natural height.
+**When to use:** The page creates or edits one record. Each error stands under its field, and nowhere else. `form_actions` has the way out, then the one solid button.
 
 ```heex
 <.page_shell
-  id="tickets-shell"
-  title="Tickets"
-  breadcrumbs={@shell_crumbs}
-  actions={[
-    %{id: "new", label: "New ticket", icon: "plus", priority: 10, navigate: "/tickets/new"}
-  ]}
+  id="ticket-new-shell"
+  title="New ticket"
+  breadcrumbs={[%{label: "Tickets", navigate: "/tickets"}]}
 >
-  <.stack gap="lg" style="max-width: 1120px; margin: 0 auto;">
-    <.data_table
-      id="tickets"
-      rows={@tickets}
-      meta={@meta}
-      path="/tickets"
-      fill
-      views={["list"]}
-      show_checkboxes={false}
-      search_field={:title}
-      row_navigate={& &1.href}
-      data-lantern-list-nav
+  <.page_container width="narrow">
+    <.form
+      for={@form}
+      id="ticket-form"
+      class="lui-form-stack"
+      phx-change="validate"
+      phx-submit="save"
     >
-      <:tab label="All" count={24} />
-      <:tab label="In progress" count={9} filters={[%{field: "status", value: "in_progress"}]} />
-      <:tab label="To do" count={11} filters={[%{field: "status", value: "todo"}]} />
-      <:tab label="Done" count={4} filters={[%{field: "status", value: "done"}]} />
-      <:filter
-        field={:status}
-        label="Status"
-        options={[
-          {"In progress (9)", "in_progress"},
-          {"To do (11)", "todo"},
-          {"Done (4)", "done"}
-        ]}
-        prompt="All statuses"
-      />
-      <:list_item :let={ticket}>
-        <.list_row
-          identifier={ticket.identifier}
-          title={ticket.title}
-          parent={ticket.parent}
-          selected={ticket.selected}
-        >
-          <:leading>
-            <.status_glyph status={ticket.status} />
-            <span class="lui-list-row-status">
-              {ticket.status |> Atom.to_string() |> String.replace("_", " ")}
-            </span>
-          </:leading>
-          <:meta>
-            <.badge size="sm">{ticket.tag}</.badge>
-          </:meta>
-          <:trailing>{ticket.date}</:trailing>
-        </.list_row>
-      </:list_item>
-      <:empty>
-        <.empty_state icon="document" title="No tickets match">
-          Try a different search, or create the first ticket.
-          <:action>
-            <.button size="sm" variant="solid" navigate="/tickets/new">New ticket</.button>
-          </:action>
-        </.empty_state>
-      </:empty>
-    </.data_table>
-  </.stack>
-</.page_shell>
-```
-
-## Block 4: detail page with inspector panel
-
-**When to use:** The page is one record — a `page_shell` names the record and holds the edit action, the body card's header holds the panel toggle, a body card carries the content, and a collapsible side panel shows inspector sections.
-
-```heex
-<.page_shell
-  id="ticket-shell"
-  title={@ticket.title}
-  breadcrumbs={@detail_crumbs}
-  actions={[
-    %{
-      id: "edit",
-      label: "Edit",
-      icon: "pencil-square",
-      priority: 10,
-      navigate: "/tickets/241/edit"
-    }
-  ]}
->
-  <.stack gap="lg" style="max-width: 1120px; margin: 0 auto;">
-    <div style="display: flex; gap: 1.25rem; align-items: flex-start;">
-      <.card title="Description" description={@ticket.identifier} style="flex: 1; min-width: 0;">
-        <:actions>
-          <.side_panel_toggle
-            id="ticket-panel-toggle"
-            panel_id="ticket-panel"
-            panel_key="ticket"
-            open={@panel_open}
-            kbd="]"
-          />
-        </:actions>
-        {@ticket.body}
-        <:footer>
-          <.progress
-            shape="ring"
-            completed={@ticket.completed}
-            scope={@ticket.scope}
-            size="sm"
-            label="Completion"
-          >
-            {@ticket.completed} / {@ticket.scope}
-          </.progress>
-        </:footer>
-      </.card>
-      <.side_panel id="ticket-panel" open={@panel_open} aria-label="Ticket properties">
-        <.inspector aria-label="Ticket">
-          <.inspector_section title="Properties">
-            <.description_list layout="dense">
-              <:item label="Status">
-                <.status_glyph status={@ticket.status} /> in progress
-              </:item>
-              <:item label="Priority">
-                <.priority_glyph priority={@ticket.priority} /> high
-              </:item>
-              <:item label="Tags">
-                <.badge size="sm">{@ticket.tag}</.badge>
-              </:item>
-            </.description_list>
-          </.inspector_section>
-          <.inspector_section title="People">
-            <.description_list layout="dense">
-              <:item label="Owner">Ada Lovelace</:item>
-              <:item label="Reviewer">Grace Hopper</:item>
-            </.description_list>
-          </.inspector_section>
-        </.inspector>
-      </.side_panel>
-    </div>
-  </.stack>
-</.page_shell>
-```
-
-## Block 5: settings with one form per section
-
-**When to use:** The page edits preferences — stacked section cards, each with its own controls and its own save row in the footer, so saving one section never moves the others.
-
-```heex
-<.page_shell id="settings-shell" title="Settings" breadcrumbs={@shell_crumbs}>
-  <.stack gap="lg" style="max-width: 760px; margin: 0 auto;">
-    <.card title="Profile" description="How your name appears on tickets and reviews.">
-      <.stack gap="md">
-        <.input id="settings-name" name="name" label="Display name" value="Ada Lovelace" />
-        <.input
-          id="settings-email"
-          name="email"
-          type="email"
-          label="Email"
-          value="ada@acme.test"
-          help_text="Receipts and review requests land here."
-        />
-      </.stack>
-      <:footer>
-        <span>Saved 2m ago</span>
-        <.button size="sm" variant="solid">Save profile</.button>
-      </:footer>
-    </.card>
-    <.card title="Notifications" description="Pick which pings are worth interrupting you.">
-      <.stack gap="sm">
-        <.switch id="settings-mentions" name="mentions" label="Mentions" checked value="true" />
-        <.switch
-          id="settings-review"
-          name="review_requests"
-          label="Review requests"
-          checked
-          value="true"
-        />
-        <.switch id="settings-weekly" name="weekly_digest" label="Weekly digest" value="false" />
-      </.stack>
-      <:footer>
-        <span>Saved 1h ago</span>
-        <.button size="sm" variant="solid">Save notifications</.button>
-      </:footer>
-    </.card>
-    <.card title="Appearance" description="Density and theme for this workspace.">
-      <.stack gap="md">
+      <.form_group>
+        <.input field={@form[:title]} label="Title" />
+        <.textarea field={@form[:body]} label="Description" help_text="Markdown works here." />
         <.select
-          native
-          id="settings-theme"
-          name="theme"
-          label="Theme"
-          options={[{"System", "system"}, {"Light", "light"}, {"Dark", "dark"}]}
-          value="system"
-          prompt="Pick a theme"
-        />
-        <.textarea
-          id="settings-signature"
-          name="signature"
-          label="Review signature"
-          value="Ship it."
-          help_text="Appended to approvals you write."
-        />
-      </.stack>
-      <:footer>
-        <span>Saved yesterday</span>
-        <.button size="sm" variant="solid">Save appearance</.button>
-      </:footer>
-    </.card>
-  </.stack>
-</.page_shell>
-```
-
-## Block 6: create/edit form with validation errors
-
-**When to use:** The page creates or edits one record — a single card, an error summary on top, inline errors on the failing controls, and cancel/save in the footer.
-
-```heex
-<.page_shell id="ticket-new-shell" title="New ticket" breadcrumbs={@form_crumbs}>
-  <.stack gap="lg" style="max-width: 760px; margin: 0 auto;">
-    <.card title="Details" description="Small, sharp titles get picked up fastest.">
-      <.stack gap="md">
-        <.alert color="danger" title="2 problems need attention">
-          Title can't be blank. Pick a status so the ticket lands in the right list.
-        </.alert>
-        <.input
-          id="ticket-title"
-          name="title"
-          label="Title"
-          placeholder="Visible progress ring"
-          value=""
-          errors={["can't be blank"]}
-        />
-        <.textarea
-          id="ticket-body"
-          name="body"
-          label="Description"
-          placeholder="What changes, and how will the reviewer see it?"
-          value=""
-          help_text="Markdown welcome. Screenshots beat paragraphs."
-        />
-        <.select
-          native
-          id="ticket-status"
-          name="status"
+          field={@form[:status]}
           label="Status"
-          options={[{"To do", "todo"}, {"In progress", "in_progress"}, {"Done", "done"}]}
-          value=""
+          options={[{"To do", "todo"}, {"In progress", "in_progress"}]}
           prompt="Pick a status"
-          errors={["can't be blank"]}
         />
-      </.stack>
-      <:footer>
-        <.button size="sm" variant="ghost" navigate="/tickets">Cancel</.button>
-        <.button size="sm" variant="solid">Create ticket</.button>
-      </:footer>
-    </.card>
-  </.stack>
+      </.form_group>
+      <.form_actions>
+        <.button variant="ghost" navigate="/tickets">Cancel</.button>
+        <.button variant="solid" type="submit">Create ticket</.button>
+      </.form_actions>
+    </.form>
+  </.page_container>
 </.page_shell>
 ```
 
-## Block 7: login page
+## Sign-in page
 
 **When to use:** The page signs someone in — a centered card, one primary action, SSO second, and a muted invite line. No app shell, no sidebar.
 
@@ -1116,7 +678,7 @@ the expandable data table remains available for assistive technology and print.
 </div>
 ```
 
-## Block 8: confirm-destructive dialog plus empty/loading/error states
+## Destructive action, and the empty, loading and error states
 
 **When to use:** The page ends something — the danger card carries the trigger, an `alert_dialog` states the consequence, and the same page shows the empty, loading, and error states so none of them ships unstyled.
 
@@ -1184,7 +746,7 @@ the expandable data table remains available for assistive technology and print.
 </.tree>
 ```
 
-# Row thumbnails
+## Row thumbnails
 
 Use this one cell for every item column so thumbnails, titles and subtitles line
 up in every table. The thumbnail slot is fixed: rows without a source, and rows

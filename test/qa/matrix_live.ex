@@ -170,7 +170,7 @@ defmodule LanternUI.QA.MatrixLive do
         path="/qa"
         fill
         search_field={:name}
-        saved_view_event="saved-view"
+        column_settings
       >
         <:tab label="All items" count={3} />
         <:tab label="Open" count={2} filters={[%{field: "status", value: "open"}]} />
@@ -248,6 +248,7 @@ defmodule LanternUI.QA.MatrixLive do
     <div style="background:var(--lantern-surface);color:var(--lantern-fg);">
       <.page_shell
         id="qa-page-shell"
+        layout="stacked"
         title="Inventory"
         breadcrumbs={[
           %{label: "Workspace", navigate: "/workspace"},
@@ -279,7 +280,6 @@ defmodule LanternUI.QA.MatrixLive do
           rows={@rows}
           meta={@meta}
           path="/qa"
-          show_checkboxes={false}
         >
           <:col :let={row} label="Item">{row.name}</:col>
           <:col :let={row} label="Current status">Ready {row.id}</:col>
@@ -352,6 +352,7 @@ defmodule LanternUI.QA.MatrixLive do
       <:sidebar><.nav_item label="Inventory" navigate="/qa" /></:sidebar>
       <.page_shell
         id="qa-app-page-shell"
+        layout="stacked"
         title="Inventory"
         actions={qa_actions()}
         notice={%{id: "sync", tone: "info", title: "Sync complete", body: "All records are current."}}
@@ -365,7 +366,6 @@ defmodule LanternUI.QA.MatrixLive do
             rows={@rows}
             meta={@meta}
             path="/qa"
-            show_checkboxes={false}
             search_field={:name}
             expandable
             expanded={@expand?}
@@ -448,11 +448,8 @@ defmodule LanternUI.QA.MatrixLive do
             expandable
             expanded={@expand?}
             search_field={:name}
-            saved_view_event="saved-view"
-            available_views={["table", "cards"]}
-            active_saved_view="mine"
+            column_settings
           >
-            <:view id="mine" name="My items" params={%{"order_by" => ["name"]}} />
             <:filter
               field={:status}
               label="Status"
@@ -493,21 +490,21 @@ defmodule LanternUI.QA.MatrixLive do
     >
       <:brand>Lantern QA</:brand>
       <:sidebar_header>
-        <.menu
+        <.dropdown
           id="qa-sidebar-switcher"
-          label="Acme workspace"
           placement="bottom-start"
-          trigger_class="qa-switcher"
           title="Acme workspace"
           data-tooltip="Acme workspace"
         >
-          <:trigger>
-            <span class="qa-avatar">AW</span>
-            <span class="qa-switcher-name">Acme workspace</span>
-          </:trigger>
+          <:toggle>
+            <.button class="qa-switcher">
+              <span class="qa-avatar">AW</span>
+              <span class="qa-switcher-name">Acme workspace</span>
+            </.button>
+          </:toggle>
           <.menu_item>Switch workspace</.menu_item>
           <.menu_item>Settings</.menu_item>
-        </.menu>
+        </.dropdown>
       </:sidebar_header>
       <:sidebar>
         <.nav_group label="Workspace">
@@ -670,19 +667,19 @@ defmodule LanternUI.QA.MatrixLive do
 
   defp sub(%{cmp: "menu"} = assigns) do
     ~H"""
-    <.menu id="qa-sub" label="Menu">
+    <.dropdown id="qa-sub" label="Menu">
       <.menu_item :for={i <- 1..6}>Item {i}</.menu_item>
-    </.menu>
+    </.dropdown>
     """
   end
 
   defp sub(%{cmp: "user_menu"} = assigns) do
     ~H"""
-    <.menu id="qa-sub" label="AO" placement="bottom-end">
+    <.dropdown id="qa-sub" label="AO" placement="bottom-end">
       <.menu_item>Profile</.menu_item>
       <.menu_item>Settings</.menu_item>
       <.menu_item>Sign out</.menu_item>
-    </.menu>
+    </.dropdown>
     """
   end
 

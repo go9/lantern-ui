@@ -170,8 +170,8 @@ defmodule LanternUI.DateRangePopoverTest do
           disabled: true
         )
 
-      assert html =~
-               "<button type=\"button\" id=\"dis-dates-trigger\" class=\"lui-date-range-popover__trigger\" disabled"
+      assert html |> Floki.parse_fragment!() |> Floki.find("button#dis-dates-trigger[disabled]") !=
+               []
     end
   end
 

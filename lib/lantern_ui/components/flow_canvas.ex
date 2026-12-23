@@ -17,16 +17,16 @@ defmodule LanternUI.Components.FlowCanvas do
 
   @pad 32
 
-  # What the hook says while a line is drawn. It fills in the braces.
+  # What the hook says while a line is drawn. It fills in the names.
   @words %{
-    none: "Nothing here can take {from}.",
+    none: "Nothing here can take %{from}.",
     keys:
-      "Connect {from}: Tab goes through the boxes that can take it, Enter connects, Escape stops.",
+      "Connect %{from}: Tab goes through the boxes that can take it, Enter connects, Escape stops.",
     new: "Enter now makes a new one.",
-    to: "Connect {from} to…",
-    target: "{to}, {at} of {count}. Enter connects.",
-    no: "{from} cannot connect to {to}.",
-    joined: "{from} is already connected to {to}.",
+    to: "Connect %{from} to…",
+    target: "%{to}, %{at} of %{count}. Enter connects.",
+    no: "%{from} cannot connect to %{to}.",
+    joined: "%{from} is already connected to %{to}.",
     offline: "Not connected. Try again in a moment."
   }
 
@@ -276,7 +276,7 @@ defmodule LanternUI.Components.FlowCanvas do
               type="button"
               class="lui-flow-out"
               data-part="output"
-              aria-label={say("Connect {from}", from: box.label)}
+              aria-label={Shared.translate("Connect %{from}", from: box.label)}
             />
           </div>
           <svg id={"#{@id}-draft"} class="lui-flow-lines" phx-update="ignore" aria-hidden="true">
@@ -290,7 +290,7 @@ defmodule LanternUI.Components.FlowCanvas do
             class="lui-flow-cut"
             data-part="cut"
             tabindex="-1"
-            aria-label={say("Remove connection")}
+            aria-label={Shared.translate("Remove connection")}
             hidden
           >
             <Icon.icon name="x-mark" />
@@ -325,7 +325,7 @@ defmodule LanternUI.Components.FlowCanvas do
         data-part="reset"
         hidden={!@reset}
       >
-        {say("Reset layout")}
+        {Shared.translate("Reset layout")}
       </Button.button>
       <Button.button
         :for={{part, label, icon} <- @views}
@@ -333,7 +333,7 @@ defmodule LanternUI.Components.FlowCanvas do
         variant="surface"
         type="button"
         data-part={part}
-        aria-label={say(label)}
+        aria-label={Shared.translate(label)}
       >
         <Icon.icon name={icon} />
       </Button.button>
@@ -353,11 +353,11 @@ defmodule LanternUI.Components.FlowCanvas do
       phx-no-format
     ></p>
     <p id={"#{@id}-keys"} hidden>
-      {say("Arrow keys pan, plus and minus zoom, zero fits everything.")}
-      {if @moves, do: say("On a box, arrow keys move it.")}
-      {if @cuts, do: say("On a connection, Delete removes it.")}
+      {Shared.translate("Arrow keys pan, plus and minus zoom, zero fits everything.")}
+      {if @moves, do: Shared.translate("On a box, arrow keys move it.")}
+      {if @cuts, do: Shared.translate("On a connection, Delete removes it.")}
     </p>
-    <ul :if={@lines != []} class="lui-sr-only" aria-label={say("Connections")}>
+    <ul :if={@lines != []} class="lui-sr-only" aria-label={Shared.translate("Connections")}>
       <li :for={line <- @lines} :key={line.key}>
         <button :if={line.cut} type="button" data-part="line" value={line.key}>{line.words}</button>
         {if !line.cut, do: line.words}
@@ -370,14 +370,7 @@ defmodule LanternUI.Components.FlowCanvas do
 
   defp words(on_connect, readonly) do
     if on_connect && !readonly,
-      do: Jason.encode!(Map.new(@words, fn {name, text} -> {name, say(text)} end))
-  end
-
-  # A text of the canvas itself, in the language of the app.
-  defp say(text, values \\ []) do
-    Regex.replace(~r/{(\w+)}/, Shared.translate(text), fn whole, name ->
-      Enum.find_value(values, whole, fn {key, value} -> to_string(key) == name && value end)
-    end)
+      do: Jason.encode!(Map.new(@words, fn {name, text} -> {name, Shared.translate(text)} end))
   end
 
   defp get(map, key), do: Map.get(map, key) || Map.get(map, to_string(key))
@@ -443,7 +436,7 @@ defmodule LanternUI.Components.FlowCanvas do
   defp trace(line, by_id, selected, direction) do
     {from, to} = {by_id[line.source], by_id[line.target]}
     {path, x, y} = FlowLayout.curve(from, to, String.length(line.label || ""), direction)
-    words = say("{from} connects to {to}", from: from.label, to: to.label)
+    words = Shared.translate("%{from} connects to %{to}", from: from.label, to: to.label)
     words = if line.label, do: "#{words}: #{line.label}", else: words
 
     Map.merge(line, %{

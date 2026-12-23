@@ -44,8 +44,8 @@ const isOpen = (el) => {
   }
 }
 
-// Re-stack toasts above a layer that just opened.
-function raiseToasts() {
+// Re-stack toasts above a layer that just opened, and a first toast above the layers before it.
+export function raiseToasts() {
   for (const t of document.querySelectorAll(".lui-toasts[popover]")) {
     if (!isOpen(t) || !t.querySelector(".lui-toast")) continue
     try {
@@ -55,12 +55,35 @@ function raiseToasts() {
   }
 }
 
+// The key belongs to the text an input method is composing. Safari sends the Enter that ends it
+// after the composition, with this key code.
+export const isComposing = (event) => event.isComposing || event.keyCode === 229
+
 // Open panels in opening order, so one Escape closes only the last one.
 // Tooltips and toasts never own the key. One list for all of the page: LanternUI.Agent is a
 // bundle of its own, with its own copy of this file.
 const layers = (globalThis.__lanternLayers ||= { open: [] })
 export const topLayer = () =>
   layers.open.filter((el) => el.isConnected && el.checkVisibility?.() !== false).at(-1)
+
+// Whether a single key press is a shortcut for `el`, and not typing or meant for what lies on top.
+const TAKES_KEYS =
+  'input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"]), textarea, select, ' +
+  '[contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="combobox"], [role="listbox"], [role="menu"], [role="tree"]'
+
+export function keyIsFree(e, el) {
+  if (e.defaultPrevented || e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return false
+  const taker = e.composedPath()[0].closest?.(TAKES_KEYS)
+  if (taker && !taker.contains(el)) return false
+  return isReachable(el)
+}
+
+// Whether `el` is not in something closed, and not behind something that is open on top of the page.
+export function isReachable(el) {
+  if (el.parentElement?.closest("[hidden]")) return false
+  const modals = [...document.querySelectorAll('[aria-modal="true"]')].filter((m) => m.checkVisibility?.() !== false)
+  return [topLayer(), ...modals].every((layer) => !layer || layer.dataset.modal === "false" || layer.contains(el))
+}
 
 export function claimEscape(el) {
   layers.open = [...layers.open.filter((other) => other !== el && other.isConnected), el]

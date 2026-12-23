@@ -1,74 +1,137 @@
 defmodule LanternUI.Components.AlertDialog do
   @moduledoc """
-  Semantic confirmation dialog composed on the shared modal runtime.
+  `alert_dialog/1` asks before something that cannot be undone.
 
-  Alert dialogs require a title, description, cancel control, and action
-  control. The cancel slot is rendered before the action slot, so it receives
-  initial focus when the dialog opens. Escape still closes and restores focus;
-  clicking outside never dismisses the dialog.
-
-      <.button phx-click={LanternUI.open_dialog("delete-project")}>Delete…</.button>
-
-      <.alert_dialog id="delete-project">
-        <:title>Delete this project?</:title>
-        <:description>This action cannot be undone.</:description>
-        <:cancel>
-          <.button phx-click={LanternUI.close_dialog("delete-project")}>Cancel</.button>
-        </:cancel>
-        <:action>
-          <.button color="danger" phx-click="delete-project">Delete project</.button>
-        </:action>
-      </.alert_dialog>
+  It is a `modal` that has to be answered: a click outside does nothing, and the safe answer
+  has the focus.
   """
   use Phoenix.Component
 
   alias LanternUI.Class
+  alias LanternUI.Components.Form
   alias LanternUI.Components.Modal
+  alias LanternUI.Shared
 
-  attr(:id, :string, required: true, doc: "Stable DOM id used by open_dialog/close_dialog.")
-  attr(:open, :boolean, default: false, doc: "Render already open.")
-  attr(:close_on_esc, :boolean, default: true, doc: "Close when Escape is pressed.")
-  attr(:class, :any, default: nil, doc: "Extra classes on the dialog panel.")
-  attr(:container_class, :any, default: nil, doc: "Extra classes on the overlay root.")
-  attr(:backdrop_class, :any, default: nil, doc: "Extra classes on the dimmed backdrop.")
-  attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
+  @doc """
+  A question with two answers. `LanternUI.open_dialog/1` and `close_dialog/1` open and close it.
+  Say in the title what happens, and on the buttons what they do:
 
-  slot(:title, required: true, doc: "Concise statement of the consequence.")
-  slot(:description, required: true, doc: "Explanation of the irreversible action.")
-  slot(:cancel, required: true, doc: "Safe cancellation control; receives initial focus.")
-  slot(:action, required: true, doc: "Confirmation control for the destructive action.")
+      <.button color="danger" phx-click={LanternUI.open_dialog("delete-project")}>Delete</.button>
+
+      <.alert_dialog id="delete-project">
+        <:title>Delete Website?</:title>
+        <:description>Its 12 tickets are deleted too. This cannot be undone.</:description>
+        <:cancel>
+          <.button phx-click={LanternUI.close_dialog("delete-project")}>Keep it</.button>
+        </:cancel>
+        <:action>
+          <.button variant="solid" color="danger" phx-click="delete-project">Delete</.button>
+        </:action>
+      </.alert_dialog>
+
+  Escape closes it without doing anything, and the focus goes back to where it was.
+
+  For what cannot come back at all, ask for its name. The action button then needs no
+  `phx-click`: it unlocks when the name is right, and sends `on_confirm`:
+
+      <.alert_dialog
+        id="delete-workspace"
+        confirm={@workspace.name}
+        on_confirm="delete-workspace"
+        error={@delete_error}
+      >
+        <:title>Delete this workspace?</:title>
+        <:description>All 40 projects are deleted too.</:description>
+        <:cancel>
+          <.button phx-click={LanternUI.close_dialog("delete-workspace")}>Keep it</.button>
+        </:cancel>
+        <:action><.button variant="solid" color="danger">Delete</.button></:action>
+      </.alert_dialog>
+
+  Check the name on the server too: `%{"confirm" => name}`. With an `error` it stays open, with
+  what people typed.
+  """
+  attr(:id, :string, required: true, doc: "DOM id, for `open_dialog` and `close_dialog`.")
+
+  attr(:open, :boolean,
+    default: false,
+    doc: "Whether it is open. A change on the server opens or closes it."
+  )
+
+  attr(:on_close, Phoenix.LiveView.JS,
+    default: nil,
+    doc: "Runs when it closes, unless the server closed it with `open`."
+  )
+
+  attr(:confirm, :string,
+    default: nil,
+    doc: "What people must type before the action unlocks. Needs an `on_confirm`."
+  )
+
+  attr(:on_confirm, :any,
+    default: nil,
+    doc: "Event of the action when there is a `confirm`. For a component: `JS.push/2`."
+  )
+
+  attr(:error, :string, default: nil, doc: "Why it did not work. Shows under the field.")
+  attr(:class, :any, default: nil, doc: "Extra classes on the window.")
+  attr(:rest, :global, doc: "HTML attributes for the element around the window.")
+
+  slot(:title, required: true, doc: "The question.")
+  slot(:description, required: true, doc: "What happens, and that it cannot be undone.")
+
+  slot(:cancel,
+    required: true,
+    doc: "The button that does nothing. It has the focus first, or the field of `confirm`."
+  )
+
+  slot(:action, required: true, doc: "The button that does it.")
+
+  def alert_dialog(%{confirm: name, on_confirm: nil}) when is_binary(name),
+    do: raise(ArgumentError, ~s(<.alert_dialog confirm="…"> needs an on_confirm))
 
   def alert_dialog(assigns) do
-    assigns =
-      assigns
-      |> assign(:title_id, "#{assigns.id}-title")
-      |> assign(:description_id, "#{assigns.id}-description")
-
     ~H"""
     <Modal.modal
       id={@id}
       open={@open}
-      close_on_esc={@close_on_esc}
+      on_close={@on_close}
       close_on_outside_click={false}
       hide_close_button
       role="alertdialog"
-      aria_labelledby={@title_id}
-      aria_describedby={@description_id}
-      initial_focus="[data-part='alert-dialog-cancel']"
+      aria-labelledby={"#{@id}-title"}
+      aria-describedby={"#{@id}-description"}
+      data-initial-focus={if @confirm, do: "input", else: ".lui-alert-dialog-cancel :is(a, button)"}
       class={Class.merge(["lui-alert-dialog", @class])}
-      container_class={@container_class}
-      backdrop_class={@backdrop_class}
       {@rest}
     >
-      <h2 id={@title_id} class="lui-alert-dialog-title">{render_slot(@title)}</h2>
-      <div id={@description_id} class="lui-alert-dialog-description">
+      <h2 id={"#{@id}-title"} class="lui-modal-title">{render_slot(@title)}</h2>
+      <div id={"#{@id}-description"} class="lui-alert-dialog-description">
         {render_slot(@description)}
       </div>
-      <div class="lui-alert-dialog-actions">
-        <div class="lui-alert-dialog-cancel" data-part="alert-dialog-cancel">
-          {render_slot(@cancel)}
+      <div
+        id={"#{@id}-answer"}
+        class="lui-alert-dialog-answer"
+        phx-hook={@confirm && "LanternConfirm"}
+        data-confirm={@confirm}
+      >
+        <%!-- Cancel is a submit button too, as in HTML, so the buttons stay out of the form. --%>
+        <form :if={@confirm} id={"#{@id}-form"} phx-submit={@on_confirm}>
+          <Form.input
+            id={"#{@id}-confirm"}
+            name="confirm"
+            value=""
+            label={Shared.translate("Type “%{name}” to confirm", name: @confirm)}
+            errors={List.wrap(@error)}
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+          />
+        </form>
+        <div class="lui-alert-dialog-actions">
+          <div class="lui-alert-dialog-cancel">{render_slot(@cancel)}</div>
+          <div class="lui-alert-dialog-action">{render_slot(@action)}</div>
         </div>
-        <div class="lui-alert-dialog-action">{render_slot(@action)}</div>
       </div>
     </Modal.modal>
     """

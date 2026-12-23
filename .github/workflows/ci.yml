@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main, epic/open-source-ready]
+    branches: [main, epic/open-source-ready, "merge/**"]
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -84,6 +84,8 @@ jobs:
       - run: node test/qa/position_stability.mjs
       - run: node test/qa/foundation.mjs
       - run: node test/qa/patch.mjs
+      - run: node test/qa/forms.mjs
+      - run: node test/qa/navigation.mjs
       - run: node test/qa/flow_canvas.mjs
       - uses: actions/upload-artifact@v4
         if: always()

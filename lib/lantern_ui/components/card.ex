@@ -1,47 +1,40 @@
 defmodule LanternUI.Components.Card do
   @moduledoc """
-  A bounded panel: a titled surface that groups related content on a page.
-
-  Lantern had containers for *collections* — `data_table`, `resource_list`,
-  `stat_grid` — but nothing for the ordinary case of "a titled box with some
-  content in it", so apps were hand-rolling a div with a border and their own
-  heading every time. This is that box.
-
-      <.card title="Participants" description="Everyone on this settlement.">
-        <:actions><.button size="sm">Invite</.button></:actions>
-        …content…
-        <:footer>3 of 4 have responded.</:footer>
-      </.card>
-
-  With no `title` and no `:header` the chrome disappears and it is simply a
-  padded surface. Pass `flush` when the content draws its own edges (a table, a
-  list) and should meet the card's border instead of sitting inside its padding.
+  `card/1` is a titled box for related content, and `card_grid/1` lays cards out in rows.
   """
   use Phoenix.Component
 
   alias LanternUI.Class
   alias LanternUI.Components.Icon
 
-  attr(:title, :string, default: nil, doc: "Card heading.")
-  attr(:description, :string, default: nil, doc: "Muted line under the heading.")
+  @doc """
+  A box with an optional head and foot.
+
+      <.card title="Participants" description="Everyone on this project.">
+        <:actions><.button size="sm">Invite</.button></:actions>
+        Four people can edit.
+        <:footer>Three of four have joined.</:footer>
+      </.card>
+
+  Without a title, description, `header` or `actions` it is a plain padded box. Use `flush` for
+  a table or a list that draws its own edges.
+  """
+  attr(:title, :string, default: nil, doc: "Heading, an `h2`.")
+  attr(:description, :string, default: nil, doc: "A line under the heading.")
 
   attr(:icon, :string,
     default: nil,
-    doc: "Optional leading icon by the heading — a lantern icon name or a host `hero-*` name."
+    doc: "Icon before the heading: a Lantern icon name, or a `hero-*` class from your app."
   )
 
-  attr(:flush, :boolean,
-    default: false,
-    doc: "Drop the body padding, for content that draws its own edges (tables, lists)."
-  )
+  attr(:flush, :boolean, default: false, doc: "No padding around the body.")
+  attr(:class, :any, default: nil, doc: "Extra classes.")
+  attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
 
-  attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
-  attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
-
-  slot(:header, doc: "Replaces the title/description block entirely.")
-  slot(:actions, doc: "Right-aligned controls on the header row.")
-  slot(:inner_block, required: true, doc: "Card body.")
-  slot(:footer, doc: "Muted strip below the body, separated by a rule.")
+  slot(:header, doc: "Your own heading, instead of `title`, `description` and `icon`.")
+  slot(:actions, doc: "Controls at the end of the head.")
+  slot(:inner_block, required: true, doc: "The body.")
+  slot(:footer, doc: "A quiet strip under a line.")
 
   def card(assigns) do
     assigns =
@@ -73,17 +66,24 @@ defmodule LanternUI.Components.Card do
   end
 
   @doc """
-  A responsive grid of cards. Cards flex from a common basis rather than a
-  fixed column count, so the last row fills instead of leaving dead cells.
+  Cards side by side. They share each row, so the last row has no holes.
+
+      <.card_grid min="20rem">
+        <.card :for={team <- @teams} title={team.name}>{team.size} members</.card>
+      </.card_grid>
   """
-  attr(:min, :string, default: "16rem", doc: "Minimum width a card may flex down to.")
-  attr(:class, :any, default: nil, doc: "Extra classes merged onto the grid.")
-  attr(:rest, :global, doc: "Arbitrary HTML attributes passed through.")
-  slot(:inner_block, required: true, doc: "`card/1` children.")
+  attr(:min, :string, default: "16rem", doc: "Width a card starts from before the row wraps.")
+  attr(:class, :any, default: nil, doc: "Extra classes.")
+  attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
+  slot(:inner_block, required: true, doc: "The cards.")
 
   def card_grid(assigns) do
     ~H"""
-    <div class={Class.merge(["lui-card-grid", @class])} style={"--lui-card-min: #{@min}"} {@rest}>
+    <div
+      class={Class.merge(["lui-card-grid", @class])}
+      style={"--lui-card-min: #{@min || "16rem"}"}
+      {@rest}
+    >
       {render_slot(@inner_block)}
     </div>
     """

@@ -1,22 +1,11 @@
 defmodule LanternUI.Components.MessageScroller do
   @moduledoc """
-  Accessible, follow-aware transcript viewport for chat messages.
+  A chat transcript that follows new messages until the reader scrolls up.
 
-  Compose it with `message_scroller_item/1` and `message/1`:
-
-      <.message_scroller id="conversation" label="Conversation" follow={true}>
-        <.message_scroller_item id="message-1">
-          <.message>Welcome.</.message>
-        </.message_scroller_item>
-      </.message_scroller>
-
-  `follow` starts at the bottom and follows appended content while the user is
-  at the bottom. `peek` controls the context left above a newly appended item
-  marked with `scroll_anchor`. `busy` sets `aria-busy` on the log. The
-  `LanternMessageScroller` hook observes appended nodes and streamed text
-  patches, so the host updates content instead of issuing manual scroll
-  commands. The viewport is labelled and the jump-to-latest button becomes
-  keyboard reachable when the user scrolls away.
+  Put `message_scroller_item/1` elements in `message_scroller/1`, each with a
+  `message/1`. When the reader scrolls away, a "Jump to latest" button appears.
+  The `LanternMessageScroller` hook watches for added and streamed content, so
+  the host only updates its assigns.
 
   `on_seen` names a LiveView event pushed with `%{"message_id" => id}` (the
   `message_id` of the last item) when the reader has that item in view: the
@@ -32,21 +21,49 @@ defmodule LanternUI.Components.MessageScroller do
 
   use Phoenix.Component
   alias LanternUI.Class
+  alias LanternUI.Shared
 
-  attr(:id, :string, required: true)
-  attr(:label, :string, default: "Messages")
-  attr(:follow, :boolean, default: true, doc: "Follow the latest message and mount at the bottom")
-  attr(:peek, :integer, default: 40)
-  attr(:busy, :boolean, default: false)
+  @doc """
+  Renders the scrolling transcript. Give it a height, or put it in a flex column.
+
+      <.message_scroller id="conversation" label="Conversation" style="height: 24rem">
+        <.message_scroller_item id="message-1">
+          <.message>Welcome.</.message>
+        </.message_scroller_item>
+      </.message_scroller>
+  """
+  attr(:id, :string, required: true, doc: "DOM id, needed by the hook.")
+
+  attr(:label, :string,
+    default: nil,
+    doc: "Name of the region for screen readers, `Messages` without one."
+  )
+
+  attr(:follow, :boolean,
+    default: true,
+    doc:
+      "Start at the newest message and stay there. With `false` it starts at the top, " <>
+        "and follows once the reader scrolls to the end."
+  )
+
+  attr(:peek, :integer,
+    default: 40,
+    doc: "Pixels kept above a new `scroll_anchor` item, so the previous message still shows."
+  )
+
+  attr(:busy, :boolean,
+    default: false,
+    doc: "Set while an answer streams in; screen readers wait until it is complete."
+  )
 
   attr(:on_seen, :string,
     default: nil,
     doc: "LiveView event pushed with the `message_id` of the last item once it is in view."
   )
 
-  attr(:class, :any, default: nil)
-  attr(:rest, :global)
-  slot(:inner_block, required: true)
+  attr(:class, :any, default: nil, doc: "Extra classes on the root.")
+  attr(:rest, :global, doc: "Other HTML attributes on the root.")
+  slot(:inner_block, required: true, doc: "`message_scroller_item/1` elements.")
 
   def message_scroller(assigns) do
     ~H"""
@@ -55,7 +72,7 @@ defmodule LanternUI.Components.MessageScroller do
       class={Class.merge(["lui-message-scroller", @class])}
       phx-hook="LanternMessageScroller"
       data-part="scroller"
-      data-follow={to_string(@follow)}
+      data-follow={to_string(@follow != false)}
       data-peek={@peek}
       data-on-seen={@on_seen}
       {@rest}
@@ -64,7 +81,7 @@ defmodule LanternUI.Components.MessageScroller do
         class="lui-message-scroller-viewport"
         data-part="viewport"
         role="region"
-        aria-label={@label}
+        aria-label={@label || Shared.translate("Messages")}
         tabindex="0"
       >
         <div
@@ -73,7 +90,7 @@ defmodule LanternUI.Components.MessageScroller do
           role="log"
           aria-live="polite"
           aria-relevant="additions"
-          aria-busy={to_string(@busy)}
+          aria-busy={to_string(@busy == true)}
         >
           {render_slot(@inner_block)}
         </div>
@@ -83,9 +100,6 @@ defmodule LanternUI.Components.MessageScroller do
           class="lui-message-scroller-button"
           data-part="jump-latest"
           type="button"
-          aria-label="Jump to latest"
-          aria-hidden="true"
-          tabindex="-1"
           data-active="false"
         >
           <svg
@@ -97,19 +111,31 @@ defmodule LanternUI.Components.MessageScroller do
             stroke="currentColor"
             stroke-width="1.5"
           ><path d="M3 6l5 5 5-5" /></svg>
-          <span>Jump to latest</span>
+          <span>{Shared.translate("Jump to latest")}</span>
         </button>
       </div>
     </div>
     """
   end
 
-  attr(:id, :string, default: nil)
-  attr(:message_id, :string, default: nil)
-  attr(:scroll_anchor, :boolean, default: false)
-  attr(:class, :any, default: nil)
-  attr(:rest, :global)
-  slot(:inner_block, required: true)
+  @doc """
+  Renders one item of the transcript.
+
+      <.message_scroller_item id="message-7" message_id="7" scroll_anchor>
+        <.message>Here is what I found.</.message>
+      </.message_scroller_item>
+  """
+  attr(:id, :string, default: nil, doc: "DOM id. Give items stable ids.")
+  attr(:message_id, :string, default: nil, doc: "The id `on_seen` reports.")
+
+  attr(:scroll_anchor, :boolean,
+    default: false,
+    doc: "When this item is added, scroll to its start instead of to the bottom."
+  )
+
+  attr(:class, :any, default: nil, doc: "Extra classes on the item.")
+  attr(:rest, :global, doc: "Other HTML attributes on the item.")
+  slot(:inner_block, required: true, doc: "Usually one `message/1`.")
 
   def message_scroller_item(assigns) do
     ~H"""
@@ -123,21 +149,6 @@ defmodule LanternUI.Components.MessageScroller do
     >
       {render_slot(@inner_block)}
     </div>
-    """
-  end
-
-  @doc false
-  def message_scroller_button(assigns) do
-    ~H"""
-    <button
-      class="lui-message-scroller-button"
-      data-part="jump-latest"
-      type="button"
-      aria-label="Jump to latest"
-      aria-hidden="true"
-      tabindex="-1"
-      data-active="false"
-    >Jump to latest</button>
     """
   end
 end

@@ -108,7 +108,10 @@ defmodule LanternUI.Agent.Thinking do
       |> assign(:variant, assigns.variant || "steps")
       |> assign(:working?, working?)
       |> assign(:open?, if(is_nil(assigns.open), do: working?, else: assigns.open))
-      |> assign(:label, assigns.label || if(working?, do: "Thinking", else: "Thought"))
+      |> assign(
+        :label,
+        assigns.label || Shared.translate(if(working?, do: "Thinking", else: "Thought"))
+      )
       |> assign(:steps, steps(assigns.step, working?))
 
     ~H"""
@@ -140,7 +143,7 @@ defmodule LanternUI.Agent.Thinking do
       <span class="lui-sr-only" role="status">{@label}</span>
       <Parts.reveal id={"#{@id}-steps"} open={@open?}>
         <p :if={@query} class="lui-agent-thinking-query"><.icon name="magnifying-glass" />{@query}</p>
-        <ul role="list" aria-label="Steps">
+        <ul role="list" aria-label={Shared.translate("Steps")}>
           <li
             :for={{step, state, i} <- @steps}
             style={"--i: #{min(i, 3)}"}
@@ -170,7 +173,9 @@ defmodule LanternUI.Agent.Thinking do
             </div>
           </li>
         </ul>
-        <p :if={@more} class="lui-agent-thinking-more">+{@more} more</p>
+        <p :if={@more} class="lui-agent-thinking-more">
+          {Shared.translate("+%{count} more", count: @more)}
+        </p>
       </Parts.reveal>
     </div>
     """
@@ -201,7 +206,7 @@ defmodule LanternUI.Agent.Thinking do
       <.icon :if={!@step[:image]} name="globe-alt" />
     </span>
     <span class="lui-agent-step-text">{render_slot(@step)}</span>
-    <span :if={@step[:state] == "failed"} class="lui-sr-only">Failed</span>
+    <span :if={@step[:state] == "failed"} class="lui-sr-only">{Shared.translate("Failed")}</span>
     <span :if={@step[:detail]} class="lui-agent-step-detail">{@step[:detail]}</span>
     <span :if={@step[:added] || @step[:removed]} class="lui-agent-step-lines">
       <ins>+{@step[:added] || 0}</ins> <del>−{@step[:removed] || 0}</del>

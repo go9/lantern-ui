@@ -80,10 +80,11 @@ export const LanternAgentAutomationSentence = {
     })
     on(el, "click", (e) => {
       const item = e.target.closest("[data-tag]")
+      if (e.target.closest(".lui-agent-btn")) this.toggle(true)
       if (item) this.change(Number(item.dataset.tag), item.dataset.to)
       if (e.target.matches(".lui-agent-sentence-line")) this.caret(this.text().length)
     })
-    on(el, "lui-agent:toggle", (e) => this.push(el.dataset.onToggle, { enabled: e.detail.checked }))
+    on(el, "change", (e) => this.toggle(e.target.checked))
     this.moved = () => document.activeElement === this.editor && this.show()
     on(document, "selectionchange", this.moved)
     // Before a dialog around the sentence hears it.
@@ -217,6 +218,9 @@ export const LanternAgentAutomationSentence = {
   push(...event) {
     const target = this.el.getAttribute("phx-target")
     return target ? this.pushEventTo(target, ...event) : this.pushEvent(...event)
+  },
+  toggle(enabled) {
+    this.push(this.el.dataset.onToggle, { enabled })
   },
   send(done = () => {}) {
     clearTimeout(this.timer)

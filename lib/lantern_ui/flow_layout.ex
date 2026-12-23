@@ -195,7 +195,7 @@ defmodule LanternUI.FlowLayout do
 
   @doc """
   The line from the right side of one box to the left side of another, as `{path, x, y}` with
-  the place of a label of that many letters. `curve` in `assets/js/zag/flow_canvas.js` is the
+  the place of a label of that many letters. `curve` in `assets/js/hooks/flow_canvas.js` is the
   same sum.
   """
   def curve(from, to, letters \\ 0, direction \\ "right")

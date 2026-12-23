@@ -2,7 +2,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import { mountHook } from "./helpers/dom.mjs"
-import hooks from "../../priv/static/lantern_ui_agent.js"
+import hooks from "./helpers/agent.mjs"
 
 const OPTIONS = [
   ["review", "a review comes in", "when"],
@@ -19,7 +19,7 @@ const HTML = `<div data-on-change="write" data-on-toggle="toggle" data-value="">
   <div role="listbox" hidden><span class="lui-agent-glide-mark"></span>${OPTIONS.map(
     ([value, label, after], i) => `<div role="option" id="o${i}" data-value="${value}" ${after && `data-after="${after}"`}><i></i><span><b></b>${label}</span><small></small></div>`,
   ).join("")}</div>
-  <button class="lui-agent-btn">Turn on</button>
+  <button class="lui-agent-btn">Turn on</button><input type="checkbox" checked>
 </div>`
 
 const sentence = (value, fn) => async () => {
@@ -265,14 +265,12 @@ test("offers without focus only while an agent writes", sentence("When a r", (s)
 }))
 
 test("the switch and the button say on or off, and Enter presses the button", sentence("{review}.", (s) => {
-  s.el.dispatchEvent(new s.window.CustomEvent("lui-agent:toggle", { detail: { checked: false } }))
+  s.el.querySelector("[type=checkbox]").click()
   assert.equal(s.sent[0].event, "toggle")
   assert.equal(s.sent[0].enabled, false)
-  let pressed = 0
-  s.el.querySelector(".lui-agent-btn").addEventListener("click", () => pressed++)
   s.focus()
   s.key("Enter")
-  assert.equal(pressed, 1)
+  assert.equal(s.sent[1].enabled, true)
 }))
 
 test("events go to phx-target", sentence("", (s) => {
@@ -318,6 +316,7 @@ test("the right arrow takes an option at the end of the text", sentence("", (s) 
 
 test("the focus stays here when the server takes away what had it", sentence("When {review}", (s) => {
   const { document } = s.window
+  s.el.querySelector("[type=checkbox]").remove()
   const foot = (html) => (s.el.querySelector(".lui-agent-btn, [type=checkbox]").outerHTML = html)
   const patch = (fn) => {
     s.hook.beforeUpdate()
