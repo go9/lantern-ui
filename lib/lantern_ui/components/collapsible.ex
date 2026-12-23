@@ -26,7 +26,20 @@ defmodule LanternUI.Components.Collapsible do
         <:header>History <.badge size="sm">12</.badge></:header>
         Paid, packed and shipped.
       </.collapsible>
+
+  `variant="quiet"` is a small line of text without a box, for details inside other content:
+
+      <.collapsible variant="quiet">
+        <:header>Details</:header>
+        Checked against the last 30 days.
+      </.collapsible>
   """
+  attr(:variant, :string,
+    default: "card",
+    values: ~w(card quiet),
+    doc: "A box, or only a line of text."
+  )
+
   attr(:open, :boolean,
     default: false,
     doc: "Start open. After that it belongs to the reader, and a change here does nothing."
@@ -46,6 +59,7 @@ defmodule LanternUI.Components.Collapsible do
     ~H"""
     <details
       class={Class.merge(["lui-accordion", @class])}
+      data-variant={@variant || "card"}
       open={@open}
       phx-mounted={JS.ignore_attributes("open")}
       data-lantern-persist={@remember}
