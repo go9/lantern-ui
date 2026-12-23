@@ -48,6 +48,7 @@ defmodule LanternUI.ARIAConformanceTest do
   alias LanternUI.Components.Sheet
   alias LanternUI.Components.Skeleton
   alias LanternUI.Components.Slider
+  alias LanternUI.Components.Sortable
   alias LanternUI.Components.Stat
   alias LanternUI.Components.Switch
   alias LanternUI.Components.Table
@@ -378,6 +379,18 @@ defmodule LanternUI.ARIAConformanceTest do
       render(fn assigns ->
         ~H"""
         <Slider.slider name="volume" value={40} label="Volume" value_text="{value}%" />
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "sortable: a named group with instructions, and a place that says what moved" do
+      render(fn assigns ->
+        ~H"""
+        <Sortable.sortable id="done" key="done" aria-label="Done">
+          <div id="one" data-part="item" data-id="1" draggable="true" tabindex="0">One</div>
+          <Sortable.drop_zone>Drop here</Sortable.drop_zone>
+        </Sortable.sortable>
         """
       end)
       |> assert_conformant()

@@ -2259,7 +2259,9 @@ const LanternTree = {
     this.el.removeAttribute("tabindex")
     const current = items.find((el) => el.getAttribute("aria-current") === "true")
     const existing = items.find((el) => el.tabIndex === 0)
-    this.focusItem(focus || current || existing || items[0], { silent: !focus })
+    // A button inside the item keeps the focus it has.
+    const inside = focus && this.itemFrom(document.activeElement) === focus
+    this.focusItem(focus || current || existing || items[0], { silent: !focus || inside })
   },
 
   push(attr, payload) {

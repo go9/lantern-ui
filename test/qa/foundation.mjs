@@ -128,6 +128,18 @@ check("layers: a hand-rolled modal opened over the palette takes Escape first", 
   assert.deepEqual(await hidden(), [true, true])
 })
 
+check("loader: a hook that loads on demand reaches its LiveComponent", async (page) => {
+  assert.equal(await text(page, "#board-order"), "one,two |")
+  await page.focus("#card-one")
+  await page.keyboard.down("Alt")
+  await page.keyboard.press("ArrowRight")
+  await page.keyboard.up("Alt")
+  await settle()
+  assert.equal(await text(page, "#board-order"), "two | one")
+  assert.equal(await page.$eval("#card-one", (el) => el.closest("[phx-hook]").id), "board-done")
+  assert.equal(await page.evaluate(() => document.activeElement.id), "card-one")
+})
+
 check("scope: a tree leaves attributes outside it to the server", async (page) => {
   await page.click("#other")
   await settle()

@@ -201,6 +201,16 @@ test("the focus goes to the parent when the server closes its folder or removes 
   }
 })
 
+test("a patch leaves the focus on a button inside an item", () => {
+  const m = mount(TREE)
+  $(m, "#prod-web [data-part=row]").insertAdjacentHTML("beforeend", "<button id=more>More</button>")
+  $(m, "#more").focus()
+  m.hook.beforeUpdate()
+  $(m, "#prod-web [data-part=label]").textContent = "web 2"
+  m.hook.updated()
+  assert.equal(m.document.activeElement.id, "more")
+})
+
 test("a patch does not take the focus from outside the tree", () => {
   const m = mount(TREE + "<button id=other>Other</button>")
   $(m, "#other").focus()

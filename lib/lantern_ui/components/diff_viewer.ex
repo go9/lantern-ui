@@ -27,11 +27,17 @@ defmodule LanternUI.Components.DiffViewer do
     )
   end
 
+  defp more(1), do: Shared.translate("1 more changed line")
+  defp more(n), do: Shared.translate("%{count} more changed lines", count: n)
+
   defp lines(1), do: Shared.translate("1 line")
   defp lines(n), do: Shared.translate("%{count} lines", count: n)
 
   # A longer unchanged part does not open, because its lines are not in the page.
   @max_fold 500
+
+  # People do not read further, and the page would get heavy.
+  @max_changed 1000
 
   @doc """
   The changes from `old` to `new`.
@@ -40,6 +46,7 @@ defmodule LanternUI.Components.DiffViewer do
 
   A part without changes is folded, and people can open it when it has up to #{@max_fold} lines.
   In a line that changed a little, the words that changed are marked. Lines are plain text.
+  After #{@max_changed} changed lines it stops, and says how many there are more.
   """
   attr(:old, :string, required: true, doc: "The text before.")
   attr(:new, :string, required: true, doc: "The text after.")
@@ -63,6 +70,8 @@ defmodule LanternUI.Components.DiffViewer do
     old_label = assigns.old_label || Shared.translate("Before")
     new_label = assigns.new_label || Shared.translate("After")
     rows = Enum.flat_map(parts, & &1.rows)
+    changed = Enum.count(rows, &(&1.kind != :eq))
+    parts = if changed > @max_changed, do: limit(parts), else: parts
 
     assigns =
       assigns
@@ -70,7 +79,8 @@ defmodule LanternUI.Components.DiffViewer do
       |> assign(mode: mode, old_label: old_label, new_label: new_label)
       |> assign(
         summary: summary(rows, old_label, new_label),
-        changed?: Enum.any?(rows, &(&1.kind != :eq))
+        changed?: changed > 0,
+        more: changed - @max_changed
       )
       |> assign(
         parts: if(mode == "split", do: Enum.map(parts, &%{&1 | rows: pair(&1.rows)}), else: parts)
@@ -115,6 +125,11 @@ defmodule LanternUI.Components.DiffViewer do
             </td>
           </tr>
           <.row :for={row <- part.rows} split={@mode == "split"} row={row} />
+        </tbody>
+        <tbody :if={@more > 0}>
+          <tr class="lui-diff-gap">
+            <td colspan="4">{more(@more)}</td>
+          </tr>
         </tbody>
       </table>
     </div>
@@ -194,6 +209,26 @@ defmodule LanternUI.Components.DiffViewer do
           behind = if i == last, do: 0, else: context
           rows = rows(:eq, lines, old_no, new_no)
           {fold(rows, count, before, behind), {old_no + count, new_no + count}}
+      end)
+
+    parts
+  end
+
+  # The part where it stops keeps removed and added lines, not only the removed ones.
+  defp limit(parts) do
+    {parts, _} =
+      Enum.flat_map_reduce(parts, @max_changed, fn
+        _, 0 ->
+          {[], 0}
+
+        %{rows: [%{kind: kind} | _] = rows} = part, left when kind != :eq ->
+          {dels, adds} = Enum.split_with(rows, &(&1.kind == :del))
+          dels = Enum.take(dels, max(div(left, 2), left - length(adds)))
+          rows = dels ++ Enum.take(adds, left - length(dels))
+          {[%{part | rows: rows}], left - length(rows)}
+
+        part, left ->
+          {[part], left}
       end)
 
     parts
