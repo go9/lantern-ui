@@ -18,9 +18,12 @@ defmodule LanternUI.ARIAConformanceTest do
   alias LanternUI.Components.Autocomplete
   alias LanternUI.Components.Button
   alias LanternUI.Components.Command
+  alias LanternUI.Components.DiffViewer
+  alias LanternUI.Components.LogView
   alias LanternUI.Components.Menu
   alias LanternUI.Components.MessageScroller
   alias LanternUI.Components.Modal
+  alias LanternUI.Components.Progress
   alias LanternUI.Components.ScrollArea
   alias LanternUI.Components.Select
   alias LanternUI.Components.Sheet
@@ -101,6 +104,41 @@ defmodule LanternUI.ARIAConformanceTest do
       |> assert_conformant(hook_owned: ["aria-label"])
     end
 
+    test "progress: the bar and the ring are named progressbars with values" do
+      render(fn assigns ->
+        ~H"""
+        <Progress.progress value={3} max={5} label="Steps" />
+        <Progress.progress shape="ring" value={40} />
+        <Progress.progress indeterminate />
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "diff_viewer: the scroll region is named" do
+      render(fn assigns ->
+        ~H"""
+        <DiffViewer.diff_viewer old="a" new="b" />
+        <DiffViewer.diff_viewer old="a" new="a" mode="split" />
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "log_view and log_line: a named group, with a current and a folded line" do
+      render(fn assigns ->
+        ~H"""
+        <LogView.log_view label="Run">
+          <LogView.log_line selected severity="error">
+            boom<:detail>trace</:detail>
+          </LogView.log_line>
+          <LogView.log_line>ok</LogView.log_line>
+        </LogView.log_view>
+        """
+      end)
+      |> assert_conformant()
+    end
+
     test "sheet: dialog has an accessible name and no dangling idrefs" do
       render(fn assigns ->
         ~H"""
@@ -175,6 +213,7 @@ defmodule LanternUI.ARIAConformanceTest do
           ~H"""
           <MessageScroller.message_scroller id="messages">
             Transcript
+            <MessageScroller.message_scroller_item>Hi</MessageScroller.message_scroller_item>
           </MessageScroller.message_scroller>
           """
         end)
