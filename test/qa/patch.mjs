@@ -186,6 +186,48 @@ const components = {
     },
     selected: "true,true,1",
   },
+  task_rows: {
+    open: async (page) => {
+      await page.click("#task button")
+      await settle()
+      await settle()
+    },
+    panel: "#task li",
+    selection: () =>
+      [
+        document.querySelector("#task button").ariaExpanded,
+        document.querySelector("#task-steps").offsetHeight > 10,
+        getComputedStyle(document.querySelector("#task .lui-agent-task-chevron")).transform,
+      ].join(),
+    selected: "true,true,matrix\\(-1, 0, 0, -1, 0, 0\\)",
+  },
+  task_plan: {
+    open: async (page) => page.focus("#plan .lui-agent-plan-stop"),
+    panel: "#plan .lui-agent-plan-steps",
+  },
+  tool_chips: {
+    open: async (page) => {
+      await page.click("#tools .lui-agent-tool-line")
+      await settle()
+      await settle()
+    },
+    panel: "#tools-0-output code",
+    selection: () =>
+      [
+        ...[...document.querySelectorAll("#tools button")].map((el) => el.ariaExpanded),
+        document.querySelector("#tools-list").offsetHeight > 40,
+      ].join(),
+    selected: "true,true,true",
+  },
+  agent_screen: {
+    open: async (page) => {
+      await page.click("#screen [data-part=open]")
+      await page.focus("#screen-action")
+    },
+    panel: "#screen-view",
+    selection: () => [document.querySelector("#screen-view").open, document.querySelector("#screen-view").role].join(),
+    selected: "true,dialog",
+  },
 }
 
 const state = async (page, { panel, selection }) => ({
@@ -260,7 +302,7 @@ async function worker() {
   }
 }
 // Focus needs a front window, so each worker has a browser of its own.
-await Promise.all([worker(), worker(), worker()])
+await Promise.all(names.slice(0, 3).map(worker))
 
 const fresh = failures.filter(({ id }) => !known.includes(id))
 const fixed = known.filter((id) => names.includes(id.split(" ")[0]) && !failures.some((failure) => failure.id === id))

@@ -159,6 +159,29 @@ defmodule LanternUI.GeneratedIdTest do
           </:card>
         </.insight_cards>
       </section>
+      <section data-case="task_row">
+        <.task_row :for={_ <- 1..2} state={if rem(@tick, 2) == 0, do: "running", else: "todo"}>
+          {@tick}
+          <:step>{@tick}</:step>
+        </.task_row>
+      </section>
+      <section data-case="task_plan">
+        <.task_plan :for={_ <- 1..2} title={"P #{@tick}"} on_edit="edit">
+          <:step doing={"D #{@tick}"}>{@tick}</:step>
+        </.task_plan>
+      </section>
+      <section data-case="tool_chips">
+        <.tool_chips :for={_ <- 1..2} label={"R #{@tick}"}>
+          <:tool label="Edit" output={"+#{@tick}"} />
+          <:file name="a.ex" diff={"+#{@tick}"} />
+        </.tool_chips>
+      </section>
+      <section data-case="agent_screen">
+        <.agent_screen :for={_ <- 1..2} name={"A #{@tick}"} />
+      </section>
+      <section data-case="agent_avatar">
+        <.agent_avatar :for={_ <- 1..2} name={"A #{@tick}"} />
+      </section>
       """
     end
   end

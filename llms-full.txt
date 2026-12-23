@@ -83,6 +83,41 @@ Slots:
   - `image` — URL of a picture instead of the icon.
 - `:empty` — What to show when nothing is asked.
 
+### LanternUI.Agent.AgentAvatar
+
+`agent_avatar/1` gives an agent a face: a glass marble grown from its name.
+
+#### `agent_avatar/1`
+
+The same name always gives the same marble.
+
+- `class` (:any) — Extra classes.
+- `id` (:string) — Element id.
+- `name` (:string, required) — The agent.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `seed` (:string) — What the marble is grown from, if not from the name.
+- `size` (:string, values: xs, sm, md, lg, xl, default "md") — 20, 28, 44, 64 or 104 pixels.
+- `state` (:string, values: idle, working, waiting, default "idle") — What it does.
+
+### LanternUI.Agent.AgentScreen
+
+`agent_screen/1` shows the screen an agent works on: a small card that opens to a large view.
+
+#### `agent_screen/1`
+
+The picture or the video goes in the block.
+
+- `class` (:any) — Extra classes.
+- `connecting` (:boolean, default false) — Black with a spinner, until there is something to see.
+- `cursor` (:any) — Where the agent's pointer is, as `{x, y}` in percent.
+- `id` (:string) — Element id.
+- `name` (:string, required) — Whose screen it is.
+- `recording_since` ({:struct, DateTime}) — Shows that the screen is recorded, and for how long.
+- `rest` (:global) — HTML and `phx-*` attributes.
+Slots:
+- `:actions` — Buttons at the top of the large view.
+- `:inner_block` — An `img`, a `video` or a `canvas`.
+
 ### LanternUI.Agent.ApprovalCard
 
 `approval_card/1` holds the questions an agent has before it goes on, one at a time.
@@ -362,6 +397,69 @@ Tags in one line.
 - `rest` (:global) — HTML and `phx-*` attributes.
 - `tags` (:list, required) — Names, or `{name, color}`.
 
+### LanternUI.Agent.TaskPlan
+
+`task_plan/1` shows what an agent wants to do.
+
+#### `task_plan/1`
+
+Your LiveView moves the steps on.
+
+- `class` (:any) — Extra classes.
+- `finished_at` ({:struct, DateTime}) — When it was done, stopped or failed.
+- `id` (:string) — Element id.
+- `on_approve` (:any) — Event or `JS` command of `Approve`.
+- `on_edit` (:string) — Event that gets the steps after they were edited.
+- `on_restart` (:any) — Event or `JS` command of `Start over`.
+- `on_run` (:any) — Event or `JS` command of `Run plan`.
+- `on_skip` (:any) — Event or `JS` command of `Skip`.
+- `on_stop` (:any) — Event or `JS` command of `Stop`.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `started_at` ({:struct, DateTime}) — Shows a clock that runs from here, in UTC.
+- `state` (:string, values: proposed, running, waiting, done, stopped, failed, default "proposed") — `waiting` means for the person.
+- `title` (:string, required) — What the plan is for.
+Slots:
+- `:step` (required) — One step.
+  - `id` — Comes back with the events.
+  - `state` — 
+  - `doing` — The same in other words while it runs: `Pulling the sales`.
+  - `result` — What came of it, at the right once it is done or has failed.
+  - `ask` — What the person has to decide while it is `waiting`.
+
+### LanternUI.Agent.TaskRows
+
+`task_rows/1` lists what agents are doing.
+
+#### `task_row/1`
+
+One task.
+
+- `class` (:any) — Extra classes.
+- `finished_at` ({:struct, DateTime}) — Stops the clock.
+- `id` (:string) — Element id.
+- `open` (:boolean, default false) — Show the steps, until the person opens or closes them.
+- `rank` (:integer) — The number in the ring.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `started_at` ({:struct, DateTime}) — Shows a clock that runs from here, in UTC.
+- `state` (:string, values: todo, running, retrying, failed, done, default "todo") — `running` turns the ring, the last three have a badge and a pill.
+Slots:
+- `:end` — At the right: an amount, a link, a button.
+- `:inner_block` (required) — The name of the task.
+- `:lead` — An icon or an avatar in place of the ring.
+- `:meta` — A second line under the name.
+- `:step` — One line of what was done, shown when the row is open.
+  - `detail` — A count or a result, at the right.
+
+#### `task_rows/1`
+
+Give it a `task_row/1` for each task.
+
+- `class` (:any) — Extra classes.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `variant` (:string, values: capsules, list, default "capsules") — `capsules` stand apart, `list` puts the rows in one card.
+Slots:
+- `:inner_block` (required) — The rows.
+
 ### LanternUI.Agent.Text
 
 Small pieces for running text: a label that shimmers while work goes on, the name of a person or record, and a value that stands out.
@@ -423,6 +521,37 @@ Slots:
   - `removed` — Lines removed.
   - `on_click` — Event or `JS` command.
   - `selected` — Marks the button whose output is shown.
+
+### LanternUI.Agent.ToolChips
+
+`tool_chips/1` sums up a run of an agent: the tools it used, and the files it changed.
+
+#### `tool_chips/1`
+
+Add a tool when the agent uses it, and the files at the end.
+
+- `class` (:any) — Extra classes.
+- `finished_at` ({:struct, DateTime}) — Stops the clock and folds up the list.
+- `id` (:string) — Element id.
+- `label` (:string, required) — What was done, in a few words.
+- `more` (:integer) — How many files are left out: `+2 more` after them.
+- `on_more` (:any) — Event or `JS` command.
+- `open` (:boolean) — Show the list.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `started_at` ({:struct, DateTime}) — Shows a clock that runs from here, in UTC.
+Slots:
+- `:file` — A changed file.
+  - `name` — The name.
+  - `added` — Lines added.
+  - `removed` — Lines removed.
+  - `diff` — The changed lines, shown on hover, focus and tap.
+- `:tool` — One use of a tool.
+  - `id` — Needed only when earlier tools can go away.
+  - `label` — What it did.
+  - `icon` — Name of a Lantern icon.
+  - `target` — A file or a command, in a chip.
+  - `note` — Words in the chip, in place of a target.
+  - `output` — What it printed or wrote, as lines of code.
 
 ### LanternUI.Charts
 
@@ -1585,7 +1714,7 @@ Noninteractive host identity, built on `badge/1`.
 An icon as big as the text around it, in the text's color.
 
 - `class` (:any) — Extra classes.
-- `name` (:string, required, values: adjustments-horizontal, arrow-down-tray, arrow-path, arrow-right, arrow-trending-up, arrow-up-tray, arrows-pointing-in, arrows-pointing-out, bars-3, bookmark, calendar, calendar-days, chart-bar, check, check-circle, chevron-down, chevron-left, chevron-right, chevron-up, chevron-up-down, circle-stack, clock, cloud, cursor-arrow-rays, document, ellipsis-horizontal, ellipsis-vertical, exclamation-circle, eye, eye-slash, folder, folder-open, funnel, globe-alt, inbox, information-circle, magnifying-glass, map-pin, minus, pencil-square, photo, plus, presentation-chart-line, printer, sparkles, square-2-stack, squares-2x2, trash, view-columns, window, x-mark) — One of the names above.
+- `name` (:string, required, values: adjustments-horizontal, arrow-down-tray, arrow-path, arrow-right, arrow-trending-up, arrow-up-tray, arrows-pointing-in, arrows-pointing-out, bars-3, bookmark, calendar, calendar-days, chart-bar, check, check-circle, chevron-down, chevron-left, chevron-right, chevron-up, chevron-up-down, circle-stack, clock, cloud, command-line, cursor-arrow-rays, document, ellipsis-horizontal, ellipsis-vertical, exclamation-circle, eye, eye-slash, folder, folder-open, funnel, globe-alt, inbox, information-circle, magnifying-glass, map-pin, minus, pencil-square, photo, plus, presentation-chart-line, printer, sparkles, square-2-stack, squares-2x2, trash, view-columns, window, x-mark) — One of the names above.
 - `rest` (:global) — HTML and `phx-*` attributes.
 
 ### LanternUI.Components.IconButton

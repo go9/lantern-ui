@@ -41,6 +41,14 @@ their replacement. Full attribute tables are in llms-full.txt. The
 - `agent_ask/1` — A form with one question.
 - `agent_asks/1` — Several questions in one place.
 
+### LanternUI.Agent.AgentAvatar
+
+- `agent_avatar/1` — The same name always gives the same marble.
+
+### LanternUI.Agent.AgentScreen
+
+- `agent_screen/1` — The picture or the video goes in the block.
+
 ### LanternUI.Agent.ApprovalCard
 
 - `approval_card/1` — A card with a page for each question.
@@ -79,6 +87,15 @@ their replacement. Full attribute tables are in llms-full.txt. The
 - `records_table/1` — Each row is a map or a struct with an `id` and a `name`:
 - `tags/1` — Tags in one line.
 
+### LanternUI.Agent.TaskPlan
+
+- `task_plan/1` — Your LiveView moves the steps on.
+
+### LanternUI.Agent.TaskRows
+
+- `task_row/1` — One task.
+- `task_rows/1` — Give it a `task_row/1` for each task.
+
 ### LanternUI.Agent.Text
 
 - `entity_chip/1` — Names a person, company or record in a sentence.
@@ -88,6 +105,10 @@ their replacement. Full attribute tables are in llms-full.txt. The
 ### LanternUI.Agent.Thinking
 
 - `thinking/1` — Add a step when the agent takes it, and set `state="done"` at the end.
+
+### LanternUI.Agent.ToolChips
+
+- `tool_chips/1` — Add a tool when the agent uses it, and the files at the end.
 
 ### LanternUI.Charts
 

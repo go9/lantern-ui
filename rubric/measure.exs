@@ -110,7 +110,12 @@ defmodule Rubric.Measure do
       {"diff_table", 10, one_item: %{n: "two"}, excluded: %{page: 2}},
       {"filter_table", 10, one_item: %{n: "two"}, value: %{v: "done"}},
       {"records_table", 50, one_item: %{n: "two"}, selected: %{page: 3}},
-      {"insight_cards", 2, one_item: %{n: "two"}}
+      {"insight_cards", 2, one_item: %{n: "two"}},
+      {"task_rows", 5, one_item: %{n: "two"}, state: %{v: "done"}},
+      {"task_plan", 5, one_item: %{n: "two"}, state: %{v: "done"}},
+      {"tool_chips", 5, one_item: %{n: "two"}, state: %{v: "done"}},
+      {"agent_screen", 0, name: %{n: "two"}, cursor: %{page: 2}},
+      {"agent_avatar", 0, name: %{n: "two"}, state: %{v: "done"}}
     ]
   end
 
@@ -627,6 +632,49 @@ defmodule Rubric.Measure do
     </.insight_cards>
     """
   end
+
+  defp html("task_rows", assigns) do
+    ~H"""
+    <.task_rows>
+      <.task_row
+        :for={i <- 1..5}
+        id={"tr-#{i}"}
+        state={if(i == 3 and @v == "done", do: "done", else: "running")}
+      >
+        {if i == 3, do: @n, else: "Task #{i}"}
+        <:step detail="sent">Draft</:step>
+      </.task_row>
+    </.task_rows>
+    """
+  end
+
+  defp html("task_plan", assigns) do
+    ~H"""
+    <.task_plan
+      id="tp"
+      title="Restock"
+      state={if(@v == "done", do: "done", else: "running")}
+      on_stop="stop"
+    >
+      <:step :for={i <- 1..5} id={i} state="done">{if i == 3, do: @n, else: "Step #{i}"}</:step>
+    </.task_plan>
+    """
+  end
+
+  defp html("tool_chips", assigns) do
+    ~H"""
+    <.tool_chips id="tc" label="5 tool calls" open={@v != "done"}>
+      <:tool :for={i <- 1..5} label={if i == 3, do: @n, else: "Edit #{i}"} target="a.ex" output="+a" />
+    </.tool_chips>
+    """
+  end
+
+  defp html("agent_screen", assigns),
+    do: ~H|<.agent_screen id="as" name={@n} cursor={{@page, 20}} />|
+
+  defp html("agent_avatar", assigns),
+    do:
+      ~H|<.agent_avatar id="aa" name={@n} state={if(@v == "done", do: "idle", else: "working")} />|
 
   def run(only) do
     for scenario <- scenarios(),

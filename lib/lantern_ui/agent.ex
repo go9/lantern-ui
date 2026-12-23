@@ -28,6 +28,8 @@ defmodule LanternUI.Agent do
   # One line per component, in alphabetical order. Names must differ from LanternUI's.
   @components %{
     agent_ask: LanternUI.Agent.AgentAsk,
+    agent_avatar: LanternUI.Agent.AgentAvatar,
+    agent_screen: LanternUI.Agent.AgentScreen,
     approval_card: LanternUI.Agent.ApprovalCard,
     approval_expired: LanternUI.Agent.ApprovalExpired,
     credential_setup: LanternUI.Agent.CredentialSetup,
@@ -36,8 +38,11 @@ defmodule LanternUI.Agent do
     insight_cards: LanternUI.Agent.InsightCards,
     loading_state: LanternUI.Agent.LoadingState,
     records_table: LanternUI.Agent.RecordsTable,
+    task_plan: LanternUI.Agent.TaskPlan,
+    task_rows: LanternUI.Agent.TaskRows,
     text: LanternUI.Agent.Text,
-    thinking: LanternUI.Agent.Thinking
+    thinking: LanternUI.Agent.Thinking,
+    tool_chips: LanternUI.Agent.ToolChips
   }
 
   @doc false

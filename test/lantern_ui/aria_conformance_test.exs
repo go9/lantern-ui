@@ -15,6 +15,8 @@ defmodule LanternUI.ARIAConformanceTest do
 
   alias LanternUI.ARIAConformance
   alias LanternUI.Agent.AgentAsk
+  alias LanternUI.Agent.AgentAvatar
+  alias LanternUI.Agent.AgentScreen
   alias LanternUI.Agent.ApprovalCard
   alias LanternUI.Agent.ApprovalExpired
   alias LanternUI.Agent.CredentialSetup
@@ -23,7 +25,10 @@ defmodule LanternUI.ARIAConformanceTest do
   alias LanternUI.Agent.InsightCards
   alias LanternUI.Agent.LoadingState
   alias LanternUI.Agent.RecordsTable
+  alias LanternUI.Agent.TaskPlan
+  alias LanternUI.Agent.TaskRows
   alias LanternUI.Agent.Thinking
+  alias LanternUI.Agent.ToolChips
   alias LanternUI.Charts
   alias LanternUI.Components.Accordion
   alias LanternUI.Components.Alert
@@ -861,6 +866,29 @@ defmodule LanternUI.ARIAConformanceTest do
             </InsightCards.insight_split>
           </:card>
         </InsightCards.insight_cards>
+        """
+      end)
+      |> assert_conformant(hook_owned: @hook_owned)
+    end
+
+    test "agent work: rows, a plan, tools, a screen and a face" do
+      render(fn assigns ->
+        ~H"""
+        <TaskRows.task_row id="row" state="failed" rank={1}>
+          Draft
+          <:step detail="sent">Ada</:step>
+        </TaskRows.task_row>
+        <TaskPlan.task_plan id="plan" title="Restock" on_edit="edit" on_run="run" on_approve="yes">
+          <:step id="a" state="waiting" ask="Send it?">Send</:step>
+        </TaskPlan.task_plan>
+        <ToolChips.tool_chips id="tools" label="2 tool calls" more={2} on_more="all">
+          <:tool label="Edit" target="a.ex" output="+a" />
+          <:file name="a.ex" added={1} diff="+a" />
+        </ToolChips.tool_chips>
+        <AgentScreen.agent_screen id="screen" name="Ada">
+          <img src="/a.png" alt="" />
+        </AgentScreen.agent_screen>
+        <AgentAvatar.agent_avatar id="face" name="Ada" />
         """
       end)
       |> assert_conformant(hook_owned: @hook_owned)

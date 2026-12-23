@@ -4,6 +4,8 @@
 @import "./text.css";
 /* One line per component, in alphabetical order. */
 @import "./agent_ask.css";
+@import "./agent_avatar.css";
+@import "./agent_screen.css";
 @import "./approval_card.css";
 @import "./approval_expired.css";
 @import "./credential_setup.css";
@@ -13,6 +15,9 @@
 @import "./insight_cards.css";
 @import "./loading_state.css";
 @import "./records_table.css";
+@import "./task_plan.css";
+@import "./task_rows.css";
 @import "./thinking.css";
+@import "./tool_chips.css";
 /* Last: it overrides the tokens above. */
 @import "./beautiful.css";

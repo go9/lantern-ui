@@ -105,6 +105,28 @@ defmodule LanternUI.TranslateTest do
       >
         <:field name="k" label="7" ending="7" />
       </.credential_setup>
+      <.task_plan
+        :for={state <- ~w(proposed running waiting done stopped failed)}
+        title="7"
+        state={state}
+        started_at={@soon}
+        finished_at={@later}
+        on_edit="e"
+        on_run="r"
+        on_stop="s"
+        on_restart="r"
+        on_approve="a"
+        on_skip="s"
+      >
+        <:step :for={state <- ["skipped", "failed", state]} state={state} ask="7">7</:step>
+      </.task_plan>
+      <.task_row :for={state <- ~w(running retrying failed done)} state={state}>7</.task_row>
+      <.tool_chips :for={on_more <- [nil, "m"]} label="7" more={7} on_more={on_more}>
+        <:file name="7" />
+      </.tool_chips>
+      <.agent_screen name="7" recording_since={@soon} />
+      <.agent_screen name="7" connecting />
+      <.agent_avatar :for={state <- ~w(working waiting)} name="7" state={state} />
       """)
 
     assert untranslated(html) == []
