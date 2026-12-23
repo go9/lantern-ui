@@ -299,14 +299,6 @@ defmodule LanternUI.QA.ConsistencyLive do
             <span class="lui-consistency-label">Pills / chips</span>
             <button type="button" class="lui-dt-chip" data-qa-control="pill" data-qa-size="md"><span>Status: open</span><.icon name="x-mark" /></button>
           </div>
-          <div
-            :for={size <- ~w(xs sm md lg)}
-            class="lui-consistency-line"
-            data-qa-toolbar-row={"kbd-#{size}"}
-          >
-            <span class="lui-consistency-label">Keycap · {size}</span>
-            <.kbd size={size} data-qa-control="kbd" data-qa-size={normalize_size(size)}>⌘ K</.kbd>
-          </div>
         </section>
 
         <section class="lui-consistency-section">

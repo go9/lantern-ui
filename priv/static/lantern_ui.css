@@ -5368,9 +5368,6 @@ a.lui-waterfall-lane-inner:focus-visible {
 
 .lui-dt-chip { box-sizing: border-box; height: var(--lui-control-h-md); padding-inline: var(--lui-control-px-md); gap: var(--lui-gap-4); }
 .lui-dt-chip .lui-icon { width: var(--lui-control-icon-sm); height: var(--lui-control-icon-sm); }
-.lui-kbd { height: var(--lui-control-h-md); min-height: var(--lui-control-h-md); border-radius: var(--lui-control-radius); font-size: var(--lui-control-font-md); padding-inline: var(--lui-control-px-md); }
-.lui-kbd[data-size="xs"], .lui-kbd[data-size="sm"] { height: var(--lui-control-h-sm); min-height: var(--lui-control-h-sm); font-size: var(--lui-control-font-sm); padding-inline: var(--lui-control-px-sm); }
-.lui-kbd[data-size="lg"] { height: var(--lui-control-h-lg); min-height: var(--lui-control-h-lg); font-size: var(--lui-control-font-lg); padding-inline: var(--lui-control-px-lg); }
 
 .lui-action-bar-inline { gap: var(--lui-gap-4); }
 .lui-action-bar-more-trigger { box-sizing: border-box; height: var(--lui-control-h-sm); min-width: var(--lui-control-h-sm); padding-inline: var(--lui-control-px-sm); }
@@ -5403,7 +5400,7 @@ a.lui-waterfall-lane-inner:focus-visible {
 .lui-dtf:focus-within, .lui-select-native:focus-visible, .lui-select-toggle:focus-visible,
 .lui-autocomplete-control:focus-within, .lui-tabs-list:focus-within .lui-tab:focus-visible,
 .lui-switch:has(.lui-switch-input:focus-visible), .lui-dt-chip:focus-visible,
-.lui-pg:focus-visible, .lui-kbd:focus-visible {
+.lui-pg:focus-visible {
   outline: var(--lui-focus-ring-width) solid var(--lui-focus-ring-color);
   outline-offset: var(--lui-focus-ring-offset);
   box-shadow: none;
@@ -5461,10 +5458,6 @@ a.lui-waterfall-lane-inner:focus-visible {
 [data-lui-control-scale="legacy"] .lui-switch[data-size="lg"] .lui-switch-track { height: 1.6rem; }
 [data-lui-control-scale="legacy"] .lui-action-bar-menu .lui-menu-trigger .lui-action-bar-more-trigger { height: var(--lantern-control-h); }
 [data-lui-control-scale="legacy"] .lui-pg:not(.lui-pg-size) { box-sizing: content-box; }
-[data-lui-control-scale="legacy"] .lui-kbd[data-size="xs"] { height: auto; min-height: 1.15rem; padding: 0 0.25rem; font-size: 0.65rem; }
-[data-lui-control-scale="legacy"] .lui-kbd[data-size="sm"] { height: auto; min-height: 1.35rem; padding: 0 0.35rem; font-size: 0.75rem; }
-[data-lui-control-scale="legacy"] .lui-kbd[data-size="md"] { height: auto; min-height: 1.6rem; padding: 0 0.45rem; font-size: 0.85rem; }
-[data-lui-control-scale="legacy"] .lui-kbd[data-size="lg"] { height: auto; min-height: 1.85rem; padding: 0 0.55rem; font-size: 0.95rem; }
 [data-lui-control-scale="legacy"] .lui-btn { line-height: normal; font-size: var(--lantern-text); }
 [data-lui-control-scale="legacy"] .lui-btn[data-size^="icon"] { padding: 0; }
 [data-lui-control-scale="legacy"] .lui-btn[data-size="xs"] { padding-inline: 0.5rem; font-size: var(--lantern-text-sm); }
@@ -5497,92 +5490,36 @@ a.lui-waterfall-lane-inner:focus-visible {
 [data-lui-control-scale="legacy"] .lui-autocomplete-control:focus-within,
 [data-lui-control-scale="legacy"] .lui-tabs-list:focus-within .lui-tab:focus-visible,
 [data-lui-control-scale="legacy"] .lui-switch:has(.lui-switch-input:focus-visible),
-[data-lui-control-scale="legacy"] .lui-pg:focus-visible,
-[data-lui-control-scale="legacy"] .lui-kbd:focus-visible {
+[data-lui-control-scale="legacy"] .lui-pg:focus-visible {
   outline: revert; outline-offset: revert; box-shadow: none;
 }
-/* ── Keyboard shortcut badge (<kbd>) ── */
+/* ── Keyboard shortcut badge (<kbd>) ── As big as its text, not as a button. The default is md, outline. */
 .lui-kbd {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  box-sizing: border-box;
+  height: 1.375rem;
+  min-width: 1.375rem;
+  padding: 0 0.375rem;
   font-family: var(--lantern-font-mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace);
+  font-size: 0.75rem;
   font-weight: 500;
   line-height: 1;
   white-space: nowrap;
   user-select: none;
   vertical-align: middle;
-  border-radius: var(--lantern-radius-sm, 4px);
-  box-sizing: border-box;
-}
-
-/* Variants */
-.lui-kbd[data-variant="outline"] {
-  background: var(--lantern-surface-raised, var(--lantern-surface));
+  background: var(--lantern-surface-raised);
   color: var(--lantern-fg-muted);
   border: 1px solid var(--lantern-border);
+  border-radius: var(--lantern-radius-sm);
   box-shadow: 0 1px 0 var(--lantern-border-strong, var(--lantern-border));
 }
-
-.lui-kbd[data-variant="subtle"] {
-  background: var(--lantern-surface-sunken);
-  color: var(--lantern-fg-subtle, var(--lantern-fg-muted));
-  border: 1px solid transparent;
-}
-
-.lui-kbd[data-variant="solid"] {
-  background: var(--lantern-fg);
-  color: var(--lantern-surface);
-  border: 1px solid var(--lantern-fg);
-}
-
-.lui-kbd[data-variant="ghost"] {
-  background: transparent;
-  color: var(--lantern-fg-muted);
-  border: 1px solid transparent;
-}
-
-/* Sizes */
-.lui-kbd[data-size="xs"] {
-  min-height: 1.15rem;
-  min-width: 1.15rem;
-  padding: 0 0.25rem;
-  font-size: 0.65rem;
-}
-
-.lui-kbd[data-size="sm"] {
-  min-height: 1.35rem;
-  min-width: 1.35rem;
-  padding: 0 0.35rem;
-  font-size: 0.75rem;
-}
-
-.lui-kbd[data-size="md"] {
-  min-height: 1.6rem;
-  min-width: 1.6rem;
-  padding: 0 0.45rem;
-  font-size: 0.85rem;
-}
-
-.lui-kbd[data-size="lg"] {
-  min-height: 1.85rem;
-  min-width: 1.85rem;
-  padding: 0 0.55rem;
-  font-size: 0.95rem;
-}
-
-/* Group */
-.lui-kbd-group {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  vertical-align: middle;
-}
-
-.lui-kbd-group .lui-kbd-sep {
-  font-size: var(--lantern-text-xs, 0.75rem);
-  color: var(--lantern-fg-subtle, var(--lantern-fg-muted));
-}
+.lui-kbd[data-variant="ghost"] { background: transparent; border-color: transparent; box-shadow: none; }
+.lui-kbd[data-size="xs"] { height: 1.125rem; min-width: 1.125rem; padding: 0 0.25rem; font-size: 0.6875rem; }
+.lui-kbd[data-size="sm"] { height: 1.25rem; min-width: 1.25rem; padding: 0 0.3125rem; font-size: 0.6875rem; }
+.lui-kbd[data-size="lg"] { height: 1.75rem; min-width: 1.75rem; padding: 0 0.5rem; font-size: 0.875rem; }
+.lui-kbd-group { display: inline-flex; align-items: center; gap: 0.25rem; vertical-align: middle; }
 
 /* Quiet, separate data-table controls. Keep one panel surface and reserve
    boxes for the outer table card rather than nesting extra cards inside it. */

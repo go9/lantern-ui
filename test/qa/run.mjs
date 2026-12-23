@@ -174,7 +174,6 @@ if (CONSISTENCY_ONLY) {
           if (kind === "combobox") return el.closest(".lui-autocomplete")?.querySelector(".lui-autocomplete-control") || el
           if (kind === "tabs") return el
           if (kind === "toggle") return el.closest(".lui-switch-field")?.querySelector(".lui-switch") || el
-          if (kind === "kbd") return el.querySelector(".lui-kbd") || el
           if (kind === "menu-trigger") return el.querySelector(".lui-menu-trigger .lui-btn") || el
           return el
         }
@@ -183,7 +182,7 @@ if (CONSISTENCY_ONLY) {
           ".lui-consistency-qa .lui-dt-search, .lui-consistency-qa .lui-dt-expand, " +
           ".lui-consistency-qa .lui-dt-applyfilters, .lui-consistency-qa .lui-dt-filtertext, " +
           ".lui-consistency-qa .lui-pg, .lui-consistency-qa .lui-tabs-list, " +
-          ".lui-consistency-qa .lui-kbd, .lui-consistency-qa .lui-autocomplete-control, " +
+          ".lui-consistency-qa .lui-autocomplete-control, " +
           ".lui-consistency-qa .lui-select-toggle, .lui-consistency-qa .lui-chart-settings__field select"
         )].filter((el) => el.dataset.qaControl !== "badge"))
         const measurements = new Map()
@@ -246,7 +245,7 @@ if (CONSISTENCY_ONLY) {
           const el = document.querySelector(selector)
           if (!el) return { selector, heights: [], mixed: false }
           if (el.matches(".lui-consistency-density")) return { selector, heights: [], mixed: false }
-          const items = [...el.querySelectorAll(".lui-btn, .lui-tabs-list, .lui-dt-chip, .lui-dt-search, .lui-dt-expand, .lui-dt-applyfilters, .lui-dt-filtertext, .lui-pg, .lui-select-native, .lui-select-toggle, .lui-autocomplete-control, .lui-input-wrap, .lui-kbd, .lui-chart-settings__trigger")].filter(isVisible)
+          const items = [...el.querySelectorAll(".lui-btn, .lui-tabs-list, .lui-dt-chip, .lui-dt-search, .lui-dt-expand, .lui-dt-applyfilters, .lui-dt-filtertext, .lui-pg, .lui-select-native, .lui-select-toggle, .lui-autocomplete-control, .lui-input-wrap, .lui-chart-settings__trigger")].filter(isVisible)
           const comparable = items.filter((item) => !item.closest(".lui-dt-filters"))
           const heights = comparable.map((item) => Math.round(item.getBoundingClientRect().height * 100) / 100)
           return { selector, heights, mixed: heights.length > 1 && Math.max(...heights) - Math.min(...heights) > 1 }
