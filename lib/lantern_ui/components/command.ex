@@ -106,6 +106,9 @@ defmodule LanternUI.Components.Command do
   slot(:footer, doc: "Stays under the list, for hints or a count.")
 
   def command(assigns) do
+    assigns =
+      Shared.put_defaults(assigns, __MODULE__, :command, [:on_search, :on_select, :hotkey])
+
     ~H"""
     <div
       id={@id}
@@ -130,7 +133,7 @@ defmodule LanternUI.Components.Command do
         data-part="panel"
         role="dialog"
         aria-modal="true"
-        aria-label={@label || "Command palette"}
+        aria-label={@label}
       >
         <div class="lui-command-header">
           <Icon.icon name="magnifying-glass" class="lui-command-search-icon" />
@@ -142,7 +145,7 @@ defmodule LanternUI.Components.Command do
             placeholder={@placeholder}
             autocomplete="off"
             spellcheck="false"
-            aria-label={@label || "Command palette"}
+            aria-label={@label}
             role="combobox"
             aria-expanded="true"
             aria-autocomplete="list"
@@ -166,7 +169,7 @@ defmodule LanternUI.Components.Command do
           class="lui-command-list"
           data-part="list"
           role="listbox"
-          aria-label={@label || "Command palette"}
+          aria-label={@label}
         >
           {render_slot(@inner_block)}
         </div>

@@ -174,11 +174,12 @@ defmodule LanternUI.AutocompleteTest do
   # Callers pass `disabled={@x && ...}`, which can be nil. The types do not stop that.
   for %{required: false, type: type, name: attr} <-
         Autocomplete.__components__().autocomplete.attrs,
-      type != :global do
-    test "renders with #{attr}={nil}" do
-      base = %{name: "s", label: "SKU", options: @options, value: 2, clearable: true}
+      type != :global and attr != :id do
+    test "#{attr}={nil} is the default" do
+      base = %{id: "s", label: "SKU", options: @options, value: 2, clearable: true}
+      without = render_component(&Autocomplete.autocomplete/1, Map.delete(base, unquote(attr)))
       assigns = Map.put(base, unquote(attr), nil)
-      assert render_component(&Autocomplete.autocomplete/1, assigns) =~ "lui-field"
+      assert render_component(&Autocomplete.autocomplete/1, assigns) == without
     end
   end
 end

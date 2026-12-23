@@ -126,6 +126,7 @@ defmodule LanternUI.Components.Autocomplete do
     do: assigns |> Shared.assign_field() |> autocomplete()
 
   def autocomplete(assigns) do
+    assigns = Shared.put_defaults(assigns, __MODULE__, :autocomplete)
     {options, values} = Select.choices(assigns.options, assigns.value)
     {control, input} = Map.split(assigns.rest, [:form, :"phx-change", :"phx-target"])
 
@@ -136,13 +137,12 @@ defmodule LanternUI.Components.Autocomplete do
         options: Select.put_option_ids(options, assigns.id && "#{assigns.id}-option-"),
         value: List.first(values),
         text: Enum.find_value(options, &(&1.selected && &1.label)),
-        errors: assigns.errors || [],
         control: control,
         input: input
       )
 
     ~H"""
-    <div class={Class.merge(["lui-field", @class])} data-size={@size || "md"}>
+    <div class={Class.merge(["lui-field", @class])} data-size={@size}>
       <Form.label :if={@label} for={@id} sublabel={@sublabel}>{@label}</Form.label>
       <p :if={@description} class="lui-description">{@description}</p>
       <div
@@ -210,7 +210,7 @@ defmodule LanternUI.Components.Autocomplete do
           phx-mounted={JS.ignore_attributes(["hidden", "style"])}
           hidden
         >
-          <div id={"#{@id}-listbox"} role="listbox" aria-label={@label || @placeholder || "Options"}>
+          <div id={"#{@id}-listbox"} role="listbox" aria-label={@label || @placeholder}>
             <div
               :for={option <- @options}
               id={option.id || "#{@id}-option-#{option.value}"}

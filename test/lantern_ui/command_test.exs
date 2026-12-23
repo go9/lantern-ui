@@ -409,13 +409,22 @@ defmodule LanternUI.CommandTest do
   end
 
   # Callers pass `label={@x && ...}`, which can be nil. The types do not stop that.
+  # For these three nil means none.
   for {name, %{attrs: attrs}} <- Command.__components__(),
       %{required: false, type: type, name: attr} <- attrs,
-      type != :global do
-    test "#{name} renders with #{attr}={nil}" do
+      type != :global and attr not in [:on_search, :on_select, :hotkey] do
+    test "#{name} #{attr}={nil} is the default" do
       slot = [%{__slot__: :inner_block, inner_block: fn _, _ -> "Save" end}]
-      assigns = Map.put(%{id: "x", inner_block: slot}, unquote(attr), nil)
-      assert render_component(&(Command.unquote(name) / 1), assigns) =~ "lui-command"
+
+      render = fn assigns ->
+        html = render_component(&(Command.unquote(name) / 1), assigns)
+        String.replace(html, ~r/lui-cmd-\w+-\d+/, "generated")
+      end
+
+      assigns = %{id: "x", label: "Go", inner_block: slot}
+      without = render.(Map.delete(assigns, unquote(attr)))
+      assert without =~ "lui-command"
+      assert render.(Map.put(assigns, unquote(attr), nil)) == without
     end
   end
 end

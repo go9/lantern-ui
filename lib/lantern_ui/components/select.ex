@@ -134,10 +134,10 @@ defmodule LanternUI.Components.Select do
     do: assigns |> Shared.assign_field() |> select()
 
   def select(assigns) do
+    assigns = Shared.put_defaults(assigns, __MODULE__, :select)
     {options, values} = choices(assigns.options, assigns.value)
-    errors = assigns.errors || []
 
-    if assigns.include_hidden == false,
+    if !assigns.include_hidden,
       do: Deprecated.warn({:select, :include_hidden}, "a select without `name`")
 
     assigns
@@ -145,15 +145,14 @@ defmodule LanternUI.Components.Select do
     |> assign(
       # Zag's own item ids, so that a patch finds the items again.
       options: put_option_ids(options, assigns.id && "select:#{assigns.id}-select:option:"),
-      values: values,
-      errors: errors
+      values: values
     )
     |> field()
   end
 
   defp field(assigns) do
     ~H"""
-    <div class={Class.merge(["lui-field", @class])} data-size={@size || "md"}>
+    <div class={Class.merge(["lui-field", @class])} data-size={@size}>
       <Form.label :if={@label} for={@id} sublabel={@sublabel}>{@label}</Form.label>
       <p :if={@description} class="lui-description">{@description}</p>
       {if @native, do: native(assigns), else: rich(assigns)}
@@ -219,7 +218,7 @@ defmodule LanternUI.Components.Select do
     >
       <div data-scope="select" data-part="root">
         <select
-          :if={@include_hidden != false}
+          :if={@include_hidden}
           class="lui-sr-only"
           data-scope="select"
           data-part="hidden-select"
@@ -319,7 +318,7 @@ defmodule LanternUI.Components.Select do
     """
   end
 
-  defp searchable?(%{search_threshold: nil} = assigns), do: assigns.searchable || false
+  defp searchable?(%{search_threshold: nil} = assigns), do: assigns.searchable
 
   defp searchable?(assigns) do
     Deprecated.warn({:select, :search_threshold}, "searchable={...}")
@@ -335,7 +334,6 @@ defmodule LanternUI.Components.Select do
   # "" is a value like any other when an option has it, such as {"All", ""}.
   @doc false
   def choices(options, value) do
-    options = options || []
     values = for v <- List.wrap(value), v = to_string(v), v != "", do: v
     choices = Enum.map(options, &choice/1)
 

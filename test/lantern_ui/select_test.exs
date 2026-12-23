@@ -299,13 +299,13 @@ defmodule LanternUI.SelectTest do
 
   # Callers pass `disabled={@x && ...}`, which can be nil. The types do not stop that.
   for %{required: false, type: type, name: attr} <- Select.__components__().select.attrs,
-      type != :global do
-    test "renders with #{attr}={nil}" do
+      type != :global and attr != :id do
+    test "#{attr}={nil} is the default" do
       for base <- [%{}, %{native: true}, %{searchable: true, clearable: true, multiple: true}] do
-        base = Map.merge(%{name: "s", label: "Status", options: @options, value: "active"}, base)
+        base = Map.merge(%{id: "s", label: "Status", options: @options, value: "active"}, base)
 
-        assert render_component(&Select.select/1, Map.put(base, unquote(attr), nil)) =~
-                 "lui-field"
+        without = render_component(&Select.select/1, Map.delete(base, unquote(attr)))
+        assert render_component(&Select.select/1, Map.put(base, unquote(attr), nil)) == without
       end
     end
   end
