@@ -121,6 +121,53 @@ defmodule LanternUI.Agent.CodeBlockTest do
     assert Floki.find(html, "#c-copy") == []
   end
 
+  test "a new file has only added lines, and an emptied one only removed" do
+    html = block(%{old: "", code: "a\nb\n"})
+    assert rows(html) == [{"add", "1", "a"}, {"add", "2", "b"}]
+    assert text(html, "del") == "−0 removed"
+    assert rows(block(%{old: "a", code: ""})) == [{"del", "1", "a"}]
+  end
+
+  test "a colored string or number is one word, unless it is a sentence" do
+    lexer = fn code ->
+      for line <- String.split(code, ~r/(?<=\n)/),
+          [a, b] = String.split(line, ":"),
+          part <- [{:text, %{}, a <> ":"}, {:string, %{}, b}],
+          do: part
+    end
+
+    html =
+      block(%{
+        old: ~s(temperature:"-14C"\ntext:"one two three"),
+        code: ~s(temperature:"-16C"\ntext:"one 2 three"),
+        highlight: lexer
+      })
+
+    assert changed(html, "del") == [~s("-14C"), "two"]
+    assert changed(html, "add") == [~s("-16C"), "2"]
+  end
+
+  test "a big change is quick: the old block, then the new one" do
+    lines = fn name, range -> Enum.map_join(range, "\n", &"#{name} #{&1}") end
+    old = "top\n" <> lines.("old", 1..5000) <> "\nend"
+    new = "top\n" <> lines.("new", 1..5000) <> "\nend"
+    {time, html} = :timer.tc(fn -> rows(block(%{old: old, code: new})) end)
+    assert length(html) == 10_002
+    assert [{nil, "1", "top"}, {"del", "2", "old 1"} | _] = html
+    assert List.last(html) == {nil, "5002", "end"}
+    assert Enum.at(html, 5001) == {"add", "2", "new 1"}
+    assert time < 3_000_000
+
+    # One change far down a long file still shows only that.
+    html = block(%{old: old, code: String.replace(old, "old 4000", "old four")})
+    assert [_, _] = Enum.reject(rows(html), &(elem(&1, 0) == nil))
+
+    # One very long line.
+    [a, b] = for word <- ~w(a b), do: Enum.map_join(1..4000, " ", &"#{word}#{&1}")
+    {time, _} = :timer.tc(fn -> block(%{old: a, code: b}) end)
+    assert time < 1_000_000
+  end
+
   test "a line that is quite another one is new as a whole" do
     html = block(%{old: "import a", code: "return nothing.at(all)"})
     assert rows(html) == [{"del", "1", "import a"}, {"add", "1", "return nothing.at(all)"}]

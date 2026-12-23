@@ -16,8 +16,9 @@ defmodule LanternUI.Agent.CodeBlock do
 
       <.code_block filename="churn.ts" code={@code} />
 
-  With `old` it shows the difference. All lines are there, also those that stay the same. For a
-  few changes in a long file use `diff_viewer/1`, which folds the rest up.
+  With `old` it shows the difference, and `old=""` is a new file. All lines are there, also those
+  that stay the same. For a few changes in a long file use `diff_viewer/1`, which folds the rest
+  up. When several hundred lines changed, you see the old block and then the new one.
 
       <.code_block filename="churn.ts" old={@before} code={@code} />
 
@@ -42,12 +43,10 @@ defmodule LanternUI.Agent.CodeBlock do
   attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
 
   def code_block(assigns) do
-    lines = lines(assigns.code, assigns.highlight)
-
     rows =
       if assigns.old,
-        do: diff(lines(assigns.old, assigns.highlight), lines),
-        else: for({line, i} <- Enum.with_index(lines, 1), do: {nil, i, line})
+        do: diff(assigns.old, assigns.code, assigns.highlight),
+        else: assigns.code |> lines(assigns.highlight) |> numbered() |> take(nil)
 
     assigns =
       assigns
@@ -130,49 +129,71 @@ defmodule LanternUI.Agent.CodeBlock do
     end)
   end
 
+  # How long a comparison may take, as the square of the number of parts in it: about 20 ms.
+  @limit 300_000
+
   # Compares the text only: a quote further up can change the type of a line that stays the same.
-  defp diff(old, new) do
+  defp diff(old, new, highlight) do
+    [old, new] = for code <- [old, new], do: if(code == "", do: [], else: lines(code, highlight))
+
     [old_text, new_text] =
       for lines <- [old, new],
           do: Enum.map(lines, &Enum.map_join(&1, fn {_, _, text} -> text end))
 
     {runs, _, _} =
       old_text
-      |> List.myers_difference(new_text)
+      |> compare(new_text, @limit)
       |> Enum.reduce({[], numbered(old), numbered(new)}, fn {change, lines}, {runs, old, new} ->
         n = length(lines)
+        {old_run, old_rest} = Enum.split(old, n)
+        {new_run, new_rest} = Enum.split(new, n)
 
         case change do
-          :eq -> {[take(new, n, nil) | runs], Enum.drop(old, n), Enum.drop(new, n)}
-          :del -> {[take(old, n, "del") | runs], Enum.drop(old, n), new}
-          :ins -> {[take(new, n, "add") | runs], old, Enum.drop(new, n)}
+          :eq -> {[take(new_run, nil) | runs], old_rest, new_rest}
+          :del -> {[take(old_run, "del") | runs], old_rest, new}
+          :ins -> {[take(new_run, "add") | runs], old, new_rest}
         end
       end)
 
-    runs |> Enum.reverse() |> mark_words()
+    mark_words(Enum.reverse(runs), div(@limit, max(min(length(old), length(new)), 1)))
   end
+
+  # The script of `List.myers_difference/2`. Between the first and the last difference it is only
+  # "all of this became all of that" when a closer look would take too long.
+  defp compare(old, new, limit) do
+    {top, old, new} = same(old, new, [])
+    {bottom, old, new} = same(Enum.reverse(old), Enum.reverse(new), [])
+    [old, new] = [Enum.reverse(old), Enum.reverse(new)]
+    size = length(old) + length(new)
+    fine? = size * size <= limit
+    middle = if fine?, do: List.myers_difference(old, new), else: [del: old, ins: new]
+    [eq: Enum.reverse(top)] ++ middle ++ [eq: bottom]
+  end
+
+  defp same([part | old], [part | new], same), do: same(old, new, [part | same])
+  defp same(old, new, same), do: {same, old, new}
 
   defp numbered(lines), do: Enum.with_index(lines, 1)
-  defp take(lines, n, kind), do: for({line, i} <- Enum.take(lines, n), do: {kind, i, line})
+  defp take(lines, kind), do: for({line, i} <- lines, do: {kind, i, line})
 
   # A removed line and the added line in its place show which words changed.
-  defp mark_words([[{"del", _, _} | _] = removed, [{"add", _, _} | _] = added | rest]) do
-    pairs = Enum.zip_with(removed, added, fn {_, _, a}, {_, _, b} -> words(a, b) end)
+  defp mark_words([[{"del", _, _} | _] = removed, [{"add", _, _} | _] = added | rest], limit) do
+    pairs = Enum.zip_with(removed, added, fn {_, _, a}, {_, _, b} -> words(a, b, limit) end)
 
     mark(removed, Enum.map(pairs, &elem(&1, 0))) ++
-      mark(added, Enum.map(pairs, &elem(&1, 1))) ++ mark_words(rest)
+      mark(added, Enum.map(pairs, &elem(&1, 1))) ++ mark_words(rest, limit)
   end
 
-  defp mark_words([rows | rest]), do: rows ++ mark_words(rest)
-  defp mark_words([]), do: []
+  defp mark_words([rows | rest], limit), do: rows ++ mark_words(rest, limit)
+  defp mark_words([], _), do: []
 
   defp mark([{kind, n, _} | rows], [line | lines]), do: [{kind, n, line} | mark(rows, lines)]
   defp mark(rows, []), do: rows
 
   # Lines that have little in common are new, not changed.
-  defp words(old, new) do
+  defp words(old, new, limit) do
     [a, b] = for line <- [old, new], do: Enum.flat_map(line, &split_words/1)
-    script = List.myers_difference(a, b)
+    script = compare(a, b, limit)
     same = for {:eq, words} <- script, {_, _, text} <- words, reduce: 0, do: (n -> n + size(text))
     all = for {_, _, text} <- a ++ b, reduce: 0, do: (n -> n + size(text))
 
@@ -185,8 +206,10 @@ defmodule LanternUI.Agent.CodeBlock do
 
   defp size(text), do: text |> String.trim() |> String.length()
 
+  # A string or a number is one word, unless it is a sentence.
   defp split_words({type, _, text}) do
-    for [word] <- Regex.scan(~r/[\w]+|\s+|[^\w\s]/u, text), do: {type, false, word}
+    words = if type == "value" and text =~ ~r/^\S+$/u, do: ~r/.+/u, else: ~r/\w+|\s+|[^\w\s]/u
+    for [word] <- Regex.scan(words, text), do: {type, false, word}
   end
 
   defp side(script, kind) do
