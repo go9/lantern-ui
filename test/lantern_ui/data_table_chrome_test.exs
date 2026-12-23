@@ -429,7 +429,11 @@ defmodule LanternUI.DataTableChromeTest do
     # both current values marked selected on the hidden native <select>
     assert html =~ ~s(<option value="eBay" selected>)
     assert html =~ ~s(<option value="Direct" selected>)
-    assert html =~ "2 selected"
+
+    assert html
+           |> LazyHTML.from_fragment()
+           |> LazyHTML.query(".lui-select-value")
+           |> LazyHTML.text() =~ "eBay, Direct"
   end
 
   test "chrome row orders: tabs, search, then settings popover (rightmost)" do
