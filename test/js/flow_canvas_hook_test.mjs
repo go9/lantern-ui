@@ -327,6 +327,20 @@ test("a control that lost the focus because its box was moved has it again", () 
   assert.equal(t.document.activeElement, t.box("web"))
 })
 
+test("a phone shows all boxes at first, a wider canvas no smaller than people can read", () => {
+  for (const [width, zoom] of [[390, "0.17"], [1000, "0.80"]]) {
+    const t = mount(page())
+    Object.defineProperties(t.find('[data-part="view"]'), { clientWidth: { value: width }, clientHeight: { value: 400 } })
+    t.find('[data-node="web"]').style.setProperty("--x", 2000)
+    t.hook.seen.clear()
+    t.hook.beforeUpdate()
+    t.hook.updated()
+    assert.equal(t.hook.view.z.toFixed(2), zoom)
+  }
+  const css = readFileSync(new URL("../../assets/css/lantern_ui.css", import.meta.url), "utf8")
+  assert.match(css, /@container \(max-width: 480px\) \{ \.lui-flow-view/, "the first view is the style sheet's")
+})
+
 test("data-follow: the boxes and the view go where the layout has them, until people pan", () => {
   const t = mount(page("data-follow"))
   const web = t.find('[data-node="web"]')

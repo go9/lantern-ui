@@ -32,7 +32,8 @@ defmodule LanternUI.Agent.Flowchart do
   and `nil` when the selection is gone. A moved card stays where it is until the page is left.
   To keep the place, save what `on_move` sends and give it back as `x` and `y`.
 
-  The canvas is as high as its steps. On a phone people move it sideways to see the rest. The Tab key goes through them in the order you give.
+  The canvas is as high as its steps. A phone shows all of them, smaller when they do not fit, and
+  people zoom in with two fingers. The Tab key goes through them in the order you give.
   """
   attr(:id, :string, required: true, doc: "Element id.")
   attr(:label, :string, required: true, doc: "What the workflow does, for screen readers.")
