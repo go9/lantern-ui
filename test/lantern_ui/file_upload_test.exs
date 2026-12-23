@@ -50,6 +50,12 @@ defmodule LanternUI.FileUploadTest do
     assert text(doc, ".lui-help") == "Up to 8 MB"
   end
 
+  test "disabled takes no files" do
+    assigns = %{upload: upload()}
+    doc = parse(~H|<.file_upload upload={@upload} on_cancel="cancel" disabled />|)
+    assert Floki.attribute(doc, "input[type=file]", "disabled") != []
+  end
+
   test "rows show progress, and count for a screen reader" do
     entries = [entry("a", progress: 40), entry("b", progress: 100, done?: true), entry("c")]
     assigns = %{upload: upload(entries: entries)}
