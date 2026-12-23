@@ -31,6 +31,10 @@ smaller library to learn and to download.
 | `<.topology_svg>` | `<.flow_canvas>`, which also zooms, pans and edits |
 | `<.matrix_table>`, `<.matrix_row>`, `<.matrix_cell>` | `<.table>` with a `<.badge>` in each cell; an empty cell is a `<.button size="icon" variant="ghost" label="Add …">` |
 | `<.funnel_line>` with `<:stage>` | `<.tabs_list variant="segmented">` with the count in each tab's text |
+| `<.page_container>`, `<.page_heading>` | `<.page_shell title="…">` with the actions in it, or `<.settings_page>`; the width is one line of your own CSS |
+| `<.page_section title="…">` | `<.card title="…">`, or a heading in a `<.stack>` |
+| `<.index_toolbar>` | the search, filters and `:actions` of `<.data_table>`, or your own row |
+| `<.detail_layout>` with `<:rail>` | `<.side_panel>` next to the content |
 
 ### Badges, alerts, cards and the other basics
 

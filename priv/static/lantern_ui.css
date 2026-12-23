@@ -1036,48 +1036,6 @@ button.lui-breadcrumb-link { cursor: pointer; }
 }
 .lui-danger-zone-item-action { flex: none; }
 
-/* ── Page recipes: container, body heading, section, index toolbar, detail layout,
-   settings stacked layout, form group. Width, gutters and rhythm are tokens
-   (the app preset sets 80rem / 36rem on its 14px root, the prototype's values). ── */
-.lui-page-container {
-  --lui-page-gap-y: var(--lantern-space-lg, 1rem);
-  display: flex; flex-direction: column; gap: calc(var(--lui-page-gap-y) * 1.5);
-  box-sizing: border-box; width: 100%; min-width: 0; margin: 0;
-  max-width: var(--lui-page-w-default, 70rem);
-  padding: var(--lui-page-pad-y, 1.5rem) var(--lui-page-pad-x, 1.75rem);
-}
-.lui-page-container[data-page-width="narrow"] { max-width: var(--lui-page-w-narrow, 36rem); }
-.lui-page-container[data-page-width="wide"] { max-width: var(--lui-page-w-wide, 80rem); }
-.lui-page-container[data-page-width="full"] { max-width: none; }
-@media (max-width: 48rem) { .lui-page-container { padding-inline: var(--lantern-space-lg, 1rem); } }
-.lui-page-heading { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--lantern-space-sm) var(--lantern-space-lg); }
-.lui-page-heading-text { min-width: 0; flex: 1 1 14rem; }
-.lui-page-heading-title {
-  margin: 0; font-family: var(--lantern-font-brand, var(--lantern-font)); font-size: var(--lui-page-title, 1.375rem);
-  font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; color: var(--lantern-fg);
-}
-.lui-page-heading-lead { margin: var(--lantern-space-xs) 0 0; max-width: 62ch; font-size: var(--lantern-text-sm); line-height: 1.45; color: var(--lantern-fg-muted); }
-.lui-page-heading-actions { display: flex; flex: none; align-items: center; gap: var(--lantern-space-sm); }
-.lui-page-section { display: flex; flex-direction: column; gap: var(--lantern-space-md); min-width: 0; }
-.lui-page-section-head { display: flex; align-items: center; justify-content: space-between; gap: var(--lantern-space-md); }
-.lui-page-section-text { min-width: 0; }
-.lui-page-section-title { margin: 0; font-size: var(--lantern-text); font-weight: 550; line-height: 1.3; color: var(--lantern-fg); }
-.lui-page-section-desc { margin: 0.125rem 0 0; font-size: var(--lantern-text-sm); line-height: 1.4; color: var(--lantern-fg-muted); }
-.lui-page-section-actions { display: flex; flex: none; gap: var(--lantern-space-sm); }
-
-.lui-index-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--lantern-space-sm); min-width: 0; }
-.lui-index-toolbar-search { flex: 0 1 14rem; min-width: 8rem; }
-.lui-index-toolbar-views, .lui-index-toolbar-filters { display: flex; flex: none; align-items: center; gap: var(--lantern-space-sm); }
-.lui-index-toolbar-actions { display: flex; flex: none; align-items: center; gap: var(--lantern-space-sm); margin-left: auto; }
-
-.lui-detail-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(var(--lantern-space-lg) * 1.5); }
-.lui-detail-main { display: flex; flex-direction: column; gap: calc(var(--lantern-space-lg) * 1.5); min-width: 0; }
-.lui-detail-rail { display: flex; flex-direction: column; gap: var(--lantern-space-lg); min-width: 0; }
-@media (min-width: 64rem) {
-  .lui-detail-layout-rail { grid-template-columns: minmax(0, 1fr) var(--lui-rail-w, 18rem); align-items: start; }
-  .lui-detail-rail { position: sticky; top: var(--lantern-space-lg); }
-}
-
 /* Settings, stacked: heading over fields, left-aligned with the page header. */
 .lui-settings-page[data-layout="stacked"] { padding-top: 0; }
 .lui-settings-page[data-layout="stacked"] .lui-settings-page-title {

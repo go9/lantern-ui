@@ -18,9 +18,9 @@ Every routed page renders exactly one `<.page_shell>`: it owns the breadcrumb ro
 
 Grouped tables and group headers are banned; use a flat list with a status column + filter chips. Whatever a group header said (status name, count) must stay visible per row or in the filter chips with counts.
 
-## Page recipes
+## Settings pages
 
-Index, detail, settings, form and empty pages for the shadcn app preset: copy from `docs/page-recipes.md` (`page_container`, `page_heading`, `page_section`, `index_toolbar`, `detail_layout`, `settings_page layout="stacked"` + `settings_form`, `form_group`, `form_actions`, `empty_state kind=`). Settings: stacked sections, ONE Save per form disabled until dirty, no tabs for about four small sections.
+Settings: `settings_page layout="stacked"` with one `settings_form` per section: stacked sections, ONE Save per form disabled until dirty, no tabs for about four small sections.
 
 ## Page blocks
 
