@@ -9,7 +9,7 @@
 // non-Zag fallback).
 //
 // Kept contracts: a menu keeps `role="menu"` (a popover is the surface
-// sibling that must NOT be a menu); any `[role="menuitem"]` click closes;
+// sibling that must NOT be a menu); any `[role^="menuitem"]` click closes;
 // Escape/outside-click dismisses with focus return. Items are found by DOM
 // (`[role^="menuitem"]` inside the content — headers, separators, and
 // custom blocks are skipped by Zag itself), so heterogeneous item lists
@@ -70,10 +70,9 @@ export class LanternMenuMachine extends Component {
       if (owner !== content) return
       const value = LanternMenuMachine.itemValue(itemEl, index)
       itemEl.setAttribute("data-value", value)
-      this.spreadProps(
-        itemEl,
-        this.api.getItemProps({ value, disabled: LanternMenuMachine.itemDisabled(itemEl) })
-      )
+      const props = this.api.getItemProps({ value, disabled: LanternMenuMachine.itemDisabled(itemEl) })
+      // Zag calls every item a plain one. A radio or a checkbox stays what it is.
+      this.spreadProps(itemEl, { ...props, role: itemEl.getAttribute("role") })
     })
   }
 
@@ -206,7 +205,7 @@ function wireMenuHook(key, componentKey, setEvent) {
       // fire phx-click — the machine also closes on select; this covers
       // items Zag does not track).
       dom.add("click", (event) => {
-        const item = event.target?.closest?.('[role="menuitem"]')
+        const item = event.target?.closest?.('[role^="menuitem"]')
         if (item && el.contains(item) && component.api.open) applyOpen(false)
       })
 

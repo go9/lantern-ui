@@ -72,6 +72,17 @@ test("dropdown: clicking the trigger toggles; item click closes", async () => {
   assert.equal(el.querySelector("[aria-haspopup]").getAttribute("aria-expanded"), "false")
 })
 
+test("dropdown: a radio item keeps its role, and a click on it closes", async () => {
+  const radio = '<button type="button" role="menuitemradio" aria-checked="true" tabindex="-1">Newest</button>'
+  const { el, component } = mountDropdown(dropdownFixture().replace('<a role="menuitem"', `${radio}<a role="menuitem"`))
+  await sleep()
+
+  openMenu(el)
+  await waitFor(() => component().api.open === true)
+  el.querySelector('[role="menuitemradio"][aria-checked="true"]').click()
+  await waitFor(() => component().api.open === false)
+})
+
 test("dropdown: ArrowDown on the focused trigger opens on the first item", async () => {
   const { el, component, window } = mountDropdown(dropdownFixture())
   await sleep()
