@@ -60,7 +60,7 @@ defmodule LanternUI.Components.Popover do
 
   attr(:modal, :boolean, default: false, doc: "Keep the focus inside while it is open.")
 
-  attr(:class, :any, default: nil, doc: "Extra classes on the panel.")
+  attr(:class, :any, default: nil, doc: "Extra classes on the panel. It is at most 24rem wide.")
 
   attr(:container_class, :any,
     default: nil,

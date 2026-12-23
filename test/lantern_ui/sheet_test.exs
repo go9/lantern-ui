@@ -168,10 +168,10 @@ defmodule LanternUI.SheetTest do
     css = File.read!("priv/static/lantern_ui.css")
 
     assert css =~
-             ~r/\.lui-sheet\[data-placement="right"\] \.lui-sheet-panel \{[^}]*width: min\(28rem, 100%\);/
+             ~r/\.lui-sheet\[data-placement="right"\] \.lui-sheet-panel \{[^}]*width: min\(28rem, 85%\);/
 
     assert css =~
-             ~r/\.lui-sheet\[data-placement="left"\] \.lui-sheet-panel \{[^}]*width: min\(28rem, 100%\);/
+             ~r/\.lui-sheet\[data-placement="left"\] \.lui-sheet-panel \{[^}]*width: min\(28rem, 85%\);/
 
     refute css =~ ~r/width: min\(28rem, 100vw\)/
   end

@@ -43,6 +43,10 @@ What changed without a new attribute:
   `.lui-dropdown-item`, `.lui-menu` is `.lui-dropdown`, and the menu's `<id>-trigger` and
   `<id>-menu` are `#<id> [data-part=trigger]` and `#<id> [data-part=content]`.
 - The hook `LanternMenu` is gone. A list of hooks written by hand can lose it.
+- A popover is at most 24rem wide. For a wider one set `max-width` in your own CSS.
+- A sheet at the side is at most 85% of the screen wide, so the page stays visible on a phone.
+- The button in the `:toggle` slot of a dropdown, or in a popover, never submits the form around it.
+- "Close" can be translated: `config :lantern_ui, :translate`, see the `LanternUI` module.
 
 ## Unreleased table View control
 

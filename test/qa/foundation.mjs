@@ -293,6 +293,37 @@ check("dialogs: Tab and Shift+Tab stay inside, and the focus goes back to the op
   }
 })
 
+check("popups on a phone: the answers of an alert stay in view, a sheet leaves the page visible, a popover wraps", async (page) => {
+  const open = (id) => page.evaluate((id) => document.getElementById(id).dispatchEvent(new CustomEvent("lantern:dialog:open")), id)
+  await page.evaluate(() => {
+    const long = "This removes the project and every file in it. ".repeat(60)
+    document.querySelector("#alert .lui-alert-dialog-description").textContent = long
+    document.querySelector("#form-popover [data-part=content]").textContent = long.slice(0, 400)
+    document.querySelectorAll("#alert .lui-btn").forEach((el) => (el.textContent = long.slice(0, 90)))
+  })
+  await open("alert")
+  await settle()
+  const [panel, ...answers] = await page.$$eval("#alert .lui-modal-panel, #alert .lui-btn", (els) =>
+    els.map((el) => ({ ...el.getBoundingClientRect().toJSON(), cut: el.scrollWidth > el.clientWidth + 1 })))
+  assert.equal(answers.length, 2)
+  for (const { left, right, top, bottom, cut } of answers) {
+    assert.ok(!cut && left >= panel.left && right <= panel.right && top >= panel.top && bottom <= panel.bottom)
+  }
+  await page.keyboard.press("Escape")
+  await settle()
+
+  await open("sheet")
+  await settle()
+  assert.ok((await page.$eval("#sheet [role=dialog]", (el) => el.offsetWidth)) < 350)
+  await page.keyboard.press("Escape")
+  await settle()
+
+  await page.setViewport({ width: 1280, height: 900 })
+  await page.click("#form-popover button")
+  await settle()
+  assert.ok((await page.$eval("#form-popover [data-part=content]", (el) => el.offsetWidth)) <= 384)
+}, { viewport: { width: 390, height: 700 } })
+
 const visible = (page, selector) => page.$eval(selector, (el) => el.checkVisibility())
 for (const [container, opener, panel] of [
   ["layers", '#in-modal-date-picker [data-part="toggle"]', "#in-modal-date-calendar"],
