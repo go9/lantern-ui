@@ -38,7 +38,9 @@ export const LanternAgentFineTuneCard = {
     })
     on("change", ({ target }) => {
       if (!this.isNumber(target) || complete(target)) return
-      this.write(target, target.value === "" ? this.known(target) : target.value)
+      const value = target.value === "" ? this.known(target) : target.value
+      if (value === "") return
+      this.write(target, value)
       this.send()
     })
     // LiveView leaves a focused field alone. Without an edit it shows what the server has by now.
@@ -56,7 +58,7 @@ export const LanternAgentFineTuneCard = {
     clearTimeout(this.timer)
   },
   isNumber: (target) => target.type === "number",
-  known: (input) => input.closest("[data-value]").dataset.value,
+  known: (input) => input.closest("label").dataset.value ?? "",
   grab(e) {
     const handle = e.target.closest(".lui-agent-tune-scrub")
     if (!handle || e.button) return

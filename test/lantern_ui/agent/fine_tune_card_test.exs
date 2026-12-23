@@ -47,12 +47,14 @@ defmodule LanternUI.Agent.FineTuneCardTest do
 
   test "says its title and its state in words" do
     assert card(nil) |> Floki.find(".lui-agent-tune-head") |> Floki.text() =~ "Flavor card"
-    assert Floki.find(card(nil), "[role=status]") == []
+    assert status(card(nil)) == "", "there from the start, or screen readers miss the first words"
     assert status(card("working")) == "Adjust"
     assert status(card("working", "Adjusting")) == "Adjusting"
     assert [_] = Floki.find(card("working"), ".lui-agent-shimmer")
     assert status(card("edited")) == "Edited"
     assert Floki.find(card("edited"), ".lui-agent-shimmer") == []
+    assert status(card("paused")) == ""
+    assert status(card("paused", "Paused")) == "Paused"
   end
 
   test "a choice is a named group of radio buttons" do
@@ -102,6 +104,28 @@ defmodule LanternUI.Agent.FineTuneCardTest do
   test "a number lights up when it differs from its default" do
     assert [changed] = Floki.find(card(nil), "label[data-changed]")
     assert [_] = Floki.find(changed, "[name=opacity]")
+  end
+
+  test "1 is 1.0, and a number nobody knows differs from nothing" do
+    html =
+      render(fn assigns ->
+        ~H"""
+        <FineTuneCard.fine_tune_card title="Card" on_change="tune">
+          <:number name="speed" label="Speed" value="1" default={1.0} />
+          <:number name="gap" label="Gap" value={nil} default={3} />
+          <:number name="size" label="Size" value="" default={3} />
+        </FineTuneCard.fine_tune_card>
+        """
+      end)
+
+    assert Floki.find(html, "[data-changed]") == []
+    assert Floki.attribute(html, "[name=gap]", "value") == []
+  end
+
+  test "a list has an id that does not come from its name" do
+    assert [id] = Floki.attribute(card(nil), ".lui-agent-tune-foot > label", "for")
+    assert [_] = Floki.find(card(nil), "##{id}")
+    refute id =~ "type"
   end
 
   test "every optional attribute accepts nil" do

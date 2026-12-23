@@ -110,3 +110,22 @@ test("a clicked radio button follows the server again after a patch", card(async
   c.hook.updated()
   assert.ok(row.checked)
 }))
+
+test("Shift and the down arrow is ten steps back, and a plain arrow is the browser's", card(async (c) => {
+  const press = (key, shiftKey) => c.width.dispatchEvent(new c.window.KeyboardEvent("keydown", { key, shiftKey, bubbles: true, cancelable: true }))
+  assert.equal(press("ArrowDown", true), false)
+  assert.deepEqual(c.heard, ["314"])
+  assert.equal(press("ArrowDown", false), true)
+  assert.equal(press("Enter", false), true, "the form sends it")
+}))
+
+test("a number nobody knows stays empty, and can be dragged from its lowest", card(async (c) => {
+  c.width.value = ""
+  delete c.width.closest("label").dataset.value
+  c.change(c.width)
+  assert.equal(c.width.value, "")
+  assert.deepEqual(c.heard, [])
+  c.mouse(c.handle(c.width), "pointerdown", 0)
+  c.mouse(c.el, "pointermove", 2)
+  assert.equal(c.width.value, "40")
+}))

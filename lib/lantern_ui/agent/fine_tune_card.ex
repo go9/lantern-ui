@@ -107,7 +107,7 @@ defmodule LanternUI.Agent.FineTuneCard do
     >
       <div class="lui-agent-tune-head">
         <span>{@title}</span>
-        <span :if={@state} class="lui-agent-tune-state" data-state={@state} role="status">
+        <span class="lui-agent-tune-state" data-state={@state} role="status">
           <span :if={@state == "working"} class="lui-agent-tune-star" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="currentColor">
               <path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z" />
@@ -115,7 +115,7 @@ defmodule LanternUI.Agent.FineTuneCard do
           </span>
           <.shimmer :if={@state == "working"}>{@status}</.shimmer>
           <.icon :if={@state == "edited"} name="check" />
-          {if @state == "edited", do: @status}
+          {if @state && @state != "working", do: @status}
         </span>
       </div>
       <div :if={@choice != [] || @number != []} class="lui-agent-tune-body">
@@ -151,10 +151,10 @@ defmodule LanternUI.Agent.FineTuneCard do
           </label>
         </div>
       </div>
-      <div :for={select <- @select} class="lui-agent-tune-foot">
-        <label for={"#{@id}-#{select.name}"}>{select.label}</label>
+      <div :for={{select, i} <- Enum.with_index(@select)} class="lui-agent-tune-foot">
+        <label for={"#{@id}-select-#{i}"}>{select.label}</label>
         <Select.select
-          id={"#{@id}-#{select.name}"}
+          id={"#{@id}-select-#{i}"}
           name={select.name}
           value={select[:value]}
           options={select.options}
@@ -170,7 +170,16 @@ defmodule LanternUI.Agent.FineTuneCard do
 
   defp pairs(options), do: Enum.map(options, &if(is_tuple(&1), do: &1, else: {&1, &1}))
 
-  # "28" from a form is the 28 it was.
-  defp changed?(number),
-    do: number[:default] != nil and to_string(number.value) != to_string(number.default)
+  # "28" from a form is the 28.0 it was. A number nobody knows has not changed.
+  defp changed?(number) do
+    value = parse(number.value)
+    value != nil and number[:default] != nil and value != parse(number.default)
+  end
+
+  defp parse(number) do
+    case number |> to_string() |> Float.parse() do
+      {float, _} -> float
+      :error -> nil
+    end
+  end
 end
