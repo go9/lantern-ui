@@ -39,7 +39,9 @@ defmodule LanternUI.Components.Autocomplete do
   A choice stays until the server sends another `value`. After a search the chosen option may be
   gone from `options`, and the input still shows its label. On the first render it has to be there.
 
-  Only an option can be chosen. Other text goes away when people leave the input.
+  Only an option can be chosen. Other text goes away when people leave the input. A handler that
+  replies before its results are there should ignore the results of an older search, as
+  `start_async/3` with one name does.
 
   Use `:option` to show more than the label, and `:empty_state` to offer a way on:
 
@@ -100,7 +102,7 @@ defmodule LanternUI.Components.Autocomplete do
   attr(:size, :string,
     default: "md",
     values: ~w(xs sm md lg xl),
-    doc: "Three heights: `xs` and `sm` are 28px, `md` is 32px, `lg` and `xl` are 36px."
+    doc: "Height: `xs` 24px, `sm` 28px, `md` 32px, `lg` 36px, `xl` 40px, like a button."
   )
 
   attr(:disabled, :boolean, default: false, doc: "Dims it and submits nothing.")

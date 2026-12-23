@@ -5,8 +5,8 @@ defmodule LanternUI.Components.Command do
   It holds `command_item/1`s, on their own or in a `command_group/1`, and a `command_empty/1` for
   when nothing matches.
 
-  The server searches: it gets the text and renders the items that match. A palette without
-  `on_search` filters its own items.
+  The server searches: it gets the text and renders the items that match. With `on_search={nil}`
+  the palette filters its own items.
   """
   use Phoenix.Component
 
@@ -44,14 +44,20 @@ defmodule LanternUI.Components.Command do
         <.command_item phx-click="invite">Invite someone</.command_item>
       </.command>
 
-  Focus stays in the input. After typing, the first item is marked, so Enter runs it.
+  Focus stays in the input, and Tab stays inside. The first item is marked, so Enter runs it.
   """
   attr(:id, :string,
     required: true,
     doc: "Id, for `LanternUI.open_dialog/1` and `close_dialog/1`."
   )
 
-  attr(:open, :boolean, default: false, doc: "Opens or closes it when it changes.")
+  attr(:open, :boolean,
+    default: false,
+    doc:
+      "Opens or closes it when it changes. To open one that people closed themselves, use " <>
+        "`LanternUI.open_dialog/2`."
+  )
+
   attr(:label, :string, default: "Command palette", doc: "Accessible name.")
 
   attr(:placeholder, :string,
@@ -62,8 +68,8 @@ defmodule LanternUI.Components.Command do
   attr(:on_search, :any,
     default: "command_search",
     doc:
-      "Event with `%{\"query\" => text}`, sent on open and while people type. " <>
-        "With `nil` the given items are filtered in the browser."
+      "Event with `%{\"query\" => text}`, sent on open and while people type. The LiveView " <>
+        "has to handle it. With `nil` the given items are filtered in the browser."
   )
 
   attr(:debounce, :integer,

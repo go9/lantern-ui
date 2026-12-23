@@ -1,5 +1,41 @@
 # Upgrade guide
 
+## Unreleased: select, autocomplete and command
+
+The compiler warns about every attribute and slot in this table. What to write instead:
+
+| Gone | Instead |
+|---|---|
+| `select` `max` | check the count in your changeset, and show the error |
+| `autocomplete` `animation`, `animation_enter`, `animation_leave` | nothing, they had no effect |
+| `autocomplete` `open_on_focus` | nothing, a click or an arrow key opens the list |
+| `autocomplete` `search_mode` | `on_search`, and match on the server |
+| `autocomplete` slots `:header` and `:footer` | `description` or `help_text`; `:empty_state` when nothing matches |
+| `autocomplete` slots `:outer_prefix` and `:outer_suffix` | put the element beside the autocomplete |
+| `class` on an `autocomplete` slot | a `class` on your own element inside the slot |
+| `command` `list_class` | `class` on the panel |
+| `command` `search_on_open` | nothing, opening sends `on_search` with an empty query |
+| `<.command_shortcut>` (does not compile) | the `:shortcut` slot of an item, or `<.kbd>` |
+| `select` `controlled` (still works, and warns) | leave it out |
+
+`autofocus` still works on `autocomplete`, as an HTML attribute.
+
+What behaves differently:
+
+- A `value` that changes on the server always wins; until then the pick stays. To take a pick back
+  while your `value` stays the same, push the old one:
+  `push_event(socket, "lantern:select:set-value", %{id: "role-select", value: ["member"]})`.
+- An id is never made from `name`. Without an `id` or a `field` it is a generated one. Give an `id`
+  where code, a test or `lantern:select:set-value` names the element: the button is `<id>`, the
+  hook's element `<id>-select`.
+- `command` with `on_search={nil}` filters its own items while people type. It showed all of them.
+- The first item of a `command` is marked as soon as it opens, and Enter runs it.
+- An option of `select` or `autocomplete` has `data-part="item"`. It was `data-part="option"` in
+  `autocomplete` and in a searchable `select`: change tests and CSS that look for it.
+- `nil` is the default for every optional attribute. Only `on_search`, `on_select` and `hotkey` of
+  `command` take `nil` as "none".
+- A `select` with several choices shows their names, and "3 selected" only when they do not fit.
+- Tab in an open `select` takes the marked option along.
 ## Unreleased table View control
 
 `data_table` now presents column visibility, density, layout choices, and optional

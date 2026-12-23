@@ -83,7 +83,7 @@ defmodule LanternUI.Components.Select do
   attr(:size, :string,
     default: "md",
     values: ~w(xs sm md lg xl),
-    doc: "Three heights: `xs` and `sm` are 28px, `md` is 32px, `lg` and `xl` are 36px."
+    doc: "Height: `xs` 24px, `sm` 28px, `md` 32px, `lg` 36px, `xl` 40px, like a button."
   )
 
   attr(:disabled, :boolean, default: false, doc: "Dims it and submits nothing.")
