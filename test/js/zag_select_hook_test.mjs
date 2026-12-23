@@ -10,7 +10,7 @@ const { LanternZagSelect } = await import("../../assets/js/zag/select.js")
 
 const mounts = []
 afterEach(() => {
-  mounts.splice(0).forEach((m) => m.unmount())
+  mounts.splice(0).reverse().forEach((m) => m.unmount()) // each puts back the globals it found
 })
 
 const OPTIONS = [["Active", "active"], ["Archived", "archived"]]
@@ -250,6 +250,21 @@ describe("choosing", () => {
     assert.equal(part(ctx.el, "trigger").disabled, false)
     await open(ctx.el)
   })
+})
+
+test("a reset of the form brings back the server's value, on screen too", async () => {
+  const ctx = await start({ root: 'data-on-change="picked"' }, (html) => `${inForm(html)}<form id="other"></form>`)
+  const { sent } = record(ctx)
+  await pick(ctx.el, "archived")
+  ctx.document.getElementById("other").reset()
+  await sleep()
+  assert.equal(text(ctx.el), "Archived")
+
+  ctx.document.querySelector("form").reset()
+  await sleep()
+  assert.equal(text(ctx.el), "Active")
+  assert.deepEqual(sent(), ["active"])
+  assert.equal(ctx.pushEvent.length, 1, "only the pick")
 })
 
 describe("keyboard", () => {

@@ -180,6 +180,13 @@ export class LanternSelect extends Component {
 const serverValue = (el) => parseDatasetValueList(el.dataset.value)
 const sameValues = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort())
 
+/** Takes the server's value, and tells nobody: the server knows. */
+function followServer(hook, select) {
+  hook.fromServer = true
+  select.api.setValue(serverValue(hook.el))
+  queueMicrotask(() => { hook.fromServer = false })
+}
+
 const layoutProps = (el) => ({
   id: el.id,
   ids: { trigger: el.dataset.triggerId },
@@ -213,7 +220,6 @@ export const LanternZagSelect = createZagLiveHook({
         component.filter()
       },
       onValueChange({ value }) {
-        // The server set it, so it knows.
         if (hook.fromServer && sameValues(value, serverValue(el))) return
         if (controlled && sameValues(value, serverValue(el))) return
         component.syncHiddenSelect(value)
@@ -251,6 +257,11 @@ export const LanternZagSelect = createZagLiveHook({
       })
     }
 
+    hook.onReset = (event) => {
+      if (event.target === el.querySelector(part("hidden-select"))?.form) followServer(hook, component)
+    }
+    document.addEventListener("reset", hook.onReset)
+
     const setValue = ({ value } = {}) => Array.isArray(value) && component.api.setValue(value.map(String))
     const setOpen = ({ open } = {}) => typeof open === "boolean" && component.api.setOpen(open)
     for (const [name, set] of [["lantern:select:set-value", setValue], ["lantern:select:set-open", setOpen]]) {
@@ -259,6 +270,10 @@ export const LanternZagSelect = createZagLiveHook({
     }
 
     return component
+  },
+
+  destroy(hook) {
+    document.removeEventListener("reset", hook.onReset)
   },
 
   update(hook, select) {
@@ -280,9 +295,7 @@ export const LanternZagSelect = createZagLiveHook({
     )
 
     if (valueChanged && !controlled) {
-      hook.fromServer = true
-      select.api.setValue(value)
-      queueMicrotask(() => { hook.fromServer = false })
+      followServer(hook, select)
     } else if (itemsChanged) {
       // A chosen option that the server took away is no longer chosen.
       const chosen = select.api.value

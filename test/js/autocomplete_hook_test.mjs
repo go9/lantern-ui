@@ -195,6 +195,17 @@ describe("clearing", () => {
   }
 })
 
+test("a reset of the form brings back the server's value and its label", async () => {
+  const h = mount({ value: "1", search: "find" })
+  open(h)
+  h.document.getElementById("who-option-2").click()
+  h.patch({ options: [PEOPLE[1]] })
+  h.document.getElementById("form").reset()
+  await sleep(1)
+  assert.equal(h.part("value").value, "1")
+  assert.equal(h.part("input").value, "Ada", "also when that option left the list")
+})
+
 describe("the server", () => {
   test("a patch keeps the pick, its label and the clear button", () => {
     const h = mount({ clearable: true })

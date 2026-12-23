@@ -1648,15 +1648,15 @@ const LanternAutocomplete = {
     this.active = null // value of the marked option, so that it survives a patch
     this.typed = false // after typing, the first result is marked
     this.search = null // the search that is waiting for its answer
+    this.labels = new Map() // of every option seen: the chosen one may leave the list
     this.capture()
-    this.label = this.input.value
 
     // On the root, which outlives a patch of the parts.
     this.el.addEventListener("click", (e) => {
       const option = e.target.closest('[data-part="option"]')
-      if (option) this.choose(option.dataset.value, this.labelOf(option))
+      if (option) this.choose(option.dataset.value)
       else if (e.target.closest('[data-part="clear"]')) {
-        this.choose("", "")
+        this.choose("")
         this.input.focus()
       } else if (e.target.closest(".lui-autocomplete-control") && !this.input.disabled) {
         this.input.focus()
@@ -1678,6 +1678,13 @@ const LanternAutocomplete = {
       if (document.hasFocus() && !this.el.contains(e.relatedTarget)) this.leave()
     })
     this.el.addEventListener("keydown", (e) => this.onKey(e))
+    this.onReset = (e) => {
+      if (e.target !== this.hidden.form) return
+      this.hidden.value = this.el.dataset.value ?? ""
+      // After this event the browser resets the text.
+      setTimeout(() => this.choose(this.hidden.value))
+    }
+    document.addEventListener("reset", this.onReset)
   },
 
   capture() {
@@ -1686,6 +1693,7 @@ const LanternAutocomplete = {
     this.control = this.el.querySelector(".lui-autocomplete-control")
     this.panel = this.el.querySelector('[data-part="panel"]')
     this.empty = this.el.querySelector('[data-part="no-results"]')
+    for (const option of this.options()) this.labels.set(option.dataset.value, this.labelOf(option))
   },
 
   beforeUpdate() {
@@ -1702,12 +1710,8 @@ const LanternAutocomplete = {
     const { panel, control } = this
     this.capture()
     if (this.el.dataset.value === server) this.hidden.value = value
-    const chosen = this.options().find((o) => o.dataset.value === this.hidden.value)
-    // The chosen option may have left the list. Its label stays.
-    if (chosen) this.label = this.labelOf(chosen)
-    else if (this.hidden.value !== value) this.label = this.input.defaultValue
     const typing = (focused || this.open) && this.hidden.value === value
-    this.input.value = typing ? text : this.label
+    this.input.value = typing ? text : this.label()
     if (focused) this.input.focus()
     if (this.open && (panel !== this.panel || control !== this.control)) {
       this.close()
@@ -1728,12 +1732,17 @@ const LanternAutocomplete = {
     return option.dataset.label || option.textContent.trim()
   },
 
+  /** What the input shows while nobody types. */
+  label() {
+    return this.labels.get(this.hidden.value) ?? ""
+  },
+
   /** Writes everything the hook owns: a patch brings the server's copy of it. */
   render() {
     const query = this.input.value.trim()
     const short = query.length < (parseInt(this.el.dataset.searchThreshold, 10) || 0)
     // The label of the chosen option is not a search.
-    const filter = this.el.dataset.serverSearch || query === this.label ? "" : query.toLowerCase()
+    const filter = this.el.dataset.serverSearch || query === this.label() ? "" : query.toLowerCase()
     for (const option of this.options()) {
       option.hidden = short || !this.labelOf(option).toLowerCase().includes(filter)
       option.setAttribute("aria-selected", String(option.dataset.value === this.hidden.value))
@@ -1777,8 +1786,7 @@ const LanternAutocomplete = {
   /** Closes without a choice. The text goes back to the chosen label. */
   leave(reason) {
     const emptied = !this.input.value && this.hidden.value && this.el.querySelector('[data-part="clear"]')
-    if (emptied && reason !== "escape") return this.choose("", "")
-    this.choose(this.hidden.value, this.label)
+    this.choose(emptied && reason !== "escape" ? "" : this.hidden.value)
   },
 
   cancel() {
@@ -1808,14 +1816,15 @@ const LanternAutocomplete = {
     this.show()
   },
 
-  choose(value, label) {
+  choose(value) {
     this.cancel()
-    this.label = this.input.value = label
+    const changed = this.hidden.value !== value
+    this.hidden.value = value
+    this.input.value = this.label()
     this.active = null
     this.typed = false
     this.close()
-    if (this.hidden.value !== value) {
-      this.hidden.value = value
+    if (changed) {
       for (const type of ["input", "change"]) this.hidden.dispatchEvent(new Event(type, { bubbles: true }))
     }
     this.render()
@@ -1836,13 +1845,14 @@ const LanternAutocomplete = {
     } else if (e.key === "Enter" && this.open) {
       e.preventDefault()
       const option = this.visible().find((o) => o.dataset.value === this.active)
-      if (option) this.choose(option.dataset.value, this.labelOf(option))
+      if (option) this.choose(option.dataset.value)
     }
   },
 
   destroyed() {
     this.cancel()
     this.close()
+    document.removeEventListener("reset", this.onReset)
   },
 }
 
