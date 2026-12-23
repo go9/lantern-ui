@@ -175,7 +175,7 @@ defmodule LanternUI.QA.ProjectNavLive do
               >
                 <.message
                   align={if m.author == "user", do: "end", else: "start"}
-                  tone={if m.author == "user", do: "primary", else: "surface"}
+                  color={if m.author == "user", do: "primary", else: "neutral"}
                 >
                   <:avatar><.avatar size="sm" initials={String.first(m.author)} /></:avatar>
                   <:header>{m.author}</:header>

@@ -11,7 +11,7 @@ and the `LanternMessageScroller` hook) has shipped on Hex since 0.9.0:
 
 Chat Kit is a composed model for conversations. `Avatar`, `Message`, and
 `MessageScroller` are designed to work together: avatars provide identity,
-messages provide visual alignment and tone, and the scroller provides the
+messages provide visual alignment and color, and the scroller provides the
 follow-aware transcript viewport. The host LiveView owns the messages, state,
 events, and content.
 
@@ -31,7 +31,7 @@ and `:content` keys, and `@streaming` to be a boolean:
   >
     <.message
       align={if message.role == :user, do: "end", else: "start"}
-      tone={if message.role == :user, do: "primary", else: "surface"}
+      color={if message.role == :user, do: "primary", else: "neutral"}
     >
       <:avatar>
         <.avatar initials={if message.role == :user, do: "You", else: "AI"} />
@@ -43,7 +43,7 @@ and `:content` keys, and `@streaming` to be a boolean:
   </.message_scroller_item>
 
   <.message_scroller_item :if={@streaming} id="streaming-message" message_id="streaming">
-    <.message align="start" tone="surface">
+    <.message align="start">
       <:avatar><.avatar initials="AI" /></:avatar>
       <:header>Assistant</:header>
       <span aria-label="Assistant is responding">...</span>

@@ -3570,11 +3570,12 @@
 .lui-avatar[data-size="lg"] { width: 3rem; height: 3rem; font-size: 1rem; }
 .lui-message { display: flex; gap: var(--lantern-space-md, 0.75rem); align-items: flex-end; }
 .lui-message[data-align="end"] { flex-direction: row-reverse; }
-.lui-message-body { display: flex; flex-direction: column; gap: var(--lantern-space-xs, 0.25rem); max-width: var(--lantern-chat-message-max-width); align-items: flex-start; }
+.lui-message-body { min-width: 0; display: flex; flex-direction: column; gap: var(--lantern-space-xs, 0.25rem); max-width: var(--lantern-chat-message-max-width); align-items: flex-start; }
 .lui-message[data-align="end"] .lui-message-body { align-items: flex-end; }
-.lui-message-bubble { padding: var(--lantern-space-sm, 0.5rem) var(--lantern-space-md, 0.75rem); border: 1px solid var(--lantern-border); background: var(--lantern-surface-raised); color: var(--lantern-fg); border-radius: var(--lantern-radius); border-bottom-left-radius: var(--lantern-radius-sm); box-shadow: var(--lantern-shadow); }
+.lui-message-bubble { overflow-wrap: anywhere; padding: var(--lantern-space-sm, 0.5rem) var(--lantern-space-md, 0.75rem); border: 1px solid var(--lantern-border); background: var(--lantern-surface-raised); color: var(--lantern-fg); border-radius: var(--lantern-radius); border-bottom-left-radius: var(--lantern-radius-sm); box-shadow: var(--lantern-shadow); }
 .lui-message[data-align="end"] .lui-message-bubble { border-bottom-left-radius: var(--lantern-radius); border-bottom-right-radius: var(--lantern-radius-sm); }
-.lui-message-bubble[data-tone="primary"] { background: var(--lantern-primary); color: var(--lantern-primary-fg); border-color: transparent; }
+.lui-message-bubble a { color: inherit; }
+.lui-message-bubble[data-color="primary"] { background: var(--lantern-primary); color: var(--lantern-primary-fg); border-color: transparent; }
 .lui-message-header { font-size: 0.75rem; color: var(--lantern-fg-muted); }
 .lui-message-footer { font-size: 0.6875rem; color: var(--lantern-fg-subtle); }
 .lui-message-avatar { align-self: flex-end; }
@@ -6073,7 +6074,7 @@ a.lui-matrix-state:focus-visible, a.lui-matrix-name:focus-visible {
 .lui-passage-comment:hover { color: var(--lantern-fg); }
 .lui-passage-count { margin-left: var(--lantern-space-xs); color: var(--lantern-accent); }
 
-.lui-message-quote { margin: 0 0 var(--lantern-space-xs); padding-left: var(--lantern-space-sm); border-left: 2px solid var(--lantern-border); color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm, 0.8125rem); }
+.lui-message-quote { margin: 0 0 var(--lantern-space-xs); padding-left: var(--lantern-space-sm); border-left: 2px solid; opacity: 0.85; font-size: var(--lantern-text-sm, 0.8125rem); }
 
 .lui-agent-rail { display: flex; flex-direction: column; align-items: center; gap: var(--lantern-space-sm); padding: var(--lantern-space-sm); }
 .lui-agent-rail[data-variant="top_bar"] { flex-direction: row; padding: 0; }
