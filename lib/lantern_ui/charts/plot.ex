@@ -419,17 +419,7 @@ defmodule LanternUI.Charts.Plot do
   last dot is where the numbers end. Nil when there are none.
   """
   def sparkline(values) do
-    ys =
-      for value <- values do
-        case number(value) do
-          {:ok, y} ->
-            y
-
-          :error ->
-            raise ArgumentError, "a sparkline draws numbers and nil, got: #{inspect(value)}"
-        end
-      end
-
+    ys = trend(values)
     ys = if match?([_], ys), do: ys ++ ys, else: ys
     numbers = Enum.reject(ys, &is_nil/1)
 
@@ -444,6 +434,39 @@ defmodule LanternUI.Charts.Plot do
 
       {last, y} = at |> Enum.zip(ys) |> Enum.reject(&match?({_, nil}, &1)) |> List.last()
       %{drawn | dots: Enum.uniq(drawn.dots ++ [{last, value.(y)}])}
+    end
+  end
+
+  @doc """
+  The bars of a sparkline as `{x, y, width, height}`, from zero. A zero keeps a height of 0, a nil
+  has no bar. Nil when there are no numbers.
+  """
+  def sparkbars(values) do
+    ys = trend(values)
+    numbers = Enum.reject(ys, &is_nil/1)
+
+    if numbers != [] do
+      {low, high} = Enum.min_max([0 | numbers])
+      scale = &Geometry.scale(&1, low, if(high == low, do: low + 1, else: high))
+      step = 10_000 / length(ys)
+      zero = scale.(0)
+
+      for {y, i} <- Enum.with_index(ys), y do
+        top = scale.(y)
+        {(i + 0.15) * step, 10_000 - max(top, zero), 0.7 * step, abs(top - zero)}
+      end
+    end
+  end
+
+  defp trend(values) do
+    for value <- values do
+      case number(value) do
+        {:ok, y} ->
+          y
+
+        :error ->
+          raise ArgumentError, "a sparkline draws numbers and nil, got: #{inspect(value)}"
+      end
     end
   end
 
