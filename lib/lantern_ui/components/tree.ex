@@ -1,7 +1,8 @@
 defmodule LanternUI.Components.Tree do
   @moduledoc """
   Accessible tree — a WAI-ARIA APG treeview for nested navigation (environments,
-  source choosers, file trees). No drag-and-drop, no multi-select.
+  source choosers, file trees), with a checkbox per row when people choose from it.
+  No drag-and-drop.
 
       <.tree :let={t} id="envs" label="Environments" current_id={@current_id}
         expanded_ids={@expanded_ids} on_select="tree_select" on_toggle="tree_toggle">
@@ -20,6 +21,7 @@ defmodule LanternUI.Components.Tree do
   owns roving tabindex (the first enabled item when nothing is current),
   `aria-selected` (single-select follows focus), typeahead, and the APG keys (Arrows, Home, End, Enter/Space). Expand/collapse and
   activation are pushed to the server so focus can survive a LiveView patch.
+  Without `on_select` a click on a parent opens and closes it.
 
   Expand the ancestors of `current_id` yourself; a current node inside a
   collapsed group is not keyboard-reachable until those parents are expanded.
@@ -57,6 +59,18 @@ defmodule LanternUI.Components.Tree do
     doc: "Server event pushed on expand/collapse (`%{id, expanded}`)."
   )
 
+  attr(:on_check, :string,
+    default: nil,
+    doc: "Server event pushed by a checkbox or Space (`%{id, checked}`)."
+  )
+
+  attr(:remember, :string,
+    default: nil,
+    doc:
+      "Name under which the browser remembers what is open. On the next visit it sends " <>
+        "`on_toggle` for each item that was left another way."
+  )
+
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the tree root.")
   attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
 
@@ -77,6 +91,14 @@ defmodule LanternUI.Components.Tree do
         </.tree_item>
         <.tree_item tree={t} id="readme" label="README.md" />
         <:empty>No files yet.</:empty>
+      </.tree>
+
+  In a tree of thousands, give a closed folder no children, and say that it has them:
+
+      <.tree :let={t} id="disk" label="Disk" expanded_ids={@open} on_toggle="toggle">
+        <.tree_item :for={folder <- @folders} tree={t} id={folder.id} label={folder.name} parent>
+          <.tree_item :for={file <- folder.id in @open && folder.files || []} tree={t} id={file.id} label={file.name} />
+        </.tree_item>
       </.tree>
   """
   def tree(assigns) do
@@ -101,6 +123,8 @@ defmodule LanternUI.Components.Tree do
       }
       data-on-select={@on_select}
       data-on-toggle={@on_toggle}
+      data-on-check={@on_check}
+      data-remember={@remember}
       {@rest}
     >
       {render_slot(@inner_block, @state)}
@@ -126,6 +150,27 @@ defmodule LanternUI.Components.Tree do
     doc: "Skip this node in keyboard navigation and activation."
   )
 
+  attr(:checked, :any,
+    default: nil,
+    doc:
+      "`true`, `false`, or `:mixed` for a parent of both, gives it a checkbox. The server " <>
+        "works out the parents."
+  )
+
+  attr(:parent, :boolean,
+    default: nil,
+    doc: "Whether it can open. Left out, it can when it has children."
+  )
+
+  attr(:mono, :boolean,
+    default: false,
+    doc: "The label in the code font, for the name of a file."
+  )
+
+  attr(:navigate, :string, default: nil, doc: "Go to another LiveView, instead of `on_select`.")
+  attr(:patch, :string, default: nil, doc: "Change the URL of this LiveView.")
+  attr(:href, :string, default: nil, doc: "Load a page.")
+
   attr(:state, :string,
     default: nil,
     values: [nil, "error"],
@@ -135,7 +180,13 @@ defmodule LanternUI.Components.Tree do
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the treeitem.")
   attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
   slot(:icon, doc: "Leading glyph before the label.")
-  slot(:trailing, doc: "Trailing status, count, or error text.")
+  slot(:input, doc: "A field in place of the label, while people rename it.")
+
+  slot :trailing,
+    doc: "Status, count, error text or a button at the end. Several stand in columns." do
+    attr(:width, :string, doc: "Width of the column, such as `3rem`. Its content is at the end.")
+  end
+
   slot(:inner_block, doc: "Child `tree_item/1` nodes. Presence makes this a parent.")
 
   @doc """
@@ -147,10 +198,33 @@ defmodule LanternUI.Components.Tree do
           <:trailing>Failed</:trailing>
         </.tree_item>
       </.tree>
+
+  With `checked` it has a checkbox. A press on it, or Space, sends `on_check` and not `on_select`:
+
+      <.tree :let={t} id="sources" label="Sources" expanded_ids={["docs"]} on_check="include">
+        <.tree_item tree={t} id="docs" label="docs" checked={:mixed}>
+          <.tree_item tree={t} id="intro.md" label="intro.md" mono checked>
+            <:trailing width="4rem">2 KB</:trailing>
+          </.tree_item>
+          <.tree_item tree={t} id="draft.md" label="draft.md" mono checked={false} />
+        </.tree_item>
+      </.tree>
+
+  It can be a link, and a button in `:trailing` is a button of its own:
+
+      <.tree :let={t} id="chats" label="Chats" current_id="c1">
+        <.tree_item tree={t} id="c1" label="Weekly plan" patch="/chats/1">
+          <:trailing><.button size="icon-xs" variant="ghost" label="Delete" reveal>×</.button></:trailing>
+        </.tree_item>
+      </.tree>
   """
   def tree_item(assigns) do
     %{id: id, tree: tree, __changed__: changed} = assigns
-    has_children = children?(assigns.inner_block)
+
+    has_children =
+      if is_nil(assigns.parent), do: children?(assigns.inner_block), else: assigns.parent
+
+    assigns = assign(assigns, :to, Map.take(assigns, [:navigate, :patch, :href]))
     expanded = has_children and to_string(id) in tree.expanded_ids
     current = tree.current_id == to_string(id)
 
@@ -183,6 +257,7 @@ defmodule LanternUI.Components.Tree do
       aria-expanded={if @has_children, do: to_string(@expanded)}
       aria-selected={to_string(@current)}
       aria-current={@current && "true"}
+      aria-checked={!is_nil(@checked) && to_string(@checked)}
       aria-disabled={@disabled && "true"}
       tabindex={if @current && !@disabled, do: "0", else: "-1"}
       {@rest}
@@ -192,9 +267,28 @@ defmodule LanternUI.Components.Tree do
           <Icon.icon name="chevron-right" class="lui-tree-expander-icon" />
         </span>
         <span :if={!@has_children} class="lui-tree-expander-spacer" aria-hidden="true"></span>
+        <span :if={!is_nil(@checked)} class="lui-tree-check" data-part="check" aria-hidden="true"></span>
         <span :if={@icon != []} class="lui-tree-icon">{render_slot(@icon)}</span>
-        <span class="lui-tree-label" data-part="label">{@label}</span>
-        <span :if={@trailing != []} class="lui-tree-trailing">{render_slot(@trailing)}</span>
+        <span :if={@input != []} class="lui-tree-label">{render_slot(@input)}</span>
+        <.link
+          :if={@input == [] && Enum.any?(Map.values(@to))}
+          class="lui-tree-label"
+          data-part="label"
+          data-mono={@mono}
+          tabindex="-1"
+          {@to}
+        >{@label}</.link>
+        <span
+          :if={@input == [] && !Enum.any?(Map.values(@to))}
+          class="lui-tree-label"
+          data-part="label"
+          data-mono={@mono}
+        >{@label}</span>
+        <span
+          :for={trailing <- @trailing}
+          class="lui-tree-trailing"
+          style={trailing[:width] && "width: #{trailing.width}"}
+        >{render_slot(trailing)}</span>
       </span>
       <ul
         :if={@has_children}

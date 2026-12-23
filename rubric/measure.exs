@@ -428,6 +428,7 @@ defmodule Rubric.Measure do
         tree={t}
         id={"tr-#{i}"}
         label={if i == 5, do: @n, else: "Node #{i}"}
+        checked={i > 5}
       />
     </.tree>
     """

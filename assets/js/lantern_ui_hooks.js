@@ -2155,6 +2155,7 @@ const LanternLogView = lazyHook(() => import("./hooks/log_view.js").then((m) => 
 // APG treeview. Server owns current/expanded (aria-current, aria-expanded,
 // hidden groups). The hook owns roving tabindex, aria-selected, typeahead,
 // and keyboard. Expand/select are pushed; the hook does not flip hidden.
+const OWN_CONTROL = "a, button, input, select, textarea, label, [popover]"
 const LanternTree = {
   mounted() {
     this.search = ""
@@ -2166,6 +2167,16 @@ const LanternTree = {
     this.el.addEventListener("click", this.onClick)
     this.el.addEventListener("focusin", this.onFocusIn)
     this.syncTabindex()
+    // The server owns what is open, so it hears what the reader left another way.
+    for (const [id, expanded] of Object.entries(this.kept())) {
+      const item = this.allItems().find((el) => el.dataset.id === id)
+      if (item && this.isParent(item) && this.isExpanded(item) !== expanded) this.push("onToggle", { id, expanded })
+    }
+  },
+
+  kept() {
+    const { remember } = this.el.dataset
+    return (remember && storedJson(`lui-tree:${remember}`)) || {}
   },
 
   // The focused item and its parents: a patch may hide or remove the item.
@@ -2270,13 +2281,23 @@ const LanternTree = {
   toggle(item, expanded) {
     if (!this.isParent(item)) return
     const next = expanded == null ? !this.isExpanded(item) : expanded
-    this.push("onToggle", { id: item.dataset.id, expanded: next })
+    const { id } = item.dataset
+    const { remember } = this.el.dataset
+    if (remember) stored(`lui-tree:${remember}`, JSON.stringify({ ...this.kept(), [id]: next }))
+    this.push("onToggle", { id, expanded: next })
+  },
+
+  check(item) {
+    if (item.getAttribute("aria-disabled") === "true") return
+    this.focusItem(item)
+    this.push("onCheck", { id: item.dataset.id, checked: item.getAttribute("aria-checked") !== "true" })
   },
 
   select(item) {
     if (!item || item.getAttribute("aria-disabled") === "true") return
     this.focusItem(item)
-    this.push("onSelect", { id: item.dataset.id })
+    if (this.el.dataset.onSelect) this.push("onSelect", { id: item.dataset.id })
+    else this.toggle(item)
   },
 
   handleFocusIn(e) {
@@ -2298,6 +2319,10 @@ const LanternTree = {
     if (!row || !this.el.contains(row)) return
     const item = row.closest("[data-part=\"item\"]")
     if (!item || !this.el.contains(item)) return
+    if (e.target.closest("[data-part=\"check\"]")) return this.check(item)
+    // A link, a button or a field in the row does its own work.
+    const own = e.target.closest(OWN_CONTROL)
+    if (own && row.contains(own)) return
     this.select(item)
   },
 
@@ -2343,8 +2368,12 @@ const LanternTree = {
       return
     }
     if (e.key === "Enter" || e.key === " ") {
+      if (e.target !== item && e.target.closest(OWN_CONTROL)) return
       e.preventDefault()
-      this.select(item)
+      const link = item.querySelector(':scope > [data-part="row"] a[data-part="label"]')
+      if (e.key === " " && item.hasAttribute("aria-checked")) this.check(item)
+      else if (link && item.getAttribute("aria-disabled") !== "true") link.click()
+      else this.select(item)
       return
     }
     if (e.key.length === 1 && e.key !== " ") this.typeahead(e.key)
