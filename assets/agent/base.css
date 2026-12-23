@@ -81,7 +81,9 @@
   [class*="lui-agent-"],
   [class*="lui-agent-"] *,
   [class*="lui-agent-"]::before,
-  [class*="lui-agent-"]::after {
+  [class*="lui-agent-"]::after,
+  [class*="lui-agent-"] *::before,
+  [class*="lui-agent-"] *::after {
     animation-duration: 0.01ms !important;
     animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
