@@ -336,8 +336,13 @@ defmodule Rubric.Measure do
 
   defp html("tree", assigns) do
     ~H"""
-    <.tree id="tr" label="Files">
-      <.tree_item :for={i <- 1..20} id={"tr-#{i}"} label={if i == 5, do: @n, else: "Node #{i}"} />
+    <.tree :let={t} id="tr" label="Files">
+      <.tree_item
+        :for={i <- 1..20}
+        tree={t}
+        id={"tr-#{i}"}
+        label={if i == 5, do: @n, else: "Node #{i}"}
+      />
     </.tree>
     """
   end
