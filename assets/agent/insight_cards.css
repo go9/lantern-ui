@@ -58,6 +58,7 @@
 .lui-agent-split-amount { display: grid; }
 .lui-agent-split-amount b { font-size: 1.25rem; line-height: 1.5; }
 .lui-agent-split .lui-agent-insight-title { margin-bottom: 0.25rem; }
+.lui-agent-insight-title .lui-agent-entity { margin: 0; padding: 0; background: none; box-shadow: none; }
 .lui-agent-split :is(.lui-agent-split-amount, .lui-agent-split-text) > * { grid-area: 1 / 1; visibility: hidden; }
 .lui-agent-split :is(.lui-agent-split-amount, .lui-agent-split-text) > [data-on] { visibility: inherit; }
 .lui-agent-split-bar { display: flex; gap: 2px; height: 2rem; margin-top: 0.75rem; padding: 2px; overflow: hidden; border-radius: 999px; background: var(--lantern-surface-sunken); }
