@@ -60,6 +60,10 @@ defmodule LanternUI.Components.Page do
   @doc """
   A title in the body of a page. Deprecated: `page_shell/1` shows the title.
 
+      <.page_heading title="Orders" lead="Everything that has to leave today." />
+
+  Write this instead:
+
       <.page_shell id="orders" title="Orders" actions={@actions}>…</.page_shell>
   """
   @deprecated "Use the title and the actions of page_shell/1 instead. page_heading/1 is removed in 1.0."

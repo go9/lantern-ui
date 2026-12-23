@@ -18,11 +18,11 @@ const option = (id, name, more = "") =>
 const menu = (kind, options) => `
   <div id="p-${kind}" class="lui-agent-prompt-menu" hidden>
     <div><span class="lui-agent-glide-mark"></span><div id="p-${kind}-list" role="listbox">${options}</div></div>
-    <p data-part="empty" data-text="Nothing for %{query}" hidden></p>
+    <p data-part="empty" hidden>No results</p>
   </div>`
 
 const BAR = `
-  <form id="p" data-max-length="40" data-too-long="%{count} characters too many. The limit is %{limit}." data-paste="20" data-paste-name="Pasted text.txt" data-listening="Listening…" data-no-microphone="No microphone.">
+  <form id="p" data-max-length="40" data-too-long="Characters too many: %{count}. The limit is %{limit}." data-paste="20" data-paste-name="Pasted text.txt" data-listening="Listening…" data-no-microphone="No microphone.">
     <p data-part="note" id="p-note" hidden></p>
     <div>
       <button type="button" data-part="plus" aria-expanded="false">+</button>
@@ -278,7 +278,7 @@ test("text over the limit says so and is not sent", () =>
   bar(({ field, send, sent, write, document }) => {
     const note = document.querySelector("#p-note")
     write("x".repeat(43))
-    assert.match(note.textContent, /^3 characters too many\. The limit is 40\.$/)
+    assert.match(note.textContent, /^Characters too many: 3\. The limit is 40\.$/)
     assert.equal(note.hidden, false)
     assert.equal(field.hasAttribute("aria-invalid"), true)
     assert.equal(send.disabled, true)
@@ -349,7 +349,6 @@ test("no match says so, and Escape closes the menu until the next letter", () =>
     write("@zz")
     assert.deepEqual(shown(), [])
     assert.equal(open().querySelector('[data-part="empty"]').hidden, false)
-    assert.equal(open().querySelector('[data-part="empty"]').textContent, "Nothing for zz")
     write("@m")
     assert.equal(keydown(field, "Escape").defaultPrevented, true)
     assert.equal(open(), undefined)

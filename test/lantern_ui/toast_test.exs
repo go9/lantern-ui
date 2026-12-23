@@ -23,12 +23,13 @@ defmodule LanternUI.ToastTest do
 
   test "every optional attribute may be nil" do
     doc = doc([])
-    assert root(doc, "id") == ["lantern-toasts"]
+    assert ["lui-toasts-" <> _ = id] = root(doc, "id")
     assert root(doc, "data-placement") == ["top-right"]
     assert root(doc, "data-max") == ["3"]
     assert root(doc, "class") == ["lui-toasts"]
     assert Floki.find(doc, ".lui-toast") == []
-    assert Floki.find(doc, "#lantern-toasts-client[phx-update=ignore]") != []
+    assert Floki.find(doc, "##{id}-client[phx-update=ignore]") != []
+    assert root(doc([]), "id") != [id], "a second group has an id of its own"
   end
 
   test "attributes reach the stack, and max stays between 1 and 10" do
@@ -89,11 +90,10 @@ defmodule LanternUI.ToastTest do
     {:ok, view, html} = live_isolated(Phoenix.ConnTest.build_conn(), Live)
     moved = view |> element("button", "Move") |> render_click()
 
-    for page <- [html, moved] do
-      doc = Floki.parse_document!(page)
-      assert Floki.find(doc, "#lantern-toasts[phx-hook=LanternToast]") != []
-      assert Floki.find(doc, "#lantern-toasts-client[phx-update=ignore]") != []
-    end
+    [id] = html |> Floki.parse_document!() |> Floki.attribute("[phx-hook=LanternToast]", "id")
+    doc = Floki.parse_document!(moved)
+    assert Floki.find(doc, "##{id}[phx-hook=LanternToast]") != []
+    assert Floki.find(doc, "##{id}-client[phx-update=ignore]") != []
 
     assert moved =~ ~s(data-placement="bottom-right")
   end

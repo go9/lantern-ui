@@ -83,6 +83,7 @@ defmodule LanternUI.ARIAConformanceTest do
   alias LanternUI.Components.Meter
   alias LanternUI.Components.Modal
   alias LanternUI.Components.Navlist
+  alias LanternUI.Components.Page
   alias LanternUI.Components.Popover
   alias LanternUI.Components.PriceCell
   alias LanternUI.Components.Progress
@@ -605,6 +606,43 @@ defmodule LanternUI.ARIAConformanceTest do
       |> assert_conformant()
     end
 
+    test "sortable_item, move_buttons, switch_row, form_group, form_actions and form_status" do
+      render(fn assigns ->
+        ~H"""
+        <Sortable.sortable id="steps" key="steps" aria-label="Steps" on_drop="move" reorder>
+          <Sortable.sortable_item id="step-1" value={1} position={1} label="Build">
+            Build
+            <:footer><Sortable.move_buttons label="Build" /></:footer>
+          </Sortable.sortable_item>
+        </Sortable.sortable>
+        <Form.form_group legend="Hours" description="When people can call.">
+          <Switch.switch_row id="monday" name="monday" label="Monday" checked off="Closed">
+            <Form.input id="from" name="from" type="time" aria-label="From" />
+          </Switch.switch_row>
+        </Form.form_group>
+        <Form.form_status error="Not saved." />
+        <Form.form_actions><Button.button>Save</Button.button></Form.form_actions>
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "copy_button, avatar_group, page_section and stack: a status, a picture, a named part" do
+      render(fn assigns ->
+        ~H"""
+        <Page.page_section id="people" title="People">
+          <Layout.stack>
+            <CopyButton.copy_button id="copy" value="ORD-1047" label="Copy the number" />
+            <Avatar.avatar_group label="Ada and Bo">
+              <Avatar.avatar initials="AL" /><Avatar.avatar initials="BO" />
+            </Avatar.avatar_group>
+          </Layout.stack>
+        </Page.page_section>
+        """
+      end)
+      |> assert_conformant()
+    end
+
     test "tree: named tree with current vs selected and hidden groups still in the DOM" do
       render(fn assigns ->
         ~H"""
@@ -649,7 +687,9 @@ defmodule LanternUI.ARIAConformanceTest do
         render(fn assigns ->
           ~H"""
           <MessageScroller.message_scroller id="messages">
-            Transcript
+            <MessageScroller.message_scroller_item id="m1" message_id="1">
+              Hello
+            </MessageScroller.message_scroller_item>
           </MessageScroller.message_scroller>
           """
         end)
@@ -664,6 +704,7 @@ defmodule LanternUI.ARIAConformanceTest do
         <Menu.menubar id="editor" label="Editor">
           <Menu.menubar_menu id="file" label="File">
             <Menu.menu_item phx-click="new">New</Menu.menu_item>
+            <Menu.menu_separator />
           </Menu.menubar_menu>
           <Menu.menubar_menu id="edit" label="Edit">
             <Menu.menu_item phx-click="undo">Undo</Menu.menu_item>
@@ -790,15 +831,18 @@ defmodule LanternUI.ARIAConformanceTest do
       |> assert_conformant()
     end
 
-    test "app_shell, nav_item, page_shell and breadcrumb_bar" do
+    test "app_shell, nav_group, nav_item, nav_link, page_shell and breadcrumb_bar" do
       render(fn assigns ->
         ~H"""
         <Layout.app_shell id="app">
           <:brand>Acme</:brand>
           <:sidebar>
-            <Layout.nav_item id="team" label="Team" navigate="/t">
-              <:subnav><Layout.nav_item label="People" navigate="/p" /></:subnav>
-            </Layout.nav_item>
+            <Layout.nav_group label="Workspace">
+              <Layout.nav_item id="team" label="Team" navigate="/t">
+                <:subnav><Layout.nav_item label="People" navigate="/p" /></:subnav>
+              </Layout.nav_item>
+              <Layout.nav_link label="Help" navigate="/help" />
+            </Layout.nav_group>
           </:sidebar>
           <Layout.breadcrumb_bar id="bar">
             Trail
@@ -953,7 +997,10 @@ defmodule LanternUI.ARIAConformanceTest do
           on_sort="sort"
         >
           <:col label="Company" key="name" sortable>Aurora</:col>
-          <:menu key="name">Settings</:menu>
+          <:menu key="name">
+            <RecordsTable.records_setting label="Model">Fast</RecordsTable.records_setting>
+            <RecordsTable.records_action phx-click="hide">Hide</RecordsTable.records_action>
+          </:menu>
           <:new_col on_click="add">Text</:new_col>
         </RecordsTable.records_table>
         """
@@ -983,10 +1030,12 @@ defmodule LanternUI.ARIAConformanceTest do
     test "agent work: rows, a plan, tools, a screen and a face" do
       render(fn assigns ->
         ~H"""
-        <TaskRows.task_row id="row" state="failed" rank={1}>
-          Draft
-          <:step detail="sent">Ada</:step>
-        </TaskRows.task_row>
+        <TaskRows.task_rows>
+          <TaskRows.task_row id="row" state="failed" rank={1}>
+            Draft
+            <:step detail="sent">Ada</:step>
+          </TaskRows.task_row>
+        </TaskRows.task_rows>
         <TaskPlan.task_plan id="plan" title="Restock" on_edit="edit" on_run="run" on_approve="yes">
           <:step id="a" state="waiting" ask="Send it?">Send</:step>
         </TaskPlan.task_plan>

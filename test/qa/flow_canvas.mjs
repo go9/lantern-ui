@@ -473,8 +473,8 @@ const tests = {
     await t.logged(String.raw`connect repo worker`)
 
     const web = await t.box("web")
-    await slide({ x: 200, y: 300 }, { x: 60, y: 300 })
-    near((await t.box("web")).x, web.x - 140, 12, "a swipe sideways pans")
+    await slide({ x: 200, y: 300 }, { x: 160, y: 300 })
+    near((await t.box("web")).x, web.x - 40, 12, "a swipe sideways pans")
 
     const handle = await t.out("worker")
     await touchscreen.tap(handle.x, handle.y)

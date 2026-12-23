@@ -27,7 +27,7 @@ defmodule LanternUI.MediaTileTest do
 
   test "without a picture it says so" do
     assert Floki.text(tile([])) =~ "No image"
-    assert Floki.text(tile(empty_text: "No photo yet")) =~ "No photo yet"
+    assert Floki.text(tile(empty: "No photo yet")) =~ "No photo yet"
   end
 
   test "slots go in their places, and your own picture goes in the well" do

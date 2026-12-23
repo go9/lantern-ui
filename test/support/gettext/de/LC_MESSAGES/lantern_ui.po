@@ -1,0 +1,33 @@
+msgid ""
+msgstr ""
+"Language: de\n"
+
+msgid "Close"
+msgstr "Schließen"
+
+msgid "Actions"
+msgstr "Aktionen"
+
+msgid "February"
+msgstr "Februar"
+
+msgid "Tuesday"
+msgstr "Dienstag"
+
+msgid "Su"
+msgstr "So"
+
+msgid "%A, %B %-d, %Y"
+msgstr "%A, %-d. %B %Y"
+
+msgid "month"
+msgstr "Monat"
+
+msgid "Open calendar"
+msgstr "Kalender öffnen"
+
+msgid "Clear"
+msgstr "Leeren"
+
+msgid "empty"
+msgstr "leer"

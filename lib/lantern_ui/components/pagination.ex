@@ -97,9 +97,7 @@ defmodule LanternUI.Components.Pagination do
       {@rest}
     >
       <span :if={@total_count} class="lui-pagination-count">
-        {if @total_count == 1,
-          do: Shared.translate("1 result"),
-          else: Shared.translate("%{count} results", count: @total_count)}
+        {Shared.translate({"1 result", "%{count} results"}, count: @total_count)}
       </span>
 
       <Dropdown.dropdown

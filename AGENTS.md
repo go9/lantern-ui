@@ -23,6 +23,7 @@ npm test                              # JS hook tests
 mix format --check-formatted          # CI runs Elixir 1.20 / OTP 28; before 1.19 HEEx is formatted differently
 mix lantern.lint                      # banned patterns / unknown components / how a page is put together
 mix lantern.llms --check              # llms.txt must be regenerated when component docs or the lantern-page skill change
+MIX_ENV=test mix run -e "LanternUI.Words.write()"  # priv/gettext/lantern_ui.pot, when a text in `Shared.translate` changes
 npm run build                         # rebuild committed bundles
 rubric/grade.sh button                # grade one component; the other checks are in rubric/README.md
 # floating-panel matrix (needs Chrome + puppeteer-core): see header of test/qa/run.mjs
@@ -54,6 +55,8 @@ BASE=http://127.0.0.1:4013 CHROME_PATH="/Applications/Brave Browser.app/Contents
   | `open`, `open_ids` | What shows its content, never `expanded` or `collapsed`. Two are not about that: `collapsed` of `app_shell` (the rail stays) and `expanded` of `data_table` (the whole window) |
   | `<name>_label` | The text of a button, such as `submit_label` |
   | `:actions` | A slot for controls. `:action` only where each entry is one control with its own attributes, like `:col` |
+  | `empty` | What shows when there is nothing: a text, or a slot |
+  | `no_results_text` | What shows when a search finds nothing. Without it: `No results` |
   | `errors`, `error` | The list of messages of a form field; one sentence from the app |
 
 - Style with `lui-*` classes and `--lantern-*` tokens. No hardcoded colours, no arbitrary pixel values.

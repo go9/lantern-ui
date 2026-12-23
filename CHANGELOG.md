@@ -22,7 +22,7 @@ All notable changes to this project are documented here. The format follows
 - `calendar`: lists of months and years. The arrows stop at `min` and `max`.
 - Date and time fields accept a pasted date or time, in ISO 8601 or as the field shows it.
 - `modal`: `title`. `dropdown_button` and the other items of a menu: `color="danger"`.
-- `config :lantern_ui, :translate` for the words that Lantern writes itself, such as "Close".
+- `config :lantern_ui, gettext: MyAppWeb.Gettext` for the words that Lantern writes itself, such as "Close", and for the errors of a changeset. All of them are in `priv/gettext/lantern_ui.pot`.
 - `data_table`: a filter for a range of dates, Shift-click to select a range of rows, and checkboxes on cards and lists too.
 - `data_table`: the header and the bar of the selected rows stay in view, sortable columns show it, and the rows fade while the server works.
 - `data_table`: every selection event has the id of its table as `table`.
@@ -30,7 +30,6 @@ All notable changes to this project are documented here. The format follows
 - `select` and `autocomplete`: `required` works.
 - `textarea`: `max_rows` lets it grow with its text.
 - `color_input`: the color can be typed, and the whole field opens the picker.
-- `config :lantern_ui, :translate_error` for the errors of a changeset, such as with Gettext.
 - Every form field takes `errors` and says its description, help and errors to a screen reader.
 - `sortable`: moves by touch and by keyboard, and says each move to a screen reader.
 - `log_view`: `follow` stays with new lines, and `copy` copies them all. `log_line` takes its `text`.
@@ -101,7 +100,7 @@ All notable changes to this project are documented here. The format follows
 - The class `lui-link` for a link in text.
 
 ### Changed
-- **Breaking:** one name for one thing: `description`, `help_text`, `open`, `submit_label` and `<:actions>` in every component. The first table of `docs/UPGRADING.md` has the old names.
+- **Breaking:** one name for one thing: `description`, `help_text`, `open`, `submit_label` and `<:actions>` in every component. Also `no_results_text` and `empty`. The first table of `docs/UPGRADING.md` has the old names.
 - Less JavaScript on the first page: what places a popup beside its button loads when a page has one.
 - Two new install steps, `--format=esm --splitting` for esbuild and `type="module"` on the script tag, so that the scripts of components load on demand. Without them all of them are in `app.js`. See the README.
 - Requires LiveView 1.1.18. Before that, a change on the server opened again what people had closed.
@@ -146,7 +145,6 @@ All notable changes to this project are documented here. The format follows
 - `sortable` moves a card at once, and the order that the server renders wins.
 - `tree`: `:empty` shows only when there are no items, so it needs no `:if`.
 - `progress` takes fractions, and works without a value.
-- `config :lantern_ui, :translate` gets every text that a component writes itself, also those of tables, logs and comparisons.
 - `app_shell` keeps the sidebar's scroll position, its open groups and its folded state when people go to another page or reload, from the first paint.
 - `accordion` with a `value`, and tabs, follow a change on the server and keep what people did until then, without `controlled`.
 - `breadcrumb` puts the middle of a long path in a menu.

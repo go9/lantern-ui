@@ -1,0 +1,1787 @@
+# The words of Lantern UI.
+msgid ""
+msgstr ""
+
+#: dates.ex
+msgid "%A, %B %-d, %Y"
+msgstr ""
+
+#: dates.ex
+msgid "%B %Y"
+msgstr ""
+
+#: components/pagination.ex
+msgid "%{count} / page"
+msgid_plural "%{count} / page"
+msgstr[0] ""
+msgstr[1] ""
+
+#: components/progress.ex
+msgid "%{count} failed"
+msgid_plural "%{count} failed"
+msgstr[0] ""
+msgstr[1] ""
+
+#: components/price_cell.ex
+msgid "%{count} held"
+msgid_plural "%{count} held"
+msgstr[0] ""
+msgstr[1] ""
+
+#: components/data_table.ex components/selection_bar.ex
+msgid "%{count} selected"
+msgid_plural "%{count} selected"
+msgstr[0] ""
+msgstr[1] ""
+
+#: components/file_upload.ex
+msgid "%{done} of %{all} files uploaded."
+msgstr ""
+
+#: agent/task_plan.ex
+msgid "%{done} of %{total} steps"
+msgstr ""
+
+#: components/flow_canvas.ex
+msgid "%{from} cannot connect to %{to}."
+msgstr ""
+
+#: components/flow_canvas.ex
+msgid "%{from} connects to %{to}"
+msgstr ""
+
+#: components/flow_canvas.ex
+msgid "%{from} is already connected to %{to}."
+msgstr ""
+
+#: components/sortable.ex
+msgid "%{item} moved to %{list}"
+msgstr ""
+
+#: components/sortable.ex
+msgid "%{item} moved to %{list}, %{at} of %{of}"
+msgstr ""
+
+#: components/sortable.ex
+msgid "%{item} stays in %{list}, %{at} of %{of}"
+msgstr ""
+
+#: components/diff_viewer.ex
+msgid "%{name} line"
+msgstr ""
+
+#: agent/agent_screen.ex
+msgid "%{name}'s screen"
+msgstr ""
+
+#: agent/agent_avatar.ex
+msgid "%{name}, waiting"
+msgstr ""
+
+#: agent/agent_avatar.ex
+msgid "%{name}, working"
+msgstr ""
+
+#: components/data_table.ex
+msgid "%{name}: how to compare"
+msgstr ""
+
+#: agent/approval_card.ex agent/insight_cards.ex components/pagination.ex
+msgid "%{page} of %{total}"
+msgstr ""
+
+#: components/tags_input.ex
+msgid "%{tags} added"
+msgstr ""
+
+#: components/tags_input.ex
+msgid "%{tags} is already there"
+msgstr ""
+
+#: components/tags_input.ex
+msgid "%{tags} removed"
+msgstr ""
+
+#: components/flow_canvas.ex
+msgid "%{to}, %{at} of %{count}. Enter connects."
+msgstr ""
+
+#: components/file_upload.ex
+msgid "%{types}, up to %{size}"
+msgstr ""
+
+#: agent/thinking.ex agent/tool_chips.ex
+msgid "+%{count} more"
+msgid_plural "+%{count} more"
+msgstr[0] ""
+msgstr[1] ""
+
+#: agent/diff_table.ex
+msgid "1 addition"
+msgid_plural "%{count} additions"
+msgstr[0] ""
+msgstr[1] ""
+
+#: agent/diff_table.ex
+msgid "1 edit applied"
+msgid_plural "%{count} edits applied"
+msgstr[0] ""
+msgstr[1] ""
+
+#: components/diff_viewer.ex
+msgid "1 line"
+msgid_plural "%{count} lines"
+msgstr[0] ""
+msgstr[1] ""
+
+#: components/diff_viewer.ex
+msgid "1 more changed line"
+msgid_plural "%{count} more changed lines"
+msgstr[0] ""
+msgstr[1] ""
+
+#: agent/diff_table.ex
+msgid "1 removal"
+msgid_plural "%{count} removals"
+msgstr[0] ""
+msgstr[1] ""
+
+#: components/pagination.ex
+msgid "1 result"
+msgid_plural "%{count} results"
+msgstr[0] ""
+msgstr[1] ""
+
+#: agent/streaming_text.ex
+msgid "1 source"
+msgid_plural "%{count} sources"
+msgstr[0] ""
+msgstr[1] ""
+
+#: agent/task_plan.ex
+msgid "1 step"
+msgid_plural "%{count} steps"
+msgstr[0] ""
+msgstr[1] ""
+
+#: components/diff_viewer.ex
+msgid "1 unchanged line"
+msgid_plural "%{count} unchanged lines"
+msgstr[0] ""
+msgstr[1] ""
+
+#: components/settings.ex components/stat.ex
+msgid "About %{name}"
+msgstr ""
+
+#: agent/recommendation_card.ex
+msgid "Accept"
+msgstr ""
+
+#: agent/recommendation_card.ex
+msgid "Accepted"
+msgstr ""
+
+#: agent/automation_sentence.ex components/layout.ex
+msgid "Action"
+msgstr ""
+
+#: components/data_table.ex components/dropdown.ex
+msgid "Actions"
+msgstr ""
+
+#: agent/selection_actions.ex
+msgid "Actions for the selected text"
+msgstr ""
+
+#: components/data_table.ex
+msgid "Active filters"
+msgstr ""
+
+#: components/editable.ex components/field_rows.ex
+msgid "Add"
+msgstr ""
+
+#: agent/prompt_bar.ex
+msgid "Add files"
+msgstr ""
+
+#: agent/prompt_bar.ex
+msgid "Add files and sources"
+msgstr ""
+
+#: components/filter_bar.ex
+msgid "Add filter"
+msgstr ""
+
+#: components/filter_bar.ex
+msgid "Add filter…"
+msgstr ""
+
+#: agent/prompt_bar.ex
+msgid "Add photos & files"
+msgstr ""
+
+#: agent/task_plan.ex
+msgid "Add step"
+msgstr ""
+
+#: agent/code_block.ex agent/diff_table.ex components/diff_viewer.ex
+msgid "Added"
+msgstr ""
+
+#: agent/fine_tune_card.ex
+msgid "Adjust"
+msgstr ""
+
+#: agent/search.ex
+msgid "Adjust your search to try again"
+msgstr ""
+
+#: components/diff_viewer.ex
+msgid "After"
+msgstr ""
+
+#: agent/filter_table.ex
+msgid "All"
+msgstr ""
+
+#: components/filter_bar.ex
+msgid "All filters"
+msgstr ""
+
+#: components/sortable.ex
+msgid "Alt with an arrow key moves an item."
+msgstr ""
+
+#: agent/recommendation_card.ex
+msgid "Alternatives"
+msgstr ""
+
+#: agent/streaming_text.ex
+msgid "Answer again"
+msgstr ""
+
+#: components/data_table.ex
+msgid "Any"
+msgstr ""
+
+#: components/data_table.ex
+msgid "Apply filter"
+msgstr ""
+
+#: agent/agent_ask.ex agent/approval_expired.ex agent/task_plan.ex
+msgid "Approve"
+msgstr ""
+
+#: agent/approval_expired.ex
+msgid "Approved"
+msgstr ""
+
+#: dates.ex
+msgid "April"
+msgstr ""
+
+#: components/flow_canvas.ex
+msgid "Arrow keys pan, plus and minus zoom, zero fits everything."
+msgstr ""
+
+#: agent/approval_expired.ex
+msgid "Ask again"
+msgstr ""
+
+#: agent/streaming_text.ex
+msgid "Ask next"
+msgstr ""
+
+#: components/file_upload.ex
+msgid "Audio"
+msgstr ""
+
+#: dates.ex
+msgid "August"
+msgstr ""
+
+#: agent/streaming_text.ex
+msgid "Bad answer"
+msgstr ""
+
+#: components/diff_viewer.ex
+msgid "Before"
+msgstr ""
+
+#: components/breadcrumb.ex
+msgid "Breadcrumb"
+msgstr ""
+
+#: agent/agent_ask.ex
+msgid "Bring forward: %{title}"
+msgstr ""
+
+#: agent/records_table.ex
+msgid "Calculating %{columns}"
+msgstr ""
+
+#: agent/records_table.ex
+msgid "Calculating…"
+msgstr ""
+
+#: agent/agent_ask.ex agent/credential_setup.ex agent/streaming_text.ex
+msgid "Cancel"
+msgstr ""
+
+#: components/diff_viewer.ex
+msgid "Change"
+msgstr ""
+
+#: components/diff_viewer.ex
+msgid "Changes from %{old} to %{new}: %{added} added, %{removed} removed"
+msgstr ""
+
+#: agent/automation_sentence.ex
+msgid "Channel"
+msgstr ""
+
+#: agent/prompt_bar.ex
+msgid "Characters too many: %{count}. The limit is %{limit}."
+msgstr ""
+
+#: charts.ex
+msgid "Chart"
+msgstr ""
+
+#: agent/chat.ex
+msgid "Chat"
+msgstr ""
+
+#: agent/sidebar_nav.ex
+msgid "Chats"
+msgstr ""
+
+#: agent/credential_setup.ex
+msgid "Checking…"
+msgstr ""
+
+#: components/date_picker.ex
+msgid "Choose a date"
+msgstr ""
+
+#: agent/prompt_bar.ex
+msgid "Choose a model"
+msgstr ""
+
+#: components/data_table.ex
+msgid "Choose field"
+msgstr ""
+
+#: components/date_picker.ex
+msgid "Choose the first and the last day"
+msgstr ""
+
+#: components/data_table.ex components/datetime_field.ex components/selection_bar.ex
+msgid "Clear"
+msgstr ""
+
+#: agent/search.ex
+msgid "Clear search"
+msgstr ""
+
+#: agent/records_table.ex components/autocomplete.ex components/select.ex
+msgid "Clear selection"
+msgstr ""
+
+#: components/alert.ex components/modal.ex components/sheet.ex
+msgid "Close"
+msgstr ""
+
+#: components/layout.ex
+msgid "Close navigation"
+msgstr ""
+
+#: components/toast.ex
+msgid "Close notification"
+msgstr ""
+
+#: agent/sidebar_nav.ex
+msgid "Close search"
+msgstr ""
+
+#: agent/code_block.ex
+msgid "Code"
+msgstr ""
+
+#: agent/agent_screen.ex components/layout.ex
+msgid "Collapse"
+msgstr ""
+
+#: agent/sidebar_nav.ex components/layout.ex
+msgid "Collapse sidebar"
+msgstr ""
+
+#: components/data_table.ex
+msgid "Column %{number}"
+msgstr ""
+
+#: components/board.ex components/data_table.ex
+msgid "Columns"
+msgstr ""
+
+#: components/host_badge.ex
+msgid "Coming soon"
+msgstr ""
+
+#: components/command.ex
+msgid "Command palette"
+msgstr ""
+
+#: agent/prompt_bar.ex
+msgid "Commands"
+msgstr ""
+
+#: agent/records_table.ex
+msgid "Compact columns"
+msgstr ""
+
+#: agent/task_rows.ex
+msgid "Completed"
+msgstr ""
+
+#: agent/credential_setup.ex agent/prompt_bar.ex
+msgid "Connect"
+msgstr ""
+
+#: components/flow_canvas.ex
+msgid "Connect %{from}"
+msgstr ""
+
+#: components/flow_canvas.ex
+msgid "Connect %{from} to…"
+msgstr ""
+
+#: components/flow_canvas.ex
+msgid "Connect %{from}: Tab goes through the boxes that can take it, Enter connects, Escape stops."
+msgstr ""
+
+#: agent/prompt_bar.ex
+msgid "Connected"
+msgstr ""
+
+#: agent/agent_screen.ex
+msgid "Connecting to agent's screen"
+msgstr ""
+
+#: components/toast.ex
+msgid "Connection lost. Trying again…"
+msgstr ""
+
+#: components/flow_canvas.ex
+msgid "Connections"
+msgstr ""
+
+#: agent/context_cards.ex
+msgid "Context"
+msgstr ""
+
+#: agent/approval_card.ex
+msgid "Continue"
+msgstr ""
+
+#: agent/code_block.ex agent/parts.ex components/copy_button.ex components/log_view.ex
+msgid "Copied"
+msgstr ""
+
+#: agent/code_block.ex agent/streaming_text.ex components/copy_button.ex components/log_view.ex components/secret_dialog.ex
+msgid "Copy"
+msgstr ""
+
+#: agent/code_block.ex
+msgid "Copy code"
+msgstr ""
+
+#: agent/parts.ex components/copy_button.ex components/log_view.ex
+msgid "Could not copy"
+msgstr ""
+
+#: components/settings.ex
+msgid "Danger zone"
+msgstr ""
+
+#: components/datetime_field.ex
+msgid "Date"
+msgstr ""
+
+#: components/datetime_field.ex
+msgid "Date and time"
+msgstr ""
+
+#: dates.ex
+msgid "December"
+msgstr ""
+
+#: agent/agent_ask.ex agent/approval_expired.ex
+msgid "Decline"
+msgstr ""
+
+#: agent/approval_expired.ex
+msgid "Declined"
+msgstr ""
+
+#: agent/selection_actions.ex
+msgid "Describe edits"
+msgstr ""
+
+#: agent/task_plan.ex
+msgid "Describe the step"
+msgstr ""
+
+#: agent/agent_ask.ex components/data_table.ex components/timeline.ex
+msgid "Details"
+msgstr ""
+
+#: agent/prompt_bar.ex
+msgid "Dictate"
+msgstr ""
+
+#: agent/selection_actions.ex
+msgid "Discard"
+msgstr ""
+
+#: agent/approval_card.ex
+msgid "Dismiss"
+msgstr ""
+
+#: components/action_bar.ex
+msgid "Dismiss notice"
+msgstr ""
+
+#: agent/agent_ask.ex agent/task_plan.ex components/waterfall.ex
+msgid "Done"
+msgstr ""
+
+#: agent/code_block.ex
+msgid "Download"
+msgstr ""
+
+#: components/file_upload.ex
+msgid "Drop a file here, or choose one"
+msgstr ""
+
+#: components/file_upload.ex
+msgid "Drop files here, or choose"
+msgstr ""
+
+#: components/file_upload.ex
+msgid "Drop to upload"
+msgstr ""
+
+#: components/message_scroller.ex
+msgid "Earlier messages"
+msgstr ""
+
+#: agent/streaming_text.ex agent/task_plan.ex components/editable.ex
+msgid "Edit"
+msgstr ""
+
+#: agent/streaming_text.ex
+msgid "Edit your message"
+msgstr ""
+
+#: agent/fine_tune_card.ex
+msgid "Edited"
+msgstr ""
+
+#: agent/selection_actions.ex
+msgid "Editing…"
+msgstr ""
+
+#: components/flow_canvas.ex
+msgid "Enter now makes a new one."
+msgstr ""
+
+#: components/activity_feed.ex components/log_view.ex components/toast.ex
+msgid "Error"
+msgstr ""
+
+#: components/data_table.ex
+msgid "Exit expand"
+msgstr ""
+
+#: agent/sidebar_nav.ex components/layout.ex
+msgid "Expand sidebar"
+msgstr ""
+
+#: components/data_table.ex
+msgid "Expand table"
+msgstr ""
+
+#: agent/approval_expired.ex
+msgid "Expired"
+msgstr ""
+
+#: agent/approval_expired.ex
+msgid "Expires in"
+msgstr ""
+
+#: agent/approval_expired.ex agent/task_plan.ex agent/task_rows.ex agent/thinking.ex components/waterfall.ex
+msgid "Failed"
+msgstr ""
+
+#: agent/task_plan.ex
+msgid "Failed after %{done} of %{total}"
+msgstr ""
+
+#: agent/task_rows.ex
+msgid "Failed, trying again"
+msgstr ""
+
+#: dates.ex
+msgid "February"
+msgstr ""
+
+#: components/file_upload.ex
+msgid "Files"
+msgstr ""
+
+#: dates.ex
+msgid "Fill in every part, or clear the field."
+msgstr ""
+
+#: agent/automation_sentence.ex components/filter_bar.ex
+msgid "Filter"
+msgstr ""
+
+#: agent/filter_table.ex
+msgid "Filter %{label}"
+msgstr ""
+
+#: components/filter_bar.ex
+msgid "Filter by %{label}…"
+msgstr ""
+
+#: components/data_table.ex
+msgid "Filters"
+msgstr ""
+
+#: agent/task_plan.ex
+msgid "Finish editing"
+msgstr ""
+
+#: components/date_picker.ex
+msgid "First day"
+msgstr ""
+
+#: components/gantt.ex
+msgid "Fit"
+msgstr ""
+
+#: components/flow_canvas.ex
+msgid "Fit to view"
+msgstr ""
+
+#: agent/task_plan.ex
+msgid "Fold the plan"
+msgstr ""
+
+#: components/env_input.ex
+msgid "Found: %{count}"
+msgstr ""
+
+#: dates.ex
+msgid "Fr"
+msgstr ""
+
+#: dates.ex
+msgid "Friday"
+msgstr ""
+
+#: components/data_table.ex
+msgid "From"
+msgstr ""
+
+#: agent/streaming_text.ex
+msgid "Good answer"
+msgstr ""
+
+#: components/data_table.ex
+msgid "Grid"
+msgstr ""
+
+#: components/copy_button.ex
+msgid "Hidden"
+msgstr ""
+
+#: components/board.ex
+msgid "Hide %{name}"
+msgstr ""
+
+#: agent/recommendation_card.ex
+msgid "High confidence"
+msgstr ""
+
+#: components/breadcrumb.ex
+msgid "Home"
+msgstr ""
+
+#: components/secret_dialog.ex
+msgid "I have copied it"
+msgstr ""
+
+#: components/thumbnail.ex
+msgid "Image"
+msgstr ""
+
+#: components/file_upload.ex
+msgid "Images"
+msgstr ""
+
+#: components/log_view.ex
+msgid "Info"
+msgstr ""
+
+#: agent/insight_cards.ex
+msgid "Insights"
+msgstr ""
+
+#: components/copy_button.ex
+msgid "It did not work. Try again."
+msgstr ""
+
+#: dates.ex
+msgid "January"
+msgstr ""
+
+#: dates.ex
+msgid "July"
+msgstr ""
+
+#: components/message_scroller.ex
+msgid "Jump to latest"
+msgstr ""
+
+#: dates.ex
+msgid "June"
+msgstr ""
+
+#: agent/selection_actions.ex
+msgid "Keep"
+msgstr ""
+
+#: components/date_picker.ex
+msgid "Last day"
+msgstr ""
+
+#: components/data_table.ex
+msgid "Layout"
+msgstr ""
+
+#: agent/selection_actions.ex
+msgid "Left and right arrow select a word. With Shift they select more. Tab goes to the actions."
+msgstr ""
+
+#: agent/insight_cards.ex
+msgid "Lines of %{label}"
+msgstr ""
+
+#: components/data_table.ex
+msgid "List"
+msgstr ""
+
+#: agent/prompt_bar.ex
+msgid "Listening…"
+msgstr ""
+
+#: components/loading.ex
+msgid "Loading"
+msgstr ""
+
+#: components/autocomplete.ex components/command.ex
+msgid "Loading results"
+msgstr ""
+
+#: components/log_view.ex
+msgid "Log"
+msgstr ""
+
+#: agent/recommendation_card.ex
+msgid "Low confidence"
+msgstr ""
+
+#: components/top_shell.ex
+msgid "Main"
+msgstr ""
+
+#: dates.ex
+msgid "March"
+msgstr ""
+
+#: components/data_table.ex
+msgid "Max"
+msgstr ""
+
+#: dates.ex
+msgid "May"
+msgstr ""
+
+#: components/top_shell.ex
+msgid "Menu"
+msgstr ""
+
+#: agent/chat.ex components/message_scroller.ex
+msgid "Messages"
+msgstr ""
+
+#: components/meter.ex
+msgid "Meter"
+msgstr ""
+
+#: components/data_table.ex
+msgid "Min"
+msgstr ""
+
+#: dates.ex
+msgid "Mo"
+msgstr ""
+
+#: agent/prompt_bar.ex
+msgid "Model:"
+msgstr ""
+
+#: agent/prompt_bar.ex
+msgid "Models"
+msgstr ""
+
+#: dates.ex
+msgid "Monday"
+msgstr ""
+
+#: agent/selection_actions.ex components/action_bar.ex components/layout.ex
+msgid "More actions"
+msgstr ""
+
+#: components/breadcrumb.ex components/layout.ex
+msgid "More breadcrumbs"
+msgstr ""
+
+#: components/info_tip.ex
+msgid "More information"
+msgstr ""
+
+#: agent/prompt_bar.ex
+msgid "More ways to send"
+msgstr ""
+
+#: components/sortable.ex
+msgid "Move %{item} down"
+msgstr ""
+
+#: components/sortable.ex
+msgid "Move %{item} up"
+msgstr ""
+
+#: agent/task_plan.ex
+msgid "Move step"
+msgstr ""
+
+#: components/env_input.ex
+msgid "Names"
+msgstr ""
+
+#: components/layout.ex
+msgid "Navigation"
+msgstr ""
+
+#: agent/recommendation_card.ex
+msgid "Needs review"
+msgstr ""
+
+#: agent/automation_sentence.ex
+msgid "New automation"
+msgstr ""
+
+#: agent/records_table.ex
+msgid "New column"
+msgstr ""
+
+#: components/pagination.ex
+msgid "Next"
+msgstr ""
+
+#: agent/insight_cards.ex
+msgid "Next insight"
+msgstr ""
+
+#: components/calendar.ex dates.ex
+msgid "Next month"
+msgstr ""
+
+#: components/pagination.ex
+msgid "Next page"
+msgstr ""
+
+#: agent/approval_card.ex
+msgid "Next question"
+msgstr ""
+
+#: agent/agent_ask.ex
+msgid "No"
+msgstr ""
+
+#: agent/loading_state.ex
+msgid "No answer"
+msgstr ""
+
+#: charts.ex
+msgid "No data"
+msgstr ""
+
+#: components/diff_viewer.ex
+msgid "No differences"
+msgstr ""
+
+#: components/media_tile.ex components/thumbnail.ex
+msgid "No image"
+msgstr ""
+
+#: agent/prompt_bar.ex agent/search.ex agent/sidebar_nav.ex components/autocomplete.ex components/filter_bar.ex components/select.ex
+msgid "No results"
+msgstr ""
+
+#: agent/recommendation_card.ex
+msgid "No signal"
+msgstr ""
+
+#: components/env_input.ex
+msgid "Not NAME=value, left out: line %{lines}"
+msgstr ""
+
+#: agent/agent_ask.ex
+msgid "Not a type of file that is asked for."
+msgstr ""
+
+#: components/flow_canvas.ex
+msgid "Not connected. Try again in a moment."
+msgstr ""
+
+#: components/flow_canvas.ex
+msgid "Nothing here can take %{from}."
+msgstr ""
+
+#: agent/filter_table.ex agent/records_table.ex
+msgid "Nothing here yet"
+msgstr ""
+
+#: components/toast.ex
+msgid "Notice"
+msgstr ""
+
+#: dates.ex
+msgid "November"
+msgstr ""
+
+#: dates.ex
+msgid "October"
+msgstr ""
+
+#: agent/automation_sentence.ex
+msgid "Off"
+msgstr ""
+
+#: agent/automation_sentence.ex
+msgid "On"
+msgstr ""
+
+#: components/flow_canvas.ex
+msgid "On a box, arrow keys move it."
+msgstr ""
+
+#: components/flow_canvas.ex
+msgid "On a connection, Delete removes it."
+msgstr ""
+
+#: agent/agent_screen.ex
+msgid "Open"
+msgstr ""
+
+#: agent/agent_screen.ex
+msgid "Open %{name}'s screen"
+msgstr ""
+
+#: components/date_picker.ex
+msgid "Open calendar"
+msgstr ""
+
+#: components/layout.ex
+msgid "Open navigation"
+msgstr ""
+
+#: agent/recommendation_card.ex
+msgid "Other options"
+msgstr ""
+
+#: components/data_table.ex
+msgid "Overview"
+msgstr ""
+
+#: components/pagination.ex
+msgid "Page %{page} of %{total}"
+msgstr ""
+
+#: components/pagination.ex
+msgid "Pagination"
+msgstr ""
+
+#: components/gantt.ex
+msgid "Part of the history on screen"
+msgstr ""
+
+#: agent/prompt_bar.ex
+msgid "Pasted text.txt"
+msgstr ""
+
+#: agent/task_plan.ex
+msgid "Paused on step %{step}"
+msgstr ""
+
+#: agent/approval_card.ex
+msgid "Pick %{count}"
+msgid_plural "Pick %{count}"
+msgstr[0] ""
+msgstr[1] ""
+
+#: agent/approval_card.ex
+msgid "Pick %{min} to %{max}"
+msgstr ""
+
+#: agent/approval_card.ex
+msgid "Pick at least %{min}"
+msgstr ""
+
+#: agent/approval_card.ex
+msgid "Pick up to %{max}"
+msgstr ""
+
+#: components/gantt.ex
+msgid "Pinch, or hold ⌘ or Ctrl and scroll, to zoom. Drag to move."
+msgstr ""
+
+#: agent/task_plan.ex
+msgid "Plan finished"
+msgstr ""
+
+#: agent/task_plan.ex
+msgid "Plan finished in %{time}"
+msgstr ""
+
+#: components/pagination.ex
+msgid "Previous"
+msgstr ""
+
+#: agent/insight_cards.ex
+msgid "Previous insight"
+msgstr ""
+
+#: components/calendar.ex dates.ex
+msgid "Previous month"
+msgstr ""
+
+#: components/pagination.ex
+msgid "Previous page"
+msgstr ""
+
+#: agent/approval_card.ex
+msgid "Previous question"
+msgstr ""
+
+#: components/progress.ex
+msgid "Progress"
+msgstr ""
+
+#: agent/prompt_bar.ex
+msgid "Prompt"
+msgstr ""
+
+#: agent/prompt_bar.ex
+msgid "Provider"
+msgstr ""
+
+#: agent/agent_ask.ex
+msgid "Put the questions away"
+msgstr ""
+
+#: components/data_table.ex
+msgid "Quick filters"
+msgstr ""
+
+#: agent/agent_ask.ex agent/approval_card.ex
+msgid "Recommended"
+msgstr ""
+
+#: agent/agent_ask.ex
+msgid "Recommended:"
+msgstr ""
+
+#: agent/agent_screen.ex
+msgid "Recording"
+msgstr ""
+
+#: agent/automation_sentence.ex
+msgid "Remove"
+msgstr ""
+
+#: components/file_upload.ex
+msgid "Remove %{file}"
+msgstr ""
+
+#: agent/prompt_bar.ex
+msgid "Remove %{name}"
+msgstr ""
+
+#: components/field_rows.ex
+msgid "Remove %{n}"
+msgstr ""
+
+#: components/tags_input.ex
+msgid "Remove %{tag}"
+msgstr ""
+
+#: components/flow_canvas.ex
+msgid "Remove connection"
+msgstr ""
+
+#: components/filter_bar.ex
+msgid "Remove filter: %{label}"
+msgstr ""
+
+#: agent/task_plan.ex
+msgid "Remove step"
+msgstr ""
+
+#: agent/code_block.ex agent/diff_table.ex components/diff_viewer.ex
+msgid "Removed"
+msgstr ""
+
+#: agent/credential_setup.ex
+msgid "Replace keys"
+msgstr ""
+
+#: agent/records_table.ex
+msgid "Reset column widths"
+msgstr ""
+
+#: components/flow_canvas.ex
+msgid "Reset layout"
+msgstr ""
+
+#: agent/approval_expired.ex
+msgid "Resume"
+msgstr ""
+
+#: agent/approval_expired.ex
+msgid "Retry"
+msgstr ""
+
+#: components/data_table.ex
+msgid "Row actions"
+msgstr ""
+
+#: components/data_table.ex
+msgid "Rows below"
+msgstr ""
+
+#: components/gantt.ex
+msgid "Rows of %{name}"
+msgstr ""
+
+#: agent/task_plan.ex
+msgid "Run plan"
+msgstr ""
+
+#: agent/task_plan.ex agent/task_rows.ex components/waterfall.ex
+msgid "Running"
+msgstr ""
+
+#: dates.ex
+msgid "Sa"
+msgstr ""
+
+#: dates.ex
+msgid "Saturday"
+msgstr ""
+
+#: components/settings.ex
+msgid "Save"
+msgstr ""
+
+#: agent/parts.ex components/form.ex
+msgid "Saved"
+msgstr ""
+
+#: agent/automation_sentence.ex
+msgid "Schedule"
+msgstr ""
+
+#: components/top_shell.ex
+msgid "Search"
+msgstr ""
+
+#: agent/sidebar_nav.ex
+msgid "Search %{list}"
+msgstr ""
+
+#: components/data_table.ex
+msgid "Search fields"
+msgstr ""
+
+#: components/data_table.ex
+msgid "Search fields…"
+msgstr ""
+
+#: agent/prompt_bar.ex
+msgid "Search models"
+msgstr ""
+
+#: agent/search.ex components/autocomplete.ex components/data_table.ex components/select.ex
+msgid "Search…"
+msgstr ""
+
+#: agent/records_table.ex
+msgid "Select %{name}"
+msgstr ""
+
+#: components/selection_bar.ex
+msgid "Select all"
+msgstr ""
+
+#: components/data_table.ex
+msgid "Select all %{count}"
+msgid_plural "Select all %{count}"
+msgstr[0] ""
+msgstr[1] ""
+
+#: agent/records_table.ex
+msgid "Select all %{label}"
+msgstr ""
+
+#: components/data_table.ex
+msgid "Select all on page"
+msgstr ""
+
+#: components/data_table.ex
+msgid "Select row"
+msgstr ""
+
+#: components/selection_bar.ex
+msgid "Selection"
+msgstr ""
+
+#: agent/fine_tune_card.ex components/select.ex
+msgid "Select…"
+msgstr ""
+
+#: agent/agent_ask.ex agent/approval_card.ex agent/prompt_bar.ex agent/selection_actions.ex agent/streaming_text.ex
+msgid "Send"
+msgstr ""
+
+#: agent/approval_expired.ex
+msgid "Sending…"
+msgstr ""
+
+#: dates.ex
+msgid "September"
+msgstr ""
+
+#: components/settings.ex
+msgid "Settings sections"
+msgstr ""
+
+#: components/copy_button.ex
+msgid "Show"
+msgstr ""
+
+#: agent/agent_ask.ex
+msgid "Show %{count} %{label}"
+msgid_plural "Show %{count} %{label}"
+msgstr[0] ""
+msgstr[1] ""
+
+#: components/board.ex
+msgid "Show %{name}"
+msgstr ""
+
+#: agent/code_block.ex
+msgid "Show all"
+msgstr ""
+
+#: agent/code_block.ex components/list_row.ex
+msgid "Show less"
+msgstr ""
+
+#: agent/approval_card.ex agent/task_plan.ex
+msgid "Skip"
+msgstr ""
+
+#: agent/task_plan.ex
+msgid "Skipped"
+msgstr ""
+
+#: components/data_table.ex
+msgid "Sort"
+msgstr ""
+
+#: components/data_table.ex
+msgid "Sort ascending"
+msgstr ""
+
+#: agent/records_table.ex
+msgid "Sort by %{column}"
+msgstr ""
+
+#: components/data_table.ex
+msgid "Sort descending"
+msgstr ""
+
+#: agent/prompt_bar.ex agent/streaming_text.ex
+msgid "Sources"
+msgstr ""
+
+#: agent/task_plan.ex
+msgid "Start over"
+msgstr ""
+
+#: agent/task_plan.ex
+msgid "Step"
+msgstr ""
+
+#: agent/task_plan.ex
+msgid "Step %{step} of %{total}"
+msgstr ""
+
+#: agent/thinking.ex
+msgid "Steps"
+msgstr ""
+
+#: agent/prompt_bar.ex agent/task_plan.ex
+msgid "Stop"
+msgstr ""
+
+#: agent/task_plan.ex
+msgid "Stopped"
+msgstr ""
+
+#: agent/task_plan.ex
+msgid "Stopped after %{done} of %{total}"
+msgstr ""
+
+#: dates.ex
+msgid "Su"
+msgstr ""
+
+#: components/log_view.ex
+msgid "Success"
+msgstr ""
+
+#: agent/automation_sentence.ex
+msgid "Suggestions"
+msgstr ""
+
+#: dates.ex
+msgid "Sunday"
+msgstr ""
+
+#: agent/automation_sentence.ex
+msgid "Tab to complete"
+msgstr ""
+
+#: components/data_table.ex
+msgid "Table"
+msgstr ""
+
+#: agent/records_table.ex
+msgid "Table options"
+msgstr ""
+
+#: components/tags_input.ex
+msgid "Tags"
+msgstr ""
+
+#: components/diff_viewer.ex
+msgid "Text"
+msgstr ""
+
+#: agent/selection_actions.ex
+msgid "Text with actions"
+msgstr ""
+
+#: dates.ex
+msgid "Th"
+msgstr ""
+
+#: agent/credential_setup.ex
+msgid "That was your %{label}, so it's been moved here."
+msgstr ""
+
+#: agent/streaming_text.ex
+msgid "The answer is ready"
+msgstr ""
+
+#: agent/prompt_bar.ex
+msgid "The browser does not let this page use the microphone."
+msgstr ""
+
+#: agent/agent_ask.ex
+msgid "The file could not be sent."
+msgstr ""
+
+#: components/file_upload.ex
+msgid "The file is too large."
+msgstr ""
+
+#: agent/selection_actions.ex
+msgid "The new text is ready. Keep it or discard it."
+msgstr ""
+
+#: agent/prompt_bar.ex
+msgid "The upload failed"
+msgstr ""
+
+#: components/file_upload.ex
+msgid "The upload failed."
+msgstr ""
+
+#: agent/prompt_bar.ex agent/thinking.ex
+msgid "Thinking"
+msgstr ""
+
+#: agent/prompt_bar.ex
+msgid "This kind of file cannot be sent"
+msgstr ""
+
+#: components/file_upload.ex
+msgid "This type of file is not allowed."
+msgstr ""
+
+#: agent/thinking.ex
+msgid "Thought"
+msgstr ""
+
+#: dates.ex
+msgid "Thursday"
+msgstr ""
+
+#: components/datetime_field.ex
+msgid "Time"
+msgstr ""
+
+#: components/gantt.ex
+msgid "Time range"
+msgstr ""
+
+#: agent/approval_expired.ex
+msgid "Timed out"
+msgstr ""
+
+#: components/data_table.ex
+msgid "To"
+msgstr ""
+
+#: agent/task_plan.ex
+msgid "To do"
+msgstr ""
+
+#: dates.ex
+msgid "Today"
+msgstr ""
+
+#: components/layout.ex
+msgid "Toggle %{name}"
+msgstr ""
+
+#: agent/prompt_bar.ex
+msgid "Too large"
+msgstr ""
+
+#: agent/agent_ask.ex
+msgid "Too large."
+msgstr ""
+
+#: agent/prompt_bar.ex
+msgid "Too many files"
+msgstr ""
+
+#: agent/agent_ask.ex
+msgid "Too many files."
+msgstr ""
+
+#: components/file_upload.ex
+msgid "Too many files. Remove some of them."
+msgstr ""
+
+#: agent/automation_sentence.ex
+msgid "Trigger"
+msgstr ""
+
+#: components/file_upload.ex
+msgid "Try %{file} again"
+msgstr ""
+
+#: agent/selection_actions.ex components/file_upload.ex
+msgid "Try again"
+msgstr ""
+
+#: dates.ex
+msgid "Tu"
+msgstr ""
+
+#: dates.ex
+msgid "Tuesday"
+msgstr ""
+
+#: agent/automation_sentence.ex
+msgid "Turn on"
+msgstr ""
+
+#: agent/agent_ask.ex
+msgid "Type %{word} to confirm"
+msgstr ""
+
+#: components/command.ex
+msgid "Type a command or search…"
+msgstr ""
+
+#: agent/prompt_bar.ex
+msgid "Type to search commands"
+msgstr ""
+
+#: agent/prompt_bar.ex
+msgid "Type to search sources & files"
+msgstr ""
+
+#: components/alert_dialog.ex
+msgid "Type “%{name}” to confirm"
+msgstr ""
+
+#: components/settings.ex
+msgid "Unsaved changes"
+msgstr ""
+
+#: components/file_upload.ex
+msgid "Up to %{size}"
+msgstr ""
+
+#: components/file_upload.ex
+msgid "Upload"
+msgstr ""
+
+#: agent/prompt_bar.ex
+msgid "Upload from your computer"
+msgstr ""
+
+#: components/file_upload.ex
+msgid "Upload of %{file}"
+msgstr ""
+
+#: agent/prompt_bar.ex
+msgid "Uploading %{name}"
+msgstr ""
+
+#: agent/agent_ask.ex
+msgid "Use this answer"
+msgstr ""
+
+#: components/file_upload.ex
+msgid "Videos"
+msgstr ""
+
+#: agent/agent_ask.ex components/waterfall.ex
+msgid "Waiting"
+msgstr ""
+
+#: agent/approval_expired.ex
+msgid "Waiting for an answer."
+msgstr ""
+
+#: agent/approval_expired.ex
+msgid "Waiting for an answer. Expires in %{count} minute."
+msgid_plural "Waiting for an answer. Expires in %{count} minutes."
+msgstr[0] ""
+msgstr[1] ""
+
+#: agent/approval_expired.ex
+msgid "Waiting for an answer. Expires in %{count} second."
+msgid_plural "Waiting for an answer. Expires in %{count} seconds."
+msgstr[0] ""
+msgstr[1] ""
+
+#: agent/task_plan.ex
+msgid "Waiting for you"
+msgstr ""
+
+#: agent/task_plan.ex
+msgid "Waiting for you: %{question}"
+msgstr ""
+
+#: components/activity_feed.ex components/log_view.ex components/waterfall.ex
+msgid "Warning"
+msgstr ""
+
+#: dates.ex
+msgid "We"
+msgstr ""
+
+#: dates.ex
+msgid "Wednesday"
+msgstr ""
+
+#: components/gantt.ex
+msgid "What the marks mean"
+msgstr ""
+
+#: agent/automation_sentence.ex
+msgid "When something happens, do something…"
+msgstr ""
+
+#: agent/approval_expired.ex
+msgid "Why"
+msgstr ""
+
+#: agent/records_table.ex
+msgid "Width of %{column}"
+msgstr ""
+
+#: agent/loading_state.ex agent/task_plan.ex
+msgid "Working"
+msgstr ""
+
+#: agent/agent_ask.ex
+msgid "Working…"
+msgstr ""
+
+#: agent/sidebar_nav.ex
+msgid "Workspace"
+msgstr ""
+
+#: agent/prompt_bar.ex
+msgid "Write a message…"
+msgstr ""
+
+#: agent/streaming_text.ex
+msgid "Writing the answer"
+msgstr ""
+
+#: agent/agent_ask.ex
+msgid "Yes"
+msgstr ""
+
+#: agent/chat.ex
+msgid "You:"
+msgstr ""
+
+#: components/flow_canvas.ex components/gantt.ex
+msgid "Zoom in"
+msgstr ""
+
+#: components/flow_canvas.ex components/gantt.ex
+msgid "Zoom out"
+msgstr ""
+
+#: agent/code_block.ex
+msgid "added"
+msgstr ""
+
+#: components/data_table.ex
+msgid "contains"
+msgstr ""
+
+#: components/datetime_field.ex
+msgid "day"
+msgstr ""
+
+#: components/data_table.ex
+msgid "does not contain"
+msgstr ""
+
+#: components/steps.ex
+msgid "done"
+msgstr ""
+
+#: components/datetime_field.ex dates.ex
+msgid "empty"
+msgstr ""
+
+#: agent/credential_setup.ex
+msgid "ends in"
+msgstr ""
+
+#: components/steps.ex
+msgid "failed"
+msgstr ""
+
+#: agent/chat.ex
+msgid "for %{time}"
+msgstr ""
+
+#: components/datetime_field.ex
+msgid "hour"
+msgstr ""
+
+#: components/data_table.ex
+msgid "is"
+msgstr ""
+
+#: components/data_table.ex
+msgid "is not"
+msgstr ""
+
+#: components/datetime_field.ex
+msgid "millisecond"
+msgstr ""
+
+#: components/datetime_field.ex
+msgid "minute"
+msgstr ""
+
+#: components/calendar.ex components/datetime_field.ex dates.ex
+msgid "month"
+msgstr ""
+
+#: components/gantt.ex
+msgid "now"
+msgstr ""
+
+#: agent/agent_ask.ex
+msgid "question"
+msgid_plural "questions"
+msgstr[0] ""
+msgstr[1] ""
+
+#: agent/code_block.ex
+msgid "removed"
+msgstr ""
+
+#: components/env_input.ex
+msgid "replaces"
+msgstr ""
+
+#: components/datetime_field.ex
+msgid "second"
+msgstr ""
+
+#: components/steps.ex
+msgid "stopped"
+msgstr ""
+
+#: components/date_picker.ex
+msgid "to"
+msgstr ""
+
+#: components/steps.ex
+msgid "waiting"
+msgstr ""
+
+#: components/calendar.ex components/datetime_field.ex dates.ex
+msgid "year"
+msgstr ""
+
+#: components/gantt.ex
+msgid "zoom in"
+msgstr ""

@@ -45,8 +45,6 @@ defmodule LanternUI.FormContractTest do
   # What LiveView sends for a field nobody has touched yet.
   @unused %{"x" => "", "y" => "", "_unused_x" => "", "_unused_y" => ""}
 
-  def translate({message, _opts}), do: "translated " <> message
-
   for name <- @controls do
     test "#{name}: a failing field shows its error only once it was used" do
       for params <- [%{}, @unused] do
@@ -58,11 +56,9 @@ defmodule LanternUI.FormContractTest do
       assert render(unquote(name), @used) =~ "is wrong 2"
     end
 
-    test "#{name}: the app's translator writes the message" do
-      Application.put_env(:lantern_ui, :translate_error, {__MODULE__, :translate})
-      on_exit(fn -> Application.delete_env(:lantern_ui, :translate_error) end)
-
-      assert render(unquote(name), @used) =~ "translated is wrong %{count}"
+    test "#{name}: the app's Gettext module writes the message" do
+      LanternUI.TestGettext.use()
+      assert render(unquote(name), @used) =~ "[is wrong 2]"
     end
   end
 

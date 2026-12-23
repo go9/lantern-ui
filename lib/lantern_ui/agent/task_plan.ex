@@ -108,11 +108,8 @@ defmodule LanternUI.Agent.TaskPlan do
     assigns =
       assigns
       |> Shared.put_id(assigns.id, "task-plan")
-      |> assign(
-        state: state,
-        live?: state in ~w(running waiting),
-        target: assigns.rest[:"phx-target"]
-      )
+      |> Shared.put_target()
+      |> assign(state: state, live?: state in ~w(running waiting))
       |> assign(at: at && at + 1, done: done, total: length(states))
       |> assign(:took, took(assigns))
 
@@ -405,6 +402,5 @@ defmodule LanternUI.Agent.TaskPlan do
   defp summary(done, total),
     do: Shared.translate("%{done} of %{total} steps", done: done, total: total)
 
-  defp count(1), do: Shared.translate("1 step")
-  defp count(n), do: Shared.translate("%{count} steps", count: n)
+  defp count(n), do: Shared.translate({"1 step", "%{count} steps"}, count: n)
 end

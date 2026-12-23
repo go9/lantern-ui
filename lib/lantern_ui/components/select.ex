@@ -121,7 +121,7 @@ defmodule LanternUI.Components.Select do
     doc: "Placeholder and accessible name of the search box. Without it: `Search…`."
   )
 
-  attr(:search_no_results_text, :string,
+  attr(:no_results_text, :string,
     default: nil,
     doc: "Shown when the search finds nothing. Without it: `No results`."
   )
@@ -185,7 +185,7 @@ defmodule LanternUI.Components.Select do
       ref: assigns.id,
       placeholder: assigns.placeholder || Shared.translate("Select…"),
       search_input_placeholder: assigns.search_input_placeholder || Shared.translate("Search…"),
-      search_no_results_text: assigns.search_no_results_text || Shared.translate("No results")
+      no_results_text: assigns.no_results_text || Shared.translate("No results")
     )
     |> field()
   end
@@ -373,7 +373,7 @@ defmodule LanternUI.Components.Select do
               <% end %>
             </div>
             <p :if={@search?} class="lui-select-noresults" role="status" hidden>
-              {@search_no_results_text}
+              {@no_results_text}
             </p>
           </div>
         </div>

@@ -703,11 +703,11 @@ It filters the results in the browser while the person types.
 
 - `class` (:any) — Extra classes.
 - `description` (:string) — What to do then, on a second line.
-- `empty` (:string) — Shown when nothing matches.
 - `id` (:string) — Element id.
 - `label` (:string) — Name for screen readers.
 - `limit` (:integer, default 5) — How many show before anything is typed.
 - `multiple` (:boolean, default false) — People pick several, one after the other.
+- `no_results_text` (:string) — Shown when nothing matches.
 - `on_search` (:any) — Event or `JS` command that gets the `query`.
 - `on_select` (:any) — Event or `JS` command.
 - `placeholder` (:string) — Shown in the empty field.
@@ -1011,7 +1011,7 @@ Deprecated: `time_series_chart/1` with `type="area"` draws the same.
 
 - `aria_label` (:string) — What the chart shows.
 - `class` (:any) — Extra classes.
-- `empty_message` (:string) — Shown when there are no points.
+- `empty` (:string) — Shown when there are no points.
 - `gap_after_days` (:integer) — Break the line where more days are missing.
 - `height` (:integer, default 250) — Height of the plot in pixels.
 - `id` (:string) — Generated when left out.
@@ -1043,7 +1043,7 @@ Deprecated: `time_series_chart/1` draws the same.
 
 - `aria_label` (:string) — What the chart shows.
 - `class` (:any) — Extra classes.
-- `empty_message` (:string) — Shown when there are no points.
+- `empty` (:string) — Shown when there are no points.
 - `height` (:integer, default 200) — Height of the plot in pixels.
 - `id` (:string) — Generated when left out.
 - `rest` (:global) — HTML and `phx-*` attributes for the outer element.
@@ -1073,7 +1073,7 @@ Lines, areas, bars or points, for one series or several.
 - `comparison` (:list, default []) — Series of an earlier period, drawn as dashed lines at the same `x`.
 - `curve` (:string, values: linear, monotone, step, cardinal, default "linear") — Line between two points.
 - `data_table` (:string, values: hidden, disclosure, default "hidden") — The values as a table: for screen readers only, or also under a button for everyone.
-- `empty_message` (:string) — Shown when there is nothing to draw.
+- `empty` (:string) — Shown when there is nothing to draw.
 - `glyphs` (:boolean, default false) — Put a dot on every point of a line.
 - `grid` (:boolean, default true) — Show the grid lines.
 - `height` (:integer, default 240) — Height of the plot in pixels, without the labels.
@@ -1265,7 +1265,7 @@ Finds an option by typing, and submits its value.
 - `sublabel` (:string) — Quiet text beside the label.
 - `value` (:any) — The chosen value.
 Slots:
-- `:empty_state` — Replaces `no_results_text`.
+- `:empty` — Replaces `no_results_text`.
 - `:inner_prefix` — Inside the control, before the text.
 - `:inner_suffix` — Inside the control, after the text.
 - `:option` — Content of an option.
@@ -2668,7 +2668,7 @@ One picture, with what belongs to it.
 
 - `aspect_ratio` (:string, default "5/7") — Width by height of the picture's box.
 - `class` (:any) — Extra classes.
-- `empty_text` (:string) — Text of a tile without a picture.
+- `empty` (:string) — Text of a tile without a picture.
 - `href` (:string) — Load a page.
 - `id` (:string) — Element id.
 - `image_alt` (:string, default "") — What the picture shows.
@@ -3167,6 +3167,7 @@ Picks from a list of options.
 - `multiple` (:boolean, default false) — Pick several.
 - `name` (:any) — Input name.
 - `native` (:boolean, default false) — Use the browser's own list.
+- `no_results_text` (:string) — Shown when the search finds nothing.
 - `on_change` (:string) — Event sent on a pick with `%{"id" => id, "value" => values}`, always a list.
 - `on_change_client` (:string) — Name of a bubbling DOM event with the same content in `detail`.
 - `options` (:list, default []) — Values, `{label, value}` tuples, `%{label, value, keywords, hint}` maps, or `{group, options}`.
@@ -3174,7 +3175,6 @@ Picks from a list of options.
 - `prompt` (:string) — First, empty option of a `native` select.
 - `rest` (:global) — `form`, `required` and `phx-change` go to the form control, the rest to the button.
 - `search_input_placeholder` (:string) — Placeholder and accessible name of the search box.
-- `search_no_results_text` (:string) — Shown when the search finds nothing.
 - `search_threshold` (:integer) — Deprecated.
 - `searchable` (:boolean, default false) — Adds a search box to the list.
 - `size` (:string, values: xs, sm, md, lg, xl, default "md") — Height: `xs` 24px, `sm` 28px, `md` 32px, `lg` 36px, `xl` 40px, like a button.
@@ -3888,7 +3888,7 @@ Toast messages in one stack.
 
 - `class` (:any) — Extra classes.
 - `flash` (:map, default %{}) — The flash map.
-- `id` (:string, default "lantern-toasts") — DOM id.
+- `id` (:string) — DOM id, generated when left out.
 - `max` (:integer, default 3) — Cards visible while the stack is closed, 1 to 10.
 - `placement` (:string, values: top-left, top-center, top-right, bottom-left, bottom-center, bottom-right, default "top-right") — Corner or edge of the screen.
 - `rest` (:global) — HTML attributes for the stack.

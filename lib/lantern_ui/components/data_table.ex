@@ -920,7 +920,8 @@ defmodule LanternUI.Components.DataTable do
     ~H"""
     <div :if={@selected > 0 && !@empty?} class="lui-dt-bulkbar">
       <span class="lui-dt-bulkcount" role="status">{count(
-        @selection_label || Shared.translate("%{count} selected"),
+        @selection_label,
+        "%{count} selected",
         @selected
       )}</span>
       <button
@@ -931,7 +932,7 @@ defmodule LanternUI.Components.DataTable do
         phx-value-table={@id}
         phx-target={@target}
       >
-        {count(@select_all_label || Shared.translate("Select all %{count}"), total(@meta))}
+        {count(@select_all_label, "Select all %{count}", total(@meta))}
       </button>
       <Button.button
         type="button"
@@ -1488,7 +1489,8 @@ defmodule LanternUI.Components.DataTable do
   # `Map.get`: a `Flop.Meta` is a struct.
   defp total(meta), do: Map.get(meta, :total_count) || 0
 
-  defp count(label, count), do: String.replace(label, "%{count}", to_string(count))
+  defp count(nil, text, count), do: Shared.translate(text, count: count)
+  defp count(label, _text, count), do: String.replace(label, "%{count}", to_string(count))
 
   defp name(filter), do: filter[:label] || to_string(filter.field)
 

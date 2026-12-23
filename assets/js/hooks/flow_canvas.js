@@ -9,7 +9,8 @@
 import { reopenLayers, topLayer } from "../layer.js"
 import { send } from "../lazy.js"
 
-const READABLE = 0.8 // the smallest zoom of the first view; the style sheet has the same number
+const READABLE = 0.8 // the smallest zoom of the first view; the style sheet has the same numbers
+const PHONE = 480 // up to this width it shows everything instead, to zoom in from
 const [ZOOM_MIN, ZOOM_MAX] = [0.25, 2]
 const [PAD, GAP] = [32, 40] // around all boxes, and between two
 const TURN = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
@@ -346,9 +347,10 @@ export const LanternFlowCanvas = {
     if (!boxes.length) return { x: 0, y: 0, z: 1 }
     const [x, y] = ["--sx", "--sy"].map((name) => Number(this.part("view").style.getPropertyValue(name)))
     const area = areaOf(boxes)
+    const size = this.size()
     // All of it, however small. The least zoom only keeps the sums finite.
-    if (this.fitted === "all") return fit(area, this.size(), area, 0.02)
-    return fit(area, this.size(), Object.keys(this.moved).length ? area : { x, y })
+    if (this.fitted === "all" || size.w <= PHONE) return fit(area, size, area, 0.02)
+    return fit(area, size, Object.keys(this.moved).length ? area : { x, y })
   },
 
   size() {
