@@ -236,6 +236,22 @@ describe("choosing", () => {
     assert.equal(text(ctx.el), "2 selected")
   })
 
+  test("names are measured again when the select gets its size, as in a modal that opens", async (t) => {
+    let resized
+    const before = globalThis.ResizeObserver
+    globalThis.ResizeObserver = class {
+      constructor(callback) { resized = callback }
+      observe() {}
+      disconnect() {}
+    }
+    t.after(() => { globalThis.ResizeObserver = before })
+    const ctx = await start({ value: ["active", "archived"], multiple: true })
+    assert.equal(text(ctx.el), "Active, Archived")
+    Object.defineProperty(ctx.el.querySelector(".lui-select-value"), "scrollWidth", { value: 300 })
+    resized()
+    assert.equal(text(ctx.el), "2 selected")
+  })
+
   test("on_change tells the server, on_change_client the page", async () => {
     const ctx = await start({ root: 'data-on-change="picked" data-on-change-client="select-picked"' })
     await pick(ctx.el, "archived")

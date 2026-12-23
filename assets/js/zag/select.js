@@ -266,6 +266,10 @@ export const LanternZagSelect = createZagLiveHook({
     }
     document.addEventListener("reset", hook.onReset)
 
+    // In a closed modal the names have no width, so whether they fit shows when it opens.
+    hook.resize = new ResizeObserver(() => component.updateTriggerText())
+    hook.resize.observe(el)
+
     const setValue = ({ value } = {}) => Array.isArray(value) && component.api.setValue(value.map(String))
     const setOpen = ({ open } = {}) => typeof open === "boolean" && component.api.setOpen(open)
     for (const [name, set] of [["lantern:select:set-value", setValue], ["lantern:select:set-open", setOpen]]) {
@@ -278,6 +282,7 @@ export const LanternZagSelect = createZagLiveHook({
 
   destroy(hook) {
     document.removeEventListener("reset", hook.onReset)
+    hook.resize?.disconnect()
   },
 
   update(hook, select) {
