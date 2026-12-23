@@ -39,6 +39,7 @@ defmodule LanternUI.Components.Progress do
       </.progress>
 
   With `legend="below"` every part has its word under it, such as the steps of a job.
+  The word is quiet until something of it is done.
   """
   attr(:shape, :string, default: "bar", values: ~w(bar ring), doc: "A track or a circle.")
   attr(:value, :any, default: nil, doc: "Amount done, a number from 0 to `max`.")
@@ -177,6 +178,7 @@ defmodule LanternUI.Components.Progress do
           :if={@legend == "list" || (part.value || 0) > 0}
           class="lui-progress-part"
           data-color={part[:color] || "accent"}
+          data-started={@legend == "below" && started?(part)}
           title={@legend == "none" && words(part)}
           style={@legend != "list" && "width: #{part.value * 100 / @total}%"}
         >
@@ -208,6 +210,8 @@ defmodule LanternUI.Components.Progress do
       do: [{false, (part[:done] || 0) * 100 / value}, {true, (part[:failed] || 0) * 100 / value}],
       else: [{false, 100}]
   end
+
+  defp started?(part), do: Enum.any?(fills(part), fn {_, width} -> width > 0 end)
 
   defp part_link(assigns) do
     ~H"""

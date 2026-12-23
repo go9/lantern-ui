@@ -66,6 +66,11 @@
   --lui-control-border: var(--lantern-border-strong);
   --lui-field-bg: light-dark(oklch(1 0 0 / 0), oklch(0.356 0.007 264.474 / 0.3));
 
+  /* Bars and dots are brighter than words: 3:1 on the page is enough for them. */
+  --lui-success-fill: light-dark(oklch(0.62 0.155 151), var(--lantern-success));
+  --lui-warning-fill: light-dark(oklch(0.665 0.175 50), var(--lantern-warning));
+  --lui-danger-fill: light-dark(oklch(0.6 0.22 25), var(--lantern-danger));
+
   --lui-hover: var(--lantern-surface-hover);
   --lui-sidebar-bg: var(--lantern-chrome);
   --lui-nav-fg: var(--lantern-fg);
