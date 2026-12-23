@@ -238,7 +238,7 @@ const visible = (page, selector) => page.$eval(selector, (el) => el.checkVisibil
 for (const [container, opener, panel] of [
   ["layers", '#in-modal-date-picker [data-part="toggle"]', "#in-modal-date-calendar"],
   ["layers", "#in-modal-who", '#in-modal-who-ac [data-part="panel"]'],
-  ["layers", "#in-modal-search", '#in-modal-search-select [data-part="panel"]'],
+  ["layers", "#in-modal-search", '#in-modal-search-select [data-part="content"]'],
   ["layers", "#in-modal-select", '#in-modal-select-select [data-part="content"]'],
   ["sheet", '#in-sheet-date-picker [data-part="toggle"]', "#in-sheet-date-calendar"],
   ["command", "#in-command", '#in-command-select [data-part="content"]'],
