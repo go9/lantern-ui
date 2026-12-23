@@ -2961,7 +2961,6 @@
 .lui-toasts[data-expanded="true"] { display: flex; flex-direction: column; gap: 0.5rem; }
 .lui-toasts[data-expanded="true"][data-placement^="bottom"] { flex-direction: column-reverse; }
 .lui-toasts[data-expanded="true"] .lui-toast { translate: 0 0; scale: 1; opacity: 1; }
-.lui-toast[data-kind="accent"] { --lui-toast-c: var(--lantern-accent); }
 .lui-toast[data-kind="info"] { --lui-toast-c: var(--lantern-info); }
 .lui-toast[data-kind="success"] { --lui-toast-c: var(--lantern-success); }
 .lui-toast[data-kind="warning"] { --lui-toast-c: var(--lantern-warning); }
@@ -3040,7 +3039,6 @@
 }
 .lui-toast[data-paused="true"] .lui-toast-progress,
 .lui-toasts[data-paused="true"] .lui-toast-progress { animation-play-state: paused; }
-.lui-toast[data-duration="0"] .lui-toast-progress { display: none; }
 .lui-toast-in { animation: lui-toast-in 400ms cubic-bezier(0.21, 1.02, 0.73, 1); }
 .lui-toast-out { animation: lui-toast-out 400ms cubic-bezier(0.06, 0.71, 0.55, 1) forwards; }
 @keyframes lui-toast-in {
@@ -3313,7 +3311,6 @@
   box-sizing: border-box;
 }
 .lui-progress[data-size="sm"] { --lui-progress-h: 0.375rem; }
-.lui-progress[data-size="md"] { --lui-progress-h: 0.5rem; }
 .lui-progress[data-size="lg"] { --lui-progress-h: 0.75rem; }
 
 .lui-progress-fill {
@@ -3664,11 +3661,7 @@
 }
 
 /* ── Timeline ──
- * Vertical event sequence: fixed marker rail on the left, content column with
- * min-width: 0 so long titles truncate. Connector is a real element; CSS hides
- * it on the last item (no caller flag). Status colors the marker only; the
- * label text carries state for grayscale legibility. Optional leading `at`
- * column, custom marker slot, and native details disclosure for :detail. */
+ * A rail of markers on the left. Color is on the marker only; the label says the state. */
 .lui-timeline {
   --lui-timeline-label-w: 5.5rem;
   list-style: none;
@@ -3847,9 +3840,7 @@
 }
 
 /* ── Resource list ──
- * Simple resource index (projects, apps, buckets). List layout: full-width
- * rows with hairline separators BETWEEN items only. Grid layout: auto-fill
- * card grid. Whole row is the hit target when linked. No JS. */
+ * Rows with lines between them, or a grid of cards. */
 .lui-resource-list {
   list-style: none;
   margin: 0;
@@ -3895,10 +3886,6 @@
   min-height: 3rem;
 }
 
-.lui-resource-list[data-layout="list"] .lui-resource-list-row:hover {
-  background: var(--lantern-surface-hover);
-}
-
 .lui-resource-list[data-layout="grid"] .lui-resource-list-row {
   flex-direction: column;
   align-items: stretch;
@@ -3907,7 +3894,7 @@
   height: 100%;
 }
 
-.lui-resource-list[data-layout="grid"] .lui-resource-list-row:hover {
+.lui-resource-list-row:hover {
   background: var(--lantern-surface-hover);
 }
 
@@ -3929,9 +3916,8 @@ a.lui-resource-list-row:focus-visible {
   gap: 0.125rem;
 }
 
-.lui-resource-list-title {
-  display: block;
-  min-width: 0;
+.lui-resource-list-title,
+.lui-resource-list-subtitle {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -3940,21 +3926,11 @@ a.lui-resource-list-row:focus-visible {
   color: var(--lantern-fg);
   line-height: 1.35;
 }
-
 .lui-resource-list-subtitle {
-  display: block;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   font-size: var(--lantern-text-sm);
+  font-weight: inherit;
   color: var(--lantern-fg-muted);
-  line-height: 1.35;
 }
-/* Mono is opt-in, not the default: per the Machine-Value Rule the mono face means
-   "the system produced this value". A slug, domain, or bucket name earns it; a
-   human-written subtitle does not, and defaulting to mono would say the wrong
-   thing about the latter. */
 .lui-resource-list-subtitle[data-mono="true"] {
   font-family: var(--lantern-font-mono);
 }
@@ -3967,14 +3943,8 @@ a.lui-resource-list-row:focus-visible {
   gap: 0.375rem;
 }
 
-/* List: title/meta on one line, meta right-aligned */
 .lui-resource-list[data-layout="list"] .lui-resource-list-meta {
   margin-left: auto;
-}
-
-/* Grid: meta stacks under the title block */
-.lui-resource-list[data-layout="grid"] .lui-resource-list-meta {
-  margin-left: 0;
 }
 
 /* ── Waterfall ──
@@ -4251,19 +4221,11 @@ a.lui-waterfall-lane-inner:focus-visible {
 }
 
 /* ── Log view ──
- * Monospace lines with a timestamp gutter and severity banding. The scroll box
- * is the ROOT, so a long line scrolls inside the component and never pushes
- * the document sideways; the header is sticky against that scroll. Severity is
- * a left edge plus a tint, and the component also renders an sr-only word so
- * the state is never carried by color alone. */
+ * The root scrolls, so a long line never widens the page and the header can stick. */
 .lui-log-view {
   --lui-log-view-gutter-w: 5.5rem;
   --lui-log-view-channel-w: 8rem;
-  /* Contains absolutely-positioned descendants — notably the per-line
-     `.lui-sr-only` severity labels. Without it they resolve against the
-     initial containing block, so their static offsets inside a scrolled
-     400-line log inflate the DOCUMENT's scroll height and the whole app
-     shell grows a second scrollbar. Measured, not theorised. */
+  /* Holds the `.lui-sr-only` severities. Without it they make the page itself scroll. */
   position: relative;
   display: flex;
   flex-direction: column;
