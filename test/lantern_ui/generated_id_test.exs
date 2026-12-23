@@ -58,6 +58,20 @@ defmodule LanternUI.GeneratedIdTest do
             <:header>{@tick}</:header><:panel>{@tick}</:panel>
           </.accordion_item>
         </.accordion>
+        <.accordion>
+          <.accordion_item>
+            <:header>H</:header><:panel>{@tick}</:panel>
+          </.accordion_item>
+        </.accordion>
+      </section>
+      <section data-case="tabs">
+        <.tabs_list :for={n <- ["a", "b"]} active_tab={if @tick > 0, do: n}>
+          <:tab name="a">A {@tick}</:tab>
+        </.tabs_list>
+      </section>
+      <section data-case="theme">
+        <.theme preset={if @tick > 0, do: "shadcn"} />
+        <.theme />
       </section>
       <section data-case="chart">
         <.chart_card title={"C #{@tick}"}>
@@ -80,6 +94,9 @@ defmodule LanternUI.GeneratedIdTest do
           {@tick}
           <:actions :for={n <- 1..5} label={"Action #{n} #{@tick}"}>{n}</:actions>
         </.breadcrumb_bar>
+        <.breadcrumb_bar>
+          <:actions label="Edit">{@tick}</:actions>
+        </.breadcrumb_bar>
       </section>
       """
     end
@@ -97,6 +114,9 @@ defmodule LanternUI.GeneratedIdTest do
     view |> element("button", "Tick") |> render_click()
     now = view |> render_click("tick") |> ids()
     assert for({name, ids} <- now, ids != before[name], do: name) == []
+
+    all = html |> Floki.parse_document!() |> Floki.attribute("[id]", "id")
+    assert all -- Enum.uniq(all) == [], "two instances got the same id"
   end
 
   test "two of the same without an id get different ones" do

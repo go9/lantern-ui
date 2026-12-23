@@ -57,7 +57,7 @@ when the user enables reduced motion.
 ## Accordion
 
 ```heex
-<.accordion id="faq" prevent_all_closed animation_duration={300}>
+<.accordion id="faq" prevent_all_closed>
   <.accordion_item id="shipping" expanded>
     <:header>Where do you ship?</:header>
     <:panel>Worldwide.</:panel>
@@ -71,9 +71,7 @@ when the user enables reduced motion.
 
 Both ids are optional and generated when omitted. `multiple` allows several
 panels open; `prevent_all_closed` keeps one open. The panel remains in the DOM
-and is hidden when collapsed so ARIA relationships stay valid. The indicator
-uses `animation_duration`; `prefers-reduced-motion: reduce` disables its
-transition.
+and is hidden when collapsed so ARIA relationships stay valid.
 
 ## Destructive confirmations
 

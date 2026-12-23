@@ -701,13 +701,14 @@
   background: var(--lantern-surface-sunken); }
 .lui-menubar-trigger[disabled] { opacity: 0.5; pointer-events: none; }
 
-/* ── Breadcrumb (dense chrome — ~1/3 prior footprint) ── */
+/* ── Breadcrumb ── */
 .lui-breadcrumb { min-width: 0; line-height: 1; overflow: visible; }
 .lui-breadcrumb-list { display: flex; flex-wrap: nowrap; align-items: center; gap: 0;
-  list-style: none; margin: 0; padding: 0; font-size: 0.6875rem; line-height: 1.15;
-  min-width: 0; overflow-x: auto; }
-.lui-breadcrumb-item { display: inline-flex; align-items: center; gap: 0; min-width: 0;
-  flex: none; }
+  list-style: none; margin: 0; padding: 0; font-size: 0.8125rem; line-height: 1.25;
+  min-width: 0; }
+.lui-breadcrumb-item { display: inline-flex; align-items: center; gap: 0; min-width: 0; }
+.lui-breadcrumb-item-home { flex: none; }
+.lui-breadcrumb :focus-visible { outline: var(--lui-focus-ring-width) solid var(--lui-focus-ring-color); }
 .lui-breadcrumb-sep { display: inline-flex; align-items: center; color: var(--lantern-fg-subtle);
   user-select: none; flex: none; margin: 0 0.05rem; }
 .lui-breadcrumb-icon { width: 0.75rem; height: 0.75rem; display: block; flex: none; }
@@ -719,19 +720,16 @@
 .lui-breadcrumb-home .lui-breadcrumb-home-icon { width: 1.15rem; height: 1.15rem; }
 .lui-breadcrumb-home:hover { color: var(--lantern-fg); background: var(--lantern-surface-sunken); }
 .lui-breadcrumb-link { border: none; background: none; padding: 0.05rem 0.15rem;
-  font: inherit; font-size: 0.6875rem; font-weight: 500; color: var(--lantern-fg-muted);
-  text-decoration: none; cursor: pointer; border-radius: var(--lantern-radius-sm);
-  max-width: 12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  line-height: 1.15; }
-.lui-breadcrumb-link:hover { color: var(--lantern-fg);
+  font: inherit; font-weight: 500; color: var(--lantern-fg-muted);
+  text-decoration: none; border-radius: var(--lantern-radius-sm); }
+.lui-breadcrumb-link, .lui-breadcrumb-current { max-width: 12rem; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; }
+button.lui-breadcrumb-link { cursor: pointer; }
+.lui-breadcrumb-link:where(a, button):hover { color: var(--lantern-fg);
   background: var(--lantern-surface-sunken); }
-/* The current (last) crumb IS the page title — hosts no longer render a separate
-   heading — so it reads as one: bold, a step up in size from the trail links,
-   full foreground. The width cap is generous because a title should not ellipsis
-   at a name length that a heading would have shown in full. */
-.lui-breadcrumb-current { color: var(--lantern-fg); font-weight: 600; font-size: 0.8125rem;
-  padding: 0.05rem 0.15rem; max-width: 24rem; overflow: hidden; text-overflow: ellipsis;
-  white-space: nowrap; line-height: 1.25; letter-spacing: -0.006em; }
+/* The current step is also the page title, so it gets more room before it is cut off. */
+.lui-breadcrumb-current { color: var(--lantern-fg); font-weight: 600; padding: 0.05rem 0.15rem;
+  max-width: 24rem; }
 
 /* ── Empty state ── */
 .lui-empty { display: flex; flex-direction: column; align-items: center; gap: 0.375rem;
@@ -768,21 +766,43 @@
   color: var(--lantern-fg-muted); cursor: pointer; border-radius: var(--lantern-radius-sm);
   font-size: 1.25rem; }
 .lui-appbar-toggle:hover { color: var(--lantern-fg); background: var(--lantern-surface-sunken); }
-.lui-appbar-brand { display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0;
+.lui-appbar-brand { flex: 1 0 6rem; min-width: 0; max-width: max-content;
+  display: flex; align-items: center; gap: 0.5rem; height: 100%;
   font-family: var(--lantern-font-brand, var(--lantern-font)); font-weight: 600;
   font-size: 0.9375rem; letter-spacing: -0.01em; color: var(--lantern-fg); white-space: nowrap; }
+/* Nothing in the bar covers anything else. What does not fit gives way in this order: the
+   brand's name, the header, the actions; a control ends in "…" and stays wide enough to tap. */
+.lui-appbar-brand:not(:has(> *)) { display: block; height: auto; }
+.lui-appbar-brand:has(svg, img) { flex: 0 99999999 auto; min-width: 1.5rem; }
+/* Beside a mark the name is whole or gone: when it does not fit it wraps to a second line,
+   and ::before makes the first one as high as the bar. */
+:is(.lui-appbar-brand, .lui-appbar-brand > *):has(> svg, > img) {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.5rem; height: 100%; }
+:is(.lui-appbar-brand, .lui-appbar-brand > *):has(> svg, > img)::before {
+  content: ""; height: 100%; margin-inline-end: -0.5rem; }
+.lui-appbar-brand img { max-width: 100%; }
+:is(.lui-appbar-brand, .lui-appbar-brand > :not(svg, img), .lui-appbar-header:not(:has(> *)),
+  .lui-appbar-header [data-part="trigger"] > *, :is(.lui-appbar-header, .lui-appbar-actions) > button:not(.lui-btn)) {
+  overflow: clip; text-overflow: ellipsis; white-space: nowrap; }
+.lui-appbar-brand > * { min-width: 0; }
+:is(.lui-appbar-header, .lui-appbar-actions) > * { min-width: 2rem; }
+.lui-appbar :is([data-part="trigger"], [data-part="trigger"] > *) { max-width: 100%; }
+/* Bare text in a flex button has no "…": make those buttons blocks. */
+:is(.lui-appbar-actions, .lui-appbar-header, .lui-appbar [data-part="trigger"]) > .lui-btn:not([data-size="icon"], :has(> span)) {
+  display: block; align-content: center; overflow: clip; text-overflow: ellipsis; }
+.lui-appbar .lui-btn > .lui-icon { vertical-align: middle; margin-block: -0.5em; }
 .lui-appbar-brand .lui-icon { color: var(--lantern-accent); font-size: 1.15rem; }
-.lui-appbar-header { display: flex; align-items: center; gap: 0.4rem; min-width: 0;
+.lui-appbar-header { flex: 0 9999 auto; display: flex; align-items: center; gap: 0.4rem; min-width: 3rem;
   color: var(--lantern-fg-muted); font-size: 0.8125rem; }
-.lui-appbar-actions { margin-left: auto; display: flex; align-items: center; gap: 0.5rem; }
+.lui-appbar-actions { min-width: 0; margin-left: auto; display: flex; align-items: center; gap: 0.5rem; }
+/* The padding leaves room for a focus ring. */
+:is(.lui-appbar-header, .lui-appbar-actions) { overflow-x: clip; padding-inline: 0.25rem; margin-inline-end: -0.25rem; }
 /* Compact bar: the breadcrumb shares the one row with the actions, so it gives way
    first. It clips instead of running under them, the current page truncates, and
    below 40rem only home and the current page stay. */
-.lui-app[data-compact] .lui-appbar-header { flex: 1 1 auto; }
+.lui-app[data-compact] .lui-appbar-header { flex-grow: 1; }
+.lui-app[data-compact] .lui-appbar-brand { flex-shrink: 0; }
 .lui-app[data-compact] .lui-appbar-header .lui-breadcrumb { overflow: hidden; }
-.lui-app[data-compact] .lui-appbar-header .lui-breadcrumb-item:last-child { min-width: 0; }
-.lui-app[data-compact] .lui-appbar-header .lui-breadcrumb-current {
-  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 40rem) {
   .lui-app[data-compact] .lui-appbar-header .lui-breadcrumb-item:not(:last-child):not(.lui-breadcrumb-item-home) { display: none; }
 }
@@ -957,7 +977,8 @@
 
 /* ── Settings page: header, tabs, then sections split by hairlines. No cards:
    the divider is the only chrome. Two columns once the page is 48rem wide. */
-.lui-settings-page { container: lui-settings / inline-size; min-width: 0; padding-top: var(--lantern-space-sm); }
+.lui-settings-page { container: lui-settings / inline-size; min-width: 0; overflow-wrap: break-word; padding-top: var(--lantern-space-sm); }
+:is(.lui-settings-page, .lui-danger-zone-item) :is([class$="-title"], [class$="-subtitle"], [class$="-desc"]) { overflow-wrap: anywhere; }
 .lui-settings-page-header {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
   gap: var(--lantern-space-xs) var(--lantern-space-md);
@@ -1082,7 +1103,7 @@
   padding: 0.375rem var(--lantern-space-md); border-radius: var(--lui-control-radius, var(--lantern-radius));
   font-size: var(--lantern-text); color: var(--lantern-fg-muted); text-decoration: none;
 }
-.lui-settings-nav-item:hover { background: var(--lantern-surface-hover, var(--lantern-surface-sunken)); color: var(--lantern-fg); }
+a.lui-settings-nav-item:hover { background: var(--lantern-surface-hover, var(--lantern-surface-sunken)); color: var(--lantern-fg); }
 .lui-settings-nav-item[aria-current="page"] { background: var(--lantern-surface-hover, var(--lantern-surface-sunken)); color: var(--lantern-fg); font-weight: 550; }
 .lui-settings-nav-item:focus-visible { outline: 2px solid var(--lantern-focus-ring, var(--lantern-accent)); outline-offset: 1px; }
 @media (max-width: 48rem) { .lui-settings-nav { flex-basis: 100%; flex-direction: row; flex-wrap: wrap; border-right: 0; border-bottom: 1px solid var(--lantern-border); padding: 0 0 var(--lantern-space-sm); } }
@@ -1132,15 +1153,7 @@
   container-type: inline-size;
   container-name: lui-page-strip;
 }
-.lui-app-main .lui-page-shell-strip > .lui-page-strip { margin-inline: -1.5rem; padding-inline: 1.5rem; }
-.lui-app-main:has(> .lui-page-shell-strip) { padding-top: 0; }
-@media (max-width: 768px) {
-  .lui-app-main .lui-page-shell-strip > .lui-page-strip { margin-inline: -1.25rem; padding-inline: 1.25rem; }
-  .lui-app-main:has(> .lui-page-shell-strip) { padding-top: 0; }
-}
 .lui-page-strip-trail { display: flex; align-items: center; gap: 0.25rem; flex: 0 1 auto; min-width: 0; }
-.lui-page-strip-trail .lui-breadcrumb-current { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lui-page-strip-trail .lui-breadcrumb { min-width: 0; }
 .lui-page-strip-trail .lui-page-strip-more { display: none; }
 .lui-page-strip .lui-action-bar {
   position: static;
@@ -1303,7 +1316,7 @@
 .lui-app-sidebar { position: fixed; top: var(--lui-appbar-h); bottom: 0; left: 0;
   width: var(--lui-sidebar-w); z-index: var(--lantern-z-sidebar, 20); display: flex; flex-direction: column;
   background: var(--lantern-surface); border-right: 1px solid var(--lantern-border);
-  overflow-x: hidden; transition: width var(--lantern-duration) var(--lantern-ease); }
+  overflow-x: hidden; }
 .lui-app-nav { flex: 1; min-height: 0; overflow-y: auto; padding: 0.75rem 0.6rem; }
 .lui-app-sidebar-foot { border-top: 1px solid var(--lantern-border); padding: 0.5rem 0.6rem; }
 .lui-collapse-btn { display: flex; align-items: center; gap: 0.6rem; width: 100%;
@@ -1311,12 +1324,12 @@
   font-size: 0.8125rem; font-weight: 500; border-radius: var(--lantern-radius-sm); cursor: pointer;
   font-family: inherit; }
 .lui-collapse-btn:hover { color: var(--lantern-fg); background: var(--lantern-surface-sunken); }
-.lui-collapse-icon { font-size: 1.05rem; flex-shrink: 0;
-  transition: transform var(--lantern-duration) var(--lantern-ease); }
+.lui-collapse-icon { font-size: 1.05rem; flex-shrink: 0; }
 
 /* Main (cleared past the fixed sidebar) */
-.lui-app-main { margin-left: var(--lui-sidebar-w); padding: 1.5rem 1.5rem 4rem; min-width: 0;
-  transition: margin-left var(--lantern-duration) var(--lantern-ease); }
+.lui-app-main { margin-left: var(--lui-sidebar-w); padding: 1.5rem 1.5rem 4rem; min-width: 0; }
+:where(.lui-app[data-animate]) :is(.lui-app-sidebar, .lui-app-main) {
+  transition: width var(--lantern-duration) var(--lantern-ease), margin-left var(--lantern-duration) var(--lantern-ease); }
 .lui-app-main { padding-inline: var(--lui-page-gutter); }
 /* When the dense breadcrumb strip is first, don't also pay top padding: the
    strip's own 0.5rem padding is the breathing room, and it sits flush under the
@@ -1346,19 +1359,14 @@
 /* Sidebar header (`app_shell` `:sidebar_header`): above the nav, e.g. a
    workspace switcher. On the icon rail it stays, so it should collapse to an
    avatar; `.lui-app[data-collapsed]` is the hook for that. */
-.lui-app-sidebar-header { flex: none; padding: 0.6rem 0.6rem 0.5rem; border-bottom: 1px solid var(--lantern-border); }
-.lui-app[data-collapsed] .lui-app-sidebar-header { padding-inline: 0.4rem; display: flex; justify-content: center; }
-
-/* Shared workspace header + page strip row. The app owns the switcher content;
-   Lantern owns the shell row geometry so both sides share a height and border. */
-.lui-app-sidebar-header { box-sizing: border-box; height: var(--lui-strip-h); min-height: var(--lui-strip-h);
-  display: flex; align-items: center; padding-block: 0; }
+.lui-app-sidebar-header { flex: none; box-sizing: border-box; height: var(--lui-strip-h);
+  display: flex; align-items: center; padding: 0 0.6rem; border-bottom: 1px solid var(--lantern-border); }
+.lui-app[data-collapsed] .lui-app-sidebar-header { padding-inline: 0; justify-content: center; }
 .lui-app-main .lui-page-shell-strip > .lui-page-strip {
   margin-inline: calc(-1 * var(--lui-page-gutter)); padding-inline: var(--lui-page-gutter);
 }
 .lui-app-main:has(.lui-page-shell-strip) { padding-top: 0; }
 .lui-app-main:has(.lui-page-shell-strip) .lui-page-content { padding-top: var(--lui-page-gap); }
-.lui-app[data-collapsed] .lui-app-sidebar-header { padding-inline: 0; }
 
 /* Nav */
 .lui-nav-group { margin-bottom: 1rem; }
@@ -1411,18 +1419,18 @@
    grid-rows-based slide panel — client-side via JS.toggle_attribute on
    data-expanded. */
 .lui-nav-sub-chevron { margin-left: auto; font-size: 0.75rem; flex-shrink: 0;
-  color: var(--lantern-fg-subtle);
-  transition: transform var(--lantern-duration) var(--lantern-ease); }
-.lui-nav-item[data-expanded] .lui-nav-sub-chevron { transform: rotate(90deg); }
+  color: var(--lantern-fg-subtle); }
+:is(.lui-nav-item, .lui-nav-disclosure)[data-expanded] .lui-nav-sub-chevron { transform: rotate(90deg); }
 /* A closed panel is hidden, not just zero-height, so its links leave the tab
-   order and the accessibility tree; visibility flips after the slide. */
-.lui-nav-sub-panel { display: grid; grid-template-rows: 0fr; visibility: hidden;
-  transition: grid-template-rows var(--lantern-duration) var(--lantern-ease),
-    visibility 0s linear var(--lantern-duration); }
+   order and the accessibility tree; visibility flips after the slide. Only a
+   person's click slides: a page that loads with open groups stands still. */
+.lui-nav-sub-panel { display: grid; grid-template-rows: 0fr; visibility: hidden; }
 .lui-nav-item[data-expanded] + .lui-nav-sub-panel,
 .lui-nav-row:has(> [data-part="nav-disclosure"][data-expanded]) + .lui-nav-sub-panel {
-  grid-template-rows: 1fr; visibility: visible;
-  transition: grid-template-rows var(--lantern-duration) var(--lantern-ease); }
+  grid-template-rows: 1fr; visibility: visible; }
+.lui-app[data-animate] :is(.lui-nav-sub-panel, .lui-nav-sub-chevron) {
+  transition: grid-template-rows var(--lantern-duration) var(--lantern-ease),
+    transform var(--lantern-duration) var(--lantern-ease), visibility var(--lantern-duration); }
 
 /* Split row: a link, a chevron button for its subnav, and trailing actions
    (pin) as siblings, never nested. */
@@ -1437,7 +1445,6 @@
 .lui-nav-disclosure:focus-visible, .lui-nav-action:focus-visible { outline: none;
   box-shadow: 0 0 0 3px var(--lantern-ring-soft); color: var(--lantern-fg); }
 .lui-nav-disclosure .lui-nav-sub-chevron { margin-left: 0; }
-.lui-nav-disclosure[data-expanded] .lui-nav-sub-chevron { transform: rotate(90deg); }
 .lui-nav-action[aria-pressed="true"] { color: var(--lantern-accent); opacity: 1; }
 .lui-nav-action:disabled { cursor: default; opacity: 0.5; }
 /* Actions appear on hover or focus. Touch has no hover, so they always show
@@ -1466,7 +1473,6 @@
 /* Which segment of the rail you are on. The border lives on the container, so
    the active child overlays its own segment rather than trying to colour part
    of someone else's border. */
-.lui-nav-sub-inner .lui-nav-item { position: relative; }
 .lui-nav-sub-inner .lui-nav-item-active::before {
   content: ""; position: absolute; left: -0.5rem; margin-left: -1px;
   top: 0.15rem; bottom: 0.15rem; width: 2px; border-radius: 1px;
@@ -1475,7 +1481,8 @@
 /* Collapsed rail: hide text, center icons, flip the collapse chevron. Desktop
    only — the mobile drawer has room for the full labels. */
 @media (min-width: 769px) {
-  .lui-app[data-collapsed] .lui-nav-item-label,
+  .lui-app[data-collapsed] .lui-nav-item-icon ~ .lui-nav-item-label { position: absolute; width: 1px; height: 1px;
+    overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .lui-app[data-collapsed] .lui-nav-group-label,
   .lui-app[data-collapsed] .lui-brand-name,
   .lui-app[data-collapsed] .lui-nav-sub-chevron,
@@ -1486,8 +1493,10 @@
     visibility: hidden; }
   .lui-app[data-collapsed] .lui-nav-disclosure,
   .lui-app[data-collapsed] .lui-nav-action { display: none; }
+  /* Without an icon the start of the label stands in for it. */
   .lui-app[data-collapsed] .lui-nav-item { justify-content: center; padding-inline: 0;
-    position: relative; }
+    font-size: 0.6875rem; }
+  .lui-app[data-collapsed] .lui-nav-link::after { content: none; }
   /* On the rail a count has nowhere to sit and nothing to sit beside, so it
      becomes a dot on the icon. The number stays in the markup for anyone
      reading the tooltip or the accessibility tree. */
@@ -1535,8 +1544,8 @@
   /* The drawer is a modal sheet: its own close button, and no page scroll
      behind it. The lock is pure CSS, so no script can leak or stomp it. */
   .lui-app-sidebar-close { display: inline-flex; }
-  .lui-app-sidebar:has(> .lui-app-sidebar-close) > .lui-app-sidebar-header {
-    padding-right: 3rem; }
+  .lui-app-sidebar-header { padding-right: 3rem; }
+  .lui-app-sidebar-close + .lui-app-nav { margin-top: 3rem; }
   html:has(.lui-app[data-nav-open]), html:has(.lui-app[data-nav-open]) body { overflow: hidden; }
 }
 
@@ -1632,11 +1641,12 @@
 .lui-placeholder-action .lui-icon { color: var(--lantern-fg-muted); }
 
 /* ── Tabs ── */
-.lui-tabs-list { display: inline-flex; align-items: center; }
+.lui-tabs-list { display: inline-flex; align-items: center; max-width: 100%; overflow-x: auto;
+  scrollbar-width: none; }
 .lui-tabs-list[data-variant="segmented"] { background: var(--lantern-surface-sunken);
   border: 1px solid var(--lantern-border);
   border-radius: calc(var(--lantern-radius) + 1px); padding: 3px; gap: 2px; }
-.lui-tab { display: inline-flex; align-items: center; gap: 0.35rem; border: none; background: none;
+.lui-tab { flex: none; display: inline-flex; align-items: center; border: none; background: none;
   color: var(--lantern-fg-muted); font-weight: 500; cursor: pointer; text-decoration: none;
   white-space: nowrap; font-family: inherit; }
 .lui-tabs-list[data-size="md"] .lui-tab { font-size: var(--lantern-text); padding: 0.25rem 0.7rem; }
@@ -1644,10 +1654,10 @@
 .lui-tabs-list[data-variant="segmented"] .lui-tab { border-radius: var(--lantern-radius-sm); }
 .lui-tabs-list[data-variant="segmented"] .lui-tab-active { background: var(--lantern-surface-raised);
   color: var(--lantern-fg); font-weight: 600; box-shadow: var(--lantern-shadow); }
-.lui-tabs-list[data-variant="underline"] { gap: 1rem; border-bottom: 1px solid var(--lantern-border);
+.lui-tabs-list[data-variant="underline"] { gap: 1rem; box-shadow: inset 0 -1px var(--lantern-border);
   width: 100%; }
 .lui-tabs-list[data-variant="underline"] .lui-tab { padding: 0.45rem 0.1rem;
-  border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  border-bottom: 2px solid transparent; }
 .lui-tabs-list[data-variant="underline"] .lui-tab-active { color: var(--lantern-fg);
   border-bottom-color: var(--lantern-accent); font-weight: 600; }
 .lui-tab .lui-badge { margin-left: 0.1rem; }
@@ -1711,10 +1721,15 @@
 .lui-invalid { border-color: var(--lantern-danger); }
 
 /* ── Pagination ── */
-.lui-pagination { display: flex; align-items: center; gap: 0.75rem; font-size: var(--lantern-text-sm); }
+.lui-pagination { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; font-size: var(--lantern-text-sm); }
 .lui-pagination-count { color: var(--lantern-fg-muted); margin-right: auto; white-space: nowrap;
   font-variant-numeric: tabular-nums; }
-.lui-pager { display: inline-flex; gap: 3px; }
+.lui-pager { display: inline-flex; flex-wrap: wrap; gap: 3px; }
+.lui-pages { display: contents; }
+@media (max-width: 40rem) {
+  .lui-pager .lui-pages > * { display: none; }
+  .lui-pages::before { content: attr(data-short); align-self: center; padding-inline: 0.5rem; }
+}
 .lui-pg { display: inline-flex; align-items: center; justify-content: center; min-width: 1.75rem;
   height: 1.75rem; padding: 0 0.4rem; border: 1px solid var(--lantern-border);
   background: var(--lantern-surface); color: var(--lantern-fg);
@@ -2893,11 +2908,7 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
 .lui-price-grid td { padding: 0; }
 @media (prefers-reduced-motion: reduce) { .lui-price-cell { transition: none; } }
 
-/* ── Accordion ──
- * Server renders the anatomy + initial open state; the LanternAccordion hook
- * toggles panels and drives the APG keyboard model. Panels stay in the DOM and
- * are hidden via [hidden] so idrefs resolve and collapsed content leaves the
- * tab order. Only the chevron animates (reduced-motion disables it). */
+/* ── Accordion ── */
 .lui-accordion {
   background: var(--lantern-surface-raised);
   border: 1px solid var(--lantern-border);
@@ -2938,13 +2949,16 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
 .lui-accordion-title { flex: 1; min-width: 0; }
 
 .lui-accordion-icon {
-  width: 1.1em;
-  height: 1.1em;
+  width: 0.4em;
+  height: 0.4em;
   flex-shrink: 0;
-  color: var(--lantern-fg-muted);
-  transition: transform var(--lui-accordion-duration, 300ms) var(--lantern-ease);
+  margin-inline-end: 0.2em;
+  border: solid var(--lantern-fg-muted);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  transition: transform var(--lantern-duration) var(--lantern-ease);
 }
-.lui-accordion-trigger[aria-expanded="true"] .lui-accordion-icon { transform: rotate(180deg); }
+.lui-accordion-trigger[aria-expanded="true"] .lui-accordion-icon { transform: rotate(225deg); }
 
 .lui-accordion-panel[hidden] { display: none; }
 .lui-accordion-body {
@@ -3898,17 +3912,8 @@ a.lui-waterfall-lane-inner:focus-visible {
 /* ── sidebar footer links ──────────────────────────────────────────────── */
 .lui-app-sidebar-links { border-top: 1px solid var(--lantern-border);
   padding: 0.4rem 0.6rem; display: flex; flex-direction: column; gap: 0.05rem; }
-.lui-nav-link { display: flex; align-items: center; gap: 0.6rem; padding: 0.3rem 0.5rem;
-  border-radius: var(--lantern-radius-sm); color: var(--lantern-fg-muted);
-  font-size: 0.8125rem; text-decoration: none; }
-.lui-nav-link:hover { color: var(--lantern-fg); background: var(--lantern-surface-hover); }
-.lui-nav-link:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: -2px; }
-.lui-nav-link-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lui-nav-link-out { flex: none; width: 0.75rem; height: 0.75rem; margin-left: auto;
-  opacity: 0.6; transform: rotate(-45deg); }
-/* The rail has no room for text-only links, and these carry no active state
-   worth showing as an icon. */
-.lui-app[data-collapsed] .lui-app-sidebar-links { display: none; }
+.lui-nav-link { padding-block: 0.3rem; font-weight: 400; }
+.lui-nav-link[target="_blank"]::after { content: "\2197" / ""; margin-left: auto; opacity: 0.6; }
 
 /* ── data-attribute behaviours (no page-local hook) ─────────────────────── */
 [data-lantern-list-item]:focus-visible {
@@ -4606,7 +4611,6 @@ a.lui-waterfall-lane-inner:focus-visible {
   border: 0;
   padding: .125rem;
   gap: 0;
-  overflow: visible;
 }
 .lui-tabs-list[data-variant="segmented"] .lui-tab { height: 100%; border: 0; border-radius: calc(var(--lui-control-radius) - .125rem); }
 .lui-tab { gap: var(--lui-gap-4); }
@@ -4627,14 +4631,8 @@ a.lui-waterfall-lane-inner:focus-visible {
   background: var(--lantern-surface-raised);
   box-shadow: var(--lantern-shadow-sm);
 }
-.lui-tabs-list[data-variant="segmented"] .lui-tab:hover:not(.lui-tab-active):not(:disabled):not([aria-disabled="true"]) {
-  color: var(--lantern-fg);
-}
-.lui-tabs-list[data-variant="segmented"] .lui-tab:disabled,
-.lui-tabs-list[data-variant="segmented"] .lui-tab[aria-disabled="true"] {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
+.lui-tab:hover:not(:disabled) { color: var(--lantern-fg); }
+.lui-tab:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .lui-action-bar-inline { gap: var(--lui-gap-4); }
 .lui-pg { box-sizing: border-box; height: var(--lui-control-h-md); min-width: var(--lui-control-h-md); font-size: var(--lui-control-font-sm); border-radius: var(--lui-control-radius); }
@@ -4654,6 +4652,7 @@ a.lui-waterfall-lane-inner:focus-visible {
   outline-offset: var(--lui-focus-ring-offset);
   box-shadow: none;
 }
+.lui-tabs-list:focus-within .lui-tab:focus-visible { outline-offset: calc(-1 * var(--lui-focus-ring-width)); }
 
 /* Set this on the application root to recover the pre-scale component metrics. */
 [data-lui-control-scale="legacy"] {
@@ -4936,13 +4935,15 @@ a.lui-waterfall-lane-inner:focus-visible {
   :is(.lui-tr, .lui-dt-card, .lui-dt-list-row):is(:hover, :focus-within) .lui-reveal { opacity: 1; }
 }
 
-/* Split pane: immediate resizing, with no motion to suppress. */
-.lui-split-pane { display: flex; min-inline-size: 0; min-block-size: 0; }
-.lui-split-pane-primary { flex: 0 0 calc((100% - var(--lantern-space-sm, var(--lui-gap-4))) * var(--lantern-split-size)); }
+.lui-split-pane { flex: 1 1 auto; display: flex; min-inline-size: 0; min-block-size: 0; }
+.lui-split-pane:only-child { block-size: 100%; }
+.lui-split-pane-primary { flex: 0 0 calc((100% - 0.5rem) * var(--lantern-split-size)); }
 .lui-split-pane-secondary { flex: 1 1 0; }
 .lui-split-pane-primary, .lui-split-pane-secondary { min-inline-size: 0; min-block-size: 0; overflow: auto; }
-.lui-split-pane-separator { flex: 0 0 var(--lantern-space-sm, var(--lui-gap-4)); background: var(--lantern-border); cursor: col-resize; touch-action: none; }
-.lui-split-pane-separator:hover { background: var(--lantern-ring); }
+/* A thin line with a grip, in a strip wide enough to take hold of. */
+.lui-split-pane-separator { flex: 0 0 0.5rem; display: grid; place-items: center; --lui-c: var(--lantern-border); background: linear-gradient(var(--lui-c), var(--lui-c)) center / 1px 100% no-repeat; cursor: col-resize; touch-action: none; }
+.lui-split-pane-separator::before { content: ""; width: 0.25rem; height: 1.5rem; border-radius: 1rem; background: var(--lui-c); }
+.lui-split-pane-separator:hover { --lui-c: var(--lantern-ring); }
 .lui-split-pane-separator:focus-visible { outline: var(--lui-focus-ring-width) solid var(--lui-focus-ring-color); outline-offset: calc(-1 * var(--lui-focus-ring-width)); }
 @media (max-width: 47.999rem) {
   .lui-split-pane > .lui-split-pane-separator,

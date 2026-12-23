@@ -40,6 +40,8 @@ defmodule LanternUI do
   `LanternUI.Components.DatePicker` lists, and the ones this prints:
 
       grep -rhoE 'translate\("[^"]+"' deps/lantern_ui/lib | sort -u
+
+  A text that is an attribute, such as `save_label` of `settings_form`, you pass to the component.
   """
 
   # Registry of importable component groups → module. Grows as components land

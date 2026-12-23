@@ -2,11 +2,9 @@ defmodule LanternUI.Components.Theme do
   @moduledoc """
   Runtime theming — persisted `--lantern-*` token overrides.
 
-  Render `<.theme />` once (e.g. in the root layout). The `LanternTheme` hook
-  loads persisted overrides from localStorage and injects them as a stylesheet,
-  so user-selected themes apply instantly on every page and survive reloads.
-
-      <Theme.theme />
+  Render `theme/1` once, in a layout your LiveViews render (hooks do not run in the
+  root layout). The `LanternTheme` hook loads the overrides kept in localStorage and
+  applies them as a stylesheet, so a chosen theme survives reloads.
 
   Change the theme from the client:
 
@@ -33,7 +31,16 @@ defmodule LanternUI.Components.Theme do
   """
   use Phoenix.Component
 
-  attr(:id, :string, default: "lantern-theme", doc: "Stable DOM id for the theme hook element.")
+  alias LanternUI.Shared
+
+  @doc """
+  An invisible element that applies the theme. Render it once.
+
+      <.theme />
+
+      <.theme preset="shadcn" />
+  """
+  attr(:id, :string, default: nil, doc: "Element id. A unique id is generated when omitted.")
 
   attr(:storage_key, :string,
     default: "lui-theme",
@@ -47,6 +54,8 @@ defmodule LanternUI.Components.Theme do
   )
 
   def theme(assigns) do
+    assigns = Shared.put_id(assigns, assigns.id, "theme")
+
     ~H"""
     <span
       id={@id}

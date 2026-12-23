@@ -730,7 +730,7 @@ defmodule LanternUI.DataTableTest do
       assert Floki.attribute(doc, ".lui-dt-card input", "phx-value-id") == ["1", "2"]
       assert Floki.attribute(doc, ".lui-dt-card input[checked]", "phx-value-id") == ["2"]
       assert text(doc, ".lui-row-selected") == ["card Alan"]
-      assert text(doc, "[aria-current=true]") == ["card Ada"]
+      assert text(doc, "[aria-current=true]:not(.lui-dropdown-item)") == ["card Ada"]
     end
   end
 
@@ -912,7 +912,7 @@ defmodule LanternUI.DataTableTest do
         )
 
       assert Floki.attribute(doc, "td input[checked]", "phx-value-id") == ["Ada"]
-      assert text(doc, "tr[aria-current=true]") == ["Ada 1"]
+      assert text(doc, "tr[aria-current=true]:not(.lui-dropdown-item)") == ["Ada 1"]
     end
   end
 
@@ -924,8 +924,11 @@ defmodule LanternUI.DataTableTest do
 
       for layout <- [@list, [active_view: "cards"] ++ @card] do
         doc = doc([current_id: 2] ++ layout)
-        assert [_] = Floki.find(doc, ".lui-row-current[aria-current=true]")
-        assert [_] = Floki.find(doc, "[aria-current=true]")
+
+        assert [_] =
+                 Floki.find(doc, ".lui-row-current[aria-current=true]:not(.lui-dropdown-item)")
+
+        assert [_] = Floki.find(doc, "[aria-current=true]:not(.lui-dropdown-item)")
       end
     end
 
