@@ -41,7 +41,6 @@ export const LanternCopy = {
   say(message) {
     this.message = message
     this.updated()
-    this.el.querySelector('[role="status"]').textContent = message
 
     // The icon form has a tooltip with its name. It says so there too.
     const tip = this.el.querySelector(".lui-tooltip")
@@ -52,6 +51,7 @@ export const LanternCopy = {
 
   updated() {
     this.el.toggleAttribute("data-copied", this.message === "Copied")
+    this.el.querySelector('[role="status"]').textContent = this.message ?? ""
   },
 
   destroyed() {

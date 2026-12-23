@@ -70,6 +70,9 @@ defmodule LanternUI.GeneratedIdTest do
         <.copy_field label={"L #{@tick}"} value={"V #{@tick}"} secret />
       </section>
       <section data-case="shortcut"><.shortcut key="c" phx-value-n={@tick} /></section>
+      <section data-case="tags input">
+        <.tags_input name="t" label={"T #{@tick}"} value={["#{@tick}"]} />
+      </section>
       <section data-case="stat">
         <.stat_grid>
           <:stat label={"S #{@tick}"} value={@tick} sparkline_series={[1, 2, @tick]} />

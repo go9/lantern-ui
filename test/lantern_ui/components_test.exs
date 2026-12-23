@@ -479,6 +479,7 @@ defmodule LanternUI.ComponentsTest do
                :switch,
                :table,
                :tabs,
+               :tags_input,
                :textarea,
                :theme,
                :thumbnail,

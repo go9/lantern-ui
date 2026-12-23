@@ -1884,6 +1884,7 @@ const LanternRelativeTime = lazyZag(() => import("./hooks/relative_time.js").the
 
 const LanternCopy = lazyZag(() => import("./hooks/copy_button.js").then((m) => m.LanternCopy))
 const LanternConfirm = lazyZag(() => import("./hooks/confirm.js").then((m) => m.LanternConfirm))
+const LanternTags = lazyZag(() => import("./hooks/tags_input.js").then((m) => m.LanternTags))
 const LanternShortcut = lazyZag(() => import("./hooks/shortcut.js").then((m) => m.LanternShortcut))
 const LanternSecret = lazyZag(() => import("./hooks/copy_button.js").then((m) => m.LanternSecret))
 
@@ -4306,6 +4307,7 @@ export const Hooks = {
   LanternSecret,
   LanternConfirm,
   LanternShortcut,
+  LanternTags,
 }
 export {
   ChartHover,
@@ -4345,6 +4347,7 @@ export {
   LanternSecret,
   LanternConfirm,
   LanternShortcut,
+  LanternTags,
 }
 export default Hooks
 

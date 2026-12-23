@@ -124,7 +124,8 @@ defmodule LanternUI do
     relative_time: LanternUI.Components.RelativeTime,
     collapsible: LanternUI.Components.Collapsible,
     copy_button: LanternUI.Components.CopyButton,
-    shortcut: LanternUI.Components.Shortcut
+    shortcut: LanternUI.Components.Shortcut,
+    tags_input: LanternUI.Components.TagsInput
   }
 
   @doc false
