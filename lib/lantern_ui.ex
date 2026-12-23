@@ -122,7 +122,8 @@ defmodule LanternUI do
     passage: LanternUI.Components.Passage,
     agent_rail: LanternUI.Components.AgentRail,
     relative_time: LanternUI.Components.RelativeTime,
-    collapsible: LanternUI.Components.Collapsible
+    collapsible: LanternUI.Components.Collapsible,
+    copy_button: LanternUI.Components.CopyButton
   }
 
   @doc false

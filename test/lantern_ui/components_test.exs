@@ -415,6 +415,7 @@ defmodule LanternUI.ComponentsTest do
                :collapsible,
                :color_input,
                :command,
+               :copy_button,
                :data_table,
                :date_picker,
                :date_range_popover,

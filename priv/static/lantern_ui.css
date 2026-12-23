@@ -204,6 +204,19 @@
 }
 .lui-btn-group .lui-btn:focus-visible { position: relative; z-index: 1; }
 
+/* Two things in one place, the second one after copying: the button keeps its width. */
+.lui-copy, .lui-copy-swap { display: inline-grid; }
+.lui-copy { position: relative; }
+.lui-copy-swap > * { grid-area: 1 / 1; }
+.lui-copy:not([data-copied]) .lui-copy-swap > :last-child,
+.lui-copy[data-copied] .lui-copy-swap > :first-child { visibility: hidden; }
+.lui-copy-field { display: flex; align-items: center; gap: 0.25rem;
+  padding: 1px 1px 1px 0.625rem; background: var(--lantern-surface-sunken);
+  border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius); }
+.lui-copy-field code { flex: 1; min-width: 0; overflow-wrap: anywhere;
+  font: var(--lantern-text-sm) var(--lantern-font-mono); }
+.lui-copy-prompt { color: var(--lantern-fg-muted); font: var(--lantern-text-sm) var(--lantern-font-mono); }
+
 /* ── Form field ── */
 .lui-field {
   display: flex;

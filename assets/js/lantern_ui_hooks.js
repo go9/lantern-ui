@@ -1882,6 +1882,9 @@ const LanternSelectLegacy = {
 // aria-activedescendant, including across LiveView result patches.
 const LanternRelativeTime = lazyZag(() => import("./hooks/relative_time.js").then((m) => m.LanternRelativeTime))
 
+const LanternCopy = lazyZag(() => import("./hooks/copy_button.js").then((m) => m.LanternCopy))
+const LanternSecret = lazyZag(() => import("./hooks/copy_button.js").then((m) => m.LanternSecret))
+
 const LanternAutocomplete = {
   mounted() {
     this.open = false
@@ -4297,6 +4300,8 @@ export const Hooks = {
   LanternTree,
   LanternMoney,
   LanternRelativeTime,
+  LanternCopy,
+  LanternSecret,
 }
 export {
   ChartHover,
@@ -4332,6 +4337,8 @@ export {
   LanternTree,
   LanternMoney,
   LanternRelativeTime,
+  LanternCopy,
+  LanternSecret,
 }
 export default Hooks
 
