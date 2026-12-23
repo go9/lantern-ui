@@ -142,9 +142,8 @@ defmodule LanternUI.Components.Layout do
 
   slot(:sidebar_footer,
     doc:
-      "Persistent links pinned below the nav and above the collapse control " <>
-        "(support, docs, legal). Pass `nav_link/1`s. Hidden on the icon rail, " <>
-        "where there is no room for text-only links."
+      "Links pinned below the nav (support, docs, Sign out): `nav_link/1`s. On the icon " <>
+        "rail a link is its icon, or the start of its label when it has none."
   )
 
   slot(:inner_block, required: true, doc: "Main content column.")
@@ -618,7 +617,7 @@ defmodule LanternUI.Components.Layout do
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
 
   attr(:rest, :global,
-    include: ~w(phx-click phx-value-id phx-target),
+    include: ~w(phx-click phx-value-id phx-target method target rel),
     doc: "Arbitrary HTML/`phx-*` attributes passed through."
   )
 
@@ -763,20 +762,17 @@ defmodule LanternUI.Components.Layout do
   end
 
   @doc """
-  A quiet link for the shell's `:sidebar_footer` — support, docs, legal.
+  A quieter `nav_item/1` for the shell's `:sidebar_footer`: support, legal, Sign out.
+  It is never the current page. Without a target it is a button.
 
-  Deliberately not a `nav_item`: these are standing links that never represent
-  the current page, so they carry no active state and sit at a smaller,
-  lower-contrast weight than the nav above them.
-
-      <.nav_link label="Contact us" icon="hero-lifebuoy" navigate="/help" />
       <.nav_link label="Terms" href="/terms" external />
+      <.nav_link label="Sign out" icon="arrow-right" href="/logout" method="delete" />
   """
-  attr(:label, :string, required: true, doc: "Link text.")
+  attr(:label, :string, required: true, doc: "Link text, and the tooltip on the icon rail.")
 
   attr(:icon, :string,
     default: nil,
-    doc: "Optional leading icon — a lantern icon-set name or a host `hero-*` name."
+    doc: "Leading icon: a lantern icon-set name or a host `hero-*` name."
   )
 
   attr(:navigate, :string, default: nil, doc: "LiveView navigate target.")
@@ -785,27 +781,29 @@ defmodule LanternUI.Components.Layout do
 
   attr(:external, :boolean,
     default: false,
-    doc: "Marks the link as leaving the app: opens in a new tab and shows an outbound glyph."
+    doc: "Opens in a new tab, with an arrow that says so."
   )
 
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
-  attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
+
+  attr(:rest, :global,
+    include: ~w(method),
+    doc: "Arbitrary HTML/`phx-*` attributes passed through."
+  )
 
   def nav_link(assigns) do
     ~H"""
-    <.link
-      class={Class.merge(["lui-nav-link", @class])}
+    <.nav_item
+      label={@label}
+      icon={@icon}
       navigate={@navigate}
       patch={@patch}
       href={@href}
+      class={["lui-nav-link", @class]}
       target={@external && "_blank"}
       rel={@external && "noopener noreferrer"}
       {@rest}
-    >
-      <.nav_item_icon :if={@icon} name={@icon} />
-      <span class="lui-nav-link-label">{@label}</span>
-      <Icon.icon :if={@external} name="arrow-right" class="lui-nav-link-out" />
-    </.link>
+    />
     """
   end
 

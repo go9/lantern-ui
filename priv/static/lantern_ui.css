@@ -1507,7 +1507,7 @@ a.lui-settings-nav-item:hover { background: var(--lantern-surface-hover, var(--l
 /* Collapsed rail: hide text, center icons, flip the collapse chevron. Desktop
    only — the mobile drawer has room for the full labels. */
 @media (min-width: 769px) {
-  .lui-app[data-collapsed] .lui-nav-item-label { position: absolute; width: 1px; height: 1px;
+  .lui-app[data-collapsed] .lui-nav-item-icon ~ .lui-nav-item-label { position: absolute; width: 1px; height: 1px;
     overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .lui-app[data-collapsed] .lui-nav-group-label,
   .lui-app[data-collapsed] .lui-brand-name,
@@ -1519,8 +1519,10 @@ a.lui-settings-nav-item:hover { background: var(--lantern-surface-hover, var(--l
     visibility: hidden; }
   .lui-app[data-collapsed] .lui-nav-disclosure,
   .lui-app[data-collapsed] .lui-nav-action { display: none; }
+  /* Without an icon the start of the label stands in for it. */
   .lui-app[data-collapsed] .lui-nav-item { justify-content: center; padding-inline: 0;
-    position: relative; }
+    font-size: 0.6875rem; }
+  .lui-app[data-collapsed] .lui-nav-link::after { content: none; }
   /* On the rail a count has nowhere to sit and nothing to sit beside, so it
      becomes a dot on the icon. The number stays in the markup for anyone
      reading the tooltip or the accessibility tree. */
@@ -4299,17 +4301,8 @@ a.lui-waterfall-lane-inner:focus-visible {
 /* ── sidebar footer links ──────────────────────────────────────────────── */
 .lui-app-sidebar-links { border-top: 1px solid var(--lantern-border);
   padding: 0.4rem 0.6rem; display: flex; flex-direction: column; gap: 0.05rem; }
-.lui-nav-link { display: flex; align-items: center; gap: 0.6rem; padding: 0.3rem 0.5rem;
-  border-radius: var(--lantern-radius-sm); color: var(--lantern-fg-muted);
-  font-size: 0.8125rem; text-decoration: none; }
-.lui-nav-link:hover { color: var(--lantern-fg); background: var(--lantern-surface-hover); }
-.lui-nav-link:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: -2px; }
-.lui-nav-link-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lui-nav-link-out { flex: none; width: 0.75rem; height: 0.75rem; margin-left: auto;
-  opacity: 0.6; transform: rotate(-45deg); }
-/* The rail has no room for text-only links, and these carry no active state
-   worth showing as an icon. */
-.lui-app[data-collapsed] .lui-app-sidebar-links { display: none; }
+.lui-nav-link { padding-block: 0.3rem; font-weight: 400; }
+.lui-nav-link[target="_blank"]::after { content: "\2197" / ""; margin-left: auto; opacity: 0.6; }
 
 /* ── data-attribute behaviours (no page-local hook) ─────────────────────── */
 [data-lantern-list-item]:focus-visible {
