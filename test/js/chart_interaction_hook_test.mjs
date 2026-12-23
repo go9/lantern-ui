@@ -248,3 +248,15 @@ test("horizontal bar hover uses the bar's band even when its value x is elsewher
   assert.equal(mounted.el.querySelector('[data-part="crosshair"]'), null)
   mounted.unmount()
 })
+
+test("a patch that lands before the first frame, even one that empties the data, still leaves a working chart", async () => {
+  const mounted = mountHook(hooks.ChartInteraction, fixture(), { rootId: "chart" })
+  mounted.el.getBoundingClientRect = () => ({ width: 200 })
+  mounted.el.dataset.interaction = "[]"
+  mounted.hook.updated()
+  mounted.el.dataset.interaction = JSON.stringify(points)
+  mounted.hook.updated()
+  await sleep(40)
+  assert.equal(mounted.el.querySelector("svg").getAttribute("viewBox"), "0 0 200 150")
+  mounted.unmount()
+})

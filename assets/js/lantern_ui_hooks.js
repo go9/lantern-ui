@@ -29,7 +29,8 @@ const esc = (s) =>
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]
   )
 
-const ChartHover = {
+// Shared by ChartHover and LineHover: `dataset[key]` holds the embedded data.
+const chartHover = (key) => ({
   mounted() {
     this.setup()
   },
@@ -38,25 +39,28 @@ const ChartHover = {
     this.setup()
   },
 
+  destroyed() {
+    const svg = this.svg
+    if (!svg) return
+    svg.removeEventListener("mousemove", this._onMove)
+    svg.removeEventListener("touchmove", this._onMove)
+    svg.removeEventListener("mouseleave", this._onLeave)
+    svg.removeEventListener("touchend", this._onLeave)
+    svg.removeEventListener("touchcancel", this._onLeave)
+    this.svg = null
+  },
+
   setup() {
-    this.points = JSON.parse(this.el.dataset.points || "[]")
+    this.destroyed()
+    this[key] = JSON.parse(this.el.dataset[key] || "[]")
     this.top = parseFloat(this.el.dataset.top)
     this.bottom = parseFloat(this.el.dataset.bottom)
 
     const svg = this.el.querySelector("svg")
     this.hover = this.el.querySelector(".lantern-hover")
-    if (!svg || !this.hover || this.points.length === 0) return
+    if (!svg || !this.hover || this[key].length === 0) return this.onLeave()
 
     this.vbWidth = svg.viewBox.baseVal.width
-
-    if (this.svg && this._onMove) {
-      this.svg.removeEventListener("mousemove", this._onMove)
-      this.svg.removeEventListener("touchmove", this._onMove)
-      this.svg.removeEventListener("mouseleave", this._onLeave)
-      this.svg.removeEventListener("touchend", this._onLeave)
-      this.svg.removeEventListener("touchcancel", this._onLeave)
-    }
-
     this.svg = svg
     this._onMove = (e) => this.onMove(e)
     this._onLeave = () => this.onLeave()
@@ -66,6 +70,14 @@ const ChartHover = {
     svg.addEventListener("touchend", this._onLeave)
     svg.addEventListener("touchcancel", this._onLeave)
   },
+
+  onLeave() {
+    if (this.hover) this.hover.style.opacity = 0
+  },
+})
+
+const ChartHover = {
+  ...chartHover("points"),
 
   onMove(e) {
     const touch = e.touches && e.touches[0]
@@ -106,52 +118,13 @@ const ChartHover = {
       `<text x="${bx + 10}" y="${by + 28}" font-size="10.5" fill="${fgMuted}">${esc(label2)}</text>`
     this.hover.style.opacity = 1
   },
-
-  onLeave() {
-    if (this.hover) this.hover.style.opacity = 0
-  },
 }
 
 // `LineHover` draws a shared crosshair + multi-series tooltip over a server-rendered
 // line_chart. Reads the per-series point lists from data-series; paints a dot on each
 // series at the hovered time and a tooltip listing every series' value.
 const LineHover = {
-  mounted() {
-    this.setup()
-  },
-
-  updated() {
-    this.setup()
-  },
-
-  setup() {
-    this.series = JSON.parse(this.el.dataset.series || "[]")
-    this.top = parseFloat(this.el.dataset.top)
-    this.bottom = parseFloat(this.el.dataset.bottom)
-
-    const svg = this.el.querySelector("svg")
-    this.hover = this.el.querySelector(".lantern-hover")
-    if (!svg || !this.hover || this.series.length === 0) return
-
-    this.vbWidth = svg.viewBox.baseVal.width
-
-    if (this.svg && this._onMove) {
-      this.svg.removeEventListener("mousemove", this._onMove)
-      this.svg.removeEventListener("touchmove", this._onMove)
-      this.svg.removeEventListener("mouseleave", this._onLeave)
-      this.svg.removeEventListener("touchend", this._onLeave)
-      this.svg.removeEventListener("touchcancel", this._onLeave)
-    }
-
-    this.svg = svg
-    this._onMove = (e) => this.onMove(e)
-    this._onLeave = () => this.onLeave()
-    svg.addEventListener("mousemove", this._onMove)
-    svg.addEventListener("touchmove", this._onMove, { passive: false })
-    svg.addEventListener("mouseleave", this._onLeave)
-    svg.addEventListener("touchend", this._onLeave)
-    svg.addEventListener("touchcancel", this._onLeave)
-  },
+  ...chartHover("series"),
 
   nearest(pts, vx) {
     let idx = 0
@@ -222,10 +195,6 @@ const LineHover = {
 
     this.hover.innerHTML = out
     this.hover.style.opacity = 1
-  },
-
-  onLeave() {
-    if (this.hover) this.hover.style.opacity = 0
   },
 }
 
@@ -550,7 +519,7 @@ const ChartInteraction = {
     this.el.ownerDocument.defaultView.removeEventListener("resize", this.scheduleLayout)
     if (this.touchTimer) clearTimeout(this.touchTimer)
     this.cancelHover()
-    this.frame = null
+    this.frame = this.layoutFrame = null
     this.svg?.removeEventListener("pointermove", this.onPointerMove)
     this.svg?.removeEventListener("pointerdown", this.onPointerDown)
     this.svg?.removeEventListener("pointerleave", this.onPointerLeave)

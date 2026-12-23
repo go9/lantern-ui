@@ -41,3 +41,31 @@ test("ChartHover escapes every point value and coordinate", () => {
   assert.ok(ctx.layer.querySelector("circle"))
   ctx.unmount()
 })
+
+const FULL = {
+  ChartHover: ["points", [{ x: 1, y: 1, p: "1", d: "a" }]],
+  LineHover: ["series", [{ label: "a", color: "red", pts: [{ x: 1, y: 1, v: "1", t: "a" }] }]],
+}
+
+for (const [name, [key, value]] of Object.entries(FULL)) {
+  test(`${name}: a patch that empties the data hides the layer and hovering stays quiet`, () => {
+    const ctx = mount(name, `data-${key}='${attr(value)}'`)
+    ctx.move()
+    assert.equal(ctx.layer.style.opacity, "1")
+    ctx.el.dataset[key] = "[]"
+    ctx.hook.updated()
+    assert.equal(ctx.layer.style.opacity, "0")
+    ctx.move()
+    assert.deepEqual(ctx.errors, [])
+    assert.equal(ctx.layer.style.opacity, "0")
+    ctx.unmount()
+  })
+
+  test(`${name}: destroyed() stops hovering`, () => {
+    const ctx = mount(name, `data-${key}='${attr(value)}'`)
+    ctx.hook.destroyed?.()
+    ctx.move()
+    assert.equal(ctx.layer.innerHTML, "")
+    ctx.unmount()
+  })
+}
