@@ -7,6 +7,10 @@ defmodule LanternUI.Components.Toast do
 
   alias LanternUI.Class
 
+  defp word(:close), do: "Close notification"
+  defp word(:info), do: "Notice"
+  defp word(:error), do: "Error"
+
   @doc """
   Toast messages in one stack. Pass `flash` and the `:info` and `:error` flashes show here too.
 
@@ -20,6 +24,9 @@ defmodule LanternUI.Components.Toast do
       )
 
   Hovering or focusing the stack opens it and stops the timers.
+
+  Toasts show above every Lantern dialog and can be used there. Above a `dialog` element that
+  your own code opens with `showModal()` they show too, but the browser lets nobody click them.
   """
   attr(:id, :string, default: "lantern-toasts", doc: "DOM id. A page needs only one group.")
 
@@ -43,7 +50,7 @@ defmodule LanternUI.Components.Toast do
     flash = assigns.flash || %{}
 
     flashes =
-      for {key, title} <- [info: "Notice", error: "Error"],
+      for {key, title} <- [info: word(:info), error: word(:error)],
           message = Map.get(flash, key) || Map.get(flash, to_string(key)),
           do: %{key: to_string(key), title: title, message: message}
 
@@ -63,6 +70,7 @@ defmodule LanternUI.Components.Toast do
       phx-hook="LanternToast"
       data-placement={@placement}
       data-max={@max}
+      data-close={word(:close)}
       aria-live="polite"
       {@rest}
     >
@@ -79,7 +87,7 @@ defmodule LanternUI.Components.Toast do
               type="button"
               class="lui-toast-close"
               data-part="close"
-              aria-label="Close notification"
+              aria-label={word(:close)}
               phx-click="lv:clear-flash"
               phx-value-key={toast.key}
             >×</button>

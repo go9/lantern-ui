@@ -3490,7 +3490,7 @@ const LanternToast = {
     close.type = "button"
     close.className = "lui-toast-close"
     close.dataset.part = "close"
-    close.setAttribute("aria-label", "Close notification")
+    close.setAttribute("aria-label", this.el.dataset.close || "Close")
     close.textContent = "×"
     return close
   },

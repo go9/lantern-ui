@@ -126,6 +126,24 @@ for (const family of FAMILIES) {
     assert.deepEqual(closes(ctx), [])
   })
 
+  test(`${family.name}: closing a toast above it leaves it open`, async () => {
+    const ctx = mount(family)
+    await sleep()
+    const toasts = ctx.document.createElement("div")
+    toasts.setAttribute("phx-hook", "LanternToast")
+    toasts.innerHTML = "<button>×</button>"
+    ctx.document.body.append(toasts)
+    await open(ctx)
+    await sleep(80)
+    const Ctor = ctx.window.PointerEvent ?? ctx.window.MouseEvent
+    toasts.firstChild.dispatchEvent(
+      new Ctor("pointerdown", { bubbles: true, cancelable: true, button: 0, clientX: 9999, clientY: 9999 })
+    )
+    await sleep(80)
+    assert.equal(ctx.component().api.open, true)
+    toasts.remove()
+  })
+
   test(`${family.name}: user intent still closes (outside pointerdown only where allowed, Escape always)`, async () => {
     const ctx = mount(family)
     await sleep()

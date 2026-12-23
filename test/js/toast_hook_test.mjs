@@ -4,7 +4,7 @@ import { hooks, mountHook } from "./helpers/dom.mjs"
 
 const mounts = []
 const realNow = Date.now
-function mount(markup = '<div id="toasts" data-max="3" phx-hook="LanternToast" aria-live="polite"><div data-part="flashes" class="lui-toast-layer"></div><div id="toasts-client" data-part="client" class="lui-toast-layer" phx-update="ignore"></div></div>') {
+function mount(markup = '<div id="toasts" data-max="3" data-close="Schließen" phx-hook="LanternToast" aria-live="polite"><div data-part="flashes" class="lui-toast-layer"></div><div id="toasts-client" data-part="client" class="lui-toast-layer" phx-update="ignore"></div></div>') {
   const context = mountHook(hooks.LanternToast, markup, { rootId: "toasts" })
   mounts.push(context)
   return context
@@ -163,6 +163,7 @@ test("the close control is a native button, so Enter and Space work, and it remo
   const { hook, el, window } = mount()
   hook.add({ message: "hello", duration: 0 })
   const close = el.querySelector('[data-part="client"] [data-part="close"]')
+  assert.equal(close.getAttribute("aria-label"), "Schließen")
   assert.equal(close.tagName, "BUTTON")
   assert.equal(close.type, "button")
   assert.equal(close.tabIndex, 0)

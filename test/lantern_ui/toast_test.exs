@@ -41,6 +41,10 @@ defmodule LanternUI.ToastTest do
     assert root(doc(max: 0), "data-max") == ["1"]
   end
 
+  test "the script gets the name of the close button from the server" do
+    assert root(doc([]), "data-close") == ["Close notification"]
+  end
+
   test "flashes are cards with a close button that clears them" do
     for flash <- [%{"info" => "Saved", "error" => "Failed"}, %{"info" => "Saved"}] do
       doc = doc(flash: flash)
