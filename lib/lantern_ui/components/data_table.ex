@@ -473,13 +473,9 @@ defmodule LanternUI.Components.DataTable do
       |> assign(:total_count, Map.get(assigns.meta, :total_count) || 0)
       |> assign(:selection_count, selection_count(assigns))
 
-    assigns =
-      assign(
-        assigns,
-        :all_selected?,
-        assigns.page_ids != [] and
-          Enum.all?(assigns.page_ids, &selected_id?(&1, assigns))
-      )
+    selected = Enum.count(assigns.page_ids, &selected_id?(&1, assigns))
+    all? = selected > 0 and selected == length(assigns.page_ids)
+    assigns = assign(assigns, all_selected?: all?, some_selected?: selected > 0 and not all?)
 
     assigns = resolve_views(assigns)
     sortable_cols = Enum.filter(assigns.col, &(&1[:sortable] && &1[:field]))
@@ -1191,7 +1187,10 @@ defmodule LanternUI.Components.DataTable do
               <th :if={@show_checkboxes} class="lui-th lui-th-check" scope="col">
                 <input
                   type="checkbox"
+                  id={"#{@id}-select-all"}
                   class="lui-checkbox"
+                  phx-hook="LanternCheckbox"
+                  data-indeterminate={@some_selected?}
                   checked={@all_selected?}
                   phx-click="select_all_page"
                   phx-target={@target}

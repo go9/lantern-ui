@@ -1889,6 +1889,16 @@ const LanternFileUpload = lazyZag(() => import("./hooks/file_upload.js").then((m
 const LanternShortcut = lazyZag(() => import("./hooks/shortcut.js").then((m) => m.LanternShortcut))
 const LanternSecret = lazyZag(() => import("./hooks/copy_button.js").then((m) => m.LanternSecret))
 
+// The browser has a third state for a checkbox, but no attribute for it.
+const LanternCheckbox = {
+  mounted() {
+    this.updated()
+  },
+  updated() {
+    this.el.indeterminate = "indeterminate" in this.el.dataset
+  },
+}
+
 const LanternAutocomplete = {
   mounted() {
     this.open = false
@@ -4309,6 +4319,7 @@ export const Hooks = {
   LanternConfirm,
   LanternShortcut,
   LanternTags,
+  LanternCheckbox,
   LanternFileUpload,
 }
 export {
@@ -4350,6 +4361,7 @@ export {
   LanternConfirm,
   LanternShortcut,
   LanternTags,
+  LanternCheckbox,
   LanternFileUpload,
 }
 export default Hooks

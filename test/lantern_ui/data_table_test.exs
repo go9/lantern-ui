@@ -217,11 +217,16 @@ defmodule LanternUI.DataTableTest do
     assert html =~ "1 selected"
     assert html =~ ~s(phx-click="bulk-delete")
     assert html =~ ~s(phx-click="clear_selection")
+    assert html =~ "data-indeterminate"
+
+    all = MapSet.new(rows(), & &1.id)
+    refute render(&table/1, %{rows: rows(), meta: @meta, selected: all}) =~ "data-indeterminate"
   end
 
   test "no bulk bar when nothing selected" do
     html = render(&table/1, %{rows: rows(), meta: @meta, selected: MapSet.new()})
     refute html =~ "lui-dt-bulkbar"
+    refute html =~ "data-indeterminate"
   end
 
   test "empty slot renders outside the scrolling table wrap" do

@@ -26,6 +26,11 @@ defmodule LanternUI.Components.Checkbox do
     doc: "Force checked state; else compares value to checked_value."
   )
 
+  attr(:indeterminate, :boolean,
+    default: nil,
+    doc: "Show a dash, for a box that stands for a list of which some are on. Looks only."
+  )
+
   attr(:checked_value, :any, default: "true", doc: "Value submitted when the box is checked.")
 
   attr(:unchecked_value, :any,
@@ -50,6 +55,9 @@ defmodule LanternUI.Components.Checkbox do
   def checkbox(%{field: %Phoenix.HTML.FormField{}} = assigns),
     do: assigns |> Shared.assign_field() |> checkbox()
 
+  def checkbox(%{id: nil, indeterminate: some?} = assigns) when is_boolean(some?),
+    do: assigns |> Shared.put_id(nil, "checkbox") |> checkbox()
+
   def checkbox(assigns) do
     assigns =
       assigns
@@ -72,6 +80,8 @@ defmodule LanternUI.Components.Checkbox do
           checked={@checked}
           disabled={@disabled}
           class="lui-checkbox"
+          data-indeterminate={@indeterminate}
+          phx-hook={is_boolean(@indeterminate) && "LanternCheckbox"}
           aria-invalid={@invalid? && "true"}
           aria-describedby={@invalid? && @id && "#{@id}-error"}
           {@rest}
