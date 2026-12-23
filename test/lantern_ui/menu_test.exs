@@ -103,7 +103,7 @@ defmodule LanternUI.MenuTest do
               __changed__: nil,
               id: "m",
               label: "File",
-              disabled: false,
+              disabled: true,
               placement: "bottom-end",
               class: "list",
               trigger_class: "button",
@@ -117,7 +117,7 @@ defmodule LanternUI.MenuTest do
         root = Floki.find(doc, "#m[data-x='1']")
         assert Floki.attribute(root, "phx-hook") == ["LanternDropdown"]
         assert Floki.attribute(root, "data-placement") == ["bottom-end"]
-        assert Floki.text(Floki.find(root, "button.button")) =~ "File"
+        assert Floki.text(Floki.find(root, "button.button[disabled]")) =~ "File"
         assert Floki.attribute(root, "[role=menu]", "class") == ["lui-dropdown-menu list"]
       end)
 
