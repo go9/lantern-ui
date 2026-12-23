@@ -62,6 +62,11 @@ defmodule LanternUI.Components.Layout do
     doc: "Folded to the icon rail, until the person chooses otherwise. Changing it wins again."
   )
 
+  attr(:toggle_key, :string,
+    default: nil,
+    doc: "A letter that folds the sidebar together with ⌘ or Ctrl, such as `b`."
+  )
+
   attr(:compact, :boolean, default: false, doc: "Opt in to the slim shell topline height.")
 
   attr(:inset, :boolean,
@@ -144,6 +149,7 @@ defmodule LanternUI.Components.Layout do
       phx-hook="LanternSidebar"
       data-collapsed={@collapsed || nil}
       data-default-collapsed={to_string(!!@collapsed)}
+      data-toggle-key={@collapsible? && @toggle_key}
       data-compact={@compact || nil}
       data-inset={@inset || nil}
       {@rest}

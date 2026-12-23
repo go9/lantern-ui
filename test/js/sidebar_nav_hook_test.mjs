@@ -404,6 +404,28 @@ test("a patch keeps the person's choice", () => {
   })
 })
 
+test("the toggle key folds with Cmd or Ctrl, and opens the drawer on a phone", () => {
+  withStorage(memoryStorage(), () => {
+    const m = mountHook(hooks.LanternSidebar, FOLD.replace('id="shell"', 'id="shell" data-toggle-key="b"'), { rootId: "shell" })
+    const press = (init) => m.document.dispatchEvent(new m.window.KeyboardEvent("keydown", { key: "b", bubbles: true, cancelable: true, ...init }))
+    m.hook.mq = { matches: true }
+    press({})
+    press({ metaKey: true, shiftKey: true })
+    assert.equal(folded(m), false)
+    press({ metaKey: true })
+    assert.equal(folded(m), true)
+    press({ ctrlKey: true })
+    assert.equal(folded(m), false)
+    m.hook.mq = { matches: false }
+    const nav = []
+    m.hook.setNav = (open) => nav.push(open)
+    press({ metaKey: true })
+    assert.deepEqual([folded(m), nav], [false, [true]])
+    delete m.hook.setNav
+    m.unmount()
+  })
+})
+
 test("folding works when storage is blocked", () => {
   withStorage({ getItem() { throw new Error("blocked") }, setItem() { throw new Error("blocked") } }, () => {
     const m = mountHook(hooks.LanternSidebar, FOLD, { rootId: "shell" })

@@ -392,10 +392,18 @@ const LanternSidebar = {
       this.setNav(false)
     }
 
+    this.onHotkey = (e) => {
+      const pressed = (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === this.el.dataset.toggleKey
+      if (!pressed || e.defaultPrevented) return
+      e.preventDefault()
+      if (this.mq.matches) this.el.querySelector('[data-part="sidebar-collapse"]')?.click()
+      else this.setNav(!this.navOpen)
+    }
     this.mq = window.matchMedia(MOBILE_NAV_MQ)
     this.onMq = () => this.mq.matches && this.setNav(false)
     this.listeners = [
       [this.el, "click", this.onClick],
+      [document, "keydown", this.onHotkey],
       [this.el, "pointerover", this.onPointerOver],
       [this.el, "pointerout", this.onPointerOut],
       [this.el, "focusin", this.onFocusIn],

@@ -477,4 +477,53 @@ defmodule LanternUI.AppPartsTest do
     assert Floki.find(bar.(2), "fieldset[disabled]") == []
     assert Floki.find(bar.(0), "fieldset[disabled] button") != []
   end
+
+  test "search puts neighbours with the same group below one heading" do
+    doc =
+      doc(fn assigns ->
+        ~H"""
+        <LanternUI.Agent.Search.search id="s" on_select="add" multiple limit={9}>
+          <:result value="1">Recent</:result>
+          <:result value="2" group="Yours">Invoices</:result>
+          <:result value="3" group="Yours">Notes</:result>
+          <:result value="4" group="Public">Web</:result>
+        </LanternUI.Agent.Search.search>
+        """
+      end)
+
+    assert Floki.attribute(doc, "[role=group]", "aria-label") == ["Yours", "Public"]
+    assert Floki.attribute(doc, "[role=option]", "id") == ~w(s-0 s-1 s-2 s-3)
+    assert length(Floki.find(doc, "[aria-label=Yours] [role=option]")) == 2
+    assert Floki.attribute(doc, "form", "data-multiple") != []
+  end
+
+  describe "code_block" do
+    defp code(assigns), do: doc(&LanternUI.Agent.CodeBlock.code_block/1, assigns)
+
+    test "folds only what is long" do
+      long = Enum.map_join(1..20, "\n", &"line #{&1}")
+      assert text(code(code: long, folded: true), "button[aria-expanded=false]") =~ "Show all"
+      assert Floki.find(code(code: long), "button[aria-expanded]") == []
+      assert Floki.find(code(code: "a", folded: true), "button[aria-expanded]") == []
+    end
+
+    test "saves under its name, and can leave out the numbers" do
+      doc = code(code: "a", filename: "a.ex", download: true, numbers: false)
+      assert Floki.attribute(doc, "[data-download]", "data-download") == ["a.ex"]
+      assert Floki.attribute(doc, "[data-download]", "aria-label") == ["Download"]
+      assert Floki.attribute(doc, "figure", "data-plain") != []
+      assert Floki.find(code(code: "a"), "[data-download], [data-plain]") == []
+    end
+  end
+
+  test "avatar_group is one picture with a name, and counts the rest" do
+    group =
+      &doc(fn assigns -> ~H|<.avatar_group label="Ada and Tom" more={@n}>x</.avatar_group>| end,
+        n: &1
+      )
+
+    assert Floki.attribute(group.(3), "[role=img]", "aria-label") == ["Ada and Tom"]
+    assert text(group.(3), ".lui-avatar-more") == "+3"
+    assert Floki.find(group.(0), ".lui-avatar-more") == []
+  end
 end

@@ -5229,6 +5229,17 @@ a.lui-tree-label::after { content: ""; position: absolute; inset: 0; }
 .lui-sortable-item-foot > .lui-move-buttons { margin-inline-start: auto; }
 .lui-sortable-item:not(.lui-sortable-item ~ *) [data-step="-1"], .lui-sortable-item:last-child [data-step="1"] { opacity: 0.4; }
 
+/* ── Avatars that overlap ── */
+.lui-avatar-group { display: inline-flex; align-items: center; }
+.lui-avatar-group > .lui-avatar { box-shadow: 0 0 0 2px var(--lantern-surface-raised); }
+.lui-avatar-group > .lui-avatar + .lui-avatar { margin-inline-start: -0.5rem; }
+.lui-avatar-more { margin-inline-start: 0.375rem; font-size: var(--lantern-text-sm); font-variant-numeric: tabular-nums; color: var(--lantern-fg-muted); }
+
+/* ── Upload as a button ── */
+.lui-file-upload > .lui-btn { align-self: flex-start; position: relative; }
+.lui-file-upload > .lui-btn:has(:focus-visible) { outline: 2px solid var(--lantern-ring); outline-offset: 2px; }
+.lui-file-upload > .lui-btn:has(:disabled) { opacity: 0.5; pointer-events: none; }
+
 /* no iOS zoom on focus */
 @media (pointer: coarse) {
   :is(input, textarea, select)[class*="lui-"], input[data-part*="search"] { font-size: 16px !important; }

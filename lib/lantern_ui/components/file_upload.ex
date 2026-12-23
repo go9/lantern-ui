@@ -47,6 +47,12 @@ defmodule LanternUI.Components.FileUpload do
     doc: "Event name, or a `JS.push/2`, for the button that takes a file away."
   )
 
+  attr(:variant, :string,
+    default: "area",
+    values: ~w(area button),
+    doc: "`button` is only a button, for one more picture or a new logo."
+  )
+
   attr(:id, :string, default: nil, doc: "DOM id. From the upload, when left out.")
   attr(:label, :string, default: nil, doc: "Label above the area.")
 
@@ -63,7 +69,7 @@ defmodule LanternUI.Components.FileUpload do
   attr(:disabled, :boolean, default: false, doc: "Takes no more files.")
   attr(:class, :any, default: nil, doc: "Extra classes.")
   attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
-  slot(:inner_block, doc: "Text in the area, in place of “Drop files here, or choose”.")
+  slot(:inner_block, doc: "Text in the area or on the button.")
 
   def file_upload(assigns) do
     upload = assigns.upload
@@ -85,7 +91,12 @@ defmodule LanternUI.Components.FileUpload do
       {@rest}
     >
       <Form.label :if={@label} for={@upload.ref}>{@label}</Form.label>
-      <label class="lui-drop-zone">
+      <label :if={@variant == "button"} class="lui-btn" data-variant="outline" data-size="sm">
+        <.live_file_input upload={@upload} class="lui-sr-only" disabled={@disabled} />
+        <Icon.icon name="arrow-up-tray" />
+        {render_slot(@inner_block) || Shared.translate("Upload")}
+      </label>
+      <label :if={@variant != "button"} class="lui-drop-zone">
         <.live_file_input upload={@upload} class="lui-sr-only" disabled={@disabled} />
         <Icon.icon name="arrow-up-tray" class="lui-drop-zone-icon" />
         <span class="lui-drop-zone-label">
