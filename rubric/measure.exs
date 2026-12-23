@@ -86,6 +86,8 @@ defmodule Rubric.Measure do
       # 5 options, a tag, and the 5 rows of its menu
       {"automation_sentence", 11, value: %{n: "When {o1} o"}, state: %{v: "edited"}},
       {"fine_tune_card", 8, value: %{page: 2}, state: %{v: "edited"}},
+      # 10 cards and 9 lines
+      {"flowchart", 19, one_card: %{n: "two"}, selected: %{v: "s3"}},
       {"loading_state", 0, label: %{n: "two"}},
       {"text", 0, text: %{n: "two"}},
       {"thinking", 5, one_item: %{n: "two"}, state: %{v: "done"}},
@@ -372,6 +374,20 @@ defmodule Rubric.Measure do
       <:number :for={i <- 1..4} name={"n#{i}"} label="Width" value={if i == 1, do: @page, else: i} />
       <:select name="type" label="Type" value="Classic" options={["Classic"]} />
     </.fine_tune_card>
+    """
+  end
+
+  defp html("flowchart", assigns) do
+    ~H"""
+    <.flowchart id="fw" label="New orders" on_select="select" selected={@v}>
+      <:step
+        :for={i <- 1..10}
+        id={"s#{i}"}
+        kind="Step"
+        title={if i == 5, do: @n, else: "Step #{i}"}
+        icon="inbox"
+      />
+    </.flowchart>
     """
   end
 

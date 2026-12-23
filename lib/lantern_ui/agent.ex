@@ -29,6 +29,7 @@ defmodule LanternUI.Agent do
   @components %{
     automation_sentence: LanternUI.Agent.AutomationSentence,
     fine_tune_card: LanternUI.Agent.FineTuneCard,
+    flowchart: LanternUI.Agent.Flowchart,
     loading_state: LanternUI.Agent.LoadingState,
     text: LanternUI.Agent.Text,
     thinking: LanternUI.Agent.Thinking

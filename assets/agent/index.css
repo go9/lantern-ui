@@ -5,6 +5,7 @@
 /* One line per component, in alphabetical order. */
 @import "./automation_sentence.css";
 @import "./fine_tune_card.css";
+@import "./flowchart.css";
 @import "./loading_state.css";
 @import "./thinking.css";
 /* Last: it overrides the tokens above. */
