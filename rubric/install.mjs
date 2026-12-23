@@ -231,6 +231,8 @@ try {
   run(app, "mix", "compile", "--warnings-as-errors")
   console.log("A1 generated pages and Lantern compile without a warning -> yes")
   const grown = firstLoad() - bytes
+  const promised = 1000 * readFileSync(join(repo, "README.md"), "utf8").match(/(\d+) KB \(compressed\)/)[1]
+  assert.ok(Math.abs(grown - promised) < 1000, `the README says ${promised} B, measured: ${grown} B`)
   console.log(`A4 JavaScript of the first page in a new app: ${bytes} B, with Lantern ${grown} B more, limit 24000 B -> ${grown <= 24000 ? "yes" : "no"}`)
 
   await withServer(async () => {

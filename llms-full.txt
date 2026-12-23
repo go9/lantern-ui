@@ -35,7 +35,7 @@ A form with one question.
 - `disabled_reason` (:string) — Why the main button does not work yet.
 - `error` (:string) — What is wrong with the answer.
 - `focus_next` (:string) — Id of what gets the focus when the question goes away while the focus is in it.
-- `help` (:string) — For `text` and `secret`: a line under the field, such as where it goes.
+- `help_text` (:string) — For `text` and `secret`: a line under the field, such as where it goes.
 - `id` (:string, required) — Element id.
 - `max` (:integer) — For `choices`: how many to pick at most.
 - `min` (:integer) — For `choices`: how many to pick at least.
@@ -48,7 +48,7 @@ A form with one question.
 - `recommended` (:any) — The value of the option the agent recommends.
 - `rest` (:global) — HTML and `phx-*` attributes.
 - `state` (:string, values: waiting, working, done, default "waiting") — `working` while your server acts on the answer.
-- `submit` (:string) — Text of the main button.
+- `submit_label` (:string) — Text of the main button.
 - `submit_reason` (:string) — Asks for a reason with the main answer: the hint in its field.
 - `title` (:string, required) — The question.
 - `type` (:string, values: approve, yes_no, choice, choices, text, secret, file, default "approve") — How it is answered.
@@ -56,7 +56,7 @@ A form with one question.
 - `variant` (:string, values: card, plain, default "card") — `plain` has no card, for inside a row or a panel.
 - `waiting_since` (:any) — A `DateTime`.
 Slots:
-- `:action` — Links and buttons of your own after the others.
+- `:actions` — Links and buttons of your own after the others.
 - `:details` — Everything else, folded behind one word.
   - `label` — That word.
 - `:evidence` — What made the agent ask, as lines on a small sheet at the side.
@@ -133,7 +133,7 @@ A card with a page for each question.
 - `on_dismiss` (:any) — Event or `JS` command that closes the card without sending.
 - `on_submit` (:any) — Event or `JS` command that gets the answers.
 - `rest` (:global) — HTML and `phx-*` attributes.
-- `submit` (:string) — Text of the button on the last page.
+- `submit_label` (:string) — Text of the button on the last page.
 Slots:
 - `:page` — One question.
   - `id` — Says which question it is, also when the list changes.
@@ -207,7 +207,7 @@ Slots:
   - `label` — The words the person writes and reads.
   - `kind` — What it does.
   - `after` — The word or sign that has to come before it.
-  - `hint` — A few words at the end of its row.
+  - `description` — A few words at the end of its row.
 
 ### LanternUI.Agent.Chat
 
@@ -257,11 +257,11 @@ Give it the code, and it draws the lines.
 - `code` (:string, required) — The code, or the new code next to `old`.
 - `download` (:boolean, default false) — A button that saves it as `filename`.
 - `filename` (:string) — Name of the file.
-- `folded` (:boolean, default false) — Only the first lines of a long one, and a button for the rest.
 - `highlight` (:any) — Function that takes code and returns `{type, meta, text}` tokens.
 - `id` (:string) — Element id.
 - `numbers` (:boolean, default true) — `false` leaves out the line numbers, for text.
 - `old` (:string) — The code before the change.
+- `open` (:boolean, default true) — `false` shows only the first lines of a long one, and a button for the rest.
 - `rest` (:global) — HTML and `phx-*` attributes.
 
 ### LanternUI.Agent.ContextCards
@@ -302,13 +302,13 @@ The keys go to `on_submit` once, as params with the names of the fields.
 - `on_submit` (:any) — Event or `JS` command that gets the keys, or an `action`.
 - `rest` (:global) — HTML and `phx-*` attributes.
 - `state` (:string, values: editing, checking, connected, default "editing") — The form, the form while you try the keys, or what is saved.
-- `submit` (:string) — Text of the button.
+- `submit_label` (:string) — Text of the button.
 - `title` (:string, required) — Screen readers hear it when it changes.
 Slots:
 - `:field` (required) — One key.
   - `name` — Name of the key in the params.
   - `label` — What the service calls it.
-  - `hint` — Where on their page it is, at the right of the label.
+  - `description` — Where on their page it is, at the right of the label.
   - `placeholder` — What it looks like.
   - `prefix` — How every such key starts.
   - `pattern` — A regular expression for the whole key, as in HTML.
@@ -328,8 +328,8 @@ Each row is a map or a struct with an `id`.
 
 - `applied` (:boolean, default false) — The changes are made.
 - `class` (:any) — Extra classes.
+- `description` (:string) — A short note opposite the title.
 - `excluded` (:list, default []) — Ids of the changes that are left out.
-- `hint` (:string) — A short note opposite the title.
 - `id` (:string) — Element id.
 - `on_toggle` (:any) — Event or `JS` command for a click on a changed row.
 - `rest` (:global) — HTML and `phx-*` attributes.
@@ -702,8 +702,8 @@ Tags in one line.
 It filters the results in the browser while the person types.
 
 - `class` (:any) — Extra classes.
+- `description` (:string) — What to do then, on a second line.
 - `empty` (:string) — Shown when nothing matches.
-- `hint` (:string) — What to do then, on a second line.
 - `id` (:string) — Element id.
 - `label` (:string) — Name for screen readers.
 - `limit` (:integer, default 5) — How many show before anything is typed.
@@ -1113,9 +1113,9 @@ Slots:
 One section of an `accordion/1`: a heading that is a button, and its panel.
 
 - `class` (:any) — Extra classes merged onto the item root.
-- `expanded` (:boolean, default false) — Whether the item is open, until a person toggles it.
 - `icon` (:boolean, default true) — Whether to render the built-in chevron.
 - `id` (:string) — Stable item id used to connect its header and panel.
+- `open` (:boolean, default false) — Whether the item is open, until a person toggles it.
 - `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
 Slots:
 - `:header` (required) — Always-visible header content.
@@ -1197,6 +1197,7 @@ An icon, a title and a message.
 - `class` (:any) — Extra classes.
 - `closable` (:boolean, default false) — Show the dismiss button.
 - `color` (:string, values: neutral, info, success, warning, danger, promo, default "neutral") — What it means.
+- `description` (:string) — A second line under the title.
 - `dismiss_label` (:string) — Name of the dismiss button.
 - `hide_close` (:boolean) — Deprecated: use `closable`.
 - `hide_icon` (:boolean, default false) — Leave out the icon.
@@ -1204,7 +1205,6 @@ An icon, a title and a message.
 - `on_close` (:any) — `JS` command or event name for the dismiss button.
 - `rest` (:global) — HTML and `phx-*` attributes.
 - `role` (:string) — `alert` interrupts a screen reader, `status` waits.
-- `subtitle` (:string) — A second line under the title.
 - `title` (:string) — The message in a few words.
 - `tone_slots` (:boolean, default false) — Use your own `--lantern-tone-<color>-bg` as the background, where you defined it.
 - `variant` (:string, values: soft, edge, default "soft") — A tinted box, or a card with a colored edge.
@@ -1230,7 +1230,7 @@ A question with two answers.
 - `open` (:boolean, default false) — Whether it is open.
 - `rest` (:global) — HTML attributes for the element around the window.
 Slots:
-- `:action` (required) — The button that does it.
+- `:actions` (required) — The button that does it.
 - `:cancel` (required) — The button that does nothing.
 - `:description` (required) — What happens, and that it cannot be undone.
 - `:fields` — Fields that are sent with `on_confirm`.
@@ -1360,11 +1360,11 @@ One column of a `board/1`, with `board_card/1` elements in it.
 - `accepts` (:list) — Keys of the columns it takes cards from.
 - `board` (:map, required) — The board from `<.board :let={b}>`: `board={b}`.
 - `class` (:any) — Extra classes.
-- `collapsed` (:boolean, default false) — Only a strip with its name.
 - `count` (:any) — How many there are, after the title.
 - `empty` (:string) — A quiet line when it has no cards.
 - `key` (:string, required) — Names the column in `from` and `to`.
 - `on_collapse` (:any) — Event of the button that folds the column.
+- `open` (:boolean, default true) — `false` leaves only a strip with its name.
 - `rest` (:global) — HTML attributes.
 - `shortcut` (:string) — Letter that sends the focused card here, such as `d`.
 - `title` (:string, required) — Its heading.
@@ -1550,10 +1550,10 @@ Slots:
 A line that shows or hides what is below it.
 
 - `class` (:any) — Extra classes.
+- `description` (:string) — Grey words after the header.
 - `open` (:boolean, default false) — Start open.
 - `remember` (:string) — Name under which the browser remembers whether it is open.
 - `rest` (:global) — HTML attributes for the `<details>`.
-- `subtitle` (:string) — Grey words after the header.
 - `variant` (:string, values: card, quiet, default "card") — A box, or only a line of text.
 Slots:
 - `:header` (required) — The line that is always there.
@@ -1705,6 +1705,7 @@ Shows one page of rows, with the controls that the slots and attributes ask for.
 - `column_settings` (:boolean, default false) — Adds a button to show and hide every column but the main one.
 - `current_id` (:any) — Id of the row that the page is about.
 - `density` (:string, values: compact, comfortable, default "comfortable") — Height of the rows.
+- `description` (:string) — One line under the title.
 - `excluded_ids` (:any, default []) — Ids left out of `all_matching?`.
 - `expandable` (:boolean, default false) — Adds a button, and Shift+E, that give the table the whole window (`expand=1`).
 - `expanded` (:boolean, default false) — The query has `expand=1`.
@@ -1735,7 +1736,6 @@ Shows one page of rows, with the controls that the slots and attributes ask for.
 - `selected_ids` (:any, default []) — Ids of the selected rows, a `MapSet` or a list.
 - `selection_label` (:string) — Text of the selection bar, with `%{count}`.
 - `show_checkboxes` (:boolean) — Checkboxes to select rows, in every layout.
-- `subtitle` (:string) — One line under the title.
 - `target` (:any) — `phx-target` of the selection, bulk and placeholder events.
 - `title` (:string) — Heading of the table, on a page with more than the table.
 - `views` (:list) — Layouts to offer.
@@ -1786,7 +1786,7 @@ Slots:
   - `label` — What it counts.
   - `value` — The number.
   - `icon` — Icon next to the label.
-  - `subtitle` — One line under the number.
+  - `description` — One line under the number.
   - `href` — Makes it a link.
   - `class` — Extra classes.
 - `:tab` — A set of filters, one click away.
@@ -2062,7 +2062,7 @@ An icon, a title, a sentence and one action.
 - `rest` (:global) — HTML and `phx-*` attributes.
 - `title` (:string, required) — What is missing, in a few words.
 Slots:
-- `:action` — A button or link.
+- `:actions` — A button or link.
 - `:inner_block` — One sentence under the title.
 
 ### LanternUI.Components.EnvInput
@@ -2461,17 +2461,17 @@ A sidebar nav item.
 - `badge` (:any) — A count or short marker for what is waiting behind this link.
 - `badge_color` (:string, values: , neutral, primary, accent, info, success, warning, danger, promo) — Color of the `badge`, such as `danger` for what waits for this person.
 - `class` (:any) — Extra classes merged onto the root element.
+- `description` (:string) — A second, quiet line under the label.
 - `disclosure_label` (:string) — Accessible name of the split row's chevron button.
-- `expanded` (:boolean, default false) — Whether the `:subnav` is open, until a person toggles it.
 - `href` (:string) — External or full-page href; renders as a link.
 - `icon` (:string) — Leading icon.
 - `id` (:string) — DOM id on the item's outer element; a subnav panel gets `<id>-subnav`.
 - `label` (:string, required) — Nav label; becomes the collapsed-rail tooltip.
 - `navigate` (:string) — LiveView navigate target; renders as a link.
+- `open` (:boolean, default false) — Whether the `:subnav` is open, until a person toggles it.
 - `patch` (:string) — LiveView patch target; renders as a link.
 - `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
 - `storage_key` (:string) — Persist a `:subnav`'s open state in localStorage under this key.
-- `subtitle` (:string) — A second, quiet line under the label.
 Slots:
 - `:action` — Trailing icon button on the row (e.g.
   - `label` — Accessible name (the button is icon-only).
@@ -2556,6 +2556,7 @@ A row is a link with `navigate`, `patch` or `href`, a button with `phx-click`, a
 
 - `class` (:any) — Extra classes.
 - `color` (:string, values: neutral, danger, default "neutral") — Color of the title.
+- `description` (:string) — Second line under the title.
 - `href` (:string) — Load a page, here or on another site.
 - `identifier` (:string) — Muted mono id before the title, such as `#241`.
 - `inactive` (:boolean, default false) — Greys the row and strikes the title through.
@@ -2566,10 +2567,9 @@ A row is a link with `navigate`, `patch` or `href`, a button with `phx-click`, a
 - `pressed` (:boolean) — Whether the row is picked, with `phx-click`.
 - `rest` (:global) — HTML and `phx-*` attributes for the row.
 - `selected` (:boolean, default false) — Tints the row and sets `aria-current`.
-- `subtitle` (:string) — Second line under the title.
 - `title` (:string, required) — Primary line.
 Slots:
-- `:action` — Buttons, links or a switch at the end.
+- `:actions` — Buttons, links or a switch at the end.
 - `:content` — What the row opens to.
 - `:leading` — Glyph or avatar before the id.
 - `:line` — A muted line under the title that can hold markup.
@@ -2871,10 +2871,10 @@ One link, or a button when it has no address.
 
 - `active` (:boolean, default false) — Marks the current page.
 - `class` (:any) — Extra classes.
-- `expanded` (:boolean, default false) — Starts a group open when none of its items is active.
 - `href` (:string) — Load a page.
 - `icon` (:string) — Icon before the text: a Lantern icon name, or a `hero-*` class from your app.
 - `navigate` (:string) — Go to another LiveView.
+- `open` (:boolean, default false) — Starts a group open when none of its items is active.
 - `patch` (:string) — Patch the current LiveView.
 - `rest` (:global) — HTML and `phx-*` attributes.
 Slots:
@@ -3239,18 +3239,18 @@ One row of a `danger_zone/1`: what happens on the left, the button on the right.
 - `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
 - `title` (:string, required) — What the action does.
 Slots:
-- `:action` (required) — The destructive control (e.g.
+- `:actions` (required) — The destructive control (e.g.
 
 #### `setting/1`
 
 One setting that saves by itself: a label, a line of help and the control, in its own form.
 
 - `class` (:any) — Extra classes.
+- `description` (:string) — One line under the label.
 - `disabled` (:boolean, default false) — People can see the value but not change it.
 - `disabled_reason` (:string) — Why they cannot.
 - `error` (:string) — Why it was not saved.
 - `for` (:string) — The `id` of the control inside.
-- `help` (:string) — One line under the label.
 - `hint` (:string) — An explanation behind an "i" beside the label.
 - `label` (:string, required) — What the setting is.
 - `on_change` (:any) — Event for a change, with `for` in `"setting"`.
@@ -3281,11 +3281,11 @@ Slots:
 The page: sections one under another.
 
 - `class` (:any) — Extra classes merged onto the root element.
+- `description` (:string) — One supporting line under the title.
 - `layout` (:string, values: split, stacked, default "split") — `"split"` puts each section's title beside its fields; `"stacked"` puts it above, left-aligned at the form width.
 - `nav_label` (:string) — Accessible name for `:nav`.
 - `panel` (:string, values: narrow, wide, full, default "narrow") — `"narrow"` (default) caps the stacked panel at the form measure, `"wide"` at 48rem; `"full"` lets a list or table fill the width beside `:nav`.
 - `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `subtitle` (:string) — One supporting line under the title.
 - `title` (:string) — A heading, for a page without `page_shell/1`, which already shows its title.
 Slots:
 - `:actions` — Right-side page actions (rarely needed: sections own their Save).
@@ -3429,7 +3429,7 @@ A visible place to drop in a `sortable/1`, for an empty list or a list that only
 - `rest` (:global) — HTML attributes.
 - `variant` (:string, values: default, target, default "default") — `target` marks the one list that also receives new things, such as scans.
 Slots:
-- `:action` — A control at the end.
+- `:actions` — A control at the end.
 - `:inner_block` (required) — What happens on a drop.
 
 #### `move_buttons/1`
@@ -3503,6 +3503,7 @@ One metric.
 
 - `class` (:any) — Extra classes.
 - `color` (:string, values: neutral, info, success, warning, danger, promo, default "neutral") — What the number means.
+- `description` (:string) — A quiet line under the value.
 - `hint` (:string) — An explanation behind an "i" beside the label.
 - `href` (:string) — Load a page, here or on another site.
 - `icon` (:string) — A `hero-*` class from your app, shown beside the label.
@@ -3513,7 +3514,6 @@ One metric.
 - `rest` (:global) — HTML and `phx-*` attributes for the card or link.
 - `sparkline_label` (:string) — Says what the trend shows.
 - `sparkline_series` (:list) — Numbers for a trend line, oldest first.
-- `subtitle` (:string) — A quiet line under the value.
 - `value` (:any, required) — The number, formatted.
 Slots:
 - `:inner_block` — Under everything else, such as a badge.
@@ -3531,7 +3531,7 @@ Slots:
   - `label` — What the number is.
   - `value` — The number, formatted.
   - `icon` — A `hero-*` class from your app.
-  - `subtitle` — A quiet line under the value.
+  - `description` — A quiet line under the value.
   - `hint` — An explanation behind an "i" beside the label.
   - `color` — What the number means.
   - `sparkline_series` — Numbers for a trend line.
@@ -3993,12 +3993,12 @@ Renders the tree.
 
 - `class` (:any) — Extra classes merged onto the tree root.
 - `current_id` (:string) — Id of the node the app is showing (`aria-current`).
-- `expanded_ids` (:list, default []) — Ids of expanded parent nodes.
 - `id` (:string, required) — Stable tree id.
 - `label` (:string, required) — Accessible name for the tree (`aria-label`).
 - `on_check` (:string) — Server event pushed by a checkbox or Space (`%{id, checked}`).
 - `on_select` (:string) — Server event pushed on activate (`%{id}`).
 - `on_toggle` (:string) — Server event pushed on expand/collapse (`%{id, expanded}`).
+- `open_ids` (:list, default []) — Ids of expanded parent nodes.
 - `remember` (:string) — Name under which the browser remembers what is open.
 - `rest` (:global) — HTML attributes.
 Slots:
@@ -4101,7 +4101,7 @@ From `docs/recipes.md` (Metric cards with trends):
     id={metric.id}
     label={metric.label}
     value={metric.value}
-    subtitle={metric.context}
+    description={metric.context}
     tone={metric.tone}
     sparkline_series={metric.history}
     sparkline_label={metric.trend_label}
@@ -4360,7 +4360,7 @@ From `docs/recipes.md` (Conversation thread):
         :for={thread <- @threads}
         identifier={thread.identifier}
         title={thread.title}
-        subtitle={thread.preview}
+        description={thread.preview}
         navigate={thread.href}
         selected={thread.selected}
         data-lantern-list-item
@@ -4659,13 +4659,13 @@ From `docs/recipes.md` (Destructive action, and the empty, loading and error sta
         Every ticket, inbox item, and invite goes with it. Type the workspace name to confirm.
       </:description>
       <:cancel><.button variant="outline">Cancel</.button></:cancel>
-      <:action><.button variant="solid" color="danger">Delete workspace</.button></:action>
+      <:actions><.button variant="solid" color="danger">Delete workspace</.button></:actions>
     </.alert_dialog>
     <.card_grid min="16rem">
       <.card title="Empty">
         <.empty_state icon="document" title="No tickets yet">
           Create the first one to get the list going.
-          <:action><.button size="sm" variant="solid">New ticket</.button></:action>
+          <:actions><.button size="sm" variant="solid">New ticket</.button></:actions>
         </.empty_state>
       </.card>
       <.card title="Loading">
@@ -4695,7 +4695,7 @@ From `docs/recipes.md` (Environment tree):
   id="envs"
   label="Environments"
   current_id={@current_id}
-  expanded_ids={@expanded_ids}
+  open_ids={@expanded_ids}
   on_select="tree_select"
   on_toggle="tree_toggle"
 >
@@ -4768,7 +4768,7 @@ From `docs/components.md` (Summary stats):
 
 <.stat_grid aria-label="Store health">
   <:stat label="Products" value={@product_count} />
-  <:stat label="Low stock" value={@low_stock_count} subtitle="Needs attention" />
+  <:stat label="Low stock" value={@low_stock_count} description="Needs attention" />
   <:stat label="Orders" value={@order_count} />
   <:stat label="Revenue" value={@formatted_revenue} />
 </.stat_grid>
@@ -4791,7 +4791,7 @@ From `docs/components.md` (Accordion):
 
 ```heex
 <.accordion id="faq" prevent_all_closed>
-  <.accordion_item id="shipping" expanded>
+  <.accordion_item id="shipping" open>
     <:header>Where do you ship?</:header>
     <:panel>Worldwide.</:panel>
   </.accordion_item>
@@ -4813,9 +4813,9 @@ From `docs/components.md` (Destructive confirmations):
   <:cancel>
     <.button phx-click={LanternUI.close("delete-project")}>Cancel</.button>
   </:cancel>
-  <:action>
+  <:actions>
     <.button color="danger" phx-click="delete-project">Delete project</.button>
-  </:action>
+  </:actions>
 </.alert_dialog>
 ```
 

@@ -43,7 +43,7 @@ import LanternHooks from "../../deps/lantern_ui/priv/static/lantern_ui_hooks.js"
 ```
 
 With the last two steps the script of a component loads when a page shows it, and Lantern adds
-21 KB (compressed) to the first page. Without them everything still works, but it adds 113 KB.
+20 KB (compressed) to the first page. Without them everything still works, but it adds 113 KB.
 
 Components for apps with an AI agent (what it is doing, what it asks, what it changed) are a part of
 their own: see [`LanternUI.Agent`](https://hexdocs.pm/lantern_ui/LanternUI.Agent.html).
@@ -86,8 +86,10 @@ defmodule MyAppWeb.TeamLive do
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash}>
-      <.stack>
-        <.button variant="solid" phx-click={LanternUI.open("invite")}>Invite</.button>
+      <.page_section title="Team">
+        <:actions>
+          <.button variant="solid" phx-click={LanternUI.open("invite")}>Invite</.button>
+        </:actions>
         <.table>
           <.table_head sort={@sort} patch_fn={&~p"/team?sort=#{&1}"}>
             <:col sort="email">Email</:col>
@@ -100,7 +102,7 @@ defmodule MyAppWeb.TeamLive do
             </.table_row>
           </.table_body>
         </.table>
-      </.stack>
+      </.page_section>
 
       <.modal id="invite" title="Invite a person">
         <.form for={@form} id="invite-form" phx-change="validate" phx-submit="save">
