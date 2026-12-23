@@ -122,7 +122,7 @@ defmodule LanternUI.TopShellTest do
   end
 
   test "command trigger text derives from fg, not the host's soft fg-muted (axe color-contrast)" do
-    css = File.read!("priv/static/lantern_ui.css")
+    css = File.read!("assets/css/lantern_ui.css")
     [rule] = Regex.run(~r/\.lui-command-trigger \{.*?\}/s, css)
     [kbd] = Regex.run(~r/\.lui-command-trigger-kbd \{.*?\}/s, css)
 
@@ -132,7 +132,7 @@ defmodule LanternUI.TopShellTest do
   end
 
   test "the compact app bar clips its breadcrumb instead of running under the actions" do
-    css = File.read!("priv/static/lantern_ui.css")
+    css = File.read!("assets/css/lantern_ui.css")
 
     assert css =~
              ~r/\.lui-app\[data-compact\] \.lui-appbar-header \.lui-breadcrumb \{ overflow: hidden; \}/

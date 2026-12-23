@@ -13,6 +13,8 @@ defmodule LanternUI.ARIAConformanceTest do
   import Phoenix.Component
   import Phoenix.LiveViewTest, only: [rendered_to_string: 1]
 
+  alias LanternUI.Agent.LoadingState
+  alias LanternUI.Agent.Thinking
   alias LanternUI.ARIAConformance
   alias LanternUI.Charts
   alias LanternUI.Components.Accordion
@@ -80,6 +82,27 @@ defmodule LanternUI.ARIAConformanceTest do
   @hook_owned ["aria-expanded"]
 
   describe "conformant today (regression guard)" do
+    test "loading_state: a status, and a clock that is hidden" do
+      render(fn assigns ->
+        ~H"""
+        <LoadingState.loading_state id="loading" label="Reading 12 files" />
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "thinking: the button controls the steps" do
+      render(fn assigns ->
+        ~H"""
+        <Thinking.thinking id="thinking">
+          <:step>Reading</:step>
+          <:step on_click="show" selected>Writing</:step>
+        </Thinking.thinking>
+        """
+      end)
+      |> assert_conformant(hook_owned: @hook_owned)
+    end
+
     test "autocomplete: combobox controls a named listbox with resolvable option ids" do
       render(fn assigns ->
         ~H"""

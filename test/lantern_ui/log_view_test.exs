@@ -83,7 +83,7 @@ defmodule LanternUI.LogViewTest do
       # If overflow ever moves off the root, one 400-char line pushes the whole
       # document sideways — the failure mode this component exists to prevent.
       rule =
-        "priv/static/lantern_ui.css"
+        "assets/css/lantern_ui.css"
         |> File.read!()
         |> String.split("\n\n")
         |> Enum.find(&(&1 =~ ".lui-log-view {"))
@@ -101,7 +101,7 @@ defmodule LanternUI.LogViewTest do
       # drags the sidebar and header off screen. Measured on the Factory run
       # page before this line existed: 395px of phantom document scroll.
       rule =
-        "priv/static/lantern_ui.css"
+        "assets/css/lantern_ui.css"
         |> File.read!()
         |> String.split("\n\n")
         |> Enum.find(&(&1 =~ ".lui-log-view {"))
@@ -195,7 +195,7 @@ defmodule LanternUI.LogViewTest do
       assert Floki.find(doc, ".lui-log-line-channel") |> length() == 1
       assert Floki.find(doc, ".lui-log-line-body") |> length() == 2
 
-      css = File.read!("priv/static/lantern_ui.css")
+      css = File.read!("assets/css/lantern_ui.css")
       assert css =~ ~r/\.lui-log-line-body \{\s*grid-column: 3;/
       assert css =~ ~r/\.lui-log-line-meta \{\s*grid-column: 4;/
     end
@@ -305,7 +305,7 @@ defmodule LanternUI.LogViewTest do
       doc = Floki.parse_fragment!(html)
       assert html =~ ~s(<span class="lui-log-line-body">  indented  output </span>)
       assert Floki.find(doc, ".lui-log-line-body[data-markup] b") |> Floki.text() == "bold"
-      css = File.read!("priv/static/lantern_ui.css")
+      css = File.read!("assets/css/lantern_ui.css")
       assert css =~ ".lui-log-line-body[data-markup] { white-space: nowrap; }"
       assert css =~ ~r/\.lui-log-line-detail pre \{[^}]*white-space: pre-wrap/
     end

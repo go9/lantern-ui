@@ -142,7 +142,7 @@ defmodule LanternUI.CardTest do
 
   # `anywhere` on the whole card would squeeze a table inside it to one letter per column.
   test "long words wrap in the body and the foot, and actions make room for the title" do
-    css = File.read!("priv/static/lantern_ui.css")
+    css = File.read!("assets/css/lantern_ui.css")
     assert css =~ ~r/\.lui-card \{[^}]*overflow-wrap: break-word;/
     assert css =~ ~r/\.lui-card-foot \{[^}]*overflow-wrap: break-word;/
     assert css =~ ~r/\.lui-card-head \{[^}]*flex-wrap: wrap;/
@@ -150,7 +150,7 @@ defmodule LanternUI.CardTest do
   end
 
   test "actions are as high as the title line, so they centre on it" do
-    css = File.read!("priv/static/lantern_ui.css")
+    css = File.read!("assets/css/lantern_ui.css")
     assert css =~ ~r/\.lui-card-title \{[^}]*line-height: 1\.25rem;/
     assert css =~ ~r/\.lui-card-actions \{[^}]*align-items: center;[^}]*height: 1\.25rem;/
   end
@@ -236,12 +236,12 @@ defmodule LanternUI.CardTest do
     end
 
     test "a wide item takes the whole row in the dense list too" do
-      css = File.read!("priv/static/lantern_ui.css")
+      css = File.read!("assets/css/lantern_ui.css")
       assert css =~ ".lui-dl-wide, .lui-dl-dense .lui-dl-wide > * { grid-column: 1 / -1; }"
     end
 
     test "a long word wraps in the label as in the value, also in property_row" do
-      css = File.read!("priv/static/lantern_ui.css")
+      css = File.read!("assets/css/lantern_ui.css")
       assert css =~ ~r/\.lui-dl-row, \.lui-property-row \{[^}]*overflow-wrap: anywhere;/
     end
   end

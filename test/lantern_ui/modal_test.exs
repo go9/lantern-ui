@@ -131,7 +131,7 @@ defmodule LanternUI.ModalTest do
   end
 
   test "hidden wins over the display of the component" do
-    css = File.read!(Path.join(:code.priv_dir(:lantern_ui), "static/lantern_ui.css"))
+    css = File.read!("assets/css/lantern_ui.css")
     assert css =~ ".lui-modal[hidden], .lui-sheet[hidden] { display: none; }"
   end
 end

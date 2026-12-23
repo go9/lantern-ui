@@ -39,7 +39,7 @@ defmodule LanternUI.AvatarTest do
   end
 
   test "a photo fills the shape, and no size means md" do
-    css = File.read!("priv/static/lantern_ui.css")
+    css = File.read!("assets/css/lantern_ui.css")
     assert css =~ ~r/\.lui-avatar > img \{[^}]*object-fit: cover;/
     assert css =~ ~r/\.lui-avatar \{[^}]*width: 2\.5rem;[^}]*border-radius: 999px;/
   end

@@ -9,8 +9,6 @@ defmodule LanternUI.EpicPiecesTest do
       :data_table
     ]
 
-  alias LanternUI.ARIAConformance
-
   defp html(rendered), do: rendered_to_string(rendered)
 
   test "message renders the quote slot" do

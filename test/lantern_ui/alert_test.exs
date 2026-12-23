@@ -109,7 +109,7 @@ defmodule LanternUI.AlertTest do
   end
 
   test "the body takes the free width, with or without an icon" do
-    css = File.read!("priv/static/lantern_ui.css")
+    css = File.read!("assets/css/lantern_ui.css")
     assert css =~ ~r/\.lui-alert \{[^}]*display: flex;/
     assert css =~ ~r/\.lui-alert-body \{ flex: 1; min-width: 0;[^}]*overflow-wrap: anywhere;/
     assert css =~ ~r/\.lui-alert-close:focus-visible \{ outline:/

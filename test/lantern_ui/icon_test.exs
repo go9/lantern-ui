@@ -57,7 +57,7 @@ defmodule LanternUI.IconTest do
   test "is hidden from screen readers and sits on the text's line" do
     assert render_icon("photo") =~ ~s(aria-hidden="true")
 
-    assert File.read!("priv/static/lantern_ui.css") =~
+    assert File.read!("assets/css/lantern_ui.css") =~
              ~r/\.lui-icon \{[^}]*vertical-align: -0\.125em;/
   end
 end

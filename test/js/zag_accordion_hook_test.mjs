@@ -17,7 +17,7 @@ afterEach(() => {
 })
 
 test("the stylesheet disables accordion transitions for reduced motion", async () => {
-  const css = await readFile(new URL("../../priv/static/lantern_ui.css", import.meta.url), "utf8")
+  const css = await readFile(new URL("../../assets/css/lantern_ui.css", import.meta.url), "utf8")
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)/)
   assert.match(css, /\.lui-accordion-trigger,\s*\.lui-accordion-icon \{ transition: none; \}/)
 })

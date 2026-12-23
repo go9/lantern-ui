@@ -43,7 +43,7 @@ defmodule LanternUI.DocExamplesTest do
 
   # `[{"button.button 2", code}]`: the second example in the docs of `button/1`.
   defp examples do
-    for module <- LanternUI.__components__() |> Map.values() |> Enum.uniq(),
+    for module <- LanternUI.__all__() |> Map.values() |> Enum.uniq(),
         {:docs_v1, _, _, _, moduledoc, _, docs} = Code.fetch_docs(module),
         components = Map.keys(module.__components__()),
         {name, %{"en" => text}} <-
@@ -73,6 +73,7 @@ defmodule LanternUI.DocExamplesTest do
         defmodule unquote(:"Elixir.LanternUI.DocExample#{System.unique_integer([:positive])}") do
           use Phoenix.Component
           use LanternUI
+          use LanternUI.Agent
           import LanternUI.DocExamplesTest.Routes, warn: false
           alias Phoenix.LiveView.JS, warn: false
           def example(var!(assigns)), do: unquote(template)

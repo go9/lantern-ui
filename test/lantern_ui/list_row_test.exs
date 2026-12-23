@@ -105,7 +105,7 @@ defmodule LanternUI.ListRowTest do
     assert Floki.text(Floki.find(doc, ".lui-list-row-line > .lui-list-row-name")) == long
     assert Floki.find(doc, ".lui-list-row-line > .lui-list-row-parent") != []
 
-    css = File.read!("priv/static/lantern_ui.css")
+    css = File.read!("assets/css/lantern_ui.css")
     ellipsis = "overflow: hidden; text-overflow: ellipsis;"
     assert css =~ ".lui-list-row-line > span { #{ellipsis} }"
     assert css =~ ".lui-list-row-subtitle { #{ellipsis} white-space: nowrap; }"
