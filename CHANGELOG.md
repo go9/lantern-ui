@@ -28,6 +28,10 @@ All notable changes to this project are documented here. The format follows
 - `data_table`: every selection event has the id of its table as `table`.
 - `command` without `on_search` filters its own items while people type.
 - `select` and `autocomplete`: `required` works.
+- `textarea`: `max_rows` lets it grow with its text.
+- `color_input`: the color can be typed, and the whole field opens the picker.
+- `config :lantern_ui, :translate_error` for the errors of a changeset, such as with Gettext.
+- Every form field takes `errors` and says its description, help and errors to a screen reader.
 
 ### Changed
 - `button`: `color` shows in every variant. An `outline` or `ghost` `danger` button has red text, and the outline a red border; it looked like a neutral one.
@@ -64,6 +68,10 @@ All notable changes to this project are documented here. The format follows
 - `select` with several choices shows their names, and "3 selected" only when they do not fit. Tab takes the marked option along.
 - `command` marks its first item when it opens, so Enter runs it.
 - `select` and `autocomplete` follow a `value` that changes on the server, without `controlled`.
+- `switch`, `radio` and `slider` are plain HTML fields: `phx-change` on the form, a value of the server always arrives, and no script holds their state.
+- A `checkbox` in a list (`name="tags[]"`) posts its own value, and nothing when it is off.
+- `color_input` without a value posts `""`, not `"#000000"`.
+- Text fields have 16px text on touch screens, so iOS does not zoom in.
 
 ### Deprecated
 - `area_chart` and `line_chart`: use `time_series_chart`. `alert` `hide_close`, `stat_card` `href` inside the app, `sparkline` `color` and the chart's `select_event` and `hover_event` also warn; `docs/UPGRADING.md` says what to write.
@@ -75,6 +83,8 @@ All notable changes to this project are documented here. The format follows
 - Attributes and slots of the date fields and the popups that did nothing or have a shorter way now, and the hook `LanternMenu`. See `docs/UPGRADING.md`.
 - Saved views, `hidden_columns`, `info_modal_id`, `bordered` and the labels of the buttons of `data_table`. See `docs/UPGRADING.md`.
 - Attributes and slots of `select`, `autocomplete` and `command` that had no effect or a simpler way. See `docs/UPGRADING.md`.
+- `controlled`, `on_change` and `on_change_client` on `switch`, `radio` and `slider`, and their `set` events. See `docs/UPGRADING.md`.
+- `<.input>` with the types `switch`, `radio` and `slider`, which rendered a text box, raises.
 
 ### Fixed
 - `button`: text on a `soft` button, and on a hovered one of any variant, reaches 4.5:1.
@@ -108,6 +118,8 @@ All notable changes to this project are documented here. The format follows
 - `autocomplete`: a choice survives a patch and a reconnect, Enter waits for the results, and the list opens in full again after a choice.
 - `select` and `autocomplete` show what the form will send after a reset.
 - `command`: Tab stays inside, and with two palettes on a page the hotkey opens one.
+- `switch`, `radio` and `slider` showed an old value, and could save it, after the server had changed it.
+- The thumb of `switch` fits its track, and long words wrap in every field.
 
 ## [0.12.0] - 2026-12-22
 
