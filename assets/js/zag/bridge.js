@@ -81,11 +81,16 @@ export function createZagLiveHook(config) {
     beforeUpdate() {
       if (config.controlledKeys) this.beforeAttrs = snapshotDataset(this.el, config.controlledKeys)
       config.beforeUpdate?.(this)
+      componentOf(this)?.releaseIds()
     },
 
     updated() {
       const component = componentOf(this)
       if (!component) return
+      component.restoreAttrs()
+      // Shield the parts this patch added, like the ones there at mount.
+      const shield = this.el.getAttribute("phx-mounted")
+      if (shield) this.liveSocket?.execJS(this.el, shield)
       try {
         config.update?.(this, component)
       } finally {
@@ -407,7 +412,7 @@ export class Component {
     this.api = this.initApi()
     this.unsubscribe = undefined
     this.lastUpdatePropsKey = undefined
-    this.spreadCleanups = new Map()
+    this.spreads = new Map()
   }
 
   initMachine(_props) {
@@ -437,8 +442,34 @@ export class Component {
   }
 
   clearSpreadPropsCleanups = () => {
-    for (const cleanup of this.spreadCleanups.values()) cleanup()
-    this.spreadCleanups.clear()
+    for (const { cleanup } of this.spreads.values()) cleanup()
+    this.spreads.clear()
+  }
+
+  /**
+   * LiveView replaces an element whose id the server never rendered, and focus
+   * goes with it. So the ids Zag added step aside while a patch is applied.
+   */
+  releaseIds() {
+    for (const [el, { ownId }] of this.spreads) if (ownId) el.removeAttribute("id")
+  }
+
+  /** Put back what the patch stripped: `spreadProps` skips props it already wrote. */
+  restoreAttrs() {
+    for (const [el, { props, cleanup }] of this.spreads) {
+      if (!el.isConnected) {
+        cleanup()
+        this.spreads.delete(el)
+        continue
+      }
+      for (const [name, value] of Object.entries(props)) {
+        if (value == null || typeof value === "object" || typeof value === "function") continue
+        if (/^(value|checked|selected|children)$/.test(name) || el.hasAttribute(name)) continue
+        const isBoolean = typeof value === "boolean" && !name.startsWith("aria-")
+        if (isBoolean) el.toggleAttribute(name, value)
+        else el.setAttribute(name, value)
+      }
+    }
   }
 
   destroy = () => {
@@ -450,8 +481,9 @@ export class Component {
   }
 
   spreadProps = (el, props) => {
+    const ownId = this.spreads.get(el)?.ownId ?? !el.id
     const cleanup = spreadProps(el, props, this.machine.scope.id)
-    this.spreadCleanups.set(el, cleanup)
+    this.spreads.set(el, { cleanup, props, ownId })
   }
 
   updateProps(props, opts) {

@@ -4,12 +4,7 @@ import assert from "node:assert/strict"
 import puppeteer from "puppeteer-core"
 
 const BASE = process.env.BASE || "http://127.0.0.1:4013"
-await fetch(`${BASE}/foundation`) // stop here when no server is running
-const browser = await puppeteer.launch({
-  executablePath: process.env.CHROME_PATH || "/usr/bin/chromium",
-  headless: true,
-  args: ["--no-sandbox"],
-})
+assert.equal((await fetch(`${BASE}/foundation`)).status, 200) // no server, or a page that cannot render
 const checks = []
 const check = (name, run, options = {}) => checks.push({ name, run, options })
 
@@ -24,8 +19,10 @@ const text = (page, selector) => page.$eval(selector, (el) => el.textContent.tri
 
 const pick = async (page, id, value) => {
   await page.click(`#${id}`)
+  const option = `#${id}-select [data-part="item"][data-value="${value}"]`
+  await page.waitForSelector(option, { visible: true })
   await settle()
-  await page.click(`#${id}-select [data-part="item"][data-value="${value}"]`)
+  await page.click(option)
   await settle()
 }
 const formData = (page, id) =>
@@ -82,6 +79,69 @@ check("select: a controlled select follows the server", async (page) => {
   assert.equal(await page.$eval('#controlled-select [data-part="hidden-select"]', (el) => el.value), "archived")
 })
 
+check("scope: a tree leaves attributes outside it to the server", async (page) => {
+  await page.click("#other")
+  await settle()
+  assert.equal(await page.$eval("#outsider", (el) => el.getAttribute("aria-selected")), "true")
+})
+
+check("scope: controlled radio, slider, accordion and pager follow the server", async (page) => {
+  await page.click("#other")
+  await settle()
+  const state = await page.evaluate(() => ({
+    radio: document.querySelector('#radio input[value="b"]').checked,
+    slider: document.querySelector("#slider-slider [role=slider]").getAttribute("aria-valuenow"),
+    accordion: [...document.querySelectorAll("#accordion button")].map((b) => b.getAttribute("aria-expanded")),
+    pager: document.querySelector("#pager [aria-current=page]")?.textContent.trim(),
+  }))
+  assert.deepEqual(state, { radio: true, slider: "70", accordion: ["false", "true"], pager: "3" })
+})
+
+// A patch from elsewhere: a script click moves no focus and dismisses nothing.
+const patch = async (page) => {
+  await page.evaluate(() => document.querySelector("#tick").click())
+  await settle()
+}
+const focused = (page) => page.evaluate(() => document.activeElement.closest("[phx-hook]")?.id)
+
+check("patch: a slider keeps focus and its value", async (page) => {
+  await page.focus("#free-slider-slider [role=slider]")
+  await page.keyboard.press("ArrowRight")
+  await settle()
+  await patch(page)
+  assert.equal(await focused(page), "free-slider-slider")
+  await page.keyboard.press("ArrowRight")
+  await settle()
+  assert.equal(await page.$eval("#free-slider-slider [role=slider]", (el) => el.getAttribute("aria-valuenow")), "22")
+})
+
+check("patch: an open dropdown stays open and keeps the keyboard", async (page) => {
+  await page.focus("#dropdown [data-part=trigger] button")
+  await page.keyboard.press("Enter")
+  await settle()
+  await patch(page)
+  assert.equal(await focused(page), "dropdown")
+  assert.equal(await page.$eval("#dropdown [data-part=content]", (el) => el.checkVisibility()), true)
+  await page.keyboard.press("ArrowDown")
+  await settle()
+  assert.equal(await page.$eval("#dropdown [data-part=item]", (el) => el.hasAttribute("data-highlighted")), true)
+})
+
+check("patch: a radio keeps focus", async (page) => {
+  await page.focus('#radio input[value="a"]')
+  await patch(page)
+  assert.equal(await focused(page), "radio")
+})
+
+check("patch: an accordion item that arrived later stays open", async (page) => {
+  await patch(page)
+  await page.click("#growing button")
+  await settle()
+  await patch(page)
+  assert.equal(await page.$eval("#growing button", (el) => el.getAttribute("aria-expanded")), "true")
+  assert.equal(await page.$eval("#late-panel", (el) => el.checkVisibility()), true)
+})
+
 check("dialogs stay inside a phone screen without a host box-sizing reset", async (page) => {
   for (const id of ["modal", "alert", "command", "sheet"]) {
     await page.evaluate((id) => {
@@ -106,22 +166,35 @@ check("pressed buttons fill a bookmark, not every icon", async (page) => {
 })
 
 let failed = 0
-for (const { name, run, options } of checks.filter(({ name }) => name.includes(process.argv[2] || ""))) {
-  const page = await browser.newPage()
-  const errors = []
-  page.on("pageerror", (error) => errors.push(error.message))
-  try {
-    await page.setViewport({ width: 1280, height: 900, ...options.viewport })
-    if (options.media) await page.emulateMediaFeatures(options.media)
-    await open(page, options.path)
-    await run(page)
-    assert.deepEqual(errors, [])
-    console.log(`ok - ${name}`)
-  } catch (error) {
-    failed++
-    console.log(`not ok - ${name}\n  ${error.message.split("\n").join("\n  ")}`)
+const queue = checks.filter(({ name }) => name.includes(process.argv[2] || ""))
+
+async function worker() {
+  const browser = await puppeteer.launch({
+    executablePath: process.env.CHROME_PATH || "/usr/bin/chromium",
+    headless: true,
+    args: ["--no-sandbox"],
+  })
+  while (queue.length) {
+    const { name, run, options } = queue.shift()
+    const page = await browser.newPage()
+    page.setDefaultTimeout(5000)
+    const errors = []
+    page.on("pageerror", (error) => errors.push(error.message))
+    try {
+      await page.setViewport({ width: 1280, height: 900, ...options.viewport })
+      if (options.media) await page.emulateMediaFeatures(options.media)
+      await open(page, options.path)
+      await run(page)
+      assert.deepEqual(errors, [])
+      console.log(`ok - ${name}`)
+    } catch (error) {
+      failed++
+      console.log(`not ok - ${name}\n  ${error.message.split("\n").join("\n  ")}`)
+    }
+    await page.close()
   }
-  await page.close()
+  await browser.close()
 }
-await browser.close()
+// Focus needs a front window, so parallel checks get a browser each, not a tab.
+await Promise.all([worker(), worker(), worker()])
 process.exit(failed ? 1 : 0)

@@ -8,7 +8,7 @@ defmodule LanternUI.QA.FoundationLive do
 
   def mount(_params, _session, socket) do
     {:ok,
-     assign(socket, options: @options, submitted: nil, controlled: [], accept: true, tick: 0)}
+     assign(socket, options: @options, submitted: nil, controlled: [], accept: true, tick: 0, other?: false)}
   end
 
   def handle_event("submit", params, socket),
@@ -19,6 +19,7 @@ defmodule LanternUI.QA.FoundationLive do
       {:noreply, if(socket.assigns.accept, do: assign(socket, :controlled, value), else: socket)}
 
   def handle_event("refuse", _params, socket), do: {:noreply, assign(socket, :accept, false)}
+  def handle_event("other", _params, socket), do: {:noreply, assign(socket, :other?, true)}
   def handle_event("tick", _params, socket), do: {:noreply, update(socket, :tick, &(&1 + 1))}
   def handle_event(_event, _params, socket), do: {:noreply, socket}
 
@@ -45,7 +46,7 @@ defmodule LanternUI.QA.FoundationLive do
       controlled
     />
     <.dropdown id="dropdown" label="Dropdown">
-      <.dropdown_button>First</.dropdown_button>
+      <.dropdown_button>First {@tick}</.dropdown_button>
     </.dropdown>
     <.menu id="menu" label="Menu">
       <.menu_item>First</.menu_item>
@@ -62,6 +63,30 @@ defmodule LanternUI.QA.FoundationLive do
     <.side_panel_toggle id="panel-toggle" panel_id="tick" panel_key="qa" open label="Panel" />
     <.button id="pressed-other" pressed><.icon name="funnel" /></.button>
     <.button id="pressed-bookmark" pressed><.icon name="bookmark" /></.button>
+    <button id="other" phx-click="other">Server changes every value</button>
+    <.radio id="radio" name="radio" value={if @other?, do: "b", else: "a"} controlled>
+      <:radio value="a" label="A" />
+      <:radio value="b" label={"B #{@tick}"} />
+    </.radio>
+    <.slider id="slider" name="slider" value={if @other?, do: 70, else: 20} controlled />
+    <.slider id="free-slider" name="free" value={20} label={"Free #{@tick}"} />
+    <.accordion id="accordion" value={if @other?, do: ["b"], else: ["a"]} controlled>
+      <.accordion_item id="a"><:header>A</:header><:panel>Panel A</:panel></.accordion_item>
+      <.accordion_item id="b"><:header>B</:header><:panel>Panel B</:panel></.accordion_item>
+    </.accordion>
+    <.accordion id="growing">
+      <.accordion_item :if={@tick > 0} id="late">
+        <:header>Late {@tick}</:header>
+        <:panel>Late panel</:panel>
+      </.accordion_item>
+    </.accordion>
+    <.pagination
+      id="pager"
+      meta={%{current_page: if(@other?, do: 3, else: 1), total_pages: 5}}
+      patch_fn={fn _ -> "/foundation" end}
+    />
+    <.tree id="tree" label="Tree"><.tree_item id="tree-a" label="A" /></.tree>
+    <div id="outsider" data-part="item" aria-selected={to_string(@other?)}>Not in the tree</div>
     <button id="refuse" phx-click="refuse">Refuse changes</button>
     """
   end
