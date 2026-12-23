@@ -127,11 +127,11 @@ jobs:
           mix compile
           PORT=4013 mix run --no-halt test/qa/server.exs > /tmp/server.log 2>&1 &
           curl --retry 60 --retry-delay 1 --retry-connrefused -fsS -o /dev/null "$BASE/patch"
-      - run: xvfb-run -a -s "-screen 0 1600x1200x24" node test/qa/run.mjs
+      - run: node test/qa/run.mjs
       - if: matrix.browser != 'chrome' && !cancelled()
-        run: xvfb-run -a -s "-screen 0 1600x1200x24" node test/qa/patch.mjs
+        run: node test/qa/patch.mjs
       - if: matrix.browser == 'webkit' && !cancelled()
-        run: xvfb-run -a -s "-screen 0 1600x1200x24" node test/qa/focus.mjs
+        run: node test/qa/focus.mjs
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
