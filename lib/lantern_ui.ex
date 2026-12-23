@@ -121,7 +121,8 @@ defmodule LanternUI do
     decision_row: LanternUI.Components.DecisionRow,
     passage: LanternUI.Components.Passage,
     agent_rail: LanternUI.Components.AgentRail,
-    relative_time: LanternUI.Components.RelativeTime
+    relative_time: LanternUI.Components.RelativeTime,
+    collapsible: LanternUI.Components.Collapsible
   }
 
   @doc false

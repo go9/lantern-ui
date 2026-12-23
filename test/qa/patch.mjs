@@ -98,6 +98,15 @@ const components = {
       [...document.querySelectorAll("#accordion button")].map((el) => el.getAttribute("aria-expanded")).join(),
     selected: "false,true",
   },
+  collapsible: {
+    open: async (page) => {
+      await page.click("#collapsible summary")
+      await type(page, "collapsible-input")
+    },
+    panel: "#collapsible-input",
+    selection: () => document.querySelector("#collapsible-input").value,
+    selected: "kept",
+  },
   tabs: {
     open: async (page) => {
       await page.click('#tabs [data-value="b"]')

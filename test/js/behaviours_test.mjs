@@ -72,9 +72,15 @@ test("persist: details open state round-trips through localStorage", async () =>
     await sleep(10)
     const details = ctx.document.querySelector("details")
     assert.equal(details.open, false)
-    details.open = true
-    details.dispatchEvent(new ctx.window.Event("toggle", { bubbles: true }))
+    details.querySelector("summary").click()
     assert.equal(ctx.window.localStorage.getItem("lantern:persist:demo:box"), "open")
+
+    // LiveView joins and strips `open`, which is not what the reader did.
+    details.open = false
+    details.dispatchEvent(new ctx.window.Event("toggle"))
+    assert.equal(ctx.window.localStorage.getItem("lantern:persist:demo:box"), "open")
+    ctx.window.dispatchEvent(new ctx.window.Event("phx:page-loading-stop"))
+    assert.equal(details.open, true)
 
     details.remove()
     ctx.document.getElementById("host").innerHTML =

@@ -154,8 +154,9 @@ export function installBehaviours(doc = typeof document === "undefined" ? null :
   doc.documentElement.dataset.lanternBehaviours = "1"
   doc.addEventListener("keydown", onListNavKey, true)
   doc.addEventListener("click", onPersistClick)
-  doc.addEventListener("toggle", onPersistToggle, true)
   restoreAll(doc)
+  // Joining puts `open` back the way the server sent it.
+  doc.defaultView?.addEventListener("phx:page-loading-stop", () => restoreAll(doc))
   const Observer = doc.defaultView?.MutationObserver
   if (!Observer) return
   let timer = 0
@@ -166,21 +167,14 @@ export function installBehaviours(doc = typeof document === "undefined" ? null :
   mo.observe(doc.documentElement, { childList: true, subtree: true })
 }
 
+// Only what a person does counts: a patch opens and closes a `<details>` too.
 function onPersistClick(e) {
-  const toggle = e.target.closest("[data-lantern-persist-toggle]")
-  if (!toggle) return
+  const toggle = e.target.closest("[data-lantern-persist-toggle], details[data-lantern-persist] > summary")
+  if (!toggle || e.defaultPrevented) return
   const root = persistRoot(toggle)
   const key = root.getAttribute("data-lantern-persist")
   if (!key) return
   const next = !isPersistedOpen(root)
-  setPersistedOpen(root, next)
+  if (root.tagName !== "DETAILS") setPersistedOpen(root, next)
   writePersist(root, key, next ? "open" : "closed")
-}
-
-function onPersistToggle(e) {
-  const root = e.target
-  if (!root.matches?.("details[data-lantern-persist]")) return
-  const key = root.getAttribute("data-lantern-persist")
-  if (!key) return
-  writePersist(root, key, root.open ? "open" : "closed")
 }

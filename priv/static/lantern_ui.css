@@ -3446,6 +3446,7 @@
 .lui-accordion-header { margin: 0; }
 
 .lui-accordion-trigger {
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -3459,6 +3460,7 @@
   color: var(--lantern-fg);
   text-align: left;
   cursor: pointer;
+  list-style: none;
   outline: none;
   transition: background-color var(--lantern-duration) var(--lantern-ease);
 }
@@ -3481,7 +3483,9 @@
   color: var(--lantern-fg-muted);
   transition: transform var(--lui-accordion-duration, 300ms) var(--lantern-ease);
 }
-.lui-accordion-trigger[aria-expanded="true"] .lui-accordion-icon { transform: rotate(180deg); }
+.lui-accordion-trigger[aria-expanded="true"] .lui-accordion-icon,
+[open] > .lui-accordion-trigger .lui-accordion-icon { transform: rotate(180deg); }
+.lui-accordion-trigger::-webkit-details-marker { display: none; }
 
 .lui-accordion-panel[hidden] { display: none; }
 .lui-accordion-body {

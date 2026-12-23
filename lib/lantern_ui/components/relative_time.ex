@@ -42,7 +42,7 @@ defmodule LanternUI.Components.RelativeTime do
   def relative_time(%{datetime: nil} = assigns), do: ~H""
 
   def relative_time(assigns) do
-    datetime = utc(assigns.datetime)
+    datetime = assigns.datetime |> utc() |> DateTime.truncate(:second)
 
     assigns =
       assigns

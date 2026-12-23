@@ -412,6 +412,7 @@ defmodule LanternUI.ComponentsTest do
                :checkbox,
                :cite_chip,
                :cockpit_dock,
+               :collapsible,
                :color_input,
                :command,
                :data_table,
