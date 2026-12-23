@@ -75,7 +75,12 @@ defmodule LanternUI.Components.AlertDialog do
 
   slot(:title, required: true, doc: "The question.")
   slot(:description, required: true, doc: "What happens, and that it cannot be undone.")
-  slot(:cancel, required: true, doc: "The button that does nothing. It has the focus first.")
+
+  slot(:cancel,
+    required: true,
+    doc: "The button that does nothing. It has the focus first, or the field of `confirm`."
+  )
+
   slot(:action, required: true, doc: "The button that does it.")
 
   def alert_dialog(assigns) do
