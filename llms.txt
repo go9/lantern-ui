@@ -87,7 +87,7 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Calendar
 
-- `calendar/1` — A month-grid calendar primitive — the pane the date pickers compose.
+- `calendar/1` — A month of days.
 
 ### LanternUI.Components.Card
 
@@ -126,10 +126,10 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.DatePicker
 
-- `date_picker/1` — Date-only picker (`YYYY-MM-DD`).
-- `date_range_picker/1` — Start/end date range, bound to two form fields.
-- `date_time_picker/1` — Date + time picker (`YYYY-MM-DDTHH:MM:SS.mmm`).
-- `time_picker/1` — Time-only picker (`HH:MM:SS.mmm`, segments only — no popover).
+- `date_picker/1` — A date.
+- `date_range_picker/1` — The first and the last day of a period, each in its own form field.
+- `date_time_picker/1` — A date and a time.
+- `time_picker/1` — A time of day, without a calendar.
 
 ### LanternUI.Components.DateRangePopover
 
@@ -137,7 +137,7 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.DatetimeField
 
-- `datetime_field/1` — A segmented, directly-editable date/time field — the trigger primitive the date pickers compose (HeroUI-style: `2 / 3 / 2026, 8:45 AM`).
+- `datetime_field/1` — A field with one box for each part of a date or time.
 
 ### LanternUI.Components.DecisionRow
 

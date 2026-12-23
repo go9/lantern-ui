@@ -386,20 +386,21 @@ Slots:
 
 ### LanternUI.Components.Calendar
 
-A month-grid calendar primitive — the pane the date pickers compose.
+`calendar/1` shows one month of days to pick from.
 
 #### `calendar/1`
 
-A month-grid calendar primitive — the pane the date pickers compose.
+A month of days.
 
-- `class` (:any) — Extra classes merged onto the root element.
-- `id` (:string, required) — Stable DOM id (state is persisted per id).
-- `max` (:string) — ISO date; later days are disabled
-- `min` (:string) — ISO date; earlier days are disabled
-- `month` ({:struct, Date}) — month to display; defaults to selected || today
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `selected` ({:struct, Date}) — Currently selected date; highlighted in the grid.
-- `week_start` (:integer, values: 0, 1, 2, 3, 4, 5, 6, default 0) — First weekday column; 0 is Sunday, 1 is Monday.
+- `class` (:any) — Extra classes.
+- `id` (:string) — Id of the calendar, sent with `on_change`.
+- `max` (:any) — Last day that can be picked.
+- `min` (:any) — First day that can be picked.
+- `month` (:any) — Any day of the month to show.
+- `on_change` (:string) — Event sent to the server when a day is picked, with its `id` and `value`.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `selected` (:any) — The picked day, a `Date` or text such as `2026-12-24`.
+- `week_start` (:integer, values: 0, 1, 2, 3, 4, 5, 6, default 0) — First day of the week: 0 is Sunday, 1 is Monday.
 
 ### LanternUI.Components.Card
 
@@ -727,110 +728,90 @@ Slots:
 
 ### LanternUI.Components.DatePicker
 
-Date/time pickers composed from LanternUI primitives.
+Form fields for a date, a time, both, or two dates that make a period.
 
 #### `date_picker/1`
 
-Date-only picker (`YYYY-MM-DD`).
+A date.
 
-- `class` (:any) — Extra classes merged onto the root element.
-- `description` (:string) — Helper text under the label stack.
-- `disabled` (:boolean, default false) — Render disabled and non-interactive.
-- `display_format` (:string) — Accepted; has no effect yet.
-- `errors` (:list, default []) — Validation messages; derived from field when used.
-- `field` ({:struct, Phoenix.HTML.FormField}) — Form field; derives id, name, value, and errors.
-- `form` (:string) — HTML form attribute forwarded to the hidden value input (for editors outside the form element)
-- `help_text` (:string) — Trailing help line under the field when no errors.
-- `id` (:any) — Element id; derived from field when omitted.
-- `label` (:string) — Primary label above the control.
-- `max` (:string) — ISO max date; later calendar days are disabled.
-- `min` (:string) — ISO min date; earlier calendar days are disabled.
-- `name` (:any) — Form input name; derived from field when omitted.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `size` (:string, values: xs, sm, md, lg, xl, default "md") — Control density / type scale.
-- `sublabel` (:string) — Secondary label line under the primary label.
-- `value` (:any) — Canonical date string or Date struct.
-- `week_start` (:integer, values: 0, 1, 2, 3, 4, 5, 6, default 0) — First weekday column; 0 is Sunday, 1 is Monday.
-Slots:
-- `:inner_prefix` — Affix inside the control, before the segments.
-- `:inner_suffix` — Affix inside the control, after the segments.
-- `:outer_prefix` — Affix outside the control, before the wrap.
-- `:outer_suffix` — Affix outside the control, after the wrap.
+- `class` (:any) — Extra classes.
+- `description` (:string) — A line under the label.
+- `disabled` (:boolean, default false) — Dims it, blocks it and leaves it out of the form.
+- `errors` (:list, default []) — Error messages.
+- `field` ({:struct, Phoenix.HTML.FormField}) — Gives the id, name, value and errors.
+- `format` (:string) — Order of the date, such as `dd.mm.yyyy`.
+- `help_text` (:string) — A line under the field, until there is an error.
+- `id` (:any) — Id of the input.
+- `label` (:string) — Text above the field.
+- `max` (:any) — Last day the calendar offers.
+- `min` (:any) — First day the calendar offers, a `Date` or its text.
+- `name` (:any) — Name of the value in the form.
+- `rest` (:global) — Attributes of the input, such as `phx-change`.
+- `size` (:string, values: xs, sm, md, lg, xl, default "md") — Height of the field.
+- `sublabel` (:string) — Quieter text next to the label.
+- `value` (:any) — A `Date`, or text such as `2026-12-24`.
+- `week_start` (:integer, values: 0, 1, 2, 3, 4, 5, 6, default 0) — First day of the week: 0 is Sunday, 1 is Monday.
 
 #### `date_range_picker/1`
 
-Start/end date range, bound to two form fields.
+The first and the last day of a period, each in its own form field.
 
-- `class` (:any) — Extra classes merged onto the root element.
-- `disabled` (:boolean, default false) — Render disabled and non-interactive.
-- `display_format` (:string) — Accepted; has no effect.
-- `end_field` ({:struct, Phoenix.HTML.FormField}, required) — Form field for the range end.
-- `id` (:any) — Element id prefix; derived from the start field when nil.
-- `label` (:string) — Primary label above the pair.
-- `max` (:any) — ISO string or Date; later days are disabled.
-- `min` (:any) — ISO string or Date; earlier days are disabled.
-- `navigation` (:string) — Accepted; has no effect.
-- `placeholder` (:string) — Accepted; has no effect.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `separator` (:string, default "to") — Text rendered between the two controls.
-- `size` (:string, values: xs, sm, md, lg, xl, default "md") — Control density / type scale.
-- `start_field` ({:struct, Phoenix.HTML.FormField}, required) — Form field for the range start.
-- `week_start` (:integer, values: 0, 1, 2, 3, 4, 5, 6, default 0) — First weekday column; 0 is Sunday, 1 is Monday.
+- `class` (:any) — Extra classes.
+- `disabled` (:boolean, default false) — Dims it, blocks it and leaves it out of the form.
+- `end_field` ({:struct, Phoenix.HTML.FormField}, required) — Form field of the last day.
+- `format` (:string) — Order of the date, such as `dd.mm.yyyy`.
+- `id` (:any) — Id of the group.
+- `label` (:string) — Text above the two fields.
+- `max` (:any) — Last day the calendar offers.
+- `min` (:any) — First day the calendar offers, a `Date` or its text.
+- `rest` (:global) — Attributes of the group.
+- `separator` (:string) — Text between the two fields.
+- `size` (:string, values: xs, sm, md, lg, xl, default "md") — Height of the fields.
+- `start_field` ({:struct, Phoenix.HTML.FormField}, required) — Form field of the first day.
+- `week_start` (:integer, values: 0, 1, 2, 3, 4, 5, 6, default 0) — First day of the week: 0 is Sunday, 1 is Monday.
 
 #### `date_time_picker/1`
 
-Date + time picker (`YYYY-MM-DDTHH:MM:SS.mmm`).
+A date and a time.
 
-- `class` (:any) — Extra classes merged onto the root element.
-- `description` (:string) — Helper text under the label stack.
-- `disabled` (:boolean, default false) — Render disabled and non-interactive.
-- `display_format` (:string) — Accepted; has no effect yet.
-- `errors` (:list, default []) — Validation messages; derived from field when used.
-- `field` ({:struct, Phoenix.HTML.FormField}) — Form field; derives id, name, value, and errors.
-- `form` (:string) — HTML form attribute forwarded to the hidden value input (for editors outside the form element)
-- `help_text` (:string) — Trailing help line under the field when no errors.
-- `id` (:any) — Element id; derived from field when omitted.
-- `label` (:string) — Primary label above the control.
-- `max` (:string) — ISO max date; later calendar days are disabled.
-- `min` (:string) — ISO min date; earlier calendar days are disabled.
-- `name` (:any) — Form input name; derived from field when omitted.
-- `precision` (:atom, values: minute, second, millisecond, default :minute) — Finest time segment shown in the field.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `size` (:string, values: xs, sm, md, lg, xl, default "md") — Control density / type scale.
-- `sublabel` (:string) — Secondary label line under the primary label.
-- `time_format` (:string) — Accepted; has no effect yet.
-- `value` (:any) — Canonical datetime string or DateTime/NaiveDateTime.
-- `week_start` (:integer, values: 0, 1, 2, 3, 4, 5, 6, default 0) — First weekday column; 0 is Sunday, 1 is Monday.
-Slots:
-- `:inner_prefix` — Affix inside the control, before the segments.
-- `:inner_suffix` — Affix inside the control, after the segments.
-- `:outer_prefix` — Affix outside the control, before the wrap.
-- `:outer_suffix` — Affix outside the control, after the wrap.
+- `class` (:any) — Extra classes.
+- `description` (:string) — A line under the label.
+- `disabled` (:boolean, default false) — Dims it, blocks it and leaves it out of the form.
+- `errors` (:list, default []) — Error messages.
+- `field` ({:struct, Phoenix.HTML.FormField}) — Gives the id, name, value and errors.
+- `format` (:string) — Order of the date and the clock, such as `dd.mm.yyyy 24h`.
+- `help_text` (:string) — A line under the field, until there is an error.
+- `id` (:any) — Id of the input.
+- `label` (:string) — Text above the field.
+- `max` (:any) — Last day the calendar offers.
+- `min` (:any) — First day the calendar offers, a `Date` or its text.
+- `name` (:any) — Name of the value in the form.
+- `precision` (:string, values: minute, second, millisecond, default "minute") — The smallest part of the time that is shown.
+- `rest` (:global) — Attributes of the input, such as `phx-change`.
+- `size` (:string, values: xs, sm, md, lg, xl, default "md") — Height of the field.
+- `sublabel` (:string) — Quieter text next to the label.
+- `value` (:any) — A `NaiveDateTime` or `DateTime`, or its ISO 8601 text.
+- `week_start` (:integer, values: 0, 1, 2, 3, 4, 5, 6, default 0) — First day of the week: 0 is Sunday, 1 is Monday.
 
 #### `time_picker/1`
 
-Time-only picker (`HH:MM:SS.mmm`, segments only — no popover).
+A time of day, without a calendar.
 
-- `class` (:any) — Extra classes merged onto the root element.
-- `description` (:string) — Helper text under the label stack.
-- `disabled` (:boolean, default false) — Render disabled and non-interactive.
-- `errors` (:list, default []) — Validation messages; derived from field when used.
-- `field` ({:struct, Phoenix.HTML.FormField}) — Form field; derives id, name, value, and errors.
-- `form` (:string) — HTML form attribute forwarded to the hidden value input (for editors outside the form element)
-- `help_text` (:string) — Trailing help line under the field when no errors.
-- `id` (:any) — Element id; derived from field when omitted.
-- `label` (:string) — Primary label above the control.
-- `name` (:any) — Form input name; derived from field when omitted.
-- `precision` (:atom, values: minute, second, millisecond, default :minute) — Finest time segment shown in the field.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `size` (:string, values: xs, sm, md, lg, xl, default "md") — Control density / type scale.
-- `sublabel` (:string) — Secondary label line under the primary label.
-- `value` (:any) — Canonical time string or Time struct.
-Slots:
-- `:inner_prefix` — Affix inside the control, before the segments.
-- `:inner_suffix` — Affix inside the control, after the segments.
-- `:outer_prefix` — Affix outside the control, before the wrap.
-- `:outer_suffix` — Affix outside the control, after the wrap.
+- `class` (:any) — Extra classes.
+- `description` (:string) — A line under the label.
+- `disabled` (:boolean, default false) — Dims it, blocks it and leaves it out of the form.
+- `errors` (:list, default []) — Error messages.
+- `field` ({:struct, Phoenix.HTML.FormField}) — Gives the id, name, value and errors.
+- `format` (:string) — The clock, `12h` or `24h`.
+- `help_text` (:string) — A line under the field, until there is an error.
+- `id` (:any) — Id of the input.
+- `label` (:string) — Text above the field.
+- `name` (:any) — Name of the value in the form.
+- `precision` (:string, values: minute, second, millisecond, default "minute") — The smallest part of the time that is shown.
+- `rest` (:global) — Attributes of the input, such as `phx-change`.
+- `size` (:string, values: xs, sm, md, lg, xl, default "md") — Height of the field.
+- `sublabel` (:string) — Quieter text next to the label.
+- `value` (:any) — A `Time`, or text such as `08:45`.
 
 ### LanternUI.Components.DateRangePopover
 
@@ -866,24 +847,23 @@ Slots:
 
 ### LanternUI.Components.DatetimeField
 
-A segmented, directly-editable date/time field — the trigger primitive the date pickers compose (HeroUI-style: `2 / 3 / 2026, 8:45 AM`).
+`datetime_field/1` edits a date, a time or both, one part at a time.
 
 #### `datetime_field/1`
 
-A segmented, directly-editable date/time field — the trigger primitive the date pickers compose (HeroUI-style: `2 / 3 / 2026, 8:45 AM`).
+A field with one box for each part of a date or time.
 
-- `class` (:any) — Extra classes merged onto the root element.
-- `disabled` (:boolean, default false) — Render disabled and non-interactive.
-- `form` (:string) — the form attribute forwarded to the hidden input
-- `id` (:string, required) — Stable DOM id for the datetime field hook.
-- `mode` (:atom, values: date, time, datetime, default :date) — Which segment set to show: date, time, or both.
-- `name` (:string) — omit for a non-submitting field (no name on the hidden input)
-- `nullable` (:boolean, default true) — Allow clearing all segments to empty/null.
-- `precision` (:atom, values: minute, second, millisecond, default :minute) — Finest time segment shown; coarser parts stay zeroed.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `value` (:any) — canonical string (see value contract) or nil
+- `class` (:any) — Extra classes.
+- `disabled` (:boolean, default false) — Dims it, blocks it and leaves it out of the form.
+- `format` (:string) — Order of the date and the clock, such as `dd.mm.yyyy 24h`, or one of the two.
+- `id` (:string) — Id of the input that holds the value.
+- `mode` (:string, values: date, time, datetime, default "date") — What it edits.
+- `name` (:string) — Name of the value in the form.
+- `precision` (:string, values: minute, second, millisecond, default "minute") — The smallest part of a time that is shown.
+- `rest` (:global) — `aria-*` goes to the group of parts, the rest, such as `phx-change`, to the input.
+- `value` (:any) — A `Date`, `Time`, `NaiveDateTime` or `DateTime`, or its ISO 8601 text.
 Slots:
-- `:suffix` — trailing affix inside the field (e.g.
+- `:suffix` — Something at the end of the field, such as a button.
 
 ### LanternUI.Components.DecisionRow
 
