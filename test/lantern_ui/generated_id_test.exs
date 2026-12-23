@@ -69,6 +69,7 @@ defmodule LanternUI.GeneratedIdTest do
         <.copy_button value={"V #{@tick}"} />
         <.copy_field label={"L #{@tick}"} value={"V #{@tick}"} secret />
       </section>
+      <section data-case="shortcut"><.shortcut key="c" phx-value-n={@tick} /></section>
       <section data-case="stat">
         <.stat_grid>
           <:stat label={"S #{@tick}"} value={@tick} sparkline_series={[1, 2, @tick]} />

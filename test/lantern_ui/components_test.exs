@@ -465,6 +465,7 @@ defmodule LanternUI.ComponentsTest do
                :separator,
                :settings,
                :sheet,
+               :shortcut,
                :side_panel,
                :skeleton,
                :slider,

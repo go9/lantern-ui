@@ -123,7 +123,8 @@ defmodule LanternUI do
     agent_rail: LanternUI.Components.AgentRail,
     relative_time: LanternUI.Components.RelativeTime,
     collapsible: LanternUI.Components.Collapsible,
-    copy_button: LanternUI.Components.CopyButton
+    copy_button: LanternUI.Components.CopyButton,
+    shortcut: LanternUI.Components.Shortcut
   }
 
   @doc false

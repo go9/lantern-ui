@@ -64,6 +64,39 @@ test("list nav: j/k, arrows, Home/End, Enter clicks the row link", async () => {
   }
 })
 
+test("list nav: from anywhere on the page with data-lantern-list-nav=page", () => {
+  const ctx = withDoc(`
+    <button id="out">Out</button><input id="field">
+    <ul data-lantern-list-nav="page">
+      <li data-lantern-list-item><a href="#one">One</a><button>Star</button></li>
+      <li data-lantern-list-item><a href="#two">Two</a></li>
+    </ul>`)
+  try {
+    const [out, field] = ["out", "field"].map((id) => ctx.document.getElementById(id))
+    const items = [...ctx.document.querySelectorAll("[data-lantern-list-item]")]
+    const active = () => ctx.document.activeElement
+    out.focus()
+    keydown(out, "ArrowDown")
+    assert.equal(active(), out) // arrows belong to what has focus
+    keydown(out, "j")
+    assert.equal(active(), items[0])
+    keydown(items[0], "j")
+    out.focus()
+    keydown(out, "k")
+    assert.equal(active(), items[1])
+    field.focus()
+    keydown(field, "j")
+    assert.equal(active(), field)
+
+    let opened = false
+    items[0].querySelector("a").addEventListener("click", () => (opened = true))
+    keydown(items[0].querySelector("button"), "Enter")
+    assert.equal(opened, false)
+  } finally {
+    ctx.unmount()
+  }
+})
+
 test("persist: details open state round-trips through localStorage", async () => {
   const ctx = withDoc(`<div id="host"></div>`)
   try {

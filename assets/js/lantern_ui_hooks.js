@@ -1883,6 +1883,7 @@ const LanternSelectLegacy = {
 const LanternRelativeTime = lazyZag(() => import("./hooks/relative_time.js").then((m) => m.LanternRelativeTime))
 
 const LanternCopy = lazyZag(() => import("./hooks/copy_button.js").then((m) => m.LanternCopy))
+const LanternShortcut = lazyZag(() => import("./hooks/shortcut.js").then((m) => m.LanternShortcut))
 const LanternSecret = lazyZag(() => import("./hooks/copy_button.js").then((m) => m.LanternSecret))
 
 const LanternAutocomplete = {
@@ -4302,6 +4303,7 @@ export const Hooks = {
   LanternRelativeTime,
   LanternCopy,
   LanternSecret,
+  LanternShortcut,
 }
 export {
   ChartHover,
@@ -4339,6 +4341,7 @@ export {
   LanternRelativeTime,
   LanternCopy,
   LanternSecret,
+  LanternShortcut,
 }
 export default Hooks
 
