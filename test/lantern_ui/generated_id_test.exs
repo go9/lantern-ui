@@ -40,6 +40,7 @@ defmodule LanternUI.GeneratedIdTest do
       </section>
       <section data-case="alert">
         <.alert title={"A #{@tick}"}>{@tick}</.alert>
+        <.alert title="Twin" closable />
       </section>
       <section data-case="switch"><.switch label={"S #{@tick}"} checked={@tick > 0} /></section>
       <section data-case="radio">
@@ -65,6 +66,7 @@ defmodule LanternUI.GeneratedIdTest do
       <section data-case="stat">
         <.stat_grid>
           <:stat label={"S #{@tick}"} value={@tick} sparkline_series={[1, 2, @tick]} />
+          <:stat label="Twin" value="1" sparkline_series={[1, 2]} />
         </.stat_grid>
       </section>
       <section data-case="breadcrumb">
@@ -87,6 +89,16 @@ defmodule LanternUI.GeneratedIdTest do
     view |> element("button", "Tick") |> render_click()
     now = view |> render_click("tick") |> ids()
     assert for({name, ids} <- now, ids != before[name], do: name) == []
+  end
+
+  test "two instances without an id get different ids, before and after a patch" do
+    {:ok, view, html} = live_isolated(Phoenix.ConnTest.build_conn(), Live)
+
+    for html <- [html, render_click(view, "tick")], name <- ["alert", "stat"] do
+      {"id", ids} = html |> ids() |> Map.fetch!(name) |> List.keyfind("id", 0)
+      assert length(ids) >= 2
+      assert ids == Enum.uniq(ids), "#{name} repeats an id: #{inspect(ids)}"
+    end
   end
 
   defp ids(html) do
