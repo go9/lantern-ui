@@ -74,8 +74,8 @@ defmodule LanternUI.Components.Select do
   attr(:options, :list,
     default: [],
     doc:
-      "Values, `{label, value}` tuples, `%{label, value, keywords, hint}` maps, or `{group, options}`. " <>
-        "The `hint` is a few words at the end of the row."
+      "Values, `{label, value}` tuples, `%{label, value, keywords, description}` maps, or `{group, options}`. " <>
+        "The `description` is a few words at the end of the row."
   )
 
   attr(:value, :any, default: nil, doc: "The chosen value, or a list of them with `multiple`.")
@@ -393,7 +393,7 @@ defmodule LanternUI.Components.Select do
       data-value={@option.value}
       data-label={@slot != [] && @option.label}
       data-keywords={@option.keywords}
-      data-hint={@option[:hint]}
+      data-description={@option[:description]}
       aria-selected={to_string(@option.selected)}
     >
       <%= if @slot == [] do %>

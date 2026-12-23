@@ -3170,7 +3170,7 @@ Picks from a list of options.
 - `no_results_text` (:string) — Shown when the search finds nothing.
 - `on_change` (:string) — Event sent on a pick with `%{"id" => id, "value" => values}`, always a list.
 - `on_change_client` (:string) — Name of a bubbling DOM event with the same content in `detail`.
-- `options` (:list, default []) — Values, `{label, value}` tuples, `%{label, value, keywords, hint}` maps, or `{group, options}`.
+- `options` (:list, default []) — Values, `{label, value}` tuples, `%{label, value, keywords, description}` maps, or `{group, options}`.
 - `placeholder` (:string) — Shown while nothing is chosen.
 - `prompt` (:string) — First, empty option of a `native` select.
 - `rest` (:global) — `form`, `required` and `phx-change` go to the form control, the rest to the button.

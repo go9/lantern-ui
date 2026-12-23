@@ -48,7 +48,7 @@ BASE=http://127.0.0.1:4013 CHROME_PATH="/Applications/Brave Browser.app/Contents
 
   | Name | What it is |
   |---|---|
-  | `description` | A line under a title or a label |
+  | `description` | A line under a title or a label, or a few words at the end of an option |
   | `help_text` | A line under a control. An error takes its place |
   | `hint` | An explanation behind an "i" |
   | `sublabel` | Quiet text beside a label |
