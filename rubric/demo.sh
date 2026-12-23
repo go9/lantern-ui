@@ -3,7 +3,7 @@
 # usage: rubric/demo.sh <folder for the demo>
 set -euo pipefail
 
-PIN=b36e12dc947a6592b8c3170b3c91eb4d4f2788d5 # go9/lantern-demo, branch release/ready
+PIN=dcba9cb72e768aaf73f55629793a7462d679efcc # go9/lantern-demo, branch release/ready
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 mkdir -p "$1" && cd "$1"
 [ -d .git ] || { git init -q && git remote add origin https://github.com/go9/lantern-demo; }
