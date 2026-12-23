@@ -135,7 +135,7 @@ defmodule LanternUI.Agent.RecordsTable do
       |> assign(:all?, picked > 0 and picked == length(assigns.rows))
       |> assign(:some?, picked > 0 and picked < length(assigns.rows))
       |> assign(:cols, cols)
-      |> assign(:width, Enum.sum_by(cols, & &1.width) + 100)
+      |> assign(:width, Enum.sum(Enum.map(cols, & &1.width)) + 100)
       |> assign(
         :busy,
         for(col <- cols, Enum.any?(assigns.rows, &pending?(col, &1)), do: col.label)
