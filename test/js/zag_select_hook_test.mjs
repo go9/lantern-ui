@@ -431,3 +431,20 @@ for (const value of [[], ["active"]]) {
     assert.equal(hiddenSelect(el).value, "archived")
   })
 }
+
+test("a controlled select in a phx-change form reports a pick once, and nothing when the server sets it", async () => {
+  const ctx = mount(`<form phx-change="filter">${fixture({ value: ["active"], mode: "controlled" })}</form>`, {
+    rootId: "status-select",
+  })
+  const { el, component, window } = ctx
+  const changes = []
+  window.addEventListener("change", (e) => changes.push([e.target.name, e.target.value]))
+  await sleep()
+  await pick(el, "archived")
+  assert.deepEqual(changes, [["status", "archived"]])
+
+  ctx.patch((root) => root.setAttribute("data-value", '["archived"]'))
+  await sleep()
+  assert.deepEqual(component().api.value.map(String), ["archived"])
+  assert.equal(changes.length, 1)
+})

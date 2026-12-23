@@ -149,7 +149,12 @@ export class LanternSelect extends Component {
     const hiddenSelect = this.el.querySelector(part("hidden-select"))
     if (!hiddenSelect?.name || !hiddenSelect.form?.hasAttribute("phx-change")) return
     this.setHiddenValue(hiddenSelect, values)
-    dispatchInputFormEvents(hiddenSelect)
+    if (!getBoolean(this.el, "controlled")) return dispatchInputFormEvents(hiddenSelect)
+    // Zag reports nothing here, because its value waits for the server. LiveView needs the event
+    // on the control itself, and Zag must not take it for another pick.
+    this.syncing = true
+    hiddenSelect.dispatchEvent(new CustomEvent("change", { bubbles: true }))
+    this.syncing = false
   }
 
   render() {
@@ -214,6 +219,7 @@ function selectLayoutProps(el) {
 function createOnValueChange(getEl, pushEvent, canPush, getLastValue, setLastValue) {
   return (details) => {
     const el = getEl()
+    if (el.__lanternSelect?.syncing) return
     const next = (details.value ?? []).map(String)
 
     // Lantern-only multi cap: revert picks past `max`, keep the rest.
@@ -287,6 +293,12 @@ export const LanternZagSelect = createZagLiveHook({
     dom.add("keydown", (event) => {
       if (["Enter", " ", "ArrowDown"].includes(event.key)) prepareOpen(event)
     }, true)
+
+    // Zag also fires a change when the server sets the value. That is no edit.
+    dom.add("change", (event) => {
+      if (getBoolean(el, "controlled") && !component.syncing && event.target.form?.hasAttribute("phx-change"))
+        event.stopPropagation()
+    })
 
     dom.add("lantern:select:set-value", (event) => {
       const value = event.detail?.value
