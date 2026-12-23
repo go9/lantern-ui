@@ -13,8 +13,8 @@ defmodule LanternUI.Components.Navlist do
   A list of links with a heading.
 
       <.navlist heading="Workspace">
-        <.navlink navigate="/" icon="home" active>Dashboard</.navlink>
-        <.navlink navigate="/people" icon="users">People</.navlink>
+        <.navlink navigate="/" icon="squares-2x2" active>Dashboard</.navlink>
+        <.navlink navigate="/reports" icon="chart-bar">Reports</.navlink>
       </.navlist>
 
   The heading names the `<nav>` too. Without one, give it an `aria-label`.
@@ -46,7 +46,7 @@ defmodule LanternUI.Components.Navlist do
   With `:item`s it is a group that opens and closes. It starts open when one of them is `active`;
   after that the browser keeps what the person chose. The group itself is not a link.
 
-      <.navlink icon="cog">
+      <.navlink icon="adjustments-horizontal">
         Settings
         <:item navigate="/settings" active>General</:item>
         <:item navigate="/settings/team">Team</:item>

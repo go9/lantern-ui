@@ -19,7 +19,7 @@ defmodule LanternUI.Components.ActionBar do
       <.action_bar
         id="order-actions"
         actions={[
-          %{id: "ship", label: "Ship", icon: "truck", priority: 2, "phx-click": "ship"},
+          %{id: "ship", label: "Ship", icon: "check", priority: 2, "phx-click": "ship"},
           %{id: "edit", label: "Edit", priority: 1, navigate: "/orders/1/edit"},
           %{id: "refund", label: "Refund", enabled: false, disabled_reason: "Not paid yet"},
           %{id: "delete", label: "Delete", destructive: true, "phx-click": "delete"}

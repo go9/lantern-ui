@@ -45,7 +45,7 @@ smaller library to learn and to download.
 | `<.price_grid rows={…} columns={…}>` | your own `<table>` with a `<.price_cell>` in each `<td>`. If you wrote `lui-price-grid`, `lui-price-grid-scroll` or `lui-price-cell-compact` in your own markup, copy their rules from the old `lantern_ui.css` first |
 | `LanternUI.Components.PriceGrid`, `only: [:price_grid, :price_cell_group]` | `LanternUI.Components.PriceCell`, `only: [:price_cell]` |
 | `<.inspector>`, `<.inspector_section title="…">` | `<.side_panel id="…">`, `<.side_panel_section title="…">`; take the inspector out if it was already in a side panel |
-| `<.side_panel_toggle panel_id="p" open={@open}>` and its `set_panel` event | `<.button size="icon" label="…" pressed={@open} aria-controls="p" phx-click="…">`. To remember the choice in the browser, use [`data-lantern-persist`](behaviours.md) |
+| `<.side_panel_toggle panel_id="p" open={@open}>` and its `set_panel` event | `<.button size="icon" label="…" pressed={@open} aria-controls="p" phx-click="…">`, and `<.shortcut key="]" phx-click="…" />` for its key. To remember the choice in the browser, use [`data-lantern-persist`](behaviours.md) |
 | `<.side_panel id="p">` starts closed | It starts open; `open={false}` hides it |
 | `.lui-inspector-list`, `.lui-property-row`, `-label`, `-value` | `.lui-dl-dense` with `.lui-dl-row`, `-label`, `-value` |
 | `<.run_glyph>`, `<.sync_glyph>`, `<.source_glyph>`, `<.state_glyph kind="…">` | `<.badge>` or `<.icon>` with the word next to it |

@@ -45,7 +45,7 @@ defmodule LanternUI.Components.Layout do
           </.nav_group>
         </:sidebar>
         <:sidebar_footer>
-          <.nav_link label="Documentation" icon="book-open" href="/docs" />
+          <.nav_link label="Documentation" icon="document" href="/docs" />
         </:sidebar_footer>
         <.page_shell id="home" title="Dashboard">Today's numbers.</.page_shell>
       </.app_shell>

@@ -128,7 +128,7 @@ defmodule LanternUI.Components.TopShell do
   @doc """
   A link in the bar.
 
-      <.top_nav_item label="Recipes" navigate="/recipes" icon="home" active />
+      <.top_nav_item label="Recipes" navigate="/recipes" icon="document" active />
   """
   attr(:label, :string, required: true, doc: "Text of the link.")
   attr(:navigate, :string, default: nil, doc: "Go to another LiveView.")
@@ -170,7 +170,7 @@ defmodule LanternUI.Components.TopShell do
   """
   attr(:target, :string, required: true, doc: "Id of the `command/1` to open.")
   attr(:label, :string, default: nil, doc: "Text of the button. Without it: `Search`.")
-  attr(:shortcut, :string, default: "⌘K", doc: "Shown at the end. `nil` hides it.")
+  attr(:shortcut, :any, default: "⌘K", doc: "Text at the end. `nil` hides it.")
   attr(:id, :string, default: nil, doc: "Element id.")
   attr(:class, :any, default: nil, doc: "Extra classes.")
   attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
