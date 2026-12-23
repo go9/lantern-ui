@@ -28,11 +28,12 @@ async function write(text, root) {
 export const LanternCopy = {
   mounted() {
     this.onClick = async ({ target }) => {
-      if (!target.closest("button")) return
+      if (!target.closest("button:enabled")) return
       const copied = await write(this.el.dataset.value, this.el)
       if (this.gone) return
       clearTimeout(this.timer)
-      this.say(copied ? "Copied" : "Could not copy")
+      this.copied = copied
+      this.say(copied ? this.el.dataset.copiedText : this.el.dataset.failedText)
       this.timer = setTimeout(() => this.say(""), SAY_FOR)
     }
     this.el.addEventListener("click", this.onClick)
@@ -50,7 +51,7 @@ export const LanternCopy = {
   },
 
   updated() {
-    this.el.toggleAttribute("data-copied", this.message === "Copied")
+    this.el.toggleAttribute("data-copied", !!this.message && this.copied)
     this.el.querySelector('[role="status"]').textContent = this.message ?? ""
   },
 

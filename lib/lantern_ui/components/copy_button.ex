@@ -21,7 +21,7 @@ defmodule LanternUI.Components.CopyButton do
 
       <.copy_button value={@invite_url} variant="outline">Copy invite link</.copy_button>
   """
-  attr(:value, :string, required: true, doc: "The text to copy.")
+  attr(:value, :string, required: true, doc: "The text to copy. With `nil` the button is off.")
   attr(:label, :string, default: "Copy", doc: "Name and tooltip of the button without text.")
 
   attr(:variant, :string,
@@ -45,19 +45,22 @@ defmodule LanternUI.Components.CopyButton do
       class={Class.merge(["lui-copy", @class])}
       phx-hook="LanternCopy"
       data-value={@value}
+      data-copied-text={Shared.translate("Copied")}
+      data-failed-text={Shared.translate("Could not copy")}
       {@rest}
     >
       <Button.button
         type="button"
         variant={@variant}
         size={if @inner_block == [], do: "icon-#{@size || "md"}", else: @size}
-        label={if @inner_block == [], do: @label || "Copy"}
+        label={if @inner_block == [], do: @label || Shared.translate("Copy")}
+        disabled={is_nil(@value)}
       >
         <span class="lui-copy-swap">
           <Icon.icon name="square-2-stack" /><Icon.icon name="check" />
         </span>
         <span :if={@inner_block != []} class="lui-copy-swap">
-          <span>{render_slot(@inner_block)}</span><span>Copied</span>
+          <span>{render_slot(@inner_block)}</span><span>{Shared.translate("Copied")}</span>
         </span>
       </Button.button>
       <span class="lui-sr-only" role="status"></span>
@@ -103,19 +106,20 @@ defmodule LanternUI.Components.CopyButton do
       <div class="lui-copy-field">
         <span :if={@prompt} class="lui-copy-prompt" aria-hidden="true">{@prompt}</span>
         <code :if={!@secret}>{@value}</code>
-        <code :if={@secret} phx-no-format><span data-part="secret"></span><span data-part="hidden"><span aria-hidden="true">••••••••••••</span><span class="lui-sr-only">Hidden</span></span></code>
+        <code :if={@secret} phx-no-format><span data-part="secret"></span><span data-part="hidden"><span aria-hidden="true">••••••••••••</span><span class="lui-sr-only">{Shared.translate("Hidden")}</span></span></code>
         <Button.button
           :if={@secret}
           type="button"
           size="icon-sm"
           variant="ghost"
-          label={named("Show", @label)}
+          label={named(Shared.translate("Show"), @label)}
           pressed={false}
+          disabled={is_nil(@value)}
           data-part="show"
         >
-          <Icon.icon name="eye" />
+          <Icon.icon name="eye" /><Icon.icon name="eye-slash" />
         </Button.button>
-        <.copy_button value={@value} label={named("Copy", @label)} size="sm" />
+        <.copy_button value={@value} label={named(Shared.translate("Copy"), @label)} size="sm" />
       </div>
     </div>
     """

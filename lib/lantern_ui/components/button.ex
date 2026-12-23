@@ -80,7 +80,8 @@ defmodule LanternUI.Components.Button do
 
   attr(:kbd, :string,
     default: nil,
-    doc: "Shortcut shown after the text, or in the tooltip. It does not bind the key."
+    doc:
+      "Shortcut shown after the text, or in the tooltip. It does not bind the key: `shortcut` does."
   )
 
   attr(:disabled, :boolean,

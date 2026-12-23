@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { afterEach, mock, test } from "node:test"
-import { mountHook } from "./helpers/dom.mjs"
+import { mountHook, press } from "./helpers/dom.mjs"
 import { HIDE_AFTER, LanternCopy, LanternSecret } from "../../assets/js/hooks/copy_button.js"
 
 let ctx
@@ -9,7 +9,7 @@ afterEach(() => {
   mock.timers.reset()
 })
 
-const copy = `<span data-value="sk_1" class="lui-copy">
+const copy = `<span data-value="sk_1" data-copied-text="Copied" data-failed-text="Could not copy" class="lui-copy">
   <button aria-label="Copy"><i></i></button><span role="status"></span></span>`
 const settle = () => new Promise((resolve) => setImmediate(resolve))
 
@@ -82,4 +82,31 @@ test("a secret shows on demand, survives a patch, and hides after a time", () =>
   assert.deepEqual(state(), ["", false, "false"])
   ctx.el.querySelector(".lui-copy button").click() // copying does not show it
   assert.deepEqual(state(), ["", false, "false"])
+})
+
+test("without a value the button is off and copies nothing", async () => {
+  const written = []
+  const el = mount({ clipboard: { writeText: async (text) => written.push(text) } })
+  delete el.dataset.value
+  el.querySelector("button").disabled = true
+  await click()
+  assert.deepEqual(written, [])
+  assert.equal(status(), "")
+})
+
+test("Enter and Space copy, and show the secret", async () => {
+  const written = []
+  const el = mount({ clipboard: { writeText: async (text) => written.push(text) } })
+  for (const key of ["Enter", " "]) press(el.querySelector("button"), key)
+  await settle()
+  assert.deepEqual(written, ["sk_1", "sk_1"])
+  ctx.unmount()
+
+  ctx = mountHook(LanternSecret, `<div><code><span data-part="secret"></span><span data-part="hidden">Hidden</span></code>
+    <button data-part="show" aria-pressed="false"></button>${copy}</div>`)
+  const show = ctx.el.querySelector("[data-part=show]")
+  press(show, "Enter")
+  assert.equal(show.getAttribute("aria-pressed"), "true")
+  press(show, " ")
+  assert.equal(show.getAttribute("aria-pressed"), "false")
 })

@@ -53,7 +53,7 @@ defmodule LanternUI.ToggleGroupTest do
 
     doc =
       parse(~H"""
-      <.toggle_group name="t" help_text="Help" errors={@errors}>
+      <.toggle_group id="t" name="t" help_text="Help" errors={@errors}>
         <:toggle value="a">A</:toggle>
       </.toggle_group>
       """)
@@ -78,5 +78,22 @@ defmodule LanternUI.ToggleGroupTest do
 
     plain = parse(~H|<.checkbox name="all" label="All" indeterminate={@nothing} />|)
     assert attribute(plain, "[type=checkbox]", "phx-hook") == []
+  end
+
+  test "without an id there are no ids to clash, and the group keeps its name and help" do
+    assigns = %{}
+
+    html =
+      rendered_to_string(~H"""
+      <.toggle_group :for={_ <- 1..2} name="t" label="Days" help_text="Pick some.">
+        <:toggle value="a">A</:toggle>
+      </.toggle_group>
+      """)
+
+    doc = Floki.parse_fragment!(html)
+    assert attribute(doc, "[id]", "id") == []
+    assert attribute(doc, "[role=group]", "aria-label") == ["Days", "Days"]
+    assert attribute(doc, "[role=group]", "aria-description") == ["Pick some.", "Pick some."]
+    assert LanternUI.ARIAConformance.audit(html) == []
   end
 end

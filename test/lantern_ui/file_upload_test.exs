@@ -104,4 +104,20 @@ defmodule LanternUI.FileUploadTest do
     assert text(doc, "#up-b .lui-error") == "Te groot"
     assert text(doc, "#up-a .lui-error") == "The upload failed."
   end
+
+  test "types are named the way people see them" do
+    word = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    assigns = %{upload: upload(accept: "text/plain,#{word},.csv,application/x-own")}
+    doc = parse(~H|<.file_upload upload={@upload} on_cancel="cancel" />|)
+    assert text(doc, ".lui-help") == "TXT, DOCX, CSV, X-OWN, up to 8 MB"
+  end
+
+  test "a picture shows itself, any other file an icon" do
+    entries = [entry("a", client_type: "image/png"), entry("b", client_type: "text/plain")]
+    assigns = %{upload: upload(entries: entries)}
+    doc = parse(~H|<.file_upload upload={@upload} on_cancel="cancel" />|)
+    assert Floki.attribute(doc, "#up-a img", "alt") == [""]
+    assert Floki.find(doc, "#up-b img, #up-a > svg") == []
+    assert length(Floki.find(doc, "#up-b > svg")) == 1
+  end
 end

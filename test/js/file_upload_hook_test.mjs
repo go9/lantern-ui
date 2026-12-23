@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { afterEach, test } from "node:test"
-import { mountHook } from "./helpers/dom.mjs"
+import { mountHook, press } from "./helpers/dom.mjs"
 import { LanternFileUpload } from "../../assets/js/hooks/file_upload.js"
 
 let ctx, input, added
@@ -38,10 +38,9 @@ test("pasted files go in, pasted text stays text", () => {
   const field = document.body.appendChild(document.createElement("textarea"))
   assert.ok(!paste(field, [file("sheet.png")], ["text/plain", "Files"]).defaultPrevented)
   assert.ok(!paste(field, [], ["text/plain"]).defaultPrevented)
-  assert.ok(paste(field, [file("shot.png")]).defaultPrevented)
   input.disabled = true
   assert.ok(!paste(document.body, [file("b.txt")]).defaultPrevented)
-  assert.deepEqual(added, ["a.txt", "shot.png"])
+  assert.deepEqual(added, ["a.txt"])
   field.remove()
 })
 
@@ -67,4 +66,31 @@ test("the focus goes to the area when a row goes away", () => {
   button.closest("li").remove()
   ctx.hook.updated()
   assert.equal(document.activeElement, input)
+})
+
+test("Enter on “Try again” and on the area's own input", () => {
+  mount()
+  const picked = []
+  input.addEventListener("click", () => picked.push("dialog"))
+  press(input, "Enter")
+  press(input, " ")
+  assert.deepEqual(picked, ["dialog", "dialog"])
+
+  send("drop", ctx.el.querySelector("label"), "dataTransfer", { files: [file("a.txt")] })
+  press(ctx.el.querySelector("button"), "Enter")
+  ctx.el.querySelector("li").remove()
+  ctx.hook.updated()
+  assert.deepEqual(added, ["a.txt"])
+})
+
+test("a picture pasted in a text field of another form is not uploaded", () => {
+  mount()
+  const form = document.body.appendChild(document.createElement("form"))
+  const other = document.body.appendChild(document.createElement("textarea"))
+  form.innerHTML = "<textarea></textarea>"
+  form.append(ctx.el)
+  assert.ok(!paste(other, [file("shot.png")]).defaultPrevented)
+  assert.deepEqual(added, [])
+  assert.ok(paste(form.firstChild, [file("shot.png")]).defaultPrevented)
+  assert.deepEqual(added, ["shot.png"])
 })

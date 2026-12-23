@@ -150,7 +150,10 @@ defmodule LanternUI.GeneratedIdTest do
     again = live_isolated(Phoenix.ConnTest.build_conn(), Live)
     [first, second] = for {:ok, _view, html} <- [view, again], do: ids(html)
 
-    for name <- ~w(tooltip popover dropdown menubar alert chart) do
+    names = ~w(tooltip popover dropdown menubar alert chart shortcut checkbox)
+    more = ["relative time", "copy button", "tags input"]
+
+    for name <- names ++ more do
       {"id", ids} = List.keyfind(first[name], "id", 0)
       {"id", others} = List.keyfind(second[name], "id", 0)
       generated = Enum.filter(ids, &(&1 =~ "lui-"))
@@ -164,5 +167,24 @@ defmodule LanternUI.GeneratedIdTest do
       [name] = Floki.attribute(section, "data-case")
       {name, for(attr <- @idrefs, do: {attr, Floki.attribute(section, "[#{attr}]", attr)})}
     end
+  end
+
+  import Phoenix.Component, only: [sigil_H: 2]
+  import LanternUI.Components.FileUpload
+
+  test "two upload areas take the ids of their uploads" do
+    assigns = %{}
+
+    html =
+      rendered_to_string(~H"""
+      <.file_upload
+        :for={ref <- ~w(a b)}
+        upload={%Phoenix.LiveView.UploadConfig{name: :f, ref: ref}}
+        on_cancel="x"
+      />
+      """)
+
+    ids = html |> Floki.parse_fragment!() |> Floki.attribute("[id]", "id")
+    assert ids == ~w(a-upload a b-upload b)
   end
 end

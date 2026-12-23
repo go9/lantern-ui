@@ -25,15 +25,18 @@ defmodule LanternUI.TagsInputTest do
 
   test "help, errors and disabled" do
     assigns = %{}
-    doc = parse(~H|<.tags_input name="t" value={["a"]} help_text="Commas." />|)
+    doc = parse(~H|<.tags_input id="t" name="t" value={["a"]} help_text="Commas." />|)
     assert attribute(doc, "input[type=text]", "aria-describedby") == ["t-help"]
     assert Floki.find(doc, "#t-help") |> Floki.text() == "Commas."
 
     doc =
-      parse(~H|<.tags_input name="t" value={["a"]} help_text="x" errors={["No.", "Nope."]} />|)
+      parse(
+        ~H|<.tags_input id="t" name="t" value={["a"]} help_text="x" errors={["No.", "Nope."]} />|
+      )
 
-    assert attribute(doc, "input[type=text]", "aria-describedby") == ["t-error"]
-    assert Floki.find(doc, "#t-error") |> Floki.text() =~ "No., Nope."
+    assert attribute(doc, "input[type=text]", "aria-describedby") == ["t-error t-error-2"]
+    assert Floki.find(doc, "#t-error") |> Floki.text() =~ "No."
+    assert Floki.find(doc, "#t-error-2") |> Floki.text() =~ "Nope."
 
     doc =
       parse(~H|<.tags_input name="t" value={["a"]} disabled />|) |> Floki.filter_out("template")
@@ -59,6 +62,24 @@ defmodule LanternUI.TagsInputTest do
       """)
 
     assert html =~ ~s(data-value="[]")
+    assert LanternUI.ARIAConformance.audit(html) == []
+  end
+
+  test "two with the same name have their own ids, and the label and the help still belong to them" do
+    assigns = %{}
+
+    html =
+      rendered_to_string(~H"""
+      <.tags_input name="t" label="Labels" help_text="Commas." />
+      <.tags_input name="t" label="Labels" help_text="Commas." />
+      """)
+
+    doc = Floki.parse_fragment!(html)
+    ids = attribute(doc, "[id]", "id")
+    assert ids == Enum.uniq(ids)
+    assert ids != []
+    assert attribute(doc, "label", "for") == attribute(doc, "input[type=text]", "id")
+    assert attribute(doc, "input[type=text]", "aria-description") == ["Commas.", "Commas."]
     assert LanternUI.ARIAConformance.audit(html) == []
   end
 end

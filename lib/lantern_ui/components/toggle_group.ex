@@ -9,7 +9,6 @@ defmodule LanternUI.Components.ToggleGroup do
   use Phoenix.Component
 
   alias LanternUI.Class
-  alias LanternUI.Components.Form
   alias LanternUI.Shared
 
   @doc """
@@ -36,7 +35,7 @@ defmodule LanternUI.Components.ToggleGroup do
     doc: "Form field; derives id, name, value, and errors."
   )
 
-  attr(:id, :any, default: nil, doc: "DOM id. The field's own, or `name`, when left out.")
+  attr(:id, :any, default: nil, doc: "DOM id. The field's own, when left out.")
   attr(:name, :string, default: nil, doc: "Name in the form, without `[]`.")
   attr(:value, :list, default: nil, doc: "The values that are on.")
   attr(:label, :string, default: nil, doc: "Label above the buttons, and name of the group.")
@@ -56,32 +55,20 @@ defmodule LanternUI.Components.ToggleGroup do
     do: assigns |> Shared.assign_field() |> toggle_group()
 
   def toggle_group(assigns) do
-    errors = assigns.errors || []
-    id = assigns.id || assigns.name
-
-    assigns =
-      assign(assigns,
-        id: id,
-        on: assigns.value |> List.wrap() |> Enum.map(&to_string/1),
-        errors: errors,
-        describedby:
-          cond do
-            errors != [] -> "#{id}-error"
-            assigns.help_text -> "#{id}-help"
-            true -> nil
-          end
-      )
+    on = assigns.value |> List.wrap() |> Enum.map(&to_string/1)
+    assigns = assigns |> Shared.assign_errors() |> assign(:on, on)
 
     ~H"""
     <div
       id={@id}
       class={Class.merge(["lui-field", @class])}
       role="group"
-      aria-labelledby={@label && "#{@id}-label"}
-      aria-describedby={@describedby}
+      aria-label={!@id && @label}
+      aria-labelledby={@id && @label && "#{@id}-label"}
+      {Shared.described(@id, @errors, nil, @help_text, @rest)}
       {@rest}
     >
-      <span :if={@label} id={"#{@id}-label"} class="lui-label">{@label}</span>
+      <span :if={@label} id={@id && "#{@id}-label"} class="lui-label">{@label}</span>
       <input type="hidden" name={"#{@name}[]"} value="" disabled={@disabled} />
       <div class="lui-toggles">
         <label
@@ -94,7 +81,7 @@ defmodule LanternUI.Components.ToggleGroup do
           <input
             type="checkbox"
             class="lui-sr-only"
-            id={"#{@id}-#{toggle.value}"}
+            id={@id && "#{@id}-#{toggle.value}"}
             name={"#{@name}[]"}
             value={to_string(toggle.value)}
             checked={to_string(toggle.value) in @on}
@@ -103,8 +90,7 @@ defmodule LanternUI.Components.ToggleGroup do
           {render_slot(toggle)}
         </label>
       </div>
-      <p :if={@help_text && @errors == []} id={"#{@id}-help"} class="lui-help">{@help_text}</p>
-      <Form.error :if={@errors != []} id={"#{@id}-error"}>{Enum.join(@errors, ", ")}</Form.error>
+      <Shared.field_footer id={@id} errors={@errors} help_text={@help_text} />
     </div>
     """
   end

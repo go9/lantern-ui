@@ -234,9 +234,10 @@ defmodule LanternUI.Components.Settings do
         <.switch id="digest" name="digest" checked={@settings.digest} />
       </.setting>
 
-  The event is an ordinary form change:
+  The event is an ordinary form change, or Enter in a text field, with the `for` in `"setting"`.
+  This one saves it under the `name` of the control, which is the same here:
 
-      def handle_event("save-setting", %{"_target" => [name]} = params, socket) do
+      def handle_event("save-setting", %{"setting" => name} = params, socket) do
         case Settings.save(socket.assigns.settings, name, params[name]) do
           {:ok, settings} -> {:noreply, assign(socket, settings: settings, saved: name, errors: %{})}
           {:error, message} -> {:noreply, assign(socket, saved: nil, errors: %{name => message})}
@@ -249,7 +250,7 @@ defmodule LanternUI.Components.Settings do
   attr(:for, :string, required: true, doc: "The `id` of the control inside.")
   attr(:label, :string, required: true, doc: "What the setting is.")
   attr(:help, :string, default: nil, doc: "One line under the label.")
-  attr(:on_change, :any, required: true, doc: "Event for a change, with the control's `name`.")
+  attr(:on_change, :any, required: true, doc: "Event for a change, with `for` in `\"setting\"`.")
   attr(:saved, :boolean, default: false, doc: "True for the row that was just saved.")
   attr(:error, :string, default: nil, doc: "Why it was not saved.")
   attr(:disabled, :boolean, default: false, doc: "People can see the value but not change it.")
@@ -274,6 +275,7 @@ defmodule LanternUI.Components.Settings do
       phx-change={@on_change}
       phx-submit={@on_change}
       phx-auto-recover="ignore"
+      phx-value-setting={@for}
       {@rest}
     >
       <div class="lui-setting-text">

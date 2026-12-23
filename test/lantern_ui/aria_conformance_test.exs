@@ -672,6 +672,32 @@ defmodule LanternUI.ARIAConformanceTest do
       |> assert_conformant()
     end
 
+    test "progress parts, tabs in the browser, choices in a menu, areas and a sheet beside the page" do
+      render(fn assigns ->
+        ~H"""
+        <Progress.progress label="Import">
+          <:part label="Done" value={3} />
+          <:part label="Failed" value={1} color="danger" href="/failed" />
+        </Progress.progress>
+        <Tabs.tabs id="install" label="Install with">
+          <:panel label="Mix">one</:panel>
+          <:panel label="Igniter">two</:panel>
+        </Tabs.tabs>
+        <Dropdown.dropdown id="sort" label="Sort">
+          <Dropdown.dropdown_button checked>Show archived</Dropdown.dropdown_button>
+          <Dropdown.dropdown_button radio checked={false}>Newest</Dropdown.dropdown_button>
+        </Dropdown.dropdown>
+        <Settings.settings_page layout="stacked" title="Settings">
+          <:nav patch="/a" active>General</:nav>
+          <Settings.settings_section id="plan" title="Plan">Team</Settings.settings_section>
+        </Settings.settings_page>
+        <Sheet.sheet id="ticket" title="Ticket" modal={false} open>x</Sheet.sheet>
+        <Checkbox.checkbox name="all" label="All" indeterminate />
+        """
+      end)
+      |> assert_conformant(hook_owned: @hook_owned ++ ["aria-label"])
+    end
+
     test "split_pane" do
       render(fn assigns ->
         ~H"""

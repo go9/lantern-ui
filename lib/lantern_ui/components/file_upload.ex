@@ -2,9 +2,10 @@ defmodule LanternUI.Components.FileUpload do
   @moduledoc """
   A drop area and a row per file, for an upload from `Phoenix.LiveView.allow_upload/3`.
 
-  People drop files on it, choose them, or paste them anywhere on the page. With more areas on
-  a page, a paste goes to the one people are at, or else to the first. A row shows how far
-  its file is and what went wrong. After a broken connection, one button tries the same file again.
+  People drop files on it, choose them, or paste them on the page. A paste in a text field counts
+  only when that field is in the same form. With more areas on a page, a paste goes to the one
+  people are at, or else to the first. A row shows the picture, how far its file is and what went
+  wrong. After a broken connection, one button tries the same file again.
   """
   use Phoenix.Component
 
@@ -13,6 +14,7 @@ defmodule LanternUI.Components.FileUpload do
   alias LanternUI.Components.Form
   alias LanternUI.Components.Icon
   alias LanternUI.Components.Progress
+  alias LanternUI.Shared
 
   @doc """
   Goes in a form with a `phx-change`, as `live_file_input` does:
@@ -30,7 +32,7 @@ defmodule LanternUI.Components.FileUpload do
   It sends that event before it tries a file again too. That works for uploads to another server
   (`:external`) and for a writer that failed.
 
-  The texts for errors are in English. Give your own, also for the errors of a `:validator`:
+  Give your own texts for errors, also for those of a `:validator`:
 
       <.file_upload
         upload={@uploads.photos}
@@ -92,16 +94,19 @@ defmodule LanternUI.Components.FileUpload do
         </span>
       </label>
       <Form.error :for={error <- @errors}>{error}</Form.error>
-      <ul :if={@files != []} aria-label={@label || "Files"}>
+      <ul :if={@files != []} aria-label={@label || Shared.translate("Files")}>
         <li :for={{entry, errors} <- @files} id={"#{@upload.ref}-#{entry.ref}"}>
-          <Icon.icon name={if entry.done?, do: "check-circle", else: "document"} />
+          <%!-- The name is beside it. `alt` is not among its attributes. --%>
+          <.live_img_preview :if={image?(entry)} entry={entry} {[alt: ""]} />
+          <Icon.icon :if={entry.done?} name="check-circle" />
+          <Icon.icon :if={!entry.done? && !image?(entry)} name="document" />
           <div>
             <span title={entry.client_name}>{entry.client_name}</span>
             <Form.error :for={error <- errors}>{@text.(error)}</Form.error>
             <Progress.progress
               :if={errors == [] and entry.progress in 1..99}
               value={entry.progress}
-              label={"Upload of #{entry.client_name}"}
+              label={Shared.translate("Upload of %{file}", file: entry.client_name)}
               size="sm"
             />
           </div>
@@ -117,15 +122,15 @@ defmodule LanternUI.Components.FileUpload do
             phx-click={@on_cancel}
             phx-value-ref={entry.ref}
             data-retry={"#{entry.client_name}:#{entry.client_size}:#{entry.client_last_modified}"}
-            aria-label={"Try #{entry.client_name} again"}
+            aria-label={Shared.translate("Try %{file} again", file: entry.client_name)}
           >
-            Try again
+            {Shared.translate("Try again")}
           </Button.button>
           <Button.button
             type="button"
             variant="ghost"
             size="icon-sm"
-            label={"Remove #{entry.client_name}"}
+            label={Shared.translate("Remove %{file}", file: entry.client_name)}
             phx-click={@on_cancel}
             phx-value-ref={entry.ref}
           >
@@ -138,25 +143,33 @@ defmodule LanternUI.Components.FileUpload do
     """
   end
 
-  defp prompt(%{max_entries: 1}), do: "Drop a file here, or choose one"
-  defp prompt(_upload), do: "Drop files here, or choose"
+  defp prompt(%{max_entries: 1}), do: Shared.translate("Drop a file here, or choose one")
+  defp prompt(_upload), do: Shared.translate("Drop files here, or choose")
 
-  defp limits(%{accept: accept} = upload) when is_binary(accept),
-    do: "#{types(accept)}, up to #{size(upload.max_file_size)}"
+  defp limits(%{accept: accept} = upload) when is_binary(accept) do
+    values = [types: types(accept), size: size(upload.max_file_size)]
+    Shared.translate("%{types}, up to %{size}", values)
+  end
 
-  defp limits(upload), do: "Up to #{size(upload.max_file_size)}"
+  defp limits(upload), do: Shared.translate("Up to %{size}", size: size(upload.max_file_size))
 
   defp types(accept) do
     accept
     |> String.split(",", trim: true)
-    |> Enum.map_join(", ", fn type ->
-      case type |> String.trim() |> String.split(["/", "."]) do
-        ["audio", "*"] -> "Audio"
-        [kind, "*"] -> String.capitalize(kind) <> "s"
-        parts -> parts |> List.last() |> String.upcase()
-      end
-    end)
+    |> Enum.map_join(", ", &(&1 |> String.trim() |> type()))
   end
+
+  defp type("audio/*"), do: Shared.translate("Audio")
+  defp type("image/*"), do: Shared.translate("Images")
+  defp type("video/*"), do: Shared.translate("Videos")
+  defp type("." <> extension), do: String.upcase(extension)
+
+  defp type(mime) do
+    name = mime |> MIME.extensions() |> List.first()
+    String.upcase(name || Path.basename(mime))
+  end
+
+  defp image?(entry), do: String.starts_with?(entry.client_type || "", "image/")
 
   defp size(bytes) when bytes < 1000, do: "#{bytes || 0} B"
   defp size(bytes) when bytes < 1_000_000, do: "#{round(bytes / 1000)} KB"
@@ -174,7 +187,10 @@ defmodule LanternUI.Components.FileUpload do
     broken =
       for {entry, errors} <- files, error <- errors, do: "#{entry.client_name}: #{text.(error)}"
 
-    Enum.join(["#{done} of #{length(files)} files uploaded." | errors ++ broken], " ")
+    counted =
+      Shared.translate("%{done} of %{all} files uploaded.", done: done, all: length(files))
+
+    Enum.join([counted | errors ++ broken], " ")
   end
 
   defp retry?(:external_client_failure), do: true
@@ -185,8 +201,8 @@ defmodule LanternUI.Components.FileUpload do
   defp error_text(error, own), do: own.(error) || error_text(error)
 
   defp error_text(text) when is_binary(text), do: text
-  defp error_text(:too_large), do: "The file is too large."
-  defp error_text(:not_accepted), do: "This type of file is not allowed."
-  defp error_text(:too_many_files), do: "Too many files. Remove some of them."
-  defp error_text(_error), do: "The upload failed."
+  defp error_text(:too_large), do: Shared.translate("The file is too large.")
+  defp error_text(:not_accepted), do: Shared.translate("This type of file is not allowed.")
+  defp error_text(:too_many_files), do: Shared.translate("Too many files. Remove some of them.")
+  defp error_text(_error), do: Shared.translate("The upload failed.")
 end

@@ -10,6 +10,7 @@ defmodule LanternUI.Components.AlertDialog do
   alias LanternUI.Class
   alias LanternUI.Components.Form
   alias LanternUI.Components.Modal
+  alias LanternUI.Shared
 
   @doc """
   A question with two answers. `LanternUI.open_dialog/1` and `close_dialog/1` open and close it.
@@ -62,7 +63,10 @@ defmodule LanternUI.Components.AlertDialog do
     doc: "Runs when it closes, unless the server closed it with `open`."
   )
 
-  attr(:confirm, :string, default: nil, doc: "What people must type before the action unlocks.")
+  attr(:confirm, :string,
+    default: nil,
+    doc: "What people must type before the action unlocks. Needs an `on_confirm`."
+  )
 
   attr(:on_confirm, :any,
     default: nil,
@@ -82,6 +86,9 @@ defmodule LanternUI.Components.AlertDialog do
   )
 
   slot(:action, required: true, doc: "The button that does it.")
+
+  def alert_dialog(%{confirm: name, on_confirm: nil}) when is_binary(name),
+    do: raise(ArgumentError, ~s(<.alert_dialog confirm="…"> needs an on_confirm))
 
   def alert_dialog(assigns) do
     ~H"""
@@ -114,7 +121,7 @@ defmodule LanternUI.Components.AlertDialog do
             id={"#{@id}-confirm"}
             name="confirm"
             value=""
-            label={"Type “#{@confirm}” to confirm"}
+            label={Shared.translate("Type “%{name}” to confirm", name: @confirm)}
             errors={List.wrap(@error)}
             autocomplete="off"
             autocapitalize="off"

@@ -20,6 +20,8 @@ defmodule LanternUI.ShortcutTest do
 
   test "the id can be nil" do
     assigns = %{}
-    assert rendered_to_string(~H|<.shortcut id={nil} key="c" />|) =~ ~s(id="lui-shortcut-)
+
+    assert rendered_to_string(~H|<.shortcut id={nil} class={nil} key="c" />|) =~
+             ~s(id="lui-shortcut-)
   end
 end

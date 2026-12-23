@@ -66,3 +66,23 @@ test("the first of two shortcuts wins", () => {
   press("c")
   assert.equal(pressed, 0)
 })
+
+test("not in a layer that is closed", () => {
+  mount("c", `<div id="modal" hidden><div aria-modal="true"></div></div>`)
+  const modal = ctx.document.getElementById("modal")
+  modal.firstElementChild.append(ctx.el)
+  press("c")
+  assert.equal(pressed, 0)
+  modal.hidden = false
+  press("c")
+  assert.equal(pressed, 1)
+})
+
+test("Enter and Space belong to the button or link that has the focus", () => {
+  mount("Enter", `<button class="b"></button><a href="/x">x</a><div role="tab" tabindex="0"></div><main tabindex="-1"></main>`)
+  for (const el of ctx.document.querySelectorAll(".b, a, [role]")) assert.ok(!press("Enter", { on: el }).defaultPrevented)
+  assert.equal(pressed, 0)
+  press("Enter", { on: ctx.document.querySelector("main") })
+  press("Enter")
+  assert.equal(pressed, 2)
+})

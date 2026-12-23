@@ -32,7 +32,8 @@ defmodule LanternUI.Components.Sheet do
       </.sheet>
 
   With `modal={false}` it does not block the page: no dark layer, and everything beside it works.
-  So people can go through a list while the details change. Tab leaves the sheet too:
+  So people can go through a list while the details change. Tab leaves the sheet too, and Escape
+  closes it only from inside:
 
       <.sheet id="ticket" title={@ticket.title} modal={false}>{@ticket.body}</.sheet>
 

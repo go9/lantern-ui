@@ -90,6 +90,10 @@ export function dialogLayoutProps(el) {
     restoreFocus: true,
     preventScroll: modal,
     closeOnEscape: !blocked,
+    // The page beside it is in use, and has its own Escape.
+    onEscapeKeyDown: (event) => {
+      if (!modal && !el.contains(document.activeElement)) event.preventDefault()
+    },
     closeOnInteractOutside: getBoolean(el, "closeOnOutside") && !blocked,
     // Focus leaving the panel never dismisses: LiveView blurs the active
     // field on `phx-submit` and patches move focus, neither of which is user

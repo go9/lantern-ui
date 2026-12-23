@@ -8,8 +8,8 @@ afterEach(() => ctx.unmount())
 
 const li = (tag) => `<li><span>${tag}</span><button aria-label="Remove ${tag}"></button><input type="hidden" name="t[]" value="${tag}"></li>`
 function mount(...tags) {
-  ctx = mountHook(LanternTags, `<div data-value='${JSON.stringify(tags)}'><div class="lui-input-wrap"><input type="hidden" name="t[]" value="">
-    <ul>${tags.map(li).join("")}</ul><template>${li("")}</template><input type="text"></div><span role="status"></span></div>`)
+  ctx = mountHook(LanternTags, `<div data-added="%{tags} added" data-removed="%{tags} removed" data-there="%{tags} is already there" data-value='${JSON.stringify(tags)}'><div class="lui-input-wrap"><input type="hidden" name="t[]" value="">
+    <ul>${tags.map(li).join("")}</ul><template>${li("%{tag}")}</template><input type="text"></div><span role="status"></span></div>`)
   globalThis.Event = ctx.window.Event
   sent = 0
   ctx.window.addEventListener("input", () => sent++)
@@ -99,4 +99,17 @@ test("a patch keeps the tags, unless the server has another list", () => {
   ctx.el.dataset.value = '["x"]'
   ctx.hook.updated()
   assert.deepEqual(tags(), ["x"])
+})
+
+test("the cross removes its tag while there is text in the field", () => {
+  const input = mount("a", "b")
+  input.focus()
+  type(input, "new")
+  const cross = ctx.el.querySelector("li button")
+  // The browser moves the focus on mousedown, and clicks what is still there on mouseup.
+  const down = new ctx.window.MouseEvent("mousedown", { bubbles: true, cancelable: true })
+  if (cross.dispatchEvent(down)) input.dispatchEvent(new ctx.window.Event("focusout", { bubbles: true }))
+  cross.click()
+  assert.deepEqual(tags(), ["b"])
+  assert.equal(input.value, "new")
 })

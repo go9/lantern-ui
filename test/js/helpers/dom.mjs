@@ -131,6 +131,15 @@ export function keydown(target, key, init = {}) {
   return event
 }
 
+/** Press Enter or Space on a focused button or box: the browser clicks it, unless a hook took the key. */
+export function press(target, key) {
+  target.focus()
+  const window = target.ownerDocument.defaultView
+  const up = new window.KeyboardEvent("keyup", { key, bubbles: true, cancelable: true })
+  const free = !keydown(target, key).defaultPrevented
+  if (target.dispatchEvent(up) && free) target.click()
+}
+
 /** Type into an input the way a user does: set the value, then fire `input`. */
 export function type(input, value) {
   const window = input.ownerDocument.defaultView

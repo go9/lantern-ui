@@ -24,9 +24,10 @@ export const LanternFileUpload = {
     }
     this.onPaste = (e) => {
       const files = [...(e.clipboardData?.files || [])]
+      const field = e.target.closest?.("input, textarea, [contenteditable]")
       // A copied table is text and a picture at once: in a text field people want the text.
-      const text = e.clipboardData?.types.includes("text/plain") && e.target.closest?.("input, textarea, [contenteditable]")
-      if (!files.length || text || e.defaultPrevented || pasteTarget(e.target) !== this.el) return
+      const kept = field && (e.clipboardData.types.includes("text/plain") || !this.el.closest("form")?.contains(field))
+      if (!files.length || kept || e.defaultPrevented || pasteTarget(e.target) !== this.el) return
       e.preventDefault()
       this.add(files)
     }

@@ -12,6 +12,8 @@ export const LanternTags = {
       paste: (e) => this.onPaste(e),
       // What people typed last must not get lost when they press Save.
       focusout: (e) => e.target === this.text && this.add(this.text.value),
+      // The focus stays in the field. Leaving it would add the text there, and draw the tags again before the click.
+      mousedown: (e) => e.target.closest("li button") && e.preventDefault(),
       click: (e) => this.onClick(e),
     }
     for (const [name, handler] of Object.entries(this.on)) this.el.addEventListener(name, handler)
@@ -29,12 +31,16 @@ export const LanternTags = {
     this.tags = JSON.parse(this.server)
   },
 
-  // Only a new list from the server replaces what is here. The same list would cost the focus.
+  // A server that hears of each change has the last word: LiveView holds its patches back until it has
+  // answered. Without `phx-change` only a new list replaces what is here. The same list would cost the focus.
   updated() {
-    if (this.el.dataset.value === this.server) return
-    const mine = JSON.stringify(this.tags)
+    if (this.el.dataset.value === this.server && !this.text.form?.hasAttribute("phx-change")) return
+    const mine = this.tags
     this.read()
-    if (JSON.stringify(this.tags) !== mine) this.render()
+    if (JSON.stringify(this.tags) === JSON.stringify(mine)) return
+    this.render()
+    const gone = mine.filter((tag) => !this.tags.includes(tag))
+    if (gone.length) this.say("removed", gone)
   },
 
   render() {
@@ -43,35 +49,36 @@ export const LanternTags = {
       ...this.tags.map((tag) => {
         const item = document.importNode(template, true).querySelector("li")
         item.querySelector("span").textContent = tag
-        item.querySelector("button").setAttribute("aria-label", `Remove ${tag}`)
+        const button = item.querySelector("button")
+        button.setAttribute("aria-label", button.getAttribute("aria-label").replace("%{tag}", () => tag))
         item.querySelector("input").value = tag
         return item
       })
     )
   },
 
-  change(tags, message) {
+  change(tags, what, changed) {
     this.tags = tags
     this.render()
-    this.say(message)
+    this.say(what, changed)
     this.el.querySelector('input[type="hidden"]').dispatchEvent(new Event("input", { bubbles: true }))
   },
 
-  say(message) {
-    this.el.querySelector('[role="status"]').textContent = message
+  say(what, tags) {
+    this.el.querySelector('[role="status"]').textContent = this.el.dataset[what].replace("%{tags}", () => tags.join(", "))
   },
 
   add(text) {
     const typed = split(text)
     this.text.value = ""
     const added = [...new Set(typed)].filter((tag) => !this.tags.includes(tag))
-    if (added.length) this.change([...this.tags, ...added], `${added.join(", ")} added`)
-    else if (typed.length) this.say(`${typed.join(", ")} is already there`)
+    if (added.length) this.change([...this.tags, ...added], "added", added)
+    else if (typed.length) this.say("there", typed)
   },
 
   remove(index) {
     const [tag] = this.tags.slice(index)
-    this.change(this.tags.filter((_, i) => i !== index), `${tag} removed`)
+    this.change(this.tags.filter((_, i) => i !== index), "removed", [tag])
   },
 
   onKey(e) {

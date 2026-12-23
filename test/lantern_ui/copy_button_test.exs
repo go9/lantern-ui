@@ -73,4 +73,24 @@ defmodule LanternUI.CopyButtonTest do
 
     assert Floki.attribute(html, "button", "aria-label") == ["Copy", "Copy"]
   end
+
+  test "without a value the buttons are off, and nothing says undefined" do
+    assigns = %{nothing: nil}
+
+    html =
+      parse(~H"""
+      <.copy_button value={@nothing} />
+      <.copy_field value={@nothing} secret />
+      """)
+
+    assert Floki.attribute(html, "[data-value]", "data-value") == []
+    assert length(Floki.find(html, "button:not([disabled])")) == 0
+    assert length(Floki.find(html, "button")) == 3
+  end
+
+  test "the eye is crossed out while the secret shows" do
+    assigns = %{}
+    html = parse(~H|<.copy_field value="sk_live_1" secret />|)
+    assert length(Floki.find(html, "[data-part=show] svg")) == 2
+  end
 end

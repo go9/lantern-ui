@@ -164,6 +164,12 @@ defmodule LanternUI.AlertDialogTest do
       assert Floki.attribute(doc, "#d-answer", "phx-hook") == ["LanternConfirm"]
     end
 
+    test "without an event it says so, instead of loading the page again" do
+      assert_raise ArgumentError, ~r/on_confirm/, fn ->
+        confirm_dialog(%{confirm: "Website", on_confirm: nil, error: nil})
+      end
+    end
+
     test "without one there is no form, also with nil" do
       doc = confirm_dialog(%{confirm: nil, on_confirm: nil, error: nil})
       assert Floki.find(doc, "form") == []

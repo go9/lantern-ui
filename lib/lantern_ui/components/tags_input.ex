@@ -24,13 +24,16 @@ defmodule LanternUI.Components.TagsInput do
 
   The server gets a list with an empty string in front, so an empty field is sent too. An Ecto
   `{:array, :string}` leaves the empty one out. The same text counts once.
+
+  In a form with a `phx-change` the list of the server wins: a tag that is not in it after the
+  event goes away.
   """
   attr(:field, Phoenix.HTML.FormField,
     default: nil,
     doc: "Form field; derives id, name, value, and errors."
   )
 
-  attr(:id, :any, default: nil, doc: "DOM id. The field's own, or `name`, when left out.")
+  attr(:id, :any, default: nil, doc: "DOM id. The field's own, or generated, when left out.")
   attr(:name, :string, default: nil, doc: "Name in the form, without `[]`.")
   attr(:value, :list, default: nil, doc: "The list of strings.")
   attr(:label, :string, default: nil, doc: "Label above the field.")
@@ -48,20 +51,13 @@ defmodule LanternUI.Components.TagsInput do
     do: assigns |> Shared.assign_field() |> tags_input()
 
   def tags_input(assigns) do
-    errors = assigns.errors || []
+    tags = assigns.value |> List.wrap() |> Enum.reject(&(&1 in [nil, ""])) |> Enum.uniq()
 
     assigns =
-      assign(assigns,
-        id: assigns.id || assigns.name,
-        tags: assigns.value |> List.wrap() |> Enum.reject(&(&1 in [nil, ""])) |> Enum.uniq(),
-        errors: errors,
-        describedby:
-          cond do
-            errors != [] -> "#{assigns.id || assigns.name}-error"
-            assigns.help_text -> "#{assigns.id || assigns.name}-help"
-            true -> nil
-          end
-      )
+      assigns
+      |> assign(ref: assigns.id, tags: tags)
+      |> Shared.assign_errors()
+      |> Shared.put_id(assigns.id, "tags")
 
     ~H"""
     <div
@@ -69,28 +65,30 @@ defmodule LanternUI.Components.TagsInput do
       class={Class.merge(["lui-field lui-tags", @class])}
       phx-hook="LanternTags"
       data-value={Jason.encode!(@tags)}
+      data-added={Shared.translate("%{tags} added")}
+      data-removed={Shared.translate("%{tags} removed")}
+      data-there={Shared.translate("%{tags} is already there")}
     >
       <Form.label :if={@label} for={@id}>{@label}</Form.label>
-      <div class="lui-input-wrap" data-invalid={@errors != []} data-disabled={@disabled}>
+      <div class="lui-input-wrap" data-invalid={@invalid?} data-disabled={@disabled}>
         <input type="hidden" name={"#{@name}[]"} value="" disabled={@disabled} form={@rest[:form]} />
         <%!-- The hook owns the tags. It hears about the server's through data-value. --%>
-        <ul id={"#{@id}-list"} aria-label={@label || "Tags"} phx-update="ignore">
+        <ul id={"#{@id}-list"} aria-label={@label || Shared.translate("Tags")} phx-update="ignore">
           <.tag :for={tag <- @tags} tag={tag} name={@name} disabled={@disabled} form={@rest[:form]} />
         </ul>
-        <template><.tag tag="" name={@name} disabled={false} form={@rest[:form]} /></template>
+        <template><.tag tag="%{tag}" name={@name} disabled={false} form={@rest[:form]} /></template>
         <input
           type="text"
           id={@id}
           class="lui-input"
           disabled={@disabled}
-          aria-invalid={@errors != [] && "true"}
-          aria-describedby={@describedby}
+          aria-invalid={@invalid? && "true"}
           autocomplete="off"
+          {Shared.described(@ref, @errors, nil, @help_text, @rest)}
           {@rest}
         />
       </div>
-      <p :if={@help_text && @errors == []} id={"#{@id}-help"} class="lui-help">{@help_text}</p>
-      <Form.error :if={@errors != []} id={"#{@id}-error"}>{Enum.join(@errors, ", ")}</Form.error>
+      <Shared.field_footer id={@ref} errors={@errors} help_text={@help_text} />
       <span id={"#{@id}-status"} class="lui-sr-only" role="status" phx-update="ignore"></span>
     </div>
     """
@@ -100,7 +98,12 @@ defmodule LanternUI.Components.TagsInput do
     ~H"""
     <li class="lui-badge" data-variant="soft" data-color="neutral" data-size="lg">
       <span>{@tag}</span>
-      <button type="button" tabindex="-1" aria-label={"Remove #{@tag}"} disabled={@disabled}>
+      <button
+        type="button"
+        tabindex="-1"
+        aria-label={Shared.translate("Remove %{tag}", tag: @tag)}
+        disabled={@disabled}
+      >
         <Icon.icon name="x-mark" />
       </button>
       <input type="hidden" name={"#{@name}[]"} value={@tag} disabled={@disabled} form={@form} />

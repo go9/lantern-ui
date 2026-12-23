@@ -77,8 +77,9 @@ export function keyIsFree(e, el) {
   return isReachable(el)
 }
 
-// Whether `el` is not behind something that is open on top of the page.
+// Whether `el` is not in something closed, and not behind something that is open on top of the page.
 export function isReachable(el) {
+  if (el.parentElement?.closest("[hidden]")) return false
   const modals = [...document.querySelectorAll('[aria-modal="true"]')].filter((m) => m.checkVisibility?.() !== false)
   return [topLayer(), ...modals].every((layer) => !layer || layer.dataset.modal === "false" || layer.contains(el))
 }

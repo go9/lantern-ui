@@ -221,6 +221,8 @@
 .lui-copy-swap > span { overflow: hidden; text-overflow: ellipsis; }
 .lui-copy:not([data-copied]) .lui-copy-swap > :last-child,
 .lui-copy[data-copied] .lui-copy-swap > :first-child { visibility: hidden; }
+.lui-copy-field [aria-pressed="false"] > .lui-icon:last-child,
+.lui-copy-field [aria-pressed="true"] > .lui-icon:first-child { display: none; }
 .lui-copy-field { display: flex; align-items: center; gap: 0.25rem;
   padding: 1px 1px 1px 0.625rem; background: var(--lantern-surface-sunken);
   border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius); }
@@ -4852,6 +4854,7 @@ a.lui-waterfall-lane-inner:focus-visible {
 .lui-file-upload ul { list-style: none; margin: 0; padding: 0; }
 .lui-file-upload li { display: flex; align-items: center; gap: var(--lantern-space-sm); min-height: 2.5rem; padding-block: 0.25rem; font-size: var(--lantern-text-sm); }
 .lui-file-upload li > svg { flex: none; width: 1rem; color: var(--lantern-fg-muted); }
+.lui-file-upload li > img { flex: none; width: 2rem; height: 2rem; object-fit: cover; border-radius: var(--lantern-radius-sm); }
 .lui-file-upload li > div { display: grid; flex: 1; gap: 0.25rem; min-width: 0; }
 .lui-file-upload li > div > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lui-sortable [data-part="item"][draggable="true"] { cursor: grab; -webkit-touch-callout: none; }
