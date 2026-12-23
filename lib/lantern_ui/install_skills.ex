@@ -76,8 +76,13 @@ defmodule LanternUI.InstallSkills do
     end
   end
 
-  defp relative(source, target),
-    do: Path.relative_to(Path.expand(source), Path.expand(target), force: true)
+  # `Path.relative_to/3` with `force: true`, which Elixir 1.15 does not have.
+  defp relative(source, target) do
+    [from, to] = for path <- [target, source], do: path |> Path.expand() |> Path.split()
+    same = from |> Enum.zip(to) |> Enum.take_while(fn {a, b} -> a == b end) |> length()
+    path = List.duplicate("..", length(from) - same) ++ Enum.drop(to, same)
+    if path == [], do: ".", else: Path.join(path)
+  end
 
   # What a file of the skill links to, or names in the package, has to be there.
   defp dead_paths(_source, []), do: ["the package has no skills/#{@skill}/SKILL.md"]
