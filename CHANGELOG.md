@@ -43,7 +43,7 @@ All notable changes to this project are documented here. The format follows
 - Agent: `code_block`, `context_cards` and `recommendation_card` show code or a change in it, the passages behind an answer, and what the agent suggests.
 - Agent: `selection_actions` hands a selected passage to the agent, and `selected_text` marks it.
 - Agent: `diff_table`, `filter_table`, `records_table` and `insight_cards` show what an agent wants to change, what it found, and what it means.
-- The preset `beautiful` for a whole app, light and dark: `data-lantern-theme="beautiful"`. It is in the CSS of `LanternUI.Agent`.
+- The preset `beautiful` for a whole app, light and dark: `data-lantern-theme="beautiful"`, and import `lantern_ui_preset_beautiful.css` after `lantern_ui_agent.css`.
 - 21 variables for the look of buttons, fields, panels, navigation and labels, such as `--lui-button-radius`. See `docs/theming.md`.
 - `flow_canvas`: boxes with lines between them, and people join two by dragging, by touch or with the keyboard. Your server decides what may be joined, and the layout is done for you.
 - `copy_button` and `copy_field`: copy an icon, a text, a command or a secret, also on a page without HTTPS.
@@ -70,6 +70,30 @@ All notable changes to this project are documented here. The format follows
 - Agent: `automation_sentence` lets people change a rule in the sentence that says it, `fine_tune_card` corrects values an agent chose, and `flowchart` draws the steps of a workflow.
 - `flow_canvas`: `direction="down"` lays boxes out from top to bottom.
 - `select`: an option takes a `hint`, a few words at the end of its row.
+- `board`: columns of cards that people move with the mouse, by touch or with the keyboard.
+- `gantt`: what ran when, on a time axis that people zoom and move. `activity_feed`: what goes on, line by line, with the newest in view. `steps`: how far something is.
+- `filter_bar`: a chip for each filter that is on, and a button that adds more. `selection_bar`: what to do with the picked things.
+- `list_rows` and `show_more`: a framed list whose rows open, hold buttons or can be picked. `sortable_item` and `move_buttons` for a list that people put in order.
+- `editable`: a text that people change in its place. `field_rows`: rows of fields that people add and remove. `env_input`: many `NAME=value` lines, read in the browser.
+- `form_status` says "Saved", or why not. `info_tip` explains a word, `status_dot` is a colored dot with a text, and `prose` styles rendered Markdown.
+- `secret_dialog`, with `LanternUI.show_secret`: a new secret that people see once. `copy_field`: `on_reveal` asks the server for the value.
+- `checkbox_group`, `switch_row` and `avatar_group`. `auth_shell`: a page without the app around it, such as sign in.
+- `browser_storage`, with `LanternUI.store`: keeps a small value of a page in the browser.
+- `LanternUI.clear_field` empties a field, and `LanternUI.reset_field` puts back a choice that the server refused.
+- `table`: sort in the header, rows and cells that link, `:empty`, and a first column that stays in view.
+- `data_table`: rows below rows (`row_depth`), and `stacked` for a narrow table.
+- `tree`: checkboxes (`on_check`), rows that link, columns at the end, and `remember` for what was open.
+- `select`: groups, and an `:option` slot for content of your own. `select` and `tags_input`: `variant="text"`.
+- `input`: `suggestions`. `textarea`: `mono`, and `draft` keeps what was typed. `radio`: `variant="segmented"`. `file_upload`: `variant="button"`, or around a list, and files can go straight to storage.
+- `relative_time`: `format` shows the date, the time or how long something takes, and `empty` is the word for `nil`.
+- `command`: `:page` shows a page in place of the list, and `keep_open` leaves the palette open after a choice.
+- `button`: `count`, `variant="link"` and `color="neutral"`. `badge`: `count`. `page_section`: `size` and `count`. `tabs_list`: `size="xs"`.
+- `modal`: `size`, `description` and `:footer`. `alert_dialog`: fields of your own.
+- `nav_item`: an icon of your own, a second line, a mark at the end, and a color for the badge. `app_shell`: `toggle_key` folds the sidebar.
+- `pagination`: `variant="simple"`. `collapsible`: `variant="quiet"`. `diff_viewer`: `patch` takes the changes of a file as Git writes them.
+- Agent: `agent_ask` can answer with one press, ask for a reason and show details. `prompt_bar`: `draft` keeps a text for each chat. `code_block`: `numbers`, `folded` and `download`. `search`: groups, and several choices.
+- Agent: `loading_state` shows the command that runs and when it was last heard.
+- `message_scroller`: `on_earlier` loads older messages at the top.
 
 ### Changed
 - `button`: `color` shows in every variant. An `outline` or `ghost` `danger` button has red text, and the outline a red border; it looked like a neutral one.
@@ -131,6 +155,9 @@ All notable changes to this project are documented here. The format follows
 - `thumbnail` has `size="md"` by default.
 - `action_bar` measures its own width with CSS, so its buttons are right before the script runs. A notice that a person closed stays closed.
 - `navlist` marks the current page with `aria-current` alone.
+- `modal` is at most 32rem wide by default. It was 28rem; `size="sm"` is that width.
+- An `alert` with `:actions` and no title is one line.
+- `progress`: the word of a part that has started stands out.
 
 ### Deprecated
 - `area_chart` and `line_chart`: use `time_series_chart`. `alert` `hide_close`, `stat_card` `href` inside the app, `sparkline` `color` and the chart's `select_event` and `hover_event` also warn; `docs/UPGRADING.md` says what to write.
@@ -201,6 +228,8 @@ All notable changes to this project are documented here. The format follows
 - `media_tile` keeps its picture after a patch, and its buttons can be clicked.
 - `top_shell` fits a narrow screen.
 - `price_cell` and `waterfall`: small text reaches 4.5:1.
+- `table` is as wide as its place, also in a flex row.
+- `select` follows an `aria-label` that changes on the server.
 
 ## [0.12.0] - 2026-12-22
 

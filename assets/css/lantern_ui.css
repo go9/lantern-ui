@@ -2959,9 +2959,9 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
   overflow: hidden;
 }
 :is(.lui-progress, .lui-progress-ring, .lui-progress-part)[data-color="primary"] { --lui-c: var(--lantern-primary); }
-:is(.lui-progress, .lui-progress-ring, .lui-progress-part)[data-color="success"] { --lui-c: var(--lantern-success); }
-:is(.lui-progress, .lui-progress-ring, .lui-progress-part)[data-color="warning"] { --lui-c: var(--lantern-warning); }
-:is(.lui-progress, .lui-progress-ring, .lui-progress-part)[data-color="danger"] { --lui-c: var(--lantern-danger); }
+:is(.lui-progress, .lui-progress-ring, .lui-progress-part)[data-color="success"] { --lui-c: var(--lui-success-fill, var(--lantern-success)); }
+:is(.lui-progress, .lui-progress-ring, .lui-progress-part)[data-color="warning"] { --lui-c: var(--lui-warning-fill, var(--lantern-warning)); }
+:is(.lui-progress, .lui-progress-ring, .lui-progress-part)[data-color="danger"] { --lui-c: var(--lui-danger-fill, var(--lantern-danger)); }
 :is(.lui-progress, .lui-progress-ring, .lui-progress-part)[data-color="info"] { --lui-c: var(--lantern-info); }
 :is(.lui-progress, .lui-progress-ring, .lui-progress-part)[data-color="neutral"] { --lui-c: var(--lantern-fg-muted); }
 
@@ -2969,7 +2969,7 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
 .lui-progress-parts > .lui-progress { display: flex; gap: 2px; }
 .lui-progress-parts > .lui-progress > div, .lui-progress-bar { display: flex; overflow: hidden; }
 .lui-progress-part i { background: var(--lui-c, var(--lantern-accent)); transition: width var(--lantern-duration) var(--lantern-ease); }
-.lui-progress-part i[data-failed] { background: var(--lantern-danger); }
+.lui-progress-part i[data-failed] { background: var(--lui-danger-fill, var(--lantern-danger)); }
 .lui-progress-bar { height: 0.5rem; border-radius: 2px; background: color-mix(in oklab, var(--lantern-fg) 12%, transparent); }
 [data-size="sm"] > * > * > .lui-progress-bar { height: 0.375rem; }
 [data-size="lg"] > * > * > .lui-progress-bar { height: 0.75rem; }
@@ -2980,6 +2980,7 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
 .lui-progress-parts:not([data-legend="list"]) li { box-sizing: border-box; min-width: 2%; }
 .lui-progress-parts:not([data-legend="list"]) li > * { display: block; width: 100%; }
 .lui-progress-parts[data-legend="below"] .lui-progress-bar + span { display: block; margin-top: 0.25rem; overflow: hidden; font-size: var(--lantern-text-caption); text-overflow: ellipsis; white-space: nowrap; }
+.lui-progress-parts[data-legend="below"] li[data-started] { color: var(--lantern-fg); }
 .lui-progress-parts button { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
 .lui-progress-parts:not([data-legend="list"]) :is(a, button) { margin-block: -0.5rem; padding-block: 0.5rem; }
 .lui-progress-parts :is(a, button):focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: 2px; border-radius: 2px; }
@@ -5150,9 +5151,9 @@ a.lui-tree-label::after { content: ""; position: absolute; inset: 0; }
 /* ── Status dot ── */
 .lui-status-dot { --lui-dot: var(--lantern-fg-subtle, var(--lantern-fg-muted)); display: inline-flex; align-items: center; gap: 0.375rem; min-width: 0; }
 .lui-status-dot[data-color="info"] { --lui-dot: var(--lantern-info); }
-.lui-status-dot[data-color="success"] { --lui-dot: var(--lantern-success); }
-.lui-status-dot[data-color="warning"] { --lui-dot: var(--lantern-warning); }
-.lui-status-dot[data-color="danger"] { --lui-dot: var(--lantern-danger); }
+.lui-status-dot[data-color="success"] { --lui-dot: var(--lui-success-fill, var(--lantern-success)); }
+.lui-status-dot[data-color="warning"] { --lui-dot: var(--lui-warning-fill, var(--lantern-warning)); }
+.lui-status-dot[data-color="danger"] { --lui-dot: var(--lui-danger-fill, var(--lantern-danger)); }
 .lui-status-dot-mark { position: relative; flex: none; width: 0.5em; height: 0.5em; border-radius: 50%; background: var(--lui-dot); }
 .lui-status-dot[data-pulse] > .lui-status-dot-mark::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: inherit; animation: lui-dot-pulse 2s ease-out infinite; }
 /* Without a connection nobody knows what goes on right now. */
@@ -5293,6 +5294,7 @@ a.lui-tree-label::after { content: ""; position: absolute; inset: 0; }
 
 /* ── Prose ── */
 .lui-prose { min-width: 0; font-size: var(--lantern-text); line-height: 1.6; color: var(--lantern-fg); overflow-wrap: anywhere; }
+.lui-prose :where(mark) { padding: 0.05em 0.15em; border-radius: 3px; background: color-mix(in oklab, var(--lantern-warning) 25%, transparent); color: inherit; }
 .lui-prose[data-size="sm"] { font-size: var(--lantern-text-sm); }
 .lui-prose :where(p, ul, ol, blockquote, pre, table, figure, dl) { margin: 0.6em 0; }
 .lui-prose :where(h1, h2, h3, h4, h5, h6) { margin: 1.4em 0 0.5em; font-weight: var(--lui-weight-strong, 600); line-height: 1.3; }

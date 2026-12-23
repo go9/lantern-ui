@@ -64,8 +64,9 @@ Leave the theme out and point Lantern's variables at yours:
 
 ## Presets
 
-`data-lantern-theme` on `<html>`, or on any element, picks a whole look: `shadcn`, or `beautiful`,
-which comes with the CSS of `LanternUI.Agent` and looks best with the Inter font on the page.
+`data-lantern-theme` on `<html>`, or on any element, picks a whole look: `shadcn`, or `beautiful`.
+For `beautiful`, import `lantern_ui_preset_beautiful.css` after `lantern_ui_agent.css`. It looks best
+with the Inter font on the page.
 
 ## The look of the components
 
@@ -89,6 +90,7 @@ value in the second column. `assets/agent/beautiful.css` sets them all.
 | `--lui-nav-fg`, `--lui-nav-weight` | `--lantern-fg-muted`, `500` | The text of navigation items |
 | `--lui-nav-fill` | an accent tint, grey on hover | Behind the active and the hovered navigation item |
 | `--lui-nav-mark` | the accent | The bar at the active item, and behind counts |
+| `--lui-success-fill`, `--lui-warning-fill`, `--lui-danger-fill` | the color itself | Progress and status dots, where a brighter color than for words is good |
 | `--lui-weight-strong` | 550 to 700 | Titles, labels and other strong text |
 | `--lui-label-case`, `--lui-label-tracking` | `uppercase`, with wide letters | Small labels above groups and columns |
 

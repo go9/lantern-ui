@@ -45,6 +45,7 @@ defmodule LanternUI.QA.Layouts do
         <link rel="stylesheet" href="/lantern_ui_preset_app.css" />
         <link rel="stylesheet" href="/lantern_ui.css" />
         <link rel="stylesheet" href="/lantern_ui_agent.css" />
+        <link rel="stylesheet" href="/lantern_ui_preset_beautiful.css" />
         <style>
           body { margin: 0; background: var(--lantern-bg); color: var(--lantern-fg); font-family: var(--lantern-font); }
         </style>
