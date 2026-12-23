@@ -352,7 +352,7 @@ defmodule LanternUI.DataTableTest do
 
       doc =
         doc(
-          meta: meta(by([filter("role", "admin"), filter("name", "a")])),
+          meta: meta(by([filter("role", "admin"), filter("name", "a", "ilike")])),
           search_field: :name,
           tab: tabs
         )
@@ -364,12 +364,38 @@ defmodule LanternUI.DataTableTest do
       assert Floki.attribute(doc, "#t-tabs [role=radio]", "tabindex") == ["-1", "0"]
       [all, admins] = Floki.attribute(doc, "#t-tabs a", "href")
       assert %{"filters" => filters} = query(all)
-      assert Map.values(filters) == [filter("name", "a")]
+      assert Map.values(filters) == [filter("name", "a", "ilike")]
       assert %{"filters" => filters} = query(admins)
-      assert Map.values(filters) == [filter("role", "admin"), filter("name", "a")]
+      assert Map.values(filters) == [filter("role", "admin"), filter("name", "a", "ilike")]
 
       doc = doc(tab: tabs)
       assert Floki.attribute(doc, "#t-tabs [role=radio]", "aria-checked") == ["true", "false"]
+    end
+
+    test "a filter on the field of the search is not the search" do
+      filters = [filter("name", "b", "not_ilike"), filter("name", "a", "ilike")]
+
+      doc =
+        doc(
+          meta: meta(by(filters)),
+          search_field: :name,
+          filter: [entry(:filter, field: :name, type: :text)]
+        )
+
+      assert Floki.attribute(doc, "[data-part=search]", "value") == ["a"]
+      assert Floki.attribute(doc, "#t-filter-name", "value") == ["b"]
+      assert text(doc, ".lui-dt-chip") == ["name does not contain b"]
+      [kept] = Floki.attribute(doc, "#t-chrome", "data-keep-filters")
+      assert [%{"value" => "b", "owned" => true}] = Jason.decode!(kept)
+
+      only_search =
+        doc(
+          meta: meta(by(tl(filters))),
+          search_field: :name,
+          filter: [entry(:filter, field: :name, type: :text)]
+        )
+
+      assert Floki.attribute(only_search, "#t-filter-name", "value") == [""]
     end
 
     test "a chip names a filter and removes only that one" do
@@ -378,7 +404,7 @@ defmodule LanternUI.DataTableTest do
         filter("age", "36", ">="),
         filter("role", "admin", "!="),
         filter("note", "vip", "not_ilike"),
-        filter("name", "a"),
+        filter("name", "a", "ilike"),
         filter("team", "")
       ]
 

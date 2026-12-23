@@ -294,7 +294,7 @@ defmodule LanternUI.Components.DataTable do
       |> derive(:bands, [:rows, :group], &bands/1)
       |> derive(:empty?, [:bands, :meta], &empty?/1)
       |> derive(:params, [:meta, :layouts, :view, :expandable, :expanded], &params/1)
-      |> derive(:chips, [:meta, :filter, :search_field], &chips/1)
+      |> derive(:chips, [:meta, :filter, :search_field, :search_op], &chips/1)
       |> derive(:checkboxes?, [:show_checkboxes, :bulk_action], &checkboxes?/1)
 
     ~H"""
@@ -414,7 +414,7 @@ defmodule LanternUI.Components.DataTable do
       data-expandable={@expandable && "true"}
       data-expanded={@expandable && @expanded && "true"}
       data-params={Jason.encode!(Map.drop(@params, ["filters", "page"]))}
-      data-keep-filters={Jason.encode!(kept_filters(@params, @search_field, @filter))}
+      data-keep-filters={Jason.encode!(kept_filters(@params, @search_field, @search_op, @filter))}
     >
       <div :if={@tab != []} class="lui-dt-quickfilters">
         <Tabs.tabs_list
@@ -461,7 +461,8 @@ defmodule LanternUI.Components.DataTable do
         <input
           type="text"
           placeholder={@search_placeholder}
-          value={filter_value(@params, @search_field)}
+          value={search_value(@params, @search_field, @search_op)}
+          form=""
           data-part="search"
           data-field={@search_field}
           data-op={@search_op}
@@ -551,11 +552,11 @@ defmodule LanternUI.Components.DataTable do
   # Fields first, then the chosen one, and nothing changes until Apply. The panel is the
   # reader's draft: a server patch leaves it alone, and new filters give it a new id.
   defp filters(assigns) do
-    draft =
-      {assigns.params["filters"],
-       Enum.map(assigns.filter, &Map.drop(&1, [:inner_block, :__slot__]))}
-
-    assigns = assign(assigns, one?: match?([_], assigns.filter), draft: :erlang.phash2(draft))
+    assigns =
+      assigns
+      |> derive(:one?, [:filter], &match?([_], &1.filter))
+      |> derive(:applied, [:params, :search_field, :search_op], &applied/1)
+      |> derive(:draft, [:applied, :filter], &draft/1)
 
     ~H"""
     <Popover.popover
@@ -598,7 +599,7 @@ defmodule LanternUI.Components.DataTable do
               id={"#{@id}-filter-#{filter.field}"}
               filter={filter}
               type={filter[:type] || :select}
-              params={@params}
+              params={@applied}
             />
           </div>
           <Button.button
@@ -614,6 +615,12 @@ defmodule LanternUI.Components.DataTable do
     </Popover.popover>
     """
   end
+
+  defp applied(%{params: params, search_field: field, search_op: op}),
+    do: %{"filters" => Enum.reject(filters_in(params), &search?(&1, field, op))}
+
+  defp draft(%{applied: applied, filter: filters}),
+    do: :erlang.phash2({applied, Enum.map(filters, &Map.drop(&1, [:inner_block, :__slot__]))})
 
   attr(:id, :string, required: true)
   attr(:filter, :map, required: true)
@@ -1327,6 +1334,16 @@ defmodule LanternUI.Components.DataTable do
     Enum.find(filters_in(params), &(&1["field"] == field and (is_nil(op) or &1["op"] == op)))
   end
 
+  # The search box has the filters of its field and operator. A `:filter` on the same field with
+  # another operator is a filter of its own.
+  defp search?(filter, field, op),
+    do: filter["field"] == to_string(field) and op(filter) == op
+
+  defp search_value(params, field, op),
+    do: to_string((Enum.find(filters_in(params), &search?(&1, field, op)) || %{})["value"])
+
+  defp op(filter), do: to_string(filter["op"] || "==")
+
   defp filter_value(params, field, op \\ nil),
     do: to_string((find_filter(params, field, op) || %{})["value"])
 
@@ -1336,13 +1353,12 @@ defmodule LanternUI.Components.DataTable do
   defp current_op(params, filter, default),
     do: (find_filter(params, filter.field) || %{})["op"] || filter[:op] || default
 
-  # The hook builds the filters again from its controls. These are the ones it has to keep,
-  # because no control shows them or the reader has not touched the control: everything but
-  # the search. `owned` says that a control exists.
-  defp kept_filters(params, search_field, slots) do
+  # The filters without the search. The hook keeps them when the reader searches. When they apply
+  # the panel, it keeps those that are not `owned` by a control in it.
+  defp kept_filters(params, search_field, search_op, slots) do
     fields = Enum.map(slots, &to_string(&1.field))
 
-    for filter <- filters_in(params), filter["field"] != to_string(search_field) do
+    for filter <- filters_in(params), !search?(filter, search_field, search_op) do
       filter
       |> Map.take(["field", "op", "value"])
       |> Map.put("owned", filter["field"] in fields)
@@ -1355,7 +1371,7 @@ defmodule LanternUI.Components.DataTable do
 
     for {filter, index} <- Enum.with_index(filters_in(params)),
         filter["value"] not in [nil, "", []],
-        filter["field"] != to_string(assigns.search_field) do
+        !search?(filter, assigns.search_field, assigns.search_op) do
       slot = Enum.find(assigns.filter, %{}, &(to_string(&1.field) == filter["field"]))
       values = filter["value"] |> List.wrap() |> Enum.map_join(", ", &option_label(slot, &1))
 

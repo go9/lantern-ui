@@ -2337,7 +2337,7 @@ const LanternTableChrome = {
     this.onInput = ({ target }) => {
       if (target.matches('[data-part="search"]')) {
         clearTimeout(this.debounce)
-        this.debounce = setTimeout(() => this.apply(target.dataset.field), 300)
+        this.debounce = setTimeout(() => this.apply(), 300)
       }
       if (target.matches('[data-part="filter-search"]')) {
         const query = target.value.trim().toLowerCase()
@@ -2365,7 +2365,7 @@ const LanternTableChrome = {
         target.closest(".lui-dt-filters")?.dispatchEvent(
           new CustomEvent("lantern:popover:set-open", { bubbles: true, detail: { open: false } })
         )
-        this.apply("*")
+        this.apply(true)
       }
     }
     this.onKeydown = (e) => {
@@ -2410,7 +2410,7 @@ const LanternTableChrome = {
     this.el.querySelector('[data-part="apply-filters"]').hidden = !field
     editors.forEach((editor) => { editor.hidden = editor.dataset.filterEditor !== field })
     if (field) this.el.querySelector("[data-filter-editor]:not([hidden])")
-      ?.querySelector("input, select:not([hidden]), button")?.focus()
+      ?.querySelector('input, select:not([tabindex], [data-part="filter-op"]), button')?.focus()
   },
 
   // Hidden columns are a stylesheet of their own, so no patch and no new row brings them back.
@@ -2463,25 +2463,18 @@ const LanternTableChrome = {
     this.dispatchExpanded()
   },
 
-  // `source` is the field that the reader changed, or "*" for the whole filter panel: only then
-  // may a filter disappear that a control shows.
-  apply(source) {
-    const filters = []
-    const add = (el, value) => filters.push({ field: el.dataset.field, op: el.dataset.op, value })
-    this.all('[data-part="search"], [data-part="filter"]').forEach((el) => {
-      if (el.value.trim() !== "") add(el, el.value.trim())
+  // A search keeps every other filter of the URL. `withPanel` is Apply: the panel then replaces
+  // the filters that it has a control for.
+  apply(withPanel) {
+    const read = (parts) => this.all(parts).flatMap((el) => {
+      const { field, op } = el.dataset
+      const native = el.querySelector('[data-part="native"]')
+      const values = (native ? [...native.selectedOptions] : [el]).map((one) => one.value.trim()).filter(Boolean)
+      return values.length ? [{ field, op, value: op === "in" ? values : values[0] }] : []
     })
-    this.all('[data-part="filter-rich"]').forEach((el) => {
-      const chosen = [...el.querySelector('select[data-part="native"]').selectedOptions]
-      const values = chosen.map((option) => option.value).filter((value) => value !== "")
-      if (values.length) add(el, el.dataset.op === "in" ? values : values[0])
-    })
-
-    // The filters that the URL has and no control supplies: those of a tab, for instance.
-    const supplied = new Set(filters.map((filter) => filter.field))
-    const kept = JSON.parse(this.el.dataset.keepFilters || "[]").filter(
-      ({ field, owned }) => !supplied.has(field) && !(owned && (source === "*" || source === field))
-    )
+    const panel = withPanel ? read('[data-part="filter"], [data-part="filter-rich"]') : []
+    const kept = JSON.parse(this.el.dataset.keepFilters || "[]").filter(({ owned }) => !(withPanel && owned))
+    const search = read('[data-part="search"]').filter(({ field, op }) => !panel.some((other) => other.field === field && other.op === op))
 
     // Read now, not at mount: a patch changes the sort and the tab.
     const query = new URLSearchParams()

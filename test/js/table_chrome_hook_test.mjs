@@ -111,7 +111,7 @@ test("an unset rich filter contributes nothing", () => {
 
 test("filters the row does not own survive a rich filter change", () => {
   const mount = mountChrome(richSelect("user_id", ["", "15"]), {
-    params: { "order_by[]": "inserted_at", page: "3" },
+    params: { "order_by[]": "inserted_at" },
     keepFilters: [{ field: "status", op: "==", value: "completed" }],
   })
   const native = mount.el.querySelector('select[data-part="native"]')
@@ -120,8 +120,7 @@ test("filters the row does not own survive a rich filter change", () => {
   change(native)
   apply(mount)
 
-  // The tab's filter is kept, the sort is kept, and the page is dropped: a
-  // narrower result set has no page 3 to land on.
+  // The tab's filter is kept, and the sort. The server leaves the page out.
   assert.deepEqual(query(mount.last()), [
     ["order_by[]", "inserted_at"],
     ["filters[0][field]", "status"],
@@ -196,6 +195,37 @@ test("clearing the panel select drops its own filter but keeps unowned chips", (
     ["filters[0][field]", "kind"],
     ["filters[0][value]", "bug"],
   ])
+  mount.unmount()
+})
+
+const nameFilter = `<input data-part="filter" data-field="title" data-op="ilike" value="">`
+
+test("clearing the search removes it, whatever a panel filter on its field says", async () => {
+  const mount = mountChrome(search + nameFilter)
+  mount.el.querySelector('[data-part="filter"]').value = "not applied"
+
+  await typeSearch(mount, "abc")
+  assert.deepEqual(query(mount.last()), [
+    ["filters[0][field]", "title"],
+    ["filters[0][op]", "ilike"],
+    ["filters[0][value]", "abc"],
+  ])
+  await typeSearch(mount, "")
+  assert.deepEqual(query(mount.last()), [])
+  mount.unmount()
+})
+
+test("a panel filter like the search replaces it, and one with another operator joins it", () => {
+  const mount = mountChrome(search + nameFilter)
+  const filter = mount.el.querySelector('[data-part="filter"]')
+  mount.el.querySelector('[data-part="search"]').value = "abc"
+  filter.value = "xyz"
+  apply(mount)
+  assert.deepEqual(query(mount.last()).map(([, value]) => value), ["title", "ilike", "xyz"])
+
+  filter.dataset.op = "not_ilike"
+  apply(mount)
+  assert.deepEqual(query(mount.last()).map(([, value]) => value), ["title", "ilike", "abc", "title", "not_ilike", "xyz"])
   mount.unmount()
 })
 
@@ -291,6 +321,9 @@ test("a field in the filter panel opens its editor, and the button starts over",
   assert.equal($(".lui-dt-addfilter").hidden, true)
   assert.equal($('[data-part="apply-filters"]').hidden, false)
   assert.equal(document.activeElement, $('[data-filter-editor="owner"] input'))
+  // The value comes before the operator, which has a good default.
+  $('[data-part="add-filter"][data-field="status"]').click()
+  assert.equal(document.activeElement, $('[data-filter-editor="status"] input'))
 
   $('[data-part="trigger"]').click()
   assert.equal($(".lui-dt-addfilter").hidden, false)
