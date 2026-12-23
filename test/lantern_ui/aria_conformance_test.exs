@@ -17,16 +17,21 @@ defmodule LanternUI.ARIAConformanceTest do
   alias LanternUI.Components.Accordion
   alias LanternUI.Components.Autocomplete
   alias LanternUI.Components.Button
+  alias LanternUI.Components.Checkbox
+  alias LanternUI.Components.ColorInput
   alias LanternUI.Components.Command
+  alias LanternUI.Components.Form
   alias LanternUI.Components.Menu
   alias LanternUI.Components.MessageScroller
   alias LanternUI.Components.Modal
+  alias LanternUI.Components.Radio
   alias LanternUI.Components.ScrollArea
   alias LanternUI.Components.Select
   alias LanternUI.Components.Sheet
   alias LanternUI.Components.Slider
   alias LanternUI.Components.Switch
   alias LanternUI.Components.Tabs
+  alias LanternUI.Components.Textarea
   alias LanternUI.Components.Tooltip
   alias LanternUI.Components.Tree
 
@@ -105,6 +110,21 @@ defmodule LanternUI.ARIAConformanceTest do
       render(fn assigns ->
         ~H"""
         <Sheet.sheet id="edit" placement="right" title="Edit theme">BODY</Sheet.sheet>
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "form controls: every aria-describedby names a description, a help line or an error" do
+      render(fn assigns ->
+        ~H"""
+        <Form.input id="i" name="i" label="I" description="D" help_text="H" />
+        <Textarea.textarea id="t" name="t" label="T" errors={["no", "still no"]} />
+        <Checkbox.checkbox id="c" name="c" label="C" errors={["no"]} />
+        <ColorInput.color_input id="k" name="k" label="K" help_text="H" />
+        <Radio.radio id="r" name="r" label="R" description="D" errors={["no"]}>
+          <:radio value="a" label="A" />
+        </Radio.radio>
         """
       end)
       |> assert_conformant()
