@@ -7,7 +7,7 @@
 // - No groups, no redirect, no update_trigger flag, no value-input part: the
 //   options are read from the server's own markup and the single hidden
 //   <select> is the only form control.
-// - The button shows the placeholder, the label, or "N selected".
+// - The button shows the placeholder, the labels, or "N selected" when they do not fit.
 // - A search box in the list filters the options (`filter`).
 // - The machine owns the value until the server sends another `data-value`.
 
@@ -110,9 +110,10 @@ export class LanternSelect extends Component {
   updateTriggerText() {
     const text = this.el.querySelector(".lui-select-value")
     const { value } = this.api
-    const label = value.length > 1 ? `${value.length} selected` : this.options.find((item) => item.value === value[0])?.label
-    text.textContent = label ?? text.dataset.placeholder ?? ""
-    text.toggleAttribute("data-empty", label == null)
+    const chosen = this.options.filter((item) => value.includes(item.value))
+    text.textContent = chosen.length ? chosen.map((item) => item.label).join(", ") : text.dataset.placeholder
+    text.toggleAttribute("data-empty", !chosen.length)
+    if (chosen.length > 1 && text.scrollWidth > text.clientWidth) text.textContent = `${chosen.length} selected`
   }
 
   /** Mirror `values` onto the form control. */

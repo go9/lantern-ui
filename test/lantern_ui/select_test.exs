@@ -132,7 +132,7 @@ defmodule LanternUI.SelectTest do
       # An empty option would be sent as a choice.
       assert html_attr(doc, "#{@control} option", "value") == ["a", "b", "c"]
       assert chosen(doc, @control) == ["a", "b"]
-      assert text(doc, @button) == "2 selected"
+      assert text(doc, @button) == "a, b"
       assert html_attr(doc, "[phx-hook]", "data-multiple") != []
     end
   end

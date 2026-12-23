@@ -218,7 +218,7 @@ describe("choosing", () => {
     assert.deepEqual(changes, [["archived"]])
   })
 
-  test("multiple keeps the list open, counts, and sends every pick", async () => {
+  test("multiple keeps the list open, names the picks while they fit, and sends them", async () => {
     const ctx = await start({ value: [], multiple: true }, inForm)
     const { changes } = record(ctx, "status[]")
     await pick(ctx.el, "archived")
@@ -226,8 +226,12 @@ describe("choosing", () => {
     await pick(ctx.el, "active")
 
     assert.deepEqual(changes, [["archived"], ["active", "archived"]])
-    assert.equal(text(ctx.el), "2 selected")
+    assert.equal(text(ctx.el), "Active, Archived")
     assert.ok(isOpen(ctx.el))
+
+    Object.defineProperty(ctx.el.querySelector(".lui-select-value"), "scrollWidth", { value: 300 })
+    ctx.patch(() => {})
+    assert.equal(text(ctx.el), "2 selected")
   })
 
   test("on_change tells the server, on_change_client the page", async () => {

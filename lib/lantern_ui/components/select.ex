@@ -196,7 +196,8 @@ defmodule LanternUI.Components.Select do
       assign(assigns,
         search?: searchable?(assigns),
         name_text: assigns.label || assigns.rest[:"aria-label"] || assigns.placeholder,
-        text: chosen_text(assigns.options, assigns.values),
+        # The hook writes "3 selected" instead when the names do not fit.
+        text: chosen_text(assigns.options),
         control: control,
         button: button
       )
@@ -353,11 +354,8 @@ defmodule LanternUI.Components.Select do
   defp choice({label, value}), do: %{label: label, value: value, keywords: nil}
   defp choice(value), do: choice({to_string(value), value})
 
-  defp chosen_text(options, values) do
-    case for(%{selected: true, label: label} <- options, do: label) do
-      [] -> nil
-      [label] -> label
-      _several -> "#{length(values)} selected"
-    end
+  defp chosen_text(options) do
+    chosen = for %{selected: true, label: label} <- options, do: label
+    if chosen != [], do: Enum.join(chosen, ", ")
   end
 end
