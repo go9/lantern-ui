@@ -45,7 +45,7 @@ defmodule LanternUI.Components.Board do
 
   attr(:rest, :global,
     include: ~w(phx-target),
-    doc: "HTML attributes. `phx-target` sends the moves to a LiveComponent."
+    doc: "HTML attributes. `phx-target` sends moves and `on_collapse` to a LiveComponent."
   )
 
   slot(:inner_block,
@@ -141,6 +141,7 @@ defmodule LanternUI.Components.Board do
           }
           phx-click={@on_collapse}
           phx-value-column={@key}
+          phx-target={@board.target}
         >
           <Icon.icon name={if @collapsed, do: "chevron-right", else: "chevron-left"} />
         </Button.button>
@@ -182,7 +183,7 @@ defmodule LanternUI.Components.Board do
 
   attr(:on_click, :any,
     default: nil,
-    doc: "Event, sent with the `value` as `id`, or a `JS` command."
+    doc: "Instead of a link: event, sent with the `value` as `id`, or a `JS` command."
   )
 
   attr(:locked, :boolean, default: false, doc: "It stays in its column.")
@@ -194,15 +195,18 @@ defmodule LanternUI.Components.Board do
   )
 
   attr(:fresh, :boolean, default: false, doc: "It just came: a ring that fades.")
-  attr(:busy, :boolean, default: false, doc: "It waits for something: dimmed, and it stays.")
+  attr(:busy, :boolean, default: false, doc: "It waits for something: grey, and it stays.")
   attr(:class, :any, default: nil, doc: "Extra classes.")
-  attr(:rest, :global, doc: "HTML attributes.")
+  attr(:rest, :global, doc: "HTML attributes, and `phx-target` for `on_click`.")
   slot(:header, doc: "A small line above. The last thing goes to its end.")
   slot(:inner_block, required: true, doc: "What it is, in two lines at most.")
   slot(:footer, doc: "A small line below. A control in it stays above the link.")
 
   def board_card(assigns) do
     assigns = assign(assigns, :link?, !!(assigns.navigate || assigns.patch || assigns.href))
+
+    if assigns.link? && assigns.on_click,
+      do: raise(ArgumentError, "board_card: `on_click` or a link, not both")
 
     ~H"""
     <li
@@ -233,6 +237,7 @@ defmodule LanternUI.Components.Board do
         data-part="main"
         phx-click={@on_click}
         phx-value-id={@value}
+        phx-target={@rest[:"phx-target"]}
       >
         {render_slot(@inner_block)}
       </button>
