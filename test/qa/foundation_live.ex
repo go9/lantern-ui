@@ -8,7 +8,14 @@ defmodule LanternUI.QA.FoundationLive do
 
   def mount(_params, _session, socket) do
     {:ok,
-     assign(socket, options: @options, submitted: nil, controlled: [], accept: true, tick: 0, other?: false)}
+     assign(socket,
+       options: @options,
+       submitted: nil,
+       controlled: [],
+       accept: true,
+       tick: 0,
+       other?: false
+     )}
   end
 
   def handle_event("submit", params, socket),
@@ -51,15 +58,21 @@ defmodule LanternUI.QA.FoundationLive do
     <.menu id="menu" label="Menu">
       <.menu_item>First</.menu_item>
     </.menu>
-    <.modal id="modal"><p>Modal</p></.modal>
+    <.modal id="modal">
+      <p>Modal</p>
+    </.modal>
     <.alert_dialog id="alert">
       <:title>Delete this project?</:title>
       <:description>This removes the project and every file in it. You cannot undo it.</:description>
       <:cancel><.button>Cancel</.button></:cancel>
       <:action><.button color="danger">Delete</.button></:action>
     </.alert_dialog>
-    <.command id="command" label="Command"><.command_item value="a">A</.command_item></.command>
-    <.sheet id="sheet" title="Sheet"><p>Sheet</p></.sheet>
+    <.command id="command" label="Command">
+      <.command_item value="a">A</.command_item>
+    </.command>
+    <.sheet id="sheet" title="Sheet">
+      <p>Sheet</p>
+    </.sheet>
     <.side_panel_toggle id="panel-toggle" panel_id="tick" panel_key="qa" open label="Panel" />
     <.button id="pressed-other" pressed><.icon name="funnel" /></.button>
     <.button id="pressed-bookmark" pressed><.icon name="bookmark" /></.button>
@@ -71,9 +84,19 @@ defmodule LanternUI.QA.FoundationLive do
     <.slider id="slider" name="slider" value={if @other?, do: 70, else: 20} controlled />
     <.slider id="free-slider" name="free" value={20} label={"Free #{@tick}"} />
     <.accordion id="accordion" value={if @other?, do: ["b"], else: ["a"]} controlled>
-      <.accordion_item id="a"><:header>A</:header><:panel>Panel A</:panel></.accordion_item>
-      <.accordion_item id="b"><:header>B</:header><:panel>Panel B</:panel></.accordion_item>
+      <.accordion_item id="a">
+        <:header>A</:header><:panel>Panel A</:panel>
+      </.accordion_item>
+      <.accordion_item id="b">
+        <:header>B</:header><:panel>Panel B</:panel>
+      </.accordion_item>
     </.accordion>
+    <.popover class={"no-id-#{@tick}"}>
+      <button id="no-id-trigger">No id</button>
+      <:content>
+        <p id="no-id-content">Patched {@tick} times</p>
+      </:content>
+    </.popover>
     <.accordion id="growing">
       <.accordion_item :if={@tick > 0} id="late">
         <:header>Late {@tick}</:header>

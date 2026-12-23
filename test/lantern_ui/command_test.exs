@@ -182,21 +182,19 @@ defmodule LanternUI.CommandTest do
   end
 
   describe "group" do
-    test "labels itself through a resolvable idref and auto-generates an id" do
+    test "carries its label as its accessible name and auto-generates an id" do
       html = palette()
       doc = Floki.parse_fragment!(html)
 
       [group] = Floki.find(doc, ~s([data-part="group"]))
-      [labelledby] = Floki.attribute(group, "aria-labelledby")
       [id] = Floki.attribute(group, "id")
 
       assert String.starts_with?(id, "lui-cmd-group-")
-      assert Floki.find(doc, "##{labelledby}") != []
-      assert Floki.find(doc, "##{labelledby}") |> Floki.text() == "Tickets"
+      assert Floki.attribute(group, "aria-label") == ["Tickets"]
       assert Floki.attribute(group, "role") == ["group"]
     end
 
-    test "an unlabelled group carries no dangling aria-labelledby" do
+    test "an unlabelled group carries no accessible name" do
       html =
         render(fn assigns ->
           ~H"""
@@ -210,7 +208,7 @@ defmodule LanternUI.CommandTest do
 
       [group] = Floki.parse_fragment!(html) |> Floki.find(~s([data-part="group"]))
 
-      assert Floki.attribute(group, "aria-labelledby") == []
+      assert Floki.attribute(group, "aria-label") == []
       refute html =~ "lui-command-group-label"
     end
 
@@ -227,8 +225,6 @@ defmodule LanternUI.CommandTest do
         end)
 
       assert html =~ ~s(id="grp")
-      assert html =~ ~s(aria-labelledby="grp-label")
-      assert html =~ ~s(id="grp-label")
     end
   end
 

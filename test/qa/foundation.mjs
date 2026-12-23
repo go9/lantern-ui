@@ -133,6 +133,14 @@ check("patch: a radio keeps focus", async (page) => {
   assert.equal(await focused(page), "radio")
 })
 
+check("patch: an open popover without an id stays open", async (page) => {
+  await page.click("#no-id-trigger")
+  await settle()
+  await patch(page)
+  assert.equal(await text(page, "#no-id-content"), "Patched 1 times")
+  assert.equal(await page.$eval("#no-id-content", (el) => el.checkVisibility()), true)
+})
+
 check("patch: an accordion item that arrived later stays open", async (page) => {
   await patch(page)
   await page.click("#growing button")

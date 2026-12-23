@@ -74,10 +74,7 @@ defmodule LanternUI.Components.Radio do
     assigns =
       assigns
       |> assign(:invalid?, assigns.errors != [])
-      |> assign(
-        :id,
-        assigns.id || assigns.name || "lui-radio-#{System.unique_integer([:positive])}"
-      )
+      |> Shared.put_id(assigns.id || assigns.name, "radio")
 
     ~H"""
     <fieldset

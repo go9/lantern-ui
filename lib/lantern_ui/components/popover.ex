@@ -102,7 +102,7 @@ defmodule LanternUI.Components.Popover do
   def popover(assigns) do
     assigns =
       assigns
-      |> assign(:id, assigns.id || "lui-popover-#{System.unique_integer([:positive])}")
+      |> Shared.put_id(assigns.id, "popover")
       |> assign(:open_json, Jason.encode!(assigns.open || false))
 
     ~H"""

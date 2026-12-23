@@ -475,28 +475,10 @@ defmodule LanternUI.Components.Select do
     |> assign(:keywords, option_keywords(assigns.options))
     |> assign(:value_s, List.first(values_s))
     |> assign(:values_s, values_s)
-    |> assign(:id, assigns.id || default_id(assigns))
+    # Callers push to a rich select by its `name`. A native one has no hook, and
+    # two forms may share a name, so it gets an id of its own.
+    |> Shared.put_id(assigns.id || if(assigns.native, do: nil, else: assigns.name), "select")
   end
-
-  # Id fallback when neither `id` nor `field` is given (a bare `name=`). An
-  # explicit `id` always wins, and the `field` clause has already resolved
-  # `field.id` before we get here — so this only decides the ad-hoc path, where
-  # `name` alone is NOT form-scoped and therefore not unique by construction.
-  #
-  # The two paths pull opposite ways, so they resolve differently:
-  #
-  #   * rich path — `@id` is the `phx-hook="LanternSelect"` element's id
-  #     (`#{@id}-select`) and JS targets it, so it MUST stay stable across
-  #     patches. Uniqueness loses; derive from `name` (matches Fluxon).
-  #   * native path — a plain `<select>` with no hook; `@id` only wires
-  #     `<label for>` and `#{@id}-error`. Nothing needs it stable, so
-  #     uniqueness wins and we generate (matches Fluxon's `gen_id()`).
-  #
-  # A stateless function component cannot be told which instance it is, so a
-  # bare `name` cannot be both unique and stable. Callers who need a stable id
-  # on the native path pass one explicitly.
-  defp default_id(%{native: true}), do: "lui-select-#{System.unique_integer([:positive])}"
-  defp default_id(%{name: name}), do: name
 
   defp toggle_label(opts, values_s, multiple) do
     case {multiple, values_s} do

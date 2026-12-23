@@ -58,6 +58,7 @@ defmodule LanternUI.Components.Layout do
   alias LanternUI.Components.Icon
   alias LanternUI.Components.Menu
   alias LanternUI.Deprecated
+  alias LanternUI.Shared
   alias Phoenix.LiveView.JS
 
   attr(:id, :string, required: true, doc: "stable id — the collapse state is persisted per id")
@@ -932,10 +933,7 @@ defmodule LanternUI.Components.Layout do
       |> assign(:inline_actions, Enum.take(assigns.actions, inline_count))
       |> assign(:inline_count, inline_count)
       |> assign(:has_folded?, length(assigns.actions) > inline_count)
-      |> assign(
-        :overflow_id,
-        assigns.id || "lui-bc-actions-#{System.unique_integer([:positive])}"
-      )
+      |> Shared.put_id(:overflow_id, assigns.id, "bc-actions")
 
     ~H"""
     <div class={Class.merge(["lui-app-breadcrumb", @class])} {@rest}>

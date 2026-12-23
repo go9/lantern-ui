@@ -93,7 +93,7 @@ defmodule LanternUI.Components.Dropdown do
   def dropdown(assigns) do
     assigns =
       assigns
-      |> assign(:id, assigns.id || "lui-dropdown-#{System.unique_integer([:positive])}")
+      |> Shared.put_id(assigns.id, "dropdown")
       |> assign(:open_json, Jason.encode!(assigns.open || false))
 
     ~H"""

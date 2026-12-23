@@ -11,6 +11,7 @@ defmodule LanternUI.Components.Alert do
 
   alias LanternUI.Class
   alias LanternUI.Components.Icon
+  alias LanternUI.Shared
   alias Phoenix.LiveView.JS
 
   attr(:id, :string, default: nil, doc: "Element id; auto-generated when omitted.")
@@ -52,7 +53,7 @@ defmodule LanternUI.Components.Alert do
   def alert(assigns) do
     assigns =
       assigns
-      |> assign(:id, assigns.id || "lui-alert-#{System.unique_integer([:positive])}")
+      |> Shared.put_id(assigns.id, "alert")
       |> assign(:icon_name, default_icon(assigns.color))
 
     ~H"""

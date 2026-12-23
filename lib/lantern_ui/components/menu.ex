@@ -88,7 +88,7 @@ defmodule LanternUI.Components.Menu do
   def menu(assigns) do
     assigns =
       assigns
-      |> assign(:id, assigns.id || "lui-menu-#{System.unique_integer([:positive])}")
+      |> Shared.put_id(assigns.id, "menu")
       |> assign(:open_json, Jason.encode!(assigns.open || false))
 
     ~H"""
@@ -243,7 +243,7 @@ defmodule LanternUI.Components.Menu do
 
   def menubar(assigns) do
     assigns =
-      assign(assigns, :id, assigns.id || "lui-menubar-#{System.unique_integer([:positive])}")
+      Shared.put_id(assigns, assigns.id, "menubar")
 
     ~H"""
     <div
@@ -273,7 +273,7 @@ defmodule LanternUI.Components.Menu do
 
   def menubar_menu(assigns) do
     assigns =
-      assign(assigns, :id, assigns.id || "lui-menubar-menu-#{System.unique_integer([:positive])}")
+      Shared.put_id(assigns, assigns.id, "menubar-menu")
 
     ~H"""
     <div class="lui-menubar-entry" data-part="entry" {@rest}>

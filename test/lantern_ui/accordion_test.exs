@@ -127,8 +127,8 @@ defmodule LanternUI.AccordionTest do
       doc = Floki.parse_fragment!(html)
       [root_id] = Floki.attribute(Floki.find(doc, ".lui-accordion"), "id")
       [item_id] = Floki.attribute(Floki.find(doc, ".lui-accordion-item"), "id")
-      assert root_id =~ ~r/^accordion-\d+$/
-      assert item_id =~ ~r/^accordion-item-\d+$/
+      assert root_id =~ ~r/^lui-accordion-\d+$/
+      assert item_id =~ ~r/^lui-accordion-item-\d+$/
 
       assert Floki.attribute(Floki.find(doc, "##{item_id}-trigger"), "aria-controls") == [
                "#{item_id}-panel"

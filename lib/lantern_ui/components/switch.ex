@@ -82,19 +82,12 @@ defmodule LanternUI.Components.Switch do
           do: assign(a, :checked, to_string(a.value) == to_string(a.checked_value)),
           else: a
       end)
-      |> then(fn a ->
-        input_id = a.id || "lui-switch-#{System.unique_integer([:positive])}"
-
-        assign(a,
-          input_id: input_id,
-          hook_id: "#{input_id}-switch",
-          checked_json: Jason.encode!(!!a.checked)
-        )
-      end)
+      |> Shared.put_id(:input_id, assigns.id, "switch")
+      |> then(&assign(&1, :checked_json, Jason.encode!(!!&1.checked)))
 
     ~H"""
     <div
-      id={@hook_id}
+      id={"#{@input_id}-switch"}
       class={Class.merge(["lui-switch-field", @class])}
       phx-hook="LanternSwitch"
       phx-mounted={Shared.ignore_zag_attrs("switch")}

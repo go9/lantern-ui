@@ -22,6 +22,7 @@ defmodule LanternUI.Components.Stat do
   use Phoenix.Component
 
   alias LanternUI.Class
+  alias LanternUI.Shared
 
   attr(:id, :string, default: nil, doc: "Stable DOM id for the card.")
   attr(:label, :string, required: true, doc: "Short caption identifying the metric.")
@@ -103,14 +104,8 @@ defmodule LanternUI.Components.Stat do
   attr(:sparkline_label, :string, default: nil)
 
   defp stat_card_content(assigns) do
-    spark_id =
-      if assigns.id do
-        "#{assigns.id}-spark"
-      else
-        "lui-stat-spark-#{System.unique_integer([:positive])}"
-      end
-
-    assigns = assign(assigns, :spark_id, spark_id)
+    assigns =
+      Shared.put_id(assigns, :spark_id, assigns.id && "#{assigns.id}-spark", "stat-spark")
 
     ~H"""
     <div class="lui-dt-stat-head">

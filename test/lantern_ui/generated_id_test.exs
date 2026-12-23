@@ -1,0 +1,114 @@
+defmodule LanternUI.GeneratedIdTest do
+  # A component called without an `id` generates one. A patch must not replace
+  # it: LiveView would then swap the element and its hook state would be lost.
+  use ExUnit.Case, async: true
+
+  import Phoenix.LiveViewTest
+
+  defmodule Endpoint do
+    use Phoenix.Endpoint, otp_app: :lantern_ui
+    socket("/live", Phoenix.LiveView.Socket)
+  end
+
+  defmodule Live do
+    use Phoenix.LiveView
+    use LanternUI
+
+    def mount(_params, _session, socket), do: {:ok, assign(socket, :tick, 0)}
+    def handle_event("tick", _params, socket), do: {:noreply, update(socket, :tick, &(&1 + 1))}
+
+    def render(assigns) do
+      ~H"""
+      <button phx-click="tick">Tick</button>
+      <section data-case="tooltip">
+        <.tooltip value={"Tip #{@tick}"}>T {@tick}</.tooltip>
+      </section>
+      <section data-case="popover">
+        <.popover open={@tick > 0}>
+          P<:content>{@tick}</:content>
+        </.popover>
+      </section>
+      <section data-case="dropdown">
+        <.dropdown label={"D #{@tick}"}><.dropdown_button>{@tick}</.dropdown_button></.dropdown>
+      </section>
+      <section data-case="menu">
+        <%!-- A changed label re-sends aria-controls, which the hook then corrects. --%>
+        <.menu label="M">
+          <.menu_item>{@tick}</.menu_item>
+        </.menu>
+      </section>
+      <section data-case="menubar">
+        <.menubar label={"B #{@tick}"}>
+          <.menubar_menu label={"F #{@tick}"}>
+            <.menu_item>{@tick}</.menu_item>
+          </.menubar_menu>
+        </.menubar>
+      </section>
+      <section data-case="alert">
+        <.alert title={"A #{@tick}"}>{@tick}</.alert>
+      </section>
+      <section data-case="switch"><.switch label={"S #{@tick}"} checked={@tick > 0} /></section>
+      <section data-case="radio">
+        <.radio label={"R #{@tick}"}><:radio value="a" label={"A #{@tick}"} /></.radio>
+      </section>
+      <section data-case="native select">
+        <.select native options={["a", "b"]} label={"N #{@tick}"} />
+      </section>
+      <section data-case="accordion">
+        <.accordion class={"c-#{@tick}"}>
+          <.accordion_item expanded={@tick > 0}>
+            <:header>{@tick}</:header><:panel>{@tick}</:panel>
+          </.accordion_item>
+        </.accordion>
+      </section>
+      <section data-case="command">
+        <.command id="command" label={"C #{@tick}"}>
+          <.command_group label={"G #{@tick}"}>
+            <.command_item value={@tick}>{@tick}</.command_item>
+          </.command_group>
+        </.command>
+      </section>
+      <section data-case="stat">
+        <.stat_grid>
+          <:stat label={"S #{@tick}"} value={@tick} sparkline_series={[1, 2, @tick]} />
+        </.stat_grid>
+      </section>
+      <section data-case="breadcrumb">
+        <.breadcrumb_bar>
+          {@tick}
+          <:actions :for={n <- 1..5} label={"Action #{n} #{@tick}"}>{n}</:actions>
+        </.breadcrumb_bar>
+      </section>
+      """
+    end
+  end
+
+  @endpoint Endpoint
+  @moduletag :capture_log
+  @idrefs ~w(id for data-input-id aria-controls aria-labelledby aria-describedby)
+
+  setup_all do
+    Application.put_env(:lantern_ui, Endpoint,
+      secret_key_base: String.duplicate("a", 64),
+      live_view: [signing_salt: "generated-id"]
+    )
+
+    start_supervised!(Endpoint)
+    :ok
+  end
+
+  test "generated ids survive patches, and references keep pointing at them" do
+    {:ok, view, html} = live_isolated(Phoenix.ConnTest.build_conn(), Live)
+    before = ids(html)
+    view |> element("button", "Tick") |> render_click()
+    now = view |> render_click("tick") |> ids()
+    assert for({name, ids} <- now, ids != before[name], do: name) == []
+  end
+
+  defp ids(html) do
+    for section <- html |> Floki.parse_document!() |> Floki.find("[data-case]"), into: %{} do
+      [name] = Floki.attribute(section, "data-case")
+      {name, for(attr <- @idrefs, do: {attr, Floki.attribute(section, "[#{attr}]", attr)})}
+    end
+  end
+end

@@ -27,6 +27,17 @@ defmodule LanternUI.Shared do
     JS.ignore_attributes(@part_attrs, to: {:inner, ~s|[data-scope="#{scope}"]:not([data-zag])|})
   end
 
+  @doc """
+  Assigns the caller's id, or a generated one. The generated id is not marked as
+  changed, so LiveView sends it once and later patches keep the element.
+  """
+  def put_id(assigns, key \\ :id, given, prefix)
+
+  def put_id(assigns, key, nil, prefix),
+    do: Map.put(assigns, key, "lui-#{prefix}-#{System.unique_integer([:positive])}")
+
+  def put_id(assigns, key, given, _prefix), do: Component.assign(assigns, key, given)
+
   @doc "Unwraps a form field into `id`, `name`, `value` and translated `errors`."
   def assign_field(%{field: %FormField{} = field} = assigns) do
     errors = if Component.used_input?(field), do: field.errors, else: []

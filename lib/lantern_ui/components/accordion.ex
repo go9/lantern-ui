@@ -81,7 +81,7 @@ defmodule LanternUI.Components.Accordion do
   def accordion(assigns) do
     assigns =
       assigns
-      |> assign_new(:id, fn -> generated_id("accordion") end)
+      |> Shared.put_id(assigns[:id], "accordion")
       |> assign(:value_json, assigns.value && Jason.encode!(assigns.value))
 
     ~H"""
@@ -130,7 +130,7 @@ defmodule LanternUI.Components.Accordion do
   def accordion_item(assigns) do
     assigns =
       assigns
-      |> assign_new(:id, fn -> generated_id("accordion-item") end)
+      |> Shared.put_id(assigns[:id], "accordion-item")
       |> assign(:header_classes, Enum.map(assigns.header, & &1[:class]))
       |> assign(:panel_classes, Enum.map(assigns.panel, & &1[:class]))
 
@@ -185,9 +185,5 @@ defmodule LanternUI.Components.Accordion do
       </div>
     </div>
     """
-  end
-
-  defp generated_id(prefix) do
-    "#{prefix}-#{System.unique_integer([:positive, :monotonic])}"
   end
 end

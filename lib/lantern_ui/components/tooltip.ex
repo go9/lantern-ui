@@ -62,7 +62,7 @@ defmodule LanternUI.Components.Tooltip do
   def tooltip(assigns) do
     assigns =
       assigns
-      |> assign(:id, assigns.id || "lui-tooltip-#{System.unique_integer([:positive])}")
+      |> Shared.put_id(assigns.id, "tooltip")
       |> assign(:open_json, Jason.encode!(assigns.open || false))
 
     ~H"""

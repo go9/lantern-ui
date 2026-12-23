@@ -72,6 +72,7 @@ defmodule LanternUI.Components.Command do
 
   alias LanternUI.Class
   alias LanternUI.Components.Icon
+  alias LanternUI.Shared
 
   attr(:id, :string, required: true, doc: "Stable DOM id used by open_dialog/close_dialog.")
   attr(:open, :boolean, default: false, doc: "Render already open (server-driven palettes).")
@@ -229,9 +230,7 @@ defmodule LanternUI.Components.Command do
   slot(:inner_block, required: true, doc: "Items belonging to this group.")
 
   def command_group(assigns) do
-    # Not assign_new/3: the attr default already puts :id in assigns as nil,
-    # so assign_new would never fire and the label idref would dangle.
-    assigns = assign(assigns, :id, assigns.id || unique_id("group"))
+    assigns = Shared.put_id(assigns, assigns.id, "cmd-group")
 
     ~H"""
     <div
@@ -239,10 +238,10 @@ defmodule LanternUI.Components.Command do
       class={Class.merge(["lui-command-group", @class])}
       data-part="group"
       role="group"
-      aria-labelledby={@label && "#{@id}-label"}
+      aria-label={@label}
       {@rest}
     >
-      <div :if={@label} id={"#{@id}-label"} class="lui-command-group-label">{@label}</div>
+      <div :if={@label} class="lui-command-group-label">{@label}</div>
       {render_slot(@inner_block)}
     </div>
     """
@@ -271,7 +270,7 @@ defmodule LanternUI.Components.Command do
   slot(:inner_block, required: true, doc: "Item label.")
 
   def command_item(assigns) do
-    assigns = assign(assigns, :id, assigns.id || unique_id("item"))
+    assigns = Shared.put_id(assigns, assigns.id, "cmd-item")
 
     ~H"""
     <button
@@ -354,6 +353,4 @@ defmodule LanternUI.Components.Command do
 
   defp command_target(nil), do: nil
   defp command_target(target), do: to_string(target)
-
-  defp unique_id(part), do: "lui-cmd-#{part}-#{System.unique_integer([:positive])}"
 end
