@@ -26,7 +26,7 @@ runs:
         path: |
           deps
           _build
-        key: ${{ github.job }}-otp${{ steps.beam.outputs.otp-version }}-elixir${{ steps.beam.outputs.elixir-version }}-lv${{ inputs.live_view }}-${{ hashFiles('mix.lock') }}
+        key: ${{ runner.os }}-${{ github.job }}-otp${{ steps.beam.outputs.otp-version }}-elixir${{ steps.beam.outputs.elixir-version }}-lv${{ inputs.live_view }}-${{ hashFiles('mix.lock') }}
     - run: mix deps.get
       shell: bash
     - if: inputs.live_view

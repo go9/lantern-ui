@@ -20,7 +20,7 @@ const look = ({ width, closed }) => {
   }
   // The time line of a gantt moves under the finger, which is its way to scroll.
   const scrolls = (el) => el.closest("[phx-hook=LanternGantt]") || [...up(el)].some((n) => /auto|scroll/.test(getComputedStyle(n).overflowX) && n.scrollWidth > n.clientWidth)
-  const hiddenOnPurpose = (el) => [el, ...up(el)].some((n) => n.offsetWidth <= 1 || n.offsetHeight <= 1 || /inset\((50|100)%/.test(getComputedStyle(n).clipPath))
+  const hiddenOnPurpose = (el) => [el, ...up(el)].some((n) => ((n.offsetWidth <= 1 || n.offsetHeight <= 1) && getComputedStyle(n).overflow !== "visible") || /inset\((50|100)%/.test(getComputedStyle(n).clipPath))
 
   window.seen = closed ? new WeakSet() : window.seen
   const all = [...document.body.querySelectorAll("*")].filter((el) => shows(el) && !window.seen.has(el))
@@ -72,31 +72,59 @@ const look = ({ width, closed }) => {
   }
 
   const [x, y] = [scrollX, scrollY]
-  for (const el of all.filter((el) => el.matches(CONTROL) && !el.matches(":disabled, [aria-disabled=true]") && !el.closest("[aria-hidden=true]"))) {
-    // A field hidden in a label is tapped on the label.
-    const target = hiddenOnPurpose(el) || getComputedStyle(el).opacity === "0" ? (el.closest("label") ?? el.labels?.[0]) : el
-    if (!target || (target === el && hiddenOnPurpose(el))) continue
-    // Any part of it will do: a card behind another one shows only its edge, and a column that
-    // sticks covers the middle of a wide one until people scroll on.
-    let hit
-    const reached = ["center", "end", "start"].some((inline) => {
-      target.scrollIntoView({ block: "center", inline, behavior: "instant" })
-      const rect = [...target.getClientRects()].find((r) => r.width && r.height)
-      if (!rect) return true
-      const points = [0.5, 0.2, 0.8, 0.02, 0.98]
-      return points.some((fy) => points.some((fx) => {
-        const at = document.elementFromPoint(rect.x + rect.width * fx, rect.y + rect.height * fy)
-        hit ??= at
-        const label = at?.closest("label")
-        return at && (target.contains(at) || (label && (label.contains(el) || label.control === el)) || (at.contains(target) && at.matches("a, button")))
-      }))
-    })
-    if (!reached && !comes(el)) found.push(`no tap reaches ${name(el)}: ${hit ? name(hit) : "nothing"} is there`)
-    if ([target, ...up(target)].some((n) => getComputedStyle(n).opacity < 0.1)) found.push(`invisible: ${name(el)}`)
+  // A field hidden in a label is tapped on the label.
+  const controls = all
+    .filter((el) => el.matches(CONTROL) && !el.matches(":disabled, [aria-disabled=true]") && !el.closest("[aria-hidden=true]"))
+    .map((el) => [el, hiddenOnPurpose(el) || getComputedStyle(el).opacity === "0" ? (el.closest("label") ?? el.labels?.[0]) : el])
+    .filter(([, target]) => target && !hiddenOnPurpose(target))
+  // Any part of it will do: a card behind another one shows only its edge.
+  const there = new Map()
+  const points = [0.5, 0.2, 0.8, 0.02, 0.98]
+  const reached = ([el, target]) => {
+    const rect = [...target.getClientRects()].find((r) => r.width && r.height)
+    return rect && points.some((fy) => points.some((fx) => {
+      const at = document.elementFromPoint(rect.x + rect.width * fx, rect.y + rect.height * fy)
+      if (at) there.set(el, there.get(el) ?? at)
+      const label = at?.closest("label")
+      return at && (target.contains(at) || (label && (label.contains(el) || label.control === el)) || (at.contains(target) && at.matches("a, button")))
+    }))
   }
+  // First without scrolling, which moves the page away under an open panel. Then with it, to three
+  // places: a column that sticks covers the middle of a wide one until people scroll on.
+  for (const control of controls.filter((control) => !reached(control))) {
+    const [el, target] = control
+    const seen = ["center", "end", "start"].some((inline) => {
+      target.scrollIntoView({ block: "center", inline, behavior: "instant" })
+      return reached(control)
+    })
+    const hit = there.get(el)
+    // What lies behind an open dialog is not for now.
+    const behind = hit && !hit.contains(target) && hit.closest("[role=dialog], [class*=backdrop]") && !el.closest("[role=dialog]")
+    if (!seen && !behind && !comes(el)) found.push(`no tap reaches ${name(el)}: ${hit ? name(hit) : "nothing"} is there`)
+  }
+  for (const [el, target] of controls)
+    if ([target, ...up(target)].some((n) => getComputedStyle(n).opacity < 0.1)) found.push(`invisible: ${name(el)}`)
   scrollTo({ left: x, top: y, behavior: "instant" })
   if (closed) for (const el of document.body.querySelectorAll("*")) if (shows(el)) window.seen.add(el)
   return found
+}
+
+// Until what glides or fades has arrived.
+const calm = (page) =>
+  page.evaluate(() =>
+    Promise.race([
+      Promise.allSettled(document.getAnimations().filter((a) => a.effect.getComputedTiming().endTime < 5000).map((a) => a.finished)),
+      new Promise((resolve) => setTimeout(resolve, 3000)),
+    ]).then(() => {}))
+
+// Twice, because some examples play by themselves: what is wrong stays wrong.
+const check = async (page, closed) => {
+  await calm(page)
+  const first = await page.evaluate(look, { width: WIDTH, closed })
+  if (!first.length) return first
+  await sleep(1000)
+  const again = await page.evaluate(look, { width: WIDTH, closed })
+  return first.filter((text) => again.includes(text))
 }
 
 const findings = []
@@ -105,7 +133,7 @@ const viewport = { width: WIDTH, height: 844, hasTouch: true, isMobile: engine !
 // `livecode` is another package; its coloured code moves with the field over it.
 const paths = await everyPage(/^(?!\/livecode)/, ["light"], viewport, async (page, path) => {
   const note = (state, found) => found.forEach((text) => findings.push(`${path}${state}: ${text}`))
-  note("", await page.evaluate(look, { width: WIDTH, closed: true }))
+  note("", await check(page, true))
   const openers = (await page.$$(OPENER)).slice(0, MAX_OPENERS)
   for (const opener of openers) {
     const at = await opener.evaluate((el) => {
@@ -119,15 +147,10 @@ const paths = await everyPage(/^(?!\/livecode)/, ["light"], viewport, async (pag
     if (!at) continue
     await page.touchscreen.tap(at.x, at.y)
     await sleep(400)
-    await page.evaluate(() =>
-      Promise.race([
-        Promise.allSettled(document.getAnimations().filter((a) => a.effect.getComputedTiming().endTime < 5000).map((a) => a.finished)),
-        new Promise((resolve) => setTimeout(resolve, 3000)),
-      ]).then(() => {}))
     taps++
     const same = await opener.evaluate((el) => el.isConnected && el.checkVisibility({ visibilityProperty: true }) && el.role !== "combobox" && el.ariaExpanded !== null && el.ariaExpanded === window.opened[0])
     if (same) note(` "${at.name}"`, ["a tap opens nothing"])
-    note(` open "${at.name}"`, await page.evaluate(look, { width: WIDTH, closed: false }))
+    note(` open "${at.name}"`, await check(page, false))
     await page.keyboard.press("Escape")
     await sleep(150)
   }

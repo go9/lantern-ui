@@ -104,7 +104,8 @@ jobs:
 
   # Every floating panel in every layout, and open parts across a patch, in the three engines.
   engines:
-    runs-on: ubuntu-latest
+    # WebKit on a Mac: its Linux build is not the one in Safari.
+    runs-on: ${{ matrix.browser == 'webkit' && 'macos-latest' || 'ubuntu-latest' }}
     strategy:
       fail-fast: false
       matrix:
