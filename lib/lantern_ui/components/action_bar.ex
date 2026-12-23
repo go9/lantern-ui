@@ -48,7 +48,7 @@ defmodule LanternUI.Components.ActionBar do
   `enabled`, `disabled` (an alias that disables when true), `disabled_reason`,
   `promotable`, `destructive`, `navigate`, `patch`, `href`, `phx-click`,
   `phx-target`, and `phx-value-*` keys. All actions remain available in the menu
-  at every width.
+  at every width; one action on its own is always inline and has no menu.
 
   An optional notice map accepts `id`, `tone`, `title`, and `body`. The dismiss
   button sends `on_dismiss` with the notice id through the LiveView event. Notice
@@ -124,7 +124,11 @@ defmodule LanternUI.Components.ActionBar do
           </span>
         </div>
 
-        <div class="lui-action-bar-menu">
+        <%!-- One action that is always inline needs no menu that repeats it. --%>
+        <div
+          :if={not match?([%{promoted_index: 1}], @inline_actions)}
+          class="lui-action-bar-menu"
+        >
           <Dropdown.dropdown id={@menu_id} placement="bottom-end">
             <:toggle>
               <Button.button

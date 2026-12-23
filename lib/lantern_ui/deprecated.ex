@@ -121,6 +121,13 @@ defmodule LanternUI.Deprecated do
           "eval task 03 steers models to property_row; same rows as dense description_list"
       },
       %{
+        component: :page_heading,
+        replacement: "title and actions of page_shell",
+        since: "0.13",
+        removed_in: "1.0",
+        evidence: "repeats in the body the title that page_shell already shows"
+      },
+      %{
         component: :topology_svg,
         replacement:
           "<.flow_canvas> (edges take source and target, on_select sends id, a node's state goes in the :node slot)",
@@ -134,7 +141,7 @@ defmodule LanternUI.Deprecated do
         since: "0.10",
         removed_in: "1.0",
         evidence:
-          "shell contract 0.10: page_header draws a second visible title row under the breadcrumb; page_shell makes the breadcrumb the one title (docs/recipes.md Block 1)"
+          "shell contract 0.10: page_header draws a second visible title row under the breadcrumb; page_shell makes the breadcrumb the one title"
       }
     ]
   end

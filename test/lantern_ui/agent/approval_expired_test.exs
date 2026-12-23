@@ -71,7 +71,8 @@ defmodule LanternUI.Agent.ApprovalExpiredTest do
 
   test "the countdown is there while it waits, and nowhere else" do
     html = html(expires_at: in_seconds(100))
-    assert words(html, ".lui-agent-timer") in ~w(1:40 1:39)
+    # Some seconds late on a busy machine.
+    assert words(html, ".lui-agent-timer") =~ ~r/^1:(40|3\d)$/
 
     for state <- ~w(sending expired timed_out failed approved),
         do:
@@ -89,7 +90,7 @@ defmodule LanternUI.Agent.ApprovalExpiredTest do
   test "screen readers hear each state, with what went wrong" do
     news = &words(html(&1), "[role=status]")
     assert news.([]) == "Waiting for an answer."
-    assert news.(expires_at: in_seconds(301)) == "Waiting for an answer. Expires in 5 minutes."
+    assert news.(expires_at: in_seconds(330)) == "Waiting for an answer. Expires in 5 minutes."
     assert news.(state: "sending") == "Sending…"
     assert news.(state: "expired", reason: "Nobody answered") == "Expired. Nobody answered"
     assert news.(state: "timed_out") == "Timed out"

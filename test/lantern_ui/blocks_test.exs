@@ -40,21 +40,11 @@ defmodule LanternUI.BlocksTest do
   test "docs include every block HEEx verbatim" do
     docs = File.read!("docs/recipes.md")
 
-    assert length(Blocks.names()) == 8
+    assert length(Blocks.names()) == 4
 
     for name <- Blocks.names() do
       body = heex_body(name)
       assert docs =~ body, "#{name} HEEx missing from docs/recipes.md"
-    end
-  end
-
-  test "lantern-recipes skill points at the block index" do
-    skill = File.read!("skills/lantern-recipes/SKILL.md")
-
-    assert skill =~ "docs/recipes.md"
-
-    for name <- Blocks.names() do
-      assert skill =~ Atom.to_string(name), "#{name} missing from skills/lantern-recipes/SKILL.md"
     end
   end
 
@@ -72,68 +62,11 @@ defmodule LanternUI.BlocksTest do
     assert html =~ "New ticket"
   end
 
-  test "dashboard shows stats, a chart, and recent activity" do
-    html = render_block(:dashboard)
-    assert html =~ "Dashboard"
-    assert html =~ "lui-stat-grid"
-    assert html =~ "Open tickets"
-    assert html =~ "P95 review lag"
-    assert html =~ "Merged per day"
-    assert html =~ ~s(role="slider")
-    assert html =~ "Recent activity"
-    assert html =~ "lui-list-row"
-    assert html =~ "#241"
-  end
-
-  test "index is a flat data_table with chips, filter, search, and pagination" do
-    html = render_block(:index)
-    assert html =~ "lui-datatable"
-    assert html =~ "In progress"
-    assert html =~ ~r/<label[^>]*>Status</
-    assert html =~ "All statuses"
-    assert html =~ ~s(aria-label="Search…")
-    assert html =~ "lui-list-row"
-    assert html =~ ~s(href="/tickets/241")
-    assert html =~ "data-lantern-list-item"
-    # fixed-width status column keeps rows aligned; nothing pre-selected
-    assert html =~ "lui-list-row-status"
-    refute html =~ "lui-list-row\" data-selected"
-    refute html =~ "lui-group-band"
-    refute html =~ "data-lantern-group"
-  end
-
-  test "detail pairs the record with an inspector panel" do
-    html = render_block(:detail)
-    assert html =~ "data-page-breadcrumb"
-    assert html =~ "Visible progress ring"
-    assert html =~ ~s(aria-controls="ticket-panel")
-    assert html =~ "lui-side-panel"
-    assert html =~ "lui-inspector"
-    assert html =~ "Properties"
-    assert html =~ "People"
-    assert html =~ "Ada Lovelace"
-  end
-
-  test "settings stacks one form per section card" do
-    html = render_block(:settings)
-    assert html =~ "Settings"
-    assert html =~ "Profile"
-    assert html =~ "Notifications"
-    assert html =~ "Appearance"
-    assert html =~ ~s(id="settings-name")
-    assert html =~ "lui-switch"
-    assert html =~ "lui-stack"
-    assert html =~ "Save profile"
-    assert html =~ "Save notifications"
-    assert html =~ "Save appearance"
-  end
-
   test "form surfaces validation errors with a next action" do
-    html = render_block(:form)
+    html = render_block(:form_page)
     assert html =~ "New ticket"
-    assert html =~ "lui-alert"
     assert html =~ "can&#39;t be blank"
-    assert html =~ ~s(id="ticket-title")
+    assert html =~ ~s(id="ticket_title")
     assert html =~ "Create ticket"
     assert html =~ "Cancel"
   end

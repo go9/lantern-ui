@@ -10,7 +10,7 @@ metadata:
 
 LanternUI is a runtime Phoenix LiveView component library. Consumers call `use LanternUI`; components stay server-rendered, use minimal JavaScript, and theme through `--lantern-*` CSS variables.
 
-Grouped tables and group headers are banned; use a flat list with a status column + filter chips.
+A list is flat: status is a column and a filter, never a heading above rows. Only rows that the reader pinned get a band, with `group` of `data_table`.
 
 Code wins when this guide drifts. Fix guide and code together.
 

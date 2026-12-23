@@ -32,10 +32,11 @@ defmodule LanternUI.LlmsTest do
   test "generated files mention banned patterns, starters, and deprecations" do
     %{short: short, full: full} = Llms.generate(File.cwd!())
 
-    assert short =~ "stat_card"
-    assert short =~ "toast_group"
-    assert short =~ "<.data_table"
-    assert short =~ "breadcrumb bar"
+    # The short file is what to start from; the catalogue is only in the full one.
+    assert short =~ "mix lantern.gen.page list Orders"
+    assert short =~ "| the title, the way back, page actions | `page_shell` |"
+    assert short =~ "The title of a page is in its header, once"
+    assert length(String.split(short, "\n")) < 100
 
     assert full =~ "icon_button"
     assert full =~ "tabs_list"
