@@ -69,7 +69,26 @@ defmodule LanternUI.QA.FoundationLive do
     </.alert_dialog>
     <.command id="command" label="Command">
       <.command_item value="a">A</.command_item>
+      <.select id="in-command" name="in_command" options={@options} placeholder="Pick" />
     </.command>
+    <.modal id="layers">
+      <.date_picker id="in-modal-date" name="in_modal_date" label="Date" />
+      <.autocomplete id="in-modal-who" name="in_modal_who" options={@options} label="Who" />
+      <.select id="in-modal-search" name="s" options={@options} searchable placeholder="Search" />
+      <.select id="in-modal-select" name="t" options={@options} placeholder="Pick" />
+    </.modal>
+    <.date_picker
+      id="date"
+      name="date"
+      label={"Date #{@tick}"}
+      value={if @tick > 0, do: "2026-12-22"}
+    />
+    <.menubar id="bar" label={"Bar #{@tick}"}>
+      <.menubar_menu id="file" label="File">
+        <.menu_item>New {@tick}</.menu_item>
+        <.menu_item>Open</.menu_item>
+      </.menubar_menu>
+    </.menubar>
     <.sheet id="sheet" title="Sheet">
       <p>Sheet</p>
     </.sheet>

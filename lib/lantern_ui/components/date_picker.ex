@@ -41,6 +41,7 @@ defmodule LanternUI.Components.DatePicker do
   alias LanternUI.Components.Form
   alias LanternUI.Components.Icon
   alias LanternUI.Shared
+  alias Phoenix.LiveView.JS
 
   @doc "Date-only picker (`YYYY-MM-DD`)."
   attr(:id, :any, default: nil, doc: "Element id; derived from field when omitted.")
@@ -261,6 +262,7 @@ defmodule LanternUI.Components.DatePicker do
                 disabled={@disabled}
                 aria-haspopup="dialog"
                 aria-expanded="false"
+                phx-mounted={JS.ignore_attributes("aria-expanded")}
                 aria-label="Open calendar"
               >
                 <Icon.icon name="calendar-days" />
@@ -274,6 +276,7 @@ defmodule LanternUI.Components.DatePicker do
             data-part="panel"
             popover="manual"
             hidden
+            phx-mounted={JS.ignore_attributes(["hidden", "style"])}
             role="dialog"
             aria-label={if @mode == :datetime, do: "Choose date and time", else: "Choose date"}
             class="lui-picker-panel"

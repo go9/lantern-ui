@@ -39,6 +39,7 @@ defmodule LanternUI.Components.Menu do
 
   alias LanternUI.Class
   alias LanternUI.Shared
+  alias Phoenix.LiveView.JS
 
   attr(:id, :string,
     default: nil,
@@ -287,6 +288,7 @@ defmodule LanternUI.Components.Menu do
         aria-haspopup="menu"
         aria-expanded="false"
         aria-controls={"#{@id}-menu"}
+        phx-mounted={JS.ignore_attributes(["aria-expanded", "tabindex"])}
       >
         {@label}
       </button>
@@ -295,6 +297,7 @@ defmodule LanternUI.Components.Menu do
         id={"#{@id}-menu"}
         data-part="menu"
         hidden
+        phx-mounted={JS.ignore_attributes(["hidden", "style"])}
         role="menu"
         aria-labelledby={"#{@id}-trigger"}
         class={Class.merge(["lui-menu-panel", @class])}

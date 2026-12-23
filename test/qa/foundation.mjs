@@ -166,6 +166,63 @@ check("dialogs stay inside a phone screen without a host box-sizing reset", asyn
   }
 }, { viewport: { width: 390, height: 844 } })
 
+const visible = (page, selector) => page.$eval(selector, (el) => el.checkVisibility())
+for (const [container, opener, panel] of [
+  ["layers", '#in-modal-date-picker [data-part="toggle"]', "#in-modal-date-calendar"],
+  ["layers", "#in-modal-who", '#in-modal-who-ac [data-part="panel"]'],
+  ["layers", "#in-modal-search", '#in-modal-search-select [data-part="panel"]'],
+  ["layers", "#in-modal-select", '#in-modal-select-select [data-part="content"]'],
+  ["command", "#in-command", '#in-command-select [data-part="content"]'],
+]) {
+  check(`Escape closes ${opener} first, then #${container}`, async (page) => {
+    await page.evaluate((id) => {
+      document.getElementById(id).dispatchEvent(new CustomEvent("lantern:dialog:open"))
+    }, container)
+    await settle()
+    await page.click(opener)
+    await settle()
+    assert.equal(await visible(page, panel), true)
+    await page.keyboard.press("Escape")
+    await settle()
+    assert.deepEqual([await visible(page, panel), await visible(page, `#${container} [role="dialog"]`)], [false, true])
+    await page.keyboard.press("Escape")
+    await settle()
+    assert.equal(await visible(page, `#${container} [role="dialog"]`), false)
+  })
+}
+
+const place = (page, selector) =>
+  page.$eval(selector, (el) => {
+    const { x, y, width } = el.getBoundingClientRect()
+    return [x, y, width]
+  })
+
+check("patch: an open date picker stays open, in place and usable", async (page) => {
+  await page.click('#date-picker [data-part="toggle"]')
+  await settle()
+  const before = await place(page, '#date-picker [data-part="panel"]')
+  assert.ok(before[2] > 0)
+  await patch(page)
+  assert.deepEqual(await place(page, '#date-picker [data-part="panel"]'), before)
+  assert.equal(await page.$eval('#date-picker [data-part="toggle"]', (el) => el.getAttribute("aria-expanded")), "true")
+  await page.keyboard.press("Escape")
+  await settle()
+  assert.equal(await visible(page, "#date-calendar"), false)
+})
+
+check("patch: an open menubar menu stays open, in place and usable", async (page) => {
+  await page.click("#file-trigger")
+  await settle()
+  const before = await place(page, "#file-menu")
+  assert.ok(before[2] > 0)
+  await patch(page)
+  assert.deepEqual(await place(page, "#file-menu"), before)
+  assert.equal(await page.$eval("#file-trigger", (el) => el.getAttribute("aria-expanded")), "true")
+  assert.equal(await page.$eval("#file-trigger", (el) => el.tabIndex), 0)
+  await page.keyboard.press("ArrowDown")
+  assert.equal(await page.evaluate(() => document.activeElement.textContent.trim()), "Open")
+})
+
 check("pressed buttons fill a bookmark, not every icon", async (page) => {
   const fill = (id) => page.$eval(`#${id} .lui-icon`, (el) => getComputedStyle(el).fill)
   assert.equal(await fill("panel-toggle"), "none")
