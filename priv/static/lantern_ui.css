@@ -739,6 +739,7 @@
 .lui-alert-dialog { max-width: 26rem; }
 .lui-alert-dialog-description { margin-top: 0.5rem; color: var(--lantern-fg-muted);
   font-size: var(--lantern-text-sm); line-height: 1.5; }
+.lui-alert-dialog form { margin-top: 1rem; }
 .lui-alert-dialog-actions { display: flex; justify-content: flex-end;
   gap: var(--lantern-gap, 0.5rem); margin-top: 1.25rem; }
 .lui-alert-dialog-cancel, .lui-alert-dialog-action { display: contents; }
@@ -917,6 +918,7 @@
 .lui-dropdown-item[data-highlighted] { background: var(--lantern-surface-sunken); }
 .lui-dropdown-item:is([disabled], [data-disabled]) { opacity: 0.5; pointer-events: none; }
 .lui-dropdown-item[data-danger] { color: var(--lantern-danger); }
+[aria-checked="false"] > .lui-dropdown-check { visibility: hidden; }
 .lui-dropdown-item:has(small) { flex-wrap: wrap; row-gap: 0; color: var(--lantern-fg-muted); cursor: default; }
 .lui-dropdown-item small { flex-basis: 100%; font-size: var(--lantern-text-xs); }
 

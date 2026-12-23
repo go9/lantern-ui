@@ -130,4 +130,44 @@ defmodule LanternUI.AlertDialogTest do
     assert css =~ "gap: var(--lantern-gap"
     assert css =~ "@media (max-width: 480px)"
   end
+
+  describe "confirm" do
+    defp confirm_dialog(assigns) do
+      render(
+        fn assigns ->
+          ~H"""
+          <AlertDialog.alert_dialog id="d" confirm={@confirm} on_confirm={@on_confirm} error={@error}>
+            <:title>Delete?</:title>
+            <:description>Gone.</:description>
+            <:cancel><button>Keep</button></:cancel>
+            <:action><button>Delete</button></:action>
+          </AlertDialog.alert_dialog>
+          """
+        end,
+        assigns
+      )
+      |> Floki.parse_fragment!()
+    end
+
+    test "asks for the name in a form that holds no button, and says what went wrong" do
+      doc = confirm_dialog(%{confirm: "Website", on_confirm: "delete", error: "Try again."})
+      assert Floki.attribute(doc, "form", "phx-submit") == ["delete"]
+      assert Floki.attribute(doc, "form input", "name") == ["confirm"]
+
+      assert Floki.find(doc, "label[for=d-confirm]") |> Floki.text() =~
+               "Type “Website” to confirm"
+
+      assert Floki.attribute(doc, "form input", "aria-describedby") == ["d-confirm-error"]
+      assert Floki.find(doc, "#d-confirm-error") |> Floki.text() =~ "Try again."
+      assert Floki.find(doc, "form button") == []
+      assert Floki.attribute(doc, "#d", "data-initial-focus") == ["input"]
+      assert Floki.attribute(doc, "#d-answer", "phx-hook") == ["LanternConfirm"]
+    end
+
+    test "without one there is no form, also with nil" do
+      doc = confirm_dialog(%{confirm: nil, on_confirm: nil, error: nil})
+      assert Floki.find(doc, "form") == []
+      assert Floki.attribute(doc, "#d-answer", "phx-hook") == []
+    end
+  end
 end

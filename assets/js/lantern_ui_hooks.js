@@ -36,7 +36,7 @@ const lazyZag = (load, legacy) => {
   const forward = (name) =>
     function () {
       if (legacy && !this.el.hasAttribute("data-zag")) return legacy[name]?.call(this)
-      this._zagDelegate?.[name]()
+      this._zagDelegate?.[name]?.()
     }
 
   return {
@@ -1883,6 +1883,7 @@ const LanternSelectLegacy = {
 const LanternRelativeTime = lazyZag(() => import("./hooks/relative_time.js").then((m) => m.LanternRelativeTime))
 
 const LanternCopy = lazyZag(() => import("./hooks/copy_button.js").then((m) => m.LanternCopy))
+const LanternConfirm = lazyZag(() => import("./hooks/confirm.js").then((m) => m.LanternConfirm))
 const LanternShortcut = lazyZag(() => import("./hooks/shortcut.js").then((m) => m.LanternShortcut))
 const LanternSecret = lazyZag(() => import("./hooks/copy_button.js").then((m) => m.LanternSecret))
 
@@ -4303,6 +4304,7 @@ export const Hooks = {
   LanternRelativeTime,
   LanternCopy,
   LanternSecret,
+  LanternConfirm,
   LanternShortcut,
 }
 export {
@@ -4341,6 +4343,7 @@ export {
   LanternRelativeTime,
   LanternCopy,
   LanternSecret,
+  LanternConfirm,
   LanternShortcut,
 }
 export default Hooks

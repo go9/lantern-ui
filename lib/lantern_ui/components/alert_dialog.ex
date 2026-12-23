@@ -8,6 +8,7 @@ defmodule LanternUI.Components.AlertDialog do
   use Phoenix.Component
 
   alias LanternUI.Class
+  alias LanternUI.Components.Form
   alias LanternUI.Components.Modal
 
   @doc """
@@ -28,6 +29,26 @@ defmodule LanternUI.Components.AlertDialog do
       </.alert_dialog>
 
   Escape closes it without doing anything, and the focus goes back to where it was.
+
+  For what cannot come back at all, ask for its name. The action button then needs no
+  `phx-click`: it unlocks when the name is right, and sends `on_confirm`:
+
+      <.alert_dialog
+        id="delete-workspace"
+        confirm={@workspace.name}
+        on_confirm="delete-workspace"
+        error={@delete_error}
+      >
+        <:title>Delete this workspace?</:title>
+        <:description>All 40 projects are deleted too.</:description>
+        <:cancel>
+          <.button phx-click={LanternUI.close_dialog("delete-workspace")}>Keep it</.button>
+        </:cancel>
+        <:action><.button variant="solid" color="danger">Delete</.button></:action>
+      </.alert_dialog>
+
+  Check the name on the server too: `%{"confirm" => name}`. With an `error` it stays open, with
+  what people typed.
   """
   attr(:id, :string, required: true, doc: "DOM id, for `open_dialog` and `close_dialog`.")
 
@@ -41,6 +62,14 @@ defmodule LanternUI.Components.AlertDialog do
     doc: "Runs when it closes, unless the server closed it with `open`."
   )
 
+  attr(:confirm, :string, default: nil, doc: "What people must type before the action unlocks.")
+
+  attr(:on_confirm, :any,
+    default: nil,
+    doc: "Event of the action when there is a `confirm`. For a component: `JS.push/2`."
+  )
+
+  attr(:error, :string, default: nil, doc: "Why it did not work. Shows under the field.")
   attr(:class, :any, default: nil, doc: "Extra classes on the window.")
   attr(:rest, :global, doc: "HTML attributes for the element around the window.")
 
@@ -60,7 +89,7 @@ defmodule LanternUI.Components.AlertDialog do
       role="alertdialog"
       aria-labelledby={"#{@id}-title"}
       aria-describedby={"#{@id}-description"}
-      data-initial-focus=".lui-alert-dialog-cancel :is(a, button)"
+      data-initial-focus={if @confirm, do: "input", else: ".lui-alert-dialog-cancel :is(a, button)"}
       class={Class.merge(["lui-alert-dialog", @class])}
       {@rest}
     >
@@ -68,9 +97,28 @@ defmodule LanternUI.Components.AlertDialog do
       <div id={"#{@id}-description"} class="lui-alert-dialog-description">
         {render_slot(@description)}
       </div>
-      <div class="lui-alert-dialog-actions">
-        <div class="lui-alert-dialog-cancel">{render_slot(@cancel)}</div>
-        <div class="lui-alert-dialog-action">{render_slot(@action)}</div>
+      <div
+        id={"#{@id}-answer"}
+        phx-hook={@confirm && "LanternConfirm"}
+        data-confirm={@confirm}
+      >
+        <%!-- Cancel is a submit button too, as in HTML, so the buttons stay out of the form. --%>
+        <form :if={@confirm} id={"#{@id}-form"} phx-submit={@on_confirm}>
+          <Form.input
+            id={"#{@id}-confirm"}
+            name="confirm"
+            value=""
+            label={"Type “#{@confirm}” to confirm"}
+            errors={List.wrap(@error)}
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+          />
+        </form>
+        <div class="lui-alert-dialog-actions">
+          <div class="lui-alert-dialog-cancel">{render_slot(@cancel)}</div>
+          <div class="lui-alert-dialog-action">{render_slot(@action)}</div>
+        </div>
       </div>
     </Modal.modal>
     """

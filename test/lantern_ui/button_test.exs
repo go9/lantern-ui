@@ -177,7 +177,11 @@ defmodule LanternUI.ButtonTest do
           ~H|<.button type="button" size="icon" label="Pin" disabled disabled_reason="No.">x</.button>|
         )
 
-      assert doc |> Floki.find("[role=tooltip] span") |> Enum.map(&Floki.text/1) == ["Pin:", "No."]
+      assert doc |> Floki.find("[role=tooltip] span") |> Enum.map(&Floki.text/1) == [
+               "Pin:",
+               "No."
+             ]
+
       assert Floki.find(doc, "button[hidden]") == []
     end
 
