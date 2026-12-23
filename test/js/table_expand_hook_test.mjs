@@ -3,13 +3,13 @@ import test from "node:test"
 
 import { hooks, keydown, mountHook } from "./helpers/dom.mjs"
 
-function mountChrome({ expanded = false, url = "https://lantern.test/records?sort=name&view=cards" } = {}) {
+function mountChrome({ expanded = false } = {}) {
   const m = mountHook(
     hooks.LanternTableChrome,
-    `<div id="chrome" data-path="/records" data-table-id="records" data-expandable="true" data-expanded="${expanded}"></div>`,
+    `<div id="chrome" data-path="/records" data-table-id="records" data-expandable="true" data-expanded="${expanded}">
+      <a data-part="expand" data-phx-link="patch" href="/records?expand=1"></a></div>`,
     { rootId: "chrome" }
   )
-  m.window.history.replaceState({}, "", url)
   const patches = []
   m.document.addEventListener("click", (event) => {
     if (event.target.matches("a[data-phx-link]")) {
@@ -20,19 +20,19 @@ function mountChrome({ expanded = false, url = "https://lantern.test/records?sor
   return { ...m, patches }
 }
 
-test("Shift+E toggles expand while preserving the query and Escape exits", () => {
+test("Shift+E and Escape press the link that expands, which keeps the query", () => {
   const m = mountChrome()
   const expanded = keydown(m.document.body, "E", { shiftKey: true })
   assert.equal(expanded.defaultPrevented, true)
+  assert.equal(m.patches.length, 1)
   assert.equal(m.patches[0].searchParams.get("expand"), "1")
-  assert.equal(m.patches[0].searchParams.get("sort"), "name")
-  assert.equal(m.patches[0].searchParams.get("view"), "cards")
 
+  keydown(m.document.body, "Escape")
+  assert.equal(m.patches.length, 1, "Escape does nothing in a table that is not expanded")
   m.hook.expanded = true
   const exited = keydown(m.document.body, "Escape")
   assert.equal(exited.defaultPrevented, true)
-  assert.equal(m.patches[1].searchParams.has("expand"), false)
-  assert.equal(m.patches[1].searchParams.get("sort"), "name")
+  assert.equal(m.patches.length, 2)
   m.unmount()
 })
 

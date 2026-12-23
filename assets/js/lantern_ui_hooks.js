@@ -2330,23 +2330,19 @@ const LanternSelect = lazyZag(() => import("./zag/select.js").then((m) => m.Lant
 // the patch goes through a link that LiveView knows, so a page needs no event handlers.
 const LanternTableChrome = {
   mounted() {
-    this.expanded = this.el.dataset.expanded === "true"
-    this.dispatchExpanded()
-    this.restoreColumns()
+    this.updated()
 
-    this.onInput = ({ target }) => {
+    this.el.addEventListener("input", ({ target }) => {
       if (target.matches('[data-part="search"]')) {
         clearTimeout(this.debounce)
         this.debounce = setTimeout(() => this.apply(), 300)
       }
       if (target.matches('[data-part="filter-search"]')) {
         const query = target.value.trim().toLowerCase()
-        this.all('[data-part="add-filter"]').forEach((field) => {
-          field.hidden = !field.textContent.toLowerCase().includes(query)
-        })
+        this.all('[data-part="add-filter"]').forEach((el) => { el.hidden = !el.textContent.toLowerCase().includes(query) })
       }
-    }
-    this.onChange = ({ target }) => {
+    })
+    this.el.addEventListener("change", ({ target }) => {
       if (target.matches('[data-part="sort"]')) {
         const path = target.selectedOptions[0]?.dataset.sortPath
         if (path) this.patch(path)
@@ -2355,8 +2351,8 @@ const LanternTableChrome = {
         target.closest("[data-filter-editor]").querySelector('[data-part="filter"]').dataset.op = target.value
       }
       if (target.matches('[data-part="column-toggle"]')) this.saveColumns()
-    }
-    this.onClick = ({ target }) => {
+    })
+    this.el.addEventListener("click", ({ target }) => {
       const field = target.closest('[data-part="add-filter"]')
       if (field) this.showFilter(field.dataset.field)
       // The panel opens with the list of fields.
@@ -2367,7 +2363,7 @@ const LanternTableChrome = {
         )
         this.apply(true)
       }
-    }
+    })
     this.onKeydown = (e) => {
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return
       if (e.target?.matches?.('.lui-dt-filters input') && e.key === "Enter") {
@@ -2377,26 +2373,15 @@ const LanternTableChrome = {
       if (!this.el.dataset.expandable) return
       const owner = e.target?.closest?.('[data-expandable="true"]')
       if (owner && owner !== this.el) return
-      if (!owner && e.__lanternTableExpandHandled) return
-      if (e.key === "Escape" && this.expanded) {
-        // Focused controls and open popovers/dialogs get first use of Escape.
-        if (e.target?.closest?.(
-          'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="dialog"], [role="menu"], [role="listbox"], [data-part="content"], [data-part="positioner"], [aria-expanded="true"]'
-        )) return
-        e.__lanternTableExpandHandled = true
-        e.preventDefault()
-        this.patch(this.expandedUrl(false))
-        return
-      }
-      if (e.key.toLowerCase() !== "e" || !e.shiftKey) return
-      if (e.target?.closest?.('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"]')) return
-      e.__lanternTableExpandHandled = true
+      const leave = e.key === "Escape" && this.expanded
+      if (!leave && !(e.shiftKey && e.key.toLowerCase() === "e")) return
+      // A field keeps its keys, and an open popover or dialog gets Escape first.
+      const fields = 'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"]'
+      const popups = ', [role="dialog"], [role="menu"], [role="listbox"], [data-part="content"], [data-part="positioner"], [aria-expanded="true"]'
+      if (e.target?.closest?.(leave ? fields + popups : fields)) return
       e.preventDefault()
-      this.patch(this.expandedUrl(!this.expanded))
+      this.el.querySelector('[data-part="expand"]').click()
     }
-    this.el.addEventListener("input", this.onInput)
-    this.el.addEventListener("change", this.onChange)
-    this.el.addEventListener("click", this.onClick)
     document.addEventListener("keydown", this.onKeydown)
   },
 
@@ -2441,26 +2426,18 @@ const LanternTableChrome = {
     document.adoptedStyleSheets = this.sheet ? [...others, this.sheet] : others
   },
 
-  expandedUrl(expanded) {
-    const url = new URL(window.location.href)
-    if (expanded) url.searchParams.set("expand", "1")
-    else url.searchParams.delete("expand")
-    return `${url.pathname}${url.search}${url.hash}`
-  },
-
-  dispatchExpanded() {
+  setExpanded(expanded) {
+    if (expanded === this.expanded) return
+    this.expanded = expanded
     this.el.dispatchEvent(new CustomEvent("lantern:table-expand", {
       bubbles: true,
-      detail: { tableId: this.el.dataset.tableId, expanded: this.expanded },
+      detail: { tableId: this.el.dataset.tableId, expanded },
     }))
   },
 
   updated() {
     this.restoreColumns()
-    const expanded = this.el.dataset.expanded === "true"
-    if (expanded === this.expanded) return
-    this.expanded = expanded
-    this.dispatchExpanded()
+    this.setExpanded(this.el.dataset.expanded === "true")
   },
 
   // A search keeps every other filter of the URL. `withPanel` is Apply: the panel then replaces
