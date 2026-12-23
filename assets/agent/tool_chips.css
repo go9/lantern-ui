@@ -85,6 +85,7 @@
   transition: background-color 100ms ease;
 }
 .lui-agent-tools button.lui-agent-tools-file:hover { background: var(--lantern-surface-hover); }
+.lui-agent-tools .lui-agent-tools-file:hover del { color: color-mix(in oklab, var(--lantern-danger) 80%, var(--lantern-fg)); }
 .lui-agent-tools-file > span, .lui-agent-tools-diff > p > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lui-agent-tools .lui-agent-tools-more { height: 1.75rem; padding-inline: 0.375rem; line-height: 1.75rem; color: var(--lantern-fg-subtle); text-decoration: underline transparent; text-underline-offset: 2px; animation: lui-agent-fade 300ms ease-out 240ms backwards; transition: color 100ms ease, text-decoration-color 100ms ease; }
 .lui-agent-tools button.lui-agent-tools-more:hover { color: var(--lantern-fg-muted); text-decoration-color: currentColor; }
