@@ -144,3 +144,29 @@ test("only nonnegative integer durations are accepted; invalid values default to
   assert.equal(hook.toastTimers.has(sticky), false)
   assert.equal(sticky.style.getPropertyValue("--duration"), "0ms")
 })
+
+test("an update takes over new flash cards and forgets removed ones", () => {
+  const { hook, el } = mount()
+  hook.add({ message: "kept", duration: 4000 })
+  const flashes = el.querySelector('[data-part="flashes"]')
+  flashes.innerHTML = '<div class="lui-toast" data-flash-key="info"></div>'
+  hook.updated()
+  assert.equal(flashes.querySelector(".lui-toast").dataset.initialized, "true")
+  flashes.innerHTML = ""
+  hook.updated()
+  assert.equal(el.querySelectorAll(".lui-toast").length, 1)
+  assert.equal(hook.toastTimers.size, 1)
+})
+
+test("the close control is a native button, so Enter and Space work, and it removes the toast", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] })
+  const { hook, el, window } = mount()
+  hook.add({ message: "hello", duration: 0 })
+  const close = el.querySelector('[data-part="client"] [data-part="close"]')
+  assert.equal(close.tagName, "BUTTON")
+  assert.equal(close.type, "button")
+  assert.equal(close.tabIndex, 0)
+  close.dispatchEvent(new window.MouseEvent("click", { bubbles: true }))
+  t.mock.timers.tick(400)
+  assert.equal(el.querySelector(".lui-toast"), null)
+})

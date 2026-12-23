@@ -2990,7 +2990,7 @@
   font-size: var(--lantern-text);
   line-height: 1.35;
   font-weight: 600;
-  color: var(--lui-toast-c);
+  color: color-mix(in oklab, var(--lui-toast-c) 75%, var(--lantern-fg));
 }
 .lui-toast-message {
   margin: 0;
@@ -2998,6 +2998,7 @@
   line-height: 1.4;
   font-weight: 500;
   white-space: pre-line;
+  overflow-wrap: anywhere;
   color: var(--lantern-fg);
 }
 .lui-toast-close {

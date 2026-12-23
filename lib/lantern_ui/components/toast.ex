@@ -1,62 +1,59 @@
 defmodule LanternUI.Components.Toast do
   @moduledoc """
-  Toast notification stack. Render once in a LiveView layout and push messages
+  `toast_group/1` is where toasts appear. Render it once, in your layout, and send messages
   with `LanternUI.send_toast/4`.
-
-  `placement` positions the stack in any corner or edge-center; toasts enter
-  from the nearest screen edge (sliding down from the top, up from the bottom).
-  `max` controls how many cards remain visible while the stack is collapsed.
-  Pass `flash` to bridge Phoenix `:info` and `:error` flashes into the deck.
-
-      <.toast_group placement="bottom-center" />
-      <.toast_group flash={@flash} />
   """
   use Phoenix.Component
 
   alias LanternUI.Class
 
-  @placements ~w(top-left top-center top-right bottom-left bottom-center bottom-right)
+  @doc """
+  The stack of toasts. Pass `flash` and the `:info` and `:error` flashes show here too.
 
-  attr(:id, :string, default: "lantern-toasts", doc: "Stable DOM id for the toast stack hook.")
+      <.toast_group flash={@flash} />
+
+  In an event, send a toast. `title`, `duration` in milliseconds (`0` stays) and one
+  `action` are optional:
+
+      LanternUI.send_toast(socket, :success, "Project archived.",
+        action: %{label: "Undo", event: "undo"}
+      )
+
+  Hovering or focusing the stack opens it and stops the timers.
+  """
+  attr(:id, :string, default: "lantern-toasts", doc: "DOM id. A page needs only one group.")
 
   attr(:placement, :string,
     default: "top-right",
-    values: @placements,
-    doc: "Corner or edge where the toast stack anchors."
+    values: ~w(top-left top-center top-right bottom-left bottom-center bottom-right),
+    doc: "Corner or edge of the screen."
   )
 
-  attr(:max, :integer,
-    default: 3,
-    doc: "Maximum toast cards visible in the collapsed deck (1–10)."
-  )
+  attr(:max, :integer, default: 3, doc: "Cards visible while the stack is closed, 1 to 10.")
 
   attr(:flash, :map,
     default: %{},
-    doc: "Phoenix flash map; `:info` and `:error` render as toasts."
+    doc: "The flash map. `:info` and `:error` show as toasts that stay until closed."
   )
 
-  attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
-  attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
+  attr(:class, :any, default: nil, doc: "Extra classes.")
+  attr(:rest, :global, doc: "HTML attributes for the stack.")
 
   def toast_group(assigns) do
     flash = assigns.flash || %{}
 
-    assigns =
-      assign(
-        assigns,
-        :flash_toasts,
-        [
-          %{kind: "info", key: "info", message: Map.get(flash, :info) || Map.get(flash, "info")},
-          %{
-            kind: "error",
-            key: "error",
-            message: Map.get(flash, :error) || Map.get(flash, "error")
-          }
-        ]
-        |> Enum.reject(&is_nil(&1.message))
-      )
+    flashes =
+      for {key, title} <- [info: "Notice", error: "Error"],
+          message = Map.get(flash, key) || Map.get(flash, to_string(key)),
+          do: %{key: to_string(key), title: title, message: message}
 
-    assigns = assign(assigns, :max, min(max(assigns.max || 3, 1), 10))
+    assigns =
+      assign(assigns,
+        flashes: flashes,
+        id: assigns.id || "lantern-toasts",
+        placement: assigns.placement || "top-right",
+        max: (assigns.max || 3) |> max(1) |> min(10)
+      )
 
     ~H"""
     <div
@@ -71,33 +68,24 @@ defmodule LanternUI.Components.Toast do
     >
       <div class="lui-toast-layer" data-part="flashes">
         <div
-          :for={toast <- @flash_toasts}
+          :for={toast <- @flashes}
           class="lui-toast lui-toast-in"
-          data-kind={toast.kind}
+          data-kind={toast.key}
           data-flash-key={toast.key}
         >
-          <div :if={toast.message} class="lui-toast-header">
-            <strong class="lui-toast-title">{if toast.kind == "error", do: "Error", else: "Notice"}</strong>
+          <div class="lui-toast-header">
+            <strong class="lui-toast-title">{toast.title}</strong>
             <button
               type="button"
               class="lui-toast-close"
               data-part="close"
-              aria-label="Close"
+              aria-label="Close notification"
               phx-click="lv:clear-flash"
               phx-value-key={toast.key}
             >×</button>
           </div>
           <div class="lui-toast-body">
             <p class="lui-toast-message">{toast.message}</p>
-            <button
-              :if={!toast.message}
-              type="button"
-              class="lui-toast-close"
-              data-part="close"
-              aria-label="Close"
-              phx-click="lv:clear-flash"
-              phx-value-key={toast.key}
-            >×</button>
           </div>
         </div>
       </div>
