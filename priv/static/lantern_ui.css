@@ -5074,12 +5074,9 @@ a.lui-waterfall-lane-inner:focus-visible {
 :is(.lui-sparkline, .lui-time-series-chart__svg) path { vector-effect: non-scaling-stroke; }
 .lui-chart-card { gap: var(--lantern-space-md); overflow-wrap: anywhere; padding: var(--lantern-space-lg); }
 .lui-chart-card__header, .lui-chart-card__actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--lantern-space-sm); }
-.lui-chart-card__heading { min-width: 0; }
-.lui-chart-card__title { margin: 0; color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm); font-weight: 500; }
-.lui-chart-card__value { margin-top: var(--lantern-space-xs); font-size: 1.5rem; font-weight: 650; font-variant-numeric: tabular-nums; }
-.lui-chart-card__content { margin-top: var(--lantern-space-md); }
-.lui-chart-card__footer { margin-top: var(--lantern-space-sm); color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm); }
-@media (max-width: 40rem) { .lui-chart-card { padding: var(--lantern-space-md); } }
+.lui-chart-card__title > * { margin: 0; font: inherit; }
+.lui-chart-card__title, .lui-chart-card__footer { color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm); }
+.lui-chart-card__value { font-size: 1.5rem; font-weight: 600; }
 
 /* ── Media Tile ──────────────────────────────────────────────────────────── */
 .lui-media-tile {

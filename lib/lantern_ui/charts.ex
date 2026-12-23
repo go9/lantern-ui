@@ -593,12 +593,20 @@ defmodule LanternUI.Charts do
         <.time_series_chart type="area" series={@signups} aria_label="Sign-ups per day" />
         <:footer_note>Without test accounts.</:footer_note>
       </.chart_card>
+
+  The title is an `h2`. Under a heading of your own, bring the level that follows it:
+
+      <.chart_card>
+        <:heading><h3>Sign-ups</h3></:heading>
+        <.time_series_chart type="area" series={@signups} aria_label="Sign-ups per day" />
+      </.chart_card>
   """
   attr(:id, :string, default: nil, doc: "Generated when left out.")
-  attr(:title, :string, required: true, doc: "What the chart is about. It names the card.")
+  attr(:title, :string, default: nil, doc: "What the chart is about. It names the card.")
   attr(:value, :any, default: nil, doc: "The number people look for, already formatted.")
   attr(:class, :any, default: nil, doc: "Extra classes.")
   attr(:rest, :global, doc: "HTML and `phx-*` attributes for the card.")
+  slot(:heading, doc: "Replaces the `title`, for a heading of another level.")
   slot(:actions, doc: "Controls at the top right, such as the period.")
   slot(:range_controls, doc: "Deprecated, use `actions`.")
   slot(:inner_block, required: true, doc: "The chart.")
@@ -613,13 +621,16 @@ defmodule LanternUI.Charts do
     ~H"""
     <section
       id={@id}
-      class={Class.merge(["lui-chart-card", @class])}
+      class={Class.merge(["lui-card lui-chart-card", @class])}
       aria-labelledby={"#{@id}-title"}
       {@rest}
     >
       <header class="lui-chart-card__header">
         <div class="lui-chart-card__heading">
-          <h2 id={"#{@id}-title"} class="lui-chart-card__title">{@title}</h2>
+          <div id={"#{@id}-title"} class="lui-chart-card__title">
+            <h2 :if={@title && @heading == []}>{@title}</h2>
+            {render_slot(@heading)}
+          </div>
           <div :if={@value != nil} class="lui-chart-card__value">{@value}</div>
         </div>
         <div :if={@actions != [] || @range_controls != []} class="lui-chart-card__actions">

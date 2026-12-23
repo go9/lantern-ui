@@ -25,8 +25,8 @@ defmodule LanternUI.ChartCardTest do
 
     assert [{"section", _, _}] = doc
     assert Floki.attribute(doc, "aria-labelledby") == ["card-title"]
-    assert doc |> Floki.find("h2#card-title") |> Floki.text() == "Sales"
-    assert Floki.attribute(doc, "class") == ["lui-chart-card wide"]
+    assert doc |> Floki.find("#card-title > h2") |> Floki.text() == "Sales"
+    assert Floki.attribute(doc, "class") == ["lui-card lui-chart-card wide"]
     assert Floki.attribute(doc, "data-x") == ["1"]
     assert text(doc, "value") == "$8,420"
     assert text(doc, "actions") == "Week"
@@ -43,6 +43,18 @@ defmodule LanternUI.ChartCardTest do
 
     assert [id] = Floki.attribute(doc, "id")
     assert Floki.attribute(doc, "aria-labelledby") == ["#{id}-title"]
+  end
+
+  test "a heading of another level replaces the title" do
+    assigns = %{}
+
+    doc =
+      parse(~H"""
+      <.chart_card id="card"><:heading><h4>Sales</h4></:heading>Chart</.chart_card>
+      """)
+
+    assert doc |> Floki.find("#card-title > h4") |> Floki.text() == "Sales"
+    assert Floki.find(doc, "h2") == []
   end
 
   test "zero is a number to show" do
