@@ -3,7 +3,7 @@
 # usage: rubric/demo.sh <folder for the demo>
 set -euo pipefail
 
-PIN=e53455971276d8b7bf2bd74379597d0912c20220 # go9/lantern-demo, branch merge/agent
+PIN=9ac10947a14a55acfecf17902e654f9b50d71a5f # go9/lantern-demo, branch merge/agent
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 mkdir -p "$1" && cd "$1"
 [ -d .git ] || { git init -q && git remote add origin https://github.com/go9/lantern-demo; }
