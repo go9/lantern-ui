@@ -191,6 +191,10 @@ defmodule LanternUI.Components.Select do
     end
   end
 
+  # Callers write a multi-select's name with or without the `[]`.
+  defp form_name(name, true), do: String.replace_suffix("#{name}", "[]", "") <> "[]"
+  defp form_name(name, _), do: name
+
   # Zag-driven rich select. Same public attrs and `lui-*` styling as the
   # legacy path; internal markup follows the Zag select anatomy
   # (`data-scope="select"` + `data-part`) so `connect()` can spread machine
@@ -242,7 +246,7 @@ defmodule LanternUI.Components.Select do
             class="lui-sr-only"
             data-scope="select"
             data-part="hidden-select"
-            name={(@multiple && "#{@name}[]") || @name}
+            name={form_name(@name, @multiple)}
             multiple={@multiple}
             disabled={@disabled}
             aria-hidden="true"
@@ -370,7 +374,7 @@ defmodule LanternUI.Components.Select do
           :if={@include_hidden}
           class="lui-sr-only"
           data-part="native"
-          name={(@multiple && "#{@name}[]") || @name}
+          name={form_name(@name, @multiple)}
           multiple={@multiple}
           disabled={@disabled}
           aria-hidden="true"

@@ -29,6 +29,25 @@ defmodule LanternUI.SelectZagTest do
     node |> Floki.attribute(name) |> List.first()
   end
 
+  for {path, searchable} <- [zag: false, searchable: true] do
+    test "a multi-select posts one list, whether or not its name brings the [] (#{path})" do
+      for name <- ["roles", "roles[]"] do
+        doc =
+          render(
+            fn assigns ->
+              ~H"""
+              <Select.select id="r" name={@name} options={["a"]} multiple searchable={@searchable} />
+              """
+            end,
+            %{name: name, searchable: unquote(searchable)}
+          )
+          |> Floki.parse_document!()
+
+        assert Floki.attribute(doc, "select[multiple]", "name") == ["roles[]"]
+      end
+    end
+  end
+
   describe "zag path (default rich, non-searchable)" do
     test "marks the hook root and keeps the public hook name" do
       html =

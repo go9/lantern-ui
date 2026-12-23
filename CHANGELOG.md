@@ -32,6 +32,7 @@ All notable changes to this project are documented here. The format follows
 - The hidden data table of `time_series_chart` no longer adds blank page below the chart.
 - The `line_chart` tooltip lists only the series that have a point at the time it shows.
 - `command` highlights the first result of a typed search, so Enter picks it.
+- `select multiple`: a `name` that already ends in `[]` posts one list, also when `searchable`.
 - The Hex package ships `LICENSE` and `THIRD_PARTY_NOTICES.md`.
 
 ## [0.11.0] - 2026-11-30
