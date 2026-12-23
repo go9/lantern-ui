@@ -1,5 +1,33 @@
 # Upgrade guide
 
+## Unreleased: lists
+
+| Component | Removed | Instead |
+|---|---|---|
+| `progress` | `completed`, `scope` | `value`, `max` |
+| `timeline_item` | `label_position` | `label_position` on the `timeline` around it |
+
+These still work until 1.0, with a warning in the log:
+
+| Deprecated | Instead |
+|---|---|
+| `event` on `sortable` | `on_drop` |
+| `tone` on `message` | `color`; `surface` is now `neutral` |
+| Atoms, as in `status={:done}` | Strings, as in `status="done"` |
+
+What changed without a new attribute:
+
+- `log_line`: a line written inside the tag no longer keeps its spaces and line breaks. Write
+  `<.log_line text={line} />`, which does. Put a stack trace in `:detail` inside a `pre`.
+- `log_line` and `timeline_item` with a `:detail`: give each an `id`, or the loop a `:key`.
+  Without one, an open detail closes when the server puts another line in its place.
+- `sortable`: a card moves at once, and goes back when the server renders another order. To
+  refuse a move, change nothing. A drop that changes nothing sends no event. Name each list with
+  `aria-label`, for screen readers.
+- `tree`: write `:empty` always, also when there are items. It shows only when there are none.
+- `diff_viewer`: the page also has the lines of a folded part. A test that counts rows sees them.
+- `list_row` with `phx-click` is a `button`, so it cannot hold another button.
+
 ## Unreleased table View control
 
 `data_table` now presents column visibility, density, layout choices, and optional
