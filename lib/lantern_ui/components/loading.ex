@@ -28,20 +28,19 @@ defmodule LanternUI.Components.Loading do
   attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
 
   def loading(assigns) do
-    # Anything but the ring is dots, so the three former `dots-*` values still draw.
-    assigns = assign(assigns, :ring?, assigns.variant in ["ring", nil])
+    assigns = assign(assigns, :variant, assigns.variant || "ring")
 
     ~H"""
     <span
       class={Class.merge(["lui-loading", @class])}
       data-variant={@variant}
-      data-size={@size}
+      data-size={@size || "md"}
       role="status"
       {@rest}
     >
       <span class="lui-sr-only">{@label || "Loading"}</span>
-      <span :if={@ring?} class="lui-loading-ring" aria-hidden="true"></span>
-      <span :if={!@ring?} class="lui-loading-dots" aria-hidden="true">
+      <span :if={@variant == "ring"} class="lui-loading-ring" aria-hidden="true"></span>
+      <span :if={@variant != "ring"} class="lui-loading-dots" aria-hidden="true">
         <span class="lui-loading-dot"></span>
         <span class="lui-loading-dot"></span>
         <span class="lui-loading-dot"></span>

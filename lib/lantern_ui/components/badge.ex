@@ -40,9 +40,9 @@ defmodule LanternUI.Components.Badge do
     ~H"""
     <span
       class={Class.merge(["lui-badge", @class])}
-      data-color={@color}
-      data-variant={@variant}
-      data-size={@size}
+      data-color={@color || "neutral"}
+      data-variant={@variant || "soft"}
+      data-size={@size || "md"}
       {@rest}
     >
       {render_slot(@inner_block)}

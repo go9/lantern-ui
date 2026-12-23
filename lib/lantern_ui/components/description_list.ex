@@ -52,7 +52,7 @@ defmodule LanternUI.Components.DescriptionList do
         Class.merge([
           "lui-dl",
           "lui-dl-#{@layout || "stacked"}",
-          !@dense? && @columns && "lui-dl-cols-#{@columns}",
+          !@dense? && "lui-dl-cols-#{@columns || 2}",
           @dense? && "lui-inspector-list",
           @class
         ])

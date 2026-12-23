@@ -37,8 +37,8 @@ defmodule LanternUI.Components.Avatar do
     <span
       class={Class.merge(["lui-avatar", @class])}
       data-part="avatar"
-      data-size={@size}
-      data-shape={@shape}
+      data-size={@size || "md"}
+      data-shape={@shape || "circle"}
       {@rest}
     >
       {if @inner_block != [], do: render_slot(@inner_block), else: @initials}

@@ -24,12 +24,15 @@ defmodule LanternUI.BasicsNilTest do
 
   def body(_, _), do: "Body"
 
+  defp html(fun, assigns),
+    do: fun |> render_component(assigns) |> String.replace(~r/lui-[a-z-]+-\d+/, "generated-id")
+
   for short <- @modules,
       module = Module.concat(LanternUI.Components, short),
       {name, %{attrs: attrs, slots: slots}} <- module.__components__(),
-      %{required: false, type: type, name: attr} <- attrs,
+      %{required: false, type: type, name: attr, opts: opts} <- attrs,
       type != :global do
-    test "#{short}.#{name} renders with #{attr}={nil}" do
+    test "#{short}.#{name}: #{attr}={nil} is the default" do
       required =
         for %{required: true, name: name} <- unquote(Macro.escape(attrs)), into: %{} do
           {name, Map.fetch!(@required, name)}
@@ -38,9 +41,11 @@ defmodule LanternUI.BasicsNilTest do
       slots =
         for %{name: slot} <- unquote(Macro.escape(slots)), into: %{}, do: {slot, @slot}
 
-      assigns = required |> Map.merge(slots) |> Map.put(unquote(attr), nil)
+      component = &(unquote(module).unquote(name) / 1)
+      assigns = Map.merge(required, slots)
+      default = Map.put(assigns, unquote(attr), unquote(Macro.escape(opts[:default])))
 
-      assert render_component(&(unquote(module).unquote(name) / 1), assigns) =~ "<"
+      assert html(component, Map.put(assigns, unquote(attr), nil)) == html(component, default)
     end
   end
 end

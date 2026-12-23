@@ -76,7 +76,12 @@ defmodule LanternUI.Components.Kbd do
   def kbd(%{keys: keys} = assigns) when is_list(keys) do
     ~H"""
     <span class={Class.merge(["lui-kbd-group", @class])} {@rest}>
-      <kbd :for={key <- @keys} class="lui-kbd" data-size={@size} data-variant={@variant}>
+      <kbd
+        :for={key <- @keys}
+        class="lui-kbd"
+        data-size={@size || "md"}
+        data-variant={@variant || "outline"}
+      >
         <.key name={key} />
       </kbd>
     </span>
@@ -85,7 +90,12 @@ defmodule LanternUI.Components.Kbd do
 
   def kbd(assigns) do
     ~H"""
-    <kbd class={Class.merge(["lui-kbd", @class])} data-size={@size} data-variant={@variant} {@rest}>
+    <kbd
+      class={Class.merge(["lui-kbd", @class])}
+      data-size={@size || "md"}
+      data-variant={@variant || "outline"}
+      {@rest}
+    >
       <%= if @keys do %>
         <.key name={@keys} />
       <% else %>

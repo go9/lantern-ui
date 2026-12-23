@@ -81,7 +81,7 @@ defmodule LanternUI.Components.Card do
     ~H"""
     <div
       class={Class.merge(["lui-card-grid", @class])}
-      style={@min && "--lui-card-min: #{@min}"}
+      style={"--lui-card-min: #{@min || "16rem"}"}
       {@rest}
     >
       {render_slot(@inner_block)}
