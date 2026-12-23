@@ -68,6 +68,8 @@ defmodule LanternUI.Agent.AgentAsk do
         on_submit="answer"
       />
 
+  Reasons why LiveView refuses a file stand beside its name.
+
   A secret goes to the server once. No attribute takes one, so none can come back to the
   page. A `file` needs an upload of your LiveView, and `phx-change`:
 
@@ -120,10 +122,16 @@ defmodule LanternUI.Agent.AgentAsk do
   attr(:dismiss, :string, default: nil, doc: "Text of a button that puts the question away.")
   attr(:discuss, :string, default: nil, doc: "Text of a button that answers by talking first.")
   attr(:on_submit, :any, default: nil, doc: "Event or `JS` command that gets the answer.")
+
+  attr(:focus_next, :string,
+    default: nil,
+    doc: "Id of what gets the focus when the question goes away while the focus is in it."
+  )
+
   attr(:class, :any, default: nil, doc: "Extra classes.")
 
   attr(:rest, :global,
-    include: ~w(action method),
+    include: ~w(action),
     doc: "HTML and `phx-*` attributes. With `action` the form also works without JavaScript."
   )
 
@@ -155,6 +163,10 @@ defmodule LanternUI.Agent.AgentAsk do
       multipart={@type == "file"}
       phx-hook="LanternAgentAsk"
       phx-submit={@on_submit}
+      method="post"
+      autocomplete={@type == "secret" && "off"}
+      tabindex="-1"
+      data-focus-next={@focus_next}
       {@rest}
     >
       <div class="lui-agent-ask-main">
@@ -203,15 +215,19 @@ defmodule LanternUI.Agent.AgentAsk do
   end
 
   defp answer(%{type: "file"} = assigns) do
+    assigns = assign(assigns, :refused, (assigns.upload && refused(assigns.upload)) || [])
+
     ~H"""
     <.live_file_input
       :if={@upload}
       upload={@upload}
+      aria-invalid={@refused != [] && "true"}
       disabled={@state == "working"}
       aria-labelledby={"#{@id}-title"}
       aria-describedby={@error && "#{@id}-error"}
     />
     <p :for={entry <- (@upload && @upload.entries) || []}>{entry.client_name}</p>
+    <p :if={@refused != []} role="alert"><span>{Enum.join(@refused, " ")}</span></p>
     <input
       :if={!@upload}
       type="file"
@@ -231,12 +247,23 @@ defmodule LanternUI.Agent.AgentAsk do
       name={if @type == "secret", do: "password", else: "answer"}
       placeholder={@placeholder}
       disabled={@state == "working"}
-      autocomplete={if @type == "secret", do: "new-password", else: "off"}
+      autocomplete="off"
       aria-labelledby={"#{@id}-title"}
       aria-invalid={@error && "true"}
       aria-describedby={@error && "#{@id}-error"}
     />
     """
+  end
+
+  defp refused(upload) do
+    for {_ref, reason} <- upload.errors, uniq: true do
+      case reason do
+        :too_large -> "Too large."
+        :not_accepted -> "Not a type of file that is asked for."
+        :too_many_files -> "Too many files."
+        _ -> "The file could not be sent."
+      end
+    end
   end
 
   defp actions(assigns) do
@@ -306,6 +333,11 @@ defmodule LanternUI.Agent.AgentAsk do
     doc: "What the small button counts, such as `suggestions`. `questions` without it."
   )
 
+  attr(:focus_next, :string,
+    default: nil,
+    doc: "Id of what gets the focus when the last question goes away while the focus is in it."
+  )
+
   attr(:class, :any, default: nil, doc: "Extra classes.")
   attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
 
@@ -337,13 +369,14 @@ defmodule LanternUI.Agent.AgentAsk do
       id={@id}
       class={Class.merge(["lui-agent-asks", @class])}
       phx-hook="LanternAgentAsks"
+      data-focus-next={@focus_next}
       phx-mounted={JS.ignore_attributes(["data-folded", "data-fanned", "data-changing"])}
       {@rest}
     >
       <div class="lui-agent-asks-deck">
         <div
           :for={{ask, i} <- Enum.with_index(@ask)}
-          id={"#{@id}-#{ask.id}"}
+          id={"#{@id}-ask-#{ask.id}"}
           class="lui-agent-asks-card"
           data-depth={min(i, 3)}
           phx-mounted={JS.ignore_attributes(["data-depth", "data-out"])}
@@ -358,7 +391,11 @@ defmodule LanternUI.Agent.AgentAsk do
             aria-label={"Bring forward: #{ask.title}"}
           ></button>
         </div>
-        <div :if={@count == 0 && @empty != []} class="lui-agent-asks-empty lui-agent-card">
+        <div
+          :if={@count == 0 && @empty != []}
+          class="lui-agent-asks-empty lui-agent-card"
+          tabindex="-1"
+        >
           {render_slot(@empty)}
         </div>
         <button

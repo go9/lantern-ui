@@ -1,5 +1,5 @@
 import { calm } from "./parts.js"
-import { answered, hold } from "./form.js"
+import { answered, hold, keepFocus } from "./form.js"
 
 const EASE = "cubic-bezier(0.23, 1, 0.32, 1)"
 const LEAVE_MS = 120 // `lui-agent-asks-card[data-leaving]` in agent_ask.css takes as long
@@ -9,6 +9,7 @@ const lifted = (depth) => `translateY(-84px) rotate(${depth === 1 ? -3.5 : 3.5}d
 
 export const LanternAgentAsk = {
   mounted() {
+    this.focus = keepFocus(this.el)
     this.el.addEventListener("input", () => this.ready())
     this.el.addEventListener("submit", ({ submitter }) => {
       const secret = this.el.querySelector("[type=password]")
@@ -22,6 +23,10 @@ export const LanternAgentAsk = {
   updated() {
     this.restore()
     this.ready()
+    this.focus.move(() => this.el)
+  },
+  destroyed() {
+    this.focus.stop()
   },
   // The attribute also makes LiveView call `beforeUpdate` for a patch with the same content.
   ready() {
@@ -37,12 +42,16 @@ export const LanternAgentAsks = {
   mounted() {
     this.deck = this.el.firstElementChild
     this.order = []
+    this.focus = keepFocus(this.el)
     this.el.addEventListener("click", (event) => this.click(event))
-    this.el.addEventListener("keydown", (event) => {
-      if (event.key !== "Escape" || event.defaultPrevented || !this.order.length || this.folded()) return
+    // On the window, because a dialog around it takes Escape from the document.
+    this.escape = (event) => {
+      if (event.key !== "Escape" || !this.el.contains(event.target) || !this.order.length || this.folded()) return
       event.preventDefault()
+      event.stopPropagation()
       this.fold(true)
-    })
+    }
+    window.addEventListener("keydown", this.escape, true)
     const point = ({ clientY }) => {
       const y = clientY - (this.front()?.getBoundingClientRect().top ?? 0)
       if (y < FAN_OPEN) this.fan(true)
@@ -55,15 +64,14 @@ export const LanternAgentAsks = {
     this.deck.addEventListener("focusout", ({ target }) => target.matches(".lui-agent-asks-front") && !this.deck.matches(":hover") && this.fan(false))
     this.sync()
   },
-  beforeUpdate() {
-    this.focused = this.front()?.contains(document.activeElement)
-  },
   // LiveView marks what leaves after this call, and before the page is drawn.
   updated() {
     queueMicrotask(() => this.sync())
   },
   destroyed() {
     clearTimeout(this.timer)
+    window.removeEventListener("keydown", this.escape, true)
+    this.focus.stop()
   },
 
   cards() {
@@ -92,10 +100,10 @@ export const LanternAgentAsks = {
       this.deck.querySelectorAll(":scope > [data-leaving]").forEach((card) => (card.hidden = true))
       this.sync()
       const front = this.front()
+      if (this.focus.here()) this.go(front?.firstElementChild || this.focus.named() || this.deck.querySelector(".lui-agent-asks-empty"))
       if (!front) return
       if (!calm())
         front.animate?.([{ opacity: 0, transform: "translateY(-8px) scale(0.96)" }, { opacity: 1, transform: "none" }], { duration: 280, easing: EASE })
-      if (this.focused) this.focus(front.firstElementChild)
     }, calm() ? 0 : LEAVE_MS)
   },
   place() {
@@ -105,7 +113,7 @@ export const LanternAgentAsks = {
       card.firstElementChild.inert = depth > 0
     }
   },
-  focus(el) {
+  go(el) {
     el?.focus({ preventScroll: true })
   },
 
@@ -125,7 +133,7 @@ export const LanternAgentAsks = {
       this.order[0] = card.id
       this.order[depth] = front.id
       this.place()
-      this.focus(card.firstElementChild)
+      this.go(card.firstElementChild)
     }
     if (calm() || !card.animate) return swap()
     this.lift = card.animate([{ transform: getComputedStyle(card).transform }, { transform: lifted(depth) }], { duration: 140, easing: "ease-out", fill: "forwards" })
@@ -150,7 +158,7 @@ export const LanternAgentAsks = {
     const start = !calm() && to.animate && size(from)
     this.fan(false)
     this.el.toggleAttribute("data-folded", folded)
-    this.focus(folded ? pill : card.firstElementChild)
+    this.go(folded ? pill : card.firstElementChild)
     if (!start) return
     from.setAttribute("data-out", "")
     to.setAttribute("data-in", "")

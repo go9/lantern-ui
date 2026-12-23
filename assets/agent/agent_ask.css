@@ -1,8 +1,10 @@
-.lui-agent-ask { container-type: inline-size; display: flex; gap: 0.75rem; width: 100%; max-width: 30rem; min-height: 8.25rem; overflow: hidden; }
+/* A container has no width of its own; without one it is 0px in a box that fits its content. 75vw, so that it never widens a phone. */
+.lui-agent-ask { container-type: inline-size; contain-intrinsic-inline-size: min(30rem, 75vw); display: flex; gap: 0.75rem; width: 100%; max-width: 30rem; overflow: hidden; outline: none; overflow-wrap: anywhere; }
+.lui-agent-ask:has(> .lui-agent-ask-evidence) { min-height: 8.25rem; }
 .lui-agent-ask :is(h3, p) { margin: 0; }
 .lui-agent-ask-main { display: flex; flex: 1; flex-direction: column; gap: 0.75rem; min-width: 0; padding: 0.75rem 0 0.75rem 0.875rem; }
 .lui-agent-ask-main:last-child { padding-inline-end: 0.875rem; }
-.lui-agent-ask-main > div:first-child { display: grid; gap: 0.25rem; overflow-wrap: anywhere; }
+.lui-agent-ask-main > div:first-child { display: grid; gap: 0.25rem; }
 .lui-agent-ask h3 { font-size: var(--lui-agent-text-lg); font-weight: 500; line-height: 1.375; }
 .lui-agent-ask-main > div:first-child > p { font-size: var(--lui-agent-text-sm); line-height: 1.625; color: var(--lantern-fg-muted); }
 .lui-agent-ask-answer { min-width: 0; font-size: var(--lui-agent-text); }
@@ -11,7 +13,8 @@
 .lui-agent-ask-answer > input[type="file"]::file-selector-button { height: 1.6875rem; margin-inline-end: 0.625rem; padding-inline: 0.75rem; border: 0; border-radius: 999px; background: var(--lantern-surface-sunken); color: var(--lantern-fg); font: inherit; font-weight: 500; cursor: pointer; }
 /* LiveView empties the input. The names of the files stand below it instead of "No file chosen". */
 .lui-agent-ask-answer > input[type="file"]:has(+ p) { color: transparent; }
-.lui-agent-ask-answer > p { margin-top: 0.375rem; font-size: var(--lui-agent-text-sm); overflow-wrap: anywhere; }
+.lui-agent-ask-answer > p { margin-top: 0.375rem; font-size: var(--lui-agent-text-sm); }
+.lui-agent-ask-answer > p > span { color: var(--lantern-danger); }
 .lui-agent-ask-answer > input[type="file"]:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: 2px; border-radius: var(--lantern-radius-md); }
 
 .lui-agent-ask-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; min-height: 1.6875rem; margin: auto 0 0 -0.125rem; }
@@ -36,7 +39,7 @@
 :is(.lui-agent-approval, .lui-agent-asks) .lui-agent-ask { max-width: none; min-height: 0; border-radius: 0; background: none; box-shadow: none; }
 .lui-agent-approval .lui-agent-ask-main { padding: 0; }
 
-.lui-agent-asks { container-type: inline-size; display: flex; justify-content: center; isolation: isolate; width: 100%; max-width: 30rem; padding-top: 2rem; font-family: var(--lantern-font); color: var(--lantern-fg); }
+.lui-agent-asks { container-type: inline-size; contain-intrinsic-inline-size: min(30rem, 75vw); display: flex; justify-content: center; isolation: isolate; width: 100%; max-width: 30rem; padding-top: 2rem; font-family: var(--lantern-font); color: var(--lantern-fg); }
 .lui-agent-asks-deck { position: relative; display: flex; align-items: end; justify-content: center; width: 100%; }
 .lui-agent-asks-card {
   position: absolute;
@@ -89,7 +92,7 @@
 @keyframes lui-agent-face-in { from { opacity: 0; transform: translateY(6px) scale(0.98); } }
 @keyframes lui-agent-face-out { to { opacity: 0; transform: scale(0.98); } }
 
-.lui-agent-asks-empty { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; box-sizing: border-box; width: 100%; min-height: 2.75rem; padding: 0.375rem 0.375rem 0.375rem 0.875rem; color: var(--lantern-fg-subtle); font-size: var(--lui-agent-text-sm); animation: lui-agent-fade 180ms ease-out; }
+.lui-agent-asks-empty { outline: none; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; box-sizing: border-box; width: 100%; min-height: 2.75rem; padding: 0.375rem 0.375rem 0.375rem 0.875rem; color: var(--lantern-fg-subtle); font-size: var(--lui-agent-text-sm); animation: lui-agent-fade 180ms ease-out; }
 
 /* Without JavaScript: all questions below each other. */
 @media (scripting: none) {

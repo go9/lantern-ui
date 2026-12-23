@@ -20,6 +20,7 @@ defmodule LanternUI.Agent.AgentAskTest do
     dismiss: nil,
     discuss: nil,
     on_submit: nil,
+    focus_next: nil,
     class: nil
   ]
 
@@ -124,6 +125,40 @@ defmodule LanternUI.Agent.AgentAskTest do
 
   defp __components__, do: LanternUI.Agent.AgentAsk.__components__().agent_ask.attrs
 
+  test "a secret never ends up in an address, a store of passwords or a second field" do
+    html = html(type: "secret")
+    assert Floki.attribute(html, "form", "method") == ["post"]
+    assert Floki.attribute(html, "form", "autocomplete") == ["off"]
+    assert Floki.attribute(html, "input", "autocomplete") == ["off"]
+  end
+
+  test "a file that is refused says why, and is marked" do
+    entry = %Phoenix.LiveView.UploadEntry{ref: "0", client_name: "a.pdf", valid?: false}
+
+    for {ref, reason, text} <- [
+          {"0", :too_large, "Too large"},
+          {"0", :not_accepted, "Not a type"},
+          {"phx-1", :too_many_files, "Too many"},
+          {"0", {:mine, "x"}, "could not"}
+        ] do
+      html =
+        html(
+          type: "file",
+          upload: %Phoenix.LiveView.UploadConfig{
+            name: :menu,
+            ref: "phx-1",
+            accept: :any,
+            max_entries: 1,
+            entries: [entry],
+            errors: [{ref, reason}]
+          }
+        )
+
+      assert Floki.text(html) =~ text
+      assert Floki.attribute(html, "[type=file]", "aria-invalid") == ["true"]
+    end
+  end
+
   test "buttons give way to what goes on, and then to what was done" do
     status = &(&1 |> Floki.find("[role=status]") |> Floki.text() |> String.trim())
     assert status.(html([])) == ""
@@ -166,7 +201,7 @@ defmodule LanternUI.Agent.AgentAskTest do
       stack_of(%{
         __changed__: nil,
         ids: ids,
-        attrs: Keyword.merge([label: nil, class: nil], attrs)
+        attrs: Keyword.merge([label: nil, focus_next: nil, class: nil], attrs)
       })
     )
   end
@@ -199,6 +234,11 @@ defmodule LanternUI.Agent.AgentAskTest do
     assert pill.([1], []) == ["Show 1 question"]
     assert pill.([1, 2], label: "suggestions") == ["Show 2 suggestions"]
     assert pill.([], []) == []
+  end
+
+  test "an id of a question never meets one of the stack" do
+    ids = stack([1, 2]) |> Floki.attribute(".lui-agent-asks-card", "id")
+    assert ids == ~w(asks-ask-1 asks-ask-2)
   end
 
   test "an empty stack says so" do
