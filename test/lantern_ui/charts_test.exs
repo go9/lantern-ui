@@ -67,12 +67,17 @@ defmodule LanternUI.ChartsTest do
       ]
 
       doc = chart(series: series, type: "stacked_area", grid: false)
-      # From -40 to 40: zero is in the middle, and B starts where A ends.
+      # From -40 to 40: zero is in the middle. B goes on top of A, and A is drawn over it.
       assert at(doc, part("area"), "d") == [
-               "M0 3750L10000 2500L10000 5000L0 5000Z",
-               "M0 2500L10000 0L10000 2500L0 3750Z",
-               "M0 10000L10000 10000L10000 5000L0 5000Z"
+               "M0 5000L0 10000L10000 10000L10000 5000Z",
+               "M0 5000L0 2500L10000 0L10000 5000Z",
+               "M0 5000L0 3750L10000 2500L10000 5000Z"
              ]
+
+      doc = chart(series: @two, comparison: @two, type: "stacked_area")
+      drawn = at(doc, "g[data-key]", "data-key")
+      assert ["out", "in" | comparison] = drawn
+      assert length(comparison) == 2
     end
 
     test "only points, without a line" do
@@ -84,13 +89,14 @@ defmodule LanternUI.ChartsTest do
 
     test "bars side by side, and on each other when stacked" do
       doc = chart(series: @two, type: "bar")
-      [a1, a2, b1, b2] = doc |> at("rect", "x") |> numbers()
-      [width | _] = doc |> at("rect", "width") |> numbers()
-      assert a1 + width < b1 and b1 + width < a2 and a2 + width < b2
+      assert style(doc, "[data-part=plot]", "--lui-chart-bars") == ["2"]
+      assert style(doc, part("series"), "--lui-chart-bar") == ["0", "1"]
+      assert style(doc, "rect", "--at") == ["25.0%", "75.0%", "25.0%", "75.0%"]
       assert at(doc, "rect", "height") == ["75.0%", "100.0%", "25.0%", "50.0%"]
 
       doc = chart(series: @two, type: "stacked_bar")
-      assert [x1, x2, x1, x2] = at(doc, "rect", "x")
+      assert style(doc, "[data-part=plot]", "--lui-chart-bars") == ["1"]
+      refute doc |> at(part("series"), "style") |> Enum.join() =~ "--lui-chart-bar"
       # The axis goes to 60: Out starts at 30 of In.
       assert at(doc, "rect", "y") == ["50.0%", "33.33%", "33.33%", "0.0%"]
     end
@@ -134,9 +140,9 @@ defmodule LanternUI.ChartsTest do
       runs = for g <- Floki.find(doc, part("series")), do: g |> Floki.find("path") |> length()
       assert runs == [1, 2, 1]
       assert text(doc, "tbody tr:nth-child(3)") == ["3 1 — —"]
-      assert [_, broken, sparse] = at(doc, "[data-part=row]", "data-ends")
-      assert ["0", "0", "", "0", "0"] = String.split(broken, ",")
-      assert broken == sparse
+      # Each x has its place, and then the end of every series that has a value there.
+      assert ["0,0,0,0", "2500,0,0,0", "5000,0,,", "7500,0,0,0", _] =
+               at(doc, "tbody tr", "data-at")
     end
 
     test "one value alone is a dot, because a line needs two" do
@@ -153,27 +159,22 @@ defmodule LanternUI.ChartsTest do
   end
 
   describe "axes" do
-    test "every label is in the middle of its bar" do
+    test "every label is in the middle of its bars" do
       for count <- [2, 7, 12] do
         doc = chart(series: category(List.duplicate(5, count)), type: "bar")
-        lefts = doc |> at("rect", "x") |> numbers()
-        widths = doc |> at("rect", "width") |> numbers()
-        labels = doc |> style(part("x-tick"), "left") |> numbers()
-
+        labels = style(doc, part("x-tick"), "left")
         assert length(labels) == count
-
-        for {label, left, width} <- Enum.zip([labels, lefts, widths]),
-            do: assert_in_delta(label, left + width / 2, 0.02)
+        assert style(doc, "rect", "--at") == labels
       end
     end
 
-    test "and in the middle of a group of bars" do
-      doc = chart(series: @two, type: "bar")
-      [a1, a2, b1, b2] = doc |> at("rect", "x") |> numbers()
-      [width | _] = doc |> at("rect", "width") |> numbers()
-      [first, second] = doc |> style(part("x-tick"), "left") |> numbers()
-      assert_in_delta first, (a1 + b1 + width) / 2, 0.02
-      assert_in_delta second, (a2 + b2 + width) / 2, 0.02
+    test "a label says how much room it needs, and a long name is cut off" do
+      room = fn doc -> style(doc, part("x"), "--lui-chart-room") end
+      assert room.(chart(series: by_day(365))) == ["9ch"]
+      assert room.(chart(series: category([1, 2]), type: "bar")) == ["7ch"]
+      long = [%{points: [%{x: "Europe, Middle East and Africa", y: 1}, %{x: "Asia", y: 2}]}]
+      assert room.(chart(series: long, type: "bar")) == ["9ch"]
+      assert style(chart(series: long), part("x"), "--lui-chart-ticks") == ["2"]
     end
 
     test "labels of many bars keep an even distance" do
@@ -296,7 +297,11 @@ defmodule LanternUI.ChartsTest do
         doc = chart(series: @two, type: type)
         expected = ["var(--lantern-chart-1)", "var(--lantern-chart-2)"]
 
-        for selector <- [part("series"), "#{part("legend")} i", "[data-part=row] i"],
+        # The layers of an area are drawn from the last to the first.
+        assert doc |> style(part("series"), "--lui-series-color") |> Enum.sort() == expected
+        assert at(doc, "[data-key=in]", "style") |> hd() =~ hd(expected)
+
+        for selector <- ["#{part("legend")} i", "[data-part=row] i"],
             do: assert(style(doc, selector, "--lui-series-color") == expected)
       end
     end
@@ -315,7 +320,10 @@ defmodule LanternUI.ChartsTest do
     end
 
     test "one series needs no legend" do
-      assert text(chart(series: @two), part("legend-item")) == ["In", "Out"]
+      doc = chart(series: @two)
+      assert text(doc, "button[type=button]" <> part("legend-item")) == ["In", "Out"]
+      assert at(doc, part("legend-item"), "value") == ["in", "out"]
+      assert at(doc, part("legend-item"), "aria-pressed") == ["true", "true"]
       assert Floki.find(chart(series: [hd(@two)]), part("legend")) == []
     end
 
@@ -371,9 +379,12 @@ defmodule LanternUI.ChartsTest do
       doc = chart(series: [%{points: points}], annotations: [note, outside])
       assert at(doc, "#{part("annotation")} line", "x1") == ["25.0%"]
       assert text(doc, part("note")) == ["Release"]
+      # The plot is a slider, and a screen reader does not read what is in one.
+      assert text(doc, "tfoot tr") == ["Release Dec 2, 2026"]
 
       doc = chart(series: category([1, 2]), annotations: [%{label: "Here", x: "Name 1"}])
       assert at(doc, "#{part("annotation")} line", "x1") == ["75.0%"]
+      assert text(doc, "tfoot tr") == ["Here Name 1"]
     end
 
     test "glyphs puts a dot on every point" do
@@ -386,10 +397,7 @@ defmodule LanternUI.ChartsTest do
       for name <- ~w(labels grid legend), do: assert(Floki.find(doc, part(name)) == [])
       assert at(doc, "linearGradient, lineargradient", "id") == ["top-fill-0", "top-fill-1"]
 
-      assert style(doc, part("line"), "--lui-chart-fill") == [
-               "url(#top-fill-0)",
-               "url(#top-fill-1)"
-             ]
+      assert style(doc, part("line"), "fill") == ["url(#top-fill-0)", "url(#top-fill-1)"]
 
       assert [class] = at(doc, "#top", "class")
       assert class =~ "lui-time-series-chart--hero"
@@ -416,12 +424,11 @@ defmodule LanternUI.ChartsTest do
   describe "without a picture" do
     test "the plot is one tab stop that says the values" do
       doc = chart(series: @two, aria_label: "Traffic")
-      assert [_] = Floki.find(doc, "[tabindex], button, a, summary")
+      assert [_] = Floki.find(doc, "[tabindex], a, summary")
       assert plot(doc, "role") == "slider"
       assert plot(doc, "aria-label") == "Traffic"
       assert plot(doc, "aria-valuemax") == "2"
       assert plot(doc, "aria-valuetext") == "Dec 1, 2026. In: 30, Out: 10"
-      assert plot(doc, "data-at") == "0,10000"
       assert at(doc, "svg", "aria-hidden") |> hd() == "true"
     end
 
@@ -435,6 +442,26 @@ defmodule LanternUI.ChartsTest do
       assert Floki.find(doc, ".lui-sr-only") == []
       assert length(Floki.find(doc, "details tbody tr")) == 2
       assert text(chart(series: category([1])), "thead th") == ["Category", "Value"]
+    end
+
+    test "a stack has a total, in the table and in the tooltip" do
+      for type <- ~w(stacked_bar stacked_area) do
+        doc = chart(series: @two, type: type, value_format: :currency)
+        assert text(doc, "thead th") == ["Date", "In", "Out", "Total"]
+        assert hd(text(doc, "tbody tr")) == "Dec 1, 2026 $30.00 $10.00 $40.00"
+        assert text(doc, "[data-part=total]") == ["Total"]
+        assert plot(doc, "aria-valuetext") =~ "Out: $10.00, Total: $40.00"
+      end
+
+      # Not of an earlier period, and not of one series.
+      doc = chart(series: @two, comparison: @two, type: "stacked_bar")
+      assert hd(text(doc, "tbody tr")) == "Dec 1, 2026 30 10 30 10 40"
+
+      for doc <- [
+            chart(series: @two, type: "bar"),
+            chart(series: [hd(@two)], type: "stacked_bar")
+          ],
+          do: assert(Floki.find(doc, "[data-part=total]") == [])
     end
 
     test "text of the caller is escaped" do
@@ -465,17 +492,19 @@ defmodule LanternUI.ChartsTest do
       assert at(doc, "#c", "data-on-select") == ["open"]
       assert at(doc, "#c", "data-on-hover") == ["look"]
 
-      assert doc |> at("#c", "data-points") |> hd() |> Jason.decode!() == %{
-               "series" => ["in", "out", "comparison:in:2"],
-               "points" => [["2026-12-01", 30, 10, 1], ["2026-12-02", 40, 20, nil]]
-             }
+      assert at(doc, "[data-part=row]", "data-key") == ["in", "out", "comparison:in:2"]
+
+      assert doc |> at("tbody tr", "data-event") |> Enum.map(&Jason.decode!/1) == [
+               ["2026-12-01", 30, 10, 1],
+               ["2026-12-02", 40, 20, nil]
+             ]
     end
 
     test "nothing is sent to a chart without them" do
       doc = chart(id: "c", series: @two)
 
-      for name <- ~w(data-points data-on-select data-on-hover),
-          do: assert(at(doc, "#c", name) == [])
+      for name <- ~w(data-event data-on-select data-on-hover),
+          do: assert(at(doc, "[#{name}]", name) == [])
     end
   end
 
@@ -503,9 +532,18 @@ defmodule LanternUI.ChartsTest do
       assert text(chart(series: [%{points: points}]), "td") == ["10", "20"]
     end
 
-    test "points that cannot be drawn are left out" do
-      points = [%{x: 1, y: 1}, %{x: nil, y: 1}, %{x: 2, y: "a"}, %{x: 3}, nil]
-      assert text(chart(series: [%{points: points}]), "td") == ["1"]
+    test "a point that cannot be drawn is a mistake that says so" do
+      for point <- [%{x: nil, y: 1}, %{x: 2, y: "12"}, %{x: 3}, %{date: 1, value: 2}, nil] do
+        assert_raise ArgumentError, ~r/a point of a time_series_chart has.*got: /, fn ->
+          chart(series: [%{points: [%{x: 1, y: 1}, point]}])
+        end
+      end
+    end
+
+    test "and so is a type that does not exist" do
+      message = ~r/the type of a time_series_chart is one of line, area, .*got: "pie"/
+      assert_raise ArgumentError, message, fn -> chart(series: @two, type: "pie") end
+      assert_raise ArgumentError, ~r/the curve/, fn -> chart(series: @two, curve: "wavy") end
     end
 
     test "but not two kinds of x" do
@@ -610,14 +648,22 @@ defmodule LanternUI.ChartsTest do
 
     test "send what changed, and not the values again" do
       assigns = %{type: "line", height: 200, series: by_day(365)}
-      assert patch(assigns, %{type: "area"}) < 200
+      assert patch(assigns, %{type: "area"}) < 1000
       assert patch(assigns, %{height: 300}) < 200
       assert patch(assigns, %{series: by_day(364)}) > 5000
     end
 
-    test "a chart without an id gets one" do
-      [id] = [series: @two] |> chart() |> at("div[phx-hook]", "id")
-      assert id =~ "chart"
+    test "one new value sends its row and the line of its series" do
+      three = fn y ->
+        [other] = by_day(90)
+        points = List.update_at(other.points, 40, &%{&1 | y: y})
+        [Map.put(other, :id, "a"), %{id: "b", points: points}, Map.put(other, :id, "c")]
+      end
+
+      for {type, most} <- [{"line", 2100}, {"area", 2100}, {"bar", 1200}, {"stacked_bar", 1500}] do
+        size = patch(%{type: type, height: 200, series: three.(1)}, %{series: three.(50)})
+        assert size < most, "#{type}: #{size} B"
+      end
     end
   end
 

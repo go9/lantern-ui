@@ -150,8 +150,8 @@ CSS and tests of an app that reach inside a chart have to follow.
 | `type={:grouped_bar}` | still works: `type="bar"` |
 | `select_event`, `hover_event` | still work and warn: `on_select`, `on_hover` |
 | a missing `x` breaks the line | a `y` of nil does |
-| an area is green when it rises and red when it falls | it has the color of its series, like the legend |
-| hooks `ChartHover`, `LineHover` | removed: `ChartInteraction` is the only one |
+| an area is green when it rises and red when it falls | it has the color of its series, like the legend. Give the series `color: "var(--lantern-danger)"` for a loss |
+| hooks `ChartHover`, `LineHover` | removed: `ChartInteraction` is the only one. It loads from `zag/charts.js` when a page has a chart |
 
 ## 0.12: charts and date ranges
 

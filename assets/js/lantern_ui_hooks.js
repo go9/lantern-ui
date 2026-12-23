@@ -16,14 +16,14 @@ import { installBehaviours } from "./behaviours.js"
 
 export { installBehaviours }
 
-// Every Zag-driven hook: the chunk loads on first mount, so pages that render no
-// such component ship no Zag code. Roots without `data-zag` run `legacy`, spread
+// Every Zag-driven hook, and the charts: the chunk loads on first mount, so pages
+// that render no such component ship no code for it. Roots without `data-zag` run `legacy`, spread
 // in (not `.call`ed across) so its `this.show()` / `this.hide()` calls resolve.
 const lazyZag = (load, legacy) => {
   const forward = (name) =>
     function () {
       if (legacy && !this.el.hasAttribute("data-zag")) return legacy[name]?.call(this)
-      this._zagDelegate?.[name]()
+      this._zagDelegate?.[name]?.()
     }
 
   return {
@@ -55,150 +55,7 @@ const lazyZag = (load, legacy) => {
   }
 }
 
-// The plot of a chart is a slider over its x values: the pointer and the arrow keys move it, and
-// an overlay shows the values at that place. The server draws all of it. The hook takes the places
-// from `data-at` and `data-ends` (0 to 10000 across the plot) and the words from the table.
-const ChartInteraction = {
-  mounted() {
-    this.index = 0
-    const plot = (event) => event.target.closest('[data-part="plot"]')
-    const listen = (names, handler) =>
-      names.split(" ").forEach((name) => this.el.addEventListener(name, handler))
-
-    listen("pointerdown pointermove", (event) => {
-      if (!plot(event)) return this.hide()
-      this.show(this.nearest(event))
-    })
-    listen("pointerleave pointercancel", (event) => {
-      // A finger leaves when it lifts, and the reader still has to see what was under it.
-      if (event.type === "pointerleave" && event.pointerType === "touch") {
-        this.touch = setTimeout(() => this.hide(), 2000)
-      } else this.hide()
-    })
-    listen("click", (event) => plot(event) && this.push(this.el.dataset.onSelect))
-    listen("focusin", (event) => plot(event) && this.show(this.index))
-    listen("focusout", () => this.hide())
-    listen("keydown", (event) => plot(event) && this.key(event))
-  },
-
-  // A patch puts the server's version back, with the overlay hidden and the slider at the start.
-  updated() {
-    this.draw()
-  },
-
-  destroyed() {
-    this.hide()
-  },
-
-  key(event) {
-    if (event.ctrlKey || event.metaKey || event.altKey) return
-    const last = this.places().length - 1
-    const down = this.horizontal() ? 1 : -1
-    const steps = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: down, ArrowUp: -down, PageUp: 10, PageDown: -10 }
-
-    if (event.key in steps) this.show(this.index + steps[event.key])
-    else if (event.key === "Home") this.show(0)
-    else if (event.key === "End") this.show(last)
-    else if (event.key === "Enter" || event.key === " ") this.push(this.el.dataset.onSelect)
-    else if (event.key === "Escape" && this.shown) {
-      // This closes the values, and not also the dialog that the chart is in.
-      event.stopPropagation()
-      this.hide()
-    } else return
-    event.preventDefault()
-  },
-
-  part(name) {
-    return this.el.querySelector(`[data-part="${name}"]`)
-  },
-
-  places() {
-    return this.part("plot")?.dataset.at.split(",").map(Number) ?? []
-  },
-
-  horizontal() {
-    return this.part("plot").getAttribute("aria-orientation") === "vertical"
-  },
-
-  nearest(event) {
-    const box = this.part("plot").getBoundingClientRect()
-    const share = this.horizontal()
-      ? (event.clientY - box.top) / box.height
-      : (event.clientX - box.left) / box.width
-    const far = this.places().map((at) => Math.abs(at - share * 10000))
-    return far.indexOf(Math.min(...far))
-  },
-
-  show(index) {
-    clearTimeout(this.touch)
-    const moved = !this.shown || index !== this.index
-    this.shown = true
-    this.index = index
-    this.draw()
-    if (!moved || !this.el.dataset.onHover) return
-    clearTimeout(this.hover)
-    this.hover = setTimeout(() => this.push(this.el.dataset.onHover), 150)
-  },
-
-  hide() {
-    clearTimeout(this.touch)
-    clearTimeout(this.hover)
-    if (!this.shown) return
-    this.shown = false
-    this.draw()
-  },
-
-  draw() {
-    const places = this.places()
-    if (!places.length) return
-    this.index = Math.min(Math.max(this.index, 0), places.length - 1)
-    const at = places[this.index]
-    const [plot, overlay, tooltip] = ["plot", "overlay", "tooltip"].map((name) => this.part(name))
-    const cells = this.part("values").tBodies[0].rows[this.index].cells
-    const [label, ...values] = Array.from(cells, (cell) => cell.textContent.trim())
-    const rows = [...tooltip.querySelectorAll('[data-part="row"]')]
-
-    const ends = rows.map((row) => row.dataset.ends.split(",")[this.index])
-
-    this.part("label").textContent = label
-    rows.forEach((row, i) => {
-      row.lastElementChild.textContent = values[i]
-      row.hidden = !ends[i]
-    })
-    const words = rows
-      .filter((row) => !row.hidden)
-      .map((row) => `${row.firstElementChild.textContent.trim()}: ${row.lastElementChild.textContent}`)
-    plot.setAttribute("aria-valuenow", this.index + 1)
-    plot.setAttribute("aria-valuetext", `${label}. ${words.join(", ")}`)
-
-    overlay.hidden = !this.shown
-    if (!this.shown) return
-    overlay.style.setProperty("--at", `${at / 100}%`)
-    overlay.querySelectorAll('[data-part="dot"]').forEach((dot, i) => {
-      dot.hidden = !ends[i]
-      dot.style.top = `${ends[i] / 100}%`
-    })
-
-    // Beside the point or the bars, on the side that has room.
-    const across = this.horizontal()
-    const [room, size] = across
-      ? [plot.clientHeight, tooltip.offsetHeight]
-      : [plot.clientWidth, tooltip.offsetWidth]
-    const place = (at / 10000) * room
-    const band = parseFloat(overlay.style.getPropertyValue("--lui-chart-band")) || 0
-    const gap = Math.max(12, (band / 200) * room)
-    const after = place + gap + size <= room ? place + gap : place - gap - size
-    tooltip.style.translate = across ? `0 ${Math.max(after, 0)}px` : `${Math.max(after, 0)}px`
-  },
-
-  push(name) {
-    if (!name) return
-    const { series, points } = JSON.parse(this.el.dataset.points)
-    const [x, ...ys] = points[this.index]
-    const values = Object.fromEntries(series.map((key, i) => [key, ys[i]]))
-    this.pushEvent(name, { chart_id: this.el.id, x, values })
-  },
-}
+const ChartInteraction = lazyZag(() => import("./zag/charts.js").then((m) => m.ChartInteraction))
 
 // ── Runtime core ──────────────────────────────────────────────────────────
 //

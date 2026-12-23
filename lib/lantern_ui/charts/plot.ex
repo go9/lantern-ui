@@ -13,13 +13,23 @@ defmodule LanternUI.Charts.Plot do
   @most_ticks 6
   @most_categories 12
 
+  @doc """
+  Everything the template draws: the plot, with a row of the table for each x. Nil without a value.
+  """
+  def chart(series, visible, comparison, layout, opts) do
+    data = data(series, visible, comparison)
+
+    if Enum.any?(data.series, fn %{ys: ys} -> Enum.any?(ys, &is_number/1) end) do
+      plot = plot(data, layout, opts)
+      Map.merge(plot, %{kind: data.kind, rows: rows(data, plot, opts)})
+    end
+  end
+
   # ── The series: one list of x values, and for each series a y for every x ────────────────────
 
-  @doc """
-  `%{kind, xs, series}`. A series has its `ys` in the order of `xs`: a number, `nil` where the
-  line is broken, or `:none` where the series says nothing.
-  """
-  def data(series, visible, comparison) do
+  # `%{kind, xs, series}`. A series has its `ys` in the order of `xs`: a number, `nil` where the
+  # line is broken, or `:none` where the series says nothing.
+  defp data(series, visible, comparison) do
     visible = visible && MapSet.new(visible)
     shown? = &(is_nil(visible) or MapSet.member?(visible, &1.id))
     # Colored before the hidden ones leave, so that hiding a series does not repaint the others.
@@ -43,9 +53,6 @@ defmodule LanternUI.Charts.Plot do
     %{kind: kind, xs: xs, series: Enum.map(all, &align(&1, xs))}
   end
 
-  def empty?(%{series: series}),
-    do: not Enum.any?(series, fn %{ys: ys} -> Enum.any?(ys, &is_number/1) end)
-
   defp normalize(series) do
     series
     |> Enum.with_index()
@@ -58,27 +65,27 @@ defmodule LanternUI.Charts.Plot do
         label: to_string(get(item, :label) || id),
         color: color(get(item, :color)) || Enum.at(@palette, rem(i, length(@palette))),
         comparison?: false,
-        points: for(point <- get(item, :points) || [], point = point(point), do: point)
+        points: Enum.map(get(item, :points) || [], &point/1)
       }
     end)
     |> Enum.uniq_by(& &1.id)
   end
 
-  # `{{kind, x}, y, x as the caller wrote it}`, or nil for a point that cannot be drawn.
+  # `{{kind, x}, y, x as the caller wrote it}`. A `y` of nil breaks the line.
   defp point(point) do
     x = get(point, :x)
 
-    with {_, _} = key <- x(x), {:ok, y} <- y(point) do
+    with {_, _} = key <- x(x), true <- given?(point), {:ok, y} <- number(get(point, :y)) do
       {key, y, x}
     else
-      _ -> nil
+      _ ->
+        raise ArgumentError,
+              "a point of a time_series_chart has an `x` that is a date, a time, a number or text, " <>
+                "and a `y` that is a number (at most 1.0e15) or nil, got: #{inspect(point)}"
     end
   end
 
-  # A `y` of nil breaks the line. A point without a `y` is a mistake.
-  defp y(%{y: y}), do: number(y)
-  defp y(%{"y" => y}), do: number(y)
-  defp y(_), do: :error
+  defp given?(point), do: is_map_key(point, :y) or is_map_key(point, "y")
 
   defp number(nil), do: {:ok, nil}
   defp number(y) when is_number(y) and abs(y) <= 1.0e15, do: {:ok, y}
@@ -149,36 +156,52 @@ defmodule LanternUI.Charts.Plot do
 
   # ── What the table, the tooltip and the events say ───────────────────────────────────────────
 
-  @doc "A row for each x: its label, and the formatted value of each series."
-  def rows(%{series: series} = data, value_format) do
-    columns =
-      for %{ys: ys} <- series,
-          do: Enum.map(ys, &if(is_number(&1), do: Format.value(&1, value_format), else: "—"))
+  # `%{label, values, at, event}` for each x: the formatted value of each series, and in a stack
+  # their total. `at` says to the hook where they are in the plot, `"x,y,y"`, with nothing for a
+  # missing value. `event` is what `on_select` and `on_hover` send, as JSON: `[x, y, y]`.
+  defp rows(%{series: series} = data, plot, %{value_format: value_format} = opts) do
+    format = &if(is_number(&1), do: Format.value(&1, value_format), else: "—")
+    ys = for %{ys: ys} <- series, do: ys
+    ends = for %{ends: ends} <- plot.groups, do: ends
+    parts = for %{comparison?: false, ys: ys} <- series, do: ys
 
-    labels = Format.labels(data.kind, data.xs)
-    Enum.zip_with([labels | columns], fn [label | values] -> {label, values} end)
+    values = Enum.map(ys, fn ys -> Enum.map(ys, format) end)
+    totals = if plot.total?, do: [Enum.zip_with(parts, &format.(total(&1)))], else: []
+
+    [
+      Format.labels(data.kind, data.xs),
+      Enum.zip_with(values ++ totals, & &1),
+      Enum.zip_with([plot.at | ends], &Enum.join(&1, ",")),
+      if(opts.events?, do: events(data, ys), else: Enum.map(data.xs, fn _ -> nil end))
+    ]
+    |> Enum.zip_with(fn [label, values, at, event] ->
+      %{label: label, values: values, at: at, event: event}
+    end)
   end
 
-  @doc "What `on_select` and `on_hover` send: the key of each series, and `[x, y, y, ...]` rows."
-  def events(%{series: series, xs: xs}) do
+  defp total(ys) do
+    numbers = Enum.filter(ys, &is_number/1)
+    if numbers != [], do: Enum.sum(numbers)
+  end
+
+  defp events(%{series: series, xs: xs}, ys) do
     given =
       for %{points: points} <- Enum.reverse(series),
           {{_, x}, _, given} <- Enum.reverse(points),
           into: %{},
           do: {x, given}
 
-    columns = for %{ys: ys} <- series, do: Enum.map(ys, &if(is_number(&1), do: &1))
-    rows = Enum.zip_with([Enum.map(xs, &given[&1]) | columns], & &1)
-    Jason.encode!(%{series: Enum.map(series, & &1.key), points: rows})
+    Enum.zip_with([xs | ys], fn [x | ys] ->
+      Jason.encode!([given[x] | Enum.map(ys, &if(is_number(&1), do: &1))])
+    end)
   end
 
   # ── The plot ─────────────────────────────────────────────────────────────────────────────────
 
-  @doc """
-  Positions of everything in the plot. `layout` is `"line"`, `"points"`, `"stacked_area"`, `"bar"`
-  or `"stacked_bar"`.
-  """
-  def plot(%{xs: xs} = data, layout, opts) do
+  # Positions of everything in the plot. `layout` is `"line"`, `"points"`, `"stacked_area"`, `"bar"`
+  # or `"stacked_bar"`.
+  defp plot(%{xs: xs} = data, layout, opts) do
+    stacked? = String.starts_with?(layout, "stacked")
     bars? = layout in ~w(bar stacked_bar)
     horizontal? = bars? and opts.horizontal?
     hero? = opts.hero?
@@ -186,11 +209,13 @@ defmodule LanternUI.Charts.Plot do
     count = length(xs)
     at = if bands?, do: bands(count), else: along(xs)
 
-    spans = spans(data.series, String.starts_with?(layout, "stacked"))
+    spans = spans(data.series, stacked?)
 
     references =
       for %{value: value} = line when is_number(value) <- opts.reference_lines, do: line
 
+    # The parts of a stack only compare from zero.
+    opts = %{opts | fit?: opts.fit? and not stacked?}
     {low, high, ticks} = axis(spans, Enum.map(references, & &1.value), opts)
 
     # Up is down in SVG.
@@ -200,12 +225,16 @@ defmodule LanternUI.Charts.Plot do
     end
 
     zero = 0 |> max(low) |> min(high) |> value.()
-    marks = %{at: at, value: value, zero: zero, horizontal?: horizontal?, count: count}
+    parts = Enum.count(spans, &(not &1.comparison?))
+    marks = %{at: at, value: value, zero: zero, horizontal?: horizontal?}
 
     %{
       horizontal?: horizontal?,
       at: at,
       band: if(bars?, do: 10_000 / count),
+      side_by_side: if(layout == "bar", do: parts, else: 1),
+      stacked_from: if(stacked?, do: zero),
+      total?: stacked? and parts > 1,
       zero:
         if(low <= 0 and high >= 0 and not (hero? and low < 0 and min_y(spans) >= 0), do: zero),
       grid: Enum.map(ticks, value),
@@ -221,10 +250,21 @@ defmodule LanternUI.Charts.Plot do
       annotations:
         for(
           note <- opts.annotations,
-          position = position(note, data, at, bands?),
-          do: {note[:label], position}
+          {x, position} <- [position(note, data, at, bands?)],
+          do: {note[:label], hd(Format.labels(data.kind, [x])), position}
         )
     }
+  end
+
+  @doc "Characters that a label under the plot needs. A long name is cut off after some of them."
+  def room(%{kind: kind, horizontal?: horizontal?}, ticks) do
+    # A `value_format` may return more than text, whose length nobody knows.
+    longest =
+      ticks
+      |> Enum.map(fn {x, _} -> if is_binary(x), do: String.length(x), else: 6 end)
+      |> Enum.max(&>=/2, fn -> 0 end)
+
+    1 + if(kind == :category and not horizontal?, do: min(longest, 8), else: longest)
   end
 
   defp bands(count), do: for(i <- 1..count//1, do: round((i - 0.5) / count * 10_000))
@@ -303,8 +343,8 @@ defmodule LanternUI.Charts.Plot do
       {first, last} = {hd(data.xs), List.last(data.xs)}
 
       cond do
-        bands? -> data.xs |> Enum.zip(at) |> Enum.find_value(fn {key, at} -> key == x && at end)
-        x >= first and x <= last -> Geometry.scale(x, first, last)
+        bands? -> data.xs |> Enum.zip(at) |> List.keyfind(x, 0)
+        x >= first and x <= last -> {x, Geometry.scale(x, first, last)}
         true -> nil
       end
     else
@@ -316,20 +356,19 @@ defmodule LanternUI.Charts.Plot do
 
   defp groups(series, layout, marks, opts) do
     {primary, comparison} = Enum.split_with(series, &(not &1.comparison?))
-    wide = length(primary)
 
     drawn =
       for {item, i} <- Enum.with_index(primary) do
         case layout do
           "stacked_area" -> %{paths: areas(item, marks)}
-          "bar" -> %{bars: bars(item.spans, i, wide, marks)}
-          "stacked_bar" -> %{bars: bars(item.spans, 0, 1, marks)}
+          "bar" -> %{bars: bars(item.spans, marks), bar: i}
+          "stacked_bar" -> %{bars: bars(item.spans, marks)}
           "points" -> %{dots: dots(item.spans, marks)}
           "line" -> lines(item.spans, marks, opts)
         end
       end
 
-    empty = %{comparison?: false, runs: [], paths: [], bars: [], dots: []}
+    empty = %{comparison?: false, runs: [], paths: [], bars: [], bar: nil, dots: []}
 
     compared =
       for item <- comparison, do: %{comparison?: true, paths: plain(item.spans, marks, opts)}
@@ -341,7 +380,7 @@ defmodule LanternUI.Charts.Plot do
   # `ends` is where the value of each x is, for the hook, and nil where there is none.
   defp named(group, item, marks) do
     ends = Enum.zip_with(item.ys, item.spans, &if(is_number(&1), do: marks.value.(elem(&2, 1))))
-    Map.merge(group, %{label: item.label, color: item.color, ends: ends})
+    Map.merge(group, %{key: item.key, label: item.label, color: item.color, ends: ends})
   end
 
   # Lists of neighbouring points: a nil breaks the line, a missing x does not.
@@ -395,39 +434,33 @@ defmodule LanternUI.Charts.Plot do
     end
   end
 
-  # A layer above zero and one below it, when it has them. The edges are straight: a curve could
-  # take one layer through the next.
-  defp areas(%{ys: ys, tops: tops}, %{at: at, value: value}) do
+  # What a layer has above zero and what it has below. Both start at zero: the template draws the
+  # first layer last, over the ones that start where it ends. The edges are straight, because a
+  # curve could take one layer through the next.
+  defp areas(%{ys: ys, tops: tops}, %{at: at, value: value, zero: zero}) do
     for {side, clamp} <- [{0, &max/2}, {1, &min/2}],
         Enum.any?(ys, &(is_number(&1) and clamp.(&1, 0) != 0)) do
       points =
-        for {at, y, top} <- Enum.zip([at, ys, tops]) do
-          from = elem(top, side)
-          {at, value.(from), value.(from + clamp.(if(is_number(y), do: y, else: 0), 0))}
-        end
+        for {at, y, top} <- Enum.zip([at, ys, tops]),
+            do: {at, value.(elem(top, side) + clamp.(y_or_zero(y), 0))}
 
-      upper = for {at, _, to} <- points, do: {at, to}
-      lower = for {at, from, _} <- Enum.reverse(points), do: {at, from}
-      path = [?M, Geometry.pair(hd(upper)), Geometry.curve(upper ++ lower, "linear"), ?Z]
-      IO.iodata_to_binary(path)
+      line = Geometry.curve([nil | points], "linear")
+      IO.iodata_to_binary("M#{hd(at)} #{zero}#{line}L#{List.last(at)} #{zero}Z")
     end
   end
 
+  defp y_or_zero(y), do: if(is_number(y), do: y, else: 0)
+
   defp dots(spans, marks), do: spans |> split(marks) |> Enum.concat()
 
-  # `{x, y, width, height}` in percent. Bars of one x stand side by side, or on each other.
-  defp bars(spans, i, wide, %{at: at, value: value, count: count, horizontal?: horizontal?}) do
-    width = 7000 / count / wide
-    # A little air between neighbours.
-    thick = if wide > 1, do: width * 0.92, else: width
+  # The middle of each bar, and its box along the values, in percent. The CSS gives it a thickness.
+  defp bars(spans, %{at: at, value: value, horizontal?: horizontal?}) do
+    {start, length} = if horizontal?, do: {:x, :width}, else: {:y, :height}
 
     for {at, {from, to}} when from != to <- Enum.zip(at, spans) do
-      along = at + (i + 0.5 - wide / 2) * width - thick / 2
       [low, high] = Enum.sort([value.(from), value.(to)])
       # At least a hairline, so that a small value is not mistaken for none.
-      long = max(high - low, 20)
-      box = if horizontal?, do: {low, along, long, thick}, else: {along, low, thick, long}
-      box |> Tuple.to_list() |> Enum.map(&percent/1) |> List.to_tuple()
+      {percent(at), [{start, percent(low)}, {length, percent(max(high - low, 20))}]}
     end
   end
 

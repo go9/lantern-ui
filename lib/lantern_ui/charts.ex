@@ -16,6 +16,10 @@ defmodule LanternUI.Charts do
 
   @types ~w(line area stacked_area bar stacked_bar points)
   @curves ~w(linear monotone step cardinal)
+  @baselines ~w(zero auto)
+  @orientations ~w(vertical horizontal)
+  @variants ~w(default hero)
+  @data_tables ~w(hidden disclosure)
 
   @doc """
   Lines, areas, bars or points, for one series or several.
@@ -72,13 +76,15 @@ defmodule LanternUI.Charts do
 
   attr(:baseline, :string,
     default: "zero",
-    values: ~w(zero auto),
-    doc: "`auto` fits the axis to the values, for prices that change little. Keep bars at `zero`."
+    values: @baselines,
+    doc:
+      "`auto` fits the axis to the values, for prices that change little. Keep bars at `zero`; " <>
+        "stacks always are."
   )
 
   attr(:orientation, :string,
     default: "vertical",
-    values: ~w(vertical horizontal),
+    values: @orientations,
     doc: "Direction of the bars. Other types ignore it."
   )
 
@@ -108,13 +114,13 @@ defmodule LanternUI.Charts do
 
   attr(:variant, :string,
     default: "default",
-    values: ~w(default hero),
+    values: @variants,
     doc: "`hero` is for the one chart at the top of a page: edge to edge, without axes."
   )
 
   attr(:data_table, :string,
     default: "hidden",
-    values: ~w(hidden disclosure),
+    values: @data_tables,
     doc: "The values as a table: for screen readers only, or also under a button for everyone."
   )
 
@@ -131,24 +137,7 @@ defmodule LanternUI.Charts do
   )
 
   def time_series_chart(assigns) do
-    assigns = assigns |> Shared.put_id(assigns.id, "chart") |> plain() |> events()
-    data = Plot.data(assigns.series, assigns.visible_series, assigns.comparison)
-    empty? = Plot.empty?(data)
-    layout = if assigns.type == "area", do: "line", else: assigns.type
-    series = [:series, :visible_series, :comparison]
-
-    # LiveView sends a part of the template again when an assign in it changed. These say which
-    # attributes each part comes from, so that a new `type` does not send all the values again.
-    assigns =
-      assigns
-      |> derive([:type], layout: layout)
-      |> derive(series, data: data, empty?: empty?)
-      |> derive([:value_format | series], rows: Plot.rows(data, assigns.value_format))
-      |> derive(
-        [:value_format, :curve, :baseline, :orientation, :variant, :glyphs] ++
-          [:reference_lines, :annotations | series],
-        plot: if(!empty?, do: Plot.plot(data, layout, options(assigns)))
-      )
+    assigns = assigns |> Shared.put_id(assigns.id, "chart") |> renamed()
 
     ~H"""
     <div
@@ -156,72 +145,78 @@ defmodule LanternUI.Charts do
       class={
         Class.merge([
           "lui-time-series-chart",
-          @variant == "hero" && "lui-time-series-chart--hero",
+          one_of(:variant, @variant) == "hero" && "lui-time-series-chart--hero",
           @class
         ])
       }
-      data-type={@type}
+      data-type={one_of(:type, @type)}
       data-on-select={@on_select}
       data-on-hover={@on_hover}
-      data-points={if @on_select || @on_hover, do: Plot.events(@data)}
-      style={"--lui-chart-height:#{@height}px"}
+      style={"--lui-chart-height:#{@height || 240}px"}
       phx-hook="ChartInteraction"
       {@rest}
     >
-      <div :if={@empty?} class="lui-time-series-chart__empty">{@empty_message}</div>
-      <%!-- The key makes another layout a new element: all of it is sent, and only then. --%>
-      <.plot
-        :for={layout <- if(@empty?, do: [], else: [@layout])}
-        :key={layout}
+      <.content
         id={@id}
-        plot={@plot}
-        rows={@rows}
-        label={@aria_label}
-        hero={@variant == "hero"}
-        grid={@grid && @variant != "hero"}
-        axes={@axes && @variant != "hero"}
+        chart={
+          Plot.chart(@series || [], @visible_series, @comparison || [], layout(@type), %{
+            value_format: @value_format,
+            curve: one_of(:curve, @curve),
+            fit?: one_of(:baseline, @baseline) == "auto",
+            horizontal?: one_of(:orientation, @orientation) == "horizontal",
+            hero?: one_of(:variant, @variant) == "hero",
+            glyphs?: @glyphs,
+            reference_lines: @reference_lines || [],
+            annotations: @annotations || [],
+            events?: !!(@on_select || @on_hover)
+          })
+        }
+        label={@aria_label || "Chart"}
+        hero={one_of(:variant, @variant) == "hero"}
+        grid={@grid}
+        axes={@axes}
+        disclosure={one_of(:data_table, @data_table) == "disclosure"}
+        empty_message={@empty_message}
       />
-      <.legend :if={@variant != "hero" && !@empty? && length(@data.series) > 1} data={@data} />
-      <details :if={@data_table == "disclosure" && !@empty?} class="lui-time-series-chart__table">
-        <summary>Show the values</summary>
-        <.table data={@data} rows={@rows} label={@aria_label} references={@plot.references} />
-      </details>
-      <%!-- A table ignores a 1px size and keeps its full height, so a box around it hides it. --%>
-      <div :if={@data_table != "disclosure" && !@empty?} class="lui-sr-only">
-        <.table data={@data} rows={@rows} label={@aria_label} references={@plot.references} />
-      </div>
     </div>
     """
   end
 
-  # What a caller left out as nil, and the atoms that 0.12 took instead of strings.
-  defp plain(assigns) do
-    one_of = fn value, [default | _] = values ->
-      value = to_string(value)
-      if value in values, do: value, else: default
-    end
+  @one_of %{
+    type: @types,
+    curve: @curves,
+    baseline: @baselines,
+    orientation: @orientations,
+    variant: @variants,
+    data_table: @data_tables
+  }
 
-    type = if to_string(assigns.type) == "grouped_bar", do: "bar", else: assigns.type
+  # Nil is the default, the first of them. 0.12 took atoms, and `:grouped_bar`.
+  defp one_of(name, nil), do: hd(@one_of[name])
+  defp one_of(:type, value) when value in [:grouped_bar, "grouped_bar"], do: "bar"
 
-    Map.merge(assigns, %{
-      type: one_of.(type, @types),
-      curve: one_of.(assigns.curve, @curves),
-      baseline: one_of.(assigns.baseline, ~w(zero auto)),
-      orientation: one_of.(assigns.orientation, ~w(vertical horizontal)),
-      variant: one_of.(assigns.variant, ~w(default hero)),
-      data_table: one_of.(assigns.data_table, ~w(hidden disclosure)),
-      height: assigns.height || 240,
-      aria_label: assigns.aria_label || "Chart",
-      series: assigns.series || [],
-      comparison: assigns.comparison || [],
-      reference_lines: assigns.reference_lines || [],
-      annotations: assigns.annotations || []
-    })
+  defp one_of(name, value) do
+    values = @one_of[name]
+
+    if to_string(value) in values,
+      do: to_string(value),
+      else:
+        raise(
+          ArgumentError,
+          "the #{name} of a time_series_chart is one of #{Enum.join(values, ", ")}, " <>
+            "got: #{inspect(value)}"
+        )
   end
 
-  # The names of 0.12: `select_event` and `hover_event`.
-  defp events(assigns) do
-    {old, rest} = Map.split(assigns.rest, [:select_event, :hover_event])
+  # An area is a line that the CSS fills.
+  defp layout(type) do
+    type = one_of(:type, type)
+    if type == "area", do: "line", else: type
+  end
+
+  # What 0.12 had and `:rest` still takes.
+  defp renamed(assigns) do
+    {old, rest} = Map.split(assigns.rest, [:select_event, :hover_event, :width, :y_min])
 
     for {name, _} <- old do
       new = if name == :select_event, do: "on_select", else: "on_hover"
@@ -235,25 +230,47 @@ defmodule LanternUI.Charts do
     })
   end
 
-  defp derive(assigns, sources, values) do
-    if Enum.any?(sources, &changed?(assigns, &1)),
-      do: assign(assigns, values),
-      else: Map.merge(assigns, Map.new(values))
+  defp content(%{chart: nil} = assigns) do
+    ~H"""
+    <div class="lui-time-series-chart__empty">{@empty_message}</div>
+    """
   end
 
-  defp options(assigns) do
-    %{
-      value_format: assigns.value_format,
-      curve: assigns.curve,
-      fit?: assigns.baseline == "auto",
-      horizontal?: assigns.orientation == "horizontal",
-      hero?: assigns.variant == "hero",
-      glyphs?: assigns.glyphs,
-      reference_lines: assigns.reference_lines,
-      annotations: assigns.annotations
-    }
+  defp content(assigns) do
+    ~H"""
+    <.plot
+      id={@id}
+      plot={@chart}
+      label={@label}
+      hero={@hero}
+      grid={@grid && !@hero}
+      axes={@axes && !@hero}
+    />
+    <div :if={!@hero && length(@chart.groups) > 1} class="lui-time-series-chart__legend">
+      <button
+        :for={group <- @chart.groups}
+        type="button"
+        class="lui-time-series-chart__legend-item"
+        data-part="toggle"
+        value={group.key}
+        aria-pressed="true"
+      >
+        <i style={color(group)} data-comparison={group.comparison?}></i>{group.label}
+      </button>
+    </div>
+    <details :if={@disclosure} class="lui-time-series-chart__table">
+      <summary>Show the values</summary>
+      <.table chart={@chart} label={@label} />
+    </details>
+    <%!-- A table ignores a 1px size and keeps its full height, so a box around it hides it. --%>
+    <div :if={!@disclosure} class="lui-sr-only"><.table chart={@chart} label={@label} /></div>
+    """
   end
 
+  # The labels of the left axis share one cell in the CSS, so the longest one sets its width. Those
+  # below need `--lui-chart-room` each: when they do not all have it only half of them stay, and then
+  # a quarter.
+  #
   # The plot is a slider over its x values: one tab stop, moved by the arrow keys, that says the
   # values at each place. The hook moves it and shows the overlay.
   defp plot(%{plot: plot} = assigns) do
@@ -282,7 +299,7 @@ defmodule LanternUI.Charts do
       <div
         class="lui-time-series-chart__plot"
         data-part="plot"
-        data-at={Enum.join(@plot.at, ",")}
+        data-stacked-from={@plot.stacked_from}
         role="slider"
         tabindex="0"
         aria-label={@label}
@@ -290,7 +307,11 @@ defmodule LanternUI.Charts do
         aria-valuemin="1"
         aria-valuemax={length(@plot.at)}
         aria-valuenow="1"
-        aria-valuetext={first_value(@rows, @plot.groups)}
+        aria-valuetext={first_value(@plot)}
+        style={
+          @plot.band &&
+            "--lui-chart-band:#{Plot.percent(@plot.band)};--lui-chart-bars:#{@plot.side_by_side}"
+        }
       >
         <svg class="lui-time-series-chart__svg" aria-hidden="true">
           <g :if={@grid} class="lui-time-series-chart__grid">
@@ -300,14 +321,14 @@ defmodule LanternUI.Charts do
             <.rule at={@plot.zero} across={!@plot.horizontal?} />
           </g>
           <.marks
-            :for={{group, i} <- Enum.with_index(@plot.groups)}
+            :for={{group, i} <- drawing_order(@plot)}
             group={group}
             fill_id={@hero && "#{@id}-fill-#{i}"}
           />
           <g :for={{_, _, at} <- @plot.references} class="lui-time-series-chart__reference">
             <.rule at={at} across={!@plot.horizontal?} />
           </g>
-          <g :for={{_, at} <- @plot.annotations} class="lui-time-series-chart__annotation">
+          <g :for={{_, _, at} <- @plot.annotations} class="lui-time-series-chart__annotation">
             <.rule at={at} across={@plot.horizontal?} />
           </g>
         </svg>
@@ -319,7 +340,7 @@ defmodule LanternUI.Charts do
           {label}: {value}
         </span>
         <span
-          :for={{label, at} <- @plot.annotations}
+          :for={{label, _, at} <- @plot.annotations}
           class="lui-time-series-chart__note"
           style={if @plot.horizontal?, do: above(at), else: beside(at)}
         >
@@ -328,7 +349,6 @@ defmodule LanternUI.Charts do
         <div
           class="lui-time-series-chart__overlay"
           data-part="overlay"
-          style={@plot.band && "--lui-chart-band:#{Plot.percent(@plot.band)}"}
           aria-hidden="true"
           hidden
         >
@@ -343,11 +363,15 @@ defmodule LanternUI.Charts do
               :for={group <- @plot.groups}
               class="lui-time-series-chart__tooltip-row"
               data-part="row"
-              data-ends={Enum.join(group.ends, ",")}
+              data-key={group.key}
             >
               <span class="lui-time-series-chart__tooltip-label">
                 <i style={color(group)}></i>{group.label}
               </span>
+              <strong data-part="value"></strong>
+            </div>
+            <div :if={@plot.total?} class="lui-time-series-chart__tooltip-row" data-part="total">
+              <span class="lui-time-series-chart__tooltip-label">Total</span>
               <strong data-part="value"></strong>
             </div>
           </div>
@@ -356,7 +380,7 @@ defmodule LanternUI.Charts do
       <div
         :if={@axes}
         class="lui-time-series-chart__labels lui-time-series-chart__x"
-        style={"--lui-chart-ticks:#{length(@below)}"}
+        style={"--lui-chart-ticks:#{length(@below)};--lui-chart-room:#{Plot.room(@plot, @below)}ch"}
         aria-hidden="true"
       >
         <span
@@ -371,13 +395,22 @@ defmodule LanternUI.Charts do
     """
   end
 
-  defp first_value([{x, values} | _], groups) do
+  defp first_value(%{rows: [%{label: x, values: values} | _], groups: groups, total?: total?}) do
     said =
       for {%{ends: [at | _]} = group, value} <- Enum.zip(groups, values),
           at,
           do: "#{group.label}: #{value}"
 
-    "#{x}. #{Enum.join(said, ", ")}"
+    total = if total?, do: ["Total: #{List.last(values)}"], else: []
+    "#{x}. #{Enum.join(said ++ total, ", ")}"
+  end
+
+  # The layers of an area all reach down to zero, so the first one covers the others.
+  defp drawing_order(%{groups: groups, stacked_from: from, band: band}) do
+    {primary, comparison} =
+      groups |> Enum.with_index() |> Enum.split_with(&(not elem(&1, 0).comparison?))
+
+    if(from && !band, do: Enum.reverse(primary), else: primary) ++ comparison
   end
 
   # Text next to a vertical line, on the side that has room for it.
@@ -397,7 +430,8 @@ defmodule LanternUI.Charts do
   end
 
   # One series. Paths stretch with the box they are in, and their stroke does not. A dot or a
-  # rounded bar would stretch as well, so those have their place in percent instead.
+  # rounded bar would stretch as well, so those have their place in percent instead. The CSS places
+  # the thickness of a bar around `--at`: a share of the plot, up to a limit in rem.
   defp marks(assigns) do
     ~H"""
     <g
@@ -406,26 +440,23 @@ defmodule LanternUI.Charts do
           do: "lui-time-series-chart__comparison",
           else: "lui-time-series-chart__series"
       }
-      style={color(@group)}
+      data-key={@group.key}
+      style={"#{color(@group)}#{@group.bar && ";--lui-chart-bar:#{@group.bar}"}"}
     >
       <linearGradient :if={@fill_id} id={@fill_id} x2="0" y2="1">
-        <stop offset="0" stop-opacity="0.34" /><stop offset="1" stop-opacity="0" />
-      </linearGradient>
-      <svg
-        :for={run <- @group.runs}
-        x={Plot.percent(run.x)}
-        y="-5%"
-        width={Plot.percent(run.width)}
-        height="110%"
-        viewBox={"#{run.x} -500 #{run.width} 11000"}
-        preserveAspectRatio="none"
-      >
-        <path
-          class="lui-time-series-chart__line"
-          d={run.d}
-          style={@fill_id && "--lui-chart-fill:url(##{@fill_id})"}
+        <stop
+          :for={{offset, opacity} <- [{0, 0.34}, {1, 0}]}
+          offset={offset}
+          stop-color="var(--lui-series-color)"
+          stop-opacity={opacity}
         />
-      </svg>
+      </linearGradient>
+      <.run
+        :for={run <- @group.runs}
+        run={run}
+        class="lui-time-series-chart__line"
+        style={@fill_id && "fill:url(##{@fill_id});fill-opacity:1"}
+      />
       <svg :if={@group.paths != []} viewBox="0 0 10000 10000" preserveAspectRatio="none">
         <path
           :for={path <- @group.paths}
@@ -438,13 +469,11 @@ defmodule LanternUI.Charts do
         />
       </svg>
       <rect
-        :for={{x, y, width, height} <- @group.bars}
+        :for={{at, box} <- @group.bars}
         class="lui-time-series-chart__bar"
-        x={x}
-        y={y}
-        width={width}
-        height={height}
+        style={"--at:#{at}"}
         rx="2"
+        {box}
       />
       <circle
         :for={{x, y} <- @group.dots}
@@ -457,37 +486,45 @@ defmodule LanternUI.Charts do
     """
   end
 
-  defp legend(assigns) do
+  # An unbroken line in a box of its own, which cuts off the sides that `Plot` adds to it.
+  defp run(assigns) do
     ~H"""
-    <div class="lui-time-series-chart__legend">
-      <span :for={item <- @data.series} class="lui-time-series-chart__legend-item">
-        <i style={color(item)} data-comparison={item.comparison?}></i>{item.label}
-      </span>
-    </div>
+    <svg
+      x={Plot.percent(@run.x)}
+      y="-5%"
+      width={Plot.percent(@run.width)}
+      height="110%"
+      viewBox={"#{@run.x} -500 #{@run.width} 11000"}
+      preserveAspectRatio="none"
+    >
+      <path class={assigns[:class]} d={@run.d} style={assigns[:style]} />
+    </svg>
     """
   end
 
-  # The hook reads the labels and the values of the tooltip from here.
+  # The hook reads the places, the labels and the values from here. Each row has its own, so a new
+  # value sends one row.
   defp table(assigns) do
     ~H"""
     <table data-part="values">
       <caption>{@label}</caption>
       <thead>
         <tr>
-          <th scope="col">{if @data.kind == :time, do: "Date", else: "Category"}</th>
-          <th :for={item <- @data.series} scope="col">{item.label}</th>
+          <th scope="col">{if @chart.kind == :time, do: "Date", else: "Category"}</th>
+          <th :for={group <- @chart.groups} scope="col">{group.label}</th>
+          <th :if={@chart.total?} scope="col">Total</th>
         </tr>
       </thead>
       <tbody>
-        <tr :for={{x, values} <- @rows}>
-          <th scope="row">{x}</th>
-          <td :for={value <- values}>{value}</td>
+        <tr :for={row <- @chart.rows} data-at={row.at} data-event={row.event}>
+          <th scope="row">{row.label}</th>
+          <td :for={value <- row.values}>{value}</td>
         </tr>
       </tbody>
-      <tfoot :if={@references != []}>
-        <tr :for={{label, value, _} <- @references}>
+      <tfoot :if={@chart.references != [] or @chart.annotations != []}>
+        <tr :for={{label, value, _} <- @chart.references ++ @chart.annotations}>
           <th scope="row">{label}</th>
-          <td colspan={length(@data.series)}>{value}</td>
+          <td colspan={length(hd(@chart.rows).values)}>{value}</td>
         </tr>
       </tfoot>
     </table>
@@ -700,18 +737,17 @@ defmodule LanternUI.Charts do
   defp to_date(%Date{} = date), do: date
   defp to_date(text), do: Date.from_iso8601!(text)
 
+  # 0.12 left out what it could not draw.
   defp old_points(points, names) do
-    for point <- points || [] do
-      case point do
-        {x, y} ->
-          %{x: x, y: y}
-
-        point ->
-          %{
-            x: Enum.find_value(names, &(point[&1] || point["#{&1}"])),
-            y: point[:value] || point["value"]
-          }
-      end
-    end
+    for point <- points || [],
+        {x, y} = old_point(point, names),
+        x,
+        is_nil(y) or is_number(y),
+        do: %{x: x, y: y}
   end
+
+  defp old_point({x, y}, _names), do: {x, y}
+
+  defp old_point(point, names),
+    do: {Enum.find_value(names, &(point[&1] || point["#{&1}"])), point[:value] || point["value"]}
 end

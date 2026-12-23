@@ -87,7 +87,7 @@ Zag-driven widgets each run a `@zag-js/*` machine that ships as
 mounts a `data-zag` root. One entry per widget: `select`, `tooltip`,
 `popover`, `switch`, `radio_group`, `dialog` (modal + alert_dialog),
 `sheet`, `menu` (dropdown + menu), `accordion`, `slider`, `tabs`,
-`pagination`. Shared code (Zag runtime,
+`pagination`, and `charts`, which is no Zag machine. Shared code (Zag runtime,
 `@floating-ui/dom`) lives in `priv/static/chunks/`, imported by the main
 bundle and the entries — never duplicated. But an app only gets the
 on-demand behaviour if its own esbuild emits the dynamic `import()` as a

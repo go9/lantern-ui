@@ -105,7 +105,6 @@
   /* info is blue, not the brand colour: accent-as-info read as an error next to danger */
   --lantern-info: var(--info, var(--lantern-light-info));
 
-  /* Accessible, host-overridable series palette for generic charts. */
   --lantern-chart-1: var(--chart-1, #f54900);
   --lantern-chart-2: var(--chart-2, #009689);
   --lantern-chart-3: var(--chart-3, #6a4ce2);

@@ -5021,61 +5021,58 @@ a.lui-waterfall-lane-inner:focus-visible {
   .lui-datatable .lui-tr { break-inside: avoid; page-break-inside: avoid; }
 }
 
-/* ── charts ──────────────────────────────────────────────────────────────── */
-.lui-time-series-chart { min-width: 0; color: var(--lantern-fg); font-size: var(--lantern-text-sm); }
-/* The labels of an axis share one cell, so the longest one sets its width. */
+/* ── charts ── */
+.lui-time-series-chart { min-width: 0; color: var(--lantern-fg); font-size: var(--lantern-text-sm); font-variant-numeric: tabular-nums; }
 .lui-time-series-chart__frame { display: grid; grid-template-columns: auto minmax(0, 1fr); }
 .lui-time-series-chart__frame:has(.lui-time-series-chart__x) { padding: .5em 20px 0 0; }
-.lui-time-series-chart__labels { color: var(--lantern-fg-muted); font-size: var(--lantern-text-meta); font-variant-numeric: tabular-nums; }
+.lui-time-series-chart__labels, .lui-time-series-chart__note { color: var(--lantern-fg-muted); font-size: var(--lantern-text-meta); }
 .lui-time-series-chart__labels span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lui-time-series-chart__y { display: grid; max-width: clamp(8rem, 20vw, 14rem); height: var(--lui-chart-height); padding-right: 8px; text-align: right; }
+.lui-time-series-chart__y { display: grid; max-width: min(33vw, 14rem); height: var(--lui-chart-height); padding-right: 8px; text-align: right; }
 .lui-time-series-chart__y-tick { position: relative; grid-area: 1 / 1; height: 1.5em; translate: 0 -50%; }
 .lui-time-series-chart__x { position: relative; grid-column: 2; height: 1.5em; margin-top: 6px; container-type: inline-size; }
-.lui-time-series-chart__x-tick { position: absolute; box-sizing: border-box; max-width: calc(100% / var(--lui-chart-ticks)); padding: 0 3px; translate: -50%; }
-@container (max-width: 20rem) {
-  .lui-time-series-chart__x-tick:first-child:nth-last-child(n + 5) ~ :nth-child(even) { display: none; }
-}
-.lui-time-series-chart__plot { position: relative; grid-column: 2; height: var(--lui-chart-height); border-radius: 2px; cursor: crosshair; touch-action: pan-y; }
+.lui-time-series-chart__x-tick { --each: (100cqw / var(--lui-chart-ticks) - 3px); --all: clamp(0px, (var(--each) - var(--lui-chart-room)) * 999, var(--each)); --half: clamp(0px, (2 * var(--each) - var(--lui-chart-room)) * 999, 2 * var(--each)); position: absolute; max-width: calc(4 * var(--each) - var(--half) - var(--all)); translate: -50%; }
+.lui-time-series-chart__x-tick:nth-child(4n + 3) { max-width: calc(var(--half) - var(--all)); }
+.lui-time-series-chart__x-tick:nth-child(even) { max-width: var(--all); }
+.lui-time-series-chart__plot { position: relative; grid-column: 2; height: var(--lui-chart-height); cursor: crosshair; touch-action: pan-y; }
 .lui-time-series-chart__plot:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: 4px; }
 [data-on-select] > * > .lui-time-series-chart__plot { cursor: pointer; }
-.lui-time-series-chart__svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.lui-time-series-chart__svg path { vector-effect: non-scaling-stroke; }
+.lui-time-series-chart__svg { width: 100%; height: 100%; overflow: visible; }
 .lui-time-series-chart__grid { stroke: var(--lantern-border); }
 .lui-time-series-chart__zero { stroke: var(--lantern-border-strong); }
-.lui-time-series-chart__reference, .lui-time-series-chart__annotation { stroke: var(--lantern-fg-muted); stroke-dasharray: 5 4; }
+.lui-time-series-chart__reference, .lui-time-series-chart__annotation { stroke: var(--lantern-fg-muted); }
+.lui-time-series-chart__reference, .lui-time-series-chart__annotation, .lui-time-series-chart__comparison { stroke-dasharray: 5 4; }
 .lui-time-series-chart__line { fill: none; stroke: var(--lui-series-color); stroke-width: 2; stroke-linejoin: round; }
 [data-type="area"] .lui-time-series-chart__series .lui-time-series-chart__line { fill: var(--lui-series-color); fill-opacity: .15; }
-.lui-time-series-chart__comparison { stroke-dasharray: 4 4; }
-.lui-time-series-chart__area, .lui-time-series-chart__bar { fill: var(--lui-series-color); }
-.lui-time-series-chart__point { fill: var(--lui-series-color); stroke: var(--lantern-surface); stroke-width: 1.5; }
-.lui-time-series-chart__note { position: absolute; padding: 0 4px; border-radius: 4px; background: color-mix(in srgb, var(--lantern-surface) 80%, transparent); color: var(--lantern-fg-muted); font-size: var(--lantern-text-meta); }
+.lui-time-series-chart__area, .lui-time-series-chart__bar, .lui-time-series-chart__point { fill: var(--lui-series-color); }
+.lui-time-series-chart__bar { --thick: min(var(--lui-chart-band) * .76 / var(--lui-chart-bars), 3rem); --from: calc(var(--at) + (var(--lui-chart-bar, 0) + .04 - var(--lui-chart-bars) / 2) * var(--thick)); }
+.lui-time-series-chart__plot:not([aria-orientation]) .lui-time-series-chart__bar { x: var(--from); width: calc(var(--thick) * .92); }
+[aria-orientation] .lui-time-series-chart__bar { y: var(--from); height: calc(var(--thick) * .92); }
+.lui-time-series-chart__point { stroke: var(--lantern-surface); stroke-width: 1.5; }
+.lui-time-series-chart__note { position: absolute; padding: 0 4px; background: var(--lantern-surface); }
 .lui-time-series-chart__overlay { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
-.lui-time-series-chart__overlay::before { content: ""; position: absolute; inset: 0 auto; left: var(--at); width: var(--lui-chart-band, 1px); translate: -50%; background: currentColor; opacity: .3; }
-[aria-orientation="vertical"] > .lui-time-series-chart__overlay::before { inset: auto 0; top: var(--at); width: auto; height: var(--lui-chart-band); translate: 0 -50%; }
+.lui-time-series-chart__overlay::before { --thick: min(var(--lui-chart-band, 1px), var(--lui-chart-bars, 1) * 4rem); content: ""; position: absolute; inset: 0 auto; left: var(--at); width: var(--thick); translate: -50%; background: currentColor; opacity: .3; }
+[aria-orientation] > .lui-time-series-chart__overlay::before { inset: auto 0; top: var(--at); width: auto; height: var(--thick); translate: 0 -50%; }
 [data-type$="bar"] .lui-time-series-chart__overlay::before { opacity: .08; }
 .lui-time-series-chart i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--lui-series-color); forced-color-adjust: none; print-color-adjust: exact; }
 .lui-time-series-chart__overlay > i { position: absolute; left: var(--at); border: 2px solid var(--lantern-surface); translate: -50% -50%; }
-.lui-time-series-chart__tooltip { position: absolute; box-sizing: border-box; width: max-content; min-width: min(8rem, 100%); max-width: min(17rem, 100%); padding: var(--lantern-space-sm) var(--lantern-space-md); border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius); background: var(--lantern-surface-raised); box-shadow: var(--lantern-shadow-md); }
-[aria-orientation="vertical"] .lui-time-series-chart__tooltip { right: 0; }
-.lui-time-series-chart__tooltip-date { margin-bottom: var(--lantern-space-xs); font-weight: 600; }
-.lui-time-series-chart__tooltip-row { display: flex; align-items: baseline; justify-content: space-between; gap: var(--lantern-space-lg); font-variant-numeric: tabular-nums; }
+.lui-time-series-chart__tooltip { position: absolute; box-sizing: border-box; width: max-content; max-width: min(17rem, 100%); padding: var(--lantern-space-sm) var(--lantern-space-md); border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius); background: var(--lantern-surface-raised); box-shadow: var(--lantern-shadow-md); }
+[aria-orientation] .lui-time-series-chart__tooltip { right: 0; }
+.lui-time-series-chart__tooltip > :first-child { font-weight: 600; }
+.lui-time-series-chart__tooltip-row:not([hidden]) { display: flex; align-items: baseline; justify-content: space-between; gap: var(--lantern-space-lg); }
 .lui-time-series-chart__tooltip-label, .lui-time-series-chart__legend-item { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow-wrap: anywhere; color: var(--lantern-fg-muted); }
-.lui-time-series-chart__tooltip-row[hidden] { display: none; }
-.lui-time-series-chart__tooltip-row strong { font-weight: 600; }
 .lui-time-series-chart__legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; }
-.lui-time-series-chart i[data-comparison] { width: 12px; height: 2px; border-radius: 0; background: repeating-linear-gradient(90deg, var(--lui-series-color) 0 5px, transparent 5px 7px); }
+.lui-time-series-chart__legend-item { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+.lui-time-series-chart__legend-item[aria-pressed="false"] { text-decoration: line-through; }
+.lui-time-series-chart i[data-comparison] { width: 12px; height: 2px; border-radius: 0; background: linear-gradient(90deg, var(--lui-series-color) 5px, transparent 5px 7px, var(--lui-series-color) 7px); }
 .lui-time-series-chart__empty { display: grid; place-items: center; height: var(--lui-chart-height); color: var(--lantern-fg-muted); }
 .lui-time-series-chart__table { margin-top: 8px; color: var(--lantern-fg-muted); }
-.lui-time-series-chart__table summary { width: fit-content; cursor: pointer; }
 .lui-time-series-chart__table table { width: 100%; border-collapse: collapse; }
 .lui-time-series-chart__table :is(th, td) { padding: 5px 8px; border-bottom: 1px solid var(--lantern-border); text-align: right; }
 .lui-time-series-chart__table th:first-child { text-align: left; }
-.lui-time-series-chart--hero stop { stop-color: var(--lui-series-color); }
-.lui-time-series-chart--hero .lui-time-series-chart__series .lui-time-series-chart__line { fill: var(--lui-chart-fill); fill-opacity: 1; }
-.lui-sparkline { display: block; width: 100%; overflow: visible; color: var(--lantern-chart-1); }
-.lui-sparkline path { fill: currentColor; fill-opacity: .12; stroke: currentColor; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
-.lui-sparkline circle { fill: currentColor; }
-.lui-chart-card { min-width: 0; padding: var(--lantern-space-lg); background: var(--lantern-surface); color: var(--lantern-fg); border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius); box-shadow: var(--lantern-shadow); }
+.lui-sparkline { display: block; width: 100%; overflow: visible; color: var(--lantern-chart-1); fill: currentColor; }
+.lui-sparkline path { fill-opacity: .12; stroke: currentColor; stroke-width: 1.5; }
+:is(.lui-sparkline, .lui-time-series-chart__svg) path { vector-effect: non-scaling-stroke; }
+.lui-chart-card { gap: var(--lantern-space-md); overflow-wrap: anywhere; padding: var(--lantern-space-lg); }
 .lui-chart-card__header, .lui-chart-card__actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--lantern-space-sm); }
 .lui-chart-card__heading { min-width: 0; }
 .lui-chart-card__title { margin: 0; color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm); font-weight: 500; }
