@@ -19,10 +19,6 @@ defmodule LanternUI.Components.Form do
         <.input field={@form[:admin]} type="checkbox" label="Admin" />
       </.form>
 
-  A value that changes on the server replaces what is in the field. Until then the field keeps
-  what the person typed, also through a patch or a reconnect, if it has an `id` or a `field`.
-  While someone types in a field, LiveView leaves its text alone.
-
   A field shows its errors once it was used. `type="textarea"` and `type="checkbox"` render
   `textarea/1` and `checkbox/1`; for a select, call `select/1`. To translate errors with
   your gettext function:
@@ -244,6 +240,7 @@ defmodule LanternUI.Components.Form do
 
   def input(%{type: "money"} = assigns) do
     opts = Map.take(assigns, [:separator, :decimal_mark, :decimals, :max_digits])
+    raw = assigns.submit == "raw" && (LanternUI.Money.parse(assigns.value, opts) || "")
 
     money_rest = %{
       :inputmode => if(assigns.decimals == 2, do: "decimal", else: "numeric"),
@@ -253,7 +250,7 @@ defmodule LanternUI.Components.Form do
       :"data-decimal-mark" => assigns.decimal_mark,
       :"data-decimals" => assigns.decimals || 0,
       :"data-max-digits" => assigns.max_digits,
-      :"data-raw" => assigns.submit == "raw"
+      :"data-raw" => raw
     }
 
     assigns
@@ -262,7 +259,7 @@ defmodule LanternUI.Components.Form do
     |> Shared.put_id(assigns.id, "money")
     |> assign(:value, LanternUI.Money.format(assigns.value, opts))
     |> assign(:currency, if(is_nil(assigns.currency), do: "$", else: assigns.currency))
-    |> assign(:raw, assigns.submit == "raw" && (LanternUI.Money.parse(assigns.value, opts) || ""))
+    |> assign(:raw, raw)
     |> assign(:rest, Map.merge(money_rest, assigns.rest))
     |> render_input()
   end
@@ -273,14 +270,7 @@ defmodule LanternUI.Components.Form do
     """
   end
 
-  def input(assigns) do
-    rest =
-      if assigns.type == "file",
-        do: assigns.rest,
-        else: Shared.keep_edits(assigns.rest, assigns.id)
-
-    assigns |> assign(ref: assigns.id, raw: false, rest: rest) |> render_input()
-  end
+  def input(assigns), do: assigns |> assign(ref: assigns.id, raw: false) |> render_input()
 
   # Private so the money clause can hand over `raw` and `ref`: re-entering the
   # public `input/1` would drop them as undeclared assigns.

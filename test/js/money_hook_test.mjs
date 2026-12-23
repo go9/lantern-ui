@@ -191,18 +191,22 @@ test("the raw hidden input mirrors the plain number", () => {
 
 test("a server patch is formatted only while the input is not focused", () => {
   const m = mount("4,000")
-  const patch = () => {
-    m.hook.beforeUpdate()
-    m.el.setAttribute("value", "123456") // what a patch would write
-    m.el.value = "123456"
-    m.hook.updated()
-  }
-  patch()
+  m.el.value = "123456" // what a patch would write
+  m.hook.updated()
   assert.equal(m.el.value, "123456", "focused: the user's text is left alone")
   m.el.blur()
-  m.el.setAttribute("value", "1")
-  patch()
+  m.hook.updated()
   assert.equal(m.el.value, "123,456")
+  m.unmount()
+})
+
+test("a reset formats the first amount again, also in the raw input", async () => {
+  const m = mount("1000", "data-raw")
+  key(m, "5")
+  m.el.form.reset()
+  await new Promise((resolve) => setTimeout(resolve, 5))
+  assert.equal(m.el.value, "1,000")
+  assert.equal(m.document.getElementById("amt-raw").value, "1000")
   m.unmount()
 })
 

@@ -2,25 +2,27 @@
 
 ## Unreleased form controls
 
-Every form control has one rule now: a `value` or `checked` that changes on the server wins, and until
-then what the person did stays, also through a patch or a reconnect. A form reset undoes every edit.
+Every form control behaves like the plain HTML field in LiveView now: `phx-change` on the form carries
+an edit to the server, the focused field keeps what is typed, and a patch writes the server's value.
+A control in a form that does not store its edits can lose them on the next patch, as in HTML.
 
 | Gone | Write instead |
 |---|---|
-| `controlled` on `switch`, `radio` and `slider` | Nothing. A new value from the server always arrives |
+| `controlled` on `switch`, `radio` and `slider` | Nothing. The server's value always arrives |
+| `on_change` and `on_change_client` on the same three | `phx-change` on the form, or `phx-click` on a switch without a form. The params are the form's |
+| The events `lantern:switch:set-checked`, `lantern:radio:set-value` and `lantern:slider:set-value` | Assign the new `checked` or `value` |
+| The hooks `LanternSwitch` and `LanternRadio` | Nothing. Remove them from a hand-made hook list |
 | `<.input type="switch">`, `type="radio"`, `type="slider"` | `<.switch>`, `<.radio>`, `<.slider>`. These rendered a text box; now they raise |
 
-- To refuse a click on a switch, move it back:
-  `push_event(socket, "lantern:switch:set-checked", %{id: id, checked: false})`. For the others it is
-  `lantern:radio:set-value` and `lantern:slider:set-value`, with a `value`.
 - A checkbox whose name ends in `[]` posts its value when it is ticked and nothing when it is not.
   Before, it also posted `"false"`. Drop the code that filtered those out, and add
   `<input type="hidden" name="tags[]" value="">` so that the last one can be unticked.
 - `<.input type="checkbox" name="ids[]" value={42}>` posts 42, as in HTML. Use `checked` to tick it.
-- `color_input` with no value posts `""`, not `"#000000"`. Validate it if a colour is required.
-- Without an `id` or a `field`, a control gets a generated id. Before, a money, radio or slider id came
-  from the `name`. Give an `id` where a test or a script looks for one.
-- `slider` is a range input and `#id` is that input. The value posts from the hidden input beside it.
+- `color_input` posts its text as it is: `""` with no value, not `"#000000"`. Validate it on the server.
+- Without an `id` or a `field`, a money input, slider or switch gets a generated id, and a radio group
+  none. Before, the id came from the `name`. Give an `id` where a test or a script looks for one.
+- `slider` is one range input, which is `#id` and posts the value. It sends `phx-change` during a drag;
+  add `phx-debounce` if that is too often.
 - Gone from the markup: `data-zag`, `data-part` and `data-scope` on switch, radio and slider, and the
   classes `lui-switch-row`, `lui-radio-legend`, `lui-slider-track`, `lui-slider-range`,
   `lui-slider-thumb`, `lui-checkbox-desc`, `lui-radio-desc` and `lui-form-group-desc`. The last three

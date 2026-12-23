@@ -290,12 +290,6 @@ defmodule LanternUI.FormControlsTest do
       assert values(doc, "input[checked]", "value") == []
     end
 
-    test "without a name the options are still one group" do
-      assigns = %{}
-      doc = parse(~H|<.radio id="r"><:radio value="a" /><:radio value="b" /></.radio>|)
-      assert values(doc, "input", "name") == ["r", "r"]
-    end
-
     test "disabled, all or one" do
       assigns = %{}
       doc = parse(~H|<.radio name="r" value="a" disabled><:radio value="a" /></.radio>|)
@@ -326,12 +320,11 @@ defmodule LanternUI.FormControlsTest do
   end
 
   describe "color_input" do
-    test "an empty value stays empty; the picker, which posts nothing, needs a colour" do
+    test "an empty value stays empty, and the picker posts nothing" do
       for value <- [nil, ""] do
         assigns = %{value: value}
         doc = parse(~H|<.color_input name="c" value={@value} />|)
         assert values(doc, "input[name=c]", "value") == [""]
-        assert values(doc, "input[type=color]", "value") == ["#000000"]
         assert values(doc, "input[type=color]", "name") == []
       end
     end
@@ -419,11 +412,11 @@ defmodule LanternUI.FormControlsTest do
     {:ok, view, html} = live_isolated(Phoenix.ConnTest.build_conn(), Patched)
 
     ids = fn html ->
-      html |> Floki.parse_fragment!() |> Floki.find("[phx-hook]") |> Floki.attribute("id")
+      html |> Floki.parse_fragment!() |> Floki.attribute("input", "id")
     end
 
     before = ids.(html)
-    assert length(before) == 8
+    assert length(before) == 6
     assert Enum.uniq(before) == before
     html = view |> element("button", "Tick") |> render_click()
     assert html =~ "One 1"

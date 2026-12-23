@@ -15,7 +15,7 @@ Set `QA_REPORT_DIR` to save screenshots and JSON measurements. Mutation evidence
 
 `patch.mjs` opens 12 components on `/patch`, then sends a server patch and drops the socket, and checks that each is still open, keeps its selection and has focus where it was. Known failures are in `test/known_failures/patch.txt`.
 
-`forms.mjs` edits every form control on `/forms`, in a form that sends each change and in one that only submits, and checks the rule they share: a value that changes on the server wins, and until then the edit stays, also after a dropped socket. It covers form reset too.
+`forms.mjs` takes the same steps on `/forms` and on `/forms?plain`, which has plain HTML fields in the same forms, and checks that both show, post and focus the same after every step: edits, patches, reset, a dropped socket, and rows without ids.
 
 The floating-layer first-frame check samples every animation frame from first
 visibility through 300ms later, measuring the positioner so popover fade+scale

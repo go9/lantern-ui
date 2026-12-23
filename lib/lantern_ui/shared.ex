@@ -115,13 +115,6 @@ defmodule LanternUI.Shared do
     ]
 
   @doc """
-  Adds the hook that keeps what the person typed or ticked when a patch arrives. A hook needs an
-  id, and an element has one hook, so the caller's own comes first.
-  """
-  def keep_edits(rest, nil), do: rest
-  def keep_edits(rest, _id), do: Map.put_new(rest, :"phx-hook", "LanternField")
-
-  @doc """
   `aria-describedby` of a control: the caller's own ids, the description, and then the errors
   or, without errors, the help line.
   """

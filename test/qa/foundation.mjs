@@ -120,14 +120,14 @@ const patch = async (page) => {
   await page.evaluate(() => document.querySelector("#tick").click())
   await settle()
 }
-const focused = (page) => page.evaluate(() => document.activeElement.closest("[phx-hook]")?.id)
+const focused = (page) => page.evaluate(() => document.activeElement.closest("[phx-hook], fieldset")?.id)
 
 check("patch: a slider keeps focus and its value", async (page) => {
   await page.focus("#free-slider")
   await page.keyboard.press("ArrowRight")
   await settle()
   await patch(page)
-  assert.equal(await focused(page), "free-slider-slider")
+  assert.equal(await focused(page), "free-slider")
   await page.keyboard.press("ArrowRight")
   await settle()
   assert.equal(await page.$eval("#free-slider", (el) => el.value), "22")

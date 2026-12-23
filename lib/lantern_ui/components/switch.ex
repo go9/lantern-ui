@@ -5,10 +5,8 @@ defmodule LanternUI.Components.Switch do
   A hidden input sends `unchecked_value` when the switch is off, so the server always gets
   the field.
 
-  A new `checked` or `value` from the server moves the switch. Until then it stays where the
-  person put it, also through a patch or a reconnect. To refuse a click, move it back:
-
-      push_event(socket, "lantern:switch:set-checked", %{id: "public-switch", checked: false})
+  In a form, `phx-change` hears about it. Outside one, use `phx-click`: the event has the
+  `value` when the switch is on, and no `value` when it is off.
   """
   use Phoenix.Component
 
@@ -20,7 +18,7 @@ defmodule LanternUI.Components.Switch do
   A form `field`, or `name` and `checked`.
 
       <.switch field={@form[:notifications]} label="Notifications" />
-      <.switch name="public" checked={@public} label="Public page" on_change="public" />
+      <.switch name="public" checked={@public} label="Public page" phx-click="public" />
   """
   attr(:id, :any, default: nil, doc: "Element id; derived from field when omitted.")
   attr(:name, :string, default: nil, doc: "Form input name; derived from field when omitted.")
@@ -54,16 +52,6 @@ defmodule LanternUI.Components.Switch do
 
   attr(:disabled, :boolean, default: false, doc: "Render disabled and non-interactive.")
 
-  attr(:on_change, :string,
-    default: nil,
-    doc: "Server event sent on each toggle, with `id` and `checked`."
-  )
-
-  attr(:on_change_client, :string,
-    default: nil,
-    doc: "Bubbling DOM CustomEvent dispatched on toggle."
-  )
-
   attr(:rest, :global,
     include: ~w(autofocus form required),
     doc: "Arbitrary HTML/`phx-*` attributes passed through."
@@ -86,14 +74,10 @@ defmodule LanternUI.Components.Switch do
 
     ~H"""
     <div
-      id={"#{@input_id}-switch"}
       class={Class.merge(["lui-switch-field", @class])}
       data-size={@size || "md"}
       data-disabled={@disabled || nil}
       data-invalid={@invalid? || nil}
-      phx-hook="LanternSwitch"
-      data-on-change={@on_change}
-      data-on-change-client={@on_change_client}
     >
       <label class="lui-switch" style={"--lui-c: var(--lantern-#{@color || "accent"})"}>
         <input

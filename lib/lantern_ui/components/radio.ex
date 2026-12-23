@@ -4,9 +4,6 @@ defmodule LanternUI.Components.Radio do
 
   When nothing is chosen the form sends `""`, so a required field shows its error on submit.
   A stored value that is not one of the options is sent as it is until the person picks one.
-
-  A new `value` from the server moves the choice. Until then it stays where the person put it,
-  also through a patch or a reconnect.
   """
   use Phoenix.Component
 
@@ -49,16 +46,6 @@ defmodule LanternUI.Components.Radio do
 
   attr(:disabled, :boolean, default: false, doc: "Render disabled and non-interactive.")
 
-  attr(:on_change, :string,
-    default: nil,
-    doc: "Server event sent on each pick, with `id` and `value`."
-  )
-
-  attr(:on_change_client, :string,
-    default: nil,
-    doc: "Bubbling DOM CustomEvent dispatched on pick."
-  )
-
   attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
 
   slot :radio,
@@ -80,9 +67,6 @@ defmodule LanternUI.Components.Radio do
     assigns =
       assigns
       |> Shared.assign_errors()
-      # References need an id that stays: a generated one changes when its text does.
-      |> assign(:ref, assigns.id)
-      |> Shared.put_id(assigns.id, "radio")
       |> assign(:value, value)
       # Posted while no option is picked. A stored value that is not offered any more is kept.
       |> assign(
@@ -97,17 +81,14 @@ defmodule LanternUI.Components.Radio do
       data-variant={@variant || "list"}
       data-disabled={@disabled || nil}
       data-invalid={@invalid? || nil}
-      phx-hook="LanternRadio"
-      data-on-change={@on_change}
-      data-on-change-client={@on_change_client}
-      {Shared.described(@ref, @errors, @description, nil, @rest)}
+      {Shared.described(@id, @errors, @description, nil, @rest)}
       {@rest}
     >
       <legend :if={@label} class="lui-label">
         {@label}
         <span :if={@sublabel} class="lui-sublabel">{@sublabel}</span>
       </legend>
-      <p :if={@description} id={@ref && "#{@ref}-description"} class="lui-description">
+      <p :if={@description} id={@id && "#{@id}-description"} class="lui-description">
         {@description}
       </p>
       <input :if={@name} type="hidden" name={@name} value={@unlisted || ""} disabled={@disabled} />
@@ -119,8 +100,8 @@ defmodule LanternUI.Components.Radio do
       >
         <input
           type="radio"
-          id={@ref && "#{@ref}-#{index}"}
-          name={@name || @id}
+          id={@id && "#{@id}-#{index}"}
+          name={@name}
           value={to_string(opt[:value])}
           checked={to_string(opt[:value]) == @value}
           disabled={@disabled || opt[:disabled]}
@@ -138,7 +119,7 @@ defmodule LanternUI.Components.Radio do
         {opt[:inner_block] && render_slot(opt)}
       </label>
 
-      <Shared.field_footer id={@ref} errors={@errors} help_text={nil} />
+      <Shared.field_footer id={@id} errors={@errors} help_text={nil} />
     </fieldset>
     """
   end

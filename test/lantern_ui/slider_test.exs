@@ -11,9 +11,8 @@ defmodule LanternUI.SliderTest do
   defp parse(attrs), do: attrs |> render() |> Floki.parse_fragment!()
 
   defp range(doc, name), do: doc |> Floki.attribute("input[type=range]", name) |> List.first()
-  defp posted(doc, name), do: doc |> Floki.attribute("input[type=hidden]", name) |> List.first()
 
-  test "the value is clamped, shown, and in both inputs" do
+  test "the value is clamped and shown" do
     for {attrs, value} <- [
           {%{value: "40"}, "40"},
           {%{value: 0.5, max: 1}, "0.5"},
@@ -24,19 +23,15 @@ defmodule LanternUI.SliderTest do
         ] do
       doc = parse(Map.merge(%{name: "v", label: "V"}, attrs))
       assert range(doc, "value") == value
-      assert posted(doc, "value") == value
       assert doc |> Floki.find(".lui-slider-value") |> Floki.text() == value
     end
   end
 
-  test "one input posts and the other takes the keys and the pointer" do
+  test "it is one range input, which posts" do
     doc = parse(%{id: "vol", name: "volume", value: 40, step: 5, rest: %{form: "f"}})
-    assert Floki.attribute(doc, "[name]", "name") == ["volume"]
-    assert posted(doc, "name") == "volume"
-    assert posted(doc, "form") == "f"
-    assert range(doc, "id") == "vol"
+    assert Floki.attribute(doc, "input", "name") == ["volume"]
+    assert {range(doc, "id"), range(doc, "form")} == {"vol", "f"}
     assert {range(doc, "min"), range(doc, "max"), range(doc, "step")} == {"0", "100", "5"}
-    assert Floki.attribute(doc, "[phx-hook=LanternSlider]", "id") == ["vol-slider"]
   end
 
   test "the filled part follows the value, also when min is max" do
@@ -60,8 +55,8 @@ defmodule LanternUI.SliderTest do
     assert range(parse(%{name: "v", value: 40}), "aria-valuetext") == nil
   end
 
-  test "disabled stops both inputs" do
-    assert length(Floki.attribute(parse(%{name: "v", disabled: true}), "input", "disabled")) == 2
+  test "disabled" do
+    assert range(parse(%{name: "v", disabled: true}), "disabled")
   end
 
   test "a field gives the id, the name, the value and the errors" do
@@ -69,7 +64,7 @@ defmodule LanternUI.SliderTest do
       to_form(%{"volume" => "60"}, as: :s, errors: [volume: {"too loud", []}], action: :validate)
 
     doc = parse(%{field: form[:volume], description: "D"})
-    assert {range(doc, "id"), posted(doc, "name")} == {"s_volume", "s[volume]"}
+    assert {range(doc, "id"), range(doc, "name")} == {"s_volume", "s[volume]"}
     assert range(doc, "value") == "60"
     assert range(doc, "aria-invalid") == "true"
     assert range(doc, "aria-describedby") == "s_volume-description s_volume-error"

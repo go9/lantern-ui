@@ -2,8 +2,7 @@ defmodule LanternUI.Components.ColorInput do
   @moduledoc """
   A color: its hex value to type or paste, beside a swatch that opens the browser's picker.
 
-  It posts `#rrggbb`, or `""` when it is empty. The browser refuses to submit anything else, but
-  `phx-change` also sends what is half typed, so validate the format on the server too.
+  It posts the text as it is, `""` when it is empty, so validate the format on the server.
   """
   use Phoenix.Component
 
@@ -21,7 +20,7 @@ defmodule LanternUI.Components.ColorInput do
   """
   attr(:id, :any, default: nil, doc: "Element id; derived from field when omitted.")
   attr(:name, :any, default: nil, doc: "Form input name; derived from field when omitted.")
-  attr(:value, :any, default: nil, doc: "A `#rrggbb` color, or nothing.")
+  attr(:value, :any, default: nil, doc: "A hex color such as `#4f46e5`, or nothing.")
   attr(:label, :string, default: nil, doc: "Primary label above the control.")
   attr(:sublabel, :string, default: nil, doc: "Secondary label line under the primary label.")
   attr(:description, :string, default: nil, doc: "Helper text under the label stack.")
@@ -54,15 +53,12 @@ defmodule LanternUI.Components.ColorInput do
     assigns =
       assigns
       |> Shared.assign_errors()
-      # References need an id that stays: a generated one changes when its text does.
-      |> assign(:ref, assigns.id)
-      |> Shared.put_id(assigns.id, "color")
       |> assign(:value, to_string(assigns.value))
 
     ~H"""
     <div class={Class.merge(["lui-field", @class])} data-size={@size || "md"}>
       <Form.label :if={@label} for={@id} sublabel={@sublabel}>{@label}</Form.label>
-      <p :if={@description} id={@ref && "#{@ref}-description"} class="lui-description">
+      <p :if={@description} id={@id && "#{@id}-description"} class="lui-description">
         {@description}
       </p>
 
@@ -75,7 +71,7 @@ defmodule LanternUI.Components.ColorInput do
       >
         <input
           type="color"
-          value={if @value =~ ~r/^#[[:xdigit:]]{6}$/, do: @value, else: "#000000"}
+          value={String.replace(@value, ~r/^#(.)(.)(.)$/, "#\\1\\1\\2\\2\\3\\3")}
           disabled={@disabled}
           list={@rest[:list]}
           class="lui-color-swatch"
@@ -88,20 +84,17 @@ defmodule LanternUI.Components.ColorInput do
           value={@value}
           disabled={@disabled}
           class="lui-input lui-color-hex"
-          phx-hook="LanternColor"
-          pattern="#[0-9A-Fa-f]{6}"
           placeholder="#rrggbb"
-          maxlength="7"
           spellcheck="false"
           autocomplete="off"
-          aria-label={!@ref && @label}
+          aria-label={!@id && @label}
           aria-invalid={@invalid? && "true"}
-          {Shared.described(@ref, @errors, @description, @help_text, @rest)}
+          {Shared.described(@id, @errors, @description, @help_text, @rest)}
           {Map.delete(@rest, :list)}
         />
       </label>
 
-      <Shared.field_footer id={@ref} errors={@errors} help_text={@help_text} />
+      <Shared.field_footer id={@id} errors={@errors} help_text={@help_text} />
     </div>
     """
   end

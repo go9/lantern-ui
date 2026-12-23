@@ -75,7 +75,7 @@ defmodule LanternUI.Components.Textarea do
         aria-invalid={@invalid? && "true"}
         data-grow={@max_rows && true}
         {Shared.described(@id, @errors, @description, @help_text, @rest)}
-        {@rest |> grow_rest(@rows, @max_rows) |> Shared.keep_edits(@id)}
+        {grow_rest(@rest, @rows, @max_rows)}
       >{Phoenix.HTML.Form.normalize_value("textarea", @value)}</textarea>
 
       <Shared.field_footer id={@id} errors={@errors} help_text={@help_text} />

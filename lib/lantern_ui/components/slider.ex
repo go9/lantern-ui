@@ -3,8 +3,7 @@ defmodule LanternUI.Components.Slider do
   A number picked by dragging or with the arrow keys: the browser's range input. With a `label`
   the number shows beside it.
 
-  The form hears about a drag when the thumb is let go. A new `value` from the server moves the
-  thumb. Until then it stays where the person put it, also through a patch or a reconnect.
+  `phx-change` hears about every step of a drag; `phx-debounce="200"` makes that less.
 
   `value_text` is how the number is shown and read out, such as `"{value}%"`. Give the slider a
   `label`, or an `aria-label`; without either its name is the input `name`.
@@ -52,19 +51,9 @@ defmodule LanternUI.Components.Slider do
   attr(:disabled, :boolean, default: false, doc: "Render disabled and non-interactive.")
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
 
-  attr(:on_change, :string,
-    default: nil,
-    doc: "Server event sent when the thumb is let go, with `id` and `value`."
-  )
-
-  attr(:on_change_client, :string,
-    default: nil,
-    doc: "Bubbling DOM CustomEvent dispatched when the thumb is let go."
-  )
-
   attr(:rest, :global,
     include: ~w(form),
-    doc: "Arbitrary HTML/`phx-*` attributes for the input that posts the value."
+    doc: "Arbitrary HTML/`phx-*` attributes for the input."
   )
 
   def slider(%{field: %Phoenix.HTML.FormField{}} = assigns),
@@ -91,14 +80,7 @@ defmodule LanternUI.Components.Slider do
       |> assign(number: value, pct: pct, text: text)
 
     ~H"""
-    <div
-      id={"#{@id}-slider"}
-      class={Class.merge(["lui-field", @class])}
-      phx-hook="LanternSlider"
-      data-value-text={@value_text}
-      data-on-change={@on_change}
-      data-on-change-client={@on_change_client}
-    >
+    <div class={Class.merge(["lui-field", @class])}>
       <div :if={@label} class="lui-slider-head">
         <Form.label for={@id} sublabel={@sublabel}>{@label}</Form.label>
         <span class="lui-slider-value" aria-hidden="true">{@text}</span>
@@ -107,15 +89,11 @@ defmodule LanternUI.Components.Slider do
         {@description}
       </p>
       <input
-        type="hidden"
-        name={@name}
-        value={@number}
-        disabled={@disabled}
-        {Map.drop(@rest, [:"aria-label", :"aria-describedby"])}
-      />
-      <input
         type="range"
         id={@id}
+        name={@name}
+        phx-hook="LanternSlider"
+        data-value-text={@value_text}
         class="lui-slider"
         min={@min}
         max={@max}
@@ -125,9 +103,10 @@ defmodule LanternUI.Components.Slider do
         data-invalid={@invalid? || nil}
         style={"--lui-slider-pct: #{@pct}%"}
         aria-valuetext={@value_text && @text}
-        aria-label={@rest[:"aria-label"] || (!@label && @name)}
+        aria-label={!@label && !@rest[:"aria-label"] && @name}
         aria-invalid={@invalid? && "true"}
         {Shared.described(@ref, @errors, @description, nil, @rest)}
+        {@rest}
       />
       <Shared.field_footer id={@ref} errors={@errors} help_text={nil} />
     </div>

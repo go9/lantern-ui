@@ -38,7 +38,7 @@ BASE=http://127.0.0.1:4013 CHROME_PATH="/Applications/Brave Browser.app/Contents
 ## Rules
 
 - Public attrs and slots are API. Before 1.0 they may go without a deprecation, because Phoenix warns about an unknown one at compile time. Each needs a line in `docs/UPGRADING.md` that says what to write instead.
-- State has one rule: a value that changes on the server wins, and until then what the person did stays. No `controlled` option. `test/qa/forms.mjs` checks it for the form controls.
+- A form field behaves like a plain HTML field in LiveView, no better and no worse. No hook holds its value and there is no `controlled` option. `test/qa/forms.mjs` compares the two.
 - An `id` is the caller's, else the form field's, else a generated one (`Shared.put_id`). Never build it from `name`: two controls may share one.
 - An optional attr that is `nil` means its default.
 - Style with `lui-*` classes and `--lantern-*` tokens. No hardcoded colours, no arbitrary pixel values.

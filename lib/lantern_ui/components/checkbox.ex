@@ -99,7 +99,7 @@ defmodule LanternUI.Components.Checkbox do
           class="lui-checkbox"
           aria-invalid={@invalid? && "true"}
           {Shared.described(@id, @errors, nil, nil, @rest)}
-          {Shared.keep_edits(@rest, @id)}
+          {@rest}
         />
         <span :if={@label || @description} class="lui-checkbox-label">
           {@label}

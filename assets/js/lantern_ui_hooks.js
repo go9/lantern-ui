@@ -4080,11 +4080,7 @@ const LanternTree = {
 }
 
 // The form controls load with the first one on a page; until then they are the browser's own.
-const LanternField = lazyZag(() => import("./hooks/forms.js").then((m) => m.LanternField))
 const LanternMoney = lazyZag(() => import("./hooks/forms.js").then((m) => m.LanternMoney))
-const LanternColor = lazyZag(() => import("./hooks/forms.js").then((m) => m.LanternColor))
-const LanternSwitch = lazyZag(() => import("./hooks/forms.js").then((m) => m.LanternSwitch))
-const LanternRadio = lazyZag(() => import("./hooks/forms.js").then((m) => m.LanternRadio))
 const LanternSlider = lazyZag(() => import("./hooks/forms.js").then((m) => m.LanternSlider))
 
 export const Hooks = {
@@ -4106,8 +4102,6 @@ export const Hooks = {
   LanternSidebar,
   LanternActionBar,
   LanternSelect,
-  LanternSwitch,
-  LanternRadio,
   LanternSlider,
   LanternAutocomplete,
   LanternCollapse,
@@ -4120,8 +4114,6 @@ export const Hooks = {
   LanternSortable,
   LanternTree,
   LanternMoney,
-  LanternField,
-  LanternColor,
 }
 export {
   ChartHover,
@@ -4142,8 +4134,6 @@ export {
   LanternSidebar,
   LanternActionBar,
   LanternSelect,
-  LanternSwitch,
-  LanternRadio,
   LanternSlider,
   LanternAutocomplete,
   LanternCollapse,
@@ -4156,8 +4146,6 @@ export {
   LanternSortable,
   LanternTree,
   LanternMoney,
-  LanternField,
-  LanternColor,
 }
 export default Hooks
 
