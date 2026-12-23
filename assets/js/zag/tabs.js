@@ -124,6 +124,8 @@ function tabsLayoutProps(el) {
     dir: getDir(el),
     orientation: "horizontal",
     ids: { root: el.id, list: el.id },
+    // LiveView follows the link. Zag would click it again when the server names the new tab: a full page load.
+    navigate: () => {},
   }
 }
 

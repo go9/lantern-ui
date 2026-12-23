@@ -117,6 +117,19 @@ test("link tabs keep navigating: machine never preventDefaults activation", asyn
   assert.equal(component().api.value, "pending")
 })
 
+test("a link tab that the server made active is not clicked again", async () => {
+  const { el, component, patch } = mount(linkFixture(), "orders")
+  await sleep()
+  let clicks = 0
+  el.querySelector('[data-value="all"]').addEventListener("click", () => clicks++)
+  patch(() => {
+    el.dataset.activeTab = "all"
+  })
+  await sleep()
+  assert.equal(component().api.value, "all")
+  assert.equal(clicks, 0)
+})
+
 test("selection pushes a server event and dispatches a client event", async () => {
   const { el, pushEvent, clientEvents, component, patch } = mount(
     fixture({ extraRoot: `data-on-change="scope_changed" data-on-change-client="tab-picked"` }),
