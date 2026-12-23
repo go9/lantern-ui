@@ -16,6 +16,7 @@ defmodule LanternUI.TreeTest do
     def representative(assigns) do
       ~H"""
       <.tree
+        :let={t}
         id="envs"
         label="Environments"
         current_id="prod-api"
@@ -25,13 +26,13 @@ defmodule LanternUI.TreeTest do
         class="root-extra"
         data-testid="tree"
       >
-        <.tree_item id="prod" label="Production" class="item-extra" data-testid="prod">
+        <.tree_item tree={t} id="prod" label="Production" class="item-extra" data-testid="prod">
           <:icon><span class="prod-icon">P</span></:icon>
           <:trailing>2</:trailing>
-          <.tree_item id="prod-api" label="api" />
-          <.tree_item id="prod-web" label="web" disabled />
+          <.tree_item tree={t} id="prod-api" label="api" />
+          <.tree_item tree={t} id="prod-web" label="web" disabled />
         </.tree_item>
-        <.tree_item id="staging" label="Staging" state="error">
+        <.tree_item tree={t} id="staging" label="Staging" state="error">
           <:trailing>failed</:trailing>
         </.tree_item>
       </.tree>
@@ -45,12 +46,12 @@ defmodule LanternUI.TreeTest do
 
   defp basic(assigns) do
     ~H"""
-    <Tree.tree id="envs" label="Environments" current_id="prod-api" expanded_ids={["prod"]}>
-      <Tree.tree_item id="prod" label="Production">
-        <Tree.tree_item id="prod-api" label="api" />
-        <Tree.tree_item id="prod-web" label="web" />
+    <Tree.tree :let={t} id="envs" label="Environments" current_id="prod-api" expanded_ids={["prod"]}>
+      <Tree.tree_item tree={t} id="prod" label="Production">
+        <Tree.tree_item tree={t} id="prod-api" label="api" />
+        <Tree.tree_item tree={t} id="prod-web" label="web" />
       </Tree.tree_item>
-      <Tree.tree_item id="staging" label="Staging" />
+      <Tree.tree_item tree={t} id="staging" label="Staging" />
     </Tree.tree>
     """
   end
@@ -116,9 +117,9 @@ defmodule LanternUI.TreeTest do
       html =
         render(fn assigns ->
           ~H"""
-          <Tree.tree id="envs" label="Environments" expanded_ids={[]}>
-            <Tree.tree_item id="prod" label="Production">
-              <Tree.tree_item id="prod-api" label="api" />
+          <Tree.tree :let={t} id="envs" label="Environments" expanded_ids={[]}>
+            <Tree.tree_item tree={t} id="prod" label="Production">
+              <Tree.tree_item tree={t} id="prod-api" label="api" />
             </Tree.tree_item>
           </Tree.tree>
           """
@@ -130,28 +131,31 @@ defmodule LanternUI.TreeTest do
       assert Floki.find(doc, "#prod-api") != []
     end
 
-    test "without current_id the first root is the tab stop" do
+    test "a disabled item is never the tab stop, first or current" do
       html =
         render(fn assigns ->
           ~H"""
-          <Tree.tree id="envs" label="Environments">
-            <Tree.tree_item id="prod" label="Production" />
-            <Tree.tree_item id="staging" label="Staging" />
+          <Tree.tree :let={t} :for={current <- [nil, "off"]} id="envs" label="E" current_id={current}>
+            <Tree.tree_item tree={t} id="off" label="Off" disabled />
+            <Tree.tree_item tree={t} id="on" label="On" />
           </Tree.tree>
           """
         end)
 
-      doc = Floki.parse_fragment!(html)
-      assert Floki.attribute(Floki.find(doc, "#prod"), "tabindex") == ["0"]
-      assert Floki.attribute(Floki.find(doc, "#staging"), "tabindex") == ["-1"]
+      assert html |> Floki.parse_fragment!() |> Floki.find("#off[tabindex='0']") == []
+    end
+
+    test "tree_item without the tree state is a compile warning" do
+      assert %{required: true} =
+               Enum.find(Tree.__components__()[:tree_item].attrs, &(&1.name == :tree))
     end
 
     test "a trailing-only item is a leaf even when the slot is used" do
       html =
         render(fn assigns ->
           ~H"""
-          <Tree.tree id="envs" label="Environments">
-            <Tree.tree_item id="replica" label="replica" state="error">
+          <Tree.tree :let={t} id="envs" label="Environments">
+            <Tree.tree_item tree={t} id="replica" label="replica" state="error">
               <:trailing>unreachable</:trailing>
             </Tree.tree_item>
           </Tree.tree>

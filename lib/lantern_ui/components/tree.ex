@@ -3,20 +3,22 @@ defmodule LanternUI.Components.Tree do
   Accessible tree — a WAI-ARIA APG treeview for nested navigation (environments,
   source choosers, file trees). No drag-and-drop, no multi-select.
 
-      <.tree id="envs" label="Environments" current_id={@current_id} expanded_ids={@expanded_ids}
-        on_select="tree_select" on_toggle="tree_toggle">
-        <.tree_item id="prod" label="Production">
-          <.tree_item id="prod-api" label="api" />
-          <.tree_item id="prod-web" label="web" />
+      <.tree :let={t} id="envs" label="Environments" current_id={@current_id}
+        expanded_ids={@expanded_ids} on_select="tree_select" on_toggle="tree_toggle">
+        <.tree_item tree={t} id="prod" label="Production">
+          <.tree_item tree={t} id="prod-api" label="api" />
+          <.tree_item tree={t} id="prod-web" label="web" />
         </.tree_item>
-        <.tree_item id="staging" label="Staging" />
+        <.tree_item tree={t} id="staging" label="Staging" />
       </.tree>
+
+  Every item, at any depth, takes the state that `tree/1` hands out with `:let`.
 
   The server owns `current_id` and `expanded_ids` (and therefore `aria-current`,
   `aria-expanded`, and which groups are `hidden`). `current_id` is the node the
   app is showing — it stays put while the keyboard moves. The `LanternTree` hook
-  owns roving tabindex, `aria-selected` (single-select follows focus), typeahead,
-  and the APG keys (Arrows, Home, End, Enter/Space). Expand/collapse and
+  owns roving tabindex (the first enabled item when nothing is current),
+  `aria-selected` (single-select follows focus), typeahead, and the APG keys (Arrows, Home, End, Enter/Space). Expand/collapse and
   activation are pushed to the server so focus can survive a LiveView patch.
 
   Expand the ancestors of `current_id` yourself; a current node inside a
@@ -27,11 +29,6 @@ defmodule LanternUI.Components.Tree do
   alias LanternUI.Class
   alias LanternUI.Components.Icon
   alias Phoenix.LiveView.JS
-
-  # Items sit in the caller's template, so the tree cannot hand them its state as
-  # an attribute. Each parent puts it here right before its children render:
-  # templates are lazy, so by then another tree may have been called.
-  @tree_key {__MODULE__, :tree}
 
   attr(:id, :string, required: true, doc: "Stable tree id. Required; the hook root.")
 
@@ -62,7 +59,10 @@ defmodule LanternUI.Components.Tree do
 
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the tree root.")
   attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
-  slot(:inner_block, doc: "One or more `tree_item/1` children.")
+
+  slot(:inner_block,
+    doc: "One or more `tree_item/1` children. Receives the tree state: `<.tree :let={t}>`."
+  )
 
   slot(:empty,
     doc: "Empty state. Rendered as a non-treeitem child; omit when the tree has items."
@@ -72,16 +72,15 @@ defmodule LanternUI.Components.Tree do
   Accessible nested tree for environments and source choosers.
   """
   def tree(assigns) do
-    state = %{
-      current_id: assigns.current_id && to_string(assigns.current_id),
-      expanded_ids: MapSet.new(assigns.expanded_ids || [], &to_string/1)
-    }
+    assigns =
+      assign(assigns, :state, %{
+        current_id: assigns.current_id && to_string(assigns.current_id),
+        expanded_ids: MapSet.new(assigns.expanded_ids || [], &to_string/1),
+        changed:
+          for(key <- [:inner_block, :current_id, :expanded_ids], changed?(assigns, key), do: key)
+      })
 
-    # Only a full render knows which item is the first tab stop.
-    full? = changed?(assigns, :current_id) or changed?(assigns, :expanded_ids)
-    assigns = assign(assigns, :ctx, Map.put(state, :first?, full?))
-
-    rendered = ~H"""
+    ~H"""
     <ul
       id={@id}
       class={Class.merge(["lui-tree", @class])}
@@ -98,15 +97,12 @@ defmodule LanternUI.Components.Tree do
       <li :if={@empty != []} role="none" class="lui-tree-empty">
         {render_slot(@empty)}
       </li>
-      <% put_ctx(@ctx) %>
-      {render_slot(@inner_block)}
+      {render_slot(@inner_block, @state)}
     </ul>
     """
-
-    # LiveView cannot see that the items depend on this state, so it would skip
-    # them when only the state changes. A new fingerprint renders the tree anew.
-    %{rendered | fingerprint: :erlang.phash2({rendered.fingerprint, state})}
   end
+
+  attr(:tree, :map, required: true, doc: "The state from `<.tree :let={t}>`: `tree={t}`.")
 
   attr(:id, :string,
     required: true,
@@ -136,24 +132,28 @@ defmodule LanternUI.Components.Tree do
   One node in a tree. Nest `tree_item/1` children to build parentage.
   """
   def tree_item(assigns) do
-    ctx = Process.get(@tree_key) || %{current_id: nil, expanded_ids: [], first?: true}
-    put_ctx(%{ctx | first?: false})
+    %{id: id, tree: tree, __changed__: changed} = assigns
     has_children = children?(assigns.inner_block)
-    node_id = to_string(assigns.id)
-    expanded = has_children and node_id in ctx.expanded_ids
-    current = ctx.current_id == node_id
-    tabindex = if current or (is_nil(ctx.current_id) and ctx.first?), do: 0, else: -1
+    expanded = has_children and to_string(id) in tree.expanded_ids
+    current = tree.current_id == to_string(id)
 
-    assigns =
-      assign(assigns,
-        has_children: has_children,
-        expanded: expanded,
-        current: current,
-        ctx: %{ctx | first?: false}
-      )
-      # Not marked as changed: after a full render the hook owns it.
-      |> Map.put(:tabindex, tabindex)
+    # `tree` comes from `:let`, so LiveView marks the whole item as changed. When
+    # only the tree's state changed, send just what depends on it.
+    if match?(%{tree: _}, changed) and :inner_block not in tree.changed do
+      %{assigns | __changed__: Map.take(changed, [:inner_block])}
+      |> Map.merge(%{has_children: has_children, expanded: expanded, current: current})
+      |> mark(:expanded, has_children and :expanded_ids in tree.changed)
+      |> mark(:current, :current_id in tree.changed)
+    else
+      assign(assigns, has_children: has_children, expanded: expanded, current: current)
+    end
+    |> render_item()
+  end
 
+  defp mark(assigns, key, true), do: put_in(assigns.__changed__[key], true)
+  defp mark(assigns, _key, false), do: assigns
+
+  defp render_item(assigns) do
     ~H"""
     <li
       id={@id}
@@ -164,10 +164,10 @@ defmodule LanternUI.Components.Tree do
       data-label={@label}
       data-state={@state}
       aria-expanded={if @has_children, do: to_string(@expanded)}
-      aria-selected={to_string(@tabindex == 0)}
+      aria-selected={to_string(@current)}
       aria-current={@current && "true"}
       aria-disabled={@disabled && "true"}
-      tabindex={@tabindex}
+      tabindex={if @current && !@disabled, do: "0", else: "-1"}
       {@rest}
     >
       <span class="lui-tree-row" data-part="row">
@@ -186,14 +186,11 @@ defmodule LanternUI.Components.Tree do
         data-part="group"
         hidden={!@expanded}
       >
-        <% put_ctx(@ctx) %>
         {render_slot(@inner_block)}
       </ul>
     </li>
     """
   end
-
-  defp put_ctx(ctx), do: Process.put(@tree_key, ctx)
 
   # Named slots (:icon, :trailing) still produce a default inner_block whose
   # HEEx static is empty / whitespace. Real children add dynamics, so static

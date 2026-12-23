@@ -17,18 +17,20 @@ defmodule LanternUI.TreeStateTest do
 
     def render(assigns) do
       ~H"""
-      <.tree id="first" label="First" expanded_ids={@expanded} current_id={@current}>
-        <.tree_item id="a" label="A">
+      <.tree :let={t} id="first" label="First" expanded_ids={@expanded} current_id={@current}>
+        <.tree_item tree={t} id="a" label="A">
           <:trailing>
-            <.tree id="inner" label="Inner"><.tree_item id="i" label="I" /></.tree>
+            <.tree :let={t} id="inner" label="Inner"><.tree_item tree={t} id="i" label="I" /></.tree>
           </:trailing>
-          <.tree_item id="a1" label={@label}><.tree_item id="a11" label="A11" /></.tree_item>
+          <.tree_item tree={t} id="a1" label={@label}>
+            <.tree_item tree={t} id="a11" label="A11" />
+          </.tree_item>
         </.tree_item>
-        <.tree_item id="b" label="B"><.tree_item id="b1" label="B1" /></.tree_item>
+        <.tree_item tree={t} id="b" label="B"><.tree_item tree={t} id="b1" label="B1" /></.tree_item>
       </.tree>
-      <.tree id="second" label="Second" expanded_ids={["d"]} current_id="d">
-        <.tree_item id="c" label="C"><.tree_item id="c1" label="C1" /></.tree_item>
-        <.tree_item id="d" label="D"><.tree_item id="d1" label="D1" /></.tree_item>
+      <.tree :let={t} id="second" label="Second" expanded_ids={["d"]} current_id="d">
+        <.tree_item tree={t} id="c" label="C"><.tree_item tree={t} id="c1" label="C1" /></.tree_item>
+        <.tree_item tree={t} id="d" label="D"><.tree_item tree={t} id="d1" label="D1" /></.tree_item>
       </.tree>
       """
     end
@@ -50,7 +52,7 @@ defmodule LanternUI.TreeStateTest do
   test "each tree reads its own state", %{html: html} do
     assert expanded(html) == ["a", "d"]
     assert ids(html, "[aria-current]") == ["d"]
-    assert ids(html, "[tabindex='0']") == ["a", "i", "d"]
+    assert ids(html, "[tabindex='0']") == ["d"]
   end
 
   test "items follow the tree when only the tree's state changes", %{view: view} do
@@ -64,6 +66,5 @@ defmodule LanternUI.TreeStateTest do
     html = render_click(view, "assign", %{label: "two"})
     assert html =~ "two"
     assert expanded(html) == ["a", "a1", "d"]
-    assert ids(html, "[tabindex='0']") == ["a", "i", "d"]
   end
 end

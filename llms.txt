@@ -1,4 +1,4 @@
-# LanternUI 0.11.0 — llms.txt
+# LanternUI 0.12.0 — llms.txt
 
 > Native Phoenix LiveView UI components. Server-rendered HEEx/SVG, themed
 > via CSS variables. No React, no JS UI libraries.
@@ -1433,7 +1433,7 @@ From `docs/recipes.md` (Block 8: confirm-destructive dialog plus empty/loading/e
 From `docs/recipes.md` (Environment tree):
 
 ```heex
-<.tree
+<.tree :let={t}
   id="envs"
   label="Environments"
   current_id={@current_id}
@@ -1441,11 +1441,11 @@ From `docs/recipes.md` (Environment tree):
   on_select="tree_select"
   on_toggle="tree_toggle"
 >
-  <.tree_item id="prod" label="production">
-    <.tree_item id="prod-api" label="api" />
-    <.tree_item id="prod-web" label="web" />
+  <.tree_item tree={t} id="prod" label="production">
+    <.tree_item tree={t} id="prod-api" label="api" />
+    <.tree_item tree={t} id="prod-web" label="web" />
   </.tree_item>
-  <.tree_item id="staging" label="staging" />
+  <.tree_item tree={t} id="staging" label="staging" />
 </.tree>
 ```
 

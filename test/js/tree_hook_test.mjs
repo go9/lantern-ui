@@ -81,6 +81,11 @@ test("mount focuses the current item and hides collapsed descendants from the ta
   assert.notEqual(m.document.activeElement.id, "staging-api")
 })
 
+test("with no current item the first enabled one is the tab stop", () => {
+  const m = mount(TREE.replace(' aria-current="true" tabindex="0"', ' tabindex="-1"').replace('id="prod" ', 'id="prod" aria-disabled="true" '))
+  assert.deepEqual([...m.document.querySelectorAll('[tabindex="0"]')].map((el) => el.id), ["prod-api"])
+})
+
 test("arrows, Home, and End move roving focus without pushing select", () => {
   const m = mount()
   $ (m, "#prod-api").focus()

@@ -61,6 +61,7 @@ defmodule LanternUI.QA.TreeLive do
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: var(--lantern-space-lg);">
         <.card title="Environments">
           <.tree
+            :let={t}
             id="qa-env-tree"
             label="Environments"
             current_id={@current_id}
@@ -68,45 +69,45 @@ defmodule LanternUI.QA.TreeLive do
             on_select="tree_select"
             on_toggle="tree_toggle"
           >
-            <.tree_item id="prod" label="production">
+            <.tree_item tree={t} id="prod" label="production">
               <:icon><.icon name="cloud" /></:icon>
               <:trailing>live</:trailing>
-              <.tree_item id="prod-apps" label="apps">
-                <.tree_item id="prod-api" label="api" />
-                <.tree_item id="prod-web" label="web" />
-                <.tree_item id="prod-worker" label="worker" />
+              <.tree_item tree={t} id="prod-apps" label="apps">
+                <.tree_item tree={t} id="prod-api" label="api" />
+                <.tree_item tree={t} id="prod-web" label="web" />
+                <.tree_item tree={t} id="prod-worker" label="worker" />
               </.tree_item>
-              <.tree_item id="prod-dbs" label="databases">
-                <.tree_item id="prod-primary" label="primary" />
-                <.tree_item id="prod-replica" label="replica" state="error">
+              <.tree_item tree={t} id="prod-dbs" label="databases">
+                <.tree_item tree={t} id="prod-primary" label="primary" />
+                <.tree_item tree={t} id="prod-replica" label="replica" state="error">
                   <:trailing>unreachable</:trailing>
                 </.tree_item>
               </.tree_item>
             </.tree_item>
-            <.tree_item id="staging" label="staging">
+            <.tree_item tree={t} id="staging" label="staging">
               <:icon><.icon name="cloud" /></:icon>
-              <.tree_item id="staging-apps" label="apps">
-                <.tree_item id="staging-api" label="api" />
+              <.tree_item tree={t} id="staging-apps" label="apps">
+                <.tree_item tree={t} id="staging-api" label="api" />
               </.tree_item>
             </.tree_item>
-            <.tree_item id="dev" label="development">
+            <.tree_item tree={t} id="dev" label="development">
               <:icon><.icon name="cloud" /></:icon>
-              <.tree_item id="dev-api" label="api" />
-              <.tree_item id="dev-web" label="web" />
+              <.tree_item tree={t} id="dev-api" label="api" />
+              <.tree_item tree={t} id="dev-web" label="web" />
             </.tree_item>
           </.tree>
         </.card>
 
         <.card title="Leaves only">
-          <.tree id="qa-leaf-tree" label="Columns" current_id="col-name">
-            <.tree_item id="col-name" label="name" />
-            <.tree_item id="col-kind" label="kind" />
-            <.tree_item id="col-updated" label="updated_at" />
+          <.tree :let={t} id="qa-leaf-tree" label="Columns" current_id="col-name">
+            <.tree_item tree={t} id="col-name" label="name" />
+            <.tree_item tree={t} id="col-kind" label="kind" />
+            <.tree_item tree={t} id="col-updated" label="updated_at" />
           </.tree>
         </.card>
 
         <.card title="Empty">
-          <.tree id="qa-empty-tree" label="Sources">
+          <.tree :let={t} id="qa-empty-tree" label="Sources">
             <:empty>
               <.empty_state icon="folder-open" title="No sources">
                 Add a repository to populate this tree.

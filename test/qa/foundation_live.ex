@@ -178,7 +178,7 @@ defmodule LanternUI.QA.FoundationLive do
       meta={%{current_page: if(@other?, do: 3, else: 1), total_pages: 5}}
       patch_fn={fn _ -> "/foundation" end}
     />
-    <.tree id="tree" label="Tree"><.tree_item id="tree-a" label="A" /></.tree>
+    <.tree :let={t} id="tree" label="Tree"><.tree_item tree={t} id="tree-a" label="A" /></.tree>
     <div id="outsider" data-part="item" aria-selected={to_string(@other?)}>Not in the tree</div>
     <.button id="solid-success" variant="solid" color="success">Success</.button>
     <.button id="solid-warning" variant="solid" color="warning">Warning</.button>

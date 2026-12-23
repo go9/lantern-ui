@@ -33,7 +33,7 @@ defmodule LanternUI.SharedTest do
         </.accordion_item>
       </.accordion>
       <.pagination id="pager" meta={%{total_pages: 2}} patch_fn={fn _ -> "/" end} />
-      <.tree id="tree" label="Tree"><.tree_item id="tree-a" label="A" /></.tree>
+      <.tree :let={t} id="tree" label="Tree"><.tree_item tree={t} id="tree-a" label="A" /></.tree>
       """)
 
     mounted = html |> Floki.parse_fragment!() |> Floki.attribute("[phx-mounted]", "phx-mounted")

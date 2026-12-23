@@ -109,13 +109,13 @@ defmodule LanternUI.ARIAConformanceTest do
     test "tree: named tree with current vs selected and hidden groups still in the DOM" do
       render(fn assigns ->
         ~H"""
-        <Tree.tree id="envs" label="Environments" current_id="prod-api" expanded_ids={["prod"]}>
-          <Tree.tree_item id="prod" label="Production">
-            <Tree.tree_item id="prod-api" label="api" />
-            <Tree.tree_item id="prod-web" label="web" />
+        <Tree.tree :let={t} id="envs" label="Environments" current_id="prod-api" expanded_ids={["prod"]}>
+          <Tree.tree_item tree={t} id="prod" label="Production">
+            <Tree.tree_item tree={t} id="prod-api" label="api" />
+            <Tree.tree_item tree={t} id="prod-web" label="web" />
           </Tree.tree_item>
-          <Tree.tree_item id="staging" label="Staging">
-            <Tree.tree_item id="staging-api" label="api" />
+          <Tree.tree_item tree={t} id="staging" label="Staging">
+            <Tree.tree_item tree={t} id="staging-api" label="api" />
           </Tree.tree_item>
         </Tree.tree>
         """

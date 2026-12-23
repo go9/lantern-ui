@@ -1,4 +1,4 @@
-# LanternUI 0.11.0 — llms-full.txt
+# LanternUI 0.12.0 — llms-full.txt
 
 > Complete model reference. Start with the rules, then the per-module
 > component sections. No React, no JS UI libraries — server-rendered HEEx.
@@ -2930,6 +2930,7 @@ One node in a tree.
 - `label` (:string, required) — Accessible name; also the typeahead target.
 - `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
 - `state` (:string, values: , error) — Optional visual state.
+- `tree` (:map, required) — The state from `<.tree :let={t}>`: `tree={t}`.
 Slots:
 - `:icon` — Leading glyph before the label.
 - `:inner_block` — Child `tree_item/1` nodes.
@@ -3947,7 +3948,7 @@ From `docs/recipes.md` (Block 8: confirm-destructive dialog plus empty/loading/e
 From `docs/recipes.md` (Environment tree):
 
 ```heex
-<.tree
+<.tree :let={t}
   id="envs"
   label="Environments"
   current_id={@current_id}
@@ -3955,11 +3956,11 @@ From `docs/recipes.md` (Environment tree):
   on_select="tree_select"
   on_toggle="tree_toggle"
 >
-  <.tree_item id="prod" label="production">
-    <.tree_item id="prod-api" label="api" />
-    <.tree_item id="prod-web" label="web" />
+  <.tree_item tree={t} id="prod" label="production">
+    <.tree_item tree={t} id="prod-api" label="api" />
+    <.tree_item tree={t} id="prod-web" label="web" />
   </.tree_item>
-  <.tree_item id="staging" label="staging" />
+  <.tree_item tree={t} id="staging" label="staging" />
 </.tree>
 ```
 
