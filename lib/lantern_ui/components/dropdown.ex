@@ -68,7 +68,7 @@ defmodule LanternUI.Components.Dropdown do
       phx-hook="LanternDropdown"
       phx-mounted={Shared.ignore_popup_attrs("menu")}
       data-zag
-      data-placement={@placement}
+      data-placement={@placement || "bottom-start"}
       {@rest}
     >
       <div data-scope="menu" data-part="trigger">
@@ -79,6 +79,7 @@ defmodule LanternUI.Components.Dropdown do
           class={@toggle_class}
           aria-haspopup="menu"
           aria-expanded="false"
+          aria-label={!@label && Shared.translate("Actions")}
         >
           {@label}
           <Icon.icon name="chevron-down" />
@@ -187,7 +188,7 @@ defmodule LanternUI.Components.Dropdown do
       data-disabled
       aria-disabled="true"
       tabindex="-1"
-      {@rest}
+      {Shared.inert(@rest)}
     >
       {render_slot(@inner_block)}
     </a>
