@@ -17,6 +17,21 @@ export const relativeTime = (seconds, lang = "en") => {
     .replace(".", "")
 }
 
+const FORMATS = {
+  date: { dateStyle: "medium" },
+  time: { timeStyle: "medium" },
+  full: { dateStyle: "medium", timeStyle: "medium" },
+}
+
+// "Dec 23, 3:41 AM", with the year when it is another one.
+const shortStamp = (date) => ({
+  month: "short",
+  day: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+  ...(date.getFullYear() !== new Date().getFullYear() && { year: "numeric" }),
+})
+
 const shown = new Set()
 let timer
 
@@ -32,10 +47,14 @@ export const LanternRelativeTime = {
     const date = new Date(this.el.dateTime)
     const lang = this.el.closest("[lang]")?.lang || "en"
     const full = new Intl.DateTimeFormat(lang, { dateStyle: "long", timeStyle: "short" }).format(date)
-    const text = relativeTime((date - Date.now()) / 1000, lang)
+    const { format } = this.el.dataset
+    const relative = !format || format === "relative"
+    const text = relative
+      ? relativeTime((date - Date.now()) / 1000, lang)
+      : new Intl.DateTimeFormat(lang, FORMATS[format] ?? shortStamp(date)).format(date)
     if (this.el.firstChild.data !== text) this.el.firstChild.data = text
     this.el.title = full
-    this.el.lastElementChild.textContent = `, ${full}`
+    if (relative) this.el.lastElementChild.textContent = `, ${full}`
   },
 
   destroyed() {
