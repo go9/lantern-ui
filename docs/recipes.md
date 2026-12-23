@@ -1088,21 +1088,6 @@ target). Mark low-value columns `hide_below="sm" | "md" | "lg"` so they drop
 when the table is narrower than that; anything still too wide scrolls with a
 faded edge.
 
-## Provenance beside an existing editor
-
-Use `provenance_badge` in the environment entity Source column or profile
-assignment row, with `source` naming the actual parent. Render a caller-owned
-Revert button only in the override's `:revert` slot; keep editing in the existing
-field. For Suggestions' Triaged evidence use the server's `current`, `historical`
-or `unknown` state, preserving historical hits. Missing state stays Unknown.
-See [the API and runnable demo](provenance-badge.md).
-
-```heex
-<.provenance_badge state="inherited" source="Production" />
-<.provenance_badge state="historical" />
-<.provenance_badge />
-```
-
 ## Resizable list/detail or main/cockpit
 
 `split_pane` composes content; it does not fetch records or open a conversation.
@@ -1140,30 +1125,6 @@ bounds. `size` is an initial default, not a controlled resize value.
 
 Run the QA host and visit `/split_pane` for the interactive demo.
 
-## Compact stage summary
-
-Use `stage_strip` beside a report link in Suggestions. Pass stages in journey
-order: Triaged, Drafted, Decided, In work, Shipped, Told. The app derives states
-from triage, decisions, the ticket and delivery events; a failed delivery must
-remain failed until a successful retry. Do not infer delivery from votes.
-
-```heex
-<.stage_strip stages={[
-  %{label: "Triaged", state: :done},
-  %{label: "Drafted", state: :skipped},
-  %{label: "Decided", state: :waiting},
-  %{label: "In work", state: :pending},
-  %{label: "Shipped", state: :pending},
-  %{label: "Told", state: :pending}
-]} />
-```
-
-The strip announces every label and state as one image. It has no tab stop or
-interaction, and no animation under any motion preference. Put keyboard actions
-on the report link and trace controls. Use `timeline` for the detailed trace;
-`progress` measures an amount and `waterfall` compares durations. See the runnable
-`/stage_strip` QA demo (`test/qa/server.exs`) for a report row and all six states.
-
 ## Dependency topology
 
 Use `topology_svg` for a project's apps, databases and buckets and the env vars that
@@ -1188,27 +1149,6 @@ Nodes are buttons, edges are decorative with a screen-reader list, and the graph
 native scroll in a focusable region (no drag hook). Absent nodes stay selectable so the
 panel can offer Add. Use `empty_state` for a project with no components, and
 `matrix_table` for the environment × component grid. See the `/topology_svg` QA demo.
-
-## Inline citations
-
-**When to use:** Evidence in Ask prose or attached draft context. Use a full source
-name for `label`, a compact label in the slot, and omit `number` for attached
-context. Handle `preview` in the host LiveView and derive `active` from its
-selected source. Keep preview content, source navigation and provenance in the
-host. See [citation chip](cite-chip.md) and the `/cite_chip` QA demo.
-
-```heex
-<.cite_chip number={1} label="Open citation: lib/search.ex, lines 12–18"
-  phx-click="preview" phx-value-source="search">
-  search.ex:12–18
-</.cite_chip>
-<.cite_chip label="Open citation: ticket 212" phx-click="preview" phx-value-source="212">
-  #212
-</.cite_chip>
-<.cite_chip label="Open citation: memory 167" phx-click="preview" phx-value-source="167">
-  memory
-</.cite_chip>
-```
 
 ## Host identity in resource lists and creation
 

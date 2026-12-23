@@ -301,7 +301,6 @@
   font-size: var(--lantern-text-sm);
 }
 
-
 /* ── Color input ── */
 .lui-color-wrap { flex: none; cursor: pointer; }
 .lui-color-swatch {
@@ -331,7 +330,6 @@
   border-radius: calc(var(--lantern-radius-sm) - 1px);
 }
 .lui-color-hex { flex: none; width: 9ch; font-family: var(--lantern-font-mono); text-transform: uppercase; }
-
 
 /* ── Calendar ── */
 .lui-cal {
@@ -1561,7 +1559,6 @@ a.lui-settings-nav-item:hover { background: var(--lantern-surface-hover, var(--l
   border-radius: 999px; border: 1px solid transparent; }
 .lui-badge:has(> span) { min-width: 0; max-width: 100%; }
 .lui-badge > span { min-width: 0; overflow-x: clip; text-overflow: ellipsis; }
-.lui-provenance-badge { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--lantern-space-xs); }
 .lui-badge[data-size="sm"] { font-size: 0.6875rem; padding: 0 0.5rem; height: 1.125rem; }
 .lui-badge[data-size="lg"] { font-size: 0.8125rem; padding: 0 0.7rem; height: 1.5rem; }
 .lui-badge[data-variant="soft"], .lui-badge[data-variant="outline"] { color: color-mix(in oklab, var(--lui-badge-c) 70%, var(--lantern-fg)); }
@@ -4952,41 +4949,6 @@ a.lui-waterfall-lane-inner:focus-visible {
   .lui-split-pane > .lui-split-pane-primary, .lui-split-pane > .lui-split-pane-secondary { flex: 1 1 100%; }
 }
 
-/* Compact workflow summary. Static in all motion preferences. */
-.lui-stage-strip {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: var(--lantern-space-xs);
-  vertical-align: middle;
-}
-.lui-stage-strip-pip {
-  box-sizing: border-box;
-  flex-shrink: 0;
-  width: var(--lantern-space-md);
-  height: calc(var(--lantern-space-xs) * 1.5);
-  border-radius: var(--lantern-radius-sm);
-  background: color-mix(in srgb, var(--lantern-fg) 12%, transparent);
-}
-.lui-stage-strip-pip[data-state="done"] {
-  background: color-mix(in srgb, var(--lantern-fg) 55%, transparent);
-}
-.lui-stage-strip-pip[data-state="active"] {
-  background: color-mix(in srgb, var(--lantern-fg) 20%, transparent);
-  border: calc(var(--lantern-space-xs) / 4) solid color-mix(in srgb, var(--lantern-fg) 60%, transparent);
-}
-.lui-stage-strip-pip[data-state="waiting"] {
-  background: var(--lantern-accent);
-}
-.lui-stage-strip-pip[data-state="skipped"] {
-  background: transparent;
-  border: calc(var(--lantern-space-xs) / 4) dashed color-mix(in srgb, var(--lantern-fg) 30%, transparent);
-}
-.lui-stage-strip-pip[data-state="failed"] {
-  background: transparent;
-  border: calc(var(--lantern-space-xs) / 2) solid var(--lantern-danger);
-}
-
 /* Counted stage filters; native buttons keep keyboard and server state ownership. */
 .lui-funnel-line {
   display: flex;
@@ -5029,31 +4991,8 @@ a.lui-waterfall-lane-inner:focus-visible {
   font-size: var(--lantern-text-caption);
   font-variant-numeric: tabular-nums;
 }
-/* Inline evidence references reuse button focus and native keyboard behavior. */
-.lui-btn.lui-cite-chip {
-  height: auto;
-  min-height: 0;
-  padding: 0 var(--lantern-space-xs);
-  gap: var(--lantern-space-xs);
-  vertical-align: baseline;
-  font-family: var(--lantern-font-mono);
-  font-size: var(--lantern-text-caption);
-  line-height: var(--lantern-text-caption-leading);
-  border-radius: var(--lantern-radius-sm);
-  color: var(--lantern-fg-muted);
-  background: var(--lantern-surface);
-  transition: none;
-}
-.lui-btn.lui-cite-chip:hover,
-.lui-btn.lui-cite-chip[aria-pressed="true"] {
-  color: var(--lantern-fg);
-  border-color: var(--lantern-ring);
-  background: var(--lantern-surface-sunken);
-}
-.lui-cite-chip-number { color: var(--lantern-primary); }
 /* Host identity reuses badge sizing and surface; availability is also text. */
 .lui-host-badge[data-coming-soon="true"][data-variant="soft"] { color: var(--lantern-fg-muted); }
-
 
 /* Line diff. Sign + screen-reader text carry meaning; tint is secondary. */
 .lui-diff {
@@ -5214,23 +5153,6 @@ a.lui-matrix-state:focus-visible, a.lui-matrix-name:focus-visible {
 .lui-topology-node[data-state="absent"] { border-style: dashed; opacity: 0.6; }
 .lui-topology-node-label { font-family: var(--lantern-font-mono, monospace); font-size: 0.8125rem; }
 .lui-topology-node-detail { font-size: 0.6875rem; color: var(--lantern-fg-muted); }
-
-/* Epic loop pieces: status trail, step glyph, decision row, passage, agent rail. */
-.lui-status-trail { display: flex; flex-wrap: wrap; align-items: center; gap: var(--lantern-space-xs); margin: 0; padding: 0; list-style: none; font-size: var(--lantern-text-sm, 0.8125rem); color: var(--lantern-fg-muted); }
-.lui-status-trail-item { display: inline-flex; align-items: center; gap: var(--lantern-space-xs); }
-.lui-status-trail-item[data-state="current"] { color: var(--lantern-fg); font-weight: 600; }
-.lui-status-trail-item[data-state="passed"] { color: var(--lantern-fg-muted); }
-.lui-status-trail-step::before { content: "· "; }
-.lui-status-trail-modifier { color: var(--lantern-accent); }
-.lui-status-trail-sep { color: var(--lantern-fg-muted); }
-
-.lui-step-glyph { display: inline-flex; align-items: center; gap: var(--lantern-space-xs); color: var(--lantern-fg-muted); }
-.lui-step-glyph-icon { width: 14px; height: 14px; flex-shrink: 0; }
-.lui-step-glyph[data-state="running"] { color: var(--lantern-fg); }
-.lui-step-glyph[data-state="done"] { color: var(--lantern-success); }
-.lui-step-glyph[data-state="failed"] { color: var(--lantern-danger); }
-.lui-step-glyph[data-state="needs_you"] { color: var(--lantern-accent); }
-.lui-step-glyph[data-state="skipped"] { opacity: 0.6; }
 
 .lui-dt-row-toggle { display: inline-flex; align-items: center; padding: var(--lantern-space-xs); background: transparent; border: 0; color: var(--lantern-fg-muted); cursor: pointer; border-radius: var(--lantern-radius-sm); }
 .lui-dt-row-toggle:hover { color: var(--lantern-fg); }

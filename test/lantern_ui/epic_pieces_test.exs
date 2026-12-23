@@ -5,9 +5,6 @@ defmodule LanternUI.EpicPiecesTest do
 
   use LanternUI,
     only: [
-      :status_trail,
-      :step_glyph,
-      :evidence_badge,
       :decision_row,
       :passage,
       :agent_rail,
@@ -18,35 +15,6 @@ defmodule LanternUI.EpicPiecesTest do
   alias LanternUI.ARIAConformance
 
   defp html(rendered), do: rendered_to_string(rendered)
-
-  test "status_trail marks the current status with step and modifier" do
-    assigns = %{__changed__: nil}
-
-    out = html(~H|<.status_trail status="in_progress" step="Test" modifier="waiting" />|)
-    assert out =~ ~s(aria-current="step")
-    assert out =~ "Selected for dev"
-    assert out =~ "In development"
-    assert out =~ "Test"
-    assert out =~ "waiting"
-    assert out =~ ~s(data-state="passed")
-    assert out =~ ~s(data-state="upcoming")
-  end
-
-  test "step_glyph always shows the label and speaks the state" do
-    assigns = %{__changed__: nil}
-    out = html(~H|<.step_glyph step="review" state="needs_you" />|)
-    assert out =~ "Review"
-    assert out =~ "needs you"
-    assert out =~ ~s(data-state="needs_you")
-    assert html(~H|<.step_glyph step="plan" state="bogus" />|) =~ ~s(data-state="not_started")
-  end
-
-  test "evidence_badge variants" do
-    assigns = %{__changed__: nil}
-    assert html(~H|<.evidence_badge kind="ci" />|) =~ "Checked by CI"
-    assert html(~H|<.evidence_badge kind="run" />|) =~ "Reported by the run"
-    assert html(~H|<.evidence_badge kind="claim" />|) =~ "Agent claim, not checked"
-  end
 
   test "decision_row form posts options; pointer is a link without a button" do
     assigns = %{__changed__: nil}

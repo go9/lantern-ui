@@ -10,6 +10,20 @@ write it as a plain string. What still works until 1.0 warns too.
 An optional attribute that is `nil` has its default. The words that Lantern writes itself, such as
 "Close", can be translated: see `config :lantern_ui, :translate` in the `LanternUI` module.
 
+### Parts that are gone
+
+No app we know of used these, and something else in Lantern does the same. Each one leaves a
+smaller library to learn and to download.
+
+| Before | Now |
+|---|---|
+| `<.evidence_badge kind="ci">` | `<.badge size="sm" color="success">Checked by CI</.badge>` |
+| `<.provenance_badge state="inherited" source="Production">` | `<.badge size="sm">Inherited from Production</.badge>`, and your own button next to it |
+| `<.cite_chip number={1} label="…" active={@open?}>` | `<.button size="xs" label="…" pressed={@open?}>`, or the citations of an agent's answer |
+| `<.stage_strip stages={…}>` | `<.badge>` with the name of the current stage; `<.progress value={3} max={6} label="Decided">` for how far it is; `<.timeline>` for every step |
+| `<.status_trail status="in_progress" step="Test">` | `<.timeline>` with one `timeline_item` per step |
+| `<.step_glyph step="review" state="done">` | `<.status_glyph status="done" /> Review` |
+
 ### Badges, alerts, cards and the other basics
 
 | Before | Now |
