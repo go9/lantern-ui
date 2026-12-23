@@ -156,11 +156,12 @@ defmodule LanternUI.Components.Switch do
   attr(:off, :string, default: nil, doc: "What to say while it is off.")
   attr(:disabled, :boolean, default: false, doc: "Nobody can press the switch.")
   attr(:class, :any, default: nil, doc: "Extra classes.")
+  attr(:rest, :global, doc: "HTML attributes.")
   slot(:inner_block, required: true, doc: "The fields.")
 
   def switch_row(assigns) do
     ~H"""
-    <div class={Class.merge(["lui-switch-row", @class])}>
+    <div class={Class.merge(["lui-switch-row", @class])} {@rest}>
       <.switch
         field={@field}
         id={@id}

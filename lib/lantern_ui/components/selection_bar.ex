@@ -32,7 +32,7 @@ defmodule LanternUI.Components.SelectionBar do
   )
 
   attr(:class, :any, default: nil, doc: "Extra classes.")
-  attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
+  attr(:rest, :global, doc: "HTML attributes. `phx-target` is where `on_clear` and `on_all` go.")
   slot(:inner_block, required: true, doc: "The buttons.")
 
   def selection_bar(assigns) do
@@ -45,12 +45,24 @@ defmodule LanternUI.Components.SelectionBar do
       {@rest}
     >
       <span role="status">{Shared.translate("%{count} selected", count: @count)}</span>
-      <Button.button :if={@on_all} size="sm" variant="ghost" phx-click={@on_all}>
+      <Button.button
+        :if={@on_all}
+        size="sm"
+        variant="ghost"
+        phx-click={@on_all}
+        phx-target={@rest[:"phx-target"]}
+      >
         {Shared.translate("Select all")}
       </Button.button>
       <fieldset disabled={@count == 0}>
         {render_slot(@inner_block)}
-        <Button.button :if={@on_clear} size="sm" variant="ghost" phx-click={@on_clear}>
+        <Button.button
+          :if={@on_clear}
+          size="sm"
+          variant="ghost"
+          phx-click={@on_clear}
+          phx-target={@rest[:"phx-target"]}
+        >
           {Shared.translate("Clear")}
         </Button.button>
       </fieldset>

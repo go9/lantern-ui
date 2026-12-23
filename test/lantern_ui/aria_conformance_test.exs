@@ -60,10 +60,13 @@ defmodule LanternUI.ARIAConformanceTest do
   alias LanternUI.Components.DiffViewer
   alias LanternUI.Components.Dropdown
   alias LanternUI.Components.EmptyState
+  alias LanternUI.Components.EnvInput
+  alias LanternUI.Components.FieldRows
   alias LanternUI.Components.FileUpload
   alias LanternUI.Components.FlowCanvas
   alias LanternUI.Components.Form
   alias LanternUI.Components.Layout
+  alias LanternUI.Components.ListRow
   alias LanternUI.Components.Loading
   alias LanternUI.Components.LogView
   alias LanternUI.Components.MediaTile
@@ -76,7 +79,9 @@ defmodule LanternUI.ARIAConformanceTest do
   alias LanternUI.Components.PriceCell
   alias LanternUI.Components.Progress
   alias LanternUI.Components.Radio
+  alias LanternUI.Components.SecretDialog
   alias LanternUI.Components.Select
+  alias LanternUI.Components.SelectionBar
   alias LanternUI.Components.Separator
   alias LanternUI.Components.Settings
   alias LanternUI.Components.Sheet
@@ -766,6 +771,39 @@ defmodule LanternUI.ARIAConformanceTest do
         <FilterBar.filter_bar on_change="filter">
           <:filter key="status" label="Status" options={["Open", "Closed"]} value="Open" multiple />
         </FilterBar.filter_bar>
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "env_input, field_rows, selection_bar and secret_dialog: named groups and a named dialog" do
+      render(fn assigns ->
+        ~H"""
+        <EnvInput.env_input id="env" name="env" label="Variables" help_text="One per line" />
+        <FieldRows.field_rows rows={["a"]} label="Send to" on_add="add" on_remove="remove">
+          <:row :let={mail}><input name="to[]" value={mail} aria-label="E-mail" /></:row>
+        </FieldRows.field_rows>
+        <SelectionBar.selection_bar count={2} on_clear="clear" on_all="all">
+          <button>Archive</button>
+        </SelectionBar.selection_bar>
+        <SecretDialog.secret_dialog id="key" title="Your key">Once.</SecretDialog.secret_dialog>
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "list_rows, list_row and show_more: a named group" do
+      render(fn assigns ->
+        ~H"""
+        <ListRow.list_rows label="Keys">
+          <ListRow.list_row title="A" navigate="/a" selected>
+            <:action><button>Remove</button></:action>
+          </ListRow.list_row>
+          <ListRow.list_row title="B" id="b">
+            <:content>Why</:content>
+          </ListRow.list_row>
+          <ListRow.show_more label="1 more"><ListRow.list_row title="C" /></ListRow.show_more>
+        </ListRow.list_rows>
         """
       end)
       |> assert_conformant()

@@ -29,7 +29,8 @@ export function readEnv(text) {
 export const LanternEnvInput = {
   mounted() {
     this.field = this.el.querySelector("textarea")
-    this.form = this.field.form
+    // The field belongs to no form, so typing is not a change of it.
+    this.form = this.el.closest("form")
     this.onSubmit = () => this.fill(readEnv(this.field.value).values)
     this.onInput = () => this.fill(new Map())
     this.form?.addEventListener("submit", this.onSubmit, true)

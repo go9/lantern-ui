@@ -61,6 +61,7 @@ defmodule LanternUI.Components.EnvInput do
       <Form.label :if={@label} for={@id}>{@label}</Form.label>
       <Textarea.textarea
         id={@id}
+        form=""
         rows={@rows || 6}
         mono
         autocomplete="off"

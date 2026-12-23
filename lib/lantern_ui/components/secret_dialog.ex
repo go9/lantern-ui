@@ -12,6 +12,7 @@ defmodule LanternUI.Components.SecretDialog do
   alias LanternUI.Components.CopyButton
   alias LanternUI.Components.Modal
   alias LanternUI.Shared
+  alias Phoenix.LiveView.JS
 
   @doc """
   Put it on the page:
@@ -49,7 +50,11 @@ defmodule LanternUI.Components.SecretDialog do
   )
 
   attr(:class, :any, default: nil, doc: "Extra classes on the window.")
-  attr(:rest, :global, doc: "HTML attributes for the element around the window.")
+
+  attr(:rest, :global,
+    doc:
+      "HTML attributes for the element around the window. `phx-target` is where `on_close` goes."
+  )
 
   slot(:inner_block,
     required: true,
@@ -57,6 +62,9 @@ defmodule LanternUI.Components.SecretDialog do
   )
 
   slot(:more, doc: "Under the secret: what to do with it.")
+
+  def secret_dialog(%{on_close: event} = assigns) when is_binary(event),
+    do: assigns |> assign(:on_close, JS.push(event)) |> secret_dialog()
 
   def secret_dialog(assigns) do
     ~H"""
@@ -77,7 +85,7 @@ defmodule LanternUI.Components.SecretDialog do
       </div>
       {render_slot(@more)}
       <:footer>
-        <Button.button variant="solid" phx-click={LanternUI.close_dialog(@id)}>
+        <Button.button variant="solid" phx-click={LanternUI.close(@id)}>
           {@done || Shared.translate("I have copied it")}
         </Button.button>
       </:footer>

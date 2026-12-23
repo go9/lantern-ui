@@ -310,7 +310,7 @@ defmodule LanternUI.Components.Form do
     """
   end
 
-  def input(%{suggestions: [_ | _], id: nil} = assigns),
+  def input(%{suggestions: list, id: nil} = assigns) when is_list(list),
     do: assigns |> Shared.put_id(nil, "input") |> input()
 
   def input(assigns), do: assigns |> assign(ref: assigns.id, raw: false) |> render_input()
