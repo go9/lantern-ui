@@ -33,6 +33,15 @@ defmodule LanternUI.AdditionsTranslateTest do
       <.filter_bar on_change="x">
         <:filter key="1" label="2" options={["3"]} value="3" />
       </.filter_bar>
+      <.gantt
+        id="g"
+        label="1"
+        now={~U[2026-12-01 12:00:00Z]}
+        from={~U[2026-12-01 10:00:00Z]}
+        marks={[%{at: ~U[2026-12-01 11:00:00Z]}]}
+      >
+        <.gantt_heading>1</.gantt_heading>
+      </.gantt>
       <.setting for="s" label="5" on_change="x" saved>6</.setting>
       <.alert_dialog id="d" confirm="7" on_confirm="x">
         <:title>8</:title>
@@ -45,7 +54,7 @@ defmodule LanternUI.AdditionsTranslateTest do
     doc = Floki.parse_document!(html)
 
     names =
-      ~w(aria-label placeholder data-placeholder data-copied-text data-failed-text data-added data-removed data-there)
+      ~w(aria-label placeholder data-placeholder data-now-text data-zoom-text data-copied-text data-failed-text data-added data-removed data-there)
 
     words = [
       Floki.text(doc, sep: " ") | Enum.flat_map(names, &Floki.attribute(doc, "[#{&1}]", &1))

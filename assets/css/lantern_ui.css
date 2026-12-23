@@ -594,6 +594,101 @@
   .lui-filter-bar-chip button { width: 2rem; height: 2rem; }
 }
 
+/* ── Gantt: `--a` is the start of the time on screen, `--s` its length, `--f` and `--t` are a bar's ── */
+.lui-gantt { --lui-gantt-head: min(22.5rem, 40cqi); container-type: inline-size; --lui-gantt-line: color-mix(in oklab, var(--lantern-border) 60%, transparent);
+  display: flex; flex-direction: column; min-width: 0; min-height: 0; color: var(--lantern-fg);
+  font-family: var(--lantern-font); font-size: var(--lantern-text); }
+.lui-gantt-bar-top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; flex: none;
+  padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--lantern-border); }
+.lui-gantt-actions { display: flex; flex: 1 1 auto; align-items: center; gap: 0.5rem; min-width: 0; }
+.lui-gantt-zoom { display: flex; align-items: center; gap: 0.125rem; }
+.lui-gantt-zoom [aria-pressed="true"] { background: var(--lui-hover, var(--lantern-surface-hover)); color: var(--lantern-fg); }
+.lui-gantt-legend { display: grid; gap: 0.375rem; width: 17.5rem; max-width: 100%; box-sizing: border-box; margin: 0; padding: 0.875rem;
+  list-style: none; color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm); }
+.lui-gantt-legend li { display: flex; align-items: center; gap: 0.5rem; }
+.lui-gantt-legend .lui-gantt-bar { position: static; flex: none; width: 1.625rem; height: 0.75rem; margin: 0; }
+.lui-gantt-legend .lui-gantt-pin { position: static; flex: none; width: 1.625rem; transform: none; box-shadow: none; height: 0.75rem; }
+.lui-gantt-map { position: relative; flex: none; height: 1.875rem; margin-inline-start: var(--lui-gantt-head); overflow: hidden; cursor: pointer;
+  touch-action: none; background: var(--lantern-surface-sunken); border-bottom: 1px solid var(--lantern-border); }
+.lui-gantt-map:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: -2px; }
+.lui-gantt-map i { position: absolute; bottom: 0; width: 2px; height: 0.625rem; background: var(--lui-gantt-c); }
+.lui-gantt-map i[data-color] { height: 1rem; }
+.lui-gantt-map b { position: absolute; top: 0; bottom: 0; box-sizing: border-box; min-width: 0.375rem; border: 1px solid var(--lantern-accent);
+  border-radius: 0.125rem; background: color-mix(in oklab, var(--lantern-accent) 15%, transparent); }
+.lui-gantt-axis { display: flex; flex: none; height: 1.625rem; overflow-y: hidden; scrollbar-gutter: stable;
+  border-bottom: 1px solid var(--lantern-border); color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm); }
+.lui-gantt-axis > div { position: relative; flex: 1; min-width: 0; overflow: hidden; }
+.lui-gantt-axis > div > span { position: absolute; top: 0.25rem; transform: translateX(-50%); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.lui-gantt-axis [data-now] { color: var(--lantern-accent-text, var(--lantern-accent)); font-weight: 600; }
+.lui-gantt-head { display: flex; flex: none; align-items: center; gap: 0.25rem; box-sizing: border-box; width: var(--lui-gantt-head); min-width: 0;
+  padding: 0.375rem 0.75rem; border-inline-end: 1px solid var(--lantern-border); }
+.lui-gantt-rows { flex: 1; min-height: 0; margin: 0; padding: 0; overflow-y: auto; scrollbar-gutter: stable; list-style: none; }
+.lui-gantt-rows:has(> li) ~ .lui-gantt-empty, .lui-gantt-rows:not(:has(> li)):has(~ .lui-gantt-empty) { display: none; }
+.lui-gantt-empty { padding: 3rem 1rem; color: var(--lantern-fg-muted); text-align: center; }
+.lui-gantt-row { display: flex; border-bottom: 1px solid var(--lantern-border); }
+.lui-gantt-row:hover { background: var(--lantern-surface-hover); }
+.lui-gantt-row[data-depth]:not([data-depth="0"]) .lui-gantt-head { padding-inline-start: 1.875rem; }
+.lui-gantt-heading { padding: 0.375rem 0.75rem; border-bottom: 1px solid var(--lantern-border); color: var(--lantern-fg-muted);
+  font-size: var(--lantern-text-sm); font-weight: 500; }
+.lui-gantt-head .lui-btn .lui-icon { transition: transform var(--lantern-duration) var(--lantern-ease); }
+.lui-gantt-head [aria-expanded="true"] .lui-icon { transform: rotate(90deg); }
+.lui-gantt-name { flex: 1; min-width: 0; }
+.lui-gantt-name > :is(a, span) { display: block; overflow: hidden; color: inherit; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
+.lui-gantt-name > a:hover { text-decoration: underline; }
+.lui-gantt-name[data-strong] > :is(a, span) { font-weight: 500; }
+.lui-gantt-name[data-muted] > :is(a, span) { color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm); }
+.lui-gantt-status { overflow: hidden; color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm); text-overflow: ellipsis; white-space: nowrap; }
+.lui-gantt-trailing { flex: none; align-self: flex-start; color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm); font-variant-numeric: tabular-nums; }
+.lui-gantt-track { position: relative; flex: 1; min-width: 0; min-height: 2.875rem; overflow: hidden; cursor: grab; touch-action: pan-y; user-select: none;
+  background: linear-gradient(to right, var(--lui-gantt-line) 1px, transparent 1px) var(--grid-at, -1px) 0 / var(--grid, 100%) 100%; }
+.lui-gantt-track:active { cursor: grabbing; }
+.lui-gantt-track::after { content: ""; position: absolute; top: 0; bottom: 0; left: calc((var(--now) - var(--a)) / var(--s) * 100%); width: 2px;
+  background: var(--lantern-accent); pointer-events: none; }
+.lui-gantt { --lui-gantt-c: var(--lantern-fg-subtle); }
+.lui-gantt [data-color="primary"] { --lui-gantt-c: var(--lantern-primary); }
+.lui-gantt [data-color="accent"] { --lui-gantt-c: var(--lantern-accent); }
+.lui-gantt [data-color="info"] { --lui-gantt-c: var(--lantern-info); }
+.lui-gantt [data-color="success"] { --lui-gantt-c: var(--lantern-success); }
+.lui-gantt [data-color="warning"] { --lui-gantt-c: var(--lantern-warning); }
+.lui-gantt [data-color="danger"] { --lui-gantt-c: var(--lantern-danger); }
+.lui-gantt-bar { --bf: var(--f); --bt: var(--t); position: absolute; top: 50%; left: calc((var(--f) - var(--a)) / var(--s) * 100%); display: block; height: 1rem; margin-top: -0.5rem;
+  width: max(0.25rem, calc((var(--t) - var(--f)) / var(--s) * 100%)); overflow: hidden; border-radius: 0.25rem;
+  background: var(--lui-gantt-c); color: var(--lantern-surface); }
+.lui-gantt-bar[data-size="sm"] { height: 0.375rem; margin-top: -0.1875rem; border-radius: 0.125rem; }
+.lui-gantt-bar[data-variant="soft"] { background: color-mix(in oklab, var(--lui-gantt-c) 40%, var(--lantern-surface)); color: var(--lantern-fg); }
+.lui-gantt-bar[data-variant="striped"] { color: var(--lantern-fg); background: repeating-linear-gradient(-45deg,
+  color-mix(in oklab, var(--lui-gantt-c) 60%, var(--lantern-surface)) 0 5px, color-mix(in oklab, var(--lui-gantt-c) 28%, var(--lantern-surface)) 5px 10px); }
+.lui-gantt-bar[data-variant="outline"] { box-shadow: inset 0 0 0 1px var(--lui-gantt-c); color: var(--lantern-fg);
+  background: color-mix(in oklab, var(--lui-gantt-c) 14%, var(--lantern-surface)); }
+a.lui-gantt-bar:hover { filter: brightness(1.08); }
+a:is(.lui-gantt-bar, .lui-gantt-pin):focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: 1px; }
+.lui-gantt-bar > span { position: absolute; top: 0; bottom: 0; box-sizing: border-box; container-type: inline-size;
+  left: calc((var(--f) - var(--bf)) / (var(--bt) - var(--bf)) * 100%); width: calc((var(--t) - var(--f)) / (var(--bt) - var(--bf)) * 100%);
+  border-inline-end: 1px solid color-mix(in oklab, currentColor 40%, transparent); }
+.lui-gantt-bar > span:last-child { border: 0; }
+.lui-gantt-bar > span > span { display: block; padding-inline-start: 0.25rem; overflow: hidden; font-size: var(--lantern-text-caption, 0.75rem);
+  font-weight: 600; line-height: 1rem; text-overflow: ellipsis; white-space: nowrap; }
+@container (max-width: 3rem) { .lui-gantt-bar > span > span { display: none; } }
+.lui-gantt-pin { position: absolute; z-index: 1; top: 50%; left: clamp(0.9375rem, calc((var(--f) - var(--a)) / var(--s) * 100%), calc(100% - 0.9375rem));
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.125rem; box-sizing: border-box; height: 1.25rem; padding: 0 0.375rem 0 0.25rem;
+  transform: translate(-50%, -50%); border-radius: 999px; background: var(--lui-gantt-c); box-shadow: 0 0 0 2px var(--lantern-surface);
+  color: var(--lantern-surface); font-size: var(--lantern-text-caption, 0.75rem); font-weight: 700; font-variant-numeric: tabular-nums; text-decoration: none; }
+.lui-gantt-pin[hidden] { display: none; }
+.lui-gantt-pin .lui-icon { width: 0.75rem; height: 0.75rem; stroke-width: 2.25; }
+.lui-gantt-tip { position: fixed; inset: auto; margin: 0; max-width: 16rem; white-space: pre-line; pointer-events: none; }
+.lui-gantt-tip::first-line { font-weight: 600; }
+.lui-gantt .lui-gantt-tip:not(:popover-open) { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .lui-gantt-bar[data-live] { animation: lui-skeleton-pulse 2s ease-in-out infinite; }
+}
+@media (max-width: 767px) {
+  .lui-gantt { --lui-gantt-head: 0rem; }
+  .lui-gantt-axis > .lui-gantt-head { display: none; }
+  .lui-gantt-row { flex-direction: column; }
+  .lui-gantt-row > .lui-gantt-head { width: 100%; border: 0; }
+  .lui-gantt-track { flex: none; min-height: 1.75rem; }
+}
+
 /* ── Alert dialog ── */
 .lui-alert-dialog { max-width: 26rem; }
 .lui-alert-dialog-description { margin-top: 0.5rem; color: var(--lantern-fg-muted);

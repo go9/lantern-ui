@@ -102,6 +102,7 @@ defmodule Rubric.Measure do
       {"flow_canvas", 39, one_box: %{n: "two"}, selected: %{v: "n3"}},
       {"copy_button", 0, value: %{n: "two"}},
       {"tags_input", 2, value: %{n: "two"}},
+      {"gantt", 40, one_item: %{n: "two"}, now: %{page: 2}},
       {"filter_bar", 21, value: %{n: "two"}},
       {"toggle_group", 0, value: %{n: "two"}},
       {"file_upload", 0, label: %{n: "two"}},
@@ -520,6 +521,25 @@ defmodule Rubric.Measure do
 
   defp html("tags_input", assigns),
     do: ~H|<.tags_input name="tags" label="Tags" value={["bug", @n]} />|
+
+  defp html("gantt", assigns) do
+    ~H"""
+    <.gantt
+      id="g"
+      label="Jobs"
+      now={DateTime.add(~U[2026-12-01 12:00:00Z], @page)}
+      from={~U[2026-11-30 12:00:00Z]}
+    >
+      <.gantt_row
+        :for={i <- 1..20}
+        from={~U[2026-11-30 12:00:00Z]}
+        id={"g-#{i}"}
+        title={if i == 5, do: @n, else: "Job #{i}"}
+        bars={[%{from: ~U[2026-12-01 10:00:00Z], to: ~U[2026-12-01 11:00:00Z], label: "Done"}]}
+      />
+    </.gantt>
+    """
+  end
 
   defp html("filter_bar", assigns) do
     ~H"""

@@ -235,6 +235,7 @@ defmodule LanternUI.ComponentsTest do
                :flow_canvas,
                :form,
                :funnel_line,
+               :gantt,
                :host_badge,
                :icon,
                :icon_button,

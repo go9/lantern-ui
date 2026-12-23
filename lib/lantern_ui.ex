@@ -145,6 +145,7 @@ defmodule LanternUI do
     copy_button: LanternUI.Components.CopyButton,
     shortcut: LanternUI.Components.Shortcut,
     tags_input: LanternUI.Components.TagsInput,
+    gantt: LanternUI.Components.Gantt,
     file_upload: LanternUI.Components.FileUpload,
     filter_bar: LanternUI.Components.FilterBar,
     toggle_group: LanternUI.Components.ToggleGroup

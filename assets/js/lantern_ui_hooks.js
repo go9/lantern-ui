@@ -627,6 +627,7 @@ const LanternConfirm = lazyHook(() => import("./hooks/confirm.js").then((m) => m
 const LanternTags = lazyHook(() => import("./hooks/tags_input.js").then((m) => m.LanternTags))
 const LanternFileUpload = lazyHook(() => import("./hooks/file_upload.js").then((m) => m.LanternFileUpload))
 const LanternFilterBar = lazyHook(() => import("./hooks/filter_bar.js").then((m) => m.LanternFilterBar))
+const LanternGantt = lazyHook(() => import("./hooks/gantt.js").then((m) => m.LanternGantt))
 const LanternShortcut = lazyHook(() => import("./hooks/shortcut.js").then((m) => m.LanternShortcut))
 
 // Only a script can set the third state of a checkbox.
@@ -2451,6 +2452,7 @@ export const Hooks = {
   LanternCheckbox,
   LanternFileUpload,
   LanternFilterBar,
+  LanternGantt,
 }
 export {
   ChartInteraction,
@@ -2490,6 +2492,7 @@ export {
   LanternCheckbox,
   LanternFileUpload,
   LanternFilterBar,
+  LanternGantt,
 }
 export default Hooks
 
