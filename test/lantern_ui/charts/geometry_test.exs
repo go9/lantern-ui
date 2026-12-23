@@ -12,6 +12,8 @@ defmodule LanternUI.Charts.GeometryTest do
     assert Geometry.nice_ticks(2, 38, 5) == [0, 10, 20, 30, 40]
     assert Geometry.nice_ticks(-0.31, 0.3, 5) == [-0.4, -0.2, 0, 0.2, 0.4]
     assert Geometry.nice_ticks(0, 2, 5, integer: true) == [0, 1, 2]
+    assert Geometry.nice_ticks(0, 1.0e-10, 3) == [0, 5.0e-11, 1.0e-10]
+    assert Geometry.nice_ticks(0.7, 1.1, 5) == [0.7, 0.8, 0.9, 1, 1.1]
   end
 
   test "nice_ticks widen a flat range, and not below zero for values that are not" do

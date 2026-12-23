@@ -22,8 +22,17 @@ defmodule LanternUI.Charts.Geometry do
     step = nice((high - low) / (count - 1))
     step = if opts[:integer], do: max(step, 1), else: step
 
-    for i <- floor(low / step)..ceil(high / step), do: number(i * step)
+    # Without the noise of a float (0.30000000000000004), and whole when it is.
+    decimals = (1 - floor(:math.log10(step))) |> max(0) |> min(15)
+
+    for i <- floor(steps(low, step))..ceil(steps(high, step)) do
+      rounded = Float.round(i * step * 1.0, decimals)
+      if rounded == trunc(rounded), do: trunc(rounded), else: rounded
+    end
   end
+
+  # 0.7 / 0.1 is 6.999…, which would add an empty step to the axis.
+  defp steps(value, step), do: Float.round(value / step, 9)
 
   defp widen(low, high) when low < high, do: {low, high}
 
@@ -44,12 +53,6 @@ defmodule LanternUI.Charts.Geometry do
         fraction < 7 -> 5
         true -> 10
       end
-  end
-
-  # Without the noise of a float (0.30000000000000004), and whole when it is.
-  defp number(value) do
-    rounded = Float.round(value * 1.0, 9)
-    if rounded == trunc(rounded), do: trunc(rounded), else: rounded
   end
 
   @doc "Path commands from the first point to the last, which leave out the move to the first."
