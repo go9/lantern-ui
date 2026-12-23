@@ -55,6 +55,16 @@ defmodule LanternUI.CopyButtonTest do
     assert attribute(html, "[data-value]", "data-value") == "sk_live_1"
   end
 
+  test "a secret can be shown when there is a value or an event, and only then" do
+    for {secret, off} <- [{[value: "k"], []}, {[on_reveal: "reveal"], []}, {[value: nil], [""]}] do
+      assigns = %{secret: Map.new(secret)}
+      html = parse(~H|<.copy_field secret {@secret} />|)
+
+      assert html |> Floki.attribute("[data-part=show]", "disabled") |> Enum.map(fn _ -> "" end) ==
+               off
+    end
+  end
+
   test "every optional attribute can be nil" do
     assigns = %{nothing: nil}
 

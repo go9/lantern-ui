@@ -1058,7 +1058,6 @@ defmodule LanternUI.Components.Layout do
   never depends on margin collapsing or host utilities for its rhythm.
 
       <.stack gap="lg">
-        <.page_header title="Settings" />
         <.card title="Profile">…</.card>
         <.card title="Notifications">…</.card>
       </.stack>
