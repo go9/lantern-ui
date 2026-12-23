@@ -16,7 +16,7 @@ const DEBOUNCE = 20
 
 function item({ id, value, label, disabled = false, click = null }) {
   return `<button type="button" id="${id}" class="lui-command-item" data-part="item"
-    data-value="${value}" role="option" aria-selected="false" tabindex="-1"
+    ${value ? `data-value="${value}"` : ""} role="option" aria-selected="false" tabindex="-1"
     ${disabled ? "disabled aria-disabled=\"true\"" : ""} ${click ? `phx-click="${click}"` : ""}>
     <span class="lui-command-item-body"><span class="lui-command-item-label">${label}</span></span>
   </button>`
@@ -149,10 +149,9 @@ describe("visibility across LiveView patches", () => {
   test("a patch preserves the typed query and the highlighted item", () => {
     const h = mount()
     open(h)
-    type(h.input, "prox")
-    keydown(h.input, "ArrowDown")
     keydown(h.input, "ArrowDown")
     assert.deepEqual(activeValues(h), ["t-2"])
+    h.input.value = "prox"
 
     // The server answers the search by re-rendering the list in a new order.
     patch(h, { items: [DEFAULT_ITEMS[1], DEFAULT_ITEMS[0]] })
@@ -160,6 +159,24 @@ describe("visibility across LiveView patches", () => {
     assert.equal(h.input.value, "prox", "the in-flight query must survive the patch")
     assert.deepEqual(activeValues(h), ["t-2"], "the highlight follows the item, not its index")
     assert.equal(h.document.activeElement, h.input, "focus must stay in the input")
+  })
+
+  test("a patch keeps the mark on an item without a value", () => {
+    const items = [item({ id: "a", label: "New" }), item({ id: "b", label: "Invite" }), item({ id: "c", label: "Quit" })]
+    const h = mount({ items, onSearch: null })
+    open(h)
+    keydown(h.input, "End")
+    patch(h, { items })
+    assert.equal(h.input.getAttribute("aria-activedescendant"), "c")
+    patch(h, { items: items.slice(0, 2) })
+    assert.equal(h.input.getAttribute("aria-activedescendant"), "a", "back to the first when it is gone")
+  })
+
+  test("opened by the server it starts with an empty input", () => {
+    const h = mount()
+    h.input.value = "old"
+    patch(h, { during: () => h.el.setAttribute("data-open", "") })
+    assert.equal(h.input.value, "")
   })
 })
 
@@ -264,10 +281,7 @@ describe("keyboard", () => {
   test("ArrowDown/ArrowUp move the highlight and wrap", () => {
     const h = mount()
     open(h)
-    assert.deepEqual(activeValues(h), [], "nothing is highlighted until the user asks")
-
-    keydown(h.input, "ArrowDown")
-    assert.deepEqual(activeValues(h), ["t-1"])
+    assert.deepEqual(activeValues(h), ["t-1"], "the first item is marked on open")
     keydown(h.input, "ArrowDown")
     assert.deepEqual(activeValues(h), ["t-2"])
     keydown(h.input, "ArrowDown")
@@ -279,7 +293,6 @@ describe("keyboard", () => {
   test("the highlight is published to assistive tech", () => {
     const h = mount()
     open(h)
-    keydown(h.input, "ArrowDown")
 
     assert.equal(h.input.getAttribute("aria-activedescendant"), "i1")
     assert.equal(h.document.getElementById("i1").getAttribute("aria-selected"), "true")
@@ -294,15 +307,12 @@ describe("keyboard", () => {
       ],
     })
     open(h)
-    keydown(h.input, "ArrowDown")
-
     assert.deepEqual(activeValues(h), ["t-2"])
   })
 
   test("Enter that ends a composed word runs nothing", () => {
     const h = mount()
     open(h)
-    keydown(h.input, "ArrowDown")
     keydown(h.input, "Enter", { isComposing: true })
     keydown(h.input, "Enter", { keyCode: 229 })
     assert.deepEqual(h.pushEvent, [])
@@ -321,7 +331,6 @@ describe("keyboard", () => {
   test("Enter selects the highlighted item and closes", () => {
     const h = mount()
     open(h)
-    keydown(h.input, "ArrowDown")
     keydown(h.input, "ArrowDown")
     keydown(h.input, "Enter")
 
@@ -363,8 +372,25 @@ describe("keyboard", () => {
     assert.deepEqual(activeValues(h), ["t-2"])
   })
 
-  test("Enter with nothing highlighted does nothing", () => {
+  test("a reply before the results marks no item that does not match", async () => {
     const h = mount()
+    open(h)
+    type(h.input, "invoice")
+    await sleep(DEBOUNCE * 3)
+    h.reply()
+    assert.deepEqual(activeValues(h), [])
+    patch(h, { items: [item({ id: "i9", value: "t-9", label: "Bill 12" })] })
+    assert.deepEqual(activeValues(h), ["t-9"], "the server decides what matches")
+
+    patch(h)
+    type(h.input, "key")
+    await sleep(DEBOUNCE * 3)
+    h.reply()
+    assert.deepEqual(activeValues(h), ["t-2"], "the same list can be the answer")
+  })
+
+  test("Enter with nothing highlighted does nothing", () => {
+    const h = mount({ items: [] })
     open(h)
     const event = keydown(h.input, "Enter")
 
@@ -376,7 +402,6 @@ describe("keyboard", () => {
   test("an item with its own phx-click is not double-fired", () => {
     const h = mount({ items: [item({ id: "i1", value: "t-1", label: "Go", click: "go" })] })
     open(h)
-    keydown(h.input, "ArrowDown")
     keydown(h.input, "Enter")
 
     // LiveView already handles the binding; pushing on_select as well would run

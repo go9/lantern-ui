@@ -2563,6 +2563,8 @@ const LanternCommand = {
   mounted() {
     this.open = false
     this.activeIndex = -1
+    this.moved = false // the first item is marked until people move the mark
+    this.waiting = null // the search that is waiting for its answer
     this.cleanup = []
     this.capture()
 
@@ -2571,10 +2573,7 @@ const LanternCommand = {
       if (item && !item.disabled && this.el.contains(item)) this.select(item)
     }
     this.onInput = (e) => {
-      if (e.target !== this.input) return
-      this.activeIndex = -1
-      this.answered = false
-      this.search()
+      if (e.target === this.input) this.search(parseInt(this.el.dataset.debounce ?? 200, 10))
     }
     this.onKeydown = (e) => this.onKey(e)
     this.onHotkey = (e) => {
@@ -2595,7 +2594,7 @@ const LanternCommand = {
     this.handleEvent("lantern:dialog:open", ({ id }) => id === this.el.id && this.show())
     this.handleEvent("lantern:dialog:close", ({ id }) => id === this.el.id && this.hide())
 
-    this.syncEmpty()
+    this.filter()
     if (this.el.dataset.open != null) this.show()
   },
 
@@ -2608,8 +2607,9 @@ const LanternCommand = {
   },
 
   beforeUpdate() {
+    const { id, dataset } = this.items()[this.activeIndex] ?? {}
     this.patchState = {
-      activeValue: this.items()[this.activeIndex]?.dataset.value,
+      moved: this.moved && { id, value: dataset?.value },
       focused: document.activeElement === this.input,
       query: this.input?.value || "",
       serverOpen: this.el.dataset.open != null,
@@ -2629,15 +2629,13 @@ const LanternCommand = {
     // server-patched while open. A search palette's contents are patched on
     // every keystroke, so here it is the normal case rather than an edge one.
     this.el.hidden = !this.open
-    const serverOpen = this.el.dataset.open != null
-    if (serverOpen !== state.serverOpen) serverOpen ? this.show() : this.hide()
     // The server re-renders the input without a value attribute; morphdom can
     // still drop the live value when the node is replaced outright.
     if (this.input && this.input.value !== state.query) this.input.value = state.query
+    const serverOpen = this.el.dataset.open != null
+    if (serverOpen !== state.serverOpen) serverOpen ? this.show() : this.hide()
     this.filter()
-    this.syncEmpty()
-    const byValue = this.items().findIndex((i) => i.dataset.value === state.activeValue)
-    this.setActive(byValue >= 0 ? byValue : Math.max(this.activeIndex, this.answered ? 0 : -1))
+    this.mark(state.moved)
     if (state.focused && this.open) this.input?.focus()
   },
 
@@ -2664,15 +2662,28 @@ const LanternCommand = {
     return [...this.el.querySelectorAll('[data-part="item"]')].filter((i) => !i.disabled && !i.hidden)
   },
 
+  matches(item) {
+    return item.textContent.toLowerCase().includes(this.input.value.trim().toLowerCase())
+  },
+
   /** Without `on_search` the items are all here, and typing hides the others. */
   filter() {
-    if (this.el.dataset.onSearch) return
-    const query = this.input.value.trim().toLowerCase()
-    this.el.querySelectorAll('[data-part="item"]').forEach((item) => {
-      item.hidden = !item.textContent.toLowerCase().includes(query)
-    })
-    this.answered = query !== ""
+    if (!this.el.dataset.onSearch) {
+      this.el.querySelectorAll('[data-part="item"]').forEach((item) => { item.hidden = !this.matches(item) })
+    }
     this.syncEmpty()
+  },
+
+  /** Marks the item people moved to while it is there, or else the first one. */
+  mark(moved) {
+    const items = this.items()
+    const same = ({ id, dataset }) => (moved.value ? dataset.value === moved.value : id === moved.id)
+    const index = moved ? items.findIndex(same) : -1
+    this.moved = index >= 0
+    // A handler may reply before its results are there. Until the list changes only a match counts.
+    const old = this.old === this.list.textContent
+    const first = !this.open || this.waiting ? -1 : items.findIndex((item) => !old || this.matches(item))
+    this.setActive(this.moved ? index : first)
   },
 
   // Visibility only, never filtering: an explicit empty state must not sit
@@ -2695,9 +2706,6 @@ const LanternCommand = {
     enterLayer(this.el)
     document.body.style.overflow = "hidden"
     if (this.input) this.input.value = ""
-    this.answered = false
-    this.filter()
-    this.setActive(-1)
     this.cleanup.push(trapFocus(this.panel, '[data-part="input"]'))
     this.cleanup.push(
       onDismiss(this.panel, (reason) => {
@@ -2705,12 +2713,13 @@ const LanternCommand = {
         if ((reason === "escape" ? closeOnEsc : closeOnOutside) != null) this.hide()
       })
     )
-    this.pushSearch()
+    this.search(0)
   },
 
   hide() {
     if (!this.open) return
     this.open = false
+    this.waiting = null
     clearTimeout(this.searchTimer)
     this.cleanup?.forEach((fn) => fn())
     this.cleanup = []
@@ -2720,26 +2729,22 @@ const LanternCommand = {
     document.body.style.overflow = ""
   },
 
-  search() {
+  search(delay) {
     clearTimeout(this.searchTimer)
-    this.filter()
-    if (!this.el.dataset.onSearch) return this.setActive(this.answered ? 0 : -1)
-    const debounce = Math.max(0, parseInt(this.el.dataset.debounce || "200", 10))
-    this.searchTimer = setTimeout(() => {
-      const typed = this.input.value
-      // Highlight the first result, but only of the search that is still typed.
-      this.pushSearch(() => {
-        if (!this.open || this.input.value !== typed) return
-        this.answered = true
-        if (this.activeIndex < 0) this.setActive(0)
-      })
-    }, debounce)
-  },
-
-  pushSearch(onReply) {
     const event = this.el.dataset.onSearch
+    const search = (this.waiting = event ? {} : null)
+    this.old = event && this.list.textContent
+    this.filter()
+    this.mark()
     if (!event) return
-    this.pushTo(event, { query: (this.input?.value || "").trim() }, onReply)
+    const push = () =>
+      this.pushTo(event, { query: this.input.value.trim() }, () => {
+        if (this.waiting !== search) return // a newer one is on its way, or the palette is closed
+        this.waiting = null
+        this.mark()
+      })
+    if (delay) this.searchTimer = setTimeout(push, delay)
+    else push()
   },
 
   select(item) {
@@ -2752,15 +2757,19 @@ const LanternCommand = {
     if (this.el.dataset.closeOnSelect != null) this.hide()
   },
 
+  move(index) {
+    this.moved = true
+    this.setActive(index)
+  },
+
   setActive(index) {
     const items = this.items()
     this.activeIndex = items.length === 0 ? -1 : Math.max(-1, Math.min(index, items.length - 1))
-    items.forEach((item, i) => {
-      const active = i === this.activeIndex
-      item.toggleAttribute("data-active", active)
-      item.setAttribute("aria-selected", active ? "true" : "false")
-    })
     const active = items[this.activeIndex]
+    for (const item of this.el.querySelectorAll('[data-part="item"]')) {
+      item.toggleAttribute("data-active", item === active)
+      item.setAttribute("aria-selected", String(item === active))
+    }
     if (active) {
       this.input?.setAttribute("aria-activedescendant", active.id)
       active.scrollIntoView({ block: "nearest" })
@@ -2775,19 +2784,19 @@ const LanternCommand = {
     switch (e.key) {
       case "ArrowDown":
         e.preventDefault()
-        this.setActive(this.activeIndex + 1 >= items.length ? 0 : this.activeIndex + 1)
+        this.move(this.activeIndex + 1 >= items.length ? 0 : this.activeIndex + 1)
         break
       case "ArrowUp":
         e.preventDefault()
-        this.setActive(this.activeIndex <= 0 ? items.length - 1 : this.activeIndex - 1)
+        this.move(this.activeIndex <= 0 ? items.length - 1 : this.activeIndex - 1)
         break
       case "Home":
         e.preventDefault()
-        this.setActive(0)
+        this.move(0)
         break
       case "End":
         e.preventDefault()
-        this.setActive(items.length - 1)
+        this.move(items.length - 1)
         break
       case "Enter": {
         const active = items[this.activeIndex]
