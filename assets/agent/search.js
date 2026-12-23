@@ -10,6 +10,8 @@ export const LanternAgentSearch = {
       this.filter()
       this.list.point(this.field.value.trim() ? this.list.shown()[0] : undefined)
       this.say()
+      clearTimeout(this.timer)
+      this.timer = setTimeout(() => this.ask(), 200)
     })
     this.field.addEventListener("keydown", (e) => this.list.key(e))
     this.release = onEscape(this.el, () => {
@@ -17,7 +19,6 @@ export const LanternAgentSearch = {
       this.write("")
     })
     this.el.addEventListener("pointerleave", () => this.list.point())
-    this.el.addEventListener("submit", (e) => e.preventDefault())
     this.el.addEventListener("click", ({ target }) => {
       const option = target.closest('[role="option"]')
       if (option) {
@@ -38,8 +39,23 @@ export const LanternAgentSearch = {
     this.say()
   },
 
+  // The server forgot what it had found.
+  reconnected() {
+    if (this.field.value) this.ask()
+  },
+
   destroyed() {
+    clearTimeout(this.timer)
     this.release()
+  },
+
+  // The command takes its values from the element, as with a press.
+  ask() {
+    const { onSearch } = this.el.dataset
+    if (!onSearch) return
+    this.el.setAttribute("phx-value-query", this.field.value)
+    this.liveSocket.execJS(this.el, onSearch)
+    this.el.removeAttribute("phx-value-query")
   },
 
   write(text) {

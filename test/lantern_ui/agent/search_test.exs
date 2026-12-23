@@ -48,11 +48,11 @@ defmodule LanternUI.Agent.SearchTest do
 
   test "the server searches, and gets the value of the result" do
     {:ok, view, _html} = live_isolated(Phoenix.ConnTest.build_conn(), Live)
-    view |> form("#s", query: "Mi") |> render_change()
+    render_hook(view, "find", %{"query" => "Mi"})
     assert view |> element("[role=option]") |> render() =~ "Mint"
     assert view |> element("[role=option]") |> render_click() =~ "Took Mint"
     refute has_element?(view, "[data-part=empty]:not([hidden])")
-    view |> form("#s", query: "none") |> render_change()
+    render_hook(view, "find", %{"query" => "none"})
     assert has_element?(view, "[data-part=empty]:not([hidden])")
   end
 
@@ -89,11 +89,28 @@ defmodule LanternUI.Agent.SearchTest do
     assert [_] =
              Floki.find(
                html,
-               ~s(form.mine[data-x][aria-label="Search chats"] input[aria-label="Search chats"])
+               ~s(.mine[data-x][aria-label="Search chats"] input[aria-label="Search chats"])
              )
 
     assert html |> Floki.find("[data-part=empty]") |> Floki.text() =~ "Nothing"
     assert html |> Floki.find("[data-part=empty]") |> Floki.text() =~ "Try peach"
+  end
+
+  test "it is no form and in none, so that it can stand in one" do
+    html =
+      draw(fn assigns ->
+        ~H"""
+        <Search.search id="s" on_search="find" phx-target="3" />
+        <Search.search id="t" on_search={Phoenix.LiveView.JS.push("find", target: "4")} />
+        """
+      end)
+
+    assert Floki.find(html, "form, [phx-change]") == []
+    assert Floki.attribute(html, "input", "form") == ["", ""]
+    assert [first, second] = Floki.attribute(html, "[role=search]", "data-on-search")
+    assert first == ~s([["push",{"event":"find"}]])
+    assert second =~ ~s("target":"4")
+    assert Floki.attribute(html, "#s", "phx-target") == ["3"]
   end
 
   test "it is named by its label, or else by its placeholder" do
@@ -128,7 +145,7 @@ defmodule LanternUI.Agent.SearchTest do
         """
       end)
 
-    assert [_] = Floki.find(html, "form[data-limit=5] div[role=option]:not([hidden])")
+    assert [_] = Floki.find(html, "[data-limit=5] div[role=option]:not([hidden])")
     assert [_] = Floki.find(html, ~s(input[aria-label="Search"]))
   end
 

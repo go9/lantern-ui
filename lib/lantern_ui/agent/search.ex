@@ -10,6 +10,7 @@ defmodule LanternUI.Agent.Search do
   alias LanternUI.Agent.Parts
   alias LanternUI.Class
   alias LanternUI.Shared
+  alias Phoenix.LiveView.JS
 
   @doc """
   It filters the results in the browser while the person types.
@@ -31,6 +32,8 @@ defmodule LanternUI.Agent.Search do
   In the LiveView:
 
       def handle_event("find", %{"query" => query}, socket), do: ...
+
+  It is not a form, so it can stand in one, such as the `:tools` of a `prompt_bar`.
 
   In a `popover` it is the list behind a button: of things to add, or of places to go to with
   `navigate`. `group` puts headings between them:
@@ -85,7 +88,7 @@ defmodule LanternUI.Agent.Search do
   )
 
   attr(:class, :any, default: nil, doc: "Extra classes.")
-  attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
+  attr(:rest, :global, doc: "HTML attributes. `phx-target` is where `on_search` goes.")
 
   slot :result, doc: "One result. Its content is what people search in." do
     attr(:id, :string,
@@ -118,24 +121,24 @@ defmodule LanternUI.Agent.Search do
       )
 
     ~H"""
-    <form
+    <div
       id={@id}
       class={Class.merge(["lui-agent-card lui-agent-search", @class])}
       role="search"
       aria-label={@label}
       phx-hook="LanternAgentSearch"
-      phx-change={@on_search}
+      data-on-search={if is_binary(@on_search), do: JS.push(@on_search), else: @on_search}
       data-limit={!@on_search && @limit}
       data-multiple={@multiple}
       {@rest}
     >
       <div class="lui-agent-search-field">
         <.icon name="magnifying-glass" />
-        <%!-- No patch changes what is typed here. --%>
+        <%!-- No patch changes what is typed here. With an empty `form` it is in no form around it. --%>
         <div id={"#{@id}-field"} phx-update="ignore">
           <input
             type="text"
-            name="query"
+            form=""
             role="combobox"
             aria-expanded="true"
             aria-controls={"#{@id}-list"}
@@ -143,7 +146,6 @@ defmodule LanternUI.Agent.Search do
             aria-label={@label}
             placeholder={@placeholder || Shared.translate("Search…")}
             autocomplete="off"
-            phx-debounce="200"
           />
         </div>
         <button type="button" data-part="clear" aria-label="Clear search" hidden>
@@ -177,7 +179,7 @@ defmodule LanternUI.Agent.Search do
         <span>{@hint || Shared.translate("Adjust your search to try again")}</span>
       </div>
       <span id={"#{@id}-status"} class="lui-sr-only" role="status" phx-update="ignore"></span>
-    </form>
+    </div>
     """
   end
 

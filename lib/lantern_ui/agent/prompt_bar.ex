@@ -31,7 +31,8 @@ defmodule LanternUI.Agent.PromptBar do
   The field belongs to the person: no patch changes it, and it empties when your event is done.
   With an `error` the text stays. `message_id` is the same when the same text is sent again, for
   instance after a lost connection. Use it as a unique key, and no message is there twice. The
-  bar is a form itself, so put it outside of others.
+  bar is a form itself, so put it outside of others, and nothing with a form of its own in its
+  slots: the browser would end the bar there, and files would no longer arrive.
 
   `@` opens the sources and `/` the commands. Choosing one writes its name, or runs `on_click`:
 
