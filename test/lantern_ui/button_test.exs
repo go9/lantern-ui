@@ -36,6 +36,15 @@ defmodule LanternUI.ButtonTest do
     assert html_attr(doc, "class") == ["lui-btn wide"]
   end
 
+  test "accent is a color, and every color but the default has its rule" do
+    [colors] =
+      for a <- Button.__components__()[:button].attrs, a.name == :color, do: a.opts[:values]
+
+    assert "accent" in colors
+    css = File.read!("assets/css/lantern_ui.css")
+    for color <- colors -- ["primary"], do: assert(css =~ ~s(.lui-btn[data-color="#{color}"]))
+  end
+
   test "native button attributes are accepted and passed on" do
     assigns = %{}
 

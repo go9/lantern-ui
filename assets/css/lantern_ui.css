@@ -89,6 +89,7 @@
     opacity var(--lantern-duration) var(--lantern-ease),
     scale var(--lantern-duration) var(--lantern-ease);
 }
+.lui-btn[data-color="accent"]  { --lui-c: var(--lantern-accent);  --lui-c-fg: var(--lantern-accent-fg); }
 .lui-btn[data-color="danger"]  { --lui-c: var(--lantern-danger);  --lui-c-fg: var(--lantern-danger-fg, #ffffff); }
 .lui-btn[data-color="warning"] { --lui-c: var(--lantern-warning); --lui-c-fg: var(--lantern-warning-fg, #ffffff); }
 .lui-btn[data-color="success"] { --lui-c: var(--lantern-success); --lui-c-fg: var(--lantern-success-fg, #ffffff); }

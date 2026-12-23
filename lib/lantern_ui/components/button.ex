@@ -11,7 +11,7 @@ defmodule LanternUI.Components.Button do
   alias LanternUI.Class
   alias LanternUI.Components.Tooltip
 
-  @colors ~w(primary danger warning success info)
+  @colors ~w(primary accent danger warning success info)
   @variants ~w(solid soft surface outline dashed ghost)
   @sizes ~w(xs sm md lg xl icon-xs icon-sm icon-md icon icon-lg icon-xl)
 
