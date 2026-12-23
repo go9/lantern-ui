@@ -5411,7 +5411,8 @@ a.lui-waterfall-lane-inner:focus-visible {
   :is(.lui-tr, .lui-dt-card, .lui-dt-list-row):is(:hover, :focus-within) .lui-reveal { opacity: 1; }
 }
 
-.lui-split-pane { display: flex; min-inline-size: 0; block-size: 100%; min-block-size: 0; }
+.lui-split-pane { flex: 1 1 auto; display: flex; min-inline-size: 0; min-block-size: 0; }
+.lui-split-pane:only-child { block-size: 100%; }
 .lui-split-pane-primary { flex: 0 0 calc((100% - 0.5rem) * var(--lantern-split-size)); }
 .lui-split-pane-secondary { flex: 1 1 0; }
 .lui-split-pane-primary, .lui-split-pane-secondary { min-inline-size: 0; min-block-size: 0; overflow: auto; }

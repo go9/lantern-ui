@@ -18,6 +18,9 @@ defmodule LanternUI.Components.SplitPane do
         <:secondary>Selected report</:secondary>
       </.split_pane>
 
+  Alone in a box with a height it fills the box. Under a heading, make the box a flex
+  column and it takes what is left.
+
   Left and Right resize by 1%, with Shift by 10%; Home and End go to the limits.
   `storage_key` keeps the width in this browser, so put the user or project in it.
   """
