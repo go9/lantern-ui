@@ -575,8 +575,8 @@
 .lui-filter-bar-chip { display: inline-flex; align-items: center; gap: 0.25rem; max-width: 100%; box-sizing: border-box;
   height: 1.75rem; padding: 0 0.125rem 0 0.5rem; border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius-md);
   background: var(--lantern-surface); color: var(--lantern-fg); font-size: var(--lantern-text-sm); white-space: nowrap; }
-.lui-filter-bar-chip > span { color: var(--lantern-fg-muted); }
-.lui-filter-bar-chip > b { max-width: 12rem; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+.lui-filter-bar-chip > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--lantern-fg-muted); }
+.lui-filter-bar-chip > b { flex: 0 1 auto; min-width: 2rem; max-width: 12rem; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
 :is(.lui-filter-bar-chip, .lui-filter-bar-field) button { display: grid; place-items: center; flex: none; width: 1.5rem; height: 1.5rem;
   padding: 0; border: 0; border-radius: var(--lantern-radius-sm); background: none; color: var(--lantern-fg-muted); cursor: pointer; }
 :is(.lui-filter-bar-chip, .lui-filter-bar-field) button[hidden] { display: none; }
@@ -1221,9 +1221,8 @@ button.lui-breadcrumb-link { cursor: pointer; }
 .lui-danger-zone-item-title, .lui-setting-label { font-size: var(--lantern-text-sm, 0.8125rem); font-weight: var(--lui-weight-strong, 600); color: var(--lantern-fg); }
 .lui-danger-zone-item-action { flex: none; }
 .lui-setting :is(fieldset, p) { min-width: 0; margin: 0; padding: 0; border: 0; }
-.lui-setting-status { font-size: var(--lantern-text-xs); color: var(--lantern-fg-muted); }
+.lui-form-status.lui-setting-status { font-size: var(--lantern-text-xs); }
 .lui-setting-status:has(.lui-error) { order: 1; flex-basis: 100%; }
-.lui-setting-status > span { display: inline-flex; align-items: center; gap: 0.25rem; }
 .lui-setting-status + * { flex: none; }
 .lui-setting.phx-change-loading .lui-setting-status > * { display: none; }
 
@@ -4111,6 +4110,10 @@ a.lui-waterfall-row:focus-visible {
 .lui-list-row-cover:focus-visible { outline: none; }
 .lui-list-row-cover:focus-visible::after { box-shadow: inset 0 0 0 2px var(--lantern-ring); border-radius: inherit; }
 .lui-list-row:has(.lui-list-row-cover) :is(.lui-list-row-action, .lui-list-row-title a:not(.lui-list-row-cover)) { position: relative; z-index: 1; }
+/* The link of a row that opens. */
+a.lui-list-row-name:not(.lui-list-row-cover) { color: inherit; text-decoration: none; }
+a.lui-list-row-name:not(.lui-list-row-cover):hover { text-decoration: underline; }
+a.lui-list-row-name:not(.lui-list-row-cover):focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: -2px; border-radius: var(--lantern-radius-sm); }
 .lui-list-row-check { flex: none; display: inline-grid; place-items: center; width: 1rem; height: 1rem; box-sizing: border-box;
   border: 1px solid var(--lantern-border-strong); border-radius: var(--lantern-radius-sm); }
 .lui-list-row-check > .lui-icon { width: 0.75rem; height: 0.75rem; visibility: hidden; }
@@ -5178,7 +5181,7 @@ a.lui-tree-label::after { content: ""; position: absolute; inset: 0; }
 .lui-form-status > span { display: inline-flex; align-items: center; gap: 0.25rem; }
 
 /* ── Settings rows and areas ── */
-.lui-settings-section-line { display: flex; align-items: center; gap: 0.25rem; min-width: 0; }
+.lui-settings-section-line { display: flex; align-items: center; gap: 0.25rem; min-width: 0; overflow-wrap: anywhere; }
 .lui-settings-section-end { display: flex; flex: none; gap: var(--lantern-space-sm); margin-inline-start: auto; }
 .lui-settings-skeleton { max-width: 28rem; }
 .lui-settings-skeleton:last-child { max-width: 18rem; }
