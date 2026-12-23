@@ -131,7 +131,7 @@ defmodule LanternUI.SettingsTest do
       [_, after_sizes] =
         String.split(
           @css,
-          ".lui-select-native { height: var(--lui-control-h-md); padding-inline: var(--lui-control-px-md); }",
+          ".lui-select-native, .lui-select-toggle, .lui-autocomplete-control { height: var(--lui-control-h-md);",
           parts: 2
         )
 
@@ -142,7 +142,7 @@ defmodule LanternUI.SettingsTest do
                ".lui-select-native, .lui-field[data-size] .lui-select-native {\n  padding-right: calc(var(--lui-select-px) + var(--lui-select-icon) + var(--lui-gap-8));"
 
       assert after_sizes =~
-               ".lui-select-native-wrap .lui-select-caret { right: var(--lui-select-px);"
+               ".lui-select-native-wrap .lui-select-caret { width: var(--lui-select-icon);"
     end
   end
 
