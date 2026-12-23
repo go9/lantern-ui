@@ -35,6 +35,7 @@ function fixture({
   onSelect = "command_select",
   closeOn = ["esc", "outside", "select"],
   hotkey = "k",
+  onTab = null,
 } = {}) {
   const attr = (name, value) => (value == null ? "" : `${name}="${value}"`)
 
@@ -47,6 +48,7 @@ function fixture({
       ${attr("phx-target", target)}
       ${attr("data-on-search", onSearch)}
       ${attr("data-on-select", onSelect)}
+      ${attr("data-on-tab", onTab)}
       ${closeOn.map((name) => `data-close-on-${name}`).join(" ")}
       ${open ? "" : "hidden"}>
       <div class="lui-command-backdrop" data-part="backdrop"></div>
@@ -613,4 +615,36 @@ test("Enter with the command key says so", () => {
   open(h)
   keydown(h.input, "Enter", { metaKey: true })
   assert.deepEqual(h.pushEvent, [{ event: "command_select", payload: { value: "t-1", mod: true } }])
+})
+
+describe("on_tab", () => {
+  test("Tab sends the text, keeps the focus and the palette, also without any item", () => {
+    const h = mount({ onTab: "ask", onSearch: null, items: [], target: "3" })
+    open(h)
+    type(h.input, " how to print ")
+    assert.equal(keydown(h.input, "Tab").defaultPrevented, true)
+    assert.deepEqual(h.pushEventTo, [{ target: "3", event: "ask", payload: { query: "how to print" } }])
+    assert.equal(h.document.activeElement, h.input)
+    assert.equal(h.el.hidden, false)
+  })
+
+  test("a search that still waits goes first, so its answer cannot undo this one", () => {
+    const h = mount({ onTab: "ask" })
+    open(h)
+    type(h.input, "print")
+    keydown(h.input, "Tab")
+    assert.deepEqual(h.pushEvent.map(({ event, payload }) => [event, payload.query]), [["command_search", "print"], ["ask", "print"]])
+  })
+
+  test("Shift+Tab, an empty field and a palette without on_tab send nothing", () => {
+    for (const [onTab, text, init] of [["ask", "a", { shiftKey: true }], ["ask", " ", {}], [null, "a", {}]]) {
+      const h = mount({ onTab, onSearch: null })
+      open(h)
+      type(h.input, text)
+      keydown(h.input, "Tab", init)
+      assert.deepEqual(h.pushEvent, [])
+      h.unmount()
+      harness = null
+    }
+  })
 })

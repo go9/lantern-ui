@@ -57,6 +57,15 @@ defmodule LanternUI.CommandTest do
       for name <- ~w(esc outside select), do: assert(html =~ "data-close-on-#{name}")
     end
 
+    test "on_tab is on the hook and named on the field" do
+      html = render_component(&Command.command/1, id: "x", on_tab: "ask", inner_block: [])
+      assert html =~ ~s(data-on-tab="ask")
+      assert html =~ ~s(aria-keyshortcuts="Tab")
+      html = render_component(&Command.command/1, id: "x", inner_block: [])
+      refute html =~ "on-tab"
+      refute html =~ "keyshortcuts"
+    end
+
     test "opt-outs are absent, never a silently ignored attr" do
       html =
         render(fn assigns ->

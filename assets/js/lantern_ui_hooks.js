@@ -1528,7 +1528,16 @@ const LanternCommand = {
 
   onKey(e) {
     const items = this.items()
-    if (!this.open || this.page || !items.length || isComposing(e)) return
+    if (!this.open || this.page || isComposing(e)) return
+    const { onTab } = this.el.dataset
+    const query = this.input.value.trim()
+    if (e.key === "Tab" && !e.shiftKey && onTab && query && e.target === this.input) {
+      e.preventDefault()
+      // A search that still waits goes first: its answer could undo that of this event.
+      if (this.waiting) this.search(0)
+      return this.pushTo(onTab, { query })
+    }
+    if (!items.length) return
     const last = items.length - 1
     const at = this.activeIndex
     const to = { ArrowDown: at < last ? at + 1 : 0, ArrowUp: at > 0 ? at - 1 : last, Home: 0, End: last }[e.key]
