@@ -52,6 +52,10 @@ defmodule LanternUI.QA.PatchLive do
         <:header>Two</:header><:panel>2 {@tick}</:panel>
       </.accordion_item>
     </.accordion>
+    <.collapsible id="collapsible">
+      <:header>Section {@tick}</:header>
+      <input id="collapsible-input" aria-label="Section text" />
+    </.collapsible>
     <.tabs id="tabs-root">
       <.tabs_list id="tabs" aria-label={"Tabs #{@tick}"}>
         <:tab name="a">A</:tab>

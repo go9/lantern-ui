@@ -95,7 +95,14 @@ defmodule Rubric.Measure do
       {"thinking", 5, one_item: %{n: "two"}, state: %{v: "done"}},
       {"diff_viewer", 20, one_line: %{n: "two"}},
       # 20 boxes and 19 lines
-      {"flow_canvas", 39, one_box: %{n: "two"}, selected: %{v: "n3"}}
+      {"flow_canvas", 39, one_box: %{n: "two"}, selected: %{v: "n3"}},
+      {"copy_button", 0, value: %{n: "two"}},
+      {"tags_input", 2, value: %{n: "two"}},
+      {"toggle_group", 0, value: %{n: "two"}},
+      {"file_upload", 0, label: %{n: "two"}},
+      {"shortcut", 0, value: %{n: "two"}},
+      {"collapsible", 0, header: %{n: "two"}, open: %{on: true}},
+      {"relative_time", 0, datetime: %{date: ~D[2026-12-02]}}
     ]
   end
 
@@ -389,6 +396,43 @@ defmodule Rubric.Measure do
     </.message_scroller>
     """
   end
+
+  defp html("tags_input", assigns),
+    do: ~H|<.tags_input name="tags" label="Tags" value={["bug", @n]} />|
+
+  defp html("toggle_group", assigns) do
+    ~H"""
+    <.toggle_group name="days" label="Days" value={[@n]}>
+      <:toggle value="one">One</:toggle>
+      <:toggle value="two">Two</:toggle>
+    </.toggle_group>
+    """
+  end
+
+  defp html("file_upload", assigns) do
+    ~H"""
+    <.file_upload
+      upload={%Phoenix.LiveView.UploadConfig{name: :f, ref: "f-ref"}}
+      on_cancel="x"
+      label={@n}
+    />
+    """
+  end
+
+  defp html("shortcut", assigns), do: ~H|<.shortcut id="sc" key="c" phx-value-n={@n} />|
+  defp html("copy_button", assigns), do: ~H|<.copy_button id="cb" value={@n} />|
+
+  defp html("collapsible", assigns) do
+    ~H"""
+    <.collapsible open={@on}>
+      <:header>{@n}</:header>
+      Text
+    </.collapsible>
+    """
+  end
+
+  defp html("relative_time", assigns),
+    do: ~H|<.relative_time id="rt" datetime={NaiveDateTime.new!(@date, ~T[12:00:00])} />|
 
   defp html("tree", assigns) do
     ~H"""

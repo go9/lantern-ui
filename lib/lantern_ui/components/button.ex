@@ -10,6 +10,7 @@ defmodule LanternUI.Components.Button do
 
   alias LanternUI.Class
   alias LanternUI.Components.Tooltip
+  alias LanternUI.Shared
 
   @colors ~w(primary danger warning success info)
   @variants ~w(solid soft surface outline dashed ghost)
@@ -38,6 +39,13 @@ defmodule LanternUI.Components.Button do
 
       <.button size="icon-sm" variant="ghost" label="Pin" pressed={@pinned} reveal phx-click="pin">
         <.icon name="bookmark" />
+      </.button>
+
+  Say why a button is off with `disabled_reason`. It shows on hover and on focus, and a screen
+  reader reads it. A phone has neither, so put a reason people cannot do without in the page:
+
+      <.button disabled={!@owner?} disabled_reason="Only owners can publish." phx-click="publish">
+        Publish
       </.button>
 
   The text stays on one line. Put text of unknown length in a `span`, and it ends in "…" when
@@ -72,13 +80,19 @@ defmodule LanternUI.Components.Button do
 
   attr(:kbd, :string,
     default: nil,
-    doc: "Shortcut shown after the text, or in the tooltip. It does not bind the key."
+    doc:
+      "Shortcut shown after the text, or in the tooltip. It does not bind the key: `shortcut` does."
   )
 
   attr(:disabled, :boolean,
     default: false,
     doc:
       "Dims it and blocks clicks. A disabled link loses its target and events and leaves the tab order."
+  )
+
+  attr(:disabled_reason, :string,
+    default: nil,
+    doc: "Why it is `disabled`, as a tooltip. The button then stays in the tab order."
   )
 
   attr(:pressed, :boolean,
@@ -107,35 +121,46 @@ defmodule LanternUI.Components.Button do
 
   def button(assigns) do
     icon? = match?("icon" <> _, assigns.size)
+    reason = if assigns.disabled, do: assigns.disabled_reason
 
     assigns =
       assigns
       |> assign(:class, Class.merge(["lui-btn", assigns.reveal && "lui-reveal", assigns.class]))
       |> assign(:link?, !!(assigns.navigate || assigns.patch || assigns.href))
-      |> assign(:tip?, icon? and is_binary(assigns.label))
+      |> assign(:reason, reason)
+      |> assign(:tip_label, icon? && assigns.label)
+      |> assign(:submit?, Map.get(assigns.rest, :type, "submit") == "submit")
+      |> assign(:form, assigns.rest[:form])
+      |> update(:rest, &if(reason, do: Shared.inert(&1), else: &1))
       |> assign(:inline_kbd, !icon? && assigns.kbd)
 
     ~H"""
-    <Tooltip.tooltip :if={@tip?} placement="bottom" class="lui-icon-btn-tip">
+    <Tooltip.tooltip :if={@tip_label || @reason} placement="bottom" class="lui-icon-btn-tip">
       <:content>
-        <span>{@label}</span>
-        <kbd :if={@kbd} class="lui-icon-btn-kbd">{@kbd}</kbd>
+        <span :if={@tip_label}>{@tip_label}{@reason && ":"}</span>
+        <kbd :if={@tip_label && @kbd} class="lui-icon-btn-kbd">{@kbd}</kbd>
+        <span :if={@reason}>{@reason}</span>
       </:content>
       {control(assigns)}
     </Tooltip.tooltip>
-    {if !@tip?, do: control(assigns)}
+    {if !(@tip_label || @reason), do: control(assigns)}
     """
   end
 
   defp control(assigns) do
     ~H"""
+    <%!-- Off, and first in the form: so Enter in a field does not submit either. --%>
+    <button :if={@reason && @submit? && !@link?} type="submit" form={@form} disabled hidden></button>
     <button
       :if={!@link?}
       class={@class}
       data-variant={@variant}
       data-color={@color}
       data-size={@size}
-      disabled={@disabled}
+      disabled={@disabled && !@reason}
+      type={@reason && "button"}
+      data-disabled={!!@reason}
+      aria-disabled={@reason && "true"}
       aria-pressed={if is_boolean(@pressed), do: to_string(@pressed)}
       aria-label={@label}
       {@rest}
@@ -166,6 +191,7 @@ defmodule LanternUI.Components.Button do
       data-disabled
       role="link"
       aria-disabled="true"
+      tabindex={@reason && "0"}
       aria-label={@label}
       {Map.reject(@rest, fn {name, _} -> String.starts_with?(to_string(name), ~w(phx- on)) end)}
     >

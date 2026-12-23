@@ -29,6 +29,7 @@ defmodule LanternUI.ARIAConformanceTest do
   alias LanternUI.Components.Checkbox
   alias LanternUI.Components.ColorInput
   alias LanternUI.Components.Command
+  alias LanternUI.Components.CopyButton
   alias LanternUI.Components.DataTable
   alias LanternUI.Components.DatePicker
   alias LanternUI.Components.DatetimeField
@@ -36,6 +37,7 @@ defmodule LanternUI.ARIAConformanceTest do
   alias LanternUI.Components.DiffViewer
   alias LanternUI.Components.Dropdown
   alias LanternUI.Components.EmptyState
+  alias LanternUI.Components.FileUpload
   alias LanternUI.Components.FlowCanvas
   alias LanternUI.Components.Form
   alias LanternUI.Components.Layout
@@ -60,7 +62,9 @@ defmodule LanternUI.ARIAConformanceTest do
   alias LanternUI.Components.Switch
   alias LanternUI.Components.Table
   alias LanternUI.Components.Tabs
+  alias LanternUI.Components.TagsInput
   alias LanternUI.Components.Textarea
+  alias LanternUI.Components.ToggleGroup
   alias LanternUI.Components.Tooltip
   alias LanternUI.Components.Tree
 
@@ -84,6 +88,33 @@ defmodule LanternUI.ARIAConformanceTest do
   @hook_owned ["aria-expanded"]
 
   describe "conformant today (regression guard)" do
+    test "tags_input, toggle_group, file_upload: help and errors resolve" do
+      for text <- [[help_text: "Help"], [errors: ["Wrong"]]] do
+        render(fn assigns ->
+          assigns = Map.put(assigns, :text, text)
+
+          ~H"""
+          <TagsInput.tags_input name="tags" label="Tags" value={["bug"]} {@text} />
+          <ToggleGroup.toggle_group name="days" label="Days" value={["mon"]} {@text}>
+            <:toggle value="mon">Mon</:toggle>
+          </ToggleGroup.toggle_group>
+          """
+        end)
+        |> assert_conformant()
+      end
+
+      render(fn assigns ->
+        ~H"""
+        <FileUpload.file_upload
+          upload={%Phoenix.LiveView.UploadConfig{name: :f, ref: "f-ref"}}
+          on_cancel="cancel"
+          label="Files"
+        />
+        """
+      end)
+      |> assert_conformant()
+    end
+
     test "loading_state: a status, and a clock that is hidden" do
       render(fn assigns ->
         ~H"""
@@ -91,6 +122,19 @@ defmodule LanternUI.ARIAConformanceTest do
         """
       end)
       |> assert_conformant()
+    end
+
+    test "copy_field and setting: name, help and error resolve" do
+      render(fn assigns ->
+        ~H"""
+        <CopyButton.copy_field id="key" label="API key" value="abc" secret />
+        <Settings.setting for="digest" label="Digest" help="Weekly." error="Not saved" on_change="save">
+          <Switch.switch id="digest" name="digest" aria-label="Digest" />
+        </Settings.setting>
+        """
+      end)
+      # The tooltips take their name from their own text.
+      |> assert_conformant(hook_owned: ["aria-label"])
     end
 
     test "thinking: the button controls the steps" do
@@ -670,6 +714,32 @@ defmodule LanternUI.ARIAConformanceTest do
         """
       end)
       |> assert_conformant()
+    end
+
+    test "progress parts, tabs in the browser, choices in a menu, areas and a sheet beside the page" do
+      render(fn assigns ->
+        ~H"""
+        <Progress.progress label="Import">
+          <:part label="Done" value={3} />
+          <:part label="Failed" value={1} color="danger" href="/failed" />
+        </Progress.progress>
+        <Tabs.tabs id="install" label="Install with">
+          <:panel label="Mix">one</:panel>
+          <:panel label="Igniter">two</:panel>
+        </Tabs.tabs>
+        <Dropdown.dropdown id="sort" label="Sort">
+          <Dropdown.dropdown_button checked>Show archived</Dropdown.dropdown_button>
+          <Dropdown.dropdown_button radio checked={false}>Newest</Dropdown.dropdown_button>
+        </Dropdown.dropdown>
+        <Settings.settings_page layout="stacked" title="Settings">
+          <:nav patch="/a" active>General</:nav>
+          <Settings.settings_section id="plan" title="Plan">Team</Settings.settings_section>
+        </Settings.settings_page>
+        <Sheet.sheet id="ticket" title="Ticket" modal={false} open>x</Sheet.sheet>
+        <Checkbox.checkbox name="all" label="All" indeterminate />
+        """
+      end)
+      |> assert_conformant(hook_owned: @hook_owned ++ ["aria-label"])
     end
 
     test "split_pane" do

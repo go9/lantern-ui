@@ -137,7 +137,14 @@ defmodule LanternUI do
     evidence_badge: LanternUI.Components.EvidenceBadge,
     decision_row: LanternUI.Components.DecisionRow,
     passage: LanternUI.Components.Passage,
-    agent_rail: LanternUI.Components.AgentRail
+    agent_rail: LanternUI.Components.AgentRail,
+    relative_time: LanternUI.Components.RelativeTime,
+    collapsible: LanternUI.Components.Collapsible,
+    copy_button: LanternUI.Components.CopyButton,
+    shortcut: LanternUI.Components.Shortcut,
+    tags_input: LanternUI.Components.TagsInput,
+    file_upload: LanternUI.Components.FileUpload,
+    toggle_group: LanternUI.Components.ToggleGroup
   }
 
   @doc false
