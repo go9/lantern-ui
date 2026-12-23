@@ -241,55 +241,37 @@ Slots:
 
 ### LanternUI.Components.Autocomplete
 
-Autocomplete for static or LiveView-backed search.
+`autocomplete/1` finds an option by typing.
 
 #### `autocomplete/1`
 
-Autocomplete for static or LiveView-backed search.
+Finds an option by typing, and submits its value.
 
-- `animation` (:string, default "transition duration-150 ease-in-out") — Accepted; has no effect, the motion is token-driven.
-- `animation_enter` (:string, default "opacity-100 scale-100") — Accepted; has no effect.
-- `animation_leave` (:string, default "opacity-0 scale-95") — Accepted; has no effect.
-- `autofocus` (:boolean, default false) — Focus the search input on page load.
-- `class` (:any) — Extra classes merged onto the field wrapper.
-- `clearable` (:boolean, default false) — Show a button that clears the selection.
-- `debounce` (:integer, default 200) — Server-search debounce in milliseconds.
-- `description` (:string) — Description between label and control.
-- `disabled` (:boolean, default false) — Disable searching and selection.
-- `errors` (:list, default []) — Validation messages; derived from field when used.
-- `field` ({:struct, Phoenix.HTML.FormField}) — Form field; derives id, name, value, and errors.
-- `help_text` (:string) — Help line shown when there are no errors.
-- `id` (:any) — Element id; derived from field when omitted.
-- `label` (:string) — Primary label above the control.
-- `name` (:any) — Form input name; derived from field when omitted.
-- `no_results_text` (:string, default "No results") — Empty copy; an optional `%{query}` placeholder is replaced in the browser.
-- `on_search` (:string) — LiveView search event receiving `%{"query" => query}`.
-- `open_on_focus` (:boolean, default false) — Open the suggestions when focused.
-- `options` (:list, default []) — Choices as values, tuples, tuple-child groups, or `{:group, label, children}`.
-- `placeholder` (:string, default "Search…") — Placeholder shown in the search input.
-- `rest` (:global) — Form and LiveView attributes passed to the hidden value input.
-- `search_mode` (:string, values: contains, starts-with, exact, default "contains") — Static matching mode.
-- `search_threshold` (:integer, default 0) — Characters required before searching.
-- `size` (:string, values: xs, sm, md, lg, xl, default "md") — Control density and type scale.
-- `sublabel` (:string) — Secondary label beside the primary label.
-- `value` (:any) — Current selected value.
+- `class` (:any) — Extra classes for the whole field.
+- `clearable` (:boolean, default false) — Adds a clear button, and leaving the input empty clears it.
+- `debounce` (:integer, default 200) — Milliseconds without a key before `on_search` is sent.
+- `description` (:string) — Text between the label and the control.
+- `disabled` (:boolean, default false) — Dims it and submits nothing.
+- `errors` (:list, default []) — Error messages.
+- `field` ({:struct, Phoenix.HTML.FormField}) — Form field.
+- `help_text` (:string) — Text under the control.
+- `id` (:any) — Id of the text input.
+- `label` (:string) — Label above it.
+- `name` (:any) — Input name.
+- `no_results_text` (:string, default "No results") — Shown when nothing matches.
+- `on_search` (:string) — Event that asks the server for options, with `%{"query" => text}`.
+- `options` (:list, default []) — Values, `{label, value}` tuples, or `%{label, value}` maps.
+- `placeholder` (:string, default "Search…") — Shown in the empty input.
+- `rest` (:global) — `form` and `phx-change` go to the form control, the rest to the text input.
+- `search_threshold` (:integer, default 0) — Characters to type before options show.
+- `size` (:string, values: xs, sm, md, lg, xl, default "md") — Height: `xs` 24px, `sm` 28px, `md` 32px, `lg` 36px, `xl` 40px, like a button.
+- `sublabel` (:string) — Quiet text beside the label.
+- `value` (:any) — The chosen value.
 Slots:
-- `:empty_state` — Custom content displayed when no result matches.
-  - `class` — Classes for the empty-state container.
-- `:footer` — Content at the bottom of the suggestions panel.
-  - `class` — Classes for the footer container.
-- `:header` — Content at the top of the suggestions panel.
-  - `class` — Classes for the header container.
-- `:inner_prefix` — Content inside the control before the input.
-  - `class` — Classes for the affix container.
-- `:inner_suffix` — Content inside the control after the input.
-  - `class` — Classes for the affix container.
-- `:option` — Rich option content; receives `{label, value}`.
-  - `class` — Classes for each rich option.
-- `:outer_prefix` — Content outside the control before it.
-  - `class` — Classes for the affix container.
-- `:outer_suffix` — Content outside the control after it.
-  - `class` — Classes for the affix container.
+- `:empty_state` — Replaces `no_results_text`.
+- `:inner_prefix` — Inside the control, before the text.
+- `:inner_suffix` — Inside the control, after the text.
+- `:option` — Content of an option.
 
 ### LanternUI.Components.Avatar
 
@@ -512,85 +494,74 @@ Native color picker paired with a hex readout.
 
 ### LanternUI.Components.Command
 
-Command palette (⌘K dialog) — a modal combobox over a listbox of actions.
+`command/1` is a palette that people open with ⌘K to find something or run an action.
 
 #### `command/1`
 
-Command palette (⌘K dialog) — a modal combobox over a listbox of actions.
+A dialog with a search input above a list of items.
 
-- `backdrop_class` (:any) — Extra classes on the dimmed backdrop.
-- `class` (:any) — Extra classes on the dialog panel.
-- `close_on_esc` (:boolean, default true) — Close when Escape is pressed.
-- `close_on_outside_click` (:boolean, default true) — Close when the backdrop is clicked.
-- `close_on_select` (:boolean, default true) — Close the palette after an item is chosen.
-- `container_class` (:any) — Extra classes on the overlay root.
-- `debounce` (:integer, default 200) — Search debounce in milliseconds.
-- `hotkey` (:string, default "k") — Key that opens the palette with Meta/Ctrl.
-- `id` (:string, required) — Stable DOM id used by open_dialog/close_dialog.
-- `label` (:string, default "Command palette") — Accessible name for the dialog and the results listbox.
-- `list_class` (:any) — Extra classes on the scrollable results list.
-- `loading` (:boolean, default false) — Show the loading row above the results.
-- `on_search` (:string, default "command_search") — LiveView event pushed with `%{"query" => query}`.
-- `on_select` (:string, default "command_select") — LiveView event pushed with `%{"value" => value}` when an item without its own `phx-click` is activated.
-- `open` (:boolean, default false) — Render already open (server-driven palettes).
-- `placeholder` (:string, default "Type a command or search…") — Search input placeholder.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through to the overlay root.
-- `search_on_open` (:boolean, default true) — Push `on_search` with the current query when the palette opens.
-- `target` (:any) — LiveComponent to send `on_search`/`on_select` to, as `@myself`.
+- `backdrop_class` (:any) — Extra classes for the backdrop.
+- `class` (:any) — Extra classes for the panel.
+- `close_on_esc` (:boolean, default true) — Close on Escape.
+- `close_on_outside_click` (:boolean, default true) — Close on a click beside the panel.
+- `close_on_select` (:boolean, default true) — Close when an item is chosen.
+- `container_class` (:any) — Extra classes for the overlay around it.
+- `debounce` (:integer, default 200) — Milliseconds without a key before `on_search` is sent.
+- `hotkey` (:any, default "k") — Key that opens and closes it with ⌘ or Ctrl.
+- `id` (:string, required) — Id, for `LanternUI.open_dialog/1` and `close_dialog/1`.
+- `label` (:string, default "Command palette") — Accessible name.
+- `loading` (:boolean, default false) — Shows a spinner above the items.
+- `on_search` (:any, default "command_search") — Event with `%{"query" => text}`, sent on open and while people type.
+- `on_select` (:any, default "command_select") — Event with `%{"value" => value}` when an item without a `phx-click` is chosen.
+- `open` (:boolean, default false) — Opens or closes it when it changes.
+- `placeholder` (:string, default "Type a command or search…") — Shown in the empty input.
+- `rest` (:global) — HTML attributes for the overlay.
+- `target` (:any) — `@myself`, when a LiveComponent renders it and handles the events.
 Slots:
-- `:footer` — Sticky footer under the results (hints, counts).
-- `:inner_block` (required) — Results: groups, items, separators, empty state.
+- `:footer` — Stays under the list, for hints or a count.
+- `:inner_block` (required) — Items, groups, separators and the empty text.
 
 #### `command_empty/1`
 
-Command palette (⌘K dialog) — a modal combobox over a listbox of actions.
+Says that nothing matches.
 
-- `class` (:any) — Extra classes merged onto the empty state.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
+- `class` (:any) — Extra classes.
+- `rest` (:global) — HTML attributes.
 Slots:
-- `:inner_block` (required) — Empty-state copy.
+- `:inner_block` (required) — The text.
 
 #### `command_group/1`
 
-Command palette (⌘K dialog) — a modal combobox over a listbox of actions.
+Items under a heading.
 
-- `class` (:any) — Extra classes merged onto the group.
-- `id` (:any) — Element id; auto-generated when omitted.
-- `label` (:string) — Section heading rendered above the items.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
+- `class` (:any) — Extra classes.
+- `id` (:any) — Id.
+- `label` (:string) — The heading.
+- `rest` (:global) — HTML attributes.
 Slots:
-- `:inner_block` (required) — Items belonging to this group.
+- `:inner_block` (required) — The items.
 
 #### `command_item/1`
 
-Command palette (⌘K dialog) — a modal combobox over a listbox of actions.
+One thing to choose.
 
-- `class` (:any) — Extra classes merged onto the row.
-- `disabled` (:boolean, default false) — Render the row unselectable.
-- `id` (:any) — Element id; auto-generated when omitted.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes.
-- `value` (:any) — Value sent as `%{"value" => value}` when the item is selected.
+- `class` (:any) — Extra classes.
+- `disabled` (:boolean, default false) — Dims it.
+- `id` (:any) — Id.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `value` (:any) — What `on_select` sends.
 Slots:
-- `:description` — Secondary line under the label.
-- `:icon` — Leading icon or avatar.
-- `:inner_block` (required) — Item label.
-- `:shortcut` — Trailing keyboard hint or badge.
+- `:description` — Second, quieter line.
+- `:icon` — Icon or avatar before the text.
+- `:inner_block` (required) — The text.
+- `:shortcut` — Key at the end.
 
 #### `command_separator/1`
 
-Command palette (⌘K dialog) — a modal combobox over a listbox of actions.
+A line between items or groups.
 
-- `class` (:any) — Extra classes merged onto the separator.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-
-#### `command_shortcut/1`
-
-Command palette (⌘K dialog) — a modal combobox over a listbox of actions.
-
-- `class` (:any) — Extra classes merged onto the shortcut hint.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-Slots:
-- `:inner_block` (required) — Keyboard hint text, e.g.
+- `class` (:any) — Extra classes.
+- `rest` (:global) — HTML attributes.
 
 ### LanternUI.Components.DataTable
 
@@ -2036,40 +2007,39 @@ Slots:
 
 ### LanternUI.Components.Select
 
-Select — a `FormField`-aware select with a rich listbox path and a `native` fallback.
+`select/1` picks one option, or several, from a list.
 
 #### `select/1`
 
-Select — a `FormField`-aware select with a rich listbox path and a `native` fallback.
+Picks from a list of options.
 
-- `class` (:any) — Extra classes merged onto the root element.
-- `clearable` (:boolean, default false) — show a clear (×) button that resets the selection.
-- `controlled` (:boolean, default false) — server-driven mode: the server `value` is truth and patches flow into the Zag machine (non-searchable rich path only).
-- `description` (:string) — Helper text under the label stack.
-- `disabled` (:boolean, default false) — Render disabled and non-interactive.
-- `errors` (:list, default []) — Validation messages; derived from field when used.
-- `field` ({:struct, Phoenix.HTML.FormField}) — Form field; derives id, name, value, and errors.
-- `help_text` (:string) — Trailing help line under the field when no errors.
-- `id` (:any) — Element id.
-- `include_hidden` (:boolean, default true) — Emit a blank hidden input so empty submits.
-- `label` (:string) — Primary label above the control.
-- `max` (:integer) — max selections when multiple
-- `multiple` (:boolean, default false) — multi-select; submits name[] hidden inputs
-- `name` (:any) — Form input name; derived from field when omitted.
-- `native` (:boolean, default false) — Use a native <select> instead of the rich listbox.
-- `on_change` (:string) — server event pushed with `%{id, value}` when the Zag select value changes (non-searchable rich path only).
-- `on_change_client` (:string) — bubbling DOM CustomEvent dispatched with `%{id, value}` on Zag value changes (non-searchable rich path only).
-- `options` (:list, default []) — Choices as values, {label, value} tuples, or %{label, value} maps; a map's optional `keywords` list adds hidden search terms (searchable path) and an Enter on an exact keyword picks that option.
-- `placeholder` (:string, default "Select…") — Toggle text when nothing is selected.
-- `prompt` (:string) — blank first option (native path)
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `search_input_placeholder` (:string, default "Search…") — Placeholder for the listbox search input.
-- `search_no_results_text` (:string, default "No results") — Empty-state copy when search matches nothing.
-- `search_threshold` (:integer) — auto-enable search at N+ options
-- `searchable` (:boolean, default false) — search box inside the listbox
-- `size` (:string, values: xs, sm, md, lg, xl, default "md") — Control density / type scale.
-- `sublabel` (:string) — Secondary label line under the primary label.
-- `value` (:any) — Selected value(s); list when multiple.
+- `class` (:any) — Extra classes for the whole field.
+- `clearable` (:boolean, default false) — Adds a clear button, and Delete clears it.
+- `controlled` (:boolean, default false) — Deprecated.
+- `description` (:string) — Text between the label and the control.
+- `disabled` (:boolean, default false) — Dims it and submits nothing.
+- `errors` (:list, default []) — Error messages.
+- `field` ({:struct, Phoenix.HTML.FormField}) — Form field.
+- `help_text` (:string) — Text under the control.
+- `id` (:any) — Id of the button or `<select>`.
+- `include_hidden` (:boolean, default true) — Deprecated.
+- `label` (:string) — Label above it.
+- `multiple` (:boolean, default false) — Pick several.
+- `name` (:any) — Input name.
+- `native` (:boolean, default false) — Use the browser's own list.
+- `on_change` (:string) — Event sent on a pick with `%{"id" => id, "value" => values}`, always a list.
+- `on_change_client` (:string) — Name of a bubbling DOM event with the same content in `detail`.
+- `options` (:list, default []) — Values, `{label, value}` tuples, or `%{label, value, keywords}` maps.
+- `placeholder` (:string, default "Select…") — Shown while nothing is chosen.
+- `prompt` (:string) — First, empty option of a `native` select.
+- `rest` (:global) — `form`, `required` and `phx-change` go to the form control, the rest to the button.
+- `search_input_placeholder` (:string, default "Search…") — Placeholder and accessible name of the search box.
+- `search_no_results_text` (:string, default "No results") — Shown when the search finds nothing.
+- `search_threshold` (:integer) — Deprecated.
+- `searchable` (:boolean, default false) — Adds a search box to the list.
+- `size` (:string, values: xs, sm, md, lg, xl, default "md") — Height: `xs` 24px, `sm` 28px, `md` 32px, `lg` 36px, `xl` 40px, like a button.
+- `sublabel` (:string) — Quiet text beside the label.
+- `value` (:any) — The chosen value, or a list of them with `multiple`.
 
 ### LanternUI.Components.Separator
 
@@ -3966,41 +3936,16 @@ From `docs/components.md` (Autocomplete):
 
 ```heex
 <.autocomplete field={@form[:country]} options={@countries} clearable />
-```
 
-From `docs/components.md` (Autocomplete):
-
-```heex
-<.autocomplete
-  field={@form[:user_id]}
-  options={@user_results}
-  on_search="search_users"
-  search_threshold={2}
-  debounce={250}
-  open_on_focus
-  clearable
->
-  <:option :let={{name, id}}>
-    <strong>{name}</strong> <small>#{id}</small>
-  </:option>
-  <:empty_state>No matching users</:empty_state>
-</.autocomplete>
+<.autocomplete field={@form[:user_id]} options={@users} on_search="search_users" debounce={250} />
 ```
 
 From `docs/components.md` (Command palette):
 
 ```heex
 <.command id="cmd-k" on_search="command_search" on_select="command_select">
-  <.command_group label="Tickets">
-    <.command_item :for={t <- @results} value={t.id}>
-      {t.title}
-      <:icon><.icon name="inbox" /></:icon>
-      <:description>{t.project}</:description>
-      <:shortcut>⏎</:shortcut>
-    </.command_item>
-  </.command_group>
-  <.command_empty :if={@results == []}>No matches for “{@query}”</.command_empty>
-  <:footer>↑↓ to navigate · ⏎ to select</:footer>
+  <.command_item :for={ticket <- @results} value={ticket.id}>{ticket.title}</.command_item>
+  <.command_empty :if={@results == []}>No ticket matches.</.command_empty>
 </.command>
 ```
 

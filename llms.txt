@@ -66,7 +66,7 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Autocomplete
 
-- `autocomplete/1` — Autocomplete for static or LiveView-backed search.
+- `autocomplete/1` — Finds an option by typing, and submits its value.
 
 ### LanternUI.Components.Avatar
 
@@ -112,12 +112,11 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Command
 
-- `command/1` — Command palette (⌘K dialog) — a modal combobox over a listbox of actions.
-- `command_empty/1` — Command palette (⌘K dialog) — a modal combobox over a listbox of actions.
-- `command_group/1` — Command palette (⌘K dialog) — a modal combobox over a listbox of actions.
-- `command_item/1` — Command palette (⌘K dialog) — a modal combobox over a listbox of actions.
-- `command_separator/1` — Command palette (⌘K dialog) — a modal combobox over a listbox of actions.
-- `command_shortcut/1` — Command palette (⌘K dialog) — a modal combobox over a listbox of actions.
+- `command/1` — A dialog with a search input above a list of items.
+- `command_empty/1` — Says that nothing matches.
+- `command_group/1` — Items under a heading.
+- `command_item/1` — One thing to choose.
+- `command_separator/1` — A line between items or groups.
 
 ### LanternUI.Components.DataTable
 
@@ -325,7 +324,7 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Select
 
-- `select/1` — Select — a `FormField`-aware select with a rich listbox path and a `native` fallback.
+- `select/1` — Picks from a list of options.
 
 ### LanternUI.Components.Separator
 
@@ -1566,41 +1565,16 @@ From `docs/components.md` (Autocomplete):
 
 ```heex
 <.autocomplete field={@form[:country]} options={@countries} clearable />
-```
 
-From `docs/components.md` (Autocomplete):
-
-```heex
-<.autocomplete
-  field={@form[:user_id]}
-  options={@user_results}
-  on_search="search_users"
-  search_threshold={2}
-  debounce={250}
-  open_on_focus
-  clearable
->
-  <:option :let={{name, id}}>
-    <strong>{name}</strong> <small>#{id}</small>
-  </:option>
-  <:empty_state>No matching users</:empty_state>
-</.autocomplete>
+<.autocomplete field={@form[:user_id]} options={@users} on_search="search_users" debounce={250} />
 ```
 
 From `docs/components.md` (Command palette):
 
 ```heex
 <.command id="cmd-k" on_search="command_search" on_select="command_select">
-  <.command_group label="Tickets">
-    <.command_item :for={t <- @results} value={t.id}>
-      {t.title}
-      <:icon><.icon name="inbox" /></:icon>
-      <:description>{t.project}</:description>
-      <:shortcut>⏎</:shortcut>
-    </.command_item>
-  </.command_group>
-  <.command_empty :if={@results == []}>No matches for “{@query}”</.command_empty>
-  <:footer>↑↓ to navigate · ⏎ to select</:footer>
+  <.command_item :for={ticket <- @results} value={ticket.id}>{ticket.title}</.command_item>
+  <.command_empty :if={@results == []}>No ticket matches.</.command_empty>
 </.command>
 ```
 
