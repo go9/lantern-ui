@@ -175,57 +175,14 @@ defmodule LanternUI.Agent.TaskPlan do
             </Button.button>
           </div>
           <ol class="lui-agent-plan-steps">
-            <li
+            <.step
               :for={{step, i} <- Enum.with_index(@step)}
-              data-id={step[:id]}
-              data-state={step[:state] || "todo"}
-              aria-current={step[:state] in ~w(running waiting) && "step"}
-            >
-              <div class="lui-agent-plan-step">
-                <.mark id={"#{@id}-#{step[:id] || i}"} state={step[:state] || "todo"} />
-                <span class="lui-agent-plan-text">
-                  <span data-part="title" aria-hidden={step[:state] == "running" && "true"}>{render_slot(
-                    step
-                  )}</span>
-                  <span aria-hidden={step[:state] != "running" && "true"}><.shimmer>
-                    {step[:doing] || render_slot(step)}
-                  </.shimmer></span>
-                </span>
-                <span :if={step[:state] == "done" && step[:result]} class="lui-agent-plan-result">{step[
-                  :result
-                ]}</span>
-                <span :if={step[:state] == "skipped"} class="lui-agent-plan-result" aria-hidden="true">Skipped</span>
-              </div>
-              <div :if={step[:ask]} class="lui-agent-plan-fold" data-open={step[:state] == "waiting"}>
-                <div>
-                  <div class="lui-agent-plan-ask">
-                    <p>{step[:ask]}</p>
-                    <Button.button
-                      :if={@on_approve}
-                      variant="solid"
-                      size="sm"
-                      class="lui-agent-btn"
-                      phx-click={@on_approve}
-                      phx-value-id={step[:id]}
-                      phx-target={@target}
-                    >
-                      Approve
-                    </Button.button>
-                    <Button.button
-                      :if={@on_skip}
-                      variant="ghost"
-                      size="sm"
-                      class="lui-agent-btn"
-                      phx-click={@on_skip}
-                      phx-value-id={step[:id]}
-                      phx-target={@target}
-                    >
-                      Skip
-                    </Button.button>
-                  </div>
-                </div>
-              </div>
-            </li>
+              id={"#{@id}-#{step[:id] || i}"}
+              step={step}
+              on_approve={@on_approve}
+              on_skip={@on_skip}
+              target={@target}
+            />
           </ol>
           <.editor :if={@on_edit} id={@id} />
           <div class="lui-agent-plan-foot">
@@ -274,6 +231,67 @@ defmodule LanternUI.Agent.TaskPlan do
         </div>
       </div>
     </section>
+    """
+  end
+
+  attr(:id, :string, required: true)
+  attr(:step, :map, required: true)
+  attr(:on_approve, :any, required: true)
+  attr(:on_skip, :any, required: true)
+  attr(:target, :any, required: true)
+
+  defp step(assigns) do
+    ~H"""
+    <li
+      data-id={@step[:id]}
+      data-state={@step[:state] || "todo"}
+      aria-current={@step[:state] in ~w(running waiting) && "step"}
+    >
+      <div class="lui-agent-plan-step">
+        <.mark id={@id} state={@step[:state] || "todo"} />
+        <span class="lui-agent-plan-text">
+          <span data-part="title" aria-hidden={@step[:state] == "running" && "true"}>{render_slot(
+            @step
+          )}</span>
+          <span aria-hidden={@step[:state] != "running" && "true"}><.shimmer>
+            {@step[:doing] || render_slot(@step)}
+          </.shimmer></span>
+        </span>
+        <span :if={@step[:state] == "done" && @step[:result]} class="lui-agent-plan-result">{@step[
+          :result
+        ]}</span>
+        <span :if={@step[:state] == "skipped"} class="lui-agent-plan-result" aria-hidden="true">Skipped</span>
+      </div>
+      <div :if={@step[:ask]} class="lui-agent-plan-fold" data-open={@step[:state] == "waiting"}>
+        <div>
+          <div class="lui-agent-plan-ask">
+            <p>{@step[:ask]}</p>
+            <Button.button
+              :if={@on_approve}
+              variant="solid"
+              size="sm"
+              class="lui-agent-btn"
+              phx-click={@on_approve}
+              phx-value-id={@step[:id]}
+              phx-target={@target}
+            >
+              Approve
+            </Button.button>
+            <Button.button
+              :if={@on_skip}
+              variant="ghost"
+              size="sm"
+              class="lui-agent-btn"
+              phx-click={@on_skip}
+              phx-value-id={@step[:id]}
+              phx-target={@target}
+            >
+              Skip
+            </Button.button>
+          </div>
+        </div>
+      </div>
+    </li>
     """
   end
 

@@ -373,7 +373,11 @@ defmodule Rubric.Measure do
   defp html("task_rows", assigns) do
     ~H"""
     <.task_rows>
-      <.task_row :for={i <- 1..5} id={"tr-#{i}"} state={if(@v == "done", do: "done", else: "running")}>
+      <.task_row
+        :for={i <- 1..5}
+        id={"tr-#{i}"}
+        state={if(i == 3 and @v == "done", do: "done", else: "running")}
+      >
         {if i == 3, do: @n, else: "Task #{i}"}
         <:step detail="sent">Draft</:step>
       </.task_row>

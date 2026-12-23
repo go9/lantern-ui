@@ -12,12 +12,12 @@ defmodule LanternUI.Agent.TaskRows do
   alias LanternUI.Components.Badge
   alias LanternUI.Shared
 
-  # What the pill says, and what screen readers hear.
+  # What screen readers hear.
   @words %{
-    "running" => {nil, nil, "Running"},
-    "retrying" => {"danger", "Failed", "Failed, trying again"},
-    "failed" => {"danger", "Failed", "Failed"},
-    "done" => {"success", "Completed", "Completed"}
+    "running" => "Running",
+    "retrying" => "Failed, trying again",
+    "failed" => "Failed",
+    "done" => "Completed"
   }
 
   @doc ~S"""
@@ -107,14 +107,8 @@ defmodule LanternUI.Agent.TaskRows do
   end
 
   def task_row(assigns) do
-    {color, pill, spoken} = @words[assigns.state] || {nil, nil, nil}
-
-    assigns =
-      assigns
-      |> Shared.put_id(assigns.id, "task")
-      |> assign(color: color, pill: pill, spoken: spoken, open?: assigns.open == true)
-      # `end` is a word of Elixir, so `@end` does not compile.
-      |> assign(:right, assigns.end)
+    # `end` is a word of Elixir, so `@end` does not compile.
+    assigns = assigns |> Shared.put_id(assigns.id, "task") |> assign(:right, assigns.end)
 
     ~H"""
     <div id={@id} class={Class.merge(["lui-agent-task", @class])} {@rest}>
@@ -127,23 +121,31 @@ defmodule LanternUI.Agent.TaskRows do
             <button
               :if={@step != []}
               type="button"
-              aria-expanded={to_string(@open?)}
+              aria-expanded={to_string(@open == true)}
               aria-controls={"#{@id}-steps"}
               phx-click={Parts.toggle("#{@id}-steps")}
             >{render_slot(@inner_block)}</button>
             {if @step == [], do: render_slot(@inner_block)}
-            <span :if={@spoken} class="lui-sr-only">{@spoken}</span>
+            <span :if={word(@state)} class="lui-sr-only">{word(@state)}</span>
           </div>
           <div :if={@meta != []} class="lui-agent-task-meta">{render_slot(@meta)}</div>
         </div>
         <div :if={@right != []} class="lui-agent-task-end">{render_slot(@right)}</div>
         <Parts.elapsed id={"#{@id}-timer"} started_at={@started_at} finished_at={@finished_at} />
-        <Badge.badge :if={@pill} color={@color} class="lui-agent-tag" aria-hidden="true">
-          {@pill}<.icon :if={@state == "retrying"} name="arrow-path" />
+        <Badge.badge
+          :if={@state in ~w(retrying failed done)}
+          color={if @state == "done", do: "success", else: "danger"}
+          class="lui-agent-tag"
+          aria-hidden="true"
+        >
+          {if @state == "done", do: "Completed", else: "Failed"}<.icon
+            :if={@state == "retrying"}
+            name="arrow-path"
+          />
         </Badge.badge>
         <.icon :if={@step != []} name="chevron-down" class="lui-agent-task-chevron" />
       </div>
-      <Parts.reveal :if={@step != []} id={"#{@id}-steps"} open={@open?}>
+      <Parts.reveal :if={@step != []} id={"#{@id}-steps"} open={@open == true}>
         <ul class="lui-agent-task-steps" role="list">
           <li :for={{step, i} <- Enum.with_index(@step)} style={"--i: #{min(i, 3)}"}>
             <span>{render_slot(step)}</span><span :if={step[:detail]}>{step[:detail]}</span>
@@ -153,6 +155,8 @@ defmodule LanternUI.Agent.TaskRows do
     </div>
     """
   end
+
+  defp word(state), do: @words[state]
 
   attr(:id, :string, required: true)
   attr(:state, :string, required: true)
