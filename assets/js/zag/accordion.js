@@ -12,8 +12,8 @@
 // collapsed, as before.
 //
 // Two modes, inferred from attrs (public attrs otherwise unchanged):
-//   * client (default) — Zag owns the value from `data-default-value`
-//     (JSON list of expanded item ids, `[]` when none).
+//   * client (default) — Zag owns the value, starting from the items the
+//     server rendered open.
 //   * server-driven (`controlled`) — the server value (`data-value`) is
 //     truth; toggles flow out through `on_change`, patches flow in.
 
@@ -123,8 +123,7 @@ function serverValueKey(el) {
 }
 
 /**
- * Client initial when the server names no explicit default: read the
- * `expanded` flags the server rendered (`data-state="open"` items). The
+ * Client initial: read the `expanded` flags the server rendered (`data-state="open"` items). The
  * parent component cannot see children's flags, so the DOM is the source.
  */
 function domExpandedValues(el) {
@@ -137,10 +136,8 @@ function domExpandedValues(el) {
 }
 
 function initialBinding(el) {
-  if (!isZagValueControlled(el) && el.dataset.defaultValue === undefined) {
-    // No explicit default: inherit the server-rendered `expanded` flags.
-    return { defaultValue: domExpandedValues(el) }
-  }
+  // Server-driven takes `data-value`; otherwise the server-rendered `expanded` flags.
+  if (!isZagValueControlled(el)) return { defaultValue: domExpandedValues(el) }
   return readStringListControlledZagProps(el)
 }
 

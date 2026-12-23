@@ -3206,13 +3206,16 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
 .lui-accordion-title { flex: 1; min-width: 0; }
 
 .lui-accordion-icon {
-  width: 1.1em;
-  height: 1.1em;
+  width: 0.4em;
+  height: 0.4em;
   flex-shrink: 0;
-  color: var(--lantern-fg-muted);
-  transition: transform var(--lui-accordion-duration, 300ms) var(--lantern-ease);
+  margin-inline-end: 0.2em;
+  border: solid var(--lantern-fg-muted);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  transition: transform var(--lantern-duration) var(--lantern-ease);
 }
-.lui-accordion-trigger[aria-expanded="true"] .lui-accordion-icon { transform: rotate(180deg); }
+.lui-accordion-trigger[aria-expanded="true"] .lui-accordion-icon { transform: rotate(225deg); }
 
 .lui-accordion-panel[hidden] { display: none; }
 .lui-accordion-body {

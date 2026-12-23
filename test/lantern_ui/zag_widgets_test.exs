@@ -133,7 +133,7 @@ defmodule LanternUI.ZagWidgetsTest do
       html =
         render(fn assigns ->
           ~H"""
-          <Accordion.accordion id="faq" controlled value={["ret"]}>
+          <Accordion.accordion id="faq" value={["ret"]}>
             <Accordion.accordion_item id="ship">
               <:header>Shipping</:header>
               <:panel>Worldwide.</:panel>

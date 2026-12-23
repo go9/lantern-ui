@@ -20,7 +20,6 @@ defmodule LanternUI.AccordionTest do
         class="root-extra"
         multiple
         prevent_all_closed
-        animation_duration={175}
         data-testid="accordion"
       >
         <.accordion_item
@@ -79,8 +78,6 @@ defmodule LanternUI.AccordionTest do
       assert Floki.attribute(root, "phx-hook") == ["LanternAccordion"]
       assert Floki.attribute(root, "data-multiple") == ["true"]
       assert Floki.attribute(root, "data-prevent-all-closed") == ["true"]
-      assert Floki.attribute(root, "data-animation-duration") == ["175"]
-      assert Floki.attribute(root, "style") == ["--lui-accordion-duration: 175ms"]
       assert Floki.attribute(root, "data-testid") == ["accordion"]
 
       item = Floki.find(doc, "#first")
@@ -99,14 +96,13 @@ defmodule LanternUI.AccordionTest do
       assert Floki.find(doc, "#second-trigger .lui-accordion-icon") != []
     end
 
-    test "defaults are single-open, closable, 300ms, collapsed, and icon-visible" do
+    test "defaults are single-open, closable, collapsed, and icon-visible" do
       html = render(&basic/1)
       doc = Floki.parse_fragment!(html)
       root = Floki.find(doc, "#faq")
 
       assert Floki.attribute(root, "data-multiple") == ["false"]
       assert Floki.attribute(root, "data-prevent-all-closed") == ["false"]
-      assert Floki.attribute(root, "data-animation-duration") == ["300"]
       assert Floki.attribute(Floki.find(doc, "#shipping-trigger"), "aria-expanded") == ["false"]
       assert Floki.find(doc, "#shipping-trigger .lui-accordion-icon") != []
     end
@@ -171,6 +167,58 @@ defmodule LanternUI.AccordionTest do
       assert html =~ ~s(data-item="yes")
     end
 
+    test "value hands the open state to the server, an empty list included" do
+      for {value, controlled, encoded} <- [
+            {nil, [], []},
+            {[], ["data-controlled"], ["[]"]},
+            {["one"], ["data-controlled"], [~s(["one"])]}
+          ] do
+        html =
+          render(
+            fn assigns ->
+              ~H"""
+              <Accordion.accordion id="a" value={@value}>
+                <Accordion.accordion_item id="one">
+                  <:header>One</:header>
+                  <:panel>Panel</:panel>
+                </Accordion.accordion_item>
+              </Accordion.accordion>
+              """
+            end,
+            %{value: value}
+          )
+
+        root = html |> Floki.parse_fragment!() |> Floki.find("#a")
+        assert Enum.map(Floki.attribute(root, "data-controlled"), fn _ -> "data-controlled" end) == controlled
+        assert Floki.attribute(root, "data-value") == encoded
+      end
+    end
+
+    test "optional attributes accept nil" do
+      html =
+        render(fn assigns ->
+          ~H"""
+          <Accordion.accordion
+            id={nil}
+            class={nil}
+            multiple={nil}
+            prevent_all_closed={nil}
+            value={nil}
+            on_change={nil}
+            on_change_client={nil}
+          >
+            <Accordion.accordion_item id={nil} class={nil} expanded={nil} icon={nil}>
+              <:header>One</:header>
+              <:panel>Panel</:panel>
+            </Accordion.accordion_item>
+          </Accordion.accordion>
+          """
+        end)
+
+      assert html =~ ~s(data-multiple="false")
+      assert html =~ ~s(aria-expanded="false")
+    end
+
     test "consumer classes merge base-first on root, item, header, and panel" do
       html = render(&Fixture.representative/1)
       assert html =~ ~s(class="lui-accordion root-extra")
@@ -191,8 +239,8 @@ defmodule LanternUI.AccordionTest do
       assert html =~ ~s(data-part="item")
       assert html =~ "We ship worldwide."
       assert html =~ "Thirty days."
-      assert html =~ ~s(role="heading")
-      assert html =~ ~s(aria-level="3")
+      headers = Floki.find(Floki.parse_fragment!(html), "h3.lui-accordion-header > button")
+      assert length(headers) == 2
       assert html =~ ~s(role="region")
       assert html =~ ~s(aria-labelledby="shipping-trigger")
     end
