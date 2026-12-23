@@ -1646,7 +1646,7 @@ const LanternAutocomplete = {
   mounted() {
     this.open = false
     this.active = null // value of the marked option, so that it survives a patch
-    this.typed = false // after typing, the first result is marked
+    this.typed = false // after typing the first result is marked, until people move the mark
     this.search = null // the search that is waiting for its answer
     this.labels = new Map() // of every option seen: the chosen one may leave the list
     this.capture()
@@ -1728,6 +1728,10 @@ const LanternAutocomplete = {
     return this.options().filter((option) => !option.hidden)
   },
 
+  list() {
+    return this.options().map((option) => option.dataset.value).join("\n")
+  },
+
   labelOf(option) {
     return option.dataset.label || option.textContent.trim()
   },
@@ -1749,7 +1753,11 @@ const LanternAutocomplete = {
     }
     const visible = this.visible()
     let active = visible.find((option) => option.dataset.value === this.active)
-    if (!active && this.typed && !this.search) active = visible[0]
+    if (this.typed) {
+      // A handler may reply before its options are there. Until the list changes only a match counts.
+      const old = this.old === this.list()
+      active = this.search ? null : visible.find((o) => !old || this.labelOf(o).toLowerCase().includes(query.toLowerCase()))
+    }
     this.active = active?.dataset.value ?? null
     for (const option of this.options()) option.toggleAttribute("data-active", option === active)
     if (active) this.input.setAttribute("aria-activedescendant", active.id)
@@ -1802,6 +1810,7 @@ const LanternAutocomplete = {
     const event = this.el.dataset.serverSearch
     if (event && query.length >= (parseInt(this.el.dataset.searchThreshold, 10) || 0)) {
       const search = (this.search = {})
+      this.old = this.list()
       this.timer = setTimeout(() => {
         this.pushEvent(event, { query }, () => {
           // LiveView patches the options in the same turn. A newer search keeps waiting.
@@ -1841,6 +1850,7 @@ const LanternAutocomplete = {
       const from = options.findIndex((option) => option.dataset.value === this.active)
       const to = from < 0 && step < 0 ? options.length - 1 : (from + step + options.length) % options.length
       this.active = options[to]?.dataset.value ?? null
+      this.typed = false
       this.render()
     } else if (e.key === "Enter" && this.open) {
       e.preventDefault()

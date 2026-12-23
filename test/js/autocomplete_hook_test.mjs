@@ -265,6 +265,28 @@ describe("the server", () => {
     assert.deepEqual(h.events, [["who", "2"]])
   })
 
+  test("a reply before the results marks no option that does not match", async () => {
+    const h = mount({ search: "find" })
+    const search = async (text) => {
+      type(h.part("input"), text)
+      await sleep(15)
+      h.reply()
+      await sleep(5)
+    }
+    await search("zoe")
+    assert.deepEqual(h.marked(), [])
+    keydown(h.part("input"), "Enter")
+    assert.deepEqual(h.events, [])
+    h.patch({ options: [["Zoë", "9"]] })
+    assert.deepEqual(h.marked(), ["Zoë"], "the server decides what matches")
+
+    h.patch({ options: PEOPLE })
+    await search("al")
+    assert.deepEqual(h.marked(), ["Alan"], "the same list can be the answer")
+    h.patch({ options: [["Alma", "8"], PEOPLE[2]] })
+    assert.deepEqual(h.marked(), ["Alma"])
+  })
+
   test("an answer to an older search leaves the newer one waiting", async () => {
     const h = mount({ search: "find", options: [] })
     type(h.part("input"), "old")
