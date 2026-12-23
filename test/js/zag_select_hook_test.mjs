@@ -541,3 +541,20 @@ test("the list keeps the name the server gave it", async () => {
     assert.equal(part(el, "content").hasAttribute("aria-labelledby"), false)
   }
 })
+
+test("open_dialog with the id of the button opens it, from the page", async () => {
+  const { document, window, el } = mount(fixture())
+  document.getElementById("status").dispatchEvent(new window.CustomEvent("lantern:dialog:open", { bubbles: true }))
+  await sleep()
+  assert.ok(isOpen(el))
+})
+
+test("the button shows the content of the chosen option, and searches its label", async () => {
+  const rich = OPTIONS.map(([label, value]) => [`<span class="lui-select-custom"><b>*</b>${label}</span>`, value])
+  const { el } = mount(fixture({ options: rich, value: ["active"] }))
+  el.__lanternSelect.api.setValue(["archived"])
+  await sleep()
+  assert.equal(part(el, "trigger").querySelector("b").textContent, "*")
+  assert.equal(text(el), "*Archived")
+  assert.ok(option(el, "archived").querySelector("b"))
+})

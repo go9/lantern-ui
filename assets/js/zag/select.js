@@ -4,7 +4,7 @@
 // (MIT, © 2025 Netoum.com); hook wiring adapted from Corex
 // `assets/hooks/select.ts`. See THIRD_PARTY_NOTICES.md. Lantern differences:
 //
-// - No groups, no redirect, no update_trigger flag, no value-input part: the
+// - Groups are only markup, no redirect, no update_trigger flag, no value-input part: the
 //   options are read from the server's own markup and the single hidden
 //   <select> is the only form control.
 // - The button shows the placeholder, the labels, or "N selected" when they do not fit.
@@ -39,7 +39,7 @@ const itemElements = (el) => [...el.querySelectorAll(part("item"))]
 function readItems(el) {
   return itemElements(el).map(({ dataset, textContent }) => ({
     value: dataset.value ?? "",
-    label: textContent.trim(),
+    label: dataset.label ?? textContent.trim(),
     keywords: dataset.keywords?.split("\n") ?? [],
   }))
 }
@@ -113,9 +113,17 @@ export class LanternSelect extends Component {
     const text = this.el.querySelector(".lui-select-value")
     const { value } = this.api
     const chosen = this.options.filter((item) => value.includes(item.value))
-    text.textContent = chosen.length ? chosen.map((item) => item.label).join(", ") : text.dataset.placeholder
+    // An option with content of its own shows that on the button too.
+    const [custom] = chosen.length === 1 ? this.customContent(chosen[0].value) : []
+    if (custom) text.replaceChildren(...custom.cloneNode(true).childNodes)
+    else text.textContent = chosen.length ? chosen.map((item) => item.label).join(", ") : text.dataset.placeholder
     text.toggleAttribute("data-empty", !chosen.length)
     if (chosen.length > 1 && text.scrollWidth > text.clientWidth) text.textContent = `${chosen.length} selected`
+  }
+
+  customContent(value) {
+    const option = itemElements(this.el).find((el) => (el.dataset.value ?? "") === value)
+    return option?.querySelectorAll(".lui-select-custom") ?? []
   }
 
   /** Mirror `values` onto the form control. */
@@ -276,6 +284,14 @@ export const LanternZagSelect = createZagLiveHook({
       dom.add(name, (event) => set(event.detail))
       server.add(name, (payload) => idMatches(el.id, readPayloadId(payload)) && set(payload))
     }
+
+    // `LanternUI.open_dialog` with the id of the button.
+    const open = () => {
+      prepareLayerPositioning(el.querySelector(part("positioner")))
+      component.api.setOpen(true)
+    }
+    dom.add("lantern:dialog:open", (event) => event.target.id === el.dataset.triggerId && open())
+    server.add("lantern:dialog:open", (payload) => readPayloadId(payload) === el.dataset.triggerId && open())
 
     return component
   },

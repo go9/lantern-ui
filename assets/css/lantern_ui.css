@@ -289,7 +289,7 @@
 .lui-tags button:disabled { opacity: 0.5; }
 .lui-tags ul { display: contents; }
 .lui-tags li { padding-inline-end: 0; border-radius: var(--lantern-radius-sm); }
-.lui-tags .lui-input { flex-basis: 6rem; }
+.lui-tags .lui-input { flex-basis: 6rem; font-size: var(--lui-control-font-md); }
 .lui-input {
   flex: 1;
   min-width: 0;
@@ -5683,6 +5683,17 @@ a.lui-matrix-state:focus-visible, a.lui-matrix-name:focus-visible {
   .lui-tree-cell { padding-inline-start: calc(var(--lui-depth) * 0.75rem); }
 }
 @media (pointer: coarse) { .lui-tree-cell > .lui-dt-row-toggle { width: 2rem; height: calc(1lh + 1rem); margin: -0.5rem -0.375rem -0.5rem -0.625rem; } }
+
+/* ── Fields: as text, and with fixed-width text ── */
+.lui-field[data-mono] :is(.lui-input, .lui-textarea) { font-family: var(--lantern-font-mono); }
+.lui-field[data-variant="text"] :is(.lui-select-toggle, .lui-input-wrap) { padding-inline: 0.5rem; border-color: transparent; background: transparent; box-shadow: none; }
+.lui-field[data-variant="text"] :is(.lui-select-toggle, .lui-input-wrap):is(:hover, [aria-expanded="true"]) { background: var(--lui-hover, var(--lantern-surface-sunken)); }
+.lui-field[data-variant="text"] .lui-input-wrap:focus-within { border-color: var(--lui-control-border, var(--lantern-border)); background: var(--lui-field-bg, var(--lantern-surface-raised)); }
+.lui-field[data-variant="text"] .lui-select-caret { display: none; }
+.lui-field[data-variant="text"] .lui-select-clear { inset-inline-end: 0.375rem; }
+.lui-select-custom, .lui-select-value:has(> *) { display: flex; align-items: center; gap: 0.375rem; flex: 1; min-width: 0; }
+.lui-select-group-label { padding: 0.5rem 0.6rem 0.25rem; font-size: var(--lantern-text-caption, 0.75rem); font-weight: 500; color: var(--lantern-fg-muted); }
+.lui-select-group:not(:has(> .lui-select-option:not([hidden]))) { display: none; }
 
 /* no iOS zoom on focus */
 @media (pointer: coarse) {
