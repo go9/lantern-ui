@@ -144,6 +144,25 @@ const components = {
       ].join(),
     selected: "kept,command-two",
   },
+  data_table: {
+    open: async (page) => {
+      await page.click("#table-columns button")
+      await settle()
+      await page.click('#table-columns [data-part="column-toggle"]')
+      await press(page, "Escape")
+      await page.click("#table-filters button")
+      await settle()
+      await page.click('#table-filters [data-field="state"]')
+      await type(page, "table-filter-state")
+    },
+    panel: '#table-filters [data-part="content"]',
+    selection: () =>
+      [
+        document.querySelector("#table-filter-state").value,
+        ...[...document.querySelectorAll("#table th")].map((th) => th.checkVisibility()),
+      ].join(),
+    selected: "kept,true,false",
+  },
 }
 
 const state = async (page, { panel, selection }) => ({
