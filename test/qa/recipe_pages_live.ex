@@ -74,9 +74,6 @@ defmodule LanternUI.QA.RecipePagesLive do
   defp render_page(%{page: "index"} = assigns) do
     ~H"""
     <.page_container>
-      <.page_heading title="Projects" lead="Everything Flicker is watching for you.">
-        <:actions><.button size="sm" variant="solid">New project</.button></:actions>
-      </.page_heading>
       <.index_toolbar>
         <:search>
           <.input id="recipe-q" name="q" type="search" size="sm" placeholder="Search projects" />
@@ -94,6 +91,7 @@ defmodule LanternUI.QA.RecipePagesLive do
           </.tabs_list>
         </:views>
         <:filters><.button size="sm" variant="outline">Filters</.button></:filters>
+        <:actions><.button size="sm" variant="solid">New project</.button></:actions>
       </.index_toolbar>
       <.skeleton :if={@state == "loading"} label="Loading projects" style="height: 10rem" />
       <.empty_state :if={@state == "empty"} kind="first_use" title="No projects yet">
@@ -114,8 +112,6 @@ defmodule LanternUI.QA.RecipePagesLive do
         rows={@rows}
         meta={@meta}
         path="/recipe_pages"
-        show_checkboxes={false}
-        column_settings={false}
         pagination={false}
         active_view="table"
         row_navigate={fn row -> "/recipe_pages?page=detail&p=#{row.id}" end}
@@ -135,12 +131,6 @@ defmodule LanternUI.QA.RecipePagesLive do
   defp render_page(%{page: "detail"} = assigns) do
     ~H"""
     <.page_container>
-      <.page_heading title="Atlas" lead="Storefront monorepo, indexed 4 minutes ago.">
-        <:actions>
-          <.button size="sm" variant="outline">Archive</.button>
-          <.button size="sm" variant="solid">Open work</.button>
-        </:actions>
-      </.page_heading>
       <.detail_layout>
         <.page_section id="recent" title="Recent tickets" description="Updated in the last week.">
           <.data_table
@@ -148,8 +138,6 @@ defmodule LanternUI.QA.RecipePagesLive do
             rows={@rows}
             meta={@meta}
             path="/recipe_pages"
-            show_checkboxes={false}
-            column_settings={false}
             pagination={false}
             search_field={nil}
             active_view="table"
@@ -182,7 +170,7 @@ defmodule LanternUI.QA.RecipePagesLive do
   defp render_page(%{page: "settings"} = assigns) do
     ~H"""
     <.page_container>
-      <.settings_page layout="stacked" title="Settings" subtitle="Project identity and defaults.">
+      <.settings_page layout="stacked">
         <:nav :if={@nav} patch="/recipe_pages?page=settings&nav=1" active>General</:nav>
         <:nav :if={@nav} patch="/recipe_pages?page=settings&nav=1">Repositories</:nav>
         <:nav :if={@nav} patch="/recipe_pages?page=settings&nav=1">Keys</:nav>
@@ -241,8 +229,7 @@ defmodule LanternUI.QA.RecipePagesLive do
   defp render_page(%{page: "form"} = assigns) do
     ~H"""
     <.page_container width="narrow">
-      <.page_heading title="New project" lead="Name it, then connect a repository." />
-      <.form for={@form} phx-change="noop" phx-submit="noop" class="lui-form-stack">
+      <.form for={@form} id="recipe-form" phx-change="noop" phx-submit="noop" class="lui-form-stack">
         <.form_group legend="Project" description="Shown in the sidebar and in breadcrumbs.">
           <.input field={@form[:name]} label="Name" size="sm" />
           <.input
@@ -283,7 +270,6 @@ defmodule LanternUI.QA.RecipePagesLive do
   defp render_page(%{page: "empty"} = assigns) do
     ~H"""
     <.page_container>
-      <.page_heading title="Empty states" lead="One icon, one sentence, one action." />
       <.empty_state kind="first_use" title="No keys yet">
         Create a key so agents can reach this project.
         <:action><.button size="sm" variant="solid">New key</.button></:action>

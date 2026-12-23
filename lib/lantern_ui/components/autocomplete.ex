@@ -1,363 +1,249 @@
 defmodule LanternUI.Components.Autocomplete do
   @moduledoc """
-  Autocomplete for static or LiveView-backed search.
+  `autocomplete/1` finds an option by typing. The options come with the page, or from the server
+  while people type.
 
-      <.autocomplete field={@form[:sku]} options={@sku_options} />
-      <.autocomplete name="user_id" options={@users} on_search="search_users" />
-
-  Static options are filtered in the browser. When `on_search` is set, the
-  LiveView owns the options and receives `%{"query" => query}` after the
-  configured threshold and debounce.
-
-  `{label, children}` groups are recognized when `children` is a
-  non-empty list of tuples. Use `{:group, label, children}` for empty groups or
-  groups of scalar options; other list-valued tuples remain ordinary options.
-  Animation attrs are accepted but are no-ops;
-  Lantern's panel motion is CSS/token-driven, matching `LanternUI.Components.Modal`.
+  To pick from a short list, use `select`. It has a search box too, for longer lists that fit in
+  the page.
   """
   use Phoenix.Component
 
   alias LanternUI.Class
   alias LanternUI.Components.Form
   alias LanternUI.Components.Icon
+  alias LanternUI.Components.Select
   alias LanternUI.Shared
+  alias Phoenix.LiveView.JS
 
-  attr(:id, :any, default: nil, doc: "Element id; derived from field when omitted.")
-  attr(:name, :any, default: nil, doc: "Form input name; derived from field when omitted.")
-  attr(:value, :any, default: nil, doc: "Current selected value.")
+  @doc """
+  Finds an option by typing, and submits its value.
 
+      <.autocomplete field={@form[:assignee]} label="Assignee" options={[{"Priya", 1}, {"Tom", 2}]} />
+
+  With `on_search` the server looks for the options while people type:
+
+      <.autocomplete
+        field={@form[:customer_id]}
+        label="Customer"
+        options={@customers}
+        on_search="search_customers"
+        clearable
+      />
+
+  The handler assigns what it finds:
+
+      def handle_event("search_customers", %{"query" => query}, socket) do
+        {:noreply, assign(socket, customers: Customers.search(query))}
+      end
+
+  A choice stays until the server sends another `value`. After a search the chosen option may be
+  gone from `options`, and the input still shows its label. On the first render it has to be there.
+
+  Only an option can be chosen. Other text goes away when people leave the input. A handler that
+  replies before its results are there should ignore the results of an older search, as
+  `start_async/3` with one name does.
+
+  Use `:option` to show more than the label, and `:empty_state` to offer a way on:
+
+      <.autocomplete name="customer" options={@customers} on_search="search_customers">
+        <:option :let={{name, id}}>{name} <small>{id}</small></:option>
+        <:empty_state>
+          No such customer. <.button size="sm" phx-click="new_customer">Add one</.button>
+        </:empty_state>
+      </.autocomplete>
+  """
   attr(:field, Phoenix.HTML.FormField,
     default: nil,
-    doc: "Form field; derives id, name, value, and errors."
+    doc: "Form field. Gives the id, name, value and errors."
   )
 
   attr(:options, :list,
     default: [],
-    doc: "Choices as values, tuples, tuple-child groups, or `{:group, label, children}`."
+    doc: "Values, `{label, value}` tuples, or `%{label, value}` maps."
   )
 
-  attr(:label, :string, default: nil, doc: "Primary label above the control.")
-  attr(:sublabel, :string, default: nil, doc: "Secondary label beside the primary label.")
-  attr(:description, :string, default: nil, doc: "Description between label and control.")
-  attr(:help_text, :string, default: nil, doc: "Help line shown when there are no errors.")
-  attr(:placeholder, :string, default: "Search…", doc: "Placeholder shown in the search input.")
-  attr(:autofocus, :boolean, default: false, doc: "Focus the search input on page load.")
+  attr(:value, :any, default: nil, doc: "The chosen value.")
+  attr(:name, :any, default: nil, doc: "Input name.")
 
-  attr(:size, :string,
-    default: "md",
-    values: ~w(xs sm md lg xl),
-    doc: "Control density and type scale."
-  )
-
-  attr(:disabled, :boolean, default: false, doc: "Disable searching and selection.")
-  attr(:errors, :list, default: [], doc: "Validation messages; derived from field when used.")
-  attr(:search_threshold, :integer, default: 0, doc: "Characters required before searching.")
-
-  attr(:no_results_text, :string,
-    default: "No results",
-    doc: "Empty copy; an optional `%{query}` placeholder is replaced in the browser."
+  attr(:id, :any,
+    default: nil,
+    doc:
+      "Id of the text input. Defaults to the field's, else to a generated one, which changes " <>
+        "on a reconnect."
   )
 
   attr(:on_search, :string,
     default: nil,
-    doc: "LiveView search event receiving `%{\"query\" => query}`."
+    doc: "Event that asks the server for options, with `%{\"query\" => text}`."
   )
 
-  attr(:debounce, :integer, default: 200, doc: "Server-search debounce in milliseconds.")
-
-  attr(:search_mode, :string,
-    default: "contains",
-    values: ~w(contains starts-with exact),
-    doc: "Static matching mode."
+  attr(:debounce, :integer,
+    default: 200,
+    doc: "Milliseconds without a key before `on_search` is sent."
   )
 
-  attr(:open_on_focus, :boolean, default: false, doc: "Open the suggestions when focused.")
-
-  attr(:animation, :string,
-    default: "transition duration-150 ease-in-out",
-    doc: "Accepted; has no effect, the motion is token-driven."
+  attr(:search_threshold, :integer,
+    default: 0,
+    doc: "Characters to type before options show. For a list too long to start with."
   )
 
-  attr(:animation_enter, :string,
-    default: "opacity-100 scale-100",
-    doc: "Accepted; has no effect."
+  attr(:label, :string, default: nil, doc: "Label above it. Without one, pass `aria-label`.")
+  attr(:sublabel, :string, default: nil, doc: "Quiet text beside the label.")
+  attr(:description, :string, default: nil, doc: "Text between the label and the control.")
+  attr(:help_text, :string, default: nil, doc: "Text under the control. Errors replace it.")
+  attr(:errors, :list, default: [], doc: "Error messages. A `field` brings its own.")
+  attr(:placeholder, :string, default: "Search…", doc: "Shown in the empty input.")
+
+  attr(:no_results_text, :string,
+    default: "No results",
+    doc: "Shown when nothing matches. `%{query}` in it becomes the text."
   )
 
-  attr(:animation_leave, :string,
-    default: "opacity-0 scale-95",
-    doc: "Accepted; has no effect."
+  attr(:size, :string,
+    default: "md",
+    values: ~w(xs sm md lg xl),
+    doc: "Height: `xs` 24px, `sm` 28px, `md` 32px, `lg` 36px, `xl` 40px, like a button."
   )
 
-  attr(:clearable, :boolean, default: false, doc: "Show a button that clears the selection.")
-  attr(:class, :any, default: nil, doc: "Extra classes merged onto the field wrapper.")
+  attr(:disabled, :boolean, default: false, doc: "Dims it and submits nothing.")
+
+  attr(:clearable, :boolean,
+    default: false,
+    doc: "Adds a clear button, and leaving the input empty clears it."
+  )
+
+  attr(:class, :any, default: nil, doc: "Extra classes for the whole field.")
 
   attr(:rest, :global,
-    include: ~w(form phx-change phx-target),
-    doc: "Form and LiveView attributes passed to the hidden value input."
+    include: ~w(form required),
+    doc: "`form` and `phx-change` go to the form control, the rest to the text input."
   )
 
-  slot(:inner_prefix, doc: "Content inside the control before the input.") do
-    attr(:class, :any, doc: "Classes for the affix container.")
-  end
-
-  slot(:outer_prefix, doc: "Content outside the control before it.") do
-    attr(:class, :any, doc: "Classes for the affix container.")
-  end
-
-  slot(:inner_suffix, doc: "Content inside the control after the input.") do
-    attr(:class, :any, doc: "Classes for the affix container.")
-  end
-
-  slot(:outer_suffix, doc: "Content outside the control after it.") do
-    attr(:class, :any, doc: "Classes for the affix container.")
-  end
-
-  slot(:option, doc: "Rich option content; receives `{label, value}`.") do
-    attr(:class, :any, doc: "Classes for each rich option.")
-  end
-
-  slot(:empty_state, doc: "Custom content displayed when no result matches.") do
-    attr(:class, :any, doc: "Classes for the empty-state container.")
-  end
-
-  slot(:header, doc: "Content at the top of the suggestions panel.") do
-    attr(:class, :any, doc: "Classes for the header container.")
-  end
-
-  slot(:footer, doc: "Content at the bottom of the suggestions panel.") do
-    attr(:class, :any, doc: "Classes for the footer container.")
-  end
+  slot(:inner_prefix, doc: "Inside the control, before the text. For an icon.")
+  slot(:inner_suffix, doc: "Inside the control, after the text.")
+  slot(:option, doc: "Content of an option. Gets `{label, value}`.")
+  slot(:empty_state, doc: "Replaces `no_results_text`.")
 
   def autocomplete(%{field: %Phoenix.HTML.FormField{}} = assigns),
     do: assigns |> Shared.assign_field() |> autocomplete()
 
   def autocomplete(assigns) do
-    assigns = normalize(assigns)
+    assigns = Shared.put_defaults(assigns, __MODULE__, :autocomplete)
+    {options, values} = Select.choices(assigns.options, assigns.value)
+    {control, input} = Map.split(assigns.rest, [:form, :"phx-change", :"phx-target"])
+
+    assigns =
+      assigns
+      |> Shared.put_id(assigns.id, "autocomplete")
+      |> assign(
+        options: Select.put_option_ids(options, assigns.id && "#{assigns.id}-option-"),
+        value: List.first(values),
+        text: Enum.find_value(options, &(&1.selected && &1.label)),
+        ref: assigns.id,
+        control: control,
+        input: input
+      )
 
     ~H"""
     <div class={Class.merge(["lui-field", @class])} data-size={@size}>
       <Form.label :if={@label} for={@id} sublabel={@sublabel}>{@label}</Form.label>
-      <p :if={@description} class="lui-description">{@description}</p>
-
+      <p :if={@description} id={@ref && "#{@ref}-description"} class="lui-description">
+        {@description}
+      </p>
       <div
         id={"#{@id}-ac"}
         class="lui-autocomplete"
         phx-hook="LanternAutocomplete"
-        data-name={@name}
+        data-value={@value}
         data-server-search={@on_search}
         data-debounce={@debounce}
         data-search-threshold={@search_threshold}
-        data-search-mode={@search_mode}
-        data-open-on-focus={to_string(@open_on_focus)}
-        data-empty-template={@no_results_text}
       >
         <input
           type="hidden"
           name={@name}
-          value={@value_s}
+          value={@value}
           data-part="value"
           disabled={@disabled}
-          {hidden_rest(@rest)}
+          {@control}
         />
-        <div class="lui-autocomplete-row">
-          <span
-            :for={slot <- @outer_prefix}
-            class={Class.merge(["lui-autocomplete-affix lui-autocomplete-outer", slot[:class]])}
+        <div class={["lui-autocomplete-control", @errors != [] && "lui-invalid"]}>
+          <span :for={slot <- @inner_prefix} class="lui-inner-affix">{render_slot(slot)}</span>
+          <input
+            type="text"
+            id={@id}
+            class="lui-autocomplete-input"
+            data-part="input"
+            value={@text}
+            placeholder={@placeholder}
+            disabled={@disabled}
+            autocomplete="off"
+            role="combobox"
+            aria-expanded="false"
+            aria-autocomplete="list"
+            aria-controls={"#{@id}-listbox"}
+            aria-invalid={@errors != [] && "true"}
+            {Shared.described(@ref, @errors, @description, @help_text, @input)}
+            {@input}
+          />
+          <span :for={slot <- @inner_suffix} class="lui-inner-affix">{render_slot(slot)}</span>
+          <button
+            :if={@clearable}
+            type="button"
+            class="lui-autocomplete-clear"
+            data-part="clear"
+            aria-label={Shared.translate("Clear selection")}
+            tabindex="-1"
+            hidden={!@value}
+            disabled={@disabled}
           >
-            {render_slot(slot)}
-          </span>
-          <div class="lui-autocomplete-control">
-            <span
-              :for={slot <- @inner_prefix}
-              class={Class.merge(["lui-autocomplete-affix", slot[:class]])}
-            >
-              {render_slot(slot)}
-            </span>
-            <input
-              type="text"
-              id={@id}
-              class="lui-autocomplete-input"
-              data-part="input"
-              placeholder={@placeholder}
-              autocomplete="off"
-              role="combobox"
-              aria-expanded="false"
-              aria-autocomplete="list"
-              aria-controls={"#{@id}-listbox"}
-              aria-describedby={@errors != [] && "#{@id}-error"}
-              value={selected_label(@items, @value_s)}
-              autofocus={@autofocus}
-              disabled={@disabled}
-            />
-            <span
-              :for={slot <- @inner_suffix}
-              class={Class.merge(["lui-autocomplete-affix", slot[:class]])}
-            >
-              {render_slot(slot)}
-            </span>
-            <button
-              :if={@clearable}
-              type="button"
-              class="lui-autocomplete-clear"
-              data-part="clear"
-              aria-label="Clear selection"
-              hidden={is_nil(@value_s)}
-              disabled={@disabled}
-            >
-              <Icon.icon name="x-mark" />
-            </button>
-            <Icon.icon name="chevron-up-down" class="lui-select-caret" />
-          </div>
+            <Icon.icon name="x-mark" />
+          </button>
           <span
-            :for={slot <- @outer_suffix}
-            class={Class.merge(["lui-autocomplete-affix lui-autocomplete-outer", slot[:class]])}
-          >
-            {render_slot(slot)}
-          </span>
+            class="lui-command-spinner"
+            data-part="loading"
+            role="status"
+            aria-label={Shared.translate("Loading results")}
+            hidden
+          />
         </div>
-
         <div
-          id={"#{@id}-listbox"}
+          id={"#{@id}-panel"}
           class="lui-select-listbox"
           data-part="panel"
           popover="manual"
-          role="listbox"
-          aria-label={@label || @placeholder || "Suggestions"}
+          phx-mounted={JS.ignore_attributes(["hidden", "style"])}
           hidden
-          tabindex="-1"
         >
-          <div :for={slot <- @header} class={Class.merge(["lui-autocomplete-header", slot[:class]])}>
-            {render_slot(slot)}
-          </div>
-          <div data-part="options">
-            <%= for item <- @items do %>
-              <div
-                :if={item.kind == :group}
-                class="lui-autocomplete-group"
-                data-part="group"
-                data-depth={item.depth}
-              >
-                {item.label}
-              </div>
-              <button
-                :if={item.kind == :option}
-                id={"#{@id}-option-#{item.index}"}
-                type="button"
-                class={Class.merge(["lui-select-option", option_slot_class(@option)])}
-                role="option"
-                data-part="option"
-                data-value={item.value}
-                data-label={item.label}
-                data-depth={item.depth}
-                aria-selected={to_string(to_string(item.value) == @value_s)}
-                tabindex="-1"
-              >
-                <span class="lui-select-option-label">
-                  <%= if @option == [] do %>
-                    {item.label}
-                  <% else %>
-                    {render_slot(@option, {item.label, item.value})}
-                  <% end %>
-                </span>
-                <Icon.icon name="check" class="lui-select-check" />
-              </button>
-            <% end %>
-          </div>
-          <div class="lui-autocomplete-loading" data-part="loading" role="status" hidden>
-            <span class="lui-autocomplete-spinner" aria-hidden="true"></span>
-            <span>Loading results</span>
+          <div id={"#{@id}-listbox"} role="listbox" aria-label={@label || @placeholder}>
+            <div
+              :for={option <- @options}
+              id={option.id || "#{@id}-option-#{option.value}"}
+              class="lui-select-option"
+              role="option"
+              data-part="item"
+              data-value={option.value}
+              data-label={@option != [] && option.label}
+              aria-selected={to_string(option.selected)}
+            >
+              {if @option == [],
+                do: option.label,
+                else: render_slot(@option, {option.label, option.value})}
+            </div>
           </div>
           <div
-            class={Class.merge(["lui-select-noresults", empty_slot_class(@empty_state)])}
+            class="lui-select-noresults"
             data-part="no-results"
-            data-default-text={to_string(@empty_state == [])}
+            data-text={@empty_state == [] && @no_results_text}
+            role="status"
             hidden
           >
-            <%= if @empty_state == [] do %>
-              {@no_results_text}
-            <% else %>
-              {render_slot(@empty_state)}
-            <% end %>
-          </div>
-          <div :for={slot <- @footer} class={Class.merge(["lui-autocomplete-footer", slot[:class]])}>
-            {render_slot(slot)}
+            {if @empty_state == [], do: @no_results_text, else: render_slot(@empty_state)}
           </div>
         </div>
       </div>
-
-      <Form.error :for={msg <- @errors} id={"#{@id}-error"}>{msg}</Form.error>
-      <p :if={@help_text && @errors == []} class="lui-help">{@help_text}</p>
+      <Shared.field_footer id={@ref} errors={@errors} help_text={@help_text} />
     </div>
     """
   end
-
-  defp normalize(assigns) do
-    value_s =
-      assigns.value
-      |> List.wrap()
-      |> Enum.reject(&(&1 in [nil, ""]))
-      |> Enum.map(&to_string/1)
-      |> List.first()
-
-    assigns
-    |> assign(:items, normalize_options(assigns.options))
-    |> assign(:value_s, value_s)
-    |> assign(:id, assigns.id || assigns.name)
-  end
-
-  defp normalize_options(options) do
-    {items, _index} = normalize_options(options, 0, 0)
-    items
-  end
-
-  defp normalize_options(options, depth, index) do
-    Enum.reduce(options, {[], index}, fn
-      {:group, label, children}, {items, next} when is_list(children) ->
-        append_group(items, label, children, depth, next)
-
-      {label, children}, {items, next} when is_list(children) ->
-        if tuple_group?(children) do
-          append_group(items, label, children, depth, next)
-        else
-          append_option(items, label, children, depth, next)
-        end
-
-      {label, value}, {items, next} ->
-        append_option(items, label, value, depth, next)
-
-      value, {items, next} ->
-        {items ++
-           [%{kind: :option, label: to_string(value), value: value, depth: depth, index: next}],
-         next + 1}
-    end)
-  end
-
-  defp append_group(items, label, children, depth, next) do
-    group = %{kind: :group, label: label, depth: depth, index: next}
-    {nested, after_nested} = normalize_options(children, depth + 1, next + 1)
-    {items ++ [group | nested], after_nested}
-  end
-
-  defp append_option(items, label, value, depth, next) do
-    {items ++ [%{kind: :option, label: label, value: value, depth: depth, index: next}], next + 1}
-  end
-
-  defp tuple_group?([]), do: false
-
-  defp tuple_group?(children),
-    do: Enum.all?(children, &(is_tuple(&1) and tuple_size(&1) in [2, 3]))
-
-  defp selected_label(_items, value_s) when value_s in [nil, ""], do: nil
-
-  defp selected_label(items, value_s) do
-    Enum.find_value(items, fn item ->
-      item.kind == :option && to_string(item.value) == value_s && item.label
-    end)
-  end
-
-  defp option_slot_class([]), do: nil
-  defp option_slot_class([slot | _]), do: slot[:class]
-  defp empty_slot_class([]), do: nil
-  defp empty_slot_class([slot | _]), do: slot[:class]
-  defp hidden_rest(rest), do: Map.take(rest, [:form, :"phx-change", :"phx-target"])
 end

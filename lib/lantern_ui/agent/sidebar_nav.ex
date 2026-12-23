@@ -229,7 +229,7 @@ defmodule LanternUI.Agent.SidebarNav do
   attr(:row, :map, required: true)
 
   defp row(assigns) do
-    assigns = assign(assigns, :to, Parts.destination(assigns.row))
+    assigns = assign(assigns, :to, Parts.link_to(assigns.row) |> Keyword.drop([:target, :rel]))
 
     ~H"""
     <li id={@row[:id]}>

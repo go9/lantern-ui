@@ -142,7 +142,7 @@ defmodule LanternUI.Agent.Search do
   attr(:on_select, :any, required: true)
 
   defp row(assigns) do
-    assigns = assign(assigns, :to, Parts.destination(assigns.result))
+    assigns = assign(assigns, :to, Parts.link_to(assigns.result) |> Keyword.drop([:target, :rel]))
 
     ~H"""
     <.link

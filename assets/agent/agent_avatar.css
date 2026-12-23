@@ -1,0 +1,55 @@
+.lui-agent-avatar {
+  --size: 2.75rem;
+  --dot: clamp(6px, var(--size) * 0.16, 12px);
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: var(--size);
+  height: var(--size);
+  vertical-align: middle;
+}
+.lui-agent-avatar[data-size="xs"] { --size: 1.25rem; }
+.lui-agent-avatar[data-size="sm"] { --size: 1.75rem; }
+.lui-agent-avatar[data-size="lg"] { --size: 4rem; }
+.lui-agent-avatar[data-size="xl"] { --size: 6.5rem; }
+
+/* The shadow it casts, and the ball that is there until the marble is drawn. */
+.lui-agent-avatar::before {
+  content: "";
+  position: absolute;
+  inset: 90% 20% 0;
+  border-radius: 999px;
+  background: radial-gradient(closest-side, oklch(from var(--ball) min(l, 0.7) c h / 0.4), transparent);
+  filter: blur(calc(var(--size) * 0.02));
+}
+.lui-agent-avatar > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.lui-agent-avatar > canvas:not(.drawn) {
+  background: radial-gradient(circle at 40% 35%, var(--glass), var(--ball)) center / 94% 94% no-repeat;
+  clip-path: circle(47%);
+}
+.lui-agent-avatar[data-state="waiting"] > canvas,
+.lui-agent-avatar[data-state="waiting"]::before { animation: lui-agent-hop 1800ms var(--lui-agent-ease) infinite; }
+@keyframes lui-agent-hop {
+  0%, 60%, 100% { transform: none; }
+  25% { transform: translateY(calc(var(--size) * -0.04)); }
+}
+.lui-agent-avatar::after {
+  content: "";
+  position: absolute;
+  top: calc(var(--size) * 0.17 - var(--dot) / 2);
+  left: calc(var(--size) * 0.83 - var(--dot) / 2);
+  width: var(--dot);
+  height: var(--dot);
+  border-radius: 999px;
+  background: var(--lui-agent-warning);
+  box-shadow: 0 0 0 2px var(--lantern-surface-raised);
+  opacity: 0;
+  transition: opacity 200ms var(--lui-agent-ease);
+}
+.lui-agent-avatar[data-size="xs"]::after { box-shadow: 0 0 0 1.5px var(--lantern-surface-raised); }
+.lui-agent-avatar[data-state="waiting"]::after { opacity: 1; }

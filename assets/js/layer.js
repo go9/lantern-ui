@@ -44,8 +44,8 @@ const isOpen = (el) => {
   }
 }
 
-// Re-stack toasts above a layer that just opened.
-function raiseToasts() {
+// Re-stack toasts above a layer that just opened, and a first toast above the layers before it.
+export function raiseToasts() {
   for (const t of document.querySelectorAll(".lui-toasts[popover]")) {
     if (!isOpen(t) || !t.querySelector(".lui-toast")) continue
     try {
@@ -66,22 +66,27 @@ const layers = (globalThis.__lanternLayers ||= { open: [] })
 export const topLayer = () =>
   layers.open.filter((el) => el.isConnected && el.checkVisibility?.() !== false).at(-1)
 
-export function claimEscape(el) {
-  layers.open = [...layers.open.filter((other) => other !== el && other.isConnected), el]
+// Whether a single key press is a shortcut for `el`, and not typing or meant for what lies on top.
+const TAKES_KEYS =
+  'input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"]), textarea, select, ' +
+  '[contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="combobox"], [role="listbox"], [role="menu"], [role="tree"]'
+
+export function keyIsFree(e, el) {
+  if (e.defaultPrevented || e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return false
+  const taker = e.composedPath()[0].closest?.(TAKES_KEYS)
+  if (taker && !taker.contains(el)) return false
+  return isReachable(el)
 }
 
-// Escape for a part of the page that has a use for it: a menu, a field to clear. `cb` returns
-// false when it has none now, and the key goes on to the dialog around it. On the window, because
-// Zag listens on the document. Returns a function that stops it.
-export function onEscape(el, cb) {
-  const onKey = (e) => {
-    if (e.key !== "Escape" || isComposing(e) || e.defaultPrevented) return
-    const top = topLayer()
-    if (top && !top.contains(el)) return
-    if (cb() !== false) e.preventDefault()
-  }
-  window.addEventListener("keydown", onKey, true)
-  return () => window.removeEventListener("keydown", onKey, true)
+// Whether `el` is not in something closed, and not behind something that is open on top of the page.
+export function isReachable(el) {
+  if (el.parentElement?.closest("[hidden]")) return false
+  const modals = [...document.querySelectorAll('[aria-modal="true"]')].filter((m) => m.checkVisibility?.() !== false)
+  return [topLayer(), ...modals].every((layer) => !layer || layer.dataset.modal === "false" || layer.contains(el))
+}
+
+export function claimEscape(el) {
+  layers.open = [...layers.open.filter((other) => other !== el && other.isConnected), el]
 }
 
 export function enterLayer(el) {

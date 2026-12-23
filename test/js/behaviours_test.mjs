@@ -64,6 +64,39 @@ test("list nav: j/k, arrows, Home/End, Enter clicks the row link", async () => {
   }
 })
 
+test("list nav: from anywhere on the page with data-lantern-list-nav=page", () => {
+  const ctx = withDoc(`
+    <button id="out">Out</button><input id="field">
+    <ul data-lantern-list-nav="page">
+      <li data-lantern-list-item><a href="#one">One</a><button>Star</button></li>
+      <li data-lantern-list-item><a href="#two">Two</a></li>
+    </ul>`)
+  try {
+    const [out, field] = ["out", "field"].map((id) => ctx.document.getElementById(id))
+    const items = [...ctx.document.querySelectorAll("[data-lantern-list-item]")]
+    const active = () => ctx.document.activeElement
+    out.focus()
+    keydown(out, "ArrowDown")
+    assert.equal(active(), out) // arrows belong to what has focus
+    keydown(out, "j")
+    assert.equal(active(), items[0])
+    keydown(items[0], "j")
+    out.focus()
+    keydown(out, "k")
+    assert.equal(active(), items[1])
+    field.focus()
+    keydown(field, "j")
+    assert.equal(active(), field)
+
+    let opened = false
+    items[0].querySelector("a").addEventListener("click", () => (opened = true))
+    keydown(items[0].querySelector("button"), "Enter")
+    assert.equal(opened, false)
+  } finally {
+    ctx.unmount()
+  }
+})
+
 test("persist: details open state round-trips through localStorage", async () => {
   const ctx = withDoc(`<div id="host"></div>`)
   try {
@@ -72,9 +105,15 @@ test("persist: details open state round-trips through localStorage", async () =>
     await sleep(10)
     const details = ctx.document.querySelector("details")
     assert.equal(details.open, false)
-    details.open = true
-    details.dispatchEvent(new ctx.window.Event("toggle", { bubbles: true }))
+    details.querySelector("summary").click()
     assert.equal(ctx.window.localStorage.getItem("lantern:persist:demo:box"), "open")
+
+    // LiveView joins and strips `open`, which is not what the reader did.
+    details.open = false
+    details.dispatchEvent(new ctx.window.Event("toggle"))
+    assert.equal(ctx.window.localStorage.getItem("lantern:persist:demo:box"), "open")
+    ctx.window.dispatchEvent(new ctx.window.Event("phx:page-loading-stop"))
+    assert.equal(details.open, true)
 
     details.remove()
     ctx.document.getElementById("host").innerHTML =
@@ -135,7 +174,7 @@ test("j/k in an input inside the list do not move focus", () => {
 test("split bundle shares floating-ui in one chunk and keeps the public import surface", async () => {
   const { readFile, readdir } = await import("node:fs/promises")
   const bundle = await readFile(new URL("../../priv/static/lantern_ui_hooks.js", import.meta.url), "utf8")
-  const zagEntries = ["select", "tooltip", "popover", "switch", "radio_group", "dialog", "sheet", "menu", "accordion", "slider", "tabs", "pagination"]
+  const zagEntries = ["select", "tooltip", "popover", "dialog", "sheet", "menu", "accordion", "tabs"]
   const zagSources = await Promise.all(
     zagEntries.map((name) =>
       readFile(new URL(`../../priv/static/zag/${name}.js`, import.meta.url), "utf8")
@@ -170,4 +209,3 @@ test("split bundle shares floating-ui in one chunk and keeps the public import s
   assert.match(bundle, /export\s*\{[^}]*\bHooks\b/)
   assert.match(bundle, /export\s*\{[^}]*installBehaviours/)
 })
-

@@ -9,7 +9,7 @@ import { afterEach, test } from "node:test"
 import { hooks, mountHook } from "./helpers/dom.mjs"
 import { mountZag, sleep, waitFor } from "./helpers/zag_mount.mjs"
 
-const { FLOATING, floating, enterLayer, leaveLayer, markLayerPositioned, prepareLayerPositioning, onEscape, syncLayer, topLayer } = await import(
+const { FLOATING, floating, enterLayer, leaveLayer, markLayerPositioned, prepareLayerPositioning, syncLayer, topLayer } = await import(
   "../../assets/js/layer.js"
 )
 const { LanternZagPopover } = await import("../../assets/js/zag/popover.js")
@@ -85,43 +85,6 @@ test("the top layer is the one opened last, also when an element comes back or i
   assert.equal(topLayer(), b)
   b.remove()
   assert.equal(topLayer(), undefined)
-})
-
-test("Escape goes to what is open last, once, and to nobody who has no use for it", () => {
-  const h = mountHook(hooks.LanternOverlay, `<div><button data-part="trigger"></button><div data-part="panel" hidden></div></div>
-    <div id="dialog"><div id="search"></div><div id="menu"></div></div><div id="other"></div>`)
-  mounts.push(h)
-  const [dialog, search, menu, other] = ["dialog", "search", "menu", "other"].map((id) => h.document.getElementById(id))
-  const got = []
-  const press = (init) => {
-    got.length = 0
-    const e = new h.window.KeyboardEvent("keydown", { key: "Escape", cancelable: true, ...init })
-    h.window.dispatchEvent(e)
-    return [...got, e.defaultPrevented]
-  }
-  let text = true
-  const release = [
-    onEscape(search, () => text && got.push("search") > 0),
-    onEscape(menu, () => got.push("menu")),
-  ]
-  enterLayer(dialog)
-  enterLayer(menu)
-  assert.deepEqual(press(), ["menu", true])
-  assert.deepEqual(press({ isComposing: true }), [false])
-  assert.deepEqual(press({ keyCode: 229 }), [false])
-  release.pop()()
-  leaveLayer(menu)
-  assert.deepEqual(press(), ["search", true])
-  text = false
-  assert.deepEqual(press(), [false], "the dialog may have it")
-  text = true
-  enterLayer(other)
-  assert.deepEqual(press(), [false], "something else is on top")
-  leaveLayer(other)
-  leaveLayer(dialog)
-  assert.deepEqual(press(), ["search", true])
-  release.pop()()
-  assert.deepEqual(press(), [false])
 })
 
 test("layer helpers are no-ops without the Popover API", () => {

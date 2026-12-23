@@ -4,7 +4,10 @@ defmodule LanternUI.Agent.Parts do
   use Phoenix.Component
 
   alias LanternUI.Class
+  alias LanternUI.Components.Button
+  alias LanternUI.Components.Icon
   alias LanternUI.Components.Tabs
+  alias LanternUI.Shared
   alias Phoenix.LiveView.JS
 
   @doc """
@@ -15,7 +18,13 @@ defmodule LanternUI.Agent.Parts do
   attr(:id, :string, required: true)
   attr(:ms, :integer, default: 0)
   attr(:down, :boolean, default: false, doc: "Count down to zero.")
-  attr(:format, :string, default: "tenths", values: ~w(tenths clock), doc: "`3.4s` or `1:05`.")
+
+  attr(:format, :string,
+    default: "tenths",
+    values: ~w(tenths clock recording),
+    doc: "`3.4s`, `1:05` or `01:05`."
+  )
+
   attr(:class, :any, default: nil)
 
   def timer(assigns) do
@@ -33,11 +42,32 @@ defmodule LanternUI.Agent.Parts do
     """
   end
 
+  @doc """
+  How long something takes: a `timer/1` from `started_at`, and the time it took once there is a
+  `finished_at`. Nothing without a start.
+  """
+  attr(:id, :string, required: true)
+  attr(:started_at, DateTime, default: nil)
+  attr(:finished_at, DateTime, default: nil)
+  attr(:format, :string, default: "clock", doc: "Of the running clock, see `timer/1`.")
+
+  def elapsed(assigns) do
+    ~H"""
+    <.timer :if={@started_at && !@finished_at} id={@id} ms={since(@started_at)} format={@format} />
+    <span :if={@started_at && @finished_at} class="lui-agent-timer">{took(@started_at, @finished_at)}</span>
+    """
+  end
+
+  @doc "The time between two moments, as `1:05`."
+  def took(from, to), do: to |> DateTime.diff(from, :millisecond) |> max(0) |> clock("clock")
+
   @doc "Milliseconds since `time`, or 0 without one."
   def since(nil), do: 0
   def since(time), do: max(DateTime.diff(DateTime.utc_now(), time, :millisecond), 0)
 
   @doc "Milliseconds as `timer/1` writes them."
+  def clock(ms, "recording"), do: ms |> clock("clock") |> String.pad_leading(5, "0")
+
   def clock(ms, "clock") do
     seconds = div(ms, 1000)
     "#{div(seconds, 60)}:#{seconds |> rem(60) |> to_string() |> String.pad_leading(2, "0")}"
@@ -98,6 +128,7 @@ defmodule LanternUI.Agent.Parts do
   )
 
   attr(:class, :any, default: nil)
+  attr(:rest, :global)
 
   def stream_text(assigns) do
     ~H"""
@@ -108,29 +139,76 @@ defmodule LanternUI.Agent.Parts do
       phx-update="ignore"
       data-text={@text}
       data-streaming={@streaming}
+      {@rest}
     >{@text}</span>
     """
   end
 
   @doc """
-  What `<.link>` takes for the `navigate`, `patch` or `href` of a row: `[navigate: "/a"]`, or `[]`
-  without one. An address that a browser would run, or that `<.link>` refuses with an error,
-  such as `javascript:`, is none: it may come from people.
+  Copies the text of the element with the id `from`, or its `data-lui-copy`, and shows a check for a
+  moment. Without a block it is only an icon.
   """
-  def destination(row) do
-    Enum.find_value([:navigate, :patch, :href], [], fn key ->
-      if to = safe(key, row[key]), do: [{key, to}]
-    end)
+  attr(:id, :string, required: true)
+  attr(:label, :string, required: true)
+  attr(:from, :string, required: true)
+  attr(:class, :any, default: nil)
+  slot(:inner_block)
+
+  def copy(assigns) do
+    ~H"""
+    <Button.button
+      id={@id}
+      type="button"
+      size={if @inner_block == [], do: "icon-xs", else: "xs"}
+      variant="ghost"
+      aria-label={@label}
+      title={@inner_block == [] && @label}
+      class={["lui-agent-copy", @class]}
+      phx-hook="LanternAgentCopy"
+      phx-mounted={JS.ignore_attributes("data-copied")}
+      data-from={@from}
+      data-copied-text={Shared.translate("Copied")}
+      data-failed-text={Shared.translate("Could not copy")}
+    >
+      <Icon.icon name="square-2-stack" /><Icon.icon name="check" />{render_slot(@inner_block)}
+    </Button.button>
+    <span id={"#{@id}-status"} class="lui-sr-only" role="status"></span>
+    """
   end
 
-  # A path or a query, where a colon is only text, or one of a few schemes.
-  defp safe(:href, to) when is_binary(to),
-    do: if(to =~ ~r/\A(https?:|ftps?:|mailto:|tel:|[^:\/?#]*([\/?#]|\z))/, do: to)
+  @doc """
+  A link to the `href`, `navigate` or `patch` in `from`, a slot or assigns, or only its text
+  without one. An `href` opens in a new tab.
+  """
+  attr(:from, :map, required: true)
+  attr(:class, :any, default: nil)
+  attr(:rest, :global)
+  slot(:inner_block, required: true)
 
-  defp safe(_live, to) when is_binary(to),
-    do: if(to =~ ~r/\A(https?:|[^:\/?#]*([\/?#]|\z))/, do: to)
+  def source_link(assigns) do
+    assigns = assign(assigns, :link, link_to(assigns.from))
 
-  defp safe(_key, to), do: to
+    ~H"""
+    <.link :if={@link != []} class={@class} {@link} {@rest}>{render_slot(@inner_block)}</.link>
+    <span :if={@link == []} class={@class} {@rest}>{render_slot(@inner_block)}</span>
+    """
+  end
+
+  @doc """
+  What a `<.link>` needs, or `[]`. An agent makes up addresses, so only the web, a mail and a path
+  are links. `<.link>` raises for others, but not for ` javascript:` with a space in front.
+  """
+  def link_to(%{href: "mailto:" <> _ = href}), do: [href: href]
+
+  def link_to(from) do
+    with {key, to} <-
+           Enum.find(from, fn {k, to} -> k in [:href, :navigate, :patch] && is_binary(to) end),
+         true <- to =~ ~r{\A(https?://|[/?#])} do
+      if key == :href, do: [href: to, target: "_blank", rel: "noreferrer"], else: [{key, to}]
+    else
+      _ -> []
+    end
+  end
 
   @doc """
   A list whose highlight glides to the row under the pointer or the focus. Each row has

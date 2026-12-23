@@ -1,5 +1,8 @@
 // What several agent components do in the browser. README.md says when to use which.
 
+import { copyText } from "../js/clipboard.js"
+import { claimEscape, isComposing, leaveLayer, topLayer } from "../js/layer.js"
+
 export const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
 // Runs `fn` now and every `ms`, but not while the tab is hidden. Returns a function that stops it.
@@ -17,6 +20,22 @@ export const every = (ms, fn) => {
   return () => {
     clearInterval(timer)
     document.removeEventListener("visibilitychange", run)
+  }
+}
+
+// Escape runs `close` while `el` is what opened last on the page, also among the dialogs and menus
+// of the library, which then leave the key alone. Returns a function that gives the key back.
+export const onEscape = (el, close) => {
+  const key = (e) => {
+    if (e.key !== "Escape" || isComposing(e) || e.defaultPrevented || topLayer() !== el) return
+    e.preventDefault()
+    close()
+  }
+  claimEscape(el)
+  window.addEventListener("keydown", key, true)
+  return () => {
+    window.removeEventListener("keydown", key, true)
+    leaveLayer(el)
   }
 }
 
@@ -40,8 +59,26 @@ export const moveMark = (mark, row) => {
   mark.style.opacity = row ? 1 : 0
 }
 
-// `3.4s` and `1m 2.3s`, or `1:05`. LanternUI.Agent.Parts.clock/2 writes the same.
+// Gives a text node another text and touches only what differs, so that a selection before it stays.
+// Returns how many characters did not change.
+export const write = (node, text) => {
+  const { data } = node
+  let same = 0
+  while (same < data.length && data[same] === text[same]) same++
+  if (data !== text) node.replaceData(same, data.length - same, text.slice(same))
+  return same
+}
+
+// Lets `el` glide from the width it had to the one it has now.
+export const glideWidth = (el, from, ms) => {
+  const to = el.offsetWidth
+  if (from === to || calm()) return
+  el.animate([{ width: `${from}px` }, { width: `${to}px` }], { duration: ms, easing: "cubic-bezier(0.23, 1, 0.32, 1)" })
+}
+
+// `3.4s` and `1m 2.3s`, `1:05`, or `01:05`. LanternUI.Agent.Parts.clock/2 writes the same.
 export const clock = (ms, format) => {
+  if (format === "recording") return clock(ms, "clock").padStart(5, "0")
   if (format === "clock") {
     const seconds = Math.floor(ms / 1000)
     return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`
@@ -109,13 +146,47 @@ export const LanternAgentGlide = {
   },
 }
 
+export const LanternAgentCopy = {
+  mounted() {
+    this.el.addEventListener("click", async () => {
+      const source = document.getElementById(this.el.dataset.from)
+      // `innerText` breaks lines as they are on screen, and code brings its own line breaks.
+      const text = source.dataset.luiCopy ?? (source.tagName === "PRE" ? source.textContent : source.innerText)
+      const copied = await copyText(text, this.el)
+      if (this.gone) return
+      this.say(copied, copied ? "copiedText" : "failedText")
+      clearTimeout(this.timer)
+      this.timer = setTimeout(() => this.say(false), 1500)
+    })
+  },
+  say(copied, text) {
+    this.el.toggleAttribute("data-copied", copied)
+    document.getElementById(`${this.el.id}-status`).textContent = this.el.dataset[text] ?? ""
+  },
+  destroyed() {
+    this.gone = true
+    clearTimeout(this.timer)
+  },
+}
+
+export const LanternAgentWidth = {
+  beforeUpdate() {
+    this.was = this.el.firstElementChild.offsetWidth
+  },
+  updated() {
+    glideWidth(this.el.firstElementChild, this.was, 200)
+  },
+}
+
 const TAIL = 6 // characters that are still soft at the end
 
 export const LanternAgentStream = {
   mounted() {
     this.shown = this.el.dataset.streaming === undefined ? this.el.dataset.text : ""
+    this.head = document.createTextNode("")
     this.tail = Object.assign(document.createElement("span"), { className: "lui-agent-stream-tail" })
     this.caret = Object.assign(document.createElement("span"), { className: "lui-agent-stream-caret" })
+    this.el.replaceChildren(this.head, this.tail, this.caret)
     this.updated()
   },
   updated() {
@@ -137,9 +208,9 @@ export const LanternAgentStream = {
     const { text, streaming } = this.el.dataset
     const typing = this.shown !== text
     const split = typing ? Math.max(this.shown.length - TAIL, 0) : this.shown.length
+    write(this.head, this.shown.slice(0, split)) // first, so that a selection in there stays
     this.tail.textContent = this.shown.slice(split)
     this.caret.toggleAttribute("data-busy", typing || streaming !== undefined)
-    this.el.replaceChildren(this.shown.slice(0, split), this.tail, this.caret)
   },
   halt() {
     this.stop?.()

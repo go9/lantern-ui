@@ -159,7 +159,7 @@ PY
     echo
     cat "$EVAL_DIR/cond-$cond.md"
     if [ "$cond" = "B" ] || [ "$cond" = "C" ]; then
-      for f in docs/recipes.md skills/lantern-recipes/SKILL.md docs/dense-app.md docs/scale.md docs/behaviours.md; do
+      for f in docs/recipes.md skills/lantern-page/SKILL.md skills/lantern-page/references/pages.md docs/dense-app.md docs/scale.md docs/behaviours.md; do
         echo; echo "===== $f ====="; echo; cat "$EVAL_DIR/../$f"
       done
     fi

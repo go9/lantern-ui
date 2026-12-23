@@ -40,9 +40,9 @@ defmodule LanternUI.TimelineTest do
         render(fn assigns ->
           ~H"""
           <Timeline.timeline>
-            <Timeline.timeline_item status={:done} label="Deployed" title="enventory" at="2h ago" />
-            <Timeline.timeline_item status={:active} label="Deploying" title="foodfeed" />
-            <Timeline.timeline_item status={:danger} label="Failed" title="skusync" />
+            <Timeline.timeline_item status="done" label="Deployed" title="api" at="2h ago" />
+            <Timeline.timeline_item status="active" label="Deploying" title="web" />
+            <Timeline.timeline_item status="danger" label="Failed" title="worker" />
           </Timeline.timeline>
           """
         end)
@@ -80,7 +80,7 @@ defmodule LanternUI.TimelineTest do
       assert length(connectors) == 3
 
       # Last-item absence is CSS-owned (:last-child), not a caller flag
-      css = File.read!("priv/static/lantern_ui.css")
+      css = File.read!("assets/css/lantern_ui.css")
 
       assert css =~
                ~r/\.lui-timeline-item:last-child\s+\.lui-timeline-connector\s*\{[^}]*display:\s*none/
@@ -132,7 +132,7 @@ defmodule LanternUI.TimelineTest do
         render(fn assigns ->
           ~H"""
           <Timeline.timeline class="rail-extra">
-            <Timeline.timeline_item class="item-extra" title="enventory" status={:pending} label="Queued">
+            <Timeline.timeline_item class="item-extra" title="api" status="pending" label="Queued">
               Waiting on the build.
             </Timeline.timeline_item>
           </Timeline.timeline>
@@ -166,12 +166,12 @@ defmodule LanternUI.TimelineTest do
 
     test "item without new options renders identical baseline markup" do
       # Frozen contract from 8ac5d64: no details, no leading at, no marker slot,
-      # no data-label-position. Existing call sites (e.g. flicker activity rail) stay stable.
+      # no data-label-position. Existing call sites (e.g. host activity rail) stay stable.
       html =
         render(fn assigns ->
           ~H"""
           <Timeline.timeline>
-            <Timeline.timeline_item status={:done} label="Deployed" at="2h ago" title="enventory" />
+            <Timeline.timeline_item status="done" label="Deployed" at="2h ago" title="api" />
           </Timeline.timeline>
           """
         end)
@@ -182,16 +182,16 @@ defmodule LanternUI.TimelineTest do
         <li class="lui-timeline-item" data-status="done">
         <div class="lui-timeline-marker" aria-hidden="true">
           
-            <span class="lui-timeline-dot"></span>
+            <span class="lui-timeline-dot"> </span>
           
           <span class="lui-timeline-connector"></span>
         </div>
         <div class="lui-timeline-content">
-          <span class="lui-timeline-title">enventory</span>
+          <span class="lui-timeline-title">api</span>
           <span class="lui-timeline-label">Deployed</span>
-          <span class="lui-timeline-at">2h ago</span>
           
         </div>
+        <span class="lui-timeline-at">2h ago</span>
       </li>
 
       </ol>
@@ -209,7 +209,7 @@ defmodule LanternUI.TimelineTest do
         render(fn assigns ->
           ~H"""
           <Timeline.timeline>
-            <Timeline.timeline_item title="foodfeed" label="Deploying" at="40s" status={:active}>
+            <Timeline.timeline_item title="web" label="Deploying" at="40s" status="active">
               <:detail>
                 <pre>==> Building release</pre>
               </:detail>
@@ -222,7 +222,7 @@ defmodule LanternUI.TimelineTest do
         render(fn assigns ->
           ~H"""
           <Timeline.timeline>
-            <Timeline.timeline_item title="foodfeed" label="Deploying" at="40s" status={:active} open>
+            <Timeline.timeline_item title="web" label="Deploying" at="40s" status="active" open>
               <:detail>
                 <pre>==> Building release</pre>
               </:detail>
@@ -237,12 +237,12 @@ defmodule LanternUI.TimelineTest do
       assert Floki.find(closed_doc, "details.lui-timeline-details") != []
       assert Floki.find(closed_doc, "summary.lui-timeline-summary") != []
       assert Floki.find(closed_doc, ".lui-timeline-detail") != []
-      assert Floki.text(Floki.find(closed_doc, "summary")) =~ "foodfeed"
+      assert Floki.text(Floki.find(closed_doc, "summary")) =~ "web"
       assert Floki.text(Floki.find(closed_doc, "summary")) =~ "Deploying"
       assert Floki.text(Floki.find(closed_doc, ".lui-timeline-detail")) =~ "Building release"
 
-      # at stays in the summary for inline position
-      assert Floki.find(closed_doc, "summary .lui-timeline-at") != []
+      # at sits beside the disclosure, where it sits without one
+      assert Floki.find(closed_doc, "li > .lui-timeline-at") != []
 
       # closed: no open attribute; open: present
       [closed_details] = Floki.find(closed_doc, "details.lui-timeline-details")
@@ -275,38 +275,23 @@ defmodule LanternUI.TimelineTest do
       assert html =~ "Waiting on the build."
     end
 
-    test "label_position leading moves at out of content and inherits from timeline" do
+    test "label_position leading is set once, on the list" do
       html =
         render(fn assigns ->
           ~H"""
-          <Timeline.timeline label_position={:leading}>
-            <Timeline.timeline_item title="enventory" label="Deployed" at="2h ago" status={:done} />
-            <Timeline.timeline_item
-              title="override-inline"
-              label="Active"
-              at="now"
-              status={:active}
-              label_position={:inline}
-            />
+          <Timeline.timeline label_position="leading">
+            <Timeline.timeline_item title="api" label="Deployed" at="2h ago" status="done" />
           </Timeline.timeline>
           """
         end)
 
       doc = Floki.parse_fragment!(html)
-      [leading, inline] = Floki.find(doc, "li.lui-timeline-item")
-
-      assert Floki.attribute(leading, "data-label-position") == ["leading"]
-      # at is outside content (direct child of the item), not inside the content grid
-      assert Floki.find(leading, ".lui-timeline-content .lui-timeline-at") == []
-      assert Floki.find(leading, ".lui-timeline-at") != []
-      assert Floki.text(Floki.find(leading, ".lui-timeline-at")) =~ "2h ago"
-
-      # item override wins over parent inheritance
-      assert Floki.attribute(inline, "data-label-position") == []
-      assert Floki.find(inline, ".lui-timeline-content .lui-timeline-at") != []
+      assert [_] = Floki.find(doc, "ol.lui-timeline[data-label-position=leading]")
+      assert Floki.find(doc, "li[data-label-position]") == []
+      assert Floki.text(Floki.find(doc, "li > .lui-timeline-at")) =~ "2h ago"
 
       # host-tunable column width is declared
-      css = File.read!("priv/static/lantern_ui.css")
+      css = File.read!("assets/css/lantern_ui.css")
       assert css =~ "--lui-timeline-label-w"
     end
 
@@ -315,7 +300,7 @@ defmodule LanternUI.TimelineTest do
         render(fn assigns ->
           ~H"""
           <Timeline.timeline>
-            <Timeline.timeline_item title="avatar" icon="check-circle" status={:done}>
+            <Timeline.timeline_item title="avatar" icon="check-circle" status="done">
               <:marker>
                 <img src="/avatar.png" alt="" />
               </:marker>
@@ -328,7 +313,7 @@ defmodule LanternUI.TimelineTest do
         render(fn assigns ->
           ~H"""
           <Timeline.timeline>
-            <Timeline.timeline_item title="avatar" status={:active}>
+            <Timeline.timeline_item title="avatar" status="active">
               <:marker>
                 <span class="custom-marker">G</span>
               </:marker>
@@ -348,7 +333,7 @@ defmodule LanternUI.TimelineTest do
       assert Floki.find(dot_doc, ".lui-timeline-dot[data-slot='marker'] .custom-marker") != []
       assert Floki.text(Floki.find(dot_doc, ".custom-marker")) =~ "G"
       # plain empty dot is replaced by slotted content
-      refute over_dot =~ ~s(<span class="lui-timeline-dot"></span>)
+      refute over_dot =~ ~r/<span class="lui-timeline-dot">\s*<\/span>/
     end
   end
 

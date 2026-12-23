@@ -25,16 +25,14 @@ defmodule LanternUI.RecipesTest do
     end
   end
 
-  test "docs and skill include every recipe HEEx verbatim" do
+  test "docs include every recipe HEEx verbatim" do
     docs = File.read!("docs/recipes.md")
-    skill = File.read!("skills/lantern-recipes/SKILL.md")
 
-    assert length(Recipes.names()) == 10
+    assert length(Recipes.names()) == 9
 
     for name <- Recipes.names() do
       body = heex_body(name)
       assert docs =~ body, "#{name} HEEx missing from docs/recipes.md"
-      assert skill =~ body, "#{name} HEEx missing from skills/lantern-recipes/SKILL.md"
     end
   end
 
@@ -57,18 +55,14 @@ defmodule LanternUI.RecipesTest do
     html = render_recipe(:flat_table)
     assert html =~ "lui-datatable"
     assert html =~ "lui-datatable-fill"
-    assert html =~ "Entities"
-    assert html =~ ~s(aria-label="Kind")
+    assert html =~ ~r/<label[^>]*>Kind</
     assert html =~ "Secret (1)"
     assert html =~ "order_by[]=name"
     assert html =~ "API_KEY"
     assert html =~ "lui-tr-placeholder"
-    assert html =~ ~s(data-placeholder)
     assert html =~ ~s(phx-click="add_entity")
-    assert html =~ ~s(phx-window-keydown="add_entity")
-    assert html =~ ~s(phx-key="a")
     doc = Floki.parse_fragment!(html)
-    [button] = Floki.find(doc, "tr[data-placeholder] button")
+    [button] = Floki.find(doc, "tr.lui-tr-placeholder button")
     assert Floki.attribute(button, "disabled") == []
     assert Floki.attribute(button, "aria-disabled") == []
     refute html =~ "lui-group-band"
@@ -78,11 +72,10 @@ defmodule LanternUI.RecipesTest do
   end
 
   test "ticket list is one flat data_table with a status column and filter" do
-    html = render_recipe(:grouped_list)
+    html = render_recipe(:ticket_list)
     assert html =~ "lui-datatable"
-    assert html =~ "Tickets"
     # status filter with counts, search, and no tabs or group bands
-    assert html =~ ~s(aria-label="Status")
+    assert html =~ ~r/<label[^>]*>Status</
     assert html =~ "In progress (1)"
     assert html =~ "All statuses"
     assert html =~ ~s(aria-label="Search…")
@@ -96,17 +89,6 @@ defmodule LanternUI.RecipesTest do
     assert html =~ ~s(href="/tickets/241")
     assert html =~ ~s(href="/tickets/240")
     assert html =~ "data-lantern-list-item"
-  end
-
-  test "record page names the record in a page shell and holds the panel toggle in its card" do
-    html = render_recipe(:record_page)
-    assert length(Regex.scan(~r/data-page-shell/, html)) == 1
-    assert html =~ "data-page-breadcrumb"
-    assert html =~ "data-page-title"
-    assert html =~ ~s(aria-controls="ticket-panel")
-    assert html =~ "lui-side-panel"
-    assert html =~ "lui-inspector"
-    assert html =~ "lui-property-row"
   end
 
   test "inbox is list, reading pane, and properties" do
@@ -154,7 +136,7 @@ defmodule LanternUI.RecipesTest do
     refute html =~ "lui-group-band"
     assert html =~ "lui-message-scroller"
     assert html =~ ~s(phx-hook="LanternMessageScroller")
-    assert html =~ ~s(aria-label="Jump to latest")
+    assert html =~ "<span>Jump to latest</span>"
     assert html =~ ~s(data-follow="true")
     assert html =~ "lui-message"
     assert html =~ "lui-avatar"

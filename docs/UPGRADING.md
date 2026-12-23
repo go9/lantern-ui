@@ -1,22 +1,282 @@
 # Upgrade guide
 
-## Unreleased table View control
+## 0.13 (unreleased)
 
-`data_table` now presents column visibility, density, layout choices, and optional
-saved views in one **View** popover. The existing `:view` slots,
-`saved_view_event`, `active_saved_view`, and save/load event payloads remain
-valid. Pages without saved-view assigns get no Saved views section. The public
-`view_label` attr still overrides the button label; its default is now `"View"`.
-Browser selectors targeting `-views`, `.lui-dt-views-trigger`, or the menu item
-markup should target `-display` and its View popover instead.
+Needs `phoenix_live_view` 1.1.1 or later (`~> 1.1 and >= 1.1.1`).
 
-Expanded tables now omit their overview while `expanded` is true and restore it
-when the URL-owned state becomes false.
+The compiler warns about each removed attribute or slot, and about a removed value when you
+write it as a plain string. What still works until 1.0 warns too.
 
-This guide covers the package released as `lantern_ui 0.9.0` through the current
-`0.10.1` main line. Hex published `0.10.0` on 2026-10-08. Main is newer than
-the latest Hex release: its 0.10.1 and Unreleased entries have not been
-published. Check `mix hex.info lantern_ui` before choosing a dependency pin.
+An optional attribute that is `nil` has its default. The words that Lantern writes itself, such as
+"Close", can be translated: see `config :lantern_ui, :translate` in the `LanternUI` module.
+
+### Pages, and what agents read
+
+| Before | Now |
+|---|---|
+| `mix lantern_ui.install_skills` | `mix lantern.install_skills`. The old name works in 0.13 and warns, then it goes. It installs one skill, `lantern-page`, in `.claude/skills` and `.agents/skills`, and fails when your `AGENTS.md` or `CLAUDE.md` names a skill that is not there |
+| the skills `phoenix-page-design` and `lantern-recipes` | `lantern-page`. Delete the two folders |
+| the table of all components in `AGENTS.md` | `mix lantern.inventory` writes `COMPONENTS.md`: your own components, then those of Lantern |
+| `docs/page-recipes.md`, and the dashboard, index, detail and settings blocks | `mix lantern.gen.page` writes these pages |
+| `<.page_heading title="Orders">` | nothing: `title` of `page_shell` is the title. It still works and warns until 1.0 |
+| `<.page_shell>` without `layout` has two rows, the trail and a floating row of actions | it has one solid row, with the trail on the left and the actions on the right (`layout="strip"`, which you can now leave out). Write `layout="stacked"` to keep the old header |
+| `title` of `settings_page` | optional. Leave it out when `page_shell` has the same title |
+| a `:tab` of `data_table` replaces every filter | it replaces the filters on the fields that the tabs use. The others stay, and the open tab has no chip that repeats it |
+| an `action_bar` or `page_shell` with one action has a "…" menu | it has none; the action is always there |
+| `mix lantern.lint` | it also finds a title that is there twice, a card in a card, two solid buttons, a form without an `id`, and a click that only shows or hides something. `allow_rules` in `.lantern-lint.json` turns a rule off for a file |
+
+### Badges, alerts, cards and the other basics
+
+| Before | Now |
+|---|---|
+| `<.stat_card tone="danger">`, `<:stat tone="danger">` | `color="danger"` |
+| `<.stat_card href="/orders">` for a page of your app | `navigate="/orders"`. `href` still navigates and warns until 1.0; then it loads the page. With `download` or `target` it is a plain link already |
+| `<.alert hide_close={false}>` | `<.alert closable>`. The old one still works and warns until 1.0 |
+| `<.alert>` with `role="alert"` for every color | `role="alert"` only for `danger`, `role="status"` for the rest. Write `role="alert"` where another color has to interrupt |
+| `<.loading variant="dots-bounce">`, `dots-fade`, `dots-scale` | `variant="dots"` |
+| `<.kbd_group>` around single keys | `<.kbd keys={[:command, "K"]} />`; there is no `+` between keys |
+| `<.kbd variant="solid">`, `variant="subtle"` | `variant="outline"`, or `ghost` inside another control |
+| `<.kbd>` with the default size `sm` | The default is `md`, 22px high. Write `size="sm"` for the smaller one |
+
+CSS and tests that look inside:
+
+- `[data-tone]` on `.lui-alert` and `.lui-dt-stat` is `[data-color]`, `--lui-stat-tone-c` is `--lui-stat-c`, and `.lui-kbd-sep` is gone.
+- `promo` is violet (`--lantern-promo`) on badges, alerts and stat cards, unless you set `--lantern-accent-text`.
+
+### Charts
+
+`time_series_chart/1` draws every chart, with a new structure of its HTML and new class names inside it.
+CSS and tests of an app that reach inside a chart have to follow.
+
+| Before | Now |
+|---|---|
+| `<.area_chart>`, `<.line_chart>` | still work and warn: `<.time_series_chart type="area">`, `<.time_series_chart>` |
+| `<.bar_chart>` | removed: `<.time_series_chart type="bar">`, with `on_select` instead of an `href` per bar |
+| `<.chart_settings>`, and the card slots `tabs` and `settings_trigger` | removed: put your own controls in `<:actions>` |
+| `empty` and `<:empty_action>` of `<.chart_card>` | removed: `empty_message` of the chart, or `<.empty_state>` |
+| `<:range_controls>` | still works and warns: `<:actions>` |
+| `type={:bar}` and other atoms | still work, with a warning when you compile: `type="bar"` |
+| `type={:grouped_bar}` | still works: `type="bar"` |
+| `select_event`, `hover_event` | still work and warn: `on_select`, `on_hover` |
+| `color` of `<.sparkline>` | still works and warns: `style="color: ..."`. For a gain or a loss: `style={if @up?, do: "color: var(--lantern-success)", else: "color: var(--lantern-danger)"}` |
+| `width` of `<.time_series_chart>` | does nothing and warns: a chart fills its container, so give that a width |
+| `y_min` of `<.time_series_chart>` | does nothing and warns: `baseline="auto"` fits the axis to the values |
+| `legend` of `<.line_chart>` | does nothing and warns: two series have a legend, one has none |
+| a `y` that is not a number, or an unknown `type`, is ignored | it raises and says which one. A `y` of nil is still a gap, and a point whose `x` is nil is still skipped |
+| a missing `x` breaks the line | a `y` of nil does |
+| an area is green when it rises and red when it falls | it has the color of its series, like the legend. Give the series `color: "var(--lantern-danger)"` for a loss |
+| hooks `ChartHover`, `LineHover` | removed: `ChartInteraction` is the only one. It loads from `hooks/charts.js` when a page has a chart |
+
+### Dates
+
+| Before | Now |
+|---|---|
+| `display_format` on `date_picker`, `date_time_picker` and `date_range_picker` | `format="dd.mm.yyyy"`, or `config :lantern_ui, date_format: "dd.mm.yyyy 24h"` for the whole app |
+| `time_format` on `date_time_picker` | `format="24h"` |
+| `precision={:second}` and other atoms | still work, with a warning when you compile: `precision="second"` |
+| `nullable` on `datetime_field` | Nothing. A field can always be cleared; `required` refuses an empty one |
+| `navigation` on `date_range_picker` | Nothing. The calendar has lists of months and years |
+| `placeholder` on `date_range_picker` | Nothing. The fields show their format |
+| Slots `inner_prefix` and `inner_suffix` on the pickers | `datetime_field` with its `suffix` slot, or text in `label` or `help_text` |
+| Slots `outer_prefix` and `outer_suffix` on the pickers | Your own markup before and after the picker |
+
+`date_range_picker` has one calendar for both days, and one button. Without an `id` its root gets
+one made from the start field.
+
+`date_range_popover` uses `button`, `icon` and `error`, so its classes
+`lui-date-range-popover__calendar-icon`, `__trigger-text`, `__chevron`, `__error` and
+`__label` are gone. Style the button through `lui-date-range-popover__trigger`.
+
+### Popups and menus
+
+| Before | Now |
+|---|---|
+| `on_open` on `modal`, `sheet` | Put it in the button: `phx-click={LanternUI.open_dialog(JS.push("load"), "edit")}` |
+| `close_on_esc` on `modal`, `alert_dialog`, `sheet` | `prevent_closing` on `modal` and `sheet`, when Escape may not close it |
+| `container_class`, `backdrop_class` on `modal`, `alert_dialog`, `sheet` | CSS on `.lui-modal`, `.lui-modal-backdrop`, `.lui-sheet`, `.lui-sheet-backdrop` |
+| `controlled`, `on_change`, `on_change_client` on `modal` | `open` and `on_close` |
+| `initial_focus` on `modal` | `autofocus` on the element |
+| `aria_describedby` on `modal` | `aria-describedby` |
+| `on_change_client` on `sheet`, `popover` | `on_close` |
+| `open_on_hover`, `open_on_focus` on `popover` | `tooltip` |
+| `target` on `popover` | Nothing: it had no effect |
+| `controlled`, `open`, `on_change`, `on_change_client` on `tooltip` | `popover`, when the server has to open it |
+| `arrow` on `tooltip` | Nothing: there is no arrow |
+| `controlled`, `open`, `on_change`, `on_change_client` on `dropdown`, `menu` | `popover` with `open` and `on_close` |
+| `container_class` on `dropdown`, `menu` | `class` on an element around it |
+| `open_on_hover`, `hover_open_delay`, `hover_close_delay` on `dropdown` | Nothing: a click opens it |
+| `trigger_class` on `menubar_menu` | CSS on `.lui-menubar-trigger` |
+| `animation`, `animation_enter`, `animation_leave` on `modal`, `sheet`, `dropdown` | Nothing: they had no effect |
+| `menu` | still works and warns: `dropdown`. It takes the same items; what was in `:trigger` goes in a `button` in `:toggle` |
+| `aria_label`, `aria_labelledby` on `modal` | still works and warns: `aria-label`, `aria-labelledby`, or `title` |
+| `toggle_class` on `dropdown` | still works and warns: a `button` in `:toggle` |
+| `controlled` on `popover` and `sheet` | still works and warns: `open` alone does it |
+| `on_change` on `popover` and `sheet` | still works and warns: `on_close` |
+
+What changed without a new attribute:
+
+- `open` on `modal`, `sheet` and `popover` follows the server when it changes. Until then, what the
+  person did stays. When people can close it, set `on_close`, so your assign can follow.
+- `LanternUI.close_dialog` also closes a popover. It replaces the event `lantern:popover:set-open`.
+- Selectors: `.lui-menu-panel` and `.lui-menu-item` are `.lui-dropdown-menu` and
+  `.lui-dropdown-item`, `.lui-menu` is `.lui-dropdown`, and the menu's `<id>-trigger` and
+  `<id>-menu` are `#<id> [data-part=trigger]` and `#<id> [data-part=content]`.
+- The hook `LanternMenu` is gone. A list of hooks written by hand can lose it.
+- A popover is at most 24rem wide. For a wider one set `max-width` in your own CSS.
+- A sheet at the side is at most 85% of the screen wide, so the page stays visible on a phone.
+- The button in the `:toggle` slot of a dropdown, or in a popover, never submits the form around it.
+
+### `data_table` and `table`
+
+| Before | Now |
+|---|---|
+| `:view` slot, `saved_view_event`, `saved_views_label`, `active_saved_view`, `save_view_label`, `load_view_label` | Links or a menu of your own in `:toolbar` |
+| `view_label`, `display_event` | `column_settings` for columns, `density` for the row height |
+| `hidden_columns` | Leave the `:col` out |
+| The hidden columns that a browser had saved | Nothing: people hide them once more |
+| `available_views` | `views` |
+| `info_modal_id` | A button in `:header_action` |
+| `apply_label`, `reset_label`, `clear_filters_label`, `expand_label`, `expanded_label`, `expand_aria_label`, `expanded_aria_label` | `config :lantern_ui, :translate` |
+| `bordered` | `flush` for a table without a border |
+| `DataTable.sort_direction/2` | Your own `aria-sort`, in a table of your own |
+| The content of `table_placeholder_row` | `label`, `icon` and `kbd` |
+
+Two defaults changed:
+
+- The button for columns is off. `column_settings` turns it on.
+- Checkboxes show when there is a `:bulk_action`. `show_checkboxes` turns them
+  on without one, and `show_checkboxes={false}` can go.
+
+What works differently:
+
+- `pagination={nil}` shows the pages; write `pagination={false}` to hide them.
+- Cards of the `row` layout and lines of a list have checkboxes too, and a card
+  follows `row_navigate`, `row_patch` and `row_click`.
+- The bar with the bulk actions is under the rows and stays in view. It is gone
+  while no row matches the filters.
+- The header of the table stays in view too. Directly in a shell it stops under the
+  bars of the page. Deeper in it, set `--lui-table-top` to their height.
+- The selection events have the id of the table as `table`. A Shift-click
+  sends one `toggle_select` for each row that changes, so a handler stays as it is.
+- The search box shows the filter with its field and `search_op` only. Write the
+  operator in a link of your own: `filters[0][op]=ilike`.
+- A `:tab` is the current one only when the operators match too.
+
+`kbd` on a placeholder row shows the key and no longer binds it, because it also
+fired while people typed in a field. Bind the key with `phx-window-keydown` in
+your own view.
+
+Selectors: `.lui-dt-card-selected` is `.lui-dt-card.lui-row-selected`,
+`.lui-dt-card-check` is `.lui-dt-check`, `.lui-dt-expand` is `[data-part=expand]`, `.lui-dt-applyfilters` is
+`[data-part=apply-filters]`, `tr[data-placeholder]` is `tr.lui-tr-placeholder`,
+and the panel `<id>-display` (`.lui-dt-displaypanel`) is `<id>-columns`.
+
+### Form fields
+
+Every one of them behaves like the plain HTML field in LiveView now: `phx-change` on the form carries
+an edit to the server, the focused field keeps what is typed, and a patch writes the server's value.
+A field in a form that does not store its edits can lose them on the next patch, as in HTML.
+
+| Before | Now |
+|---|---|
+| `controlled` on `switch`, `radio` and `slider` | Nothing: the server's value always arrives |
+| `on_change` and `on_change_client` on the same three | `phx-change` on the form, or `phx-click` on a switch without a form. The params are the form's |
+| The events `lantern:switch:set-checked`, `lantern:radio:set-value` and `lantern:slider:set-value` | Assign the new `checked` or `value` |
+| The hooks `LanternSwitch` and `LanternRadio` | Nothing: remove them from a list of hooks written by hand |
+| `<.input type="switch">`, `type="radio"`, `type="slider"` | `<.switch>`, `<.radio>`, `<.slider>`. These rendered a text box; now they raise |
+
+What works differently:
+
+- A checkbox whose name ends in `[]` posts its value when it is ticked and nothing when it is not.
+  Before, it also posted `"false"`. Drop the code that filtered those out, and add
+  `<input type="hidden" name="tags[]" value="">` so that the last one can be unticked.
+- `<.input type="checkbox" name="ids[]" value={42}>` posts 42, as in HTML. Use `checked` to tick it.
+- `color_input` posts its text as it is: `""` with no value, not `"#000000"`. Validate it on the server.
+- Without an `id` or a `field`, a money input, slider or switch gets a generated id, and a radio group
+  none. Before, the id came from the `name`. Give an `id` where a test or a script looks for one.
+- `slider` is one range input, which is `#id` and posts the value. It sends `phx-change` during a drag;
+  add `phx-debounce` if that is too often.
+- `moneyEdit` is no longer exported by `lantern_ui_hooks.js`.
+- Each error of a field has its own id: `<id>-error`, then `<id>-error-2`.
+
+Selectors: `data-zag`, `data-part` and `data-scope` on switch, radio and slider are gone, and so are
+`lui-switch-row`, `lui-radio-legend`, `lui-slider-track`, `lui-slider-range`, `lui-slider-thumb`,
+`lui-checkbox-desc`, `lui-radio-desc` and `lui-form-group-desc`. The last three are `lui-description`.
+
+### `select`, `autocomplete` and `command`
+
+| Before | Now |
+|---|---|
+| `controlled` on `select` | still works and warns: leave it out |
+| `max` on `select` | Check the count in your changeset, and show the error |
+| `animation`, `animation_enter`, `animation_leave` on `autocomplete` | Nothing: they had no effect |
+| `open_on_focus` on `autocomplete` | Nothing: a click or an arrow key opens the list |
+| `search_mode` on `autocomplete` | `on_search`, and match on the server |
+| Slots `:header` and `:footer` of `autocomplete` | `description` or `help_text`; `:empty_state` when nothing matches |
+| Slots `:outer_prefix` and `:outer_suffix` of `autocomplete` | Your own markup before and after it |
+| `class` on a slot of `autocomplete` | `class` on your own element inside the slot |
+| `list_class` on `command` | `class` on the panel |
+| `search_on_open` on `command` | Nothing: opening sends `on_search` with an empty query |
+| `<.command_shortcut>`, which did not compile | The `:shortcut` slot of an item, or `<.kbd>` |
+
+What works differently:
+
+- A `value` that changes on the server always wins; until then the pick stays. To take a pick back
+  while your `value` stays the same, push the old one:
+  `push_event(socket, "lantern:select:set-value", %{id: "role-select", value: ["member"]})`.
+- An id is never made from `name`. Without an `id` or a `field` it is a generated one. Give an `id`
+  where code, a test or `lantern:select:set-value` names the element: the button is `<id>`, the
+  hook's element `<id>-select`.
+- `command` with `on_search={nil}` filters its own items while people type. It showed all of them.
+  `on_select` and `hotkey` also take `nil` as "none".
+- The first item of a `command` is marked as soon as it opens, and Enter runs it.
+- A `select` with several choices shows their names, and "3 selected" only when they do not fit.
+- Tab in an open `select` takes the marked option along.
+- After a search the first result is marked, and Enter takes it. Where a handler replies first and
+  sends its results later, an old result is not marked, unless none came in 2 seconds.
+
+Selectors: an option of `autocomplete` and of a searchable `select` has `data-part="item"`, no longer
+`data-part="option"`.
+
+### Lists, logs and progress
+
+| Before | Now |
+|---|---|
+| `completed`, `scope` on `progress` | `value`, `max` |
+| `label_position` on `timeline_item` | `label_position` on the `timeline` around it |
+| `optimistic` on `sortable` | Nothing: a card moves at once |
+| `event` on `sortable` | still works and warns: `on_drop` |
+| `tone` on `message` | still works and warns: `color`; `surface` is now `neutral` |
+| Atoms, as in `status={:done}` | still work and warn: strings, as in `status="done"` |
+
+What works differently:
+
+- `log_line`: a line written inside the tag no longer keeps its spaces and line breaks. Write
+  `<.log_line text={line} />`, which does. Put a stack trace in `:detail` inside a `pre`.
+- `log_line` and `timeline_item` with a `:detail`: give each an `id`, or the loop a `:key`.
+  Without one, an open detail closes when the server puts another line in its place.
+- `sortable`: a card moves at once, and goes back when the server renders another order. To
+  refuse a move, change nothing. A drop that changes nothing sends no event. Name each list with
+  `aria-label`, for screen readers.
+- `tree`: write `:empty` always, also when there are items. It shows only when there are none.
+- `diff_viewer`: the page also has the lines of a folded part. A test that counts rows sees them. After 1,000 changed lines it stops, and says how many are left.
+- `list_row` with `phx-click` is a `button`, so it cannot hold another button.
+### Navigation and layout
+
+| Before | Now |
+|---|---|
+| `<.accordion controlled>` | removed: `value` alone does it |
+| `animation_duration` of `<.accordion>` | removed: write nothing |
+| `<.tabs_list controlled>` | removed: `active_tab` alone does it |
+| the `LanternPagination` hook, arrow keys in the pager | removed: drop the import. Tab moves through the pager, as in every row of links |
+| `<.settings_form>` without an `id` | `id` is required: LiveView finds the form by it after a reconnect. It is on the `form` now, and the section inside is `<id>-section` |
+| `<.accordion value={...}>` without `on_change` stays as the server set it | people open and close it, and your next change of `value` wins. So does a change of `expanded` on `nav_item`, `collapsed` on `app_shell` and `size` on `split_pane` |
+| your own code that keeps the sidebar's scroll position and open groups | delete it: `app_shell` does it. It has a second inline script, so a Content-Security-Policy with hashes needs the new one from the `LanternUI.Components.Layout` docs |
+| a breadcrumb of more than four steps shows them all | the middle ones are in a "…" menu |
+| `.lui-nav-link-label`, `.lui-nav-link-out` | `.lui-nav-item-label`; the arrow is CSS. The links stay on the folded sidebar |
+| `<.topology_svg>` | deprecated: `<.flow_canvas>`. Its `edges` take `source` and `target`, `on_select` sends `id`, and a node's state goes in the `:node` slot |
+| code that patches or searches the text of `priv/static/lantern_ui*.css` | those files are minified. Set a variable from `docs/theming.md`, or write a rule of your own |
+| `data-state` in the HTML of an accordion item | `data-expanded` |
 
 ## 0.9.x to 0.10.x
 
@@ -93,9 +353,7 @@ published. Check `mix hex.info lantern_ui` before choosing a dependency pin.
   namespace. Apps can keep helpers named `parse_date/1`, `format_date/1`, or
   similar without renaming them to avoid a LanternUI import conflict.
 
-There is no new package dependency or raised runtime floor in the release diff:
-`elixir: "~> 1.15"`, `phoenix_live_view: "~> 1.0"`, and `jason: "~> 1.0"` remain.
-The library does not add a Flop dependency. The Zag chunks and ESM loading
+There is no new package dependency. The library does not add a Flop dependency. The Zag chunks and ESM loading
 requirements were introduced before 0.9.0; apps already using LanternUI's
 on-demand Zag widgets should continue serving `priv/static/chunks/` and
 `priv/static/zag/` and using an ESM build with splitting (or the standalone
@@ -116,7 +374,7 @@ package.
   change, including form-associated controls in overlays. This is a behavior
   correction for consumers that depended on the old missed change event.
 
-## 0.10.1 (main only; not yet on Hex)
+## 0.10.1
 
 `page_shell layout="strip"` and the `app_shell` `:sidebar_header` slot are
 opt-in. Without either, the 0.10.0 shell markup and behavior are retained.
@@ -124,7 +382,7 @@ Strip adds `--lui-strip-h`, folds ancestor crumbs into a menu at narrow widths,
 and is hidden in print. A sidebar header remains visible on the collapsed icon
 rail; reduce it to an avatar at that breakpoint.
 
-## 0.11 (Unreleased on main): table chrome and media
+## 0.11: table chrome and media
 
 Additive features include filter chips and staged filter/view popover, optional
 URL-owned expanded tables, server-owned select-all-matching state, print
@@ -134,22 +392,33 @@ filter interaction listed above without using the new optional attrs. The
 table toolbar selector/markup change therefore needs an app review even when
 the app does not opt into expanded tables or all-matching selection.
 
-## 0.12 (Unreleased on main): charts and date ranges
+`data_table` now presents column visibility, density, layout choices, and optional
+saved views in one **View** popover. The existing `:view` slots,
+`saved_view_event`, `active_saved_view`, and save/load event payloads remain
+valid. Pages without saved-view assigns get no Saved views section. The public
+`view_label` attr still overrides the button label; its default is now `"View"`.
+Browser selectors targeting `-views`, `.lui-dt-views-trigger`, or the menu item
+markup should target `-display` and its View popover instead.
 
-Additive APIs include `time_series_chart/1`, `chart_card/1`, `chart_settings/1`,
-chart select/hover events, reference lines, `date_range_popover/1`, `kbd/1`,
-and `kbd_group/1`. The chart palette adds `--lantern-chart-1` through
+Expanded tables now omit their overview while `expanded` is true and restore it
+when the URL-owned state becomes false.
+
+## 0.12: charts and date ranges
+
+Additive APIs include `time_series_chart/1`, `chart_card/1`,
+chart select/hover events, reference lines, `date_range_popover/1` and `kbd/1`.
+The chart palette adds `--lantern-chart-1` through
 `--lantern-chart-6`; promo styling may use `--lantern-accent-text`. Existing
 charts do not gain selection events unless configured.
 
 ## Styling changes and how to keep the old look or adopt the new look
 
-### Control sizing (0.12, unreleased)
+### Control sizing (0.12)
 
-Sized controls now share `--lui-control-h-sm`, `--lui-control-h-md`, and
-`--lui-control-h-lg` tokens (28px, 32px, and 36px). Button sizes `xs`/`sm`
-map to 28px, `md` to 32px, and `lg`/`xl` to 36px; related controls use
-matching font, icon, radius, focus-ring, and gap tokens. Badges keep their
+Sized controls now share the `--lui-control-h-xs`, `-sm`, `-md`, `-lg` and
+`-xl` tokens (24px, 28px, 32px, 36px and 40px). A button is as tall as a form
+field of the same size; related controls use matching font, icon, radius,
+focus-ring, and gap tokens. Badges keep their
 compact component-specific heights. The default metrics and focus outline
 change for controls covered by the scale.
 

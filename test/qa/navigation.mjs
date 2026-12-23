@@ -1,0 +1,173 @@
+// The app shell on a phone, split panes and settings pages, measured in a browser.
+//   MIX_ENV=test PORT=4013 mix run --no-halt test/qa/server.exs
+//   BASE=http://127.0.0.1:4013 CHROME_PATH=/path/to/chrome node test/qa/navigation.mjs [name]
+// QA_NAV_SHOTS=dir  also save a screenshot per check
+import assert from "node:assert/strict"
+import { mkdirSync } from "node:fs"
+import puppeteer from "puppeteer-core"
+
+const BASE = process.env.BASE || "http://127.0.0.1:4013"
+const SHOTS = process.env.QA_NAV_SHOTS
+const only = process.argv[2]
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+if (SHOTS) mkdirSync(SHOTS, { recursive: true })
+
+const browser = await puppeteer.launch({
+  executablePath: process.env.CHROME_PATH || "/usr/bin/google-chrome",
+  args: ["--no-sandbox"],
+})
+let failed = 0
+
+async function check(name, query, width, run) {
+  if (only && !name.includes(only)) return
+  const context = await browser.createBrowserContext()
+  const page = await context.newPage()
+  try {
+    await page.setViewport({ width, height: 700 })
+    await page.goto(`${BASE}/navigation?case=${query}`)
+    await page.waitForSelector(".phx-connected")
+    await sleep(200)
+    await run(page)
+    console.log(`ok    ${name}`)
+  } catch (error) {
+    failed++
+    console.log(`FAIL  ${name}\n      ${error.message.replaceAll("\n", "\n      ")}`)
+  }
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name.replace(/\W+/g, "-")}.png` })
+  await context.close()
+}
+
+// What a finger finds in the bar: every control at its centre, the brand's mark, and its name
+// whole, cut off after a readable part, or not at all.
+const bar = (page) => page.evaluate(() => {
+  const centre = (el) => {
+    const r = el.getBoundingClientRect()
+    return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
+  }
+  const controls = [...document.querySelectorAll(".lui-appbar :is(a, button)")]
+    .filter((el) => el.checkVisibility({ visibilityProperty: true }))
+  const brand = document.querySelector(".lui-appbar-brand")
+  const mark = brand.querySelector("svg")
+  const words = document.createTreeWalker(brand, NodeFilter.SHOW_TEXT)
+  while (words.nextNode() && !words.currentNode.data.trim());
+  const range = document.createRange()
+  range.selectNodeContents(words.currentNode)
+  const name = range.getBoundingClientRect()
+  const box = brand.getBoundingClientRect()
+  const inBar = name.top < box.bottom && name.top >= box.top - 1
+  const start = (el) => {
+    range.selectNodeContents(el)
+    return range.getBoundingClientRect().left - el.getBoundingClientRect().left
+  }
+  return {
+    headless: controls.filter((el) => el.innerText.trim() && start(el) < -0.5).map((el) => el.textContent.trim()),
+    missed: controls.filter((el) => !el.contains(centre(el))).map((el) => el.ariaLabel || el.textContent.trim()),
+    controls: controls.length,
+    mark: !mark || mark.parentElement.contains(centre(mark)),
+    whole: name.width,
+    seen: inBar ? Math.min(name.right, box.right) - name.left : 0,
+    wide: document.documentElement.scrollWidth,
+  }
+})
+
+for (const brand of ["icon", "short", "link", "text", "span"]) {
+  for (const width of [390, 900]) {
+    await check(`header ${brand} ${width}`, `header-${brand}`, width, async (page) => {
+      const seen = await bar(page)
+      assert.deepEqual(seen.missed, [], "controls that something covers")
+      assert.deepEqual(seen.headless, [], "controls that lose the start of their text")
+      assert.ok(seen.controls >= 3)
+      assert.ok(seen.mark, "the brand keeps its mark")
+      assert.ok(seen.seen < 1 || seen.seen >= Math.min(seen.whole - 1, 90), `the name shows ${seen.seen} of ${seen.whole} px`)
+      if (width === 900) assert.ok(seen.seen >= seen.whole - 1, "with room the name is whole")
+      assert.ok(seen.wide <= width, `the page is ${seen.wide} px wide`)
+    })
+  }
+}
+
+await check("header crowded 390", "crowd", 390, async (page) => {
+  const seen = await bar(page)
+  assert.deepEqual(seen.missed, [], "controls that something covers")
+  assert.deepEqual(seen.headless, [], "controls that lose the start of their text")
+  assert.ok(seen.mark && seen.seen < 1, "the mark stays, the name goes")
+  const spilled = await page.$$eval(".lui-appbar button", (all) => all
+    .filter((el) => el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflowX === "visible" && !el.matches(".lui-btn") && !el.querySelector("#dot")).map((el) => el.textContent.trim()))
+  assert.deepEqual(spilled, [], "text that runs out of its button")
+  assert.ok(await page.evaluate(() => {
+    const r = document.querySelector("#dot").getBoundingClientRect()
+    return document.elementFromPoint(r.right - 2, r.top + 2)?.id === "dot"
+  }), "a badge that sticks out is not cut off")
+})
+
+await check("header compact 900", "compact", 900, async (page) => {
+  const seen = await bar(page)
+  assert.deepEqual(seen.missed.filter((name) => !name.startsWith("A step")), [])
+  assert.ok(seen.seen >= seen.whole - 1, "the path gives way before the brand's name")
+})
+
+await check("drawer close button", "header-icon", 390, async (page) => {
+  await page.click('[data-part="sidebar-toggle"]')
+  await sleep(400)
+  const [close, first] = await page.evaluate(() =>
+    [".lui-app-sidebar-close", ".lui-app-nav .lui-nav-item"].map((s) => document.querySelector(s).getBoundingClientRect().toJSON()))
+  assert.ok(close.bottom <= first.top, `the button ends at ${close.bottom}, the first item starts at ${first.top}`)
+})
+
+await check("split pane", "split", 1000, async (page) => {
+  const [alone, column, block] = await page.evaluate(() => ["alone", "column", "block"].map((id) => {
+    const box = document.getElementById(id).getBoundingClientRect()
+    const pane = document.querySelector(`#${id} .lui-split-pane`).getBoundingClientRect()
+    const line = document.querySelector(`#${id} [data-part="separator"]`).getBoundingClientRect()
+    return { left: Math.round(box.bottom - pane.bottom), line: Math.round(pane.height - line.height), wide: Math.round(box.width - pane.width) }
+  }))
+  assert.deepEqual(alone, { left: 0, line: 0, wide: 0 }, "alone in a box it fills it")
+  assert.deepEqual(column, { left: 0, line: 0, wide: 0 }, "in a column it takes what is left")
+  assert.ok(block.left >= 0, `under a heading it runs ${-block.left} px over its box`)
+  assert.equal(block.line, 0)
+})
+
+await check("settings page", "settings", 390, async (page) => {
+  const { wide, broken, page: size } = await page.evaluate(() => {
+    const broken = [...document.querySelectorAll("td")].filter((cell) => {
+      const range = document.createRange()
+      range.selectNodeContents(cell)
+      const lines = new Set([...range.getClientRects()].map((r) => Math.round(r.top)))
+      return !cell.textContent.trim().includes(" ") && !cell.querySelector("button") && lines.size > 1
+    })
+    const page = document.querySelector(".lui-settings-page")
+    const text = [...page.querySelectorAll("h1, h2, h3, p, .lui-danger-zone-item-title")]
+    return { page: document.documentElement.scrollWidth, wide: text.filter((el) => el.scrollWidth > innerWidth || el.getBoundingClientRect().right > innerWidth).map((el) => el.className), broken: broken.map((el) => el.textContent.trim()) }
+  })
+  assert.deepEqual(wide, [], "long titles stay inside the page")
+  assert.equal(size, 390, "a wide table scrolls by itself, not the page")
+  assert.deepEqual(broken, [], "words in a table stay whole")
+})
+
+await check("settings forms after a reconnect", "forms", 1000, async (page) => {
+  await page.type('[name="user[email]"]', "a@b.c")
+  await page.type('[name="user[password]"]', "secret")
+  await sleep(300)
+  await page.evaluate(() => { liveSocket.disconnect(); setTimeout(() => liveSocket.connect(), 200) })
+  await sleep(1500)
+  assert.deepEqual(await page.$$eval("form", (all) => all.map((el) => el.id)), ["email", "password"])
+  assert.deepEqual(await page.$$eval("input[type=text]", (all) => all.map((el) => el.value)), ["a@b.c", "secret"])
+  const got = await page.$eval("#got", (el) => JSON.parse(el.textContent))
+  assert.deepEqual(got.map((user) => user.email ?? user.password).sort(), ["a@b.c", "secret"], "one draft of each form")
+})
+
+await check("folded by the server", "fold", 1000, async (page) => {
+  const folded = () => page.$eval("#qa-fold", (el) => el.hasAttribute("data-collapsed"))
+  await page.click("#fold")
+  await sleep(300)
+  assert.equal(await folded(), true)
+  await page.reload()
+  await page.waitForSelector(".phx-connected")
+  assert.equal(await folded(), false, "the next page asks for an open sidebar")
+  await page.click('[data-part="sidebar-collapse"]')
+  await page.reload()
+  await page.waitForSelector(".phx-connected")
+  assert.equal(await folded(), true, "a person's click is kept")
+})
+
+await browser.close()
+if (failed) process.exit(1)

@@ -122,13 +122,23 @@ defmodule LanternUI.TopShellTest do
   end
 
   test "command trigger text derives from fg, not the host's soft fg-muted (axe color-contrast)" do
-    css = File.read!("priv/static/lantern_ui.css")
+    css = File.read!("assets/css/lantern_ui.css")
     [rule] = Regex.run(~r/\.lui-command-trigger \{.*?\}/s, css)
     [kbd] = Regex.run(~r/\.lui-command-trigger-kbd \{.*?\}/s, css)
 
     assert rule =~ "--lui-command-muted: color-mix(in srgb, var(--lantern-fg)"
     refute rule =~ "color: var(--lantern-fg-muted)"
     assert kbd =~ "color: var(--lui-command-muted)"
+  end
+
+  test "the compact app bar clips its breadcrumb instead of running under the actions" do
+    css = File.read!("assets/css/lantern_ui.css")
+
+    assert css =~
+             ~r/\.lui-app\[data-compact\] \.lui-appbar-header \.lui-breadcrumb \{ overflow: hidden; \}/
+
+    assert css =~
+             ~r/@media \(max-width: 40rem\) \{\n  \.lui-app\[data-compact\] \.lui-appbar-header \.lui-breadcrumb-item:not\(:last-child\)/
   end
 
   test "is importable via use LanternUI" do

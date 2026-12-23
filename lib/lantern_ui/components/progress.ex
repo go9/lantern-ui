@@ -1,128 +1,122 @@
 defmodule LanternUI.Components.Progress do
   @moduledoc """
-  Progress bar or completion ring. Pure server-render + CSS.
-
-      <.progress value={40} />
-      <.progress indeterminate label="Loading" />
-      <.progress shape="ring" value={7} max={19} label="Completion">7 / 19</.progress>
-      <.progress shape="ring" completed={7} scope={19} />
+  `progress/1` shows how much of a task is done, as a bar or a ring. Server render and CSS only.
   """
   use Phoenix.Component
 
   alias LanternUI.Class
+  alias LanternUI.Shared
 
-  @radius 14
-  @circumference 2 * :math.pi() * @radius
+  # The ring is a circle of radius 14.
+  @circumference 2 * :math.pi() * 14
 
-  attr(:shape, :string,
-    default: "bar",
-    values: ~w(bar ring),
-    doc: "`bar` is a track fill; `ring` is the SVG completion circle."
-  )
+  @doc """
+  A bar. Without a `value` it says that work is going on, not how much.
 
-  attr(:value, :integer,
+      <.progress value={40} label="Importing contacts" />
+      <.progress label="Connecting" />
+
+  With `shape="ring"` it is a circle, for little room. Text inside the tag is shown beside it:
+
+      <.progress shape="ring" value={7} max={19} label="Tests done">7/19</.progress>
+
+  A ring with no `label` and no text is decoration, hidden from screen readers.
+
+  When some of it failed or still waits, name the parts. Each can be a link to what is in it:
+
+      <.progress label="Import">
+        <:part label="Imported" value={96} color="success" />
+        <:part label="Failed" value={4} color="danger" navigate="/imports/1?only=failed" />
+        <:part label="Waiting" value={20} color="neutral" />
+      </.progress>
+  """
+  attr(:shape, :string, default: "bar", values: ~w(bar ring), doc: "A track or a circle.")
+  attr(:value, :any, default: nil, doc: "Amount done, a number from 0 to `max`.")
+
+  attr(:max, :any,
     default: nil,
-    doc: "Bar: percent 0–100 (nil is indeterminate). Ring: completed amount."
+    doc: "Amount that is all of it. 100 when not given, or the sum of the parts."
   )
-
-  attr(:max, :integer,
-    default: nil,
-    doc: "Ring total. Defaults to 100 when only `value` is set. Ignored on bars."
-  )
-
-  attr(:completed, :integer,
-    default: nil,
-    doc: "Alias of ring `value`; used with `scope`."
-  )
-
-  attr(:scope, :integer, default: nil, doc: "Alias of ring `max`.")
 
   attr(:indeterminate, :boolean,
     default: false,
-    doc: "Force indeterminate bar (also true when bar value is nil)."
+    doc: "Bar only: moving, even with a `value`."
   )
 
   attr(:size, :string,
     default: "md",
     values: ~w(sm md lg),
-    doc: "Bar track height, or ring diameter (sm 28px, md 40px, lg 48px)."
+    doc: "Height of the bar, or width of the ring (28, 40 and 48 px)."
   )
 
   attr(:color, :string,
     default: "accent",
     values: ~w(primary accent success warning danger info neutral),
-    doc: "Semantic fill / stroke color token."
+    doc: "Color of the filled part."
   )
 
   attr(:shimmer, :boolean,
     default: false,
-    doc: "Animated sheen on the determinate bar fill (e.g. active upload)."
+    doc: "Bar only: a moving sheen while work is going on."
   )
 
   attr(:label, :string,
     default: nil,
-    doc: """
-    Accessible name. Bars use \"Progress\" when omitted. A ring without a label
-    or caption is decorative (`aria-hidden`).
-    """
+    doc: "Name for screen readers. A bar without one is called \"Progress\"."
   )
 
-  attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
-  attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
-  slot(:inner_block, doc: "Optional caption beside a ring (counts, short copy).")
+  attr(:class, :any, default: nil, doc: "Extra classes.")
+  attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
 
-  def progress(assigns) do
-    if assigns.shape == "ring" do
-      render_ring(assigns)
-    else
-      render_bar(assigns)
-    end
+  slot :part, doc: "A named part of the bar, with its number in the legend. Replaces `value`." do
+    attr(:label, :string, required: true, doc: "What it is.")
+    attr(:value, :integer, required: true, doc: "How many.")
+    attr(:color, :string, doc: "As `color`. The label says the same: color alone is not enough.")
+    attr(:navigate, :string, doc: "Go to another LiveView.")
+    attr(:patch, :string, doc: "Change the URL of this LiveView.")
+    attr(:href, :string, doc: "Load a page.")
   end
 
-  defp render_ring(assigns) do
-    {raw_value, raw_max} = amounts(assigns)
-    maxv = max(raw_max, 0)
-    value = clamp_ring(raw_value, maxv)
-    frac = if maxv == 0, do: 0.0, else: value / maxv
-    dash = frac * @circumference
-    named? = not is_nil(assigns.label) or assigns.inner_block != []
+  slot(:inner_block, doc: "Ring only: text beside it.")
+
+  def progress(%{part: [_ | _]} = assigns), do: parts(assigns)
+
+  def progress(assigns) do
+    max = max(assigns.max || 100, 0)
+    value = assigns.value && assigns.value |> max(0) |> min(max)
+
+    assigns = assign(assigns, max_now: max, value_now: value)
+
+    if assigns.shape == "ring", do: ring(assigns), else: bar(assigns)
+  end
+
+  defp ring(assigns) do
+    value = assigns.value_now || 0
+    frac = if assigns.max_now == 0, do: 0.0, else: value / assigns.max_now
 
     assigns =
-      assigns
-      |> assign(:value_now, value)
-      |> assign(:max_now, maxv)
-      |> assign(:dash, dash)
-      |> assign(:circumference, @circumference)
-      |> assign(:named?, named?)
+      assign(assigns,
+        value_now: value,
+        dash: "#{frac * @circumference} #{@circumference}",
+        named?: !!assigns.label or assigns.inner_block != []
+      )
 
     ~H"""
     <span
       class={Class.merge(["lui-progress-ring", @class])}
       data-size={@size}
       data-color={@color}
-      data-progress-pct={pct(@value_now, @max_now)}
       role={@named? && "progressbar"}
-      aria-label={@label}
+      aria-label={@named? && (@label || Shared.translate("Progress"))}
       aria-valuemin={@named? && 0}
       aria-valuemax={@named? && @max_now}
       aria-valuenow={@named? && @value_now}
       aria-hidden={!@named? && "true"}
       {@rest}
     >
-      <svg
-        class="lui-progress-ring-svg"
-        viewBox="0 0 36 36"
-        fill="none"
-        aria-hidden="true"
-      >
+      <svg class="lui-progress-ring-svg" viewBox="0 0 36 36" fill="none" aria-hidden="true">
         <circle class="lui-progress-ring-track" cx="18" cy="18" r="14" />
-        <circle
-          class="lui-progress-ring-value"
-          cx="18"
-          cy="18"
-          r="14"
-          stroke-dasharray={"#{@dash} #{@circumference}"}
-        />
+        <circle class="lui-progress-ring-value" cx="18" cy="18" r="14" stroke-dasharray={@dash} />
       </svg>
       <span :if={@inner_block != []} class="lui-progress-ring-label">
         {render_slot(@inner_block)}
@@ -131,53 +125,73 @@ defmodule LanternUI.Components.Progress do
     """
   end
 
-  defp render_bar(assigns) do
-    indeterminate? = is_nil(assigns.value) or assigns.indeterminate
-    assigns = assign(assigns, :indeterminate?, indeterminate?)
+  defp parts(assigns) do
+    sum = assigns.part |> Enum.map(&(&1.value || 0)) |> Enum.sum()
+    assigns = assign(assigns, :total, Enum.max([sum, assigns.max || 0, 1]))
+
+    ~H"""
+    <div
+      class={Class.merge(["lui-progress-parts", @class])}
+      role="group"
+      aria-label={@label || Shared.translate("Progress")}
+      {@rest}
+    >
+      <div class="lui-progress" data-size={@size} aria-hidden="true">
+        <div
+          :for={part <- @part}
+          :if={(part.value || 0) > 0}
+          class="lui-progress-fill lui-progress-part"
+          data-color={part[:color] || "accent"}
+          style={"width: #{part.value * 100 / @total}%"}
+        >
+        </div>
+      </div>
+      <ul>
+        <li :for={part <- @part} class="lui-progress-part" data-color={part[:color] || "accent"}>
+          <.link
+            :if={part[:navigate] || part[:patch] || part[:href]}
+            navigate={part[:navigate]}
+            patch={part[:patch]}
+            href={part[:href]}
+          >{part.label} <b>{part.value || 0}</b></.link>
+          <span :if={!(part[:navigate] || part[:patch] || part[:href])}>
+            {part.label} <b>{part.value || 0}</b>
+          </span>
+        </li>
+      </ul>
+    </div>
+    """
+  end
+
+  defp bar(assigns) do
+    moving? = !!assigns.indeterminate or is_nil(assigns.value_now)
+
+    width =
+      unless moving?,
+        do: "width: #{percent(assigns.value_now, assigns.max_now)}%"
+
+    assigns = assign(assigns, moving?: moving?, width: width)
 
     ~H"""
     <div
       class={Class.merge(["lui-progress", @class])}
       role="progressbar"
-      aria-label={@label || "Progress"}
+      aria-label={@label || Shared.translate("Progress")}
       aria-valuemin="0"
-      aria-valuemax="100"
-      aria-valuenow={unless @indeterminate?, do: @value}
+      aria-valuemax={@max_now}
+      aria-valuenow={!@moving? && @value_now}
       data-size={@size}
       data-color={@color}
-      data-state={if @indeterminate?, do: "indeterminate", else: "determinate"}
-      data-shimmer={if @shimmer && not @indeterminate?, do: "true"}
+      data-state={if @moving?, do: "indeterminate", else: "determinate"}
+      data-shimmer={@shimmer && !@moving? && "true"}
       {@rest}
     >
-      <div
-        class="lui-progress-fill"
-        style={unless @indeterminate?, do: "width: #{clamp_bar(@value)}%"}
-        aria-hidden="true"
-      >
-      </div>
+      <div class="lui-progress-fill" style={@width} aria-hidden="true"></div>
     </div>
     """
   end
 
-  defp amounts(%{scope: scope} = assigns) when is_integer(scope),
-    do: {assigns.completed || 0, scope}
-
-  defp amounts(%{max: max} = assigns) when is_integer(max),
-    do: {assigns.value || 0, max}
-
-  defp amounts(%{value: value}) when is_integer(value), do: {value, 100}
-  defp amounts(_), do: {0, 0}
-
-  defp clamp_bar(nil), do: 0
-  defp clamp_bar(n) when is_integer(n) and n < 0, do: 0
-  defp clamp_bar(n) when is_integer(n) and n > 100, do: 100
-  defp clamp_bar(n) when is_integer(n), do: n
-
-  defp clamp_ring(n, _maxv) when not is_integer(n), do: 0
-  defp clamp_ring(n, _maxv) when n < 0, do: 0
-  defp clamp_ring(n, maxv) when n > maxv, do: maxv
-  defp clamp_ring(n, _maxv), do: n
-
-  defp pct(_value, 0), do: 0
-  defp pct(value, max), do: round(value * 100 / max)
+  # Rounded down, so only a finished task looks full.
+  defp percent(_value, max) when max == 0, do: 0
+  defp percent(value, max), do: trunc(value * 100 / max)
 end

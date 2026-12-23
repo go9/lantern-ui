@@ -87,15 +87,15 @@ defmodule LanternUI.QA.ProjectNavLive do
       <.app_shell id="qa-project-nav" nav_label="Project navigation" inset={@inset}>
         <:brand>Lantern QA</:brand>
         <:sidebar_header>
-          <.menu id="qa-org-menu" placement="bottom-start">
-            <:trigger>{String.capitalize(@org)}</:trigger>
+          <.dropdown id="qa-org-menu" placement="bottom-start">
+            <:toggle><.button>{String.capitalize(@org)}</.button></:toggle>
             <.menu_item navigate={"/project_nav?user=#{@user}&org=acme&theme=#{@theme}"}>
               Acme
             </.menu_item>
             <.menu_item navigate={"/project_nav?user=#{@user}&org=globex&theme=#{@theme}"}>
               Globex
             </.menu_item>
-          </.menu>
+          </.dropdown>
         </:sidebar_header>
         <:sidebar>
           <.nav_group label="Pinned">
@@ -175,7 +175,7 @@ defmodule LanternUI.QA.ProjectNavLive do
               >
                 <.message
                   align={if m.author == "user", do: "end", else: "start"}
-                  tone={if m.author == "user", do: "primary", else: "surface"}
+                  color={if m.author == "user", do: "primary", else: "neutral"}
                 >
                   <:avatar><.avatar size="sm" initials={String.first(m.author)} /></:avatar>
                   <:header>{m.author}</:header>

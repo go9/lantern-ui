@@ -13,12 +13,15 @@ Set `QA_REPORT_DIR` to save screenshots and JSON measurements. Mutation evidence
 
 `foundation.mjs` covers what the hooks share: patches against open panels and focus, controlled values, Escape order, OS dark. Add a name to run part of it (`node test/qa/foundation.mjs Escape`).
 
-`patch.mjs` opens 12 components on `/patch`, then sends a server patch and drops the socket, and checks that each is still open, keeps its selection and has focus where it was. Known failures are in `test/known_failures/patch.txt`.
+`patch.mjs` opens each component on `/patch`, then sends a server patch and drops the socket, and checks that each is still open, keeps its selection and has focus where it was. Known failures are in `test/known_failures/patch.txt`.
+
+`forms.mjs` takes the same steps on `/forms` and on `/forms?plain`, which has plain HTML fields in the same forms, and checks that both show, post and focus the same after every step: edits, patches, reset, a dropped socket, and rows without ids.
+`navigation.mjs` measures the app shell on a phone (every control in the bar can be tapped at its centre), split panes and settings pages on `/navigation`. Set `QA_NAV_SHOTS` to save screenshots.
 
 The floating-layer first-frame check samples every animation frame from first
 visibility through 300ms later, measuring the positioner so popover fade+scale
 does not count as a jump. It covers table Filters and View,
-chart settings, date range, the workspace switcher, and the action-bar More
+date range, the workspace switcher, and the action-bar More
 menu at 1440px and 1100px:
 
 ```sh

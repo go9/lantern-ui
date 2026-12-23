@@ -98,6 +98,15 @@ const components = {
       [...document.querySelectorAll("#accordion button")].map((el) => el.getAttribute("aria-expanded")).join(),
     selected: "false,true",
   },
+  collapsible: {
+    open: async (page) => {
+      await page.click("#collapsible summary")
+      await type(page, "collapsible-input")
+    },
+    panel: "#collapsible-input",
+    selection: () => document.querySelector("#collapsible-input").value,
+    selected: "kept",
+  },
   tabs: {
     open: async (page) => {
       await page.click('#tabs [data-value="b"]')
@@ -132,8 +141,8 @@ const components = {
   command: {
     open: async (page) => {
       await openDialog("command")(page)
-      await type(page, "command-input")
-      await new Promise((resolve) => setTimeout(resolve, 700)) // the search answers and highlights the first item
+      await page.type("#command-input", "o")
+      await new Promise((resolve) => setTimeout(resolve, 700)) // the search answers with the same items: the first with an "o" is marked
       await press(page, "ArrowDown")
     },
     panel: '#command [data-part="panel"]',
@@ -142,7 +151,26 @@ const components = {
         document.querySelector("#command-input").value,
         document.querySelector('#command [data-part="item"][aria-selected="true"]')?.id,
       ].join(),
-    selected: "kept,command-two",
+    selected: "^o,command-two$",
+  },
+  data_table: {
+    open: async (page) => {
+      await page.click("#table-columns button")
+      await settle()
+      await page.click('#table-columns [data-part="column-toggle"]')
+      await press(page, "Escape")
+      await page.click("#table-filters button")
+      await settle()
+      await page.click('#table-filters [data-field="state"]')
+      await type(page, "table-filter-state")
+    },
+    panel: '#table-filters [data-part="content"]',
+    selection: () =>
+      [
+        document.querySelector("#table-filter-state").value,
+        ...[...document.querySelectorAll("#table th")].map((th) => th.checkVisibility()),
+      ].join(),
+    selected: "kept,true,false",
   },
   thinking: {
     open: async (page) => {
@@ -157,6 +185,117 @@ const components = {
       return [document.querySelector("#thinking > button").ariaExpanded, parseFloat(height) > 20, opacity].join()
     },
     selected: "true,true,1",
+  },
+  task_rows: {
+    open: async (page) => {
+      await page.click("#task button")
+      await settle()
+      await settle()
+    },
+    panel: "#task li",
+    selection: () =>
+      [
+        document.querySelector("#task button").ariaExpanded,
+        document.querySelector("#task-steps").offsetHeight > 10,
+        getComputedStyle(document.querySelector("#task .lui-agent-task-chevron")).transform,
+      ].join(),
+    selected: "true,true,matrix\\(-1, 0, 0, -1, 0, 0\\)",
+  },
+  task_plan: {
+    open: async (page) => page.focus("#plan .lui-agent-plan-stop"),
+    panel: "#plan .lui-agent-plan-steps",
+  },
+  tool_chips: {
+    open: async (page) => {
+      await page.click("#tools .lui-agent-tool-line")
+      await settle()
+      await settle()
+    },
+    panel: "#tools-0-output code",
+    selection: () =>
+      [
+        ...[...document.querySelectorAll("#tools button")].map((el) => el.ariaExpanded),
+        document.querySelector("#tools-list").offsetHeight > 40,
+      ].join(),
+    selected: "true,true,true",
+  },
+  agent_screen: {
+    open: async (page) => {
+      await page.click("#screen [data-part=open]")
+      await page.focus("#screen-action")
+    },
+    panel: "#screen-view",
+    selection: () => [document.querySelector("#screen-view").open, document.querySelector("#screen-view").role].join(),
+    selected: "true,dialog",
+  },
+  sent: {
+    open: async (page) => {
+      await page.hover("#sent")
+      await page.click("#sent [data-edit]")
+      await page.keyboard.type(" kept")
+    },
+    panel: "#sent textarea",
+    selection: () => document.querySelector("#sent textarea").value,
+    selected: "Cones[?] kept",
+  },
+  answer: {
+    open: async (page) => {
+      await page.click("#answer .lui-agent-answer-sources")
+      await settle()
+      await settle()
+      await page.focus("#answer li a")
+    },
+    panel: "#answer li",
+    selection: () =>
+      [
+        document.querySelector("#answer .lui-agent-answer-sources").ariaExpanded,
+        document.querySelector("#answer-sources").offsetHeight > 20,
+      ].join(),
+    selected: "true,true",
+  },
+  stream: {
+    open: async (page) => {
+      await page.click("#stream summary")
+      await page.evaluate(() => {
+        const text = document.querySelector("#stream p").firstChild
+        getSelection().setBaseAndExtent(text, 5, text, 9)
+      })
+    },
+    panel: "#stream details span",
+    selection: () => [getSelection(), document.querySelector("#stream p").textContent.length > 400].join(),
+    selected: "this,true",
+  },
+  card: {
+    open: async (page) => {
+      await page.click("#card [aria-expanded]")
+      await settle()
+      await settle()
+      await page.focus("#card li button")
+    },
+    panel: "#card li",
+    selection: () =>
+      [
+        document.querySelector("#card [aria-expanded]").ariaExpanded,
+        document.querySelector("#card-others").offsetHeight > 20,
+      ].join(),
+    selected: "true,true",
+  },
+  passage: {
+    open: async (page) => {
+      await page.focus("#passage > div")
+      // "One" is the third word
+      await press(page, "ArrowRight", "ArrowRight", "ArrowRight", "Tab")
+      await page.keyboard.type("kept")
+      await settle()
+    },
+    panel: "#passage input",
+    selection: () =>
+      [
+        document.querySelector("#passage input").value,
+        [...CSS.highlights.get("lui-agent-selection")].map(String),
+        document.querySelector("#passage .lui-agent-selection-bar").dataset.typing,
+      ].join(),
+    selected: "kept,One,",
   },
 }
 
@@ -232,7 +371,7 @@ async function worker() {
   }
 }
 // Focus needs a front window, so each worker has a browser of its own.
-await Promise.all([worker(), worker(), worker()])
+await Promise.all(names.slice(0, 3).map(worker))
 
 const fresh = failures.filter(({ id }) => !known.includes(id))
 const fixed = known.filter((id) => names.includes(id.split(" ")[0]) && !failures.some((failure) => failure.id === id))

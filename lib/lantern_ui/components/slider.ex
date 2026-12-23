@@ -1,29 +1,12 @@
 defmodule LanternUI.Components.Slider do
   @moduledoc """
-  Slider — a single-thumb range input built on the WAI-ARIA APG slider pattern.
-  The form surface (`field`/`name`/`value`, label stack,
-  errors) mirrors LanternUI's other form controls.
+  A number picked by dragging or with the arrow keys: the browser's range input. With a `label`
+  the number shows beside it.
 
-      <.slider field={@form[:volume]} label="Volume" />
-      <.slider name="quality" value={80} min={0} max={100} step={5} label="Quality" value_text="{value}%" />
+  `phx-change` hears about every step of a drag; `phx-debounce="200"` makes that less.
 
-  The value lives in a hidden input (the real form control), so `phx-change`
-  and form submits see it exactly like a native input. The slider is Zag-driven
-  (a `@zag-js/slider` state machine, loaded on demand): the hook root carries
-  `data-zag` plus `data-scope="slider"` / `data-part` anatomy, and Zag owns
-  the value, pointer drag, and keyboard stepping while the hidden input stays
-  the form surface. Drag moves update visuals only and the release commits
-  (hidden input + `input`/`change`); keyboard steps commit immediately.
-  Styling stays `lui-*` tokens. Two modes:
-
-    * client (default) — Zag owns the value from the initial `value`.
-    * server-driven (`controlled`) — the server value (`value`) is truth;
-      commits flow out through `on_change`, patches flow in.
-
-  `value_text` is a template for `aria-valuetext` — `{value}` is replaced with
-  the current value (server-side on render, client-side as the hook moves the
-  thumb). Give the slider a `label`; without one the accessible name falls
-  back to the input `name`.
+  `value_text` is how the number is shown and read out, such as `"{value}%"`. Give the slider a
+  `label`, or an `aria-label`; without either its name is the input `name`.
   """
   use Phoenix.Component
 
@@ -31,14 +14,13 @@ defmodule LanternUI.Components.Slider do
   alias LanternUI.Components.Form
   alias LanternUI.Shared
 
-  attr(:id, :any,
-    default: nil,
-    doc: """
-    Element id. Derived from `field` when omitted; with a bare `name` it falls
-    back to `name` (the id feeds the hook, so it must stay stable — never
-    auto-generated).
-    """
-  )
+  @doc """
+  A form `field`, or `name` and `value`.
+
+      <.slider field={@form[:volume]} label="Volume" />
+      <.slider name="quality" value={80} step={5} label="Quality" value_text="{value}%" />
+  """
+  attr(:id, :any, default: nil, doc: "Element id; derived from field when omitted.")
 
   attr(:name, :string, default: nil, doc: "Form input name; derived from field when omitted.")
   attr(:value, :any, default: nil, doc: "Current value; clamped to min..max, defaults to min.")
@@ -50,11 +32,15 @@ defmodule LanternUI.Components.Slider do
 
   attr(:min, :any, default: 0, doc: "Minimum value.")
   attr(:max, :any, default: 100, doc: "Maximum value.")
-  attr(:step, :any, default: 1, doc: "Step increment; PageUp/PageDown jump 10 steps.")
+
+  attr(:step, :any,
+    default: 1,
+    doc: "Distance between two values; PageUp and PageDown jump further."
+  )
 
   attr(:value_text, :string,
     default: nil,
-    doc: ~s(Template for `aria-valuetext`; `{value}` interpolates, e.g. "{value}%".)
+    doc: ~s(How the value is shown and read out; `{value}` is the number, as in "{value}%".)
   )
 
   attr(:label, :string, default: nil, doc: "Primary label above the control.")
@@ -62,33 +48,12 @@ defmodule LanternUI.Components.Slider do
   attr(:description, :string, default: nil, doc: "Helper text under the label stack.")
   attr(:errors, :list, default: [], doc: "Validation messages; derived from field when used.")
 
-  attr(:size, :string,
-    default: "md",
-    values: ~w(xs sm md lg xl),
-    doc: "Field density / type scale."
-  )
-
   attr(:disabled, :boolean, default: false, doc: "Render disabled and non-interactive.")
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
 
-  attr(:controlled, :boolean,
-    default: false,
-    doc: "Server-driven value: `value` is truth, patches flow into the machine."
-  )
-
-  attr(:on_change, :string,
-    default: nil,
-    doc: "Server event pushed on commit (`lantern:slider:set-value` replies)."
-  )
-
-  attr(:on_change_client, :string,
-    default: nil,
-    doc: "Bubbling DOM CustomEvent dispatched on commit."
-  )
-
   attr(:rest, :global,
-    include: ~w(form phx-change phx-target),
-    doc: "Arbitrary HTML/`phx-*` attributes passed through (ride on the hidden input)."
+    include: ~w(form),
+    doc: "Arbitrary HTML/`phx-*` attributes for the input."
   )
 
   def slider(%{field: %Phoenix.HTML.FormField{}} = assigns),
@@ -100,79 +65,50 @@ defmodule LanternUI.Components.Slider do
     value = assigns.value |> to_number(min) |> clamp(min, max)
     pct = if max == min, do: 0, else: (value - min) / (max - min) * 100
 
+    text =
+      if assigns.value_text,
+        do: String.replace(assigns.value_text, "{value}", to_string(value)),
+        else: value
+
     assigns =
       assigns
-      |> assign(:id, assigns.id || assigns.name)
-      |> assign(:invalid?, assigns.errors != [])
-      |> assign(:value_n, value)
-      |> assign(:pct, pct)
+      |> Shared.assign_errors()
+      # References need an id that stays: a generated one changes when its text does.
+      |> assign(:ref, assigns.id)
+      |> Shared.put_id(assigns.id, "slider")
+      |> assign(min: min, max: max, step: to_number(assigns.step, 1))
+      |> assign(number: value, pct: pct, text: text)
 
     ~H"""
-    <div class={Class.merge(["lui-field", @class])} data-size={@size}>
-      <Form.label :if={@label} id={"#{@id}-label"} sublabel={@sublabel}>{@label}</Form.label>
-      <p :if={@description} class="lui-description">{@description}</p>
-      <div
-        id={"#{@id}-slider"}
-        class="lui-slider"
-        phx-hook="LanternSlider"
-        phx-mounted={Shared.ignore_zag_attrs("slider")}
-        data-zag
-        data-scope="slider"
-        data-part="root"
-        data-min={@min}
-        data-max={@max}
-        data-step={@step}
-        data-value-text={@value_text}
-        data-controlled={@controlled || nil}
-        data-value={if @controlled, do: @value_n}
-        data-default-value={unless @controlled, do: @value_n}
-        data-disabled={@disabled || nil}
-        data-invalid={@invalid? || nil}
-        data-on-change={@on_change}
-        data-on-change-client={@on_change_client}
-        style={"--lui-slider-pct: #{@pct}%"}
-      >
-        <input
-          type="hidden"
-          data-part="input"
-          id={@id}
-          name={@name}
-          value={@value_n}
-          disabled={@disabled}
-          {@rest}
-        />
-        <div
-          class="lui-slider-track"
-          data-scope="slider"
-          data-part="control"
-        >
-          <div
-            class="lui-slider-range"
-            data-scope="slider"
-            data-part="range"
-          >
-          </div>
-          <span
-            class="lui-slider-thumb"
-            data-scope="slider"
-            data-part="thumb"
-            role="slider"
-            tabindex={(@disabled && "-1") || "0"}
-            aria-valuemin={@min}
-            aria-valuemax={@max}
-            aria-valuenow={@value_n}
-            aria-valuetext={
-              @value_text && String.replace(@value_text, "{value}", to_string(@value_n))
-            }
-            aria-labelledby={@label && "#{@id}-label"}
-            aria-label={is_nil(@label) && @name}
-            aria-disabled={@disabled && "true"}
-            aria-invalid={@invalid? && "true"}
-            aria-describedby={@invalid? && "#{@id}-error"}
-          ></span>
-        </div>
+    <div class={Class.merge(["lui-field", @class])}>
+      <div :if={@label} class="lui-slider-head">
+        <Form.label for={@id} sublabel={@sublabel}>{@label}</Form.label>
+        <span class="lui-slider-value" aria-hidden="true">{@text}</span>
       </div>
-      <Form.error :for={msg <- @errors} id={"#{@id}-error"}>{msg}</Form.error>
+      <p :if={@description} id={@ref && "#{@ref}-description"} class="lui-description">
+        {@description}
+      </p>
+      <input
+        type="range"
+        id={@id}
+        name={@name}
+        phx-hook="LanternSlider"
+        data-value-text={@value_text}
+        class="lui-slider"
+        min={@min}
+        max={@max}
+        step={@step}
+        value={@number}
+        disabled={@disabled}
+        data-invalid={@invalid? || nil}
+        style={"--lui-slider-pct: #{@pct}%"}
+        aria-valuetext={@value_text && @text}
+        aria-label={!@label && !@rest[:"aria-label"] && @name}
+        aria-invalid={@invalid? && "true"}
+        {Shared.described(@ref, @errors, @description, nil, @rest)}
+        {@rest}
+      />
+      <Shared.field_footer id={@ref} errors={@errors} help_text={nil} />
     </div>
     """
   end

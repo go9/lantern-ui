@@ -1,0 +1,103 @@
+defmodule LanternUI.BreadcrumbTest do
+  use ExUnit.Case, async: true
+
+  import Phoenix.Component
+  import Phoenix.LiveViewTest, only: [rendered_to_string: 1]
+
+  alias LanternUI.ARIAConformance
+  alias LanternUI.Components.Breadcrumb
+
+  defp trail(assigns) do
+    ~H"""
+    <Breadcrumb.breadcrumb home="/" items={@items} />
+    """
+  end
+
+  defp render(fun, assigns \\ %{}),
+    do: fun.(Map.put(assigns, :__changed__, nil)) |> rendered_to_string()
+
+  defp doc(items), do: render(&trail/1, %{items: items}) |> Floki.parse_fragment!()
+
+  test "only the last step is the current page, with or without a path" do
+    doc =
+      doc([
+        %{label: "Acme", path: "/o/acme"},
+        %{label: "Settings", path: nil},
+        %{"label" => "Billing", "path" => "/o/acme/billing"}
+      ])
+
+    assert Floki.find(doc, "[aria-current=page]") |> Floki.text() |> String.trim() == "Billing"
+    assert Floki.attribute(doc, "a.lui-breadcrumb-link", "href") == ["/o/acme"]
+    # A step with no page of its own is quiet text, not a second title.
+    assert doc |> Floki.find("span.lui-breadcrumb-link") |> Floki.text() =~ "Settings"
+    assert length(Floki.find(doc, ".lui-breadcrumb-current")) == 1
+  end
+
+  test "optional attributes accept nil" do
+    html =
+      render(fn assigns ->
+        ~H"""
+        <Breadcrumb.breadcrumb
+          class={nil}
+          items={nil}
+          home="/"
+          home_label={nil}
+          home_title={nil}
+          separator={nil}
+          aria_label={nil}
+        />
+        """
+      end)
+
+    assert html =~ ~s(aria-label="Breadcrumb")
+    assert html =~ ~s(aria-label="Home")
+  end
+
+  test "an earlier step marked current is the only current page" do
+    doc =
+      render(fn assigns ->
+        ~H"""
+        <Breadcrumb.breadcrumb>
+          <:item current navigate="/a">One</:item>
+          <:item>Two</:item>
+        </Breadcrumb.breadcrumb>
+        """
+      end)
+      |> Floki.parse_fragment!()
+
+    assert doc |> Floki.find("[aria-current=page]") |> Floki.text() |> String.trim() == "One"
+    # No target and no event: words, not a button that does nothing.
+    assert Floki.find(doc, "button, a") == []
+  end
+
+  test "of more than four steps, the middle ones are in the menu, links and events included" do
+    items = for i <- 1..6, do: %{label: "Step #{i}", path: "/#{i}"}
+    doc = doc(items)
+
+    assert Floki.attribute(doc, "li > a.lui-breadcrumb-link", "href") == ["/1", "/5"]
+    assert Floki.attribute(doc, "[role=menuitem]", "href") == ["/2", "/3", "/4"]
+
+    assert Floki.attribute(doc, "button.lui-breadcrumb-link", "aria-label") == [
+             "More breadcrumbs"
+           ]
+
+    assert Floki.find(doc(Enum.take(items, 4)), "[role=menuitem]") == []
+
+    doc =
+      render(fn assigns ->
+        ~H"""
+        <Breadcrumb.breadcrumb>
+          <:item :for={i <- 1..5} phx-click="open" phx-value-prefix={"p#{i}"}>{i}</:item>
+        </Breadcrumb.breadcrumb>
+        """
+      end)
+      |> Floki.parse_fragment!()
+
+    assert Floki.attribute(doc, "[role=menuitem]", "phx-value-prefix") == ["p2", "p3"]
+  end
+
+  test "passes the structural ARIA conformance gate" do
+    html = render(&trail/1, %{items: [%{label: "Acme", path: "/o/acme"}, %{label: "Apps"}]})
+    assert ARIAConformance.audit(html) == []
+  end
+end

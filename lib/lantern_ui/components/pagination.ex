@@ -1,23 +1,8 @@
 defmodule LanternUI.Components.Pagination do
   @moduledoc """
-  Pager + page-size control for paginated collections.
-
-  Meta is duck-typed against `Flop.Meta`'s shape (`current_page`,
-  `total_pages`, `page_size`, `total_count`), so lantern_ui needs no flop
-  dependency — pass a `Flop.Meta` struct or any map with those keys.
-
-      <.pagination meta={@meta} patch_fn={fn params -> ~p"/orders?\#{params}" end} />
-
-  `patch_fn` receives `%{page: n}` or `%{page: 1, page_size: s}` and returns
-  the patch path — the caller owns URL construction. Everything is
-  patch-navigation, so pagination state lives in the URL.
-
-  The pager is Zag-driven (a `@zag-js/pagination` state machine, loaded on
-  demand) for arrow-key navigation and `aria-current` bookkeeping: the
-  `<nav>` root carries `data-zag` plus `data-scope="pagination"` / `data-part`
-  anatomy. The machine never intercepts activation — links keep their
-  server-rendered patch hrefs — so the URL stays the source of truth
-  (controlled). Page-size uses the Zag-driven dropdown.
+  `pagination/1` is the bar under a paged list: the result count, a page size menu and
+  the pager. Every control is a patch link, so the page lives in the address and the
+  component needs no JavaScript of its own.
   """
   use Phoenix.Component
 
@@ -26,120 +11,110 @@ defmodule LanternUI.Components.Pagination do
   alias LanternUI.Components.Icon
   alias LanternUI.Shared
 
+  @sizes [10, 25, 50, 100]
+
+  @doc """
+  The count, page size menu and pager of a paged list. `patch_fn` gets `%{page: n}`,
+  or `%{page: 1, page_size: n}` from the menu, and returns the path to patch to.
+  On a phone the page numbers become "3 of 20".
+
+      <.pagination meta={@meta} patch_fn={&"/orders?\#{URI.encode_query(&1)}"} />
+  """
   attr(:meta, :map,
     required: true,
-    doc: "Flop.Meta or any map with current_page/total_pages/page_size/total_count"
+    doc:
+      "A `Flop.Meta`, or a map with `current_page`, `total_pages`, `page_size` and `total_count`. " <>
+        "No count hides the count; no page size hides the menu."
   )
 
-  attr(:patch_fn, :any, required: true, doc: "fn %{page: n} | %{page: 1, page_size: s} -> path")
-  attr(:id, :string, default: "pagination", doc: "Base id for the page-size dropdown.")
+  attr(:patch_fn, :any, required: true, doc: "Builds the path for a page or page size.")
+  attr(:id, :string, default: nil, doc: "Element id. The page size menu gets `<id>-size`.")
 
-  attr(:page_size_options, :list,
-    default: [10, 25, 50, 100],
-    doc: "Choices in the page-size menu."
-  )
-
-  attr(:show_page_size, :boolean, default: true, doc: "Show the page-size dropdown control.")
-  attr(:sibling_count, :integer, default: 1, doc: "Page numbers shown on each side of current.")
+  attr(:page_size_options, :list, default: @sizes, doc: "Choices in the page size menu.")
+  attr(:show_page_size, :boolean, default: true, doc: "Show the page size menu.")
+  attr(:sibling_count, :integer, default: 1, doc: "Page numbers on each side of the current one.")
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
-
-  attr(:on_change, :string,
-    default: nil,
-    doc: "Server event pushed on page selection (`lantern:pagination:set-page` replies)."
-  )
-
-  attr(:on_change_client, :string,
-    default: nil,
-    doc: "Bubbling DOM CustomEvent dispatched on page selection."
-  )
-
   attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
 
   def pagination(assigns) do
-    page = Map.get(assigns.meta, :current_page) || 1
     total = max(Map.get(assigns.meta, :total_pages) || 1, 1)
+    page = (Map.get(assigns.meta, :current_page) || 1) |> max(1) |> min(total)
 
     assigns =
-      assigns
-      |> assign(:page, page)
-      |> assign(:total, total)
-      |> assign(:pages, window(page, total, assigns.sibling_count))
-      |> assign(:page_size, Map.get(assigns.meta, :page_size))
-      |> assign(:total_count, Map.get(assigns.meta, :total_count))
+      assign(assigns,
+        page: page,
+        total: total,
+        pages: window(page, total, assigns.sibling_count || 1),
+        sizes: assigns.page_size_options || @sizes,
+        page_size: Map.get(assigns.meta, :page_size),
+        total_count: Map.get(assigns.meta, :total_count)
+      )
 
     ~H"""
     <nav
       id={@id}
       class={Class.merge(["lui-pagination", @class])}
-      aria-label="Pagination"
-      phx-hook="LanternPagination"
-      phx-mounted={Shared.ignore_zag_attrs("pagination")}
-      data-zag
-      data-scope="pagination"
-      data-part="root"
-      data-value={@page}
-      data-total-pages={@total}
-      data-total-count={@total_count}
-      data-page-size={@page_size}
-      data-sibling-count={@sibling_count}
-      data-on-change={@on_change}
-      data-on-change-client={@on_change_client}
+      aria-label={Shared.translate("Pagination")}
       {@rest}
     >
       <span :if={@total_count} class="lui-pagination-count">
-        {@total_count} {if @total_count == 1, do: "result", else: "results"}
+        {if @total_count == 1,
+          do: Shared.translate("1 result"),
+          else: Shared.translate("%{count} results", count: @total_count)}
       </span>
 
-      <Dropdown.dropdown :if={@show_page_size && @page_size} id={"#{@id}-size"} placement="top-end">
+      <Dropdown.dropdown
+        :if={@show_page_size != false && @page_size}
+        id={@id && "#{@id}-size"}
+        placement="top-end"
+      >
         <:toggle>
           <button type="button" class="lui-pg lui-pg-size">
-            {@page_size} / page <Icon.icon name="chevron-up-down" />
+            {Shared.translate("%{count} / page", count: @page_size)}
+            <Icon.icon name="chevron-up-down" />
           </button>
         </:toggle>
+        <%!-- Each entry holds all it shows, so another page does not send these links again. --%>
         <Dropdown.dropdown_link
-          :for={size <- @page_size_options}
-          patch={@patch_fn.(%{page: 1, page_size: size})}
-          data-selected={size == @page_size || nil}
+          :for={{size, path, selected} <- sizes(@sizes, @page_size, @patch_fn)}
+          patch={path}
+          aria-current={selected && "true"}
+          data-selected={selected}
         >
-          {size} / page
+          {Shared.translate("%{count} / page", count: size)}
         </Dropdown.dropdown_link>
       </Dropdown.dropdown>
 
       <div class="lui-pager">
         <.pg_link
-          disabled={@page <= 1}
-          patch={@patch_fn.(%{page: @page - 1})}
-          label="Previous page"
-          part="prev-trigger"
+          patch={@patch_fn.(%{page: max(@page - 1, 1)})}
+          disabled={@page == 1}
+          label={Shared.translate("Previous page")}
         >
           <Icon.icon name="chevron-left" />
         </.pg_link>
-        <%= for {p, index} <- Enum.with_index(@pages) do %>
-          <span
-            :if={p == :gap}
-            class="lui-pg-gap"
-            aria-hidden="true"
-            data-scope="pagination"
-            data-part="ellipsis"
-            data-index={index}
-          >…</span>
-          <.link
-            :if={p != :gap}
-            patch={@patch_fn.(%{page: p})}
-            class={Class.merge(["lui-pg", p == @page && "lui-pg-current"])}
-            aria-current={if p == @page, do: "page"}
-            data-scope="pagination"
-            data-part="item"
-            data-value={p}
-          >
-            {p}
-          </.link>
-        <% end %>
+        <%!-- The numbers sit in their own box, so prev and next keep their place (and
+              focus) when the window changes. --%>
+        <span
+          class="lui-pages"
+          data-short={Shared.translate("%{page} of %{total}", page: @page, total: @total)}
+        >
+          <%= for p <- @pages do %>
+            <span :if={p == :gap} class="lui-pg-gap" aria-hidden="true">…</span>
+            <.link
+              :if={p != :gap}
+              patch={@patch_fn.(%{page: p})}
+              class={Class.merge(["lui-pg", p == @page && "lui-pg-current"])}
+              aria-current={if p == @page, do: "page"}
+            >
+              {p}
+            </.link>
+          <% end %>
+        </span>
         <.pg_link
-          disabled={@page >= @total}
-          patch={@patch_fn.(%{page: @page + 1})}
-          label="Next page"
-          part="next-trigger"
+          patch={@patch_fn.(%{page: min(@page + 1, @total)})}
+          disabled={@page == @total}
+          label={Shared.translate("Next page")}
         >
           <Icon.icon name="chevron-right" />
         </.pg_link>
@@ -148,42 +123,29 @@ defmodule LanternUI.Components.Pagination do
     """
   end
 
-  attr(:disabled, :boolean,
-    required: true,
-    doc: "Render as a non-interactive span (name exposed via sr-only text)."
-  )
+  attr(:patch, :string, required: true, doc: "Path of the page it goes to.")
+  attr(:disabled, :boolean, required: true, doc: "True on the first or last page.")
+  attr(:label, :string, required: true, doc: "Accessible name of the control.")
+  slot(:inner_block, required: true, doc: "The icon.")
 
-  attr(:patch, :string, required: true, doc: "LiveView patch path for this control.")
-  attr(:label, :string, required: true, doc: "Accessible label for the control.")
-  attr(:part, :string, default: nil, doc: "Zag part name for the pager control.")
-  slot(:inner_block, required: true, doc: "Control contents (usually an icon).")
-
-  defp pg_link(%{disabled: true} = assigns) do
-    ~H"""
-    <span
-      class="lui-pg lui-pg-disabled"
-      aria-disabled="true"
-      data-scope="pagination"
-      data-part={@part}
-    >
-      {render_slot(@inner_block)}<span class="lui-sr-only">{@label}</span>
-    </span>
-    """
-  end
-
+  # One element in both states, so keyboard focus survives the patch that disables it.
+  # A disabled one points at the page already shown.
   defp pg_link(assigns) do
     ~H"""
     <.link
       patch={@patch}
-      class="lui-pg"
+      class={Class.merge(["lui-pg", @disabled && "lui-pg-disabled"])}
       aria-label={@label}
-      data-scope="pagination"
-      data-part={@part}
+      aria-disabled={@disabled && "true"}
+      tabindex={@disabled && "-1"}
     >
       {render_slot(@inner_block)}
     </.link>
     """
   end
+
+  defp sizes(sizes, current, patch_fn),
+    do: for(size <- sizes, do: {size, patch_fn.(%{page: 1, page_size: size}), size == current})
 
   @doc false
   # Page window with :gap markers: 1 … (page±sibling_count) … total.

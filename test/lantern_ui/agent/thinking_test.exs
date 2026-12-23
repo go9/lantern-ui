@@ -105,7 +105,10 @@ defmodule LanternUI.Agent.ThinkingTest do
       end)
 
     assert html |> Floki.find(".lui-agent-thinking-query") |> Floki.text() =~ "waffle cones"
-    assert html |> Floki.find(".lui-agent-thinking-more") |> Floki.text() == "+7 more"
+
+    assert html |> Floki.find(".lui-agent-thinking-more") |> Floki.text() |> String.trim() ==
+             "+7 more"
+
     assert [first, second] = Floki.find(html, ~s(li a[target="_blank"][rel="noreferrer"]))
     assert [_] = Floki.find(first, ~s(img[src="/a.png"][alt=""]))
     assert Floki.find(second, "img") == []

@@ -21,3 +21,21 @@ test("overview collapse keeps aria-expanded synchronized with visibility state",
 
   mount.unmount()
 })
+
+test("the overview stays folded when a server patch strips the attribute", () => {
+  const mount = mountHook(
+    hooks.LanternCollapse,
+    '<section id="kept"><button type="button" data-part="collapse-toggle" aria-expanded="true"></button></section>',
+    { rootId: "kept" },
+  )
+  const toggle = mount.el.querySelector("button")
+  toggle.click()
+  mount.el.removeAttribute("data-collapsed")
+  toggle.setAttribute("aria-expanded", "true")
+
+  mount.hook.updated()
+
+  assert.equal(mount.el.hasAttribute("data-collapsed"), true)
+  assert.equal(toggle.getAttribute("aria-expanded"), "false")
+  mount.unmount()
+})

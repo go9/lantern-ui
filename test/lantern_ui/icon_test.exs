@@ -48,4 +48,16 @@ defmodule LanternUI.IconTest do
 
     refute log =~ "unknown icon name"
   end
+
+  test "only an icon that reads as itself when filled is marked fillable" do
+    assert render_icon("bookmark") =~ "lui-icon-fillable"
+    refute render_icon("photo") =~ "lui-icon-fillable"
+  end
+
+  test "is hidden from screen readers and sits on the text's line" do
+    assert render_icon("photo") =~ ~s(aria-hidden="true")
+
+    assert File.read!("assets/css/lantern_ui.css") =~
+             ~r/\.lui-icon \{[^}]*vertical-align: -0\.125em;/
+  end
 end

@@ -25,10 +25,15 @@ roving tabindex, `Home` / `End` jump, `Enter` activates the item's own link
 </ul>
 ```
 
-Do not bind `j`/`k` on a typing target (`input`, `textarea`, `select`,
-`contenteditable`) — those keys stay characters there.
+With `data-lantern-list-nav="page"`, `j` and `k` also work when focus is elsewhere on the
+page. The first press returns to the row people left. Use it on one list per page, the one the
+page is about.
 
-Enter on a focused `data-lantern-list-item` activates that item.
+The keys stay out of the way while people type, hold Ctrl, Alt or Cmd, or have a dialog or menu
+open. `<.shortcut key="c" phx-click="compose" />` gives any other key the same treatment.
+
+Enter on a focused `data-lantern-list-item` activates that item. On a button inside the row it
+presses that button.
 
 ## Tree keyboard
 
@@ -86,8 +91,10 @@ Zag-driven widgets each run a `@zag-js/*` machine that ships as
 `priv/static/zag/<name>.js` — committed, minified, loaded only when a page
 mounts a `data-zag` root. One entry per widget: `select`, `tooltip`,
 `popover`, `switch`, `radio_group`, `dialog` (modal + alert_dialog),
-`sheet`, `menu` (dropdown + menu), `accordion`, `slider`, `tabs`,
-`pagination`. Shared code (Zag runtime,
+`sheet`, `menu` (dropdown + menu), `accordion`, `slider` and `tabs`.
+Larger hooks without a machine load the same way from
+`priv/static/hooks/`: `charts`, and `dates` (calendar, date field and date pickers).
+So do the components of `LanternUI.Agent`, from `priv/static/chunks/`. Shared code (Zag runtime,
 `@floating-ui/dom`) lives in `priv/static/chunks/`, imported by the main
 bundle and the entries — never duplicated. But an app only gets the
 on-demand behaviour if its own esbuild emits the dynamic `import()` as a
@@ -117,7 +124,7 @@ renders a Zag widget.
 
 ## Action bar promotion
 
-`action_bar/1` and `page_shell/1` render every action twice: an inline copy in
+`action_bar/1` and `page_shell/1` render two or more actions twice: an inline copy in
 `.lui-action-bar-inline` and an item in the "More" menu. `LanternActionBar` runs on
 the bar root and writes `data-promoted="3"`, `"2"`, or `"1"` from the bar's own
 width (above 1100px, 740px to 1100px, below 740px). The CSS then hides the inline
@@ -125,7 +132,8 @@ copies after the first N children of the inline row, where N is `data-promoted`
 (`.lui-action-bar[data-promoted="2"] .lui-action-bar-inline > :nth-child(n + 3)`).
 Without the hook, container queries on the bar apply the same tiers. The hook
 never moves DOM nodes, so LiveView patches stay safe, and the menu always lists
-every action. Action ids must be unique within a bar: a duplicate raises
+every action. One action on its own is always inline and has no menu.
+Action ids must be unique within a bar: a duplicate raises
 `ArgumentError`. An action without an id (or with an empty one) is named
 `action-N` by its position. The raw id is kept in `data-action-id`. The DOM id is
 built from a URL-safe encoding of it, so any id is safe in an attribute:
@@ -164,19 +172,18 @@ to tear down on any redirect.
 </.page_shell>
 ```
 
-## Page layouts: stacked and strip
+## Page layouts: strip and stacked
 
-`page_shell/1` has two layouts, chosen by `layout` (default `"stacked"`).
-`"stacked"` renders the breadcrumb topline, then the floating action row. Both
-rows are sticky under the app bar, and the floating row stays transparent. This is
-the 0.10 markup.
-
-`layout="strip"` renders one row instead: the trail on the left, then the notice
+`page_shell/1` renders one row, the strip: the trail on the left, then the notice
 and the actions on the right. The row has a solid surface and a bottom hairline. It
 is sticky at `--lui-shell-appbar-offset` and is `--lui-strip-h` tall. Inside
 `app_shell` the strip bleeds to the main column's edges. The page's sticky table
 headers sit below it, and the strip is never covered by the app bar. The strip
 keeps one `h1`, one trail and one actions region, and it is `display: none` in print.
+
+`layout="stacked"` is the older header, and it was the default before 0.13: the
+breadcrumb topline, then the floating action row. Both rows are sticky under the app
+bar, and the floating row stays transparent.
 
 - Trail: at strip widths of 40rem and below, only the back crumb and the current
   page show. The other ancestors move to a `…` menu, whose trigger is labelled by
@@ -207,7 +214,7 @@ markup is the 0.10 markup.
     <span class="lui-brand-name">Acme workspace</span>
   </:sidebar_header>
   <:sidebar>...</:sidebar>
-  <.page_shell id="inventory" layout="strip" title="Inventory" breadcrumbs={@crumbs} actions={@actions}>
+  <.page_shell id="inventory" title="Inventory" breadcrumbs={@crumbs} actions={@actions}>
     ...
   </.page_shell>
 </.app_shell>
@@ -220,23 +227,17 @@ selection controls, pagination, and expand controls. Table rows return to
 natural document flow with visible overflow, a repeating table header, and rows
 kept together across page breaks where possible. No consumer setup is required.
 
-## Data table filters and saved-view hooks
+## Data table toolbar
 
-`data_table/1` renders quick filters, active removable filter chips, search, and
-the Filters and View controls in one chrome row. The Filters trigger stays on
-the small control scale (compact height and icon); its Zag popover fades and
-scales from the trigger over `--lantern-duration`. Filters configured with
-`:filter` render in the Zag popover and are staged until `Apply`; `Reset` clears
-the panel controls, while `Clear filters` clears configured filters. Their
-labels can be supplied with `filters_label`, `apply_label`, `reset_label`, and
-`clear_filters_label`. Search and quick-filter links continue to update the URL
-immediately.
+The toolbar of `data_table/1` holds only what the slots and attributes ask for,
+and a table without any of it has no toolbar. Search, tabs, sorting and the chips
+of applied filters patch the URL at once.
 
-The popover reuses LanternUI's searchable Zag select when `searchable` is set;
-there is no separate table combobox implementation. When `saved_view_event` is
-provided, the popover emits that LiveView event with `phx-value-action` set to
-`save` or `list` and `phx-value-params` containing the current non-page URL
-configuration. Persistence and saved-view schemas belong to the consuming app.
+With several `:filter` slots the panel offers the fields to add. Nothing changes
+until "Apply filter" or Enter. Every filter is removed with its chip.
+
+`column_settings` adds a button that shows and hides every column but the first.
+The browser remembers the choice for each table `id`.
 
 ## Expandable data tables
 
@@ -278,7 +279,8 @@ models explicit row selections. For a large matching result set, set
 selected count as `meta.total_count - excluded_ids` and marks rows selected
 without building a set of every matching ID. Selection events remain generic:
 `toggle_select`, `select_all_page`, `select_all_matching`, and
-`clear_selection`.
+`clear_selection`. Each has the id of the table as `table`. A Shift-click
+sends one `toggle_select` for each row whose checkbox changes, as clicks would.
 
 `selection_label`, `select_all_label`, and `clear_label` provide caller-owned
 labels for translation. The first two accept `%{count}` as a placeholder,

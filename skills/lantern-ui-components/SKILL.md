@@ -10,7 +10,7 @@ metadata:
 
 LanternUI is a runtime Phoenix LiveView component library. Consumers call `use LanternUI`; components stay server-rendered, use minimal JavaScript, and theme through `--lantern-*` CSS variables.
 
-Grouped tables and group headers are banned; use a flat list with a status column + filter chips.
+A list is flat: status is a column and a filter, never a heading above rows. Only rows that the reader pinned get a band, with `group` of `data_table`.
 
 Code wins when this guide drifts. Fix guide and code together.
 
@@ -63,7 +63,7 @@ Every hook root needs stable `id`. Child IDs derive from root: `#{@id}-panel`, `
 ## CSS and tokens
 
 - Use `lui-*` classes.
-- Put styles in `priv/static/lantern_ui.css`.
+- Put styles in `assets/css/lantern_ui.css` and run `npm run build`.
 - Use `--lantern-*` variables for every visual value.
 - Use `data-variant`, `data-size`, `data-color`, `data-state`, and similar attrs for variants.
 - No Tailwind dependency. No hardcoded product colors.

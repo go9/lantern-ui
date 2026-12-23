@@ -81,7 +81,7 @@ defmodule LanternUI.PageRecipesTest do
 
         ~H"""
         <.settings_page layout="stacked" title="Settings">
-          <.settings_form for={@form} dirty={@dirty} title="Project" phx-submit="save">
+          <.settings_form id="project" for={@form} dirty={@dirty} title="Project" phx-submit="save">
             <.input field={@form[:name]} label="Name" />
             <:actions><button type="button">Cancel</button></:actions>
           </.settings_form>
@@ -192,17 +192,6 @@ defmodule LanternUI.PageRecipesTest do
     test "only error is an alert" do
       assert [_] = Floki.find(empty("error"), ".lui-empty[role=alert]")
       assert Floki.find(empty("no_match"), "[role=alert]") == []
-    end
-  end
-
-  test "recipes are documented and the skill points at them" do
-    docs = File.read!("docs/page-recipes.md")
-    skill = File.read!("skills/lantern-recipes/SKILL.md")
-    assert skill =~ "docs/page-recipes.md"
-
-    for name <-
-          ~w(page_container page_heading page_section index_toolbar detail_layout settings_page settings_form form_group form_actions empty_state) do
-      assert docs =~ name, "#{name} missing from docs/page-recipes.md"
     end
   end
 end

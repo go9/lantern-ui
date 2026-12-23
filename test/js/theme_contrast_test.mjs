@@ -7,7 +7,7 @@ import test from "node:test"
 import { readFileSync } from "node:fs"
 import { contrast, contrastRgb, mix, over, srgb, themeCss as css } from "./helpers/color.mjs"
 
-const components = readFileSync(new URL("../../priv/static/lantern_ui.css", import.meta.url), "utf8")
+const components = readFileSync(new URL("../../assets/css/lantern_ui.css", import.meta.url), "utf8")
 
 // Body of the first rule whose selector line starts with `selector {`.
 const block = (selector) => {
@@ -69,16 +69,25 @@ for (const [name, body] of Object.entries(themes)) {
 
   test(`${name}: a soft badge reaches 4.5:1 on every surface`, () => {
     const share = Number(components.match(/color: color-mix\(in oklab, var\(--lui-badge-c\) (\d+)%/)[1])
-    for (const color of ["accent", "danger", "success", "warning"]) {
+    for (const color of ["primary", "accent", "info", "danger", "success", "warning", "promo"]) {
       const value = literal(body, `--lantern-${color}`)
-      const rule = color === "accent" ? body : components
-      const tint = rule.match(color === "accent" ? /--lantern-accent-soft:.*?(\d+)%/ : new RegExp(`--lui-badge-c-soft: color-mix\\(in oklab, var\\(--lantern-${color}\\) (\\d+)%`))[1] / 100
+      const badge = components.match(new RegExp(`\\.lui-badge\\[data-color="${color}"\\] .*`))[0]
+      const tint = (color === "accent" ? body.match(/--lantern-accent-soft:.*?(\d+)%/) : badge.match(/-soft: .*?(\d+)%, transparent/))[1] / 100
       for (const surface of [...SURFACES, "surface-hover"]) {
         const background = over(srgb(value), tint, srgb(literal(body, `--lantern-${surface}`)))
         const ratio = contrastRgb(mix(value, share, literal(body, "--lantern-fg")), background)
         assert.ok(ratio >= 4.5, `${name} ${color} badge over ${surface} is ${ratio.toFixed(2)}:1`)
       }
     }
+  })
+
+  test(`${name}: solid badge text reaches 4.5:1 on its fill`, () => {
+    for (const color of ["primary", "accent", "info", "danger", "success", "warning"]) {
+      const ratio = contrast(literal(body, `--lantern-${color}-fg`), literal(body, `--lantern-${color}`))
+      assert.ok(ratio >= 4.5, `${name} solid ${color} badge is ${ratio.toFixed(2)}:1`)
+    }
+    const promo = contrast(literal(body, "--lantern-surface-raised"), literal(body, "--lantern-promo"))
+    assert.ok(promo >= 4.5, `${name} solid promo badge is ${promo.toFixed(2)}:1`)
   })
 
   test(`${name}: native controls and scrollbars follow the theme`, () => {

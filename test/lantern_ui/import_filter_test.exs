@@ -34,7 +34,7 @@ defmodule LanternUI.ImportFilterTest do
   end
 
   test "except: [:charts] still filters by component key" do
-    refute compiles?("use LanternUI, except: [:charts]", "area_chart(assigns)")
+    refute compiles?("use LanternUI, except: [:charts]", "time_series_chart(assigns)")
     assert compiles?("use LanternUI, except: [:charts]", "button(assigns)")
   end
 

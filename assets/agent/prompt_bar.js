@@ -1,6 +1,6 @@
-import { enterLayer, isComposing, leaveLayer, onEscape } from "../js/layer.js"
+import { enterLayer, isComposing } from "../js/layer.js"
 import { Choices } from "./choices.js"
-import { calm } from "./parts.js"
+import { calm, onEscape } from "./parts.js"
 
 const TOKEN = /(^|\s)([@/])([\p{L}\p{N}_-]*)$/u // the @word or /word before the caret
 const NARROW = 140 // a field with less room than this gets a line of its own
@@ -201,7 +201,6 @@ export const LanternAgentPrompt = {
     this.plus = false
     if (!this.menu) return
     this.release()
-    leaveLayer(this.menu)
     this.menu.hidden = true
     this.menu = this.typed = null
     this.field.removeAttribute("aria-controls")

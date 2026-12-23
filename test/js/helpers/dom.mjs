@@ -69,19 +69,18 @@ export function mountHook(hook, html, { rootId } = {}) {
   // The hooks reference bare `document` / `window`, which resolve against
   // globalThis at call time. Node's test runner gives each file its own
   // process, so installing them globally is safe within a file.
-  const previous = {
-    document: globalThis.document,
-    window: globalThis.window,
-    localStorage: globalThis.localStorage,
-    CustomEvent: globalThis.CustomEvent,
-  }
-  globalThis.document = window.document
-  globalThis.window = window
+  // jsdom takes only its own abort signals.
+  const keys = [
+    "document", "window", "sessionStorage", "Event", "CustomEvent", "Element", "HTMLElement", "Node",
+    "getComputedStyle", "AbortController", "MutationObserver",
+  ]
+  const previous = Object.fromEntries([...keys, "localStorage"].map((key) => [key, globalThis[key]]))
+  for (const key of keys) globalThis[key] = window[key]
   if (typeof globalThis.localStorage === "undefined") globalThis.localStorage = window.localStorage
-  globalThis.CustomEvent = window.CustomEvent
 
   const el = rootId ? window.document.getElementById(rootId) : window.document.body.firstElementChild
   if (!el) throw new Error("mountHook: fixture has no root element")
+  globalThis.Node = window.Node
 
   const pushEvent = []
   const pushEventTo = []
@@ -112,16 +111,13 @@ export function mountHook(hook, html, { rootId } = {}) {
     pushEvent,
     pushEventTo,
     /** Answer the pushes so far, as LiveView does once it has applied the patch. */
-    reply: () => replies.splice(0).forEach((onReply) => onReply({})),
+    reply: (answer = {}) => replies.splice(0).forEach((onReply) => onReply(answer)),
     /** Fire a server-pushed event the way `LanternUI.open_dialog/2` would. */
     serverPush: (event, payload) => serverEvents.get(event)?.(payload),
     /** Run `destroyed()` and restore the globals this mount replaced. */
     unmount() {
       context.destroyed?.()
-      globalThis.document = previous.document
-      globalThis.window = previous.window
-      globalThis.localStorage = previous.localStorage
-      globalThis.CustomEvent = previous.CustomEvent
+      Object.assign(globalThis, previous)
       window.close()
     },
   }
@@ -133,6 +129,15 @@ export function keydown(target, key, init = {}) {
   const event = new window.KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...init })
   target.dispatchEvent(event)
   return event
+}
+
+/** Press Enter or Space on a focused button or box: the browser clicks it, unless a hook took the key. */
+export function press(target, key) {
+  target.focus()
+  const window = target.ownerDocument.defaultView
+  const up = new window.KeyboardEvent("keyup", { key, bubbles: true, cancelable: true })
+  const free = !keydown(target, key).defaultPrevented
+  if (target.dispatchEvent(up) && free) target.click()
 }
 
 /** Type into an input the way a user does: set the value, then fire `input`. */

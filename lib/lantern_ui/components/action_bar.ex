@@ -10,6 +10,7 @@ defmodule LanternUI.Components.ActionBar do
   alias LanternUI.Class
   alias LanternUI.Components.Alert
   alias LanternUI.Components.Button
+  alias LanternUI.Components.Dropdown
   alias LanternUI.Components.Icon
   alias LanternUI.Components.Menu
   alias Phoenix.LiveView.JS
@@ -47,7 +48,7 @@ defmodule LanternUI.Components.ActionBar do
   `enabled`, `disabled` (an alias that disables when true), `disabled_reason`,
   `promotable`, `destructive`, `navigate`, `patch`, `href`, `phx-click`,
   `phx-target`, and `phx-value-*` keys. All actions remain available in the menu
-  at every width.
+  at every width; one action on its own is always inline and has no menu.
 
   An optional notice map accepts `id`, `tone`, `title`, and `body`. The dismiss
   button sends `on_dismiss` with the notice id through the LiveView event. Notice
@@ -85,7 +86,7 @@ defmodule LanternUI.Components.ActionBar do
         role={if @notice_data.tone == "danger" and not @dismissed, do: "alert", else: "status"}
         title={@notice_data.title}
         subtitle={@notice_data.body}
-        hide_close={false}
+        closable
         dismiss_label={@dismiss_label}
         on_close={@dismiss_command}
         hidden={@dismissed}
@@ -123,38 +124,44 @@ defmodule LanternUI.Components.ActionBar do
           </span>
         </div>
 
-        <Menu.menu
-          id={@menu_id}
-          placement="bottom-end"
-          container_class="lui-action-bar-menu"
-          trigger_class="lui-action-bar-more-trigger"
+        <%!-- One action that is always inline needs no menu that repeats it. --%>
+        <div
+          :if={not match?([%{promoted_index: 1}], @inline_actions)}
+          class="lui-action-bar-menu"
         >
-          <:trigger>
-            <Icon.icon name="ellipsis-horizontal" />
-            <span class="lui-sr-only">{@more_actions_label}</span>
-          </:trigger>
-          <Menu.menu_item
-            :for={action <- @menu_actions}
-            id={"#{@id}-#{action.dom_id}-menu"}
-            disabled={!action.enabled}
-            navigate={action.navigate}
-            patch={action.patch}
-            href={action.href}
-            {action.rest_attrs}
-            data-action-id={action.id}
-            data-tone={action.destructive && "danger"}
-          >
-            <span class="lui-action-bar-menu-item">
-              <Icon.icon :if={action.icon} name={action.icon} />
-              <span class="lui-action-bar-menu-copy">
-                <span>{action.label}</span>
-                <small :if={!action.enabled && action.disabled_reason}>
-                  {action.disabled_reason}
-                </small>
+          <Dropdown.dropdown id={@menu_id} placement="bottom-end">
+            <:toggle>
+              <Button.button
+                size="icon-sm"
+                class="lui-action-bar-more-trigger"
+                aria-label={@more_actions_label}
+              >
+                <Icon.icon name="ellipsis-horizontal" />
+              </Button.button>
+            </:toggle>
+            <Menu.menu_item
+              :for={action <- @menu_actions}
+              id={"#{@id}-#{action.dom_id}-menu"}
+              disabled={!action.enabled}
+              navigate={action.navigate}
+              patch={action.patch}
+              href={action.href}
+              {action.rest_attrs}
+              data-action-id={action.id}
+              color={if(action.destructive, do: "danger", else: "neutral")}
+            >
+              <span class="lui-action-bar-menu-item">
+                <Icon.icon :if={action.icon} name={action.icon} />
+                <span class="lui-action-bar-menu-copy">
+                  <span>{action.label}</span>
+                  <small :if={!action.enabled && action.disabled_reason}>
+                    {action.disabled_reason}
+                  </small>
+                </span>
               </span>
-            </span>
-          </Menu.menu_item>
-        </Menu.menu>
+            </Menu.menu_item>
+          </Dropdown.dropdown>
+        </div>
       </div>
     </div>
     """

@@ -6,7 +6,7 @@ defmodule LanternUI.ShadcnPresetTest do
   alias LanternUI.Components.Theme
   alias LanternUI.ShadcnGallery
 
-  @theme_css File.read!("priv/static/lantern_ui_theme.css")
+  @theme_css File.read!("assets/css/lantern_ui_theme.css")
   # `UPDATE_GALLERY=1 mix test` rewrites these files; a plain run leaves them alone.
   @gallery_dir "test/fixtures/shadcn_gallery"
   @sections ~w(button input textarea select badge card alert table tabs separator)

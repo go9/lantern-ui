@@ -4,8 +4,8 @@
 //   BASE=http://localhost:4013 PUPPETEER_CORE=/path/to/node_modules/puppeteer-core \
 //     node test/qa/dialog_dismissal.mjs
 //
-// Needs an app serving /repro: a LiveView with modals m1 (client), m2
-// (controlled, on_change="ctl"), alert dialog a1 and sheet s1, each holding
+// Needs an app serving /repro: a LiveView with modal m1, alert dialog
+// a1 and sheet s1, each holding
 // a phx-change + phx-submit form (#<id>-form, #<id>-name, #<id>-err) and a
 // phx-click button (#<id>-bump), plus a controlled select #st (256px wide).
 import { createRequire } from "node:module"
@@ -42,7 +42,6 @@ const load = async () => {
 
 const dialogs = [
   { id: "m1", opener: "#open-modal", name: "modal" },
-  { id: "m2", opener: "#open-ctl", name: "controlled modal" },
   { id: "a1", opener: "#open-alert", name: "alert dialog", outside: false },
   { id: "s1", opener: "#open-sheet", name: "sheet" },
 ]

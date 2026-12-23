@@ -1,515 +1,366 @@
 defmodule LanternUI.Components.Select do
   @moduledoc """
-  Select — a `FormField`-aware select with
-  a rich listbox path and a `native` fallback.
+  `select/1` picks one option, or several, from a list.
 
-      <.select field={@form[:channel]} label="Channel" options={["eBay", "Shopify"]} />
-      <.select name="page_size" value="25" options={[10, 25, 50]} native />
-      <.select field={@form[:status]} options={[{"Active", "active"}, {"Archived", "archived"}]} placeholder="Any status" />
+  It comes in two forms with the same form behaviour. By default it is a button that opens a
+  styled list, with type-ahead and an optional search box. With `native` it is the browser's own
+  `<select>`.
 
-  Options are strings, atoms, numbers, or `{label, value}` tuples. The rich
-  path renders a button + listbox popover (LanternSelect hook: positioning,
-  focus, ↑/↓/Home/End/Enter/Esc, type-ahead) over a hidden input carrying the
-  value — form semantics identical to the native path.
-
-  The non-searchable rich path is Zag-driven (a `@zag-js/select` state
-  machine, loaded on demand): the hook root carries `data-zag` plus
-  `data-scope="select"` / `data-part` anatomy, and Zag owns open state,
-  keyboard, type-ahead, and ARIA. Styling stays `lui-*` tokens. Two modes:
-
-    * client (default) — Zag owns the value from `data-default-value`;
-      picks sync the hidden `<select>` and fire `input`/`change`, so an
-      existing `phx-change` keeps working with no server round trip.
-    * server-driven (`controlled`) — the server value (`data-value`) is
-      truth; patches flow into the machine, client picks flow out through
-      `on_change` (and the hidden input as usual).
-
-  `searchable` adds a search box to the listbox (client-side filtering; or set
-  `search_threshold` to auto-enable at N options). The searchable listbox
-  stays on the legacy hook for now — it is not Zag-driven. `multiple` turns
-  the picker into a multi-select: options toggle, the panel stays open, the
-  toggle shows a count, and one hidden `name[]` input is submitted per
-  selected value. Server-driven options are not implemented.
+  To search on the server, or to let people type freely, use `autocomplete`.
   """
   use Phoenix.Component
 
   alias LanternUI.Class
   alias LanternUI.Components.Form
   alias LanternUI.Components.Icon
+  alias LanternUI.Deprecated
   alias LanternUI.Shared
 
-  attr(:id, :any,
-    default: nil,
-    doc: """
-    Element id. Derived from `field` when omitted. With a bare `name` and no
-    `field`, the rich path falls back to `name` (the id feeds a hook, so it must
-    stay stable) while `native` auto-generates a unique `lui-select-<n>`. Pass an explicit id to get a stable, predictable id on the
-    native path.
-    """
-  )
+  @doc """
+  Picks from a list of options.
 
-  attr(:name, :any, default: nil, doc: "Form input name; derived from field when omitted.")
-  attr(:value, :any, default: nil, doc: "Selected value(s); list when multiple.")
+      <.select field={@form[:channel]} label="Channel" options={["eBay", "Shopify"]} />
 
+  An option is a value, a `{label, value}` tuple or a `%{label: label, value: value}` map.
+  Without a form field, give it a `name` and a `value`:
+
+      <.select name="status" value={@status} options={[{"Active", "active"}, {"Archived", "old"}]} />
+
+  Give a long list a search box. The `keywords` of an option are found too, but not shown, and
+  Enter on a whole keyword picks its option, so a barcode scanner works:
+
+      <.select
+        name="location"
+        label="Location"
+        options={[%{label: "Attic, bin 12", value: 12, keywords: ["LOC-12"]}, {"Garage", 1}]}
+        searchable
+        clearable
+      />
+
+  `multiple` keeps the list open and submits a list. As in HTML, it submits nothing when nothing
+  is chosen:
+
+      <.select field={@form[:tags]} label="Tags" options={@tags} multiple />
+
+  In a form, `phx-change` on the form reports a pick, as with any input. Without a form, use
+  `on_change`:
+
+      <.select name="role" value={@role} options={@roles} on_change="set_role" />
+
+  A `value` that changes on the server always wins. Until then a pick stays.
+  """
   attr(:field, Phoenix.HTML.FormField,
     default: nil,
-    doc: "Form field; derives id, name, value, and errors."
+    doc: "Form field. Gives the id, name, value and errors."
   )
 
   attr(:options, :list,
     default: [],
-    doc:
-      "Choices as values, {label, value} tuples, or %{label, value} maps; a map's optional `keywords` list adds hidden search terms (searchable path) and an Enter on an exact keyword picks that option."
+    doc: "Values, `{label, value}` tuples, or `%{label, value, keywords}` maps."
   )
 
-  attr(:label, :string, default: nil, doc: "Primary label above the control.")
-  attr(:sublabel, :string, default: nil, doc: "Secondary label line under the primary label.")
-  attr(:description, :string, default: nil, doc: "Helper text under the label stack.")
+  attr(:value, :any, default: nil, doc: "The chosen value, or a list of them with `multiple`.")
+  attr(:name, :any, default: nil, doc: "Input name.")
 
-  attr(:help_text, :string,
+  attr(:id, :any,
     default: nil,
-    doc: "Trailing help line under the field when no errors."
+    doc:
+      "Id of the button or `<select>`. Defaults to the field's, else to a generated one, which " <>
+        "changes on a reconnect. The hook's element is `<id>-select`."
   )
 
-  attr(:placeholder, :string, default: "Select…", doc: "Toggle text when nothing is selected.")
+  attr(:label, :string, default: nil, doc: "Label above it. Without one, pass `aria-label`.")
+  attr(:sublabel, :string, default: nil, doc: "Quiet text beside the label.")
+  attr(:description, :string, default: nil, doc: "Text between the label and the control.")
+  attr(:help_text, :string, default: nil, doc: "Text under the control. Errors replace it.")
+  attr(:errors, :list, default: [], doc: "Error messages. A `field` brings its own.")
+
+  attr(:placeholder, :string,
+    default: "Select…",
+    doc: "Shown while nothing is chosen. `native` uses `prompt`."
+  )
 
   attr(:size, :string,
     default: "md",
     values: ~w(xs sm md lg xl),
-    doc: "Control density / type scale."
+    doc: "Height: `xs` 24px, `sm` 28px, `md` 32px, `lg` 36px, `xl` 40px, like a button."
   )
 
-  attr(:disabled, :boolean, default: false, doc: "Render disabled and non-interactive.")
-  attr(:errors, :list, default: [], doc: "Validation messages; derived from field when used.")
-
-  attr(:native, :boolean,
-    default: false,
-    doc: "Use a native <select> instead of the rich listbox."
-  )
-
-  attr(:include_hidden, :boolean,
-    default: true,
-    doc: "Emit a blank hidden input so empty submits."
-  )
-
-  attr(:prompt, :string, default: nil, doc: "blank first option (native path)")
-  attr(:searchable, :boolean, default: false, doc: "search box inside the listbox")
-  attr(:search_threshold, :integer, default: nil, doc: "auto-enable search at N+ options")
+  attr(:disabled, :boolean, default: false, doc: "Dims it and submits nothing.")
+  attr(:multiple, :boolean, default: false, doc: "Pick several. Not with `native`.")
+  attr(:clearable, :boolean, default: false, doc: "Adds a clear button, and Delete clears it.")
+  attr(:searchable, :boolean, default: false, doc: "Adds a search box to the list.")
 
   attr(:search_input_placeholder, :string,
     default: "Search…",
-    doc: "Placeholder for the listbox search input."
+    doc: "Placeholder and accessible name of the search box."
   )
 
   attr(:search_no_results_text, :string,
     default: "No results",
-    doc: "Empty-state copy when search matches nothing."
+    doc: "Shown when the search finds nothing."
   )
 
-  attr(:multiple, :boolean, default: false, doc: "multi-select; submits name[] hidden inputs")
-  attr(:max, :integer, default: nil, doc: "max selections when multiple")
-
-  attr(:clearable, :boolean,
-    default: false,
-    doc: "show a clear (×) button that resets the selection."
-  )
+  attr(:native, :boolean, default: false, doc: "Use the browser's own list.")
+  attr(:prompt, :string, default: nil, doc: "First, empty option of a `native` select.")
 
   attr(:controlled, :boolean,
     default: false,
-    doc:
-      "server-driven mode: the server `value` is truth and patches flow into the Zag machine (non-searchable rich path only)."
+    doc: "Deprecated. A `value` that changes on the server wins without it."
   )
 
   attr(:on_change, :string,
     default: nil,
-    doc:
-      "server event pushed with `%{id, value}` when the Zag select value changes (non-searchable rich path only)."
+    doc: "Event sent on a pick with `%{\"id\" => id, \"value\" => values}`, always a list."
   )
 
   attr(:on_change_client, :string,
     default: nil,
-    doc:
-      "bubbling DOM CustomEvent dispatched with `%{id, value}` on Zag value changes (non-searchable rich path only)."
+    doc: "Name of a bubbling DOM event with the same content in `detail`."
   )
 
-  attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
+  attr(:search_threshold, :integer,
+    default: nil,
+    doc: "Deprecated. Use `searchable={length(options) >= 8}`."
+  )
+
+  attr(:include_hidden, :boolean, default: true, doc: "Deprecated. Leave out `name` instead.")
+  attr(:class, :any, default: nil, doc: "Extra classes for the whole field.")
 
   attr(:rest, :global,
-    include: ~w(form phx-change phx-target),
-    doc: "Arbitrary HTML/`phx-*` attributes passed through."
+    include: ~w(form required),
+    doc: "`form`, `required` and `phx-change` go to the form control, the rest to the button."
   )
 
   def select(%{field: %Phoenix.HTML.FormField{}} = assigns),
     do: assigns |> Shared.assign_field() |> select()
 
-  def select(%{native: true} = assigns) do
-    assigns = normalize(assigns)
-
-    ~H"""
-    <div class={Class.merge(["lui-field", @class])} data-size={@size}>
-      <Form.label :if={@label} for={@id} sublabel={@sublabel}>{@label}</Form.label>
-      <p :if={@description} class="lui-description">{@description}</p>
-      <div class="lui-select-native-wrap">
-        <select
-          id={@id}
-          name={@name}
-          disabled={@disabled}
-          class={["lui-select-native", @errors != [] && "lui-invalid"]}
-          {@rest}
-        >
-          <option :if={@prompt} value="">{@prompt}</option>
-          <option :for={{label, value} <- @opts} value={value} selected={to_string(value) == @value_s}>
-            {label}
-          </option>
-        </select>
-        <Icon.icon name="chevron-up-down" class="lui-select-caret" />
-      </div>
-      <Form.error :for={msg <- @errors} id={"#{@id}-error"}>{msg}</Form.error>
-      <p :if={@help_text && @errors == []} class="lui-help">{@help_text}</p>
-    </div>
-    """
-  end
-
   def select(assigns) do
-    assigns = normalize(assigns)
+    assigns = Shared.put_defaults(assigns, __MODULE__, :select)
+    {options, values} = choices(assigns.options, assigns.value)
 
-    assigns =
-      assign(
-        assigns,
-        :search?,
-        (assigns.searchable or
-           (assigns.search_threshold && length(assigns.opts) >= assigns.search_threshold)) ||
-          false
-      )
+    old = %{assigns | include_hidden: !assigns.include_hidden}
 
-    if assigns.search? do
-      legacy_select(assigns)
-    else
-      zag_select(assigns)
-    end
+    Deprecated.warn_attrs(:select, old,
+      controlled: "a value that changes, which always wins,",
+      include_hidden: "a select without name",
+      search_threshold: "searchable={...}"
+    )
+
+    assigns
+    |> Shared.put_id(assigns.id, "select")
+    |> assign(
+      # Zag's own item ids, so that a patch finds the items again.
+      options: put_option_ids(options, assigns.id && "select:#{assigns.id}-select:option:"),
+      values: values,
+      ref: assigns.id
+    )
+    |> field()
   end
 
-  # Callers write a multi-select's name with or without the `[]`.
-  defp form_name(name, true), do: String.replace_suffix("#{name}", "[]", "") <> "[]"
-  defp form_name(name, _), do: name
-
-  # Zag-driven rich select. Same public attrs and `lui-*` styling as the
-  # legacy path; internal markup follows the Zag select anatomy
-  # (`data-scope="select"` + `data-part`) so `connect()` can spread machine
-  # props onto it. The trigger keeps the stable `@id` (via the machine
-  # `ids` override) so `<label for>` keeps working; every other part id is
-  # Zag-generated, except items, which render deterministic ids
-  # (`select:<hook>:option:<value>`) so morphs match them across
-  # option-list patches. Zag-written attributes are shielded from morphs by
-  # `Shared.ignore_zag_attrs/1` on the hook root.
-  defp zag_select(assigns) do
-    hook_id = "#{assigns.id}-select"
-
-    assigns =
-      assigns
-      |> assign(:hook_id, hook_id)
-      |> assign(:items_json, Jason.encode!(zag_items(assigns.opts)))
-      |> assign(
-        :value_json,
-        Jason.encode!(if assigns.controlled, do: assigns.values_s, else: [])
-      )
-      |> assign(:default_json, Jason.encode!(assigns.values_s))
-
+  defp field(assigns) do
     ~H"""
     <div class={Class.merge(["lui-field", @class])} data-size={@size}>
       <Form.label :if={@label} for={@id} sublabel={@sublabel}>{@label}</Form.label>
-      <p :if={@description} class="lui-description">{@description}</p>
-
-      <div
-        id={@hook_id}
-        class="lui-select"
-        phx-hook="LanternSelect"
-        phx-mounted={Shared.ignore_zag_attrs("select")}
-        data-zag
-        data-items={@items_json}
-        data-controlled={@controlled || nil}
-        data-value={if @controlled, do: @value_json}
-        data-default-value={unless @controlled, do: @default_json}
-        data-trigger-id={@id}
-        data-placeholder={@placeholder}
-        data-invalid={@errors != [] || nil}
-        data-multiple={@multiple || nil}
-        data-max={@max}
-        data-on-change={@on_change}
-        data-on-change-client={@on_change_client}
-      >
-        <div data-scope="select" data-part="root">
-          <select
-            :if={@include_hidden}
-            class="lui-sr-only"
-            data-scope="select"
-            data-part="hidden-select"
-            name={form_name(@name, @multiple)}
-            multiple={@multiple}
-            disabled={@disabled}
-            aria-hidden="true"
-            tabindex="-1"
-            {hidden_rest(@rest)}
-          >
-            <option :if={!@multiple} value="" selected={@values_s == []}>{@prompt}</option>
-            <option
-              :for={{label, value} <- @opts}
-              value={value}
-              selected={to_string(value) in @values_s}
-            >
-              {label}
-            </option>
-          </select>
-          <div data-scope="select" data-part="control">
-            <button
-              type="button"
-              id={@id}
-              class="lui-select-toggle"
-              data-scope="select"
-              data-part="trigger"
-              disabled={@disabled}
-              aria-haspopup="listbox"
-              aria-expanded="false"
-              aria-describedby={@errors != [] && "#{@id}-error"}
-            >
-              <span
-                class="lui-select-value"
-                data-scope="select"
-                data-part="item-text"
-                data-placeholder={@placeholder}
-                data-empty={toggle_label(@opts, @values_s, @multiple) == nil || nil}
-              >
-                {toggle_label(@opts, @values_s, @multiple) || @placeholder}
-              </span>
-              <Icon.icon name="chevron-up-down" class="lui-select-caret" />
-            </button>
-          </div>
-          <button
-            :if={@clearable && @values_s != []}
-            type="button"
-            class="lui-select-clear"
-            data-scope="select"
-            data-part="clear-trigger"
-            aria-label="Clear selection"
-            tabindex="-1"
-          >
-            <Icon.icon name="x-mark" />
-          </button>
-
-          <div data-scope="select" data-part="positioner" popover="manual">
-            <div
-              class="lui-select-listbox"
-              data-scope="select"
-              data-part="content"
-              role="listbox"
-              aria-multiselectable={@multiple && "true"}
-              aria-labelledby={@id}
-              hidden
-              tabindex="-1"
-            >
-              <div class="lui-select-options">
-                <button
-                  :for={{label, value} <- @opts}
-                  type="button"
-                  id={zag_item_id(@hook_id, value)}
-                  class="lui-select-option"
-                  role="option"
-                  data-scope="select"
-                  data-part="item"
-                  data-value={value}
-                  aria-selected={to_string(to_string(value) in @values_s)}
-                  tabindex="-1"
-                >
-                  <span
-                    class="lui-select-option-label"
-                    data-scope="select"
-                    data-part="item-text"
-                  >
-                    {label}
-                  </span>
-                  <span data-scope="select" data-part="item-indicator" class="lui-select-check">
-                    <Icon.icon name="check" />
-                  </span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <Form.error :for={msg <- @errors} id={"#{@id}-error"}>{msg}</Form.error>
-      <p :if={@help_text && @errors == []} class="lui-help">{@help_text}</p>
+      <p :if={@description} id={@ref && "#{@ref}-description"} class="lui-description">
+        {@description}
+      </p>
+      {if @native, do: native(assigns), else: rich(assigns)}
+      <Shared.field_footer id={@ref} errors={@errors} help_text={@help_text} />
     </div>
     """
   end
 
-  defp zag_items(opts) do
-    Enum.map(opts, fn {label, value} -> %{value: to_string(value), label: label} end)
+  defp native(assigns) do
+    ~H"""
+    <div class="lui-select-native-wrap">
+      <select
+        id={@id}
+        name={@name}
+        disabled={@disabled}
+        class={["lui-select-native", @errors != [] && "lui-invalid"]}
+        aria-invalid={@errors != [] && "true"}
+        {Shared.described(@ref, @errors, @description, @help_text, @rest)}
+        {@rest}
+      >
+        <option :if={@prompt} value="">{@prompt}</option>
+        <option :for={option <- @options} value={option.value} selected={option.selected}>
+          {option.label}
+        </option>
+      </select>
+      <Icon.icon name="chevron-up-down" class="lui-select-caret" />
+    </div>
+    """
   end
 
-  # Mirrors the Zag default item id (`select:<machine>:option:<value>`) so
-  # server and client agree and morphs match items across patches. The
-  # machine id is the hook root id.
-  defp zag_item_id(hook_id, value), do: "select:#{hook_id}:option:#{value}"
+  # The markup of a Zag select: `connect()` in zag/select.js writes state onto each `data-part`.
+  # The hidden <select> is the form control, so forms work as they do with a native one.
+  defp rich(assigns) do
+    {control, button} =
+      Map.split(assigns.rest, [:form, :required, :"phx-change", :"phx-target"])
 
-  defp legacy_select(assigns) do
+    assigns =
+      assign(assigns,
+        search?: searchable?(assigns),
+        name_text: assigns.label || assigns.rest[:"aria-label"] || assigns.placeholder,
+        # The hook writes "3 selected" instead when the names do not fit.
+        text: chosen_text(assigns.options),
+        control: control,
+        button: button
+      )
+
     ~H"""
-    <div class={Class.merge(["lui-field", @class])} data-size={@size}>
-      <Form.label :if={@label} for={@id} sublabel={@sublabel}>{@label}</Form.label>
-      <p :if={@description} class="lui-description">{@description}</p>
-
-      <div
-        id={"#{@id}-select"}
-        class="lui-select"
-        phx-hook="LanternSelect"
-        data-invalid={@errors != [] || nil}
-        data-multiple={@multiple || nil}
-        data-max={@max}
-        data-name={@name}
-        data-no-results={@search_no_results_text}
-      >
+    <div
+      id={"#{@id}-select"}
+      class="lui-select"
+      phx-hook="LanternSelect"
+      phx-mounted={Shared.ignore_zag_attrs("select")}
+      data-zag
+      data-value={Jason.encode!(@values)}
+      data-controlled={@controlled}
+      data-trigger-id={@id}
+      data-disabled={@disabled}
+      data-invalid={@errors != []}
+      data-required={@control[:required]}
+      data-multiple={@multiple}
+      data-on-change={@on_change}
+      data-on-change-client={@on_change_client}
+    >
+      <div data-scope="select" data-part="root">
         <select
           :if={@include_hidden}
           class="lui-sr-only"
-          data-part="native"
-          name={form_name(@name, @multiple)}
+          data-scope="select"
+          data-part="hidden-select"
+          name={if @multiple, do: String.replace_suffix("#{@name}", "[]", "") <> "[]", else: @name}
           multiple={@multiple}
           disabled={@disabled}
           aria-hidden="true"
           tabindex="-1"
-          {hidden_rest(@rest)}
+          {@control}
         >
-          <option :if={!@multiple} value="" selected={@values_s == []}>{@prompt}</option>
-          <option
-            :for={{label, value} <- @opts}
-            value={value}
-            selected={to_string(value) in @values_s}
-          >
-            {label}
+          <option :if={!@multiple} value="" selected={@values == []}></option>
+          <option :for={option <- @options} value={option.value} selected={option.selected}>
+            {option.label}
           </option>
         </select>
         <button
           type="button"
           id={@id}
-          class="lui-select-toggle"
-          data-part="toggle"
+          class={["lui-select-toggle", @errors != [] && "lui-invalid"]}
+          data-scope="select"
+          data-part="trigger"
           disabled={@disabled}
-          aria-haspopup="listbox"
+          aria-haspopup={if @search?, do: "dialog", else: "listbox"}
           aria-expanded="false"
-          aria-describedby={@errors != [] && "#{@id}-error"}
+          {Shared.described(@ref, @errors, @description, @help_text, @button)}
+          {@button}
         >
-          <span
-            class="lui-select-value"
-            data-part="label"
-            data-placeholder={@placeholder}
-            data-empty={toggle_label(@opts, @values_s, @multiple) == nil || nil}
-          >
-            {toggle_label(@opts, @values_s, @multiple) || @placeholder}
+          <span class="lui-select-value" data-placeholder={@placeholder} data-empty={!@text}>
+            {@text || @placeholder}
           </span>
           <Icon.icon name="chevron-up-down" class="lui-select-caret" />
         </button>
         <button
-          :if={@clearable && @values_s != []}
+          :if={@clearable}
           type="button"
           class="lui-select-clear"
-          data-part="clear"
-          aria-label="Clear selection"
+          data-scope="select"
+          data-part="clear-trigger"
+          aria-label={Shared.translate("Clear selection")}
           tabindex="-1"
+          hidden={@values in [[], [""]]}
         >
           <Icon.icon name="x-mark" />
         </button>
-
-        <div
-          class="lui-select-listbox"
-          data-part="panel"
-          popover="manual"
-          role="listbox"
-          aria-multiselectable={@multiple && "true"}
-          hidden
-          tabindex="-1"
-        >
-          <div :if={@search?} class="lui-select-search">
-            <Icon.icon name="magnifying-glass" />
-            <input
-              type="text"
-              data-part="search-input"
-              placeholder={@search_input_placeholder}
-              aria-label={@search_input_placeholder}
-              autocomplete="off"
-            />
-          </div>
-          <div class="lui-select-options" data-part="options">
-            <button
-              :for={{label, value} <- @opts}
-              type="button"
-              class="lui-select-option"
-              role="option"
-              data-part="option"
-              data-value={value}
-              data-keywords={@keywords[to_string(value)]}
-              aria-selected={to_string(to_string(value) in @values_s)}
-              tabindex="-1"
+        <div data-scope="select" data-part="positioner" popover="manual">
+          <div
+            class="lui-select-listbox"
+            data-scope="select"
+            data-part="content"
+            role={if @search?, do: "dialog", else: "listbox"}
+            aria-label={@name_text}
+            hidden
+            tabindex="-1"
+          >
+            <div :if={@search?} class="lui-select-search">
+              <Icon.icon name="magnifying-glass" />
+              <input
+                type="text"
+                data-part="search-input"
+                role="combobox"
+                aria-expanded="true"
+                aria-autocomplete="list"
+                aria-controls={"#{@id}-select-list"}
+                aria-label={@search_input_placeholder}
+                placeholder={@search_input_placeholder}
+                autocomplete="off"
+              />
+            </div>
+            <div
+              id={"#{@id}-select-list"}
+              class="lui-select-options"
+              role={@search? && "listbox"}
+              aria-label={@search? && @name_text}
+              aria-multiselectable={@search? && @multiple && "true"}
             >
-              <span class="lui-select-option-label">{label}</span>
-              <Icon.icon name="check" class="lui-select-check" />
-            </button>
+              <div
+                :for={option <- @options}
+                id={option.id || "select:#{@id}-select:option:#{option.value}"}
+                class="lui-select-option"
+                role="option"
+                data-scope="select"
+                data-part="item"
+                data-value={option.value}
+                data-keywords={option.keywords}
+                aria-selected={to_string(option.selected)}
+              >
+                {option.label}
+              </div>
+            </div>
+            <p :if={@search?} class="lui-select-noresults" role="status" hidden>
+              {@search_no_results_text}
+            </p>
           </div>
-          <p class="lui-select-noresults" data-part="no-results" hidden>{@search_no_results_text}</p>
         </div>
       </div>
-
-      <Form.error :for={msg <- @errors} id={"#{@id}-error"}>{msg}</Form.error>
-      <p :if={@help_text && @errors == []} class="lui-help">{@help_text}</p>
     </div>
     """
   end
 
-  defp normalize(assigns) do
-    values_s =
-      assigns.value
-      |> List.wrap()
-      |> Enum.reject(&(&1 in [nil, ""]))
-      |> Enum.map(&to_string/1)
+  defp searchable?(%{search_threshold: nil} = assigns), do: assigns.searchable
 
-    assigns
-    |> assign(:opts, Enum.map(assigns.options, &option_pair/1))
-    |> assign(:keywords, option_keywords(assigns.options))
-    |> assign(:value_s, List.first(values_s))
-    |> assign(:values_s, values_s)
-    # Callers push to a rich select by its `name`. A native one has no hook, and
-    # two forms may share a name, so it gets an id of its own.
-    |> Shared.put_id(assigns.id || if(assigns.native, do: nil, else: assigns.name), "select")
+  defp searchable?(assigns),
+    do: assigns.searchable || length(assigns.options) >= assigns.search_threshold
+
+  # A patch sends an option again when it changed. So a known id is part of the option, and a
+  # generated one, which differs on every render, is not.
+  @doc false
+  def put_option_ids(options, prefix),
+    do: for(o <- options, do: Map.put(o, :id, prefix && "#{prefix}#{o.value}"))
+
+  # "" is a value like any other when an option has it, such as {"All", ""}.
+  @doc false
+  def choices(options, value) do
+    values = for v <- List.wrap(value), v = to_string(v), v != "", do: v
+    choices = Enum.map(options, &choice/1)
+
+    values =
+      if values == [] and Enum.any?(choices, &(&1.value in ["", nil])), do: [""], else: values
+
+    {for(c <- choices, do: Map.put(c, :selected, to_string(c.value) in values)), values}
   end
 
-  defp toggle_label(opts, values_s, multiple) do
-    case {multiple, values_s} do
-      {_, []} -> nil
-      {false, [v | _]} -> selected_label(opts, v)
-      {true, [v]} -> selected_label(opts, v)
-      {true, vs} -> "#{length(vs)} selected"
-    end
+  defp choice(%{label: label, value: value} = option) do
+    keywords = Enum.map_join(option[:keywords] || [], "\n", &String.downcase(to_string(&1)))
+    %{label: label, value: value, keywords: if(keywords != "", do: keywords)}
   end
 
-  # Searchable path: an option map's `keywords` (hidden search terms, e.g. a
-  # barcode) keyed by value, lowercased and newline-joined for the hook.
-  defp option_keywords(options) do
-    for %{value: value, keywords: [_ | _] = keywords} <- options, into: %{} do
-      {to_string(value), keywords |> Enum.map(&String.downcase(to_string(&1))) |> Enum.join("\n")}
-    end
+  defp choice({label, value}), do: %{label: label, value: value, keywords: nil}
+  defp choice(value), do: choice({to_string(value), value})
+
+  defp chosen_text(options) do
+    chosen = for %{selected: true, label: label} <- options, do: label
+    if chosen != [], do: Enum.join(chosen, ", ")
   end
-
-  defp option_pair(%{label: label, value: value}), do: {label, value}
-  defp option_pair({label, value}), do: {label, value}
-  defp option_pair(value), do: {to_string(value), value}
-
-  defp selected_label(_opts, nil), do: nil
-  defp selected_label(_opts, ""), do: nil
-
-  defp selected_label(opts, value_s) do
-    Enum.find_value(opts, fn {label, value} -> to_string(value) == value_s && label end)
-  end
-
-  # `form=` must ride on the hidden input (out-of-form usage); phx-* stay on it
-  # too so a change event reaches the LiveView.
-  defp hidden_rest(rest), do: Map.take(rest, [:form, :"phx-change", :"phx-target"])
 end

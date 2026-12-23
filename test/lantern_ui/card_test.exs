@@ -126,6 +126,35 @@ defmodule LanternUI.CardTest do
     end
   end
 
+  test "a description alone draws the head, and a Lantern icon name draws its icon" do
+    html =
+      render(fn assigns ->
+        ~H"""
+        <Card.card description="Only this">body</Card.card>
+        <Card.card title="T" icon="folder">body</Card.card>
+        """
+      end)
+
+    doc = Floki.parse_fragment!(html)
+    assert Floki.find(doc, ".lui-card-head .lui-card-desc") |> Floki.text() == "Only this"
+    assert Floki.find(doc, ".lui-card-title svg.lui-card-icon path") != []
+  end
+
+  # `anywhere` on the whole card would squeeze a table inside it to one letter per column.
+  test "long words wrap in the body and the foot, and actions make room for the title" do
+    css = File.read!("assets/css/lantern_ui.css")
+    assert css =~ ~r/\.lui-card \{[^}]*overflow-wrap: break-word;/
+    assert css =~ ~r/\.lui-card-foot \{[^}]*overflow-wrap: break-word;/
+    assert css =~ ~r/\.lui-card-head \{[^}]*flex-wrap: wrap;/
+    assert css =~ ~r/\.lui-card-headtext \{ flex: 1 1 8rem;[^}]*overflow-wrap: anywhere;/
+  end
+
+  test "actions are as high as the title line, so they centre on it" do
+    css = File.read!("assets/css/lantern_ui.css")
+    assert css =~ ~r/\.lui-card-title \{[^}]*line-height: 1\.25rem;/
+    assert css =~ ~r/\.lui-card-actions \{[^}]*align-items: center;[^}]*height: 1\.25rem;/
+  end
+
   describe "description_list/1" do
     test "renders each pair as a label and value" do
       html =
@@ -204,6 +233,16 @@ defmodule LanternUI.CardTest do
       assert html =~ "Repo"
       assert html =~ "enventory_new"
       refute html =~ "lui-dl-cols-"
+    end
+
+    test "a wide item takes the whole row in the dense list too" do
+      css = File.read!("assets/css/lantern_ui.css")
+      assert css =~ ".lui-dl-wide, .lui-dl-dense .lui-dl-wide > * { grid-column: 1 / -1; }"
+    end
+
+    test "a long word wraps in the label as in the value, also in property_row" do
+      css = File.read!("assets/css/lantern_ui.css")
+      assert css =~ ~r/\.lui-dl-row, \.lui-property-row \{[^}]*overflow-wrap: anywhere;/
     end
   end
 end
