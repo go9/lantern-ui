@@ -19,6 +19,13 @@ defmodule LanternUI.BadgeTest do
     assert Floki.text(badge) =~ "Archived"
   end
 
+  test "a count is marked, and nothing else is" do
+    assigns = %{}
+    [count, word] = parse(~H"<.badge count>3</.badge><.badge>New</.badge>")
+    assert Floki.attribute(count, "data-count") != []
+    assert Floki.attribute(word, "data-count") == []
+  end
+
   test "color, variant, size, class and global attributes reach the element" do
     assigns = %{}
 

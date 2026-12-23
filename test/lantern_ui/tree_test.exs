@@ -262,4 +262,35 @@ defmodule LanternUI.TreeTest do
       assert theme =~ "--lantern-tree-connector: var(--lantern-border);"
     end
   end
+
+  test "checkboxes, links, columns and a field in place of the label" do
+    doc =
+      render(fn assigns ->
+        ~H"""
+        <Tree.tree :let={t} id="files" label="Files" on_check="check" remember="files">
+          <Tree.tree_item tree={t} id="lib" label="lib" checked={:mixed} parent />
+          <Tree.tree_item tree={t} id="a.ex" label="a.ex" checked={false} mono patch="/a">
+            <:trailing width="3rem">2</:trailing>
+            <:trailing>ok</:trailing>
+          </Tree.tree_item>
+          <Tree.tree_item tree={t} id="b.ex" label="b.ex">
+            <:input><input value="b.ex" aria-label="Name" /></:input>
+          </Tree.tree_item>
+        </Tree.tree>
+        """
+      end)
+      |> Floki.parse_document!()
+
+    assert Floki.attribute(doc, "#lib", "aria-checked") == ["mixed"]
+    assert Floki.attribute(doc, "#lib", "aria-expanded") == ["false"]
+    assert Floki.attribute(doc, "[id='a.ex']", "aria-checked") == ["false"]
+    assert Floki.attribute(doc, "[id='b.ex']", "aria-checked") == []
+    assert length(Floki.find(doc, "[data-part=check]")) == 2
+    assert Floki.attribute(doc, "a[data-mono][data-phx-link=patch]", "href") == ["/a"]
+    assert Floki.attribute(doc, ".lui-tree-trailing", "style") |> hd() == "width: 3rem"
+    assert doc |> Floki.find("[id='b.ex'] [data-part=label]") == []
+
+    assert Floki.attribute(doc, "ul", "data-on-check") == ["check"]
+    assert Floki.attribute(doc, "ul", "data-remember") == ["files"]
+  end
 end

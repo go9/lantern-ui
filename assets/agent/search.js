@@ -17,7 +17,13 @@ export const LanternAgentSearch = {
     this.el.addEventListener("submit", (e) => e.preventDefault())
     this.el.addEventListener("click", ({ target }) => {
       const option = target.closest('[role="option"]')
-      if (option) this.write(option.textContent.trim())
+      if (option) {
+        const multiple = "multiple" in this.el.dataset
+        // In a popover a choice is the end of it, as in a menu.
+        const popover = !multiple && this.el.closest(".lui-popover")
+        this.write(multiple || popover ? "" : option.textContent.trim())
+        if (popover) popover.dispatchEvent(new CustomEvent("lantern:dialog:close"))
+      }
       else if (target.closest('[data-part="clear"]')) this.write("")
     })
     this.filter()

@@ -79,6 +79,7 @@ smaller library to learn and to download.
 CSS and tests that look inside:
 
 - `[data-tone]` on `.lui-alert` and `.lui-dt-stat` is `[data-color]`, `--lui-stat-tone-c` is `--lui-stat-c`, and `.lui-kbd-sep` is gone.
+- An `alert` with `:actions` and no `title` is one line, with the buttons at its end.
 - `promo` is violet (`--lantern-promo`) on badges, alerts and stat cards, unless you set `--lantern-accent-text`.
 
 ### Charts
@@ -125,6 +126,7 @@ one made from the start field.
 
 | Before | Now |
 |---|---|
+| `<.modal>` is at most 28rem wide | 32rem. Write `size="sm"` for the old width |
 | `on_open` on `modal`, `sheet` | Put it in the button: `phx-click={LanternUI.open_dialog(JS.push("load"), "edit")}` |
 | `close_on_esc` on `modal`, `alert_dialog`, `sheet` | `prevent_closing` on `modal` and `sheet`, when Escape may not close it |
 | `container_class`, `backdrop_class` on `modal`, `alert_dialog`, `sheet` | CSS on `.lui-modal`, `.lui-modal-backdrop`, `.lui-sheet`, `.lui-sheet-backdrop` |

@@ -240,6 +240,9 @@ test("a destination link closes the drawer; a pin action keeps it open", () => {
   open(m)
   click($(m, "#beta-pin"))
   assert.equal(m.el.hasAttribute("data-nav-open"), true)
+  $(m, "#acme-link").parentElement.insertAdjacentHTML("afterbegin", `<div data-part="trigger"><button class="lui-nav-item" id="switcher"></button></div>`)
+  click($(m, "#switcher"))
+  assert.equal(m.el.hasAttribute("data-nav-open"), true, "a switcher opens in the drawer")
   click($(m, "#acme-link"))
   assert.equal(m.el.hasAttribute("data-nav-open"), false)
   m.unmount()
@@ -400,6 +403,28 @@ test("a patch keeps the person's choice", () => {
     m.hook.updated()
     assert.equal(folded(m), true)
     assert.equal(fold(m).getAttribute("aria-pressed"), "true")
+    m.unmount()
+  })
+})
+
+test("the toggle key folds with Cmd or Ctrl, and opens the drawer on a phone", () => {
+  withStorage(memoryStorage(), () => {
+    const m = mountHook(hooks.LanternSidebar, FOLD.replace('id="shell"', 'id="shell" data-toggle-key="b"'), { rootId: "shell" })
+    const press = (init) => m.document.dispatchEvent(new m.window.KeyboardEvent("keydown", { key: "b", bubbles: true, cancelable: true, ...init }))
+    m.hook.mq = { matches: true }
+    press({})
+    press({ metaKey: true, shiftKey: true })
+    assert.equal(folded(m), false)
+    press({ metaKey: true })
+    assert.equal(folded(m), true)
+    press({ ctrlKey: true })
+    assert.equal(folded(m), false)
+    m.hook.mq = { matches: false }
+    const nav = []
+    m.hook.setNav = (open) => nav.push(open)
+    press({ metaKey: true })
+    assert.deepEqual([folded(m), nav], [false, [true]])
+    delete m.hook.setNav
     m.unmount()
   })
 })

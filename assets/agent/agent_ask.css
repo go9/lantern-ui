@@ -39,6 +39,41 @@
 :is(.lui-agent-approval, .lui-agent-asks) .lui-agent-ask { max-width: none; min-height: 0; border-radius: 0; background: none; box-shadow: none; }
 .lui-agent-approval .lui-agent-ask-main { padding: 0; }
 
+.lui-agent-ask[data-variant="plain"] { max-width: none; overflow: visible; font-family: var(--lantern-font); color: var(--lantern-fg); }
+.lui-agent-ask[data-variant="plain"] .lui-agent-ask-main { padding: 0; }
+.lui-agent-ask[data-variant="plain"] .lui-agent-done { padding: 0; background: none; color: var(--lantern-fg-muted); }
+.lui-agent-ask [hidden] { display: none !important; }
+
+.lui-agent-ask-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; }
+.lui-agent-ask-head > .lui-agent-pill { flex: none; gap: 0.25rem; margin-top: 0.125rem; font-weight: 400; }
+.lui-agent-ask-head .lui-icon { width: 0.75rem; height: 0.75rem; }
+.lui-agent-ask h3 code { padding: 0.0625rem 0.25rem; border-radius: var(--lantern-radius-sm); background: var(--lantern-surface-sunken); font-family: var(--lantern-font-mono); font-size: 0.9em; }
+@container (max-width: 25rem) { .lui-agent-ask-waiting { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+.lui-agent-ask-main > div:first-child > .lui-agent-ask-details { justify-self: start; max-width: 100%; }
+
+.lui-agent-ask-press { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.lui-agent-ask-press > .lui-btn { height: auto; min-height: 2.25rem; padding-block: 0.4375rem; border-radius: var(--lantern-radius-lg); white-space: normal; text-align: start; }
+.lui-agent-ask-press > .lui-agent-ask-first { --lui-c: var(--lantern-accent); --lui-c-fg: var(--lantern-accent-fg); }
+.lui-agent-ask-press small { display: block; margin-top: 0.125rem; line-height: 1rem; opacity: 0.8; font-size: var(--lui-agent-text-xs); font-weight: 400; }
+.lui-agent-ask-mark { margin-inline-start: 0.25rem; padding: 0.0625rem 0.375rem; border-radius: 999px; background: color-mix(in oklab, currentColor 15%, transparent); font-size: var(--lui-agent-text-2xs); }
+@container (max-width: 25rem) { .lui-agent-ask-press > .lui-btn { width: 100%; justify-content: flex-start; } }
+.lui-agent-ask-confirm { margin-top: 0.625rem; padding: 0.625rem 0.75rem; border-radius: var(--lantern-radius-md); background: var(--lantern-surface-sunken); font-size: var(--lui-agent-text-sm); }
+.lui-agent-ask-confirm .lui-agent-ask-foot, .lui-agent-ask-decline .lui-agent-ask-foot { margin-top: 0.5rem; }
+.lui-agent-ask-other { margin-top: 0.625rem; }
+.lui-agent-ask-other > div { display: flex; align-items: center; gap: 0.5rem; }
+.lui-agent-ask-other > div > :first-child { flex: 1; min-width: 0; }
+.lui-agent-ask-suggestion { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.375rem 0.75rem; margin: 0 0 0.625rem !important; color: var(--lantern-fg-muted); }
+.lui-agent-ask-suggestion > span { flex: 1 1 12rem; color: inherit !important; }
+.lui-agent-ask-suggestion b { color: var(--lantern-fg); font-weight: 500; }
+.lui-agent-ask-help { flex-basis: 100%; margin-top: 0.375rem !important; color: var(--lantern-fg-muted); font-size: var(--lui-agent-text-xs) !important; }
+.lui-agent-ask-help + * { margin-top: 0.5rem; }
+.lui-agent-ask-words { display: block; box-sizing: border-box; width: 100%; padding: 0.5rem 0.625rem; border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius-md); background: var(--lantern-surface); color: var(--lantern-fg); font: inherit; font-size: var(--lui-agent-text-sm); line-height: 1.5; resize: vertical; }
+.lui-agent-ask-words::placeholder { color: var(--lantern-fg-muted); }
+.lui-agent-ask-words:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: -1px; }
+.lui-agent-ask-decline { min-width: 0; margin: 0; padding: 0; border: 0; }
+/* The reason for "no" stands in place of the first buttons. */
+.lui-agent-ask-main:has(> .lui-agent-ask-decline:not([hidden])) > :is(.lui-agent-ask-words, .lui-agent-ask-foot) { display: none; }
+
 .lui-agent-asks { container-type: inline-size; contain-intrinsic-inline-size: min(30rem, 75vw); display: flex; justify-content: center; isolation: isolate; width: 100%; max-width: 30rem; padding-top: 2rem; font-family: var(--lantern-font); color: var(--lantern-fg); }
 .lui-agent-asks-deck { position: relative; display: flex; align-items: end; justify-content: center; width: 100%; }
 .lui-agent-asks-card {

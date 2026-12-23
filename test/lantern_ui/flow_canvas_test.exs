@@ -298,4 +298,27 @@ defmodule LanternUI.FlowCanvasTest do
   test "the live region is empty until something happens, so its pill stays hidden" do
     assert [{"p", _, []}] = Floki.find(canvas(), "[role=status]")
   end
+
+  test "a muted box, a head, and a height for all of it" do
+    assigns = %{
+      nodes: [
+        %{id: "a", label: "Shop", y: 0, x: 0},
+        %{id: "b", label: "Café", y: 400, x: 0, muted: true}
+      ]
+    }
+
+    doc =
+      ~H"""
+      <LanternUI.Components.FlowCanvas.flow_canvas id="f" label="Shop" nodes={@nodes} style="color: red">
+        <:title :let={node}>{node.label}</:title>
+      </LanternUI.Components.FlowCanvas.flow_canvas>
+      """
+      |> Phoenix.LiveViewTest.rendered_to_string()
+      |> Floki.parse_fragment!()
+
+    # 464 for the boxes and 32 on both sides.
+    assert Floki.attribute(doc, "#f", "style") == ["--lui-flow-h:528px;color: red"]
+    assert Floki.attribute(doc, "[data-muted]", "data-node") == ["b"]
+    assert doc |> Floki.find("#f-node-b") |> Floki.text() |> String.trim() == "Café"
+  end
 end

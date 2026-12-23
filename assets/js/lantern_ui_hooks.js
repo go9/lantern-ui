@@ -14,6 +14,7 @@ import { computePosition, flip, offset, shift, size, autoUpdate } from "@floatin
 import { claimEscape, enterLayer, isComposing, leaveLayer, raiseToasts, topLayer, FLOATING } from "./layer.js"
 import { installBehaviours } from "./behaviours.js"
 import { lazyHook } from "./lazy.js"
+import { LanternSecretDialog } from "./hooks/secret_dialog.js"
 
 export { installBehaviours }
 
@@ -334,7 +335,8 @@ const LanternSidebar = {
         return this.persistDisclosure(disclosure, true)
       }
 
-      if (e.target.closest('[data-part="sidebar"] .lui-nav-item')) this.setNav(false)
+      // The button of a switcher opens its popup here; what people choose in it closes the drawer.
+      if (e.target.closest('[data-part="sidebar"] .lui-nav-item') && !e.target.closest('[data-part="trigger"]')) this.setNav(false)
     }
 
     this.showSidebarTooltip = (target) => {
@@ -391,10 +393,18 @@ const LanternSidebar = {
       this.setNav(false)
     }
 
+    this.onHotkey = (e) => {
+      const pressed = (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === this.el.dataset.toggleKey
+      if (!pressed || e.defaultPrevented) return
+      e.preventDefault()
+      if (this.mq.matches) this.el.querySelector('[data-part="sidebar-collapse"]')?.click()
+      else this.setNav(!this.navOpen)
+    }
     this.mq = window.matchMedia(MOBILE_NAV_MQ)
     this.onMq = () => this.mq.matches && this.setNav(false)
     this.listeners = [
       [this.el, "click", this.onClick],
+      [document, "keydown", this.onHotkey],
       [this.el, "pointerover", this.onPointerOver],
       [this.el, "pointerout", this.onPointerOut],
       [this.el, "focusin", this.onFocusIn],
@@ -623,9 +633,38 @@ function onAnswer(hook, list, mark) {
 const LanternRelativeTime = lazyHook(() => import("./hooks/relative_time.js").then((m) => m.LanternRelativeTime))
 const LanternCopy = lazyHook(() => import("./hooks/copy_button.js").then((m) => m.LanternCopy))
 const LanternSecret = lazyHook(() => import("./hooks/copy_button.js").then((m) => m.LanternSecret))
+const LanternRowTree = lazyHook(() => import("./hooks/row_tree.js").then((m) => m.LanternRowTree))
+const LanternEditable = lazyHook(() => import("./hooks/editable.js").then((m) => m.LanternEditable))
 const LanternConfirm = lazyHook(() => import("./hooks/confirm.js").then((m) => m.LanternConfirm))
+const LanternEnvInput = lazyHook(() => import("./hooks/env_input.js").then((m) => m.LanternEnvInput))
 const LanternTags = lazyHook(() => import("./hooks/tags_input.js").then((m) => m.LanternTags))
+const LanternBoard = lazyHook(() => import("./hooks/board.js").then((m) => m.LanternBoard))
 const LanternFileUpload = lazyHook(() => import("./hooks/file_upload.js").then((m) => m.LanternFileUpload))
+// An uploader for LiveView, not a hook: `new LiveSocket(…, { uploaders: { LanternPut } })`.
+export const LanternPut = (entries, onViewError) => import("./hooks/file_upload.js").then((m) => m.put(entries, onViewError))
+const LanternFilterBar = lazyHook(() => import("./hooks/filter_bar.js").then((m) => m.LanternFilterBar))
+const LanternGantt = lazyHook(() => import("./hooks/gantt.js").then((m) => m.LanternGantt))
+// browser_storage/1: sends the kept value to the page, and keeps what the page says.
+const LanternBrowserStorage = {
+  mounted() {
+    this.handleEvent("lantern:store", ({ key, value }) => {
+      if (key === this.el.dataset.key) stored(`lantern:store:${key}`, value === null ? null : JSON.stringify(value))
+    })
+    this.load()
+  },
+
+  // A new process on the server knows nothing of it.
+  reconnected() {
+    this.load()
+  },
+
+  load() {
+    const { key, onLoad } = this.el.dataset
+    const value = storedJson(`lantern:store:${key}`)
+    if (value !== null) this.pushEventTo(this.el, onLoad, { key, value })
+  },
+}
+
 const LanternShortcut = lazyHook(() => import("./hooks/shortcut.js").then((m) => m.LanternShortcut))
 
 // Only a script can set the third state of a checkbox.
@@ -1291,11 +1330,12 @@ const LanternCommand = {
     this.activeIndex = -1
     this.moved = false // the first item is marked until people move the mark
     this.waiting = null // the search that is waiting for its answer
+    this.page = !!this.el.querySelector('[data-part="page"]')
     this.capture()
 
     this.el.addEventListener("click", (e) => {
       const item = e.target.closest('[data-part="item"]')
-      if (item && !item.disabled) this.select(item)
+      if (item && !item.disabled) this.select(item, e.metaKey || e.ctrlKey)
     })
     this.el.addEventListener("input", (e) => {
       if (e.target === this.input) this.search(parseInt(this.el.dataset.debounce, 10))
@@ -1355,7 +1395,12 @@ const LanternCommand = {
     if (open !== serverOpen) open ? this.show() : this.hide()
     this.filter()
     this.mark(moved)
-    if (focused && this.open) this.input.focus()
+    const page = !!this.el.querySelector('[data-part="page"]')
+    if (this.open && page !== this.page) {
+      const first = page && this.el.querySelector('[data-part="page"] :is(textarea, input, button, a)')
+      ;(first || this.input).focus()
+    } else if (focused && this.open) this.input.focus()
+    this.page = page
   },
 
   // pushEvent goes to the parent LiveView. When the palette is rendered from a
@@ -1463,14 +1508,14 @@ const LanternCommand = {
     delay ? (this.searchTimer = setTimeout(push, delay)) : push()
   },
 
-  select(item) {
+  select(item, mod) {
     // An item carrying its own phx-click is already handled by LiveView —
     // pushing on_select too would fire the consumer's handler twice.
     const event = this.el.dataset.onSelect
     if (event && !item.hasAttribute("phx-click")) {
-      this.pushTo(event, { value: item.dataset.value ?? null })
+      this.pushTo(event, { value: item.dataset.value ?? null, ...(mod && { mod }) })
     }
-    if (this.el.dataset.closeOnSelect != null) this.hide()
+    if (this.el.dataset.closeOnSelect != null && item.dataset.keepOpen == null) this.hide()
   },
 
   setActive(index) {
@@ -1483,7 +1528,7 @@ const LanternCommand = {
 
   onKey(e) {
     const items = this.items()
-    if (!this.open || !items.length || isComposing(e)) return
+    if (!this.open || this.page || !items.length || isComposing(e)) return
     const last = items.length - 1
     const at = this.activeIndex
     const to = { ArrowDown: at < last ? at + 1 : 0, ArrowUp: at > 0 ? at - 1 : last, Home: 0, End: last }[e.key]
@@ -1492,7 +1537,8 @@ const LanternCommand = {
       this.setActive(to)
     } else if (e.key === "Enter" && items[at]) {
       // A real click, so that an item's own phx-click runs too.
-      items[at].click()
+      const { metaKey, ctrlKey } = e
+      items[at].dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, metaKey, ctrlKey }))
     } else return
     e.preventDefault()
   },
@@ -1995,6 +2041,7 @@ const LanternLogView = lazyHook(() => import("./hooks/log_view.js").then((m) => 
 // APG treeview. Server owns current/expanded (aria-current, aria-expanded,
 // hidden groups). The hook owns roving tabindex, aria-selected, typeahead,
 // and keyboard. Expand/select are pushed; the hook does not flip hidden.
+const OWN_CONTROL = "a, button, input, select, textarea, label, [popover]"
 const LanternTree = {
   mounted() {
     this.search = ""
@@ -2006,6 +2053,16 @@ const LanternTree = {
     this.el.addEventListener("click", this.onClick)
     this.el.addEventListener("focusin", this.onFocusIn)
     this.syncTabindex()
+    // The server owns what is open, so it hears what the reader left another way.
+    for (const [id, expanded] of Object.entries(this.kept())) {
+      const item = this.allItems().find((el) => el.dataset.id === id)
+      if (item && this.isParent(item) && this.isExpanded(item) !== expanded) this.push("onToggle", { id, expanded })
+    }
+  },
+
+  kept() {
+    const { remember } = this.el.dataset
+    return (remember && storedJson(`lui-tree:${remember}`)) || {}
   },
 
   // The focused item and its parents: a patch may hide or remove the item.
@@ -2110,13 +2167,23 @@ const LanternTree = {
   toggle(item, expanded) {
     if (!this.isParent(item)) return
     const next = expanded == null ? !this.isExpanded(item) : expanded
-    this.push("onToggle", { id: item.dataset.id, expanded: next })
+    const { id } = item.dataset
+    const { remember } = this.el.dataset
+    if (remember) stored(`lui-tree:${remember}`, JSON.stringify({ ...this.kept(), [id]: next }))
+    this.push("onToggle", { id, expanded: next })
+  },
+
+  check(item) {
+    if (item.getAttribute("aria-disabled") === "true") return
+    this.focusItem(item)
+    this.push("onCheck", { id: item.dataset.id, checked: item.getAttribute("aria-checked") !== "true" })
   },
 
   select(item) {
     if (!item || item.getAttribute("aria-disabled") === "true") return
     this.focusItem(item)
-    this.push("onSelect", { id: item.dataset.id })
+    if (this.el.dataset.onSelect) this.push("onSelect", { id: item.dataset.id })
+    else this.toggle(item)
   },
 
   handleFocusIn(e) {
@@ -2138,6 +2205,10 @@ const LanternTree = {
     if (!row || !this.el.contains(row)) return
     const item = row.closest("[data-part=\"item\"]")
     if (!item || !this.el.contains(item)) return
+    if (e.target.closest("[data-part=\"check\"]")) return this.check(item)
+    // A link, a button or a field in the row does its own work.
+    const own = e.target.closest(OWN_CONTROL)
+    if (own && row.contains(own)) return
     this.select(item)
   },
 
@@ -2183,8 +2254,12 @@ const LanternTree = {
       return
     }
     if (e.key === "Enter" || e.key === " ") {
+      if (e.target !== item && e.target.closest(OWN_CONTROL)) return
       e.preventDefault()
-      this.select(item)
+      const link = item.querySelector(':scope > [data-part="row"] a[data-part="label"]')
+      if (e.key === " " && item.hasAttribute("aria-checked")) this.check(item)
+      else if (link && item.getAttribute("aria-disabled") !== "true") link.click()
+      else this.select(item)
       return
     }
     if (e.key.length === 1 && e.key !== " ") this.typeahead(e.key)
@@ -2246,6 +2321,8 @@ export const Hooks = {
   LanternAccordion,
   LanternTableChrome,
   LanternRowClick,
+  LanternEditable,
+  LanternRowTree,
   LanternTheme,
   LanternSortable,
   LanternThumbnail,
@@ -2255,11 +2332,17 @@ export const Hooks = {
   LanternRelativeTime,
   LanternCopy,
   LanternSecret,
+  LanternSecretDialog,
   LanternConfirm,
   LanternShortcut,
+  LanternBrowserStorage,
+  LanternEnvInput,
   LanternTags,
   LanternCheckbox,
+  LanternBoard,
   LanternFileUpload,
+  LanternFilterBar,
+  LanternGantt,
 }
 export {
   ChartInteraction,
@@ -2283,6 +2366,8 @@ export {
   LanternAccordion,
   LanternTableChrome,
   LanternRowClick,
+  LanternEditable,
+  LanternRowTree,
   LanternTheme,
   LanternSortable,
   LanternThumbnail,
@@ -2292,11 +2377,17 @@ export {
   LanternRelativeTime,
   LanternCopy,
   LanternSecret,
+  LanternSecretDialog,
   LanternConfirm,
   LanternShortcut,
+  LanternBrowserStorage,
+  LanternEnvInput,
   LanternTags,
   LanternCheckbox,
+  LanternBoard,
   LanternFileUpload,
+  LanternFilterBar,
+  LanternGantt,
 }
 export default Hooks
 
@@ -2360,6 +2451,7 @@ const LanternMessageScroller = {
     }
     this.viewport.addEventListener("scroll", this.scroll)
     this._onRootClick = (event) => {
+      if (event.target.closest('[data-part="earlier"]')) this.following = false
       if (!event.target.closest('[data-part="jump-latest"]')) return
       // The button hides at the bottom; keep keyboard focus on the transcript.
       if (document.activeElement === this.button) this.viewport.focus({ preventScroll: true })
@@ -2399,8 +2491,24 @@ const LanternMessageScroller = {
     const right = Math.min(port.right, window.innerWidth)
     return rect.bottom > top && rect.top < bottom && rect.right > left && rect.left < right
   },
+  // A reader who is not at the end keeps their place, whatever comes in above it.
+  beforeUpdate() {
+    this.held = null
+    if (this.following) return
+    const { top } = this.viewport.getBoundingClientRect()
+    const item = [...this.content.querySelectorAll('[data-part="item"]')].find((el) => el.getBoundingClientRect().bottom > top)
+    if (item) this.held = { item, top: item.getBoundingClientRect().top }
+  },
   // A server patch resets the root's and the button's state.
   updated() {
+    const { held } = this
+    const moved = () => held.item.getBoundingClientRect().top - held.top
+    if (held?.item.isConnected && moved()) {
+      // Items out of sight have a guessed height until they were drawn once.
+      this.content.dataset.measure = ""
+      this.viewport.scrollTop += moved()
+      requestAnimationFrame(() => requestAnimationFrame(() => delete this.content.dataset.measure))
+    }
     this.updateState()
   },
   reconnected() {

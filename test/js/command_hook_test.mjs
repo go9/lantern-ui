@@ -578,3 +578,39 @@ describe("empty state", () => {
     assert.equal(h.input.getAttribute("aria-expanded"), "true")
   })
 })
+
+test("an item can keep the palette open for a page, where the keys are the page's own", () => {
+  const ctx = mount({ onSearch: null, items: [item({ id: "ask", label: "Ask", click: "ask" }).replace('data-part="item"', 'data-part="item" data-keep-open')] })
+  open(ctx)
+  const input = ctx.input
+  type(input, "ask")
+  assert.equal(ctx.el.querySelector("#ask").getAttribute("aria-selected"), "true")
+  ctx.el.querySelector("#ask").click()
+  assert.equal(ctx.el.hidden, false)
+
+  ctx.hook.beforeUpdate()
+  const page = document.createElement("div")
+  page.dataset.part = "page"
+  page.innerHTML = "<textarea></textarea>"
+  ctx.el.querySelector('[data-part="panel"]').append(page)
+  ctx.hook.updated()
+  const field = page.querySelector("textarea")
+  assert.equal(document.activeElement, field)
+  let clicks = 0
+  ctx.el.querySelector("#ask").addEventListener("click", () => clicks++)
+  assert.equal(keydown(field, "Enter").defaultPrevented, false)
+  assert.equal(clicks, 0)
+
+  ctx.hook.beforeUpdate()
+  page.remove()
+  ctx.hook.updated()
+  assert.equal(document.activeElement, input)
+  assert.equal(input.value, "ask")
+})
+
+test("Enter with the command key says so", () => {
+  const h = mount()
+  open(h)
+  keydown(h.input, "Enter", { metaKey: true })
+  assert.deepEqual(h.pushEvent, [{ event: "command_select", payload: { value: "t-1", mod: true } }])
+})

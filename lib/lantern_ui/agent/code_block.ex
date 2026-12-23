@@ -10,6 +10,7 @@ defmodule LanternUI.Agent.CodeBlock do
   alias LanternUI.Agent.Parts
   alias LanternUI.Class
   alias LanternUI.Shared
+  alias Phoenix.LiveView.JS
 
   @doc """
   Give it the code, and it draws the lines. `code` may grow while the agent writes.
@@ -28,6 +29,10 @@ defmodule LanternUI.Agent.CodeBlock do
   color.
 
       <.code_block filename="order.ex" code={@code} highlight={@lexer} />
+
+  A long text can start folded, and people can save it as a file:
+
+      <.code_block filename="GUIDE.md" code={@text} numbers={false} folded download />
   """
   attr(:id, :string, default: nil, doc: "Element id. One is generated without it.")
   attr(:code, :string, required: true, doc: "The code, or the new code next to `old`.")
@@ -37,6 +42,14 @@ defmodule LanternUI.Agent.CodeBlock do
   attr(:highlight, :any,
     default: nil,
     doc: "Function that takes code and returns `{type, meta, text}` tokens."
+  )
+
+  attr(:numbers, :boolean, default: true, doc: "`false` leaves out the line numbers, for text.")
+  attr(:download, :boolean, default: false, doc: "A button that saves it as `filename`.")
+
+  attr(:folded, :boolean,
+    default: false,
+    doc: "Only the first lines of a long one, and a button for the rest."
   )
 
   attr(:class, :any, default: nil, doc: "Extra classes.")
@@ -54,15 +67,29 @@ defmodule LanternUI.Agent.CodeBlock do
       |> assign(rows: rows, digits: rows |> length() |> to_string() |> String.length())
       |> assign(added: Enum.count(rows, &(elem(&1, 0) == "add")))
       |> assign(removed: Enum.count(rows, &(elem(&1, 0) == "del")))
+      # What does not fit in the 16rem of the style sheet.
+      |> assign(long?: assigns.folded && (length(rows) > 13 or byte_size(assigns.code) > 900))
 
     ~H"""
-    <figure id={@id} class={Class.merge(["lui-agent-card lui-agent-code", @class])} {@rest}>
+    <figure
+      id={@id}
+      class={Class.merge(["lui-agent-card lui-agent-code", @class])}
+      data-plain={@numbers == false}
+      {@rest}
+    >
       <figcaption>
         <.icon name="code-bracket" /><span>{@filename || Shared.translate("Code")}</span>
         <span :if={@old} class="lui-agent-code-count">
           <ins>+{@added}<span class="lui-sr-only">{" " <> Shared.translate("added")}</span></ins>
           <del>−{@removed}<span class="lui-sr-only">{" " <> Shared.translate("removed")}</span></del>
         </span>
+        <Parts.copy
+          :if={@download}
+          id={"#{@id}-download"}
+          label={Shared.translate("Download")}
+          from={"#{@id}-lines"}
+          download={@filename || "code.txt"}
+        />
         <Parts.copy
           :if={!@old}
           id={"#{@id}-copy"}
@@ -81,6 +108,17 @@ defmodule LanternUI.Agent.CodeBlock do
         data-type={type}
         data-changed={changed?}
       >{text}</span>{"\n"}</code></pre>
+      <button
+        :if={@long?}
+        type="button"
+        class="lui-agent-code-more"
+        aria-expanded="false"
+        aria-controls={"#{@id}-lines"}
+        phx-click={JS.toggle_attribute({"aria-expanded", "true", "false"})}
+        phx-mounted={JS.ignore_attributes("aria-expanded")}
+      >
+        <span>{Shared.translate("Show all")}</span><span>{Shared.translate("Show less")}</span>
+      </button>
     </figure>
     """
   end

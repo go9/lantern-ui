@@ -30,6 +30,19 @@ defmodule LanternUI.RelativeTimeTest do
           {-4 * 86_400 - 10, "in 4 days"}
         ],
         do: assert(text(ago(seconds)) == words)
+
+    for {seconds, words} <- [
+          {50, "now"},
+          {220, "3m ago"},
+          {7200, "2h ago"},
+          {86_400, "1d ago"},
+          {90 * 86_400, "3mo ago"},
+          {800 * 86_400, "2y ago"},
+          {-130, "in 2m"}
+        ] do
+      html = html(ago(seconds), format: "short")
+      assert text_of(html) =~ ~r/^#{words}, /
+    end
   end
 
   test "a time element with the full date for hover and screen readers" do
@@ -41,6 +54,25 @@ defmodule LanternUI.RelativeTimeTest do
     assert Floki.attribute(time, "class") == ["lui-relative-time x"]
     assert time |> Floki.find(".lui-sr-only") |> Floki.text() == ", " <> full
   end
+
+  test "counts the time since then, or until it ended" do
+    at = ~U[2026-12-22 14:00:00Z]
+
+    for {seconds, words} <- [
+          {-5, "0s"},
+          {12, "12s"},
+          {184, "3m 4s"},
+          {3840, "1h 4m"},
+          {183_600, "2d 3h"}
+        ] do
+      html = html(at, format: "elapsed", until: DateTime.add(at, seconds))
+      assert Floki.text(Floki.parse_fragment!(html)) == words
+    end
+
+    assert text_of(html(ago(65), format: "elapsed")) =~ ~r/^1m [5-7]s$/
+  end
+
+  defp text_of(html), do: html |> Floki.parse_fragment!() |> Floki.text()
 
   test "takes the naive times of Ecto as UTC, other zones as they are, and nothing for nil" do
     assert html(~N[2026-12-22 14:03:00]) =~ ~s(datetime="2026-12-22T14:03:00Z")

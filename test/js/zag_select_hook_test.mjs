@@ -541,3 +541,40 @@ test("the list keeps the name the server gave it", async () => {
     assert.equal(part(el, "content").hasAttribute("aria-labelledby"), false)
   }
 })
+
+test("reset_field puts back what the server says, and does not tell the server", async () => {
+  const ctx = mount(fixture())
+  ctx.el.__lanternSelect.api.setValue(["archived"])
+  await sleep()
+  const told = ctx.pushEvent.length
+  ctx.serverPush("lantern:reset-field", { id: "status" })
+  await sleep()
+  assert.deepEqual(chosen(ctx.el), ["active"])
+  assert.equal(ctx.pushEvent.length, told)
+})
+
+test("open_dialog with the id of the button opens it, from the page", async () => {
+  const { document, window, el } = mount(fixture())
+  document.getElementById("status").dispatchEvent(new window.CustomEvent("lantern:dialog:open", { bubbles: true }))
+  await sleep()
+  assert.ok(isOpen(el))
+})
+
+test("the button shows the content of the chosen option, and searches its label", async () => {
+  const rich = OPTIONS.map(([label, value]) => [`<span class="lui-select-custom"><b>*</b>${label}</span>`, value])
+  const { el } = mount(fixture({ options: rich, value: ["active"] }))
+  el.__lanternSelect.api.setValue(["archived"])
+  await sleep()
+  assert.equal(part(el, "trigger").querySelector("b").textContent, "*")
+  assert.equal(text(el), "*Archived")
+  assert.ok(option(el, "archived").querySelector("b"))
+})
+
+test("what the button shows of an option has no name that LiveView finds elements by", async () => {
+  const rich = OPTIONS.map(([label, value]) => [`<span class="lui-select-custom"><b id="b-${value}" data-phx-id="m1-${value}">${label}</b></span>`, value])
+  const { el } = mount(fixture({ options: rich, value: ["active"] }))
+  await sleep()
+  const copy = part(el, "trigger").querySelector("b")
+  assert.deepEqual(copy.getAttributeNames(), [])
+  assert.equal(option(el, "active").querySelector("b").dataset.phxId, "m1-active")
+})

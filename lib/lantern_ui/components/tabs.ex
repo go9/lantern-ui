@@ -175,7 +175,7 @@ defmodule LanternUI.Components.Tabs do
     doc: "`segmented` is a pill group; `underline` is text tabs on a line."
   )
 
-  attr(:size, :string, default: "md", values: ~w(sm md lg), doc: "Tab height.")
+  attr(:size, :string, default: "md", values: ~w(xs sm md lg), doc: "Tab height. `xs` is round.")
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the list.")
   attr(:rest, :global, doc: "`aria-label` first of all, and any HTML or `phx-*` attribute.")
 
@@ -194,7 +194,9 @@ defmodule LanternUI.Components.Tabs do
     attr(:"phx-target", :any, doc: "LiveView target for the click event.")
 
     attr(:on_close, :any,
-      doc: "Event that closes the tab. Adds a cross, and Delete on the keyboard."
+      doc:
+        "Event that closes the tab. Adds a cross, and Delete on the keyboard. " <>
+          "A long name in a `span` ends in …."
     )
   end
 

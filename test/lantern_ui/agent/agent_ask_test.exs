@@ -27,7 +27,7 @@ defmodule LanternUI.Agent.AgentAskTest do
   # Every optional attribute that a test leaves out is nil.
   defp html(assigns) do
     assigns = Map.new(__changed__: nil, attrs: Keyword.merge(@attrs, assigns))
-    parse(~H|<.agent_ask id="q" title="May I?" {@attrs} />|)
+    parse(~H|<.agent_ask id="q" {Keyword.put_new(@attrs, :title, "May I?")} />|)
   end
 
   defp parse(rendered), do: rendered |> rendered_to_string() |> Floki.parse_fragment!()
@@ -78,6 +78,92 @@ defmodule LanternUI.Agent.AgentAskTest do
              [{"checkbox", "answer[]"}, {"checkbox", "answer[]"}]
   end
 
+  test "one press on an option answers, the recommended one first, and one that asks again" do
+    html =
+      html(
+        type: "choice",
+        press: true,
+        options: [%{label: "Drop", value: "drop", confirm: "It is gone then."}, {"Keep", "keep"}],
+        recommended: "keep",
+        other: "Else"
+      )
+
+    assert [{"answer", "keep", "Keep" <> _}, {"answer", "drop", "Drop"}, {nil, nil, "Send"}] =
+             buttons(html)
+
+    assert Floki.find(html, "[type=radio]") == []
+    assert [_] = Floki.find(html, "#q-confirm-1[hidden]")
+    assert [_] = Floki.find(html, "#q-other[hidden] [name=answer_other]")
+  end
+
+  test "words go along with an answer, when they may or have to" do
+    free = html(comment: "Add a comment")
+    assert [_] = Floki.find(free, "textarea[name=comment][hidden]:not([required])")
+
+    asked = html(submit_reason: "Why?", decline: "Send back…", decline_reason: "What is wrong?")
+    assert [_] = Floki.find(asked, "#q-comment[required]:not([hidden])")
+    assert [_] = Floki.find(asked, "fieldset[hidden][disabled] textarea[name=comment][required]")
+
+    assert buttons(asked) == [
+             {"answer", "decline", "Send back"},
+             {"answer", "approve", "Approve"}
+           ]
+
+    off = html(disabled_reason: "Checks still run")
+    assert [_] = Floki.find(off, "[value=approve][disabled][aria-describedby=q-off]")
+    assert off |> Floki.find("#q-off") |> Floki.text() == "Checks still run"
+  end
+
+  test "a button that only opens or closes something does not send the form" do
+    html = html(comment: "Add", decline_reason: "Why?")
+    press = html(type: "choice", press: true, options: ["A"], other: "Else", recommended: "A")
+    assert Floki.find(html ++ press, "button:not([type])") == []
+  end
+
+  test "a secret can want a word first, and says where it goes" do
+    html = html(type: "secret", confirm_word: "pre-prod.eu", help: "Saved in pre-prod")
+    assert Floki.attribute(html, "[name=confirm]", "pattern") == ["pre-prod\\.eu"]
+    assert Floki.attribute(html, "[type=password]", "aria-describedby") == ["q-help"]
+    assert [_] = Floki.find(html, "[type=password][required]")
+  end
+
+  test "a title with code, how long it waited, and the details" do
+    assigns = %{since: DateTime.add(DateTime.utc_now(), -3 * 3600), __changed__: nil}
+
+    html =
+      parse(~H"""
+      <.agent_ask
+        id="q"
+        type="choices"
+        options={["A", "B", "C"]}
+        min={1}
+        max={2}
+        title="Use `v1.4` now?"
+        waiting_since={@since}
+      >
+        <:details label="More">Long text</:details>
+        <:action><a href="/run">View</a></:action>
+      </.agent_ask>
+      """)
+
+    assert html |> Floki.find("h3") |> Floki.text() == "Use v1.4 now?"
+    assert html |> Floki.find("h3 code") |> Floki.text() == "v1.4"
+    assert Floki.attribute(html, "fieldset", "aria-label") == ["Use v1.4 now?"]
+    assert html |> Floki.find(".lui-agent-ask-head time") |> Floki.text() == "3h 0m"
+    assert html |> Floki.find("details summary") |> Floki.text() |> String.trim() == "More"
+    assert html |> Floki.find(".lui-agent-choices-hint") |> Floki.text() == "Pick 1 to 2"
+    assert [_] = Floki.find(html, ".lui-agent-ask-foot a[href='/run']")
+    assert html(title: "A ` alone") |> Floki.find("h3") |> Floki.text() == "A ` alone"
+  end
+
+  test "without a card only the note is left once it is done" do
+    html = html(variant: "plain", state: "done", note: "Answered: Keep")
+    assert Floki.find(html, "h3") == []
+
+    assert html |> Floki.find("[role=status]") |> Floki.text() |> String.trim() ==
+             "Answered: Keep"
+  end
+
   test "the recommended option is marked and not picked" do
     html = html(type: "choice", options: ["A", "B"], recommended: "B")
     assert html |> Floki.find("label") |> List.last() |> Floki.text() =~ "Recommended"
@@ -108,7 +194,11 @@ defmodule LanternUI.Agent.AgentAskTest do
 
   test "a field is named by the question and points at its error" do
     html = html(type: "text", error: "Too short")
-    assert Floki.attribute(html, "input", "aria-labelledby") == ["q-title"]
+
+    assert Floki.attribute(html, "input", "aria-label") == [
+             html |> Floki.find("#q-title") |> Floki.text() |> String.trim()
+           ]
+
     assert Floki.attribute(html, "input", "aria-describedby") == ["q-error"]
     assert Floki.attribute(html, "input", "aria-invalid") == ["true"]
     assert html |> Floki.find("#q-error[role=alert]") |> Floki.text() =~ "Too short"

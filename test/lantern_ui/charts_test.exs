@@ -682,6 +682,18 @@ defmodule LanternUI.ChartsTest do
   end
 
   describe "sparkline" do
+    test "bars start at zero; a zero is a thin line and a nil is nothing" do
+      doc = render(&Charts.sparkline/1, variant: "bar", series: [4, 0, nil, -4, 2])
+      assert at(doc, "rect", "height") == ["50.0%", "1", "50.0%", "25.0%"]
+      assert at(doc, "rect", "y") == ["0.0%", "50.0%", "50.0%", "25.0%"]
+      assert at(doc, "rect", "x") == ["3.0%", "23.0%", "63.0%", "83.0%"]
+      assert Floki.find(doc, "path, circle") == []
+
+      assert doc = render(&Charts.sparkline/1, variant: "bar", series: [0, 0])
+      assert at(doc, "rect", "height") == ["1", "1"]
+      assert Floki.find(render(&Charts.sparkline/1, variant: "bar", series: []), "svg") == []
+    end
+
     test "is the shape of the numbers, with a dot on the last" do
       doc =
         render(&Charts.sparkline/1,

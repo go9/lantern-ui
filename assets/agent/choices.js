@@ -42,7 +42,8 @@ export class Choices {
   point(option) {
     this.id = option?.id
     this.text = option?.textContent
-    moveMark(this.el.querySelector(".lui-agent-glide-mark"), option)
+    const mark = this.el.querySelector(".lui-agent-glide-mark")
+    if (mark) moveMark(mark, option)
     if (option) this.field.setAttribute("aria-activedescendant", option.id)
     else this.field.removeAttribute("aria-activedescendant")
   }

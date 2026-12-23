@@ -37,9 +37,8 @@
   transition: color 200ms ease;
 }
 .lui-agent-diff [role="cell"]:first-child { color: var(--lantern-fg); font-size: var(--lui-agent-text); font-weight: 500; font-variant-numeric: tabular-nums; }
-.lui-agent-diff [role="cell"] > span { flex: 1; min-width: 0; }
-/* Text ends in "…". What has a shape of its own keeps its edges. */
-.lui-agent-diff [role="cell"] > span:not(:has(input, select, textarea, button, .lui-badge)) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* People approve what is here, so nothing of it is cut off. */
+.lui-agent-diff [role="cell"] > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .lui-agent-diff .lui-agent-pill { margin-inline: 0; }
 .lui-agent-diff .lui-badge.lui-agent-pill-dot { height: 1.375rem; padding: 0 0.5rem; background: var(--lui-agent-inset); box-shadow: var(--lui-agent-shadow-hairline); color: var(--lantern-fg-muted); font-size: var(--lui-agent-text-2xs); }
 .lui-agent-diff [data-change="added"] .lui-badge.lui-agent-pill-dot { background: var(--lantern-surface-raised); }

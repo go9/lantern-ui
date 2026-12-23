@@ -1,3 +1,4 @@
+import { draftKey, readPersist, writePersist } from "../js/behaviours.js"
 import { enterLayer, isComposing } from "../js/layer.js"
 import { Choices } from "./choices.js"
 import { calm, onEscape } from "./parts.js"
@@ -55,6 +56,7 @@ export const LanternAgentPrompt = {
       this.place()
     })
     this.sizes.observe(el)
+    this.draft()
     this.sync()
   },
 
@@ -72,6 +74,7 @@ export const LanternAgentPrompt = {
     const fresh = value !== undefined && value !== this.value && !this.away
     if (fresh && document.activeElement !== this.field) this.field.value = value
     this.value = value
+    this.draft()
     this.sync()
     // Stop, a file or the field itself had the focus, and is gone or was disabled.
     if (this.focused && document.activeElement === document.body) this.field.focus()
@@ -95,6 +98,30 @@ export const LanternAgentPrompt = {
     this.sizes.disconnect()
     window.removeEventListener("scroll", this.place, true)
     window.removeEventListener("resize", this.place)
+  },
+
+  // The page keeps what people type in a field with `data-lantern-draft`: see behaviours.js.
+  draft() {
+    const { field } = this
+    const { draft, value } = this.box.dataset
+    if (draft === field.dataset.lanternDraft) return
+    if (this.held) this.keep() // typed during a send, which the page did not hear of
+    const first = !("lanternDraft" in field.dataset) && field.value !== field.defaultValue
+    if (draft === undefined) delete field.dataset.lanternDraft
+    else field.dataset.lanternDraft = draft
+    // What people typed before this script came stays.
+    if (!first) field.value = (draft !== undefined && readPersist(field, draftKey(field))) || (value ?? "")
+  },
+
+  keep() {
+    if (this.field.dataset.lanternDraft !== undefined) writePersist(this.field, draftKey(this.field), this.field.value)
+  },
+
+  // Takes the message that has arrived out of its draft, when the bar shows another one by now.
+  dropSent(sent) {
+    const key = draftKey({ dataset: { lanternDraft: this.sentAs } })
+    const kept = readPersist(this.field, key)
+    if (kept?.startsWith(sent)) writePersist(this.field, key, kept.slice(sent.length))
   },
 
   part(name) {
@@ -355,6 +382,7 @@ export const LanternAgentPrompt = {
     this.sent = this.field.value
     this.gone = this.files().map(({ id }) => id)
     this.read = detail.payload !== undefined // else a file goes first, and LiveView reads the form then
+    this.sentAs = this.field.dataset.lanternDraft
     this.sync()
     detail.loadingComplete.then(() => this.settle(detail))
   },
@@ -377,7 +405,11 @@ export const LanternAgentPrompt = {
     if (this.el.dataset.error === undefined && this.read) {
       this.message = null
       // What was typed since then is the next message.
-      if (field.value.startsWith(sent)) field.setRangeText("", 0, sent.length, "preserve")
+      if (this.sentAs !== field.dataset.lanternDraft) this.dropSent(sent)
+      else {
+        if (field.value.startsWith(sent)) field.setRangeText("", 0, sent.length, "preserve")
+        this.keep()
+      }
     } else this.gone = null
     this.sync()
     if (this.held) field.dispatchEvent(new Event("input", { bubbles: true }))

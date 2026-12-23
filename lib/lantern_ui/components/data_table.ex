@@ -74,6 +74,29 @@ defmodule LanternUI.Components.DataTable do
         <:col :let={file} label="Name">{file.name}</:col>
         <:card :let={file}>{file.name}</:card>
       </.data_table>
+
+  With `row_depth` rows open and close the rows below them. Give the rows in their order, each
+  one after its parent. All of them are on the page, so opening is instant, and the browser
+  remembers it, like the columns. `:stacked` is a second line under the first cell, for a narrow
+  table without its other columns:
+
+      <.data_table
+        id="tasks"
+        rows={@tasks}
+        meta={@meta}
+        path={~p"/tasks"}
+        row_depth={& &1.depth}
+        row_navigate={&~p"/tasks/\#{&1.id}"}
+        column_settings
+        data-lantern-list-nav="page"
+      >
+        <:col :let={task} label="Title" truncate>{task.title}</:col>
+        <:col :let={task} label="Status" hide_below="sm">{task.status}</:col>
+        <:stacked :let={task}>{task.status}</:stacked>
+      </.data_table>
+
+  `data-lantern-list-nav="page"` adds the keys: J and K go through the rows, Enter opens one, and
+  the right and left arrows open and close the rows below it.
   """
   attr(:id, :string, required: true, doc: "Id of the table. Its parts build theirs from it.")
   attr(:rows, :any, default: [], doc: "The rows of this page: a list or a stream.")
@@ -111,6 +134,16 @@ defmodule LanternUI.Components.DataTable do
   attr(:row_expanded, :any,
     default: nil,
     doc: "Function from a row to whether its `:row_detail` is open."
+  )
+
+  attr(:row_depth, :any,
+    default: nil,
+    doc: "Function from a row to its level: 0, or 1 for a row below another. Not in a stream."
+  )
+
+  attr(:row_open, :any,
+    default: nil,
+    doc: "Function from a row to whether the rows below it show at first. Default: they do not."
   )
 
   attr(:current_id, :any,
@@ -240,6 +273,10 @@ defmodule LanternUI.Components.DataTable do
     attr(:sortable, :boolean, doc: "The header sorts by `field`.")
     attr(:numeric, :boolean, doc: "Lines up numbers on the right.")
 
+    attr(:truncate, :boolean,
+      doc: "One line, cut off at the end. The column takes the width left."
+    )
+
     attr(:hide_below, :string,
       doc:
         "Hides the column when the table is narrower than `sm` (40rem), `md` (48) or `lg` (64)."
@@ -250,6 +287,11 @@ defmodule LanternUI.Components.DataTable do
   end
 
   slot(:row_action, doc: "The end of each row, usually a `row_menu`. `:let` is the row.")
+
+  slot(:stacked,
+    doc: "A line under the first cell when the table is narrower than 40rem. `:let` is the row."
+  )
+
   slot(:row_detail, doc: "Full width under a row that `row_expanded` opens. Not in a stream.")
   slot(:card, doc: "A row as a card. `:let` is the row.")
   slot(:list_item, doc: "A row as a line of a plain list. `:let` is the row.")
@@ -577,7 +619,7 @@ defmodule LanternUI.Components.DataTable do
             else: Shared.translate("Sort ascending")
         }
       >
-        {arrow(sort(@params, @meta, @sorted.field))}
+        {Shared.sort_arrow(sort(@params, @meta, @sorted.field))}
       </Button.button>
     </div>
     """
@@ -920,10 +962,17 @@ defmodule LanternUI.Components.DataTable do
   end
 
   defp body(assigns) do
-    assigns = derive(assigns, :page, [:rows, :group, :meta | @mark_sources], &page_selected/1)
+    assigns =
+      assigns
+      |> derive(:page, [:rows, :group, :meta | @mark_sources], &page_selected/1)
+      |> then(&if &1.row_depth, do: assign(&1, :tree, tree(&1)), else: Map.put(&1, :tree, nil))
 
     ~H"""
-    <div class="lui-table-wrap">
+    <div
+      class="lui-table-wrap"
+      id={@row_depth && "#{@id}-tree"}
+      phx-hook={@row_depth && "LanternRowTree"}
+    >
       <table class="lui-table">
         <thead class="lui-thead">
           <tr>
@@ -952,7 +1001,7 @@ defmodule LanternUI.Components.DataTable do
             >
               <.link :if={url} patch={url} class="lui-th-sort">
                 {col[:label]}
-                <span class="lui-th-sort-icon" aria-hidden="true">{arrow(sort)}</span>
+                <span class="lui-th-sort-icon" aria-hidden="true">{Shared.sort_arrow(sort)}</span>
               </.link>
               {if !url, do: col[:label]}
             </th>
@@ -1008,6 +1057,10 @@ defmodule LanternUI.Components.DataTable do
         ]}
         aria-current={mark(at, row, @marks).current? && "true"}
         data-row-click={command(row, @row_navigate, @row_patch, @row_click)}
+        data-lantern-list-item={linked?(row, @row_navigate, @row_patch, @row_click)}
+        data-depth={@tree && @tree[id(row, @row_id)].depth}
+        data-row={@tree && id(row, @row_id)}
+        hidden={@tree && @tree[id(row, @row_id)].hidden?}
         tabindex={command(row, @row_navigate, @row_patch, @row_click) && "0"}
       >
         <td :if={@row_toggle} class="lui-td lui-td-toggle">
@@ -1033,13 +1086,28 @@ defmodule LanternUI.Components.DataTable do
         <td
           :for={{col, i} <- Enum.with_index(@col)}
           id={
-            i == 0 && (@checkboxes? || link(row, @row_navigate, @row_patch)) &&
+            i == 0 && !@tree && (@checkboxes? || link(row, @row_navigate, @row_patch)) &&
               "#{@id}-row-#{id(row, @row_id)}-main"
           }
-          class={["lui-td", col[:numeric] && "lui-td-num", col[:td_class]]}
+          class={[
+            "lui-td",
+            col[:numeric] && "lui-td-num",
+            col[:truncate] && "lui-td-truncate",
+            col[:td_class]
+          ]}
           data-hide-below={col[:hide_below]}
         >
-          {render_slot(col, row)}<.row_link
+          {if !col[:truncate] && !(i == 0 && @tree), do: render_slot(col, row)}
+          <div :if={col[:truncate] && !(i == 0 && @tree)}>{render_slot(col, row)}</div>
+          <.tree_cell
+            :if={i == 0 && @tree}
+            id={"#{@id}-row-#{id(row, @row_id)}-main"}
+            node={@tree[id(row, @row_id)]}
+          >
+            {render_slot(col, row)}
+            <.stacked slot={@stacked} row={row} />
+          </.tree_cell>
+          <.stacked :if={i == 0 && !@tree} slot={@stacked} row={row} /><.row_link
             :if={i == 0 && link(row, @row_navigate, @row_patch)}
             navigate={call(@row_navigate, row)}
             patch={call(@row_patch, row)}
@@ -1140,6 +1208,56 @@ defmodule LanternUI.Components.DataTable do
       </div>
     </div>
     """
+  end
+
+  defp stacked(assigns) do
+    ~H"""
+    <div :if={@slot != []} class="lui-dt-stacked">{render_slot(@slot, @row)}</div>
+    """
+  end
+
+  attr(:id, :string, required: true)
+  attr(:node, :map, required: true)
+  slot(:inner_block, required: true)
+
+  defp tree_cell(assigns) do
+    ~H"""
+    <div class="lui-tree-cell" style={"--lui-depth: #{@node.depth}"}>
+      <button
+        :if={@node.parent?}
+        type="button"
+        class="lui-dt-row-toggle"
+        data-part="tree-toggle"
+        data-open={@node.open?}
+        aria-expanded={to_string(@node.open?)}
+        aria-label={Shared.translate("Rows below")}
+      >
+        <Icon.icon name="chevron-right" />
+      </button>
+      <div id={@id} class="lui-tree-main">{render_slot(@inner_block)}</div>
+    </div>
+    """
+  end
+
+  # What the browser starts from: the level of each row, and whether a closed row hides it.
+  defp tree(%{bands: bands} = assigns) do
+    rows = for {_label, rows} <- bands, {_at, row} <- rows, do: {row, assigns.row_depth.(row)}
+    below = rows |> Enum.drop(1) |> Enum.map(&elem(&1, 1))
+
+    {nodes, _closed} =
+      rows
+      |> Enum.zip(below ++ [0])
+      |> Enum.map_reduce(nil, fn {{row, depth}, next}, closed ->
+        hidden? = closed != nil and depth > closed
+        parent? = next > depth
+        open? = parent? and !!call(assigns.row_open, row)
+
+        node = %{depth: depth, parent?: parent?, open?: open?, hidden?: hidden?}
+        closed = if hidden?, do: closed, else: if(parent? and !open?, do: depth)
+        {{id(row, assigns.row_id), node}, closed}
+      end)
+
+    Map.new(nodes)
   end
 
   # Named by the first cell, or by the whole card or line.
@@ -1394,10 +1512,6 @@ defmodule LanternUI.Components.DataTable do
       true -> "ascending"
     end
   end
-
-  defp arrow("ascending"), do: "↑"
-  defp arrow("descending"), do: "↓"
-  defp arrow("none"), do: "↕"
 
   defp order(params, meta) do
     [by, directions] =

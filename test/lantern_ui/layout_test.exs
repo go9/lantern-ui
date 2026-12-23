@@ -1021,7 +1021,8 @@ defmodule LanternUI.LayoutTest do
       css = File.read!("assets/css/lantern_ui.css")
       refute css =~ ~r/\.lui-app-sidebar-links\s*\{\s*display:\s*none/
       # Only a label with an icon in front of it leaves the rail.
-      assert css =~ ".lui-app[data-collapsed] .lui-nav-item-icon ~ .lui-nav-item-label {"
+      assert css =~
+               ".lui-app[data-collapsed] .lui-nav-item-icon ~ :is(.lui-nav-item-label, .lui-nav-item-text) {"
     end
   end
 

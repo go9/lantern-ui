@@ -218,3 +218,58 @@ test("a patch does not take the focus from outside the tree", () => {
   m.hook.updated()
   assert.equal(m.document.activeElement.id, "other")
 })
+
+const CHECKED = `
+<ul id="tree" role="tree" phx-hook="LanternTree" data-on-check="check" data-on-toggle="toggle" data-remember="files">
+  <li role="treeitem" id="lib" data-part="item" data-id="lib" data-label="lib" aria-expanded="false" aria-checked="mixed" tabindex="-1">
+    <span data-part="row"><span data-part="expander"></span><span data-part="check"></span><span data-part="label">lib</span>
+      <button type="button" id="own">x</button></span>
+    <ul role="group" data-part="group" hidden></ul>
+  </li>
+  <li role="treeitem" id="link" data-part="item" data-id="link" data-label="link" tabindex="-1">
+    <span data-part="row"><a href="#there" data-part="label">link</a></span>
+  </li>
+</ul>`
+
+test("a box and Space send on_check, and never on_select", () => {
+  const m = mount(CHECKED)
+  click($(m, '[data-part="check"]'))
+  $(m, "#lib").setAttribute("aria-checked", "true")
+  $(m, "#lib").focus()
+  keydown($(m, "#lib"), " ")
+  assert.deepEqual(m.pushEvent, [
+    { event: "check", payload: { id: "lib", checked: true } },
+    { event: "check", payload: { id: "lib", checked: false } },
+  ])
+})
+
+test("a button in the row does its own work, also from the keyboard", () => {
+  const m = mount(CHECKED)
+  click($(m, "#own"))
+  $(m, "#own").focus()
+  assert.equal(keydown($(m, "#own"), "Enter").defaultPrevented, false)
+  assert.deepEqual(m.pushEvent, [])
+})
+
+test("Enter follows the link of an item", () => {
+  const m = mount(CHECKED)
+  let followed = 0
+  $(m, "a").addEventListener("click", (e) => (e.preventDefault(), followed++))
+  $(m, "#link").focus()
+  keydown($(m, "#link"), "Enter")
+  assert.equal(followed, 1)
+})
+
+test("without on_select a click on a parent opens it, and the browser remembers", () => {
+  const m = mount(CHECKED)
+  click($(m, '#lib [data-part="label"]'))
+  const opened = { event: "toggle", payload: { id: "lib", expanded: true } }
+  assert.deepEqual(m.pushEvent, [opened])
+  m.pushEvent.length = 0
+  m.hook.mounted()
+  assert.deepEqual(m.pushEvent, [opened], "the next visit asks for it again")
+  $(m, "#lib").setAttribute("aria-expanded", "true")
+  m.pushEvent.length = 0
+  m.hook.mounted()
+  assert.deepEqual(m.pushEvent, [])
+})

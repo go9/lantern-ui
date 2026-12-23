@@ -71,7 +71,7 @@ export function mountHook(hook, html, { rootId } = {}) {
   // process, so installing them globally is safe within a file.
   // jsdom takes only its own abort signals.
   const keys = [
-    "document", "window", "sessionStorage", "Event", "CustomEvent", "Element", "HTMLElement", "Node",
+    "document", "window", "sessionStorage", "Event", "CustomEvent", "MouseEvent", "Element", "HTMLElement", "Node",
     "getComputedStyle", "AbortController", "MutationObserver",
   ]
   const previous = Object.fromEntries([...keys, "localStorage"].map((key) => [key, globalThis[key]]))

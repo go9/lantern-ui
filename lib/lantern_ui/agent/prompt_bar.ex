@@ -92,6 +92,13 @@ defmodule LanternUI.Agent.PromptBar do
         "the person is in the field."
   )
 
+  attr(:draft, :string,
+    default: nil,
+    doc:
+      "Name of what is being written, such as `chat-7`. The browser keeps the text under it until " <>
+        "you take the message. With another name the bar shows that one's text."
+  )
+
   attr(:label, :string,
     default: nil,
     doc: "Name of the field for screen readers. `Prompt` without it."
@@ -255,6 +262,7 @@ defmodule LanternUI.Agent.PromptBar do
           class="lui-agent-prompt-box"
           phx-update="ignore"
           data-value={@value}
+          data-draft={@draft}
           data-placeholder={@placeholder}
           data-disabled={@disabled}
         >

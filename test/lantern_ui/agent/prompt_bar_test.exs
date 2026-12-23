@@ -222,6 +222,11 @@ defmodule LanternUI.Agent.PromptBarTest do
     assert html |> Floki.find("textarea") |> Floki.text() =~ "Hi"
   end
 
+  test "a draft has a name the hook keeps it under" do
+    html = draw(fn assigns -> ~H|<PromptBar.prompt_bar id="p" on_send="s" draft="chat-1" />| end)
+    assert [_] = Floki.find(html, "#p-box[data-draft='chat-1']")
+  end
+
   test "what the hook needs" do
     html =
       draw(fn assigns ->

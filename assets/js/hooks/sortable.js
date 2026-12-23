@@ -134,7 +134,8 @@ const carried = (group, row) => {
 }
 
 const nameOf = (row, ids) => {
-  const name = row.getAttribute("aria-label") || (row.innerText ?? row.textContent).trim().split("\n")[0]
+  const text = row.querySelector('[data-part="main"]') ?? row
+  const name = row.getAttribute("aria-label") || (text.innerText ?? text.textContent).trim().split("\n")[0]
   return ids.length > 1 ? `${name} +${ids.length - 1}` : name
 }
 
@@ -286,6 +287,9 @@ const touch = (hook, event) => {
     // At the edge of the screen it scrolls, once the finger has moved there.
     const by = at.clientY < EDGE ? -8 : at.clientY > window.innerHeight - EDGE ? 8 : 0
     if (by * (at.clientY - from.clientY) > SLOP) scrollable(under).scrollBy(0, by)
+    // The columns of a board lie beside the screen of a phone.
+    const across = at.clientX < EDGE ? -8 : at.clientX > window.innerWidth - EDGE ? 8 : 0
+    if (across * (at.clientX - from.clientX) > SLOP) hook.el.closest('[data-part="columns"]')?.scrollBy(across, 0)
     over(under?.closest(HOOK), under, at.clientY)
     frame = requestAnimationFrame(step)
   }
@@ -328,16 +332,32 @@ const scrollable = (el) => {
 // previous or next list that takes it.
 const key = (hook, event) => {
   const { el } = hook
-  const by = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[event.key]
   const row = event.target.closest(ITEM)
-  if (!by || !event.altKey || !row || row.closest(HOOK) !== el) return
+  if (!row || row.closest(HOOK) !== el || row.hasAttribute("data-locked")) return
   if (event.target.matches("input:not([type=checkbox]), textarea, select, [contenteditable]")) return
+  if (event.altKey) {
+    const by = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[event.key]
+    if (!by) return
+    event.preventDefault()
+    return step(hook, row, by, /Up|Down/.test(event.key))
+  }
+  // The letter of another list sends it there, and does nothing else on the page.
+  const { group, key: from } = el.dataset
+  const to = !event.ctrlKey && !event.metaKey && lists(group).find((list) => list.dataset.shortcut === event.key)
+  if (!to || to === el || !takes(to, from)) return
   event.preventDefault()
+  event.stopPropagation()
+  const ids = carried(group, row)
+  move(hook, to, { ids, from, to: to.dataset.key, before_id: null }, nameOf(row, ids))
+}
+
+const step = (hook, row, by, inList) => {
+  const { el } = hook
   const { group, key: from } = el.dataset
   const ids = carried(group, row)
   let to = el
   let beforeId = null
-  if (/Up|Down/.test(event.key)) {
+  if (inList) {
     if (!el.hasAttribute("data-reorder")) return
     const order = orderOf(el)
     const at = order.indexOf(row.dataset.id)
@@ -359,6 +379,11 @@ export const LanternSortable = {
     const { el } = this
     this.on = {
       keydown: (e) => key(this, e),
+      click: (e) => {
+        const button = e.target.closest("[data-step]")
+        const row = button?.closest(ITEM)
+        if (row?.closest(HOOK) === el) step(this, row, +button.dataset.step, true)
+      },
       dragstart: (e) => {
         const row = e.target.closest?.(ITEM)
         if (!row) return

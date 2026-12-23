@@ -11,7 +11,24 @@ export const LanternAgentAsk = {
   mounted() {
     this.focus = keepFocus(this.el)
     this.el.addEventListener("input", () => this.ready())
+    this.el.addEventListener("click", ({ target }) => {
+      const suggestion = target.closest("[data-answer]")
+      if (!suggestion) return
+      const field = this.el.elements.answer
+      field.value = suggestion.dataset.answer
+      this.ready()
+      this.el.requestSubmit()
+    })
+    // Enter would press the first button, which is an answer of its own.
+    this.el.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" || event.isComposing || !event.target.closest(".lui-agent-ask-other > div")) return
+      event.preventDefault()
+      const send = this.el.querySelector(".lui-agent-go")
+      if (!send.disabled) this.el.requestSubmit(send)
+    })
     this.el.addEventListener("submit", ({ submitter }) => {
+      const other = this.el.querySelector(".lui-agent-ask-other input")
+      if (other && submitter?.name === "answer") other.value = ""
       const secret = this.el.querySelector("[type=password]")
       if (secret && submitter?.name === "action") secret.value = "" // it answers nothing, so it stays here
     })
@@ -30,10 +47,10 @@ export const LanternAgentAsk = {
   },
   // The attribute also makes LiveView call `beforeUpdate` for a patch with the same content.
   ready() {
-    const ready = answered(this.el)
+    const ready = answered(this.el) && [...this.el.elements].every((field) => field.checkValidity())
     this.el.toggleAttribute("data-answered", ready)
     const send = this.el.querySelector(".lui-agent-go")
-    if (send) send.disabled = !ready
+    if (send) send.disabled = !ready || "off" in send.dataset
   },
 }
 

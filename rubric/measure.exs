@@ -140,7 +140,19 @@ defmodule Rubric.Measure do
       {"automation_sentence", 11, value: %{n: "When {o1} o"}, state: %{v: "edited"}},
       {"fine_tune_card", 8, value: %{page: 2}, state: %{v: "edited"}},
       # 10 cards and 9 lines
-      {"flowchart", 19, one_card: %{n: "two"}, selected: %{v: "s3"}}
+      {"flowchart", 19, one_card: %{n: "two"}, selected: %{v: "s3"}},
+      {"editable", 0, value: %{n: "two"}, error: %{errors: ["is invalid"]}},
+      {"field_rows", 5, one_item: %{n: "two"}, disabled: %{on: true}},
+      {"selection_bar", 0, count: %{page: 2}},
+      {"status_dot", 0, text: %{n: "two"}},
+      {"prose", 0, body: %{n: "two"}},
+      {"info_tip", 0, body: %{n: "two"}},
+      {"secret_dialog", 0, body: %{n: "two"}},
+      {"activity_feed", 20, one_item: %{n: "two"}},
+      {"gantt", 40, one_item: %{n: "two"}, now: %{page: 2}},
+      {"filter_bar", 21, value: %{n: "two"}},
+      {"board", 20, one_item: %{n: "two"}},
+      {"browser_storage", 0, value: %{n: "two"}}
     ]
   end
 
@@ -529,6 +541,7 @@ defmodule Rubric.Measure do
         tree={t}
         id={"tr-#{i}"}
         label={if i == 5, do: @n, else: "Node #{i}"}
+        checked={i > 5}
       />
     </.tree>
     """
@@ -903,6 +916,91 @@ defmodule Rubric.Measure do
     </.flowchart>
     """
   end
+
+  defp html("status_dot", assigns), do: ~H|<.status_dot color="success">{@n}</.status_dot>|
+  defp html("prose", assigns), do: ~H|<.prose>
+  <p>{@n}</p>
+</.prose>|
+  defp html("info_tip", assigns), do: ~H|<.info_tip id="it" label="About">{@n}</.info_tip>|
+
+  defp html("secret_dialog", assigns),
+    do: ~H|<.secret_dialog id="sd" title="Key">{@n}</.secret_dialog>|
+
+  defp html("editable", assigns),
+    do:
+      ~H|<.editable id="ed" label="Name" value={@n} on_save="save" error={List.first(@errors)} />|
+
+  defp html("selection_bar", assigns) do
+    ~H"""
+    <.selection_bar count={@page} on_clear="clear"><.button>Archive</.button></.selection_bar>
+    """
+  end
+
+  defp html("field_rows", assigns) do
+    ~H"""
+    <.field_rows
+      rows={for i <- 1..5, do: if(i == 3, do: @n, else: i)}
+      label="E-mails"
+      on_add="add"
+      on_remove="remove"
+      disabled={@on}
+    >
+      <:row :let={email}><.input name="emails[]" value={email} aria-label="E-mail" /></:row>
+    </.field_rows>
+    """
+  end
+
+  defp html("activity_feed", assigns) do
+    ~H"""
+    <.activity_feed id="f" label="Activity" follow>
+      <.activity_item :for={i <- 1..20} id={"a-#{i}"} icon="check" at={~U[2026-12-01 10:00:00Z]}>
+        {if i == 5, do: @n, else: "Packed box #{i}"}
+      </.activity_item>
+    </.activity_feed>
+    """
+  end
+
+  defp html("gantt", assigns) do
+    ~H"""
+    <.gantt
+      id="g"
+      label="Jobs"
+      now={DateTime.add(~U[2026-12-01 12:00:00Z], @page)}
+      from={~U[2026-11-30 12:00:00Z]}
+    >
+      <.gantt_row
+        :for={i <- 1..20}
+        from={~U[2026-11-30 12:00:00Z]}
+        id={"g-#{i}"}
+        title={if i == 5, do: @n, else: "Job #{i}"}
+        bars={[%{from: ~U[2026-12-01 10:00:00Z], to: ~U[2026-12-01 11:00:00Z], label: "Done"}]}
+      />
+    </.gantt>
+    """
+  end
+
+  defp html("filter_bar", assigns) do
+    ~H"""
+    <.filter_bar on_change="filter">
+      <:filter key="k" label="K" options={for i <- 1..20, do: {"Option #{i}", i}} value={@n} />
+    </.filter_bar>
+    """
+  end
+
+  defp html("board", assigns) do
+    ~H"""
+    <.board :let={b} id="b" label="Orders" on_drop="move">
+      <.board_column board={b} key="new" title="New" count={20}>
+        <.board_card :for={i <- 1..20} id={"b-#{i}"} value={i} patch={"/orders/#{i}"}>
+          {if i == 5, do: @n, else: "Order #{i}"}
+          <:footer>Ada</:footer>
+        </.board_card>
+      </.board_column>
+    </.board>
+    """
+  end
+
+  defp html("browser_storage", assigns), do: ~H|<.browser_storage key={@n} on_load="kept" />|
 
   def run(only) do
     for scenario <- scenarios(),

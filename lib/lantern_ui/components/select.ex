@@ -42,6 +42,23 @@ defmodule LanternUI.Components.Select do
 
       <.select field={@form[:tags]} label="Tags" options={@tags} multiple />
 
+  A list in groups has `{group, options}` tuples. `:option` draws an option, in the list and on
+  the button. Its `:let` is a map with the `label`, the `value` and whatever else your map has:
+
+      <.select
+        name="status"
+        value={@status}
+        variant="text"
+        options={[{"Open", [%{label: "To do", value: "todo", color: "info"}]}, {"Closed", ["done"]}]}
+      >
+        <:option :let={option}>
+          <.status_dot color={option[:color]}>{option.label}</.status_dot>
+        </:option>
+      </.select>
+
+  `variant="text"` looks like text until people point at it, for the values of a detail page.
+  `LanternUI.open_dialog(id)` opens the list from somewhere else, such as a `shortcut`.
+
   In a form, `phx-change` on the form reports a pick, as with any input. Without a form, use
   `on_change`:
 
@@ -57,7 +74,8 @@ defmodule LanternUI.Components.Select do
   attr(:options, :list,
     default: [],
     doc:
-      "Values, `{label, value}` tuples, or `%{label, value, keywords, hint}` maps. The `hint` is a few words at the end of the row."
+      "Values, `{label, value}` tuples, `%{label, value, keywords, hint}` maps, or `{group, options}`. " <>
+        "The `hint` is a few words at the end of the row."
   )
 
   attr(:value, :any, default: nil, doc: "The chosen value, or a list of them with `multiple`.")
@@ -85,6 +103,12 @@ defmodule LanternUI.Components.Select do
     default: "md",
     values: ~w(xs sm md lg xl),
     doc: "Height: `xs` 24px, `sm` 28px, `md` 32px, `lg` 36px, `xl` 40px, like a button."
+  )
+
+  attr(:variant, :string,
+    default: "outline",
+    values: ~w(outline text),
+    doc: "`text` has no box until people point at it or go there. Not with `native`."
   )
 
   attr(:disabled, :boolean, default: false, doc: "Dims it and submits nothing.")
@@ -133,6 +157,8 @@ defmodule LanternUI.Components.Select do
     doc: "`form`, `required` and `phx-change` go to the form control, the rest to the button."
   )
 
+  slot(:option, doc: "One option. `:let` is a map with `label` and `value`. Not with `native`.")
+
   def select(%{field: %Phoenix.HTML.FormField{}} = assigns),
     do: assigns |> Shared.assign_field() |> select()
 
@@ -164,7 +190,11 @@ defmodule LanternUI.Components.Select do
 
   defp field(assigns) do
     ~H"""
-    <div class={Class.merge(["lui-field", @class])} data-size={@size}>
+    <div
+      class={Class.merge(["lui-field", @class])}
+      data-size={@size}
+      data-variant={@variant == "text" && "text"}
+    >
       <Form.label :if={@label} for={@id} sublabel={@sublabel}>{@label}</Form.label>
       <p :if={@description} id={@ref && "#{@ref}-description"} class="lui-description">
         {@description}
@@ -188,14 +218,26 @@ defmodule LanternUI.Components.Select do
         {@rest}
       >
         <option :if={@prompt} value="">{@prompt}</option>
-        <option :for={option <- @options} value={option.value} selected={option.selected}>
-          {option.label}
-        </option>
+        <%= for {group, options} <- grouped(@options) do %>
+          <optgroup :if={group} label={group}>
+            <.native_option :for={option <- options} option={option} />
+          </optgroup>
+          <.native_option :for={option <- options} :if={!group} option={option} />
+        <% end %>
       </select>
       <Icon.icon name="chevron-up-down" class="lui-select-caret" />
     </div>
     """
   end
+
+  defp native_option(assigns) do
+    ~H"""
+    <option value={@option.value} selected={@option.selected}>{@option.label}</option>
+    """
+  end
+
+  defp grouped(options),
+    do: options |> Enum.chunk_by(& &1.group) |> Enum.map(&{hd(&1).group, &1})
 
   # The markup of a Zag select: `connect()` in zag/select.js writes state onto each `data-part`.
   # The hidden <select> is the form control, so forms work as they do with a native one.
@@ -209,6 +251,7 @@ defmodule LanternUI.Components.Select do
         name_text: assigns.label || assigns.rest[:"aria-label"] || assigns.placeholder,
         # The hook writes "3 selected" instead when the names do not fit.
         text: chosen_text(assigns.options),
+        chosen: Enum.filter(assigns.options, & &1.selected),
         control: control,
         button: button
       )
@@ -261,7 +304,11 @@ defmodule LanternUI.Components.Select do
           {@button}
         >
           <span class="lui-select-value" data-placeholder={@placeholder} data-empty={!@text}>
-            {@text || @placeholder}
+            <%= if @option != [] && match?([_], @chosen) do %>
+              {render_slot(@option, hd(@chosen))}
+            <% else %>
+              {@text || @placeholder}
+            <% end %>
           </span>
           <Icon.icon name="chevron-up-down" class="lui-select-caret" />
         </button>
@@ -308,20 +355,19 @@ defmodule LanternUI.Components.Select do
               aria-label={@search? && @name_text}
               aria-multiselectable={@search? && @multiple && "true"}
             >
-              <div
-                :for={option <- @options}
-                id={option.id || "select:#{@id}-select:option:#{option.value}"}
-                class="lui-select-option"
-                role="option"
-                data-scope="select"
-                data-part="item"
-                data-value={option.value}
-                data-keywords={option.keywords}
-                data-hint={option.hint}
-                aria-selected={to_string(option.selected)}
-              >
-                {option.label}
-              </div>
+              <%= for {group, options} <- grouped(@options) do %>
+                <div :if={group} class="lui-select-group" role="group" aria-label={group}>
+                  <div class="lui-select-group-label" aria-hidden="true">{group}</div>
+                  <.rich_option :for={option <- options} option={option} slot={@option} ref={@id} />
+                </div>
+                <.rich_option
+                  :for={option <- options}
+                  :if={!group}
+                  option={option}
+                  slot={@option}
+                  ref={@id}
+                />
+              <% end %>
             </div>
             <p :if={@search?} class="lui-select-noresults" role="status" hidden>
               {@search_no_results_text}
@@ -329,6 +375,29 @@ defmodule LanternUI.Components.Select do
           </div>
         </div>
       </div>
+    </div>
+    """
+  end
+
+  defp rich_option(assigns) do
+    ~H"""
+    <div
+      id={@option.id || "select:#{@ref}-select:option:#{@option.value}"}
+      class="lui-select-option"
+      role="option"
+      data-scope="select"
+      data-part="item"
+      data-value={@option.value}
+      data-label={@slot != [] && @option.label}
+      data-keywords={@option.keywords}
+      data-hint={@option[:hint]}
+      aria-selected={to_string(@option.selected)}
+    >
+      <%= if @slot == [] do %>
+        {@option.label}
+      <% else %>
+        <span class="lui-select-custom">{render_slot(@slot, @option)}</span>
+      <% end %>
     </div>
     """
   end
@@ -348,7 +417,7 @@ defmodule LanternUI.Components.Select do
   @doc false
   def choices(options, value) do
     values = for v <- List.wrap(value), v = to_string(v), v != "", do: v
-    choices = Enum.map(options, &choice/1)
+    choices = Enum.flat_map(options, &choice/1)
 
     values =
       if values == [] and Enum.any?(choices, &(&1.value in ["", nil])), do: [""], else: values
@@ -356,13 +425,15 @@ defmodule LanternUI.Components.Select do
     {for(c <- choices, do: Map.put(c, :selected, to_string(c.value) in values)), values}
   end
 
-  defp choice(%{label: label, value: value} = option) do
+  defp choice({group, options}) when is_list(options),
+    do: for(o <- options, c <- choice(o), do: %{c | group: group})
+
+  defp choice(%{label: _, value: _} = option) do
     keywords = Enum.map_join(option[:keywords] || [], "\n", &String.downcase(to_string(&1)))
-    keywords = if keywords != "", do: keywords
-    %{label: label, value: value, keywords: keywords, hint: option[:hint]}
+    [Map.merge(option, %{keywords: if(keywords != "", do: keywords), group: nil})]
   end
 
-  defp choice({label, value}), do: %{label: label, value: value, keywords: nil, hint: nil}
+  defp choice({label, value}), do: choice(%{label: label, value: value})
   defp choice(value), do: choice({to_string(value), value})
 
   defp chosen_text(options) do

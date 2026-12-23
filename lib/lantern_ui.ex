@@ -57,6 +57,8 @@ defmodule LanternUI do
     datetime_field: LanternUI.Components.DatetimeField,
     date_picker: LanternUI.Components.DatePicker,
     checkbox: LanternUI.Components.Checkbox,
+    field_rows: LanternUI.Components.FieldRows,
+    selection_bar: LanternUI.Components.SelectionBar,
     modal: LanternUI.Components.Modal,
     command: LanternUI.Components.Command,
     alert_dialog: LanternUI.Components.AlertDialog,
@@ -75,6 +77,8 @@ defmodule LanternUI do
     host_badge: LanternUI.Components.HostBadge,
     table: LanternUI.Components.Table,
     tabs: LanternUI.Components.Tabs,
+    prose: LanternUI.Components.Prose,
+    secret_dialog: LanternUI.Components.SecretDialog,
     select: LanternUI.Components.Select,
     page: LanternUI.Components.Page,
     pagination: LanternUI.Components.Pagination,
@@ -84,6 +88,7 @@ defmodule LanternUI do
     slider: LanternUI.Components.Slider,
     radio: LanternUI.Components.Radio,
     textarea: LanternUI.Components.Textarea,
+    editable: LanternUI.Components.Editable,
     color_input: LanternUI.Components.ColorInput,
     alert: LanternUI.Components.Alert,
     autocomplete: LanternUI.Components.Autocomplete,
@@ -101,6 +106,7 @@ defmodule LanternUI do
     list_row: LanternUI.Components.ListRow,
     status_glyph: LanternUI.Components.StatusGlyph,
     sortable: LanternUI.Components.Sortable,
+    board: LanternUI.Components.Board,
     side_panel: LanternUI.Components.SidePanel,
     split_pane: LanternUI.Components.SplitPane,
     progress: LanternUI.Components.Progress,
@@ -114,14 +120,22 @@ defmodule LanternUI do
     message_scroller: LanternUI.Components.MessageScroller,
     message_scroller_item: LanternUI.Components.MessageScroller,
     kbd: LanternUI.Components.Kbd,
+    info_tip: LanternUI.Components.InfoTip,
+    browser_storage: LanternUI.Components.BrowserStorage,
+    status_dot: LanternUI.Components.StatusDot,
     flow_canvas: LanternUI.Components.FlowCanvas,
     tree: LanternUI.Components.Tree,
     relative_time: LanternUI.Components.RelativeTime,
     collapsible: LanternUI.Components.Collapsible,
     copy_button: LanternUI.Components.CopyButton,
     shortcut: LanternUI.Components.Shortcut,
+    env_input: LanternUI.Components.EnvInput,
     tags_input: LanternUI.Components.TagsInput,
+    activity_feed: LanternUI.Components.ActivityFeed,
+    steps: LanternUI.Components.Steps,
+    gantt: LanternUI.Components.Gantt,
     file_upload: LanternUI.Components.FileUpload,
+    filter_bar: LanternUI.Components.FilterBar,
     toggle_group: LanternUI.Components.ToggleGroup
   }
 
@@ -133,7 +147,7 @@ defmodule LanternUI do
   def __all__, do: Map.merge(@components, LanternUI.Agent.__components__())
 
   @doc """
-  Opens a `modal`, `alert_dialog`, `sheet` or `popover` by id, in the browser or from the server.
+  Opens a `modal`, `alert_dialog`, `sheet`, `popover`, `select` or `editable` by id, in the browser or from the server.
 
       <.button phx-click={LanternUI.open_dialog("confirm")}>Open</.button>
       {:noreply, LanternUI.open_dialog(socket, "confirm")}
@@ -157,6 +171,48 @@ defmodule LanternUI do
 
   def close_dialog(%Phoenix.LiveView.JS{} = js, id),
     do: Phoenix.LiveView.JS.dispatch(js, "lantern:dialog:close", to: "##{id}")
+
+  @doc """
+  Shows a secret one time, in the `secret_dialog` with this id.
+
+      {:noreply, LanternUI.show_secret(socket, "new-key", secret)}
+
+  Keep the secret out of the assigns. The dialog has to be on the page, also when this event
+  puts it there.
+  """
+  def show_secret(%Phoenix.LiveView.Socket{} = socket, id, value) when is_binary(value),
+    do: Phoenix.LiveView.push_event(socket, "lantern:secret", %{id: id, value: value})
+
+  @doc """
+  Empties a field by its id, also while people are in it, and forgets its `draft`.
+
+      {:noreply, socket |> assign(comments: comments) |> LanternUI.clear_field("reply")}
+
+  Without it a field that has the focus keeps its text, because LiveView does not touch it.
+  """
+  def clear_field(%Phoenix.LiveView.Socket{} = socket, id) when is_binary(id),
+    do: Phoenix.LiveView.push_event(socket, "lantern:clear-field", %{id: id})
+
+  @doc """
+  Puts a field back to what the page says, by its id. For a `switch` or a `select` that acts at
+  once, when the server refuses the change or people cancel it:
+
+      {:error, message} -> {:noreply, socket |> LanternUI.reset_field("public") |> LanternUI.send_toast(:error, message)}
+
+  Without it the choice stays as it is, because nothing changed on the page.
+  """
+  def reset_field(%Phoenix.LiveView.Socket{} = socket, id) when is_binary(id),
+    do: Phoenix.LiveView.push_event(socket, "lantern:reset-field", %{id: id})
+
+  @doc """
+  Keeps a value in the browser, for the `browser_storage` on the page with this key. `nil` forgets it.
+
+      {:noreply, LanternUI.store(socket, "news:7", ["a1", "b2"])}
+
+  The value is anything that turns into JSON.
+  """
+  def store(%Phoenix.LiveView.Socket{} = socket, key, value) when is_binary(key),
+    do: Phoenix.LiveView.push_event(socket, "lantern:store", %{key: key, value: value})
 
   @doc """
   Push a toast notification to a `LanternUI.Components.Toast.toast_group/1`.

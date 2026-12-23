@@ -26,6 +26,7 @@ Every page is `<Layouts.app>` around one `<.page_shell>`, which has the title, t
 | rows to sort, filter or page through | `data_table` | `table` with your own controls |
 | a few rows inside a page | `table`, or `list_row` when a row is one line | `data_table` |
 | the status filter of a list, up to five values | `:tab` of `data_table` with `count` | `:filter` for the same field as well |
+| the filters of a list that is not a `data_table` | `filter_bar` | your own chips and popover |
 | other filters | `:filter` of `data_table` | your own selects above the table |
 | a side panel with the facts of one record | `:rail` of `detail_layout`, with a `description_list` | `side_panel`, a `card` per fact, a table |
 | a part of a page | `page_section` | `card` |

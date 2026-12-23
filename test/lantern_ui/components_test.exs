@@ -177,7 +177,7 @@ defmodule LanternUI.ComponentsTest do
     test "solid text tokens newer than an app's own theme fall back to white" do
       css = File.read!("assets/css/lantern_ui.css")
       uses = Regex.scan(~r/var\(--lantern-(?:success|warning)-fg[^)]*\)/, css) |> List.flatten()
-      assert length(uses) == 5
+      assert length(uses) == 6
       assert Enum.reject(uses, &(&1 =~ "-fg, #ffffff)")) == []
     end
 
@@ -202,12 +202,15 @@ defmodule LanternUI.ComponentsTest do
       assert keys == [
                :accordion,
                :action_bar,
+               :activity_feed,
                :alert,
                :alert_dialog,
                :autocomplete,
                :avatar,
                :badge,
+               :board,
                :breadcrumb,
+               :browser_storage,
                :button,
                :calendar,
                :card,
@@ -223,12 +226,18 @@ defmodule LanternUI.ComponentsTest do
                :description_list,
                :diff_viewer,
                :dropdown,
+               :editable,
                :empty_state,
+               :env_input,
+               :field_rows,
                :file_upload,
+               :filter_bar,
                :flow_canvas,
                :form,
+               :gantt,
                :host_badge,
                :icon,
+               :info_tip,
                :kbd,
                :layout,
                :list_row,
@@ -247,9 +256,12 @@ defmodule LanternUI.ComponentsTest do
                :popover,
                :price_cell,
                :progress,
+               :prose,
                :radio,
                :relative_time,
+               :secret_dialog,
                :select,
+               :selection_bar,
                :separator,
                :settings,
                :sheet,
@@ -260,7 +272,9 @@ defmodule LanternUI.ComponentsTest do
                :sortable,
                :split_pane,
                :stat,
+               :status_dot,
                :status_glyph,
+               :steps,
                :switch,
                :table,
                :tabs,

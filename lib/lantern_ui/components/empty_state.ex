@@ -18,6 +18,8 @@ defmodule LanternUI.Components.EmptyState do
   clear the filters), `error` (offer to retry) and `restricted` (no action).
 
       <.empty_state kind="no_match" title="No results" />
+
+  Where a list or a table would be, `framed` puts a dashed line around it.
   """
   attr(:kind, :string,
     default: nil,
@@ -31,6 +33,7 @@ defmodule LanternUI.Components.EmptyState do
   )
 
   attr(:title, :string, required: true, doc: "What is missing, in a few words.")
+  attr(:framed, :boolean, default: false, doc: "A dashed line around it.")
   attr(:class, :any, default: nil, doc: "Extra classes.")
   attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
   slot(:inner_block, doc: "One sentence under the title.")
@@ -50,6 +53,7 @@ defmodule LanternUI.Components.EmptyState do
     <div
       class={Class.merge(["lui-empty", @class])}
       data-kind={@kind}
+      data-framed={@framed}
       role={@kind == "error" && "alert"}
       {@rest}
     >

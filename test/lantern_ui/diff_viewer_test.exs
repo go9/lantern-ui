@@ -189,4 +189,40 @@ defmodule LanternUI.DiffViewerTest do
     html = render("a", "b", mode: :split)
     assert html =~ ~s(data-mode="split")
   end
+
+  test "shows a patch, with the numbers it names and what it leaves out" do
+    patch = """
+    diff --git a/x.ex b/x.ex
+    --- a/x.ex
+    +++ b/x.ex
+    @@ -3,3 +3,4 @@ defmodule X do
+     a
+    -b = 1
+    +b = 2
+    +c
+     d
+    @@ -20 +21 @@
+    -e
+    +--f
+    \\ No newline at end of file
+    """
+
+    doc = render(nil, nil, patch: patch, filename: "x.ex") |> Floki.parse_fragment!()
+    rows = Floki.find(doc, "tr.lui-diff-row")
+    assert Floki.attribute(rows, "data-kind") == ~w(eq del add add eq del add)
+
+    numbers = for row <- rows, do: row |> Floki.find(".lui-diff-no") |> Enum.map(&Floki.text/1)
+
+    assert numbers ==
+             [["3", "3"], ["4", ""], ["", "4"], ["", "5"], ["5", "6"], ["20", ""], ["", "21"]]
+
+    assert doc |> Floki.find(".lui-diff-gap span") |> Enum.map(&Floki.text/1) ==
+             ["2 unchanged lines", "14 unchanged lines"]
+
+    assert doc |> Floki.find("mark") |> Floki.text() == "12"
+    assert doc |> Floki.find(".lui-diff-text") |> List.last() |> Floki.text() =~ "--f"
+    assert doc |> Floki.find(".lui-diff-head") |> Floki.text() =~ "x.ex+3−2"
+    assert ["x.ex: Changes" <> _] = Floki.attribute(doc, "aria-label")
+    assert render(nil, nil, patch: "Binary files differ") =~ "No differences"
+  end
 end

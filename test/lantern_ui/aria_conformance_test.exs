@@ -64,6 +64,7 @@ defmodule LanternUI.ARIAConformanceTest do
   alias LanternUI.Components.Dropdown
   alias LanternUI.Components.EmptyState
   alias LanternUI.Components.FileUpload
+  alias LanternUI.Components.FilterBar
   alias LanternUI.Components.FlowCanvas
   alias LanternUI.Components.Form
   alias LanternUI.Components.Layout
@@ -226,7 +227,7 @@ defmodule LanternUI.ARIAConformanceTest do
         end)
 
       # The two roles that lack a name are Lantern's own popover and dropdown panels.
-      found = violations(html, hook_owned: ["aria-expanded", "aria-activedescendant"])
+      found = ARIAConformance.audit(html, hook_owned: ["aria-expanded", "aria-activedescendant"])
 
       assert Enum.map(found, &{&1.kind, &1.role}) --
                [
@@ -273,7 +274,9 @@ defmodule LanternUI.ARIAConformanceTest do
 
       # Lantern's dropdown panel: the hook names it after its button.
       assert [{:missing_accessible_name, "menu"}] =
-               html |> violations(hook_owned: @hook_owned) |> Enum.map(&{&1.kind, &1.role})
+               html
+               |> ARIAConformance.audit(hook_owned: @hook_owned)
+               |> Enum.map(&{&1.kind, &1.role})
     end
 
     test "autocomplete: combobox controls a named listbox with resolvable option ids" do
@@ -1167,6 +1170,17 @@ defmodule LanternUI.ARIAConformanceTest do
         """
       end)
       |> assert_conformant(hook_owned: @hook_owned)
+    end
+
+    test "filter_bar: a combobox over its list, and named buttons" do
+      render(fn assigns ->
+        ~H"""
+        <FilterBar.filter_bar on_change="filter">
+          <:filter key="status" label="Status" options={["Open", "Closed"]} value="Open" multiple />
+        </FilterBar.filter_bar>
+        """
+      end)
+      |> assert_conformant()
     end
   end
 end

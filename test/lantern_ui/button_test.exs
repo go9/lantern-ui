@@ -22,6 +22,24 @@ defmodule LanternUI.ButtonTest do
     for name <- ~w(disabled aria-pressed aria-label type), do: assert(html_attr(doc, name) == [])
   end
 
+  test "a count sits at the corner and in the name" do
+    assigns = %{}
+    doc = parse(~H|<.button size="icon" label="Messages" count={3}>i</.button>|)
+    assert html_attr(doc, "aria-label") == ["Messages, 3"]
+    assert doc |> Floki.find(".lui-btn > .lui-btn-count") |> Floki.text() == "3"
+    # The tooltip says the name alone.
+    assert doc |> Floki.find("[role=tooltip]") |> Floki.text() |> String.trim() == "Messages"
+
+    assert parse(~H|<.button count={120}>Inbox</.button>|) |> Floki.text() =~ "99+"
+
+    for none <- [0, nil] do
+      assigns = %{none: none}
+      doc = parse(~H|<.button label="Messages" count={@none}>i</.button>|)
+      assert Floki.find(doc, ".lui-btn-count") == []
+      assert html_attr(doc, "aria-label") == ["Messages"]
+    end
+  end
+
   test "variant, color, size and class reach the element" do
     assigns = %{}
 

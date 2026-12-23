@@ -89,3 +89,25 @@ test("without a limit the server filters", () =>
     hook.updated()
     assert.equal(status(), "No results")
   }, ""))
+
+test("with multiple, a choice empties the field for the next one", () =>
+  search(({ el, field, shown }) => {
+    type(field, "sugar")
+    el.querySelector('[role="option"]:not([hidden])').click()
+    assert.equal(field.value, "")
+    assert.equal(shown().length, 3)
+  }, 'data-limit="9" data-multiple'))
+
+test("in a popover a choice closes it, but not with multiple", () => {
+  const choose = (closed) => ({ el, field }) => {
+    let times = 0
+    el.parentElement.classList.add("lui-popover")
+    el.parentElement.addEventListener("lantern:dialog:close", () => times++)
+    type(field, "sugar")
+    el.querySelector('[role="option"]:not([hidden])').click()
+    assert.equal(field.value, "")
+    assert.equal(times, closed)
+  }
+  search(choose(1), 'data-limit="9"')
+  search(choose(0), 'data-limit="9" data-multiple')
+})
