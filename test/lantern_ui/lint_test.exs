@@ -272,18 +272,18 @@ defmodule LanternUI.LintTest do
 
   test "unknown attrs on strict components get did-you-mean", %{dir: dir} do
     File.write!(Path.join(dir, "page.heex"), """
-    <.thumbnail sizes="sm" />
+    <.theme presets="shadcn" />
     """)
 
     assert [
              %{
                rule: :unknown_attr,
-               match: "sizes",
+               match: "presets",
                hint: hint
              }
            ] = Lint.scan(dir)
 
-    assert hint =~ "size"
+    assert hint =~ "preset"
   end
 
   test "attrs pass through on components with :rest, and phx/data attrs are exempt", %{

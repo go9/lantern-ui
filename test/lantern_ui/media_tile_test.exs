@@ -1,246 +1,99 @@
 defmodule LanternUI.MediaTileTest do
   use ExUnit.Case, async: true
 
+  import ExUnit.CaptureLog
   import Phoenix.Component
-  import Phoenix.LiveViewTest, only: [rendered_to_string: 1]
+  import Phoenix.LiveViewTest, only: [render_component: 2, rendered_to_string: 1]
 
-  alias LanternUI.Components.MediaTile
+  use LanternUI, only: [:media_tile]
 
-  defp render(fun, assigns \\ %{}) do
-    fun.(Map.put(assigns, :__changed__, nil)) |> rendered_to_string()
+  defp tile(assigns), do: (&media_tile/1) |> render_component(assigns) |> Floki.parse_fragment!()
+  defp attribute(doc, selector, name), do: doc |> Floki.attribute(selector, name) |> List.first()
+
+  test "a picture has its text, its fit and its ratio" do
+    doc =
+      tile(
+        image_src: "/mug.jpg",
+        image_alt: "Blue mug",
+        image_fit: "contain",
+        aspect_ratio: "1/1"
+      )
+
+    assert attribute(doc, "img", "alt") == "Blue mug"
+    assert attribute(doc, "img", "data-fit") == "contain"
+    assert attribute(doc, ".lui-media-tile-well", "style") == "--lui-media-tile-aspect: 1/1"
+    assert Floki.find(doc, "a, button") == []
   end
 
-  describe "media_tile/1" do
-    test "renders standard media tile with image and aspect ratio" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <MediaTile.media_tile
-            id="item-1"
-            image_src="/images/item.jpg"
-            image_alt="Chronograph"
-            aspect_ratio="5/7"
-          />
-          """
-        end)
+  test "without a picture it says so" do
+    assert Floki.text(tile([])) =~ "No image"
+    assert Floki.text(tile(empty_text: "No photo yet")) =~ "No photo yet"
+  end
 
-      assert html =~ ~s(id="item-1")
-      assert html =~ ~s(class="lui-media-tile")
-      assert html =~ ~s(src="/images/item.jpg")
-      assert html =~ ~s(alt="Chronograph")
-      assert html =~ "--lui-media-tile-aspect: 5 / 7;"
-      assert html =~ ~s(data-selectable="false")
-      assert html =~ ~s(data-selected="false")
-      assert html =~ ~s(data-loading="false")
-      assert html =~ ~s(data-empty="false")
-    end
+  test "slots go in their places, and your own picture replaces the image" do
+    assigns = %{__changed__: nil}
 
-    test "normalizes colon and slash aspect ratios" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <MediaTile.media_tile aspect_ratio="16:9" />
-          """
-        end)
+    doc =
+      ~H"""
+      <.media_tile image_src="/unused.jpg">
+        <video src="/clip.mp4"></video>
+        <:banner>Sale</:banner>
+        <:overlay>New</:overlay>
+        <:caption>Mug</:caption>
+        <:footer>In stock</:footer>
+      </.media_tile>
+      """
+      |> rendered_to_string()
+      |> Floki.parse_fragment!()
 
-      assert html =~ "--lui-media-tile-aspect: 16 / 9;"
+    assert [_] = Floki.find(doc, ".lui-media-tile-well > video")
+    assert Floki.find(doc, "img") == []
 
-      html_square =
-        render(fn assigns ->
-          ~H"""
-          <MediaTile.media_tile aspect_ratio="1/1" />
-          """
-        end)
-
-      assert html_square =~ "--lui-media-tile-aspect: 1 / 1;"
-    end
-
-    test "renders slots: :banner, :overlay, :caption, and :footer" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <MediaTile.media_tile image_src="/item.png" image_alt="Item">
-            <:banner>
-              <span class="banner-tag">NEW RELEASE</span>
-            </:banner>
-            <:overlay>
-              <span class="corner-chip">TOP</span>
-            </:overlay>
-            <:caption>
-              <h3 class="tile-title">Title Here</h3>
-              <span class="tile-price">$120.00</span>
-            </:caption>
-            <:footer>
-              <span class="stock-status">In Stock</span>
-              <button type="button">Buy</button>
-            </:footer>
-          </MediaTile.media_tile>
-          """
-        end)
-
-      assert html =~ "banner-tag"
-      assert html =~ "NEW RELEASE"
-      assert html =~ "corner-chip"
-      assert html =~ "TOP"
-      assert html =~ "tile-title"
-      assert html =~ "Title Here"
-      assert html =~ "tile-price"
-      assert html =~ "$120.00"
-      assert html =~ "stock-status"
-      assert html =~ "In Stock"
-      assert html =~ "lui-media-tile-banner"
-      assert html =~ "lui-media-tile-overlay"
-      assert html =~ "lui-media-tile-caption"
-      assert html =~ "lui-media-tile-footer"
-    end
-
-    test "renders custom inner content in place of image" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <MediaTile.media_tile>
-            <div class="custom-media">SVG Artwork</div>
-          </MediaTile.media_tile>
-          """
-        end)
-
-      assert html =~ "lui-media-tile-content"
-      assert html =~ "custom-media"
-      assert html =~ "SVG Artwork"
-      refute html =~ "<img"
-    end
-
-    test "loading state renders skeleton placeholder and aria-busy" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <MediaTile.media_tile loading image_src="/item.jpg" />
-          """
-        end)
-
-      assert html =~ ~s(data-loading="true")
-      assert html =~ ~s(aria-busy="true")
-      assert html =~ "lui-media-tile-skeleton"
-      assert html =~ "lui-skeleton"
-      refute html =~ "<img"
-    end
-
-    test "empty state renders placeholder with icon and text" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <MediaTile.media_tile empty empty_text="No preview available" />
-          """
-        end)
-
-      assert html =~ ~s(data-empty="true")
-      assert html =~ "lui-media-tile-empty"
-      assert html =~ ~s(aria-label="No preview available")
-      assert html =~ "No preview available"
-      refute html =~ "<img"
-    end
-
-    test "auto-detects empty state when no image or inner content is provided" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <MediaTile.media_tile />
-          """
-        end)
-
-      assert html =~ ~s(data-empty="true")
-      assert html =~ "lui-media-tile-empty"
-    end
-
-    test "selectable and selected state renders selection affordance and aria attributes" do
-      html_unselected =
-        render(fn assigns ->
-          ~H"""
-          <MediaTile.media_tile selectable={true} selected={false} image_src="/pic.jpg" image_alt="Item 1" />
-          """
-        end)
-
-      assert html_unselected =~ ~s(data-selectable="true")
-      assert html_unselected =~ ~s(data-selected="false")
-      assert html_unselected =~ ~s(aria-selected="false")
-      assert html_unselected =~ "lui-media-tile-selection"
-      assert html_unselected =~ ~s(role="checkbox")
-      assert html_unselected =~ ~s(type="button")
-      assert html_unselected =~ ~s(tabindex="0")
-      assert html_unselected =~ ~s(phx-hook="LanternMediaTile")
-      assert html_unselected =~ ~s(aria-checked="false")
-      refute html_unselected =~ "lui-media-tile-check-icon"
-
-      html_selected =
-        render(fn assigns ->
-          ~H"""
-          <MediaTile.media_tile selectable={true} selected={true} image_src="/pic.jpg" image_alt="Item 1" />
-          """
-        end)
-
-      assert html_selected =~ ~s(data-selectable="true")
-      assert html_selected =~ ~s(data-selected="true")
-      assert html_selected =~ ~s(aria-selected="true")
-      assert html_selected =~ ~s(aria-checked="true")
-      assert html_selected =~ "lui-media-tile-check-icon"
-    end
-
-    test "renders the consumer selection event on its hooked root" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <MediaTile.media_tile id="item-1" selectable on_select="toggle_item" />
-          """
-        end)
-
-      assert html =~ ~s(data-tile-select="toggle_item")
-      assert html =~ ~s(phx-hook="LanternMediaTile")
-    end
-
-    test "linked tile renders navigation link and linked class" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <MediaTile.media_tile href="/items/42" image_src="/pic.jpg" image_alt="Item 42" />
-          """
-        end)
-
-      assert html =~ "lui-media-tile-linked"
-      assert html =~ ~s(href="/items/42")
-      assert html =~ "lui-media-tile-link"
+    for {part, text} <- [banner: "Sale", overlay: "New", caption: "Mug", footer: "In stock"] do
+      assert doc |> Floki.find(".lui-media-tile-#{part}") |> Floki.text() =~ text
     end
   end
 
-  describe "media_tile_grid/1" do
-    test "renders responsive grid with min width and columns styles" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <MediaTile.media_tile_grid min="180px" gap="1rem">
-            <MediaTile.media_tile id="t1" />
-            <MediaTile.media_tile id="t2" />
-          </MediaTile.media_tile_grid>
-          """
-        end)
-
-      assert html =~ "lui-media-tile-grid"
-      assert html =~ "--lui-media-tile-min: 180px"
-      assert html =~ "--lui-media-tile-gap: 1rem"
-      assert html =~ ~s(id="t1")
-      assert html =~ ~s(id="t2")
+  test "navigate, patch and href make one link with the name of the picture" do
+    for {attr, kind} <- [navigate: "redirect", patch: "patch", href: nil] do
+      doc = tile([{attr, "https://example.com/1"}, image_src: "/mug.jpg", image_alt: "Blue mug"])
+      assert attribute(doc, "a", "aria-label") == "Blue mug"
+      assert attribute(doc, "a", "data-phx-link") == kind
+      # The link says it, so the picture does not say it again.
+      assert attribute(doc, "img", "alt") == ""
     end
+  end
 
-    test "renders fixed columns when requested" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <MediaTile.media_tile_grid columns={4}>
-            <MediaTile.media_tile id="t1" />
-          </MediaTile.media_tile_grid>
-          """
-        end)
+  test "an href with an app path still navigates, with a warning" do
+    :persistent_term.erase({LanternUI.Deprecated, {:href, "media_tile"}})
+    log = capture_log(fn -> assert attribute(tile(href: "/1"), "a", "data-phx-link") end)
+    assert log =~ "media_tile/1: href=\"/1\" navigates inside the LiveView only until 1.0"
+  end
 
-      assert html =~ "--lui-media-tile-columns: 4"
+  test "a selectable tile is a checkbox that sends the new state" do
+    for selected? <- [true, false] do
+      doc =
+        tile(id: "t1", image_alt: "Mug", selectable: true, selected: selected?, on_select: "pick")
+
+      assert attribute(doc, "button", "role") == "checkbox"
+      assert attribute(doc, "button", "aria-label") == "Mug"
+      assert attribute(doc, "button", "aria-checked") == to_string(selected?)
+      assert attribute(doc, "article", "data-selected") == if(selected?, do: "true")
+      assert length(Floki.find(doc, "button svg")) == if(selected?, do: 1, else: 0)
+
+      assert [["push", %{"event" => "pick", "value" => value}]] =
+               doc |> attribute("button", "phx-click") |> Jason.decode!()
+
+      assert value == %{"id" => "t1", "selected" => !selected?}
     end
+  end
+
+  test "the grid takes a smallest width or a number of columns" do
+    assigns = %{__changed__: nil}
+    html = rendered_to_string(~H|<.media_tile_grid min="12rem" gap="1rem">x</.media_tile_grid>|)
+    assert html =~ "--lui-media-tile-min: 12rem; --lui-media-tile-gap: 1rem"
+
+    html = rendered_to_string(~H|<.media_tile_grid columns={4}>x</.media_tile_grid>|)
+    assert html =~ "--lui-media-tile-columns: 4; --lui-media-tile-min: 0"
   end
 end

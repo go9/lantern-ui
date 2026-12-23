@@ -1,33 +1,48 @@
 defmodule LanternUI.ThumbnailTest do
   use ExUnit.Case, async: true
 
-  import Phoenix.LiveViewTest, only: [render_component: 2]
+  import Phoenix.Component
+  import Phoenix.LiveViewTest
+  import LanternUI.Components.Thumbnail
 
-  alias LanternUI.Components.Thumbnail
+  defp doc(rendered), do: rendered |> rendered_to_string() |> Floki.parse_fragment!()
 
-  test "image source gets an accessible focusable preview trigger" do
+  test "an image is a button, so that focus shows the larger one" do
+    assigns = %{}
+
     html =
-      render_component(&Thumbnail.thumbnail/1,
-        id: "item-photo",
-        src: "/item.jpg",
-        alt: "Item",
-        size: "md"
-      )
+      doc(~H|<.thumbnail id="a" src="/a.jpg" alt="Tomato soup" size="md" class="x" title="T" />|)
 
-    assert html =~ ~s(id="item-photo")
-    assert html =~ ~s(phx-hook="LanternThumbnail")
-    assert html =~ ~s(data-preview-src="/item.jpg")
-    assert html =~ ~s(aria-label="Preview Item")
-    assert html =~ ~s(data-size="md")
+    assert [_] =
+             Floki.find(
+               html,
+               ~s(button#a.lui-thumbnail.x[type="button"][data-size="md"][title="T"][phx-hook="LanternThumbnail"])
+             )
+
+    assert Floki.attribute(html, "aria-label") == ["Tomato soup"]
+    assert Floki.attribute(html, "img", "src") == ["/a.jpg"]
+    assert Floki.attribute(html, "img", "alt") == [""]
   end
 
-  test "missing source keeps a non-interactive placeholder" do
-    html = render_component(&Thumbnail.thumbnail/1, id: "missing-photo", src: nil, alt: "Item")
+  test "an image without a description still has a name" do
+    assigns = %{}
+    assert Floki.attribute(doc(~H|<.thumbnail id="a" src="/a.jpg" />|), "aria-label") == ["Image"]
+  end
 
-    assert html =~ ~s(id="missing-photo")
-    assert html =~ ~s(class="lui-thumbnail lui-thumbnail-empty")
-    assert html =~ ~s(aria-label="No image")
-    refute html =~ "phx-hook"
-    refute html =~ "<button"
+  test "no source is an icon of the same size, without a hook" do
+    assigns = %{}
+
+    for src <- [nil, ""] do
+      assigns = Map.put(assigns, :src, src)
+      html = doc(~H|<.thumbnail id="a" src={@src} alt="Tomato soup" data-row="1" />|)
+
+      assert [_] =
+               Floki.find(
+                 html,
+                 ~s(span#a.lui-thumbnail[role="img"][aria-label="No image"][data-row="1"])
+               )
+
+      assert Floki.find(html, "button, img, [phx-hook]") == []
+    end
   end
 end

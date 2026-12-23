@@ -4,6 +4,7 @@ defmodule LanternUI.Shared do
   use Phoenix.Component
 
   alias LanternUI.Components.Form
+  alias LanternUI.Deprecated
   alias Phoenix.Component
   alias Phoenix.HTML.FormField
   alias Phoenix.LiveView.JS
@@ -120,6 +121,25 @@ defmodule LanternUI.Shared do
 
     Form.translate_error({text, values})
   end
+
+  @doc """
+  Until 1.0, a `href` with an app path keeps navigating inside the LiveView in a component that
+  always did that. A download or another tab is the browser's work.
+  """
+  def legacy_href(%{href: "/" <> path, navigate: nil, patch: nil} = assigns, component) do
+    if String.starts_with?(path, "/") || assigns.rest[:download] || assigns.rest[:target] do
+      assigns
+    else
+      Deprecated.once(
+        {:href, component},
+        ~s|#{component}/1: href="/#{path}" navigates inside the LiveView only until 1.0; use navigate instead|
+      )
+
+      assign(assigns, navigate: assigns.href, href: nil)
+    end
+  end
+
+  def legacy_href(assigns, _component), do: assigns
 
   # These describe a dialog, not the element around it.
   @dialog_attrs [:role, :"aria-label", :"aria-labelledby", :"aria-describedby"]

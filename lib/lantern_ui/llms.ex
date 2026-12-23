@@ -277,7 +277,7 @@ defmodule LanternUI.Llms do
     - `skills/` — lantern-recipes, phoenix-page-design, lantern-migration,
       lantern-ui-components. Install with `mix lantern_ui.install_skills`.
     - `docs/UPGRADING.md` — compatibility notes and migration steps from 0.9.x.
-    - `docs/` — recipes, dense-app, scale (type + grey roles), behaviours.
+    - `docs/` — recipes, scale (type + grey roles), behaviours.
     """
   end
 

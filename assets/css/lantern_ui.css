@@ -2691,7 +2691,7 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
 
 .lui-meter-fill {
   height: 100%;
-  min-width: 0.5rem;
+  min-width: 0.25rem;
   border-radius: inherit;
   background: var(--lantern-accent);
   transition: width var(--lantern-duration) var(--lantern-ease);
@@ -4019,194 +4019,69 @@ a.lui-waterfall-lane-inner:focus-visible {
 
 /* Media tile */
 .lui-media-tile {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  background: var(--lantern-surface);
-  border: 1px solid var(--lantern-border);
-  border-radius: var(--lantern-radius);
+  position: relative; display: flex; flex-direction: column; min-width: 0; overflow: hidden;
+  background: var(--lantern-surface); color: var(--lantern-fg);
+  border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius);
   box-shadow: var(--lantern-shadow);
-  overflow: hidden;
-  transition: border-color var(--lantern-duration, 150ms) ease, box-shadow var(--lantern-duration, 150ms) ease;
-  color: var(--lantern-fg);
+  transition: border-color var(--lantern-duration) var(--lantern-ease), box-shadow var(--lantern-duration) var(--lantern-ease);
 }
-.lui-media-tile:hover {
-  border-color: var(--lantern-border-strong);
+.lui-media-tile:hover { border-color: var(--lantern-border-strong); }
+.lui-media-tile[data-selected] {
+  border-color: var(--lantern-primary); box-shadow: 0 0 0 1px var(--lantern-primary), var(--lantern-shadow);
 }
-.lui-media-tile[data-selected="true"] {
-  border-color: var(--lantern-primary);
-  box-shadow: 0 0 0 1px var(--lantern-primary), var(--lantern-shadow);
+/* The link and the checkbox lie over the whole tile. Controls in the slots are on top of them. */
+.lui-media-tile-link, .lui-media-tile-select { position: absolute; inset: 0; z-index: 3; }
+.lui-media-tile-select {
+  display: flex; margin: 0; padding: var(--lantern-space-xs); border: 0; background: none; cursor: pointer;
 }
-.lui-media-tile:focus-visible {
-  outline: 2px solid var(--lantern-ring);
-  outline-offset: 2px;
-}
-.lui-media-tile-linked {
-  cursor: pointer;
-}
-.lui-media-tile-link {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-}
-.lui-media-tile-link:focus-visible {
-  outline: 2px solid var(--lantern-ring);
-  outline-offset: -2px;
-}
-.lui-media-tile-linked :is(a:not(.lui-media-tile-link), button, input, select, textarea, label, summary, [role="button"], [data-tile-ignore]) {
-  position: relative;
-  z-index: 5;
-}
-.lui-media-tile-well {
-  position: relative;
-  width: 100%;
-  aspect-ratio: var(--lui-media-tile-aspect, 5 / 7);
-  background: var(--lantern-surface-sunken);
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.lui-media-tile-image {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-.lui-media-tile-image[data-fit="contain"] {
-  object-fit: contain;
-}
-.lui-media-tile-image[data-fit="fill"] {
-  object-fit: fill;
-}
-.lui-media-tile-image[data-fit="none"] {
-  object-fit: none;
-}
-.lui-media-tile-content {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.lui-media-tile-skeleton {
-  width: 100%;
-  height: 100%;
-  display: flex;
-}
-.lui-media-tile-skeleton .lui-skeleton,
-.lui-media-tile-skeleton-body {
-  width: 100%;
-  height: 100%;
-  border-radius: 0;
-}
-.lui-media-tile-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--lantern-space-xs);
-  width: 100%;
-  height: 100%;
-  padding: var(--lantern-space-md);
-  color: var(--lantern-fg-muted);
-  text-align: center;
-  background: var(--lantern-surface-sunken);
-}
-.lui-media-tile-empty-icon {
-  width: 2rem;
-  height: 2rem;
-  color: var(--lantern-fg-muted);
-  opacity: 0.7;
-}
-.lui-media-tile-empty-text {
-  font-size: var(--lantern-text-xs);
-  line-height: 1.25;
-}
-.lui-media-tile-banner {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 2;
-  pointer-events: none;
-}
-.lui-media-tile-banner > * {
-  pointer-events: auto;
-}
-.lui-media-tile-overlay {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  pointer-events: none;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: var(--lantern-space-xs);
-}
-.lui-media-tile-overlay > * {
-  pointer-events: auto;
-}
-.lui-media-tile-selection {
-  position: absolute;
-  top: var(--lantern-space-xs);
-  left: var(--lantern-space-xs);
-  z-index: 4;
+.lui-media-tile-linked .lui-media-tile-select { inset: 0 auto auto 0; z-index: 4; }
+.lui-media-tile :is(.lui-media-tile-link, .lui-media-tile-select):focus-visible {
+  outline: 2px solid var(--lantern-ring); outline-offset: -2px; border-radius: var(--lantern-radius);
 }
 .lui-media-tile-checkbox {
-  padding: 0;
-  font: inherit;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.25rem;
-  height: 1.25rem;
-  border-radius: var(--lantern-radius-sm);
-  border: 1px solid var(--lantern-border-strong);
-  background: var(--lantern-surface);
-  color: var(--lantern-primary-fg, #fff);
-  box-shadow: var(--lantern-shadow);
-  transition: all var(--lantern-duration, 150ms) ease;
+  display: grid; place-items: center; width: 1.25rem; height: 1.25rem;
+  border: 1px solid var(--lantern-border-strong); border-radius: var(--lantern-radius-sm);
+  background: var(--lantern-surface); color: var(--lantern-primary-fg, #fff);
 }
-.lui-media-tile-checkbox[data-checked="true"] {
-  background: var(--lantern-primary);
-  border-color: var(--lantern-primary);
+[aria-checked="true"] > .lui-media-tile-checkbox { border-color: var(--lantern-primary); background: var(--lantern-primary); }
+.lui-media-tile-checkbox .lui-icon { width: 0.875rem; height: 0.875rem; stroke-width: 2.5; }
+.lui-media-tile :is(a, button, input, select, textarea, label, summary):not(.lui-media-tile-link, .lui-media-tile-select) {
+  position: relative; z-index: 4; pointer-events: auto;
 }
-.lui-media-tile-check-icon {
-  width: 0.875rem;
-  height: 0.875rem;
+.lui-media-tile-well {
+  position: relative; display: flex; align-items: center; justify-content: center; width: 100%;
+  aspect-ratio: var(--lui-media-tile-aspect, 5 / 7); overflow: hidden; background: var(--lantern-surface-sunken);
 }
+.lui-media-tile-image { display: block; width: 100%; height: 100%; object-fit: cover; }
+.lui-media-tile-image[data-fit="contain"] { object-fit: contain; }
+.lui-media-tile-image[data-fit="fill"] { object-fit: fill; }
+.lui-media-tile-image[data-fit="none"] { object-fit: none; }
+.lui-media-tile-empty {
+  display: flex; flex-direction: column; align-items: center; gap: var(--lantern-space-xs);
+  padding: var(--lantern-space-md); color: var(--lantern-fg-muted); font-size: var(--lantern-text-xs); text-align: center;
+}
+.lui-media-tile-empty .lui-icon { width: 2rem; height: 2rem; }
+.lui-media-tile-banner { position: absolute; inset: 0 0 auto; z-index: 1; }
+.lui-media-tile-overlay {
+  position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: space-between;
+  align-items: flex-start; padding: var(--lantern-space-xs); pointer-events: none;
+}
+.lui-media-tile-select ~ .lui-media-tile-well .lui-media-tile-overlay { align-items: flex-end; }
 .lui-media-tile-caption {
-  display: flex;
-  flex-direction: column;
-  gap: var(--lantern-space-xs);
-  padding: var(--lantern-space-sm);
-  font-size: var(--lantern-text-sm);
-  line-height: 1.35;
+  display: flex; flex-direction: column; gap: var(--lantern-space-xs); padding: var(--lantern-space-sm);
+  font-size: var(--lantern-text-sm); line-height: 1.35;
 }
 .lui-media-tile-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--lantern-space-xs);
-  padding: var(--lantern-space-xs) var(--lantern-space-sm) var(--lantern-space-sm);
-  border-top: 1px solid var(--lantern-border);
-  margin-top: auto;
-  font-size: var(--lantern-text-xs);
-  color: var(--lantern-fg-muted);
+  display: flex; align-items: center; justify-content: space-between; gap: var(--lantern-space-xs);
+  margin-top: auto; padding: var(--lantern-space-xs) var(--lantern-space-sm) var(--lantern-space-sm);
+  border-top: 1px solid var(--lantern-border); font-size: var(--lantern-text-xs); color: var(--lantern-fg-muted);
 }
 .lui-media-tile-grid {
-  display: grid;
+  display: grid; width: 100%; gap: var(--lui-media-tile-gap, var(--lantern-space-md));
   grid-template-columns: repeat(var(--lui-media-tile-columns, auto-fill), minmax(var(--lui-media-tile-min, 160px), 1fr));
-  gap: var(--lui-media-tile-gap, var(--lantern-space-md));
-  width: 100%;
 }
-@media (max-width: 40rem) {
-.lui-media-tile-caption { padding: var(--lantern-space-xs); }
-  .lui-media-tile-footer { padding: var(--lantern-space-xs); }
-}
+@media (max-width: 40rem) { .lui-media-tile :is(.lui-media-tile-caption, .lui-media-tile-footer) { padding: var(--lantern-space-xs); } }
+@media (prefers-reduced-motion: reduce) { .lui-media-tile { transition: none; } }
 
 /* ── Shared control scale ────────────────────────────────────────────────
  * Five heights: 24, 28, 32, 36 and 40px. A button or field sets --lui-h, -px,
@@ -4430,22 +4305,33 @@ a.lui-waterfall-lane-inner:focus-visible {
 .lui-dt-operator { max-width:11rem; border:0; background:transparent; color:var(--lantern-fg-muted); font:inherit; font-size:var(--lantern-text-sm); }
 .lui-datatable[data-density="compact"] :is(.lui-th, .lui-td) { padding-block: calc(var(--lui-table-cell-py, 0.35rem) * 0.4); }
 .lui-dt-filterpanel-inner :is(button,input,select):focus-visible { outline:2px solid var(--lantern-ring); outline-offset:2px; }
-.lui-thumbnail { box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center; flex:none; width:var(--lui-control-h-md); height:var(--lui-control-h-md); overflow:hidden; border:1px solid var(--lantern-border); border-radius:var(--lantern-radius-sm); background:var(--lantern-surface-sunken); padding:0; vertical-align:middle; cursor:zoom-in; }
-.lui-thumbnail[data-size="md"] { width:var(--lui-control-h-lg); height:var(--lui-control-h-lg); }
-.lui-thumbnail img { display:block; width:100%; height:100%; object-fit:cover; }
-.lui-thumbnail-empty { color:var(--lantern-fg-muted); cursor:default; }
-.lui-thumbnail-empty .lui-icon { width:var(--lui-control-icon-md); height:var(--lui-control-icon-md); }
-.lui-thumbnail-cell { display:inline-flex; align-items:center; gap:var(--lui-gap-12); vertical-align:middle; min-width:0; max-width:100%; }
-.lui-thumbnail-cell-text { display:flex; flex-direction:column; min-width:0; }
-.lui-thumbnail-cell-text > * { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:break-word; }
-.lui-thumbnail-cell-sub { -webkit-line-clamp:1; color:var(--lantern-fg-muted); font-size:var(--lantern-text-sm); }
-.lui-thumbnail-fallback { display:none; }
-.lui-thumbnail[data-broken] { color:var(--lantern-fg-muted); cursor:default; }
-.lui-thumbnail[data-broken] img { display:none; }
-.lui-thumbnail[data-broken] .lui-thumbnail-fallback { display:block; width:var(--lui-control-icon-md); height:var(--lui-control-icon-md); }
-.lui-thumbnail:focus-visible { outline:var(--lui-focus-ring-width) solid var(--lui-focus-ring-color); outline-offset:var(--lui-focus-ring-offset); }
-.lui-thumbnail-preview { position:fixed; z-index:var(--lantern-z-tooltip, 80); width:min(18rem, calc(100vw - 2rem)); aspect-ratio:1; box-sizing:border-box; overflow:hidden; border:var(--lui-panel-border-width, 1px) solid var(--lantern-border-strong, var(--lantern-border)); border-radius:var(--lantern-radius); background:var(--lantern-surface-raised); padding:var(--lui-gap-4); box-shadow:var(--lantern-shadow-md); pointer-events:none; }
-.lui-thumbnail-preview img { width:100%; height:100%; object-fit:cover; border-radius:calc(var(--lantern-radius) - var(--lui-gap-4)); }
+
+/* ── Thumbnail (LanternUI.Components.Thumbnail) ─────────────────────────── */
+.lui-thumbnail {
+  display: inline-flex; align-items: center; justify-content: center; flex: none; box-sizing: border-box;
+  width: var(--lui-control-h-md); height: var(--lui-control-h-md); padding: 0; overflow: hidden;
+  border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius-sm);
+  background: var(--lantern-surface-sunken); color: var(--lantern-fg-muted); vertical-align: middle;
+}
+button.lui-thumbnail { cursor: zoom-in; }
+.lui-thumbnail[data-size="md"] { width: var(--lui-control-h-lg); height: var(--lui-control-h-lg); }
+.lui-thumbnail img { width: 100%; height: 100%; object-fit: cover; }
+.lui-thumbnail .lui-icon { width: var(--lui-control-icon-md); height: var(--lui-control-icon-md); }
+.lui-thumbnail img + .lui-icon, .lui-thumbnail[data-broken] img { display: none; }
+.lui-thumbnail[data-broken] { cursor: default; }
+.lui-thumbnail[data-broken] .lui-icon { display: block; }
+.lui-thumbnail:focus-visible { outline: var(--lui-focus-ring-width) solid var(--lui-focus-ring-color); outline-offset: var(--lui-focus-ring-offset); }
+.lui-thumbnail-preview {
+  position: fixed; inset: auto; z-index: var(--lantern-z-tooltip, 80); box-sizing: border-box; margin: 0;
+  width: min(18rem, calc(100vw - 2rem)); aspect-ratio: 1; padding: var(--lui-gap-4); overflow: hidden;
+  border: 1px solid var(--lantern-border-strong); border-radius: var(--lantern-radius);
+  background: var(--lantern-surface-raised); box-shadow: var(--lantern-shadow-md); pointer-events: none;
+}
+.lui-thumbnail-preview img { width: 100%; height: 100%; object-fit: cover; border-radius: calc(var(--lantern-radius) - var(--lui-gap-4)); }
+.lui-thumbnail-cell { display: inline-flex; align-items: center; gap: var(--lui-gap-12); min-width: 0; max-width: 100%; vertical-align: middle; }
+.lui-thumbnail-cell-text { display: flex; flex-direction: column; min-width: 0; }
+.lui-thumbnail-cell-text > * { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: break-word; }
+.lui-thumbnail-cell-sub { -webkit-line-clamp: 1; color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm); }
 
 /* ── Sortable lists + drop zone (LanternUI.Components.Sortable) ─────────── */
 .lui-drop-zone {

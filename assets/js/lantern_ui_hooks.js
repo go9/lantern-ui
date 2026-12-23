@@ -1138,79 +1138,6 @@ const LanternRowClick = {
   },
 }
 
-const TILE_INTERACTIVE =
-  'a, button, input, select, textarea, label, summary, [role="button"], [data-tile-ignore]'
-
-const LanternMediaTile = {
-  mounted() {
-    this.toggle = () => {
-      if (this.el.dataset.selectable !== "true") return
-      const nextSelected = this.el.dataset.selected !== "true"
-      const eventName = this.el.dataset.tileSelect
-
-      if (eventName && this.pushEvent) {
-        this.pushEvent(eventName, { id: this.el.id, selected: nextSelected })
-      } else {
-        const checkbox = this.el.querySelector('[data-part="selection"] [role="checkbox"]')
-        if (checkbox) {
-          checkbox.setAttribute("data-checked", String(nextSelected))
-          checkbox.setAttribute("aria-checked", String(nextSelected))
-        }
-        this.el.dataset.selected = String(nextSelected)
-        this.el.setAttribute("aria-selected", String(nextSelected))
-        this.el.dispatchEvent(
-          new CustomEvent("lantern:tile:select", {
-            bubbles: true,
-            detail: { id: this.el.id, selected: nextSelected },
-          })
-        )
-      }
-    }
-
-    this.onClick = (e) => {
-      if (e.defaultPrevented || e.button !== 0) return
-      const checkbox = e.target.closest('[data-part="selection"] [role="checkbox"]')
-      if (checkbox) {
-        this.toggle()
-        return
-      }
-      const interactive = e.target.closest(TILE_INTERACTIVE)
-      if (interactive && interactive !== this.el) return
-
-      if (this.el.dataset.selectable === "true") {
-        this.toggle()
-      }
-    }
-
-    this.onKeydown = (e) => {
-      if (!e.target.closest('[data-part="selection"] [role="checkbox"]')) return
-      if (e.key === " " || e.key === "Enter") {
-        e.preventDefault()
-        this.toggle()
-      }
-    }
-
-    this.onImageError = (e) => {
-      const image = e.target.closest('[data-part="image"]')
-      if (!image) return
-      image.hidden = true
-      const empty = this.el.querySelector('[data-part="empty"]')
-      if (empty) empty.hidden = false
-      this.el.dataset.empty = "true"
-    }
-
-    this.el.addEventListener("click", this.onClick)
-    this.el.addEventListener("keydown", this.onKeydown)
-    this.el.addEventListener("error", this.onImageError, true)
-  },
-
-  destroyed() {
-    this.el.removeEventListener("click", this.onClick)
-    this.el.removeEventListener("keydown", this.onKeydown)
-    this.el.removeEventListener("error", this.onImageError, true)
-  },
-}
-
 // Runtime theming: loads persisted --lantern-* overrides and injects them as a
 // stylesheet (light overrides on :root/.light, dark overrides on .dark and the
 // system media query), so user-selected themes track the active theme instead
@@ -2091,81 +2018,50 @@ const LanternActionBar = {
   },
 }
 
+
+// The larger image of a thumbnail, on hover and focus. An image that does not load leaves the
+// icon and has no larger one.
 const LanternThumbnail = {
   mounted() {
-    this.onShow = () => this.showPreview()
-    this.onHide = () => this.hidePreview()
-    this.onKey = (event) => { if (event.key === "Escape") this.hidePreview() }
-    this.onPosition = () => this.positionPreview()
-    this.el.addEventListener("mouseenter", this.onShow)
-    this.el.addEventListener("mouseleave", this.onHide)
-    this.el.addEventListener("focus", this.onShow)
-    this.el.addEventListener("blur", this.onHide)
-    this.el.addEventListener("keydown", this.onKey)
-    this.el.ownerDocument.defaultView.addEventListener("scroll", this.onPosition, true)
-    this.el.ownerDocument.defaultView.addEventListener("resize", this.onPosition)
-    // A source that fails to load shows the same placeholder as a missing one.
-    this.onError = () => { this.brokenSrc = this.el.dataset.previewSrc; this.markBroken() }
-    // Capture on the button: `error` does not bubble, and a patch may replace the <img>.
-    this.el.addEventListener("error", this.onError, true)
-    const img = this.el.querySelector("img")
-    if (img && img.complete && img.naturalWidth === 0) this.onError()
+    this.el.addEventListener("mouseenter", () => this.show())
+    this.el.addEventListener("mouseleave", () => this.hide())
+    this.el.addEventListener("focus", () => this.show())
+    this.el.addEventListener("blur", () => this.hide())
+    this.el.addEventListener("keydown", (e) => e.key === "Escape" && this.hide())
+    // Capture: `error` does not bubble, and a patch may replace the <img>.
+    this.el.addEventListener("error", () => this.fail(), true)
+    const img = this.img()
+    if (img.complete && img.naturalWidth === 0) this.fail()
   },
   updated() {
-    if (this.preview) this.preview.querySelector("img").src = this.el.dataset.previewSrc || ""
-    this.markBroken()
-    this.positionPreview()
+    const src = this.img().src
+    this.el.toggleAttribute("data-broken", src === this.broken)
+    if (this.preview) this.preview.firstChild.src = src
   },
-  markBroken() {
-    const broken = this.brokenSrc != null && this.brokenSrc === this.el.dataset.previewSrc
-    this.el.toggleAttribute("data-broken", broken)
+  destroyed() { this.hide() },
+  img() { return this.el.querySelector("img") },
+  fail() {
+    this.broken = this.img().src
+    this.el.setAttribute("data-broken", "")
+    this.hide()
   },
-  showPreview() {
-    if (!this.el.dataset.previewSrc || this.el.hasAttribute("data-broken")) return
-    if (!this.preview) {
-      this.preview = this.el.ownerDocument.createElement("div")
-      this.preview.className = "lui-thumbnail-preview"
-      this.preview.setAttribute("role", "img")
-      this.preview.setAttribute("aria-label", this.el.dataset.previewAlt || "Image preview")
-      const img = this.el.ownerDocument.createElement("img")
-      img.alt = ""
-      img.src = this.el.dataset.previewSrc
-      this.preview.append(img)
-      this.el.ownerDocument.body.append(this.preview)
-    }
-    this.positionPreview()
+  show() {
+    if (this.preview || this.el.hasAttribute("data-broken")) return
+    this.preview = document.createElement("div")
+    this.preview.className = "lui-thumbnail-preview"
+    this.preview.dataset.scope = "tooltip" // Escape still closes the dialog around it.
+    this.preview.setAttribute("aria-hidden", "true")
+    this.preview.append(Object.assign(document.createElement("img"), { src: this.img().src, alt: "" }))
+    document.body.append(this.preview)
+    this.untrack = trackPosition(this.el, this.preview, { placement: "right-start" })
   },
-  positionPreview() {
+  hide() {
     if (!this.preview) return
-    const win = this.el.ownerDocument.defaultView
-    const rect = this.el.getBoundingClientRect()
-    const size = this.preview.getBoundingClientRect().width
-    const gap = 8
-    const right = rect.right + gap
-    const left = rect.left - size - gap
-    if (right + size <= win.innerWidth - gap || left >= gap) {
-      this.preview.style.left = `${right + size <= win.innerWidth - gap ? right : left}px`
-      this.preview.style.top = `${Math.max(gap, Math.min(rect.top, win.innerHeight - size - gap))}px`
-    } else {
-      const below = rect.bottom + gap
-      this.preview.style.left = `${Math.max(gap, Math.min(rect.left, win.innerWidth - size - gap))}px`
-      this.preview.style.top = `${below + size <= win.innerHeight - gap ? below : Math.max(gap, rect.top - size - gap)}px`
-    }
-  },
-  hidePreview() { this.preview?.remove(); this.preview = null },
-  destroyed() {
-    this.hidePreview()
-    this.el.removeEventListener("mouseenter", this.onShow)
-    this.el.removeEventListener("mouseleave", this.onHide)
-    this.el.removeEventListener("focus", this.onShow)
-    this.el.removeEventListener("blur", this.onHide)
-    this.el.removeEventListener("keydown", this.onKey)
-    this.el.ownerDocument.defaultView.removeEventListener("scroll", this.onPosition, true)
-    this.el.ownerDocument.defaultView.removeEventListener("resize", this.onPosition)
-    this.el.removeEventListener("error", this.onError, true)
+    this.untrack()
+    this.preview.remove()
+    this.preview = null
   },
 }
-
 
 // Moves items within and between lists: see hooks/sortable.js, loaded when a page has a list.
 const LanternSortable = lazyZag(() => import("./hooks/sortable.js").then((m) => m.LanternSortable))
@@ -2427,10 +2323,9 @@ export const Hooks = {
   LanternAccordion,
   LanternTableChrome,
   LanternRowClick,
-  LanternMediaTile,
-  LanternThumbnail,
   LanternTheme,
   LanternSortable,
+  LanternThumbnail,
   LanternLogView,
   LanternTree,
   LanternMoney,
@@ -2457,10 +2352,9 @@ export {
   LanternAccordion,
   LanternTableChrome,
   LanternRowClick,
-  LanternMediaTile,
-  LanternThumbnail,
   LanternTheme,
   LanternSortable,
+  LanternThumbnail,
   LanternLogView,
   LanternTree,
   LanternMoney,

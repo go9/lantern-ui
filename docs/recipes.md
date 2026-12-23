@@ -35,7 +35,7 @@ Grouped tables and group headers are banned. A page that listed rows under tinte
 
 ## Media grid
 
-**When to use:** A visual collection where each item needs an image, optional selection, a short caption, and actions. Supply `on_select` for server-owned selection; the component keeps the checkbox and its event hook keyboard accessible.
+**When to use:** A visual collection where each item needs an image, optional selection, a short caption, and actions. `on_select` gets `%{"id" => id, "selected" => selected?}`, and the server keeps what is selected.
 
 ```heex
 <.media_tile_grid min="180px">
@@ -1033,14 +1033,9 @@ end
 </.tree>
 ```
 
-# Row thumbnails
+## Rows with an image
 
-Use this one cell for every item column so thumbnails, titles and subtitles line
-up in every table. The thumbnail slot is fixed: rows without a source, and rows
-whose image fails to load, show the same neutral placeholder. Title and
-subtitle stack beside the thumbnail; the title clamps at two lines, the
-subtitle at one. Give each
-thumbnail a stable ID. Image rows open a larger preview on hover or keyboard focus.
+**When to use:** Every table column that shows an item with its image. A row without one keeps the same space, so all names line up.
 
 ```heex
 <:col :let={row} label="Item">
@@ -1054,17 +1049,9 @@ thumbnail a stable ID. Image rows open a larger preview on hover or keyboard foc
 </:col>
 ```
 
-Per-row menus go in `:row_action` as `row_menu/1` (named "Row actions", 40px
-target). Mark low-value columns `hide_below="sm" | "md" | "lg"` so they drop
-when the table is narrower than that; anything still too wide scrolls with a
-faded edge.
+## Resizable list and detail
 
-## Resizable list/detail or main/cockpit
-
-`split_pane` composes content; it does not fetch records or open a conversation.
-Use it for Suggestions operator list/detail and for the docked main/cockpit on
-project pages (including Work/Factory). The latter hosts `message_scroller`,
-while Project Ask keeps its own Q/A page. `side_panel` is the panel people can close but not resize.
+**When to use:** People compare a list with the record next to it and want to choose the widths. `side_panel` is the panel they can close but not resize.
 
 ```heex
 <.split_pane id="suggestions" label="Suggestions list width"
@@ -1075,46 +1062,7 @@ while Project Ask keeps its own Q/A page. `side_panel` is the panel people can c
 </.split_pane>
 ```
 
-`size` (35), `min` (20), and `max` (80) are primary-column percentages. For a
-main/cockpit split, use e.g. 70/50/85 and put cockpit in `:secondary`. Persisted
-percentages adapt when the viewport changes; exact cockpit pixel limits and
-its drawer/full-screen/collapse policy belong to the consuming dock layout.
-`storage_key` opts into localStorage under `lui-split-pane:`; use trusted user
-and project ids and a different suffix per layout. Missing/malformed/blocked
-storage uses `size`. A new key on a LiveView patch resets to that scope's width.
-
-Below 48rem only `mobile_pane` (`primary` or `secondary`) is visible, including
-to assistive technology. Put selection/Back buttons in your content, update the
-attr server-side, and focus the detail heading or returning row with LiveView
-JS when navigation calls for it. The component adds no navigation controls.
-The separator supports Left/Right, Shift for larger steps, Home/End, RTL and
-pointer drag. It has an accessible `label`, controls the derived primary id,
-and announces the current percentage. Resizing is immediate with no animation.
-The hook owns width and `aria-valuenow`; the server owns mobile selection and
-bounds. `size` is an initial default, not a controlled resize value.
-
-Run the QA host and visit `/split_pane` for the interactive demo.
-
-## Host identity in resource lists and creation
-
-Use `<.host_badge host="Fly" />` in the Host column of Apps and Databases,
-or once under a resource title beside its separate health glyph. Availability
-belongs to the app; pass any host display name without encoding provider policy
-in the library.
-
-```heex
-<.host_badge host="Fly" />
-<.host_badge host="Neon" coming_soon />
-```
-
-In a shared Add dialog, put the badge beside a **native disabled radio** for an
-unavailable host. The badge is text, never a link, radio, or tab stop; it does
-not disable an enclosing control. Keep unavailable hosts out of real resource
-rows until the app supports them. Do not add fake provider navigation, resource
-health, or preview data to this identity label.
-
-See [the host badge demo and contract](host-badge.md) and the runnable QA page at
-`/host_badge` (`MIX_ENV=test mix run --no-halt test/qa/server.exs`).
+Below 48rem only the pane named in `mobile_pane` shows, so put a way back to the list in the detail.
 
 ## Reviewing a text change
 

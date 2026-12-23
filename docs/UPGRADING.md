@@ -41,6 +41,7 @@ smaller library to learn and to download.
 | `<.property_row label="Repo">` | `<.description_list layout="dense">` with `<:item label="Repo">` |
 | `<.resource_list>` with `<.resource_list_item title="…">` | `<.list_row title="…">` for each one, in a `<.card flush>` |
 | `<.date_range_popover preset="30D">` | `<.date_range_picker start_field={@form[:from]} end_field={@form[:to]}>`; for presets, your own buttons that set the two dates. `preset_range/2`, `comparison_range/2` and the other functions of the module are gone too |
+| `<.navheading>Admin</.navheading>` in a `<.navlist>` | a second `<.navlist heading="Admin">` |
 | `<.price_grid rows={…} columns={…}>` | your own `<table>` with a `<.price_cell>` in each `<td>`. If you wrote `lui-price-grid`, `lui-price-grid-scroll` or `lui-price-cell-compact` in your own markup, copy their rules from the old `lantern_ui.css` first |
 | `LanternUI.Components.PriceGrid`, `only: [:price_grid, :price_cell_group]` | `LanternUI.Components.PriceCell`, `only: [:price_cell]` |
 | `<.inspector>`, `<.inspector_section title="…">` | `<.side_panel id="…">`, `<.side_panel_section title="…">`; take the inspector out if it was already in a side panel |
@@ -297,6 +298,20 @@ What works differently:
 | a breadcrumb of more than four steps shows them all | the middle ones are in a "…" menu |
 | `.lui-nav-link-label`, `.lui-nav-link-out` | `.lui-nav-item-label`; the arrow is CSS. The links stay on the folded sidebar |
 | `data-state` in the HTML of an accordion item | `data-expanded` |
+| `tone` in the `notice` of `<.action_bar>` and `<.page_shell>` | `color`; `tone` still works |
+| `<.waterfall_lane status={:done} state_label="Done">` | `status="done" status_label="Done"`; an atom still works and warns |
+
+### Pictures
+
+| Before | Now |
+|---|---|
+| `<.media_tile href="/items/1">` for a page of your app | `navigate="/items/1"`. `href` still navigates and warns until 1.0; then it loads the page |
+| `<.media_tile loading>` | a `<.skeleton>` of the same size |
+| `<.media_tile empty>` | no `image_src` |
+| `aspect_ratio="16:9"` | `aspect_ratio="16/9"` |
+| `<.media_tile selectable>` without `on_select`, and the `lantern:tile:select` event in the browser | `on_select` with the name of your event |
+| the `LanternMediaTile` hook | removed: drop the import |
+| `data-preview-src`, `data-preview-alt` on `<.thumbnail>` | removed: `src` and `alt` alone do it. The name of the button is `alt`, without "Preview" |
 
 ## 0.9.x to 0.10.x
 
