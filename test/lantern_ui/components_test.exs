@@ -202,6 +202,7 @@ defmodule LanternUI.ComponentsTest do
       assert keys == [
                :accordion,
                :action_bar,
+               :activity_feed,
                :agent_rail,
                :alert,
                :alert_dialog,

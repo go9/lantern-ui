@@ -17,6 +17,17 @@ export const relativeTime = (seconds, lang = "en") => {
     .replace(".", "")
 }
 
+// "12s", "3m 4s", "1h 4m" or "2d 3h": the two largest units.
+export const elapsed = (seconds, lang = "en") => {
+  const s = Math.max(0, Math.trunc(seconds))
+  const [days, hours, minutes] = [Math.trunc(s / 86400), Math.trunc(s / 3600) % 24, Math.trunc(s / 60) % 60]
+  const parts = days ? { days, hours } : hours ? { hours, minutes } : minutes ? { minutes, seconds: s % 60 } : { seconds: s }
+  if (!Intl.DurationFormat) return Object.entries(parts).map(([unit, n]) => n + unit[0]).join(" ")
+  // Zero shows too, so the text keeps its two units.
+  const always = Object.fromEntries(Object.keys(parts).map((unit) => [`${unit}Display`, "always"]))
+  return new Intl.DurationFormat(lang, { style: "narrow", ...always }).format(parts)
+}
+
 const FORMATS = {
   date: { dateStyle: "medium" },
   time: { timeStyle: "medium" },
@@ -34,11 +45,21 @@ const shortStamp = (date) => ({
 
 const shown = new Set()
 let timer
+let ticks = 0
+
+// Every second for a time that counts, and every 15 seconds for the others.
+const tick = () => {
+  ticks++
+  shown.forEach((hook) => {
+    const { format, until } = hook.el.dataset
+    if (format === "elapsed" ? !until : ticks % 15 === 0) hook.updated()
+  })
+}
 
 export const LanternRelativeTime = {
   mounted() {
     shown.add(this)
-    timer ??= setInterval(() => shown.forEach((hook) => hook.updated()), 15000)
+    timer ??= setInterval(tick, 1000)
     this.updated()
   },
 
@@ -47,10 +68,11 @@ export const LanternRelativeTime = {
     const date = new Date(this.el.dateTime)
     const lang = this.el.closest("[lang]")?.lang || "en"
     const full = new Intl.DateTimeFormat(lang, { dateStyle: "long", timeStyle: "short" }).format(date)
-    const { format } = this.el.dataset
+    const { format, until } = this.el.dataset
     const relative = !format || format === "relative"
     const text = relative
       ? relativeTime((date - Date.now()) / 1000, lang)
+      : format === "elapsed" ? elapsed(((until ? new Date(until) : Date.now()) - date) / 1000, lang)
       : new Intl.DateTimeFormat(lang, FORMATS[format] ?? shortStamp(date)).format(date)
     if (this.el.firstChild.data !== text) this.el.firstChild.data = text
     this.el.title = full

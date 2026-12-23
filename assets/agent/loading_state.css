@@ -1,4 +1,9 @@
-.lui-agent-loading { width: fit-content; font-family: var(--lantern-font); }
+.lui-agent-loading { width: fit-content; max-width: 100%; font-family: var(--lantern-font); }
+.lui-agent-loading:has(.lui-agent-loading-end) { width: auto; }
+.lui-agent-loading-end { margin-inline-start: auto; color: var(--lantern-fg-muted); font-size: var(--lui-agent-text-xs); font-variant-numeric: tabular-nums; text-align: end; }
+.lui-agent-loading > code { display: block; margin-top: 0.125rem; overflow: hidden; color: var(--lantern-fg-muted); font-family: var(--lantern-font-mono); font-size: 0.75rem; line-height: 1rem; text-overflow: ellipsis; white-space: nowrap; }
+.lui-agent-loading[data-state="quiet"] .lui-agent-loading-line > * { color: var(--lantern-warning); }
+.lui-agent-loading[data-state="quiet"] [role="status"] { font-weight: 500; }
 .lui-agent-loading-line { display: flex; align-items: baseline; gap: 0.625rem; font-size: var(--lui-agent-text); line-height: 1.5; }
 .lui-agent-loading .lui-agent-shimmer { font-weight: 500; }
 
@@ -35,3 +40,5 @@
 }
 .lui-agent-loading-media .lui-agent-cells { color: var(--lui-agent-dark-fg); }
 .lui-agent-loading-media > :not(.lui-agent-cells) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* A slot beside it makes HEEx pass a block of white space. */
+.lui-agent-loading-media:not(:has(> :not(.lui-agent-cells))) { display: none; }
