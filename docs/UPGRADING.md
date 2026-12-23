@@ -156,6 +156,38 @@ Selectors: `.lui-dt-card-selected` is `.lui-dt-card.lui-row-selected`,
 `[data-part=apply-filters]`, `tr[data-placeholder]` is `tr.lui-tr-placeholder`,
 and the panel `<id>-display` (`.lui-dt-displaypanel`) is `<id>-columns`.
 
+### Form fields
+
+Every one of them behaves like the plain HTML field in LiveView now: `phx-change` on the form carries
+an edit to the server, the focused field keeps what is typed, and a patch writes the server's value.
+A field in a form that does not store its edits can lose them on the next patch, as in HTML.
+
+| Before | Now |
+|---|---|
+| `controlled` on `switch`, `radio` and `slider` | Nothing: the server's value always arrives |
+| `on_change` and `on_change_client` on the same three | `phx-change` on the form, or `phx-click` on a switch without a form. The params are the form's |
+| The events `lantern:switch:set-checked`, `lantern:radio:set-value` and `lantern:slider:set-value` | Assign the new `checked` or `value` |
+| The hooks `LanternSwitch` and `LanternRadio` | Nothing: remove them from a list of hooks written by hand |
+| `<.input type="switch">`, `type="radio"`, `type="slider"` | `<.switch>`, `<.radio>`, `<.slider>`. These rendered a text box; now they raise |
+
+What works differently:
+
+- A checkbox whose name ends in `[]` posts its value when it is ticked and nothing when it is not.
+  Before, it also posted `"false"`. Drop the code that filtered those out, and add
+  `<input type="hidden" name="tags[]" value="">` so that the last one can be unticked.
+- `<.input type="checkbox" name="ids[]" value={42}>` posts 42, as in HTML. Use `checked` to tick it.
+- `color_input` posts its text as it is: `""` with no value, not `"#000000"`. Validate it on the server.
+- Without an `id` or a `field`, a money input, slider or switch gets a generated id, and a radio group
+  none. Before, the id came from the `name`. Give an `id` where a test or a script looks for one.
+- `slider` is one range input, which is `#id` and posts the value. It sends `phx-change` during a drag;
+  add `phx-debounce` if that is too often.
+- `moneyEdit` is no longer exported by `lantern_ui_hooks.js`.
+- Each error of a field has its own id: `<id>-error`, then `<id>-error-2`.
+
+Selectors: `data-zag`, `data-part` and `data-scope` on switch, radio and slider are gone, and so are
+`lui-switch-row`, `lui-radio-legend`, `lui-slider-track`, `lui-slider-range`, `lui-slider-thumb`,
+`lui-checkbox-desc`, `lui-radio-desc` and `lui-form-group-desc`. The last three are `lui-description`.
+
 ### `select`, `autocomplete` and `command`
 
 | Before | Now |

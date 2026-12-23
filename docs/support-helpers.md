@@ -15,9 +15,15 @@ translate_error(message) when is_binary(message) :: String.t()
 ```
 
 This host-facing helper interpolates `%{key}` bindings in a changeset error
-tuple and returns a message string. It performs only interpolation; hosts that
-use Gettext can translate messages before passing explicit `errors` to
-`input/1`. The function is public and intended for form integration, but its
+tuple and returns a message string. It performs only interpolation and is what
+every control with a `field` uses by default. To translate with Gettext, name your
+function once:
+
+```elixir
+config :lantern_ui, :translate_error, {MyAppWeb.CoreComponents, :translate_error}
+```
+
+The function is public and intended for form integration, but its
 stability follows the component's current error contract rather than a separate
 versioned API.
 

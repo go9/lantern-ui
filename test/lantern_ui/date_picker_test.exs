@@ -60,14 +60,20 @@ defmodule LanternUI.DatePickerTest do
     doc = parse(id: "due", help_text: "Any day", errors: ["is closed", "is late"])
 
     assert Floki.attribute(doc, "[role=group]", "aria-invalid") == ["true"]
-    assert Floki.attribute(doc, "[role=group]", "aria-describedby") == ["due-error"]
+    assert Floki.attribute(doc, "[role=group]", "aria-describedby") == ["due-error due-error-2"]
     assert Floki.find(doc, ".lui-input-wrap[data-invalid]") != []
-    assert length(Floki.find(doc, "#due-error .lui-error")) == 2
+
+    assert doc |> Floki.find(".lui-error") |> Floki.attribute("id") == [
+             "due-error",
+             "due-error-2"
+           ]
+
     refute Floki.text(doc) =~ "Any day"
 
     doc = parse(id: "due", help_text: "Any day")
     assert Floki.text(doc) =~ "Any day"
-    assert Floki.find(doc, "[aria-invalid], [aria-describedby], [data-invalid]") == []
+    assert Floki.find(doc, "[aria-invalid], [data-invalid]") == []
+    assert Floki.attribute(doc, "[role=group]", "aria-describedby") == ["due-help"]
   end
 
   test "the calendar gets its limits, as dates or as text" do

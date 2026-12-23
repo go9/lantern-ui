@@ -1,228 +1,79 @@
 defmodule LanternUI.SliderTest do
   use ExUnit.Case, async: true
 
-  import Phoenix.Component
-  import Phoenix.LiveViewTest, only: [rendered_to_string: 1]
+  use Phoenix.Component
+  import Phoenix.LiveViewTest, only: [render_component: 2]
 
   alias LanternUI.ARIAConformance
   alias LanternUI.Components.Slider
 
-  defp render(fun, assigns \\ %{}) do
-    fun.(Map.put(assigns, :__changed__, nil)) |> rendered_to_string()
-  end
+  defp render(attrs), do: render_component(&Slider.slider/1, attrs)
+  defp parse(attrs), do: attrs |> render() |> Floki.parse_fragment!()
 
-  describe "APG slider contract (server render)" do
-    test "thumb carries role=slider with valuenow/min/max and is focusable" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <Slider.slider name="volume" value={40} min={10} max={90} step={5} label="Volume" />
-          """
-        end)
+  defp range(doc, name), do: doc |> Floki.attribute("input[type=range]", name) |> List.first()
 
-      assert html =~ ~s(role="slider")
-      assert html =~ ~s(aria-valuemin="10")
-      assert html =~ ~s(aria-valuemax="90")
-      assert html =~ ~s(aria-valuenow="40")
-      assert html =~ ~s(tabindex="0")
-    end
-
-    test "labelled render passes the ARIA gate (aria-valuetext is hook-updated)" do
-      render(fn assigns ->
-        ~H"""
-        <Slider.slider name="volume" value={40} label="Volume" value_text="{value}%" />
-        """
-      end)
-      |> then(fn html ->
-        assert ARIAConformance.audit(html) == [],
-               "ARIA violations:\n" <> ARIAConformance.report(ARIAConformance.audit(html))
-      end)
-    end
-
-    test "accessible name: aria-labelledby resolves to the label; name fallback without one" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <Slider.slider name="volume" value={40} label="Volume" />
-          """
-        end)
-
-      assert html =~ ~s(aria-labelledby="volume-label")
-      assert html =~ ~s(id="volume-label")
-      refute html =~ ~s(aria-label="volume")
-
-      html =
-        render(fn assigns ->
-          ~H"""
-          <Slider.slider name="volume" value={40} />
-          """
-        end)
-
-      assert html =~ ~s(aria-label="volume")
-      refute html =~ ~s(aria-labelledby="volume-label")
-    end
-
-    test "value_text renders an interpolated aria-valuetext; absent otherwise" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <Slider.slider name="volume" value={40} label="Volume" value_text="{value}%" />
-          """
-        end)
-
-      assert html =~ ~s(aria-valuetext="40%")
-
-      html =
-        render(fn assigns ->
-          ~H"""
-          <Slider.slider name="volume" value={40} label="Volume" />
-          """
-        end)
-
-      refute html =~ "aria-valuetext="
-    end
-
-    test "value is clamped to min..max and defaults to min when nil" do
-      over =
-        render(fn assigns ->
-          ~H"""
-          <Slider.slider name="v" value={500} label="V" />
-          """
-        end)
-
-      under =
-        render(fn assigns ->
-          ~H"""
-          <Slider.slider name="v" value={-5} label="V" />
-          """
-        end)
-
-      empty =
-        render(fn assigns ->
-          ~H"""
-          <Slider.slider name="v" min={20} label="V" />
-          """
-        end)
-
-      assert over =~ ~s(aria-valuenow="100")
-      assert under =~ ~s(aria-valuenow="0")
-      assert empty =~ ~s(aria-valuenow="20")
-    end
-
-    test "disabled removes the thumb from the tab order and marks state" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <Slider.slider name="volume" value={40} label="Volume" disabled />
-          """
-        end)
-
-      assert html =~ ~s(tabindex="-1")
-      assert html =~ ~s(aria-disabled="true")
-      assert html =~ "data-disabled"
+  test "the value is clamped and shown" do
+    for {attrs, value} <- [
+          {%{value: "40"}, "40"},
+          {%{value: 0.5, max: 1}, "0.5"},
+          {%{value: 500}, "100"},
+          {%{value: -5}, "0"},
+          {%{value: "x", min: 20}, "20"},
+          {%{value: nil, min: nil, max: nil}, "0"}
+        ] do
+      doc = parse(Map.merge(%{name: "v", label: "V"}, attrs))
+      assert range(doc, "value") == value
+      assert doc |> Floki.find(".lui-slider-value") |> Floki.text() == value
     end
   end
 
-  describe "hook wiring" do
-    test "hook root has a stable id, the LanternSlider hook, and config data-*" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <Slider.slider name="volume" value={40} step={5} label="Volume" value_text="{value}%" />
-          """
-        end)
-
-      assert html =~ ~s(id="volume-slider")
-      assert html =~ ~s(phx-hook="LanternSlider")
-      assert html =~ ~s(data-min="0")
-      assert html =~ ~s(data-max="100")
-      assert html =~ ~s(data-step="5")
-      assert html =~ ~s(data-value-text="{value}%")
-    end
-
-    test "data-part markers for the hook queries are present" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <Slider.slider name="volume" value={40} label="Volume" />
-          """
-        end)
-
-      for part <- ~w(input control range thumb) do
-        assert html =~ ~s(data-part="#{part}")
-      end
-    end
-
-    test "server renders the position as a CSS custom property" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <Slider.slider name="volume" min={0} max={200} value={50} label="Volume" />
-          """
-        end)
-
-      assert html =~ "--lui-slider-pct: 25.0%"
-    end
+  test "it is one range input, which posts" do
+    doc = parse(%{id: "vol", name: "volume", value: 40, step: 5, rest: %{form: "f"}})
+    assert Floki.attribute(doc, "input", "name") == ["volume"]
+    assert {range(doc, "id"), range(doc, "form")} == {"vol", "f"}
+    assert {range(doc, "min"), range(doc, "max"), range(doc, "step")} == {"0", "100", "5"}
   end
 
-  describe "form integration" do
-    test "hidden input carries id/name/value; phx-change rides on it" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <Slider.slider name="volume" value={40} label="Volume" phx-change="set-volume" />
-          """
-        end)
-
-      assert html =~ ~s(type="hidden")
-      assert html =~ ~s(id="volume")
-      assert html =~ ~s(name="volume")
-      assert html =~ ~s(value="40")
-      assert html =~ ~s(phx-change="set-volume")
-    end
-
-    test "field derives id, name, and value" do
-      form = Phoenix.Component.to_form(%{"volume" => "60"}, as: :settings)
-
-      html =
-        render(
-          fn assigns ->
-            ~H"""
-            <Slider.slider field={@form[:volume]} label="Volume" />
-            """
-          end,
-          %{form: form}
-        )
-
-      assert html =~ ~s(id="settings_volume")
-      assert html =~ ~s(name="settings[volume]")
-      assert html =~ ~s(aria-valuenow="60")
-    end
-
-    test "errors render with a resolvable describedby and flip data-invalid" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <Slider.slider name="volume" value={40} label="Volume" errors={["is out of range"]} />
-          """
-        end)
-
-      assert html =~ "is out of range"
-      assert html =~ ~s(aria-describedby="volume-error")
-      assert html =~ ~s(id="volume-error")
-      assert html =~ ~s(aria-invalid="true")
-      assert html =~ "data-invalid"
-    end
+  test "the filled part follows the value, also when min is max" do
+    assert range(parse(%{value: 50, max: 200}), "style") == "--lui-slider-pct: 25.0%"
+    assert range(parse(%{min: 5, max: 5}), "style") == "--lui-slider-pct: 0%"
   end
 
-  test "consumer class merges after the base class" do
-    html =
-      render(fn assigns ->
-        ~H"""
-        <Slider.slider name="volume" value={40} label="Volume" class="mt-2" />
-        """
-      end)
+  test "the label names it, else aria-label, else the name" do
+    doc = parse(%{id: "v", name: "v", label: "Volume"})
+    assert Floki.attribute(doc, "label", "for") == ["v"]
+    assert range(doc, "aria-label") == nil
 
+    assert range(parse(%{name: "v", rest: %{"aria-label": "Volume"}}), "aria-label") == "Volume"
+    assert range(parse(%{name: "v"}), "aria-label") == "v"
+  end
+
+  test "value_text is shown and read out" do
+    doc = parse(%{name: "v", value: 40, label: "V", value_text: "{value}%"})
+    assert range(doc, "aria-valuetext") == "40%"
+    assert doc |> Floki.find(".lui-slider-value") |> Floki.text() == "40%"
+    assert range(parse(%{name: "v", value: 40}), "aria-valuetext") == nil
+  end
+
+  test "disabled" do
+    assert range(parse(%{name: "v", disabled: true}), "disabled")
+  end
+
+  test "a field gives the id, the name, the value and the errors" do
+    form =
+      to_form(%{"volume" => "60"}, as: :s, errors: [volume: {"too loud", []}], action: :validate)
+
+    doc = parse(%{field: form[:volume], description: "D"})
+    assert {range(doc, "id"), range(doc, "name")} == {"s_volume", "s[volume]"}
+    assert range(doc, "value") == "60"
+    assert range(doc, "aria-invalid") == "true"
+    assert range(doc, "aria-describedby") == "s_volume-description s_volume-error"
+    assert doc |> Floki.find("#s_volume-error") |> Floki.text() =~ "too loud"
+  end
+
+  test "passes the ARIA check, and takes a class" do
+    html = render(%{name: "v", value: 40, label: "V", value_text: "{value}%", class: "mt-2"})
+    assert ARIAConformance.audit(html) == []
     assert html =~ ~s(class="lui-field mt-2")
   end
 end

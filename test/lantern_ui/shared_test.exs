@@ -11,9 +11,6 @@ defmodule LanternUI.SharedTest do
     html =
       rendered_to_string(~H"""
       <.select id="select" name="s" options={["a"]} />
-      <.switch id="switch" name="w" />
-      <.radio id="radio" name="r"><:radio value="a" label="A" /></.radio>
-      <.slider id="slider" name="l" />
       <.tooltip id="tooltip" value="Tip">T</.tooltip>
       <.popover id="popover"><:content>P</:content>P</.popover>
       <.dropdown id="dropdown" label="D"><.dropdown_button>1</.dropdown_button></.dropdown>
@@ -34,7 +31,7 @@ defmodule LanternUI.SharedTest do
       """)
 
     mounted = html |> Floki.parse_fragment!() |> Floki.attribute("[phx-mounted]", "phx-mounted")
-    assert length(mounted) >= 13
+    assert length(mounted) >= 9
 
     for command <- mounted, [_kind, args] <- Jason.decode!(command), args["to"] do
       assert %{"to" => %{"inner" => _}} = args

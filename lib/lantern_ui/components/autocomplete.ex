@@ -139,6 +139,7 @@ defmodule LanternUI.Components.Autocomplete do
         options: Select.put_option_ids(options, assigns.id && "#{assigns.id}-option-"),
         value: List.first(values),
         text: Enum.find_value(options, &(&1.selected && &1.label)),
+        ref: assigns.id,
         control: control,
         input: input
       )
@@ -146,7 +147,9 @@ defmodule LanternUI.Components.Autocomplete do
     ~H"""
     <div class={Class.merge(["lui-field", @class])} data-size={@size}>
       <Form.label :if={@label} for={@id} sublabel={@sublabel}>{@label}</Form.label>
-      <p :if={@description} class="lui-description">{@description}</p>
+      <p :if={@description} id={@ref && "#{@ref}-description"} class="lui-description">
+        {@description}
+      </p>
       <div
         id={"#{@id}-ac"}
         class="lui-autocomplete"
@@ -180,7 +183,7 @@ defmodule LanternUI.Components.Autocomplete do
             aria-autocomplete="list"
             aria-controls={"#{@id}-listbox"}
             aria-invalid={@errors != [] && "true"}
-            aria-describedby={@errors != [] && "#{@id}-error"}
+            {Shared.described(@ref, @errors, @description, @help_text, @input)}
             {@input}
           />
           <span :for={slot <- @inner_suffix} class="lui-inner-affix">{render_slot(slot)}</span>
@@ -239,10 +242,7 @@ defmodule LanternUI.Components.Autocomplete do
           </div>
         </div>
       </div>
-      <div :if={@errors != []} id={"#{@id}-error"}>
-        <Form.error :for={msg <- @errors}>{msg}</Form.error>
-      </div>
-      <p :if={@help_text && @errors == []} class="lui-help">{@help_text}</p>
+      <Shared.field_footer id={@ref} errors={@errors} help_text={@help_text} />
     </div>
     """
   end

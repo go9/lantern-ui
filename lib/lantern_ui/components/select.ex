@@ -152,7 +152,8 @@ defmodule LanternUI.Components.Select do
     |> assign(
       # Zag's own item ids, so that a patch finds the items again.
       options: put_option_ids(options, assigns.id && "select:#{assigns.id}-select:option:"),
-      values: values
+      values: values,
+      ref: assigns.id
     )
     |> field()
   end
@@ -161,12 +162,11 @@ defmodule LanternUI.Components.Select do
     ~H"""
     <div class={Class.merge(["lui-field", @class])} data-size={@size}>
       <Form.label :if={@label} for={@id} sublabel={@sublabel}>{@label}</Form.label>
-      <p :if={@description} class="lui-description">{@description}</p>
+      <p :if={@description} id={@ref && "#{@ref}-description"} class="lui-description">
+        {@description}
+      </p>
       {if @native, do: native(assigns), else: rich(assigns)}
-      <div :if={@errors != []} id={"#{@id}-error"}>
-        <Form.error :for={msg <- @errors}>{msg}</Form.error>
-      </div>
-      <p :if={@help_text && @errors == []} class="lui-help">{@help_text}</p>
+      <Shared.field_footer id={@ref} errors={@errors} help_text={@help_text} />
     </div>
     """
   end
@@ -180,7 +180,7 @@ defmodule LanternUI.Components.Select do
         disabled={@disabled}
         class={["lui-select-native", @errors != [] && "lui-invalid"]}
         aria-invalid={@errors != [] && "true"}
-        aria-describedby={@errors != [] && "#{@id}-error"}
+        {Shared.described(@ref, @errors, @description, @help_text, @rest)}
         {@rest}
       >
         <option :if={@prompt} value="">{@prompt}</option>
@@ -253,7 +253,7 @@ defmodule LanternUI.Components.Select do
           disabled={@disabled}
           aria-haspopup={if @search?, do: "dialog", else: "listbox"}
           aria-expanded="false"
-          aria-describedby={@errors != [] && "#{@id}-error"}
+          {Shared.described(@ref, @errors, @description, @help_text, @button)}
           {@button}
         >
           <span class="lui-select-value" data-placeholder={@placeholder} data-empty={!@text}>

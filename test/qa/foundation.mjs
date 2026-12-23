@@ -134,12 +134,12 @@ check("scope: a tree leaves attributes outside it to the server", async (page) =
   assert.equal(await page.$eval("#outsider", (el) => el.getAttribute("aria-selected")), "true")
 })
 
-check("scope: controlled radio, slider, accordion, tabs and pager follow the server", async (page) => {
+check("scope: a radio, a slider, accordion, tabs and pager follow the server", async (page) => {
   await page.click("#other")
   await settle()
   const state = await page.evaluate(() => ({
     radio: document.querySelector('#radio input[value="b"]').checked,
-    slider: document.querySelector("#slider-slider [role=slider]").getAttribute("aria-valuenow"),
+    slider: document.querySelector("#slider").value,
     accordion: [...document.querySelectorAll("#accordion button")].map((b) => b.getAttribute("aria-expanded")),
     tabs: [...document.querySelectorAll("#tabs [role=tab]")].map((tab) => tab.getAttribute("aria-selected")),
     pager: document.querySelector("#pager [aria-current=page]")?.textContent.trim(),
@@ -152,21 +152,21 @@ const patch = async (page) => {
   await page.evaluate(() => document.querySelector("#tick").click())
   await settle()
 }
-const focused = (page) => page.evaluate(() => document.activeElement.closest("[phx-hook]")?.id)
+const focused = (page) => page.evaluate(() => document.activeElement.closest("[phx-hook], fieldset")?.id)
 
 check("patch: a slider keeps focus and its value", async (page) => {
-  await page.focus("#free-slider-slider [role=slider]")
+  await page.focus("#free-slider")
   await page.keyboard.press("ArrowRight")
   await settle()
   await patch(page)
-  assert.equal(await focused(page), "free-slider-slider")
+  assert.equal(await focused(page), "free-slider")
   await page.keyboard.press("ArrowRight")
   await settle()
-  assert.equal(await page.$eval("#free-slider-slider [role=slider]", (el) => el.getAttribute("aria-valuenow")), "22")
+  assert.equal(await page.$eval("#free-slider", (el) => el.value), "22")
 })
 
 for (const [name, selector, keys] of [
-  ["slider", "#c-slider-slider [role=slider]", ["ArrowRight"]],
+  ["slider", "#c-slider", ["ArrowRight"]],
   ["radio", "#c-radio input[type=radio]", ["ArrowDown"]],
   ["switch", "#c-switch", ["Space"]],
   ["checkbox", "#c-checkbox", ["Space"]],
@@ -198,7 +198,7 @@ check("names: every label a widget points at exists", async (page) => {
 })
 
 check("names: a labelled slider has an accessible name", async (page) => {
-  const thumb = await page.$("#c-slider-slider [role=slider]")
+  const thumb = await page.$("#c-slider")
   assert.equal((await page.accessibility.snapshot({ root: thumb })).name, "Volume")
 })
 

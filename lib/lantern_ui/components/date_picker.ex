@@ -200,10 +200,11 @@ defmodule LanternUI.Components.DatePicker do
       |> Shared.put_id(assigns.id, "date-picker")
       |> assign(
         mode: mode,
+        ref: assigns.id,
         errors: assigns.errors || [],
         precision: assigns[:precision],
         calendar?: mode != "time",
-        rest: Map.put_new(assigns.rest, :"aria-label", assigns.label)
+        rest: Map.put_new(assigns.rest, :"aria-label", assigns.label) |> describe(assigns)
       )
 
     ~H"""
@@ -214,7 +215,9 @@ defmodule LanternUI.Components.DatePicker do
       phx-hook="LanternPicker"
     >
       <Form.label :if={@label} for={@id} sublabel={@sublabel}>{@label}</Form.label>
-      <p :if={@description} class="lui-description">{@description}</p>
+      <p :if={@description} id={@ref && "#{@ref}-description"} class="lui-description">
+        {@description}
+      </p>
       <.control
         id={@id}
         name={@name}
@@ -235,21 +238,25 @@ defmodule LanternUI.Components.DatePicker do
         min={@min}
         max={@max}
       />
-      <p :if={@help_text && @errors == []} class="lui-help">{@help_text}</p>
-      <.errors id={@id} errors={@errors} />
+      <Shared.field_footer id={@ref} errors={@errors} help_text={@help_text} />
     </div>
     """
   end
 
+  defp describe(rest, assigns) do
+    errors = assigns.errors || []
+
+    rest
+    |> Map.merge(
+      Map.new(
+        Shared.described(assigns.id, errors, assigns[:description], assigns[:help_text], rest)
+      )
+    )
+    |> Map.merge(if errors == [], do: %{}, else: %{"aria-invalid": "true"})
+  end
+
   # The field, with the button of the calendar in it.
   defp control(assigns) do
-    invalid =
-      if assigns.errors == [],
-        do: %{},
-        else: %{"aria-invalid": "true", "aria-describedby": "#{assigns.id}-error"}
-
-    assigns = assign(assigns, :rest, Map.merge(assigns.rest, invalid))
-
     ~H"""
     <DatetimeField.field
       id={@id}
@@ -296,14 +303,6 @@ defmodule LanternUI.Components.DatePicker do
       data-max={Dates.to_date(@max)}
       data-words={Dates.words(:calendar)}
     >
-    </div>
-    """
-  end
-
-  defp errors(assigns) do
-    ~H"""
-    <div :if={@errors != []} id={"#{@id}-error"}>
-      <Form.error :for={error <- @errors}>{error}</Form.error>
     </div>
     """
   end
@@ -355,7 +354,7 @@ defmodule LanternUI.Components.DatePicker do
       for {field, label} <- [{assigns.start_field, "First day"}, {assigns.end_field, "Last day"}] do
         %{__changed__: nil, field: field, id: nil, name: nil, value: nil}
         |> Shared.assign_field()
-        |> Map.put(:rest, %{"aria-label": Shared.translate(label)})
+        |> then(&Map.put(&1, :rest, describe(%{"aria-label": Shared.translate(label)}, &1)))
       end
 
     assigns =
@@ -407,8 +406,8 @@ defmodule LanternUI.Components.DatePicker do
         min={@min}
         max={@max}
       />
-      <.errors id={@first.id} errors={@first.errors} />
-      <.errors id={@last.id} errors={@last.errors} />
+      <Shared.field_footer id={@first.id} errors={@first.errors} help_text={nil} />
+      <Shared.field_footer id={@last.id} errors={@last.errors} help_text={nil} />
     </div>
     """
   end

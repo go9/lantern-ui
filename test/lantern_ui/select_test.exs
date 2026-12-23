@@ -188,7 +188,7 @@ defmodule LanternUI.SelectTest do
     assert html_attr(doc, "select", "disabled") != []
   end
 
-  test "errors replace the help text, and one element describes them all" do
+  test "errors replace the help text, and all of them describe the control" do
     assigns = %{}
 
     for native <- [false, true] do
@@ -199,8 +199,8 @@ defmodule LanternUI.SelectTest do
         <.select id="s" name="s" native={@native} errors={["is off", "is old"]} help_text="Help" />
         """)
 
-      assert text(doc, "#s-error") =~ ~r/is off.*is old/s
-      assert html_attr(doc, "#s", "aria-describedby") == ["s-error"]
+      assert text(doc, "#s-error") <> text(doc, "#s-error-2") == "is offis old"
+      assert html_attr(doc, "#s", "aria-describedby") == ["s-error s-error-2"]
       assert [_] = Floki.find(doc, ".lui-invalid")
       refute Floki.text(doc) =~ "Help"
     end
@@ -276,7 +276,8 @@ defmodule LanternUI.SelectTest do
         assert ids == Enum.uniq(ids)
         assert [a, b] = html_attr(doc, control, "id")
         assert html_attr(doc, "label", "for") == [a, b]
-        assert html_attr(doc, control, "aria-describedby") == [a <> "-error", b <> "-error"]
+        # A generated id changes with the error, so the control holds the text itself.
+        assert html_attr(doc, control, "aria-description") == ["no", "no"]
       end
     end
   end

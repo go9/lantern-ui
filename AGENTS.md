@@ -38,7 +38,10 @@ BASE=http://127.0.0.1:4013 CHROME_PATH="/Applications/Brave Browser.app/Contents
 ## Rules
 
 - Public attrs and slots are API. Before 1.0 they may go without a deprecation step: Phoenix warns about an unknown one at compile time. Each removal and rename needs a line in `docs/UPGRADING.md` that says what to write instead, and one in `CHANGELOG.md`.
-- In a widget that Lantern draws itself, a value that changes on the server always wins; until then, what the person did stays. No `controlled` attr for that. Native fields work as in HTML.
+- In a widget that Lantern draws itself, a value that changes on the server always wins; until then, what the person did stays. No `controlled` attr for that.
+- A native form field behaves like a plain HTML field in LiveView, no better and no worse. No hook holds its value. `test/qa/forms.mjs` compares the two.
+- An `id` is the caller's, else the form field's, else a generated one (`Shared.put_id`). Never build it from `name`: two controls may share one.
+- An optional attr that is `nil` means its default.
 - Style with `lui-*` classes and `--lantern-*` tokens. No hardcoded colours, no arbitrary pixel values.
 - Grouped lists / group headers are banned. Lists are flat: a status column on each row, filter chips with counts.
 - Hooks must be safe to destroy at any time (`destroyed()` runs on every LiveView redirect, even if `mounted()` returned early).

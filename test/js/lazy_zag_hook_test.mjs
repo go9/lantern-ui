@@ -3,17 +3,16 @@ import { test } from "node:test"
 import { hooks, mountHook } from "./helpers/dom.mjs"
 import { mountZag, sleep, waitFor } from "./helpers/zag_mount.mjs"
 
-const ZAG_HOOKS = [
+const LAZY_HOOKS = [
   "LanternOverlay", "LanternSlider", "LanternSelect", "LanternModal", "LanternSheet",
-  "LanternDropdown", "LanternTooltip", "LanternSwitch", "LanternRadio",
-  "LanternAccordion", "LanternTabs", "LanternPagination",
-  "ChartInteraction", "LanternCalendar", "LanternDatetimeField", "LanternPicker",
+  "LanternDropdown", "LanternTooltip", "LanternAccordion", "LanternTabs", "LanternPagination",
+  "LanternMoney", "ChartInteraction", "LanternCalendar", "LanternDatetimeField", "LanternPicker",
 ]
 const CALLBACKS = ["beforeUpdate", "updated", "disconnected", "reconnected", "destroyed"]
 
 const root = { hasAttribute: (name) => name === "data-zag" }
 
-for (const name of ZAG_HOOKS) {
+for (const name of LAZY_HOOKS) {
   test(`${name} forwards every lifecycle callback to the hook it loads`, () => {
     const seen = []
     const ctx = Object.create(hooks.Hooks[name])

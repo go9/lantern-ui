@@ -50,7 +50,7 @@ defmodule LanternUI.FormFeedbackTest do
       assert html =~ "checked"
     end
 
-    test "size and color data attrs" do
+    test "size and color" do
       html =
         render(fn assigns ->
           ~H"""
@@ -59,7 +59,7 @@ defmodule LanternUI.FormFeedbackTest do
         end)
 
       assert html =~ ~s(data-size="lg")
-      assert html =~ ~s(data-color="danger")
+      assert html =~ "--lui-c: var(--lantern-danger)"
     end
   end
 

@@ -7,7 +7,7 @@ import test from "node:test"
 import { hooks } from "./helpers/dom.mjs"
 
 const sources = await Promise.all(
-  ["lantern_ui_hooks.js", "hooks/dates.js"].map((file) => readFile(new URL(`../../assets/js/${file}`, import.meta.url), "utf8"))
+  ["lantern_ui_hooks.js", "hooks/charts.js", "hooks/dates.js", "hooks/forms.js"].map((file) => readFile(new URL(`../../assets/js/${file}`, import.meta.url), "utf8"))
 )
 const standalone = await import("../../priv/static/lantern_ui_hooks.standalone.js")
 

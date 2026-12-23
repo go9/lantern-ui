@@ -16,35 +16,40 @@ defmodule LanternUI.ARIAConformanceTest do
   alias LanternUI.ARIAConformance
   alias LanternUI.Charts
   alias LanternUI.Components.Accordion
-  alias LanternUI.Components.Stat
-  alias LanternUI.Components.Skeleton
-  alias LanternUI.Components.Separator
-  alias LanternUI.Components.Loading
-  alias LanternUI.Components.EmptyState
-  alias LanternUI.Components.DescriptionList
-  alias LanternUI.Components.Card
   alias LanternUI.Components.Alert
   alias LanternUI.Components.AlertDialog
   alias LanternUI.Components.Autocomplete
   alias LanternUI.Components.Avatar
   alias LanternUI.Components.Button
   alias LanternUI.Components.Calendar
+  alias LanternUI.Components.Card
+  alias LanternUI.Components.Checkbox
+  alias LanternUI.Components.ColorInput
   alias LanternUI.Components.Command
+  alias LanternUI.Components.DataTable
   alias LanternUI.Components.DatePicker
   alias LanternUI.Components.DatetimeField
-  alias LanternUI.Components.DataTable
+  alias LanternUI.Components.DescriptionList
   alias LanternUI.Components.Dropdown
+  alias LanternUI.Components.EmptyState
+  alias LanternUI.Components.Form
+  alias LanternUI.Components.Loading
   alias LanternUI.Components.Menu
   alias LanternUI.Components.MessageScroller
   alias LanternUI.Components.Modal
   alias LanternUI.Components.Popover
+  alias LanternUI.Components.Radio
   alias LanternUI.Components.ScrollArea
   alias LanternUI.Components.Select
+  alias LanternUI.Components.Separator
   alias LanternUI.Components.Sheet
+  alias LanternUI.Components.Skeleton
   alias LanternUI.Components.Slider
+  alias LanternUI.Components.Stat
   alias LanternUI.Components.Switch
   alias LanternUI.Components.Table
   alias LanternUI.Components.Tabs
+  alias LanternUI.Components.Textarea
   alias LanternUI.Components.Tooltip
   alias LanternUI.Components.Tree
 
@@ -315,9 +320,23 @@ defmodule LanternUI.ARIAConformanceTest do
       |> assert_conformant(hook_owned: @hook_owned ++ ["aria-label"])
     end
 
-    test "slider: role=slider carries valuenow/min/max and a resolvable label" do
-      # aria-valuenow/valuetext are server-rendered literals the LanternSlider
-      # hook rewrites on drag/keys — nothing is hook-exclusive, so no exemptions.
+    test "form controls: every aria-describedby names a description, a help line or an error" do
+      render(fn assigns ->
+        ~H"""
+        <Form.input id="i" name="i" label="I" description="D" help_text="H" />
+        <Textarea.textarea id="t" name="t" label="T" errors={["no", "still no"]} />
+        <Checkbox.checkbox id="c" name="c" label="C" errors={["no"]} />
+        <ColorInput.color_input id="k" name="k" label="K" help_text="H" />
+        <Radio.radio id="r" name="r" label="R" description="D" errors={["no"]}>
+          <:radio value="a" label="A" />
+        </Radio.radio>
+        <Switch.switch id="s" name="s" label="S" description="D" errors={["no"]} checked />
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "slider: the range input has a label and reads out its text" do
       render(fn assigns ->
         ~H"""
         <Slider.slider name="volume" value={40} label="Volume" value_text="{value}%" />
@@ -459,18 +478,6 @@ defmodule LanternUI.ARIAConformanceTest do
   end
 
   describe "defect list (#945) — regenerated mechanically, not by hand" do
-    test "switch: no role=switch, so no aria-checked state is exposed" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <Switch.switch name="dark" checked={true} label="Dark mode" />
-          """
-        end)
-
-      refute html =~ ~s(role="switch"),
-             "switch now declares role=switch — promote it into the conformant block"
-    end
-
     test "select: trigger controls the listbox; the zag hook owns the idref at runtime" do
       # Promoted from the defect list by the Zag prototype (flicker #3416):
       # `getTriggerProps` wires `aria-controls` to the content id on mount

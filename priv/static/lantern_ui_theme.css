@@ -537,8 +537,7 @@
 [data-lantern-theme="shadcn"] .lui-btn[data-size="icon-sm"] {
   width: 2rem;
 }
-[data-lantern-theme="shadcn"] .lui-field[data-size="sm"] .lui-input-wrap,
-[data-lantern-theme="shadcn"] .lui-field[data-size="sm"] .lui-color-wrap {
+[data-lantern-theme="shadcn"] .lui-field[data-size="sm"] .lui-input-wrap {
   height: 2rem;
 }
 [data-lantern-theme="shadcn"] .lui-input::placeholder,
