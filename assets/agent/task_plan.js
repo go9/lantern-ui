@@ -1,6 +1,6 @@
 // task_plan: the person opens a finished plan, and edits a proposed one. The list they edit belongs
 // to the browser until they finish, so that no patch can change it.
-import { calm } from "./parts.js"
+import { calm, onEscape } from "./parts.js"
 
 const GLIDE = 180
 const EASE = "cubic-bezier(0.2, 0, 0, 1)"
@@ -16,12 +16,26 @@ export const LanternAgentTaskPlan = {
     this.list?.addEventListener("pointerup", (e) => this.drop(e))
     this.list?.addEventListener("pointercancel", (e) => this.drop(e))
   },
+  beforeUpdate() {
+    this.focused = this.el.contains(document.activeElement)
+  },
   updated() {
     if (this.el.dataset.state !== "done") this.el.removeAttribute("data-open")
-    if (this.el.dataset.state !== "proposed") this.el.removeAttribute("data-editing")
+    if (this.el.dataset.state !== "proposed") this.close()
+    this.keepFocus()
   },
   destroyed() {
     clearTimeout(this.held?.settle)
+    this.release?.()
+  },
+
+  // The button or the field that had the focus may be gone, or on its way out.
+  keepFocus() {
+    const at = document.activeElement
+    const gone = `${this.editing() ? "" : "[data-part=list], [data-part=add], "}li:not([data-state=waiting]) .lui-agent-plan-ask`
+    if (at === document.body ? this.focused : this.el.contains(at) && at.closest(gone)) {
+      ;(this.el.querySelector("[data-part=edit]") ?? this.el).focus({ preventScroll: true })
+    }
   },
 
   editing() {
@@ -55,8 +69,7 @@ export const LanternAgentTaskPlan = {
       e.stopPropagation()
       fn()
     }
-    if (e.key === "Escape") stop(() => this.finish())
-    else if (e.target.matches("input")) {
+    if (e.target.matches("input")) {
       if (e.key === "Enter" && !e.isComposing) stop(() => e.target.value.trim() && this.add(row))
       else if (e.key === "Backspace" && !e.target.value) stop(() => this.remove(row))
     } else if (e.target.dataset.part === "grip" && /^Arrow(Up|Down)$/.test(e.key)) {
@@ -82,14 +95,21 @@ export const LanternAgentTaskPlan = {
     )
     this.label()
     this.el.toggleAttribute("data-editing", true)
+    this.release = onEscape(this.el, () => this.finish())
+  },
+  close() {
+    this.release?.()
+    this.el.removeAttribute("data-editing")
+    this.keepFocus()
   },
   // The list goes to the server without its empty rows. It is shown until the answer is in the page.
   finish() {
     this.land()
+    this.release()
     const steps = this.rows()
       .map((row) => ({ id: row.dataset.id ?? null, title: row.querySelector("input").value.trim() }))
       .filter(({ title }) => title)
-    const close = () => this.el.removeAttribute("data-editing")
+    const close = () => this.close()
     if (!steps.length) return close()
     const target = this.el.getAttribute("phx-target")
     if (target) this.pushEventTo(target, this.el.dataset.onEdit, { steps }, close)

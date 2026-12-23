@@ -21,7 +21,8 @@ defmodule LanternUI.Agent.TaskPlan do
     "waiting" => "Waiting for you",
     "done" => "Done",
     "skipped" => "Skipped",
-    "stopped" => "Stopped"
+    "stopped" => "Stopped",
+    "failed" => "Failed"
   }
 
   @doc ~S"""
@@ -29,6 +30,7 @@ defmodule LanternUI.Agent.TaskPlan do
   no button.
 
       <.task_plan
+        id="restock"
         title="Restock for the weekend"
         state={@plan.state}
         started_at={@plan.started_at}
@@ -70,12 +72,12 @@ defmodule LanternUI.Agent.TaskPlan do
 
   attr(:state, :string,
     default: "proposed",
-    values: ~w(proposed running waiting done stopped),
+    values: ~w(proposed running waiting done stopped failed),
     doc: "`waiting` means for the person."
   )
 
   attr(:started_at, DateTime, default: nil, doc: "Shows a clock that runs from here, in UTC.")
-  attr(:finished_at, DateTime, default: nil, doc: "When it was done or stopped.")
+  attr(:finished_at, DateTime, default: nil, doc: "When it was done, stopped or failed.")
   attr(:on_edit, :string, default: nil, doc: "Event that gets the steps after they were edited.")
   attr(:on_run, :any, default: nil, doc: "Event or `JS` command of `Run plan`.")
   attr(:on_stop, :any, default: nil, doc: "Event or `JS` command of `Stop`.")
@@ -91,9 +93,9 @@ defmodule LanternUI.Agent.TaskPlan do
 
   slot :step, required: true, doc: "One step. Its text is what there is to do." do
     attr(:id, :string, doc: "Comes back with the events.")
-    attr(:state, :string, values: ~w(todo running waiting done skipped stopped))
+    attr(:state, :string, values: ~w(todo running waiting done skipped stopped failed))
     attr(:doing, :string, doc: "The same in other words while it runs: `Pulling the sales`.")
-    attr(:result, :string, doc: "What came of it, at the right once it is done.")
+    attr(:result, :string, doc: "What came of it, at the right once it is done or has failed.")
     attr(:ask, :string, doc: "What the person has to decide while it is `waiting`.")
   end
 
@@ -121,6 +123,7 @@ defmodule LanternUI.Agent.TaskPlan do
       aria-labelledby={"#{@id}-title"}
       data-state={@state}
       data-on-edit={@on_edit}
+      tabindex="-1"
       phx-hook="LanternAgentTaskPlan"
       phx-mounted={JS.ignore_attributes(["data-editing", "data-open"])}
       {@rest}
@@ -162,9 +165,13 @@ defmodule LanternUI.Agent.TaskPlan do
               <Badge.badge color="neutral" class="lui-agent-tag" data-on={@state == "stopped"}>
                 Stopped
               </Badge.badge>
+              <Badge.badge color="danger" class="lui-agent-tag" data-on={@state == "failed"}>
+                Failed
+              </Badge.badge>
             </span>
             <Button.button
               :if={@state == "done"}
+              type="button"
               size="icon-sm"
               variant="ghost"
               aria-label="Fold the plan"
@@ -189,6 +196,7 @@ defmodule LanternUI.Agent.TaskPlan do
             <span>{foot(@state, @at, @done, @total)}<time :if={@state == "done" && @took}>{@took}</time></span>
             <Button.button
               :if={@state == "proposed" && @on_edit}
+              type="button"
               variant="ghost"
               size="sm"
               class="lui-agent-btn"
@@ -198,6 +206,7 @@ defmodule LanternUI.Agent.TaskPlan do
             </Button.button>
             <Button.button
               :if={@state == "proposed" && @on_run}
+              type="button"
               variant="solid"
               size="sm"
               class="lui-agent-btn"
@@ -209,6 +218,7 @@ defmodule LanternUI.Agent.TaskPlan do
             </Button.button>
             <Button.button
               :if={@live? && @on_stop}
+              type="button"
               variant="ghost"
               size="sm"
               class="lui-agent-btn lui-agent-plan-stop"
@@ -218,7 +228,8 @@ defmodule LanternUI.Agent.TaskPlan do
               Stop
             </Button.button>
             <Button.button
-              :if={@state in ~w(done stopped) && @on_restart}
+              :if={@state in ~w(done stopped failed) && @on_restart}
+              type="button"
               variant="ghost"
               size="sm"
               class="lui-agent-btn"
@@ -248,7 +259,8 @@ defmodule LanternUI.Agent.TaskPlan do
       aria-current={@step[:state] in ~w(running waiting) && "step"}
     >
       <div class="lui-agent-plan-step">
-        <.mark id={@id} state={@step[:state] || "todo"} />
+        <%!-- Alone in here: what follows a new mark in the same parent is made anew by a patch. --%>
+        <span><.mark id={@id} state={@step[:state] || "todo"} /></span>
         <span class="lui-agent-plan-text">
           <span data-part="title" aria-hidden={@step[:state] == "running" && "true"}>{render_slot(
             @step
@@ -257,7 +269,7 @@ defmodule LanternUI.Agent.TaskPlan do
             {@step[:doing] || render_slot(@step)}
           </.shimmer></span>
         </span>
-        <span :if={@step[:state] == "done" && @step[:result]} class="lui-agent-plan-result">{@step[
+        <span :if={@step[:state] in ~w(done failed) && @step[:result]} class="lui-agent-plan-result">{@step[
           :result
         ]}</span>
         <span :if={@step[:state] == "skipped"} class="lui-agent-plan-result" aria-hidden="true">Skipped</span>
@@ -268,6 +280,7 @@ defmodule LanternUI.Agent.TaskPlan do
             <p>{@step[:ask]}</p>
             <Button.button
               :if={@on_approve}
+              type="button"
               variant="solid"
               size="sm"
               class="lui-agent-btn"
@@ -279,6 +292,7 @@ defmodule LanternUI.Agent.TaskPlan do
             </Button.button>
             <Button.button
               :if={@on_skip}
+              type="button"
               variant="ghost"
               size="sm"
               class="lui-agent-btn"
@@ -305,6 +319,7 @@ defmodule LanternUI.Agent.TaskPlan do
     ~H"""
     <span id={@id && "#{@id}-#{@state}"} class="lui-agent-plan-mark" data-state={@state}>
       <.icon :if={@state == "done"} name="check" />
+      <.icon :if={@state == "failed"} name="x-mark" />
       <svg
         :if={@state == "waiting"}
         class="lui-icon"
@@ -316,7 +331,7 @@ defmodule LanternUI.Agent.TaskPlan do
       >
         <path d="M12 5v7.5l4.5 2.5" />
       </svg>
-      <span :if={@id} class="lui-sr-only">{@word}</span>
+      <span :if={@id && @word} class="lui-sr-only">{@word}</span>
     </span>
     """
   end
@@ -334,7 +349,14 @@ defmodule LanternUI.Agent.TaskPlan do
               <path d="M9 4.3a1.7 1.7 0 1 0 .01 0zm6 0a1.7 1.7 0 1 0 .01 0zm-6 6a1.7 1.7 0 1 0 .01 0zm6 0a1.7 1.7 0 1 0 .01 0zm-6 6a1.7 1.7 0 1 0 .01 0zm6 0a1.7 1.7 0 1 0 .01 0z" />
             </svg>
           </button>
-          <input type="text" autocomplete="off" placeholder="Describe the step" aria-label="Step" />
+          <%!-- form="": it does not belong to a form around the plan. --%>
+          <input
+            type="text"
+            form=""
+            autocomplete="off"
+            placeholder="Describe the step"
+            aria-label="Step"
+          />
           <button type="button" data-part="remove" aria-label="Remove step"><.icon name="x-mark" /></button>
         </li>
       </ol>
@@ -348,18 +370,20 @@ defmodule LanternUI.Agent.TaskPlan do
 
   defp took(_assigns), do: nil
 
-  defp status("proposed", _step), do: nil
   defp status("done", _step), do: "Plan finished"
   defp status("waiting", %{ask: ask}) when is_binary(ask), do: "Waiting for you: #{ask}"
   defp status("waiting", _step), do: "Waiting for you"
   defp status("stopped", _step), do: "Stopped"
+  defp status("failed", _step), do: "Failed"
   defp status("running", _step), do: "Running"
+  defp status(_state, _step), do: nil
 
-  defp foot("proposed", _at, _done, _total), do: nil
   defp foot("waiting", at, _done, _total), do: at && "Paused on step #{at}"
   defp foot("running", at, _done, total), do: at && "Step #{at} of #{total}"
   defp foot("stopped", _at, done, total), do: "Stopped after #{done} of #{total}"
+  defp foot("failed", _at, done, total), do: "Failed after #{done} of #{total}"
   defp foot("done", _at, done, total), do: summary(done, total) <> " "
+  defp foot(_state, _at, _done, _total), do: nil
 
   defp summary(total, total), do: count(total)
   defp summary(done, total), do: "#{done} of #{count(total)}"

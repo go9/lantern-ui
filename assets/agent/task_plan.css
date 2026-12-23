@@ -1,3 +1,4 @@
+.lui-agent-plan:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: 2px; }
 .lui-agent-plan { width: 100%; max-width: 27.5rem; overflow: hidden; font-size: var(--lui-agent-text); line-height: 1.5; }
 .lui-agent-plan :is(ol, p) { margin: 0; padding: 0; list-style: none; }
 .lui-agent-plan :is(.lui-agent-plan-line, .lui-agent-plan-edit button, input) { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; }
@@ -49,15 +50,17 @@
 .lui-agent-plan-result { flex: none; max-width: 45%; overflow-wrap: anywhere; text-align: end; font-size: var(--lui-agent-text-2xs); font-variant-numeric: tabular-nums; color: var(--lantern-fg-subtle); animation: lui-agent-fade 250ms var(--lui-agent-ease); }
 [data-state="done"] > * > .lui-agent-plan-result { font-family: var(--lantern-font-mono); }
 
-.lui-agent-plan-mark { position: relative; display: grid; place-items: center; flex: none; width: 1rem; height: 1rem; border-radius: 999px; background: var(--lui-agent-success); color: var(--lantern-success-fg); animation: lui-agent-land 220ms var(--lui-agent-ease); }
+.lui-agent-plan-mark { position: relative; display: grid; place-items: center; flex: none; width: 1rem; height: 1rem; border-radius: 999px; animation: lui-agent-land 220ms var(--lui-agent-ease); }
 @keyframes lui-agent-land { from { opacity: 0; transform: scale(0.75); } }
 .lui-agent-plan-mark .lui-icon { width: 0.5625rem; height: 0.5625rem; stroke-width: 3.6; }
+.lui-agent-plan-mark[data-state="done"] { background: var(--lui-agent-success); color: var(--lantern-success-fg); }
+.lui-agent-plan-mark[data-state="failed"] { background: var(--lui-agent-danger); color: var(--lantern-danger-fg); }
 .lui-agent-plan-mark[data-state="waiting"] { background: var(--lui-agent-warning); color: var(--lantern-warning-fg); }
 .lui-agent-plan-mark[data-state="waiting"] .lui-icon { width: 0.625rem; height: 0.625rem; stroke-width: 3.2; }
 .lui-agent-plan-mark[data-state="stopped"] { background: var(--lui-agent-mark); color: var(--lantern-surface-raised); }
 .lui-agent-plan-mark[data-state="stopped"]::before, .lui-agent-plan-stop::before { content: ""; width: 0.375rem; height: 0.375rem; border-radius: 1.5px; background: currentColor; }
-.lui-agent-plan-mark:is([data-state="todo"], [data-state="skipped"], [data-state="running"]) { background: none; }
-.lui-agent-plan-mark:is([data-state="todo"], [data-state="skipped"])::before,
+/* Any other state is still to do. */
+.lui-agent-plan-mark:not(:has(svg), [data-state="stopped"], [data-state="running"])::before,
 .lui-agent-plan-mark[data-state="running"]::after {
   content: "";
   position: absolute;

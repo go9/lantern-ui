@@ -32,7 +32,7 @@ defmodule LanternUI.Agent.TaskPlanTest do
           title="Restock"
           state={@state}
           started_at={(@state != "proposed" && ~U[2026-12-01 09:00:00Z]) || nil}
-          finished_at={(@state in ~w(done stopped) && ~U[2026-12-01 09:01:05Z]) || nil}
+          finished_at={(@state in ~w(done stopped failed) && ~U[2026-12-01 09:01:05Z]) || nil}
           phx-target="#here"
           {@events}
         >
@@ -71,6 +71,9 @@ defmodule LanternUI.Agent.TaskPlanTest do
     assert presses(plan("stopped", ~w(done stopped todo todo))) ==
              ask ++ [{"Start over", "restart"}]
 
+    assert presses(plan("failed", ~w(done failed todo todo))) ==
+             ask ++ [{"Start over", "restart"}]
+
     assert presses(plan("done", ~w(done done done done))) == ask ++ [{"Start over", "restart"}]
     assert plan("running", ~w(running todo todo todo), %{}) |> presses() == []
   end
@@ -89,6 +92,7 @@ defmodule LanternUI.Agent.TaskPlanTest do
     assert heard.("running", ~w(done running todo todo)) == "Running"
     assert heard.("waiting", ~w(done done waiting todo)) == "Waiting for you: Send it?"
     assert heard.("stopped", ~w(done stopped todo todo)) == "Stopped"
+    assert heard.("failed", ~w(done failed todo todo)) == "Failed"
     assert heard.("done", ~w(done done done done)) == "Plan finished"
   end
 
@@ -97,6 +101,7 @@ defmodule LanternUI.Agent.TaskPlanTest do
     assert foot.("running", ~w(done running todo todo)) == "Step 2 of 4"
     assert foot.("waiting", ~w(done done waiting todo)) == "Paused on step 3"
     assert foot.("stopped", ~w(done stopped todo todo)) == "Stopped after 1 of 4"
+    assert foot.("failed", ~w(done failed todo todo)) == "Failed after 1 of 4"
     assert foot.("done", ~w(done done skipped done)) == "3 of 4 steps 1:05"
 
     line = text(plan("done", ~w(done done done done)), ~s(button[data-part="open"]))
@@ -114,6 +119,37 @@ defmodule LanternUI.Agent.TaskPlanTest do
     assert read.("s2") == "Doing 2"
     assert text(html, ~s(li[aria-current="step"] .lui-sr-only)) == "Working"
     assert text(html, ".lui-agent-plan-result") == "Result 1"
+  end
+
+  test "a failed step has its mark and its word, and says why" do
+    html = plan("failed", ~w(done failed todo todo))
+    assert [_] = Floki.find(html, "#p-s2-failed svg")
+    assert text(html, "#p-s2-failed") == "Failed"
+    assert text(html, ~s(li[data-id="s2"] .lui-agent-plan-result)) == "Result 2"
+    assert text(html, ".lui-agent-tag[data-on]") == "Failed"
+  end
+
+  test "an unknown state of the plan or a step is neutral" do
+    html = plan("error", ~w(done lost todo todo))
+    assert text(html, ~s{[role="status"]:not([data-part])}) == ""
+    assert text(html, ".lui-agent-plan-foot > span") == ""
+    assert Floki.find(html, ".lui-agent-tag[data-on]") == []
+    assert Floki.find(html, "#p-s2-lost > *") == []
+  end
+
+  test "it can stand in a form: no button submits, and the fields are not of the form" do
+    for {state, step} <- [{"proposed", "todo"}, {"waiting", "waiting"}, {"done", "done"}] do
+      html = plan(state, List.duplicate(step, 4))
+      assert Floki.find(html, ~s{button:not([type="button"])}) == []
+      assert Floki.find(html, ~s{input:not([form=""])}) == []
+    end
+  end
+
+  # See the same test of task_rows.
+  test "only the mark is new in another state, not the words beside it" do
+    html = plan("running", ~w(running todo todo todo))
+    assert [_] = Floki.find(html, "#p-s1-running")
+    assert Floki.find(html, ".lui-agent-plan-step > [id]") == []
   end
 
   test "a new state makes a new mark, so that it lands anew" do
@@ -160,7 +196,7 @@ defmodule LanternUI.Agent.TaskPlanTest do
     assert text(html, "li [data-part=title]") == "Do it"
     assert text(html, ".lui-agent-plan-head") =~ "Restock 1 step"
 
-    for state <- ~w(running waiting done stopped) do
+    for state <- ~w(running waiting done stopped failed) do
       html =
         render(
           fn assigns ->
