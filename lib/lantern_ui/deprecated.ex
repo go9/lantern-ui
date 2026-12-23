@@ -11,19 +11,25 @@ defmodule LanternUI.Deprecated do
   require Logger
 
   @doc """
-  Emit a deprecation warning once per BEAM node per component name.
+  Emit a deprecation warning once per BEAM node per component name, or per `{component, attr}`.
 
   `removed_in` is the version the component goes away in.
   """
   def warn(component, replacement, removed_in \\ "1.0")
-      when is_atom(component) and is_binary(replacement) and is_binary(removed_in) do
+      when is_binary(replacement) and is_binary(removed_in) do
     key = {__MODULE__, component}
 
     unless :persistent_term.get(key, false) do
       :persistent_term.put(key, true)
 
+      name =
+        case component do
+          {component, attr} -> "#{component}/1 attribute `#{attr}`"
+          component -> "#{component}/1"
+        end
+
       Logger.warning(
-        "LanternUI #{component}/1 is deprecated and will be removed in #{removed_in}; use #{replacement} instead"
+        "LanternUI #{name} is deprecated and will be removed in #{removed_in}; use #{replacement} instead"
       )
     end
 
