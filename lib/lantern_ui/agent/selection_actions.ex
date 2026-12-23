@@ -20,7 +20,7 @@ defmodule LanternUI.Agent.SelectionActions do
 
       <.selection_actions id="editor" on_action="edit" state={@state} label={@label}>
         <p :for={p <- @paragraphs} id={p.id} phx-no-format>{p.text}</p>
-        <:action name="explain"><.icon name="chat-bubble-left-ellipsis" /> Explain</:action>
+        <:action name="explain"><.icon name="question-mark-circle" /> Explain</:action>
         <:action name="improve"><.icon name="sparkles" /> Improve</:action>
         <:action name="shorten" more><.icon name="scissors" /> Shorten</:action>
       </.selection_actions>
@@ -40,6 +40,8 @@ defmodule LanternUI.Agent.SelectionActions do
   the passage and stream the new text into it. Then set `state` to `review`: the person keeps it,
   discards it or asks again, which are the actions `"keep"`, `"discard"` and `"retry"`. Set the
   state back to `idle` after the first two.
+
+  It has a form, so do not put it inside another one.
   """
   attr(:id, :string, default: nil, doc: "Element id. One is generated without it.")
   attr(:on_action, :string, required: true, doc: "Event for every action.")
