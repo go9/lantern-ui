@@ -22,7 +22,7 @@
   transition: grid-template-rows 260ms var(--lui-agent-ease), opacity 220ms var(--lui-agent-ease), visibility 0s;
 }
 
-.lui-agent-plan .lui-agent-plan-line { display: flex; align-items: center; gap: 0.625rem; width: 100%; padding-inline: 0.875rem 1rem; font-size: var(--lui-agent-text-sm); color: var(--lantern-fg-muted); cursor: pointer; transition: background-color 150ms ease; }
+.lui-agent-plan button.lui-agent-plan-line { display: flex; align-items: center; gap: 0.625rem; width: 100%; padding-inline: 0.875rem 1rem; font-size: var(--lui-agent-text-sm); color: var(--lantern-fg-muted); cursor: pointer; transition: background-color 150ms ease; }
 .lui-agent-plan-line:hover { background: var(--lui-agent-inset); }
 .lui-agent-plan-line > span:nth-child(2) { flex: 1; min-width: 0; padding-block: 0.625rem; }
 .lui-agent-plan-line > .lui-icon { flex: none; width: 0.9375rem; height: 0.9375rem; stroke-width: 2.2; color: var(--lui-agent-mark); }
