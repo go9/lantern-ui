@@ -71,6 +71,17 @@ defmodule LanternUI.AlertTest do
     assert Floki.attribute(server, "aria-label") == ["Close"]
   end
 
+  test "the color picks the icon" do
+    icon = fn color ->
+      assigns = %{color: color}
+      parse(~H"<Alert.alert color={@color} />") |> Floki.find(".lui-alert-icon path")
+    end
+
+    assert icon.("success") != icon.("info")
+    assert icon.("danger") != icon.("info")
+    assert icon.("warning") == icon.("danger")
+  end
+
   test "the body takes the free width, with or without an icon" do
     css = File.read!("priv/static/lantern_ui.css")
     assert css =~ ~r/\.lui-alert \{[^}]*display: flex;/
