@@ -83,7 +83,8 @@ defmodule Rubric.Measure do
       {"avatar", 0, initials: %{n: "two"}},
       {"theme", 0, preset: %{n: "two"}},
       {"tree", 20, one_item: %{n: "two"}},
-      {"automation_sentence", 7, value: %{n: "When {o1} o"}, state: %{v: "edited"}},
+      # 5 options, a tag, and the 5 rows of its menu
+      {"automation_sentence", 11, value: %{n: "When {o1} o"}, state: %{v: "edited"}},
       {"fine_tune_card", 8, value: %{page: 2}, state: %{v: "edited"}},
       {"loading_state", 0, label: %{n: "two"}},
       {"text", 0, text: %{n: "two"}},
