@@ -121,6 +121,10 @@ their replacement. Full attribute tables are in llms-full.txt. The
 
 - `cockpit_dock/1` — Render a collapsible right dock that switches between a list and a thread.
 
+### LanternUI.Components.Collapsible
+
+- `collapsible/1` — A line that shows or hides what is below it.
+
 ### LanternUI.Components.ColorInput
 
 - `color_input/1` — A form `field`, or `name` and `value`.
@@ -132,6 +136,11 @@ their replacement. Full attribute tables are in llms-full.txt. The
 - `command_group/1` — Items under a heading.
 - `command_item/1` — One thing to choose.
 - `command_separator/1` — A line between items or groups.
+
+### LanternUI.Components.CopyButton
+
+- `copy_button/1` — Copies `value`, and says "Copied" for two seconds, also to a screen reader.
+- `copy_field/1` — Shows a text with a button to copy it.
 
 ### LanternUI.Components.DataTable
 
@@ -181,6 +190,10 @@ their replacement. Full attribute tables are in llms-full.txt. The
 ### LanternUI.Components.EvidenceBadge
 
 - `evidence_badge/1` — Who vouches for a statement: CI, the run's own report, or only the agent.
+
+### LanternUI.Components.FileUpload
+
+- `file_upload/1` — Goes in a form with a `phx-change`, as `live_file_input` does:
 
 ### LanternUI.Components.FlowCanvas
 
@@ -328,6 +341,10 @@ their replacement. Full attribute tables are in llms-full.txt. The
 
 - `radio/1` — A form `field`, or `name` and `value`, with one `radio` slot for each option.
 
+### LanternUI.Components.RelativeTime
+
+- `relative_time/1` — Shows "3 min ago", "in 2 hr" or "now".
+
 ### LanternUI.Components.ResourceList
 
 - `resource_list/1` — Resource list: a simple index of resources (projects, apps, databases, buckets).
@@ -353,6 +370,7 @@ their replacement. Full attribute tables are in llms-full.txt. The
 
 - `danger_zone/1` — The last section of a settings page: a bordered list of actions that destroy things.
 - `danger_zone_item/1` — One row of a `danger_zone/1`: what happens on the left, the button on the right.
+- `setting/1` — One setting that saves by itself: a label, a line of help and the control, in its own form.
 - `settings_form/1` — A section that is its own form, with one Save that stays off until `dirty`.
 - `settings_page/1` — The page: a heading, then sections one under another.
 - `settings_section/1` — A titled group of fields or values.
@@ -360,6 +378,10 @@ their replacement. Full attribute tables are in llms-full.txt. The
 ### LanternUI.Components.Sheet
 
 - `sheet/1` — A panel at an edge.
+
+### LanternUI.Components.Shortcut
+
+- `shortcut/1` — A hidden button that the key presses, so `phx-click` takes everything it takes on a button:
 
 ### LanternUI.Components.SidePanel
 
@@ -427,6 +449,10 @@ their replacement. Full attribute tables are in llms-full.txt. The
 - `tabs_list/1` — The row of tabs.
 - `tabs_panel/1` — The content of one tab.
 
+### LanternUI.Components.TagsInput
+
+- `tags_input/1` — A form `field` that holds a list of strings:
+
 ### LanternUI.Components.Textarea
 
 - `textarea/1` — A form `field`, or `name` and `value`.
@@ -447,6 +473,10 @@ their replacement. Full attribute tables are in llms-full.txt. The
 ### LanternUI.Components.Toast
 
 - `toast_group/1` — Toast messages in one stack.
+
+### LanternUI.Components.ToggleGroup
+
+- `toggle_group/1` — A form `field` that holds a list:
 
 ### LanternUI.Components.Tooltip
 
