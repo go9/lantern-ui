@@ -10,6 +10,7 @@ defmodule LanternUI.Components.Editable do
   alias LanternUI.Class
   alias LanternUI.Components.Form
   alias LanternUI.Shared
+  alias Phoenix.LiveView.JS
 
   @doc """
   `on_save` gets the text as `value`, with the `phx-value-*` that you add:
@@ -81,7 +82,12 @@ defmodule LanternUI.Components.Editable do
       data-event={@on_save}
       data-error={!!@error}
     >
-      <.dynamic_tag tag_name={@tag || "span"} class="lui-editable-text" data-part="text">
+      <.dynamic_tag
+        tag_name={@tag || "span"}
+        class="lui-editable-text"
+        data-part="text"
+        phx-mounted={JS.ignore_attributes("hidden")}
+      >
         <%= cond do %>
           <% @disabled -> %>
             {render_slot(@inner_block) || @value}
@@ -103,6 +109,7 @@ defmodule LanternUI.Components.Editable do
         type={@type || "text"}
         value={@value}
         hidden
+        phx-mounted={JS.ignore_attributes("hidden")}
         class="lui-editable-input"
         aria-label={@label}
         aria-invalid={@error && "true"}
