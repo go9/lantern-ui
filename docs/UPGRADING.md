@@ -149,6 +149,11 @@ CSS and tests of an app that reach inside a chart have to follow.
 | `type={:bar}` and other atoms | still work, with a warning when you compile: `type="bar"` |
 | `type={:grouped_bar}` | still works: `type="bar"` |
 | `select_event`, `hover_event` | still work and warn: `on_select`, `on_hover` |
+| `color` of `<.sparkline>` | still works and warns: `style="color: ..."`. For a gain or a loss: `style={if @up?, do: "color: var(--lantern-success)", else: "color: var(--lantern-danger)"}` |
+| `width` of `<.time_series_chart>` | does nothing and warns: a chart fills its container, so give that a width |
+| `y_min` of `<.time_series_chart>` | does nothing and warns: `baseline="auto"` fits the axis to the values |
+| `legend` of `<.line_chart>` | does nothing and warns: two series have a legend, one has none |
+| a `y` that is not a number, or an unknown `type`, is ignored | it raises and says which one. A `y` of nil is still a gap |
 | a missing `x` breaks the line | a `y` of nil does |
 | an area is green when it rises and red when it falls | it has the color of its series, like the legend. Give the series `color: "var(--lantern-danger)"` for a loss |
 | hooks `ChartHover`, `LineHover` | removed: `ChartInteraction` is the only one. It loads from `zag/charts.js` when a page has a chart |

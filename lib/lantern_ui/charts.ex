@@ -132,7 +132,7 @@ defmodule LanternUI.Charts do
   attr(:class, :any, default: nil, doc: "Extra classes.")
 
   attr(:rest, :global,
-    include: ~w(select_event hover_event),
+    include: ~w(select_event hover_event width y_min),
     doc: "HTML and `phx-*` attributes for the outer element."
   )
 
@@ -219,8 +219,15 @@ defmodule LanternUI.Charts do
     {old, rest} = Map.split(assigns.rest, [:select_event, :hover_event, :width, :y_min])
 
     for {name, _} <- old do
-      new = if name == :select_event, do: "on_select", else: "on_hover"
-      Deprecated.warn(name, "#{new} on <.time_series_chart>")
+      Deprecated.warn(
+        name,
+        %{
+          select_event: "on_select on <.time_series_chart>",
+          hover_event: "on_hover on <.time_series_chart>",
+          width: "a width on its container, which <.time_series_chart> fills",
+          y_min: ~s|baseline="auto" on <.time_series_chart>, which fits the axis to the values|
+        }[name]
+      )
     end
 
     Map.merge(assigns, %{
@@ -710,11 +717,19 @@ defmodule LanternUI.Charts do
   attr(:empty_message, :string, default: "No data", doc: "Shown when there are no points.")
   attr(:aria_label, :string, default: "Line chart", doc: "What the chart shows.")
   attr(:class, :any, default: nil, doc: "Extra classes.")
-  attr(:rest, :global, doc: "HTML and `phx-*` attributes for the outer element.")
+
+  attr(:rest, :global,
+    include: ~w(legend),
+    doc: "HTML and `phx-*` attributes for the outer element."
+  )
 
   @deprecated "Use time_series_chart/1. Removed in 1.0."
   def line_chart(assigns) do
     Deprecated.warn(:line_chart, "<.time_series_chart>")
+    {legend, rest} = Map.pop(assigns.rest, :legend)
+
+    if legend != nil,
+      do: Deprecated.warn(:legend, "<.time_series_chart>: it has a legend when it has two series")
 
     lines =
       for line <- assigns.series || [] do
@@ -725,7 +740,7 @@ defmodule LanternUI.Charts do
         }
       end
 
-    assigns = assign(assigns, :lines, lines)
+    assigns = assign(assigns, lines: lines, rest: rest)
 
     ~H"""
     <.time_series_chart

@@ -568,12 +568,14 @@ defmodule LanternUI.ChartsTest do
       assert plot(doc, "aria-orientation") == "vertical"
       assert [_] = Floki.find(doc, "details")
 
-      for name <- [:select_event, :hover_event],
+      for name <- [:select_event, :hover_event, :width, :y_min],
           do: :persistent_term.erase({LanternUI.Deprecated, name})
 
       log =
         capture_log(fn ->
-          doc = chart(id: "c", series: @two, rest: %{select_event: "open", hover_event: "look"})
+          old = %{select_event: "open", hover_event: "look", width: 640, y_min: 0}
+          doc = chart(id: "c", series: @two, rest: old)
+          assert at(doc, "#c", "width") == []
           assert at(doc, "#c", "data-on-select") == ["open"]
           assert at(doc, "#c", "data-on-hover") == ["look"]
           assert at(doc, "#c", "select_event") == []
@@ -581,6 +583,11 @@ defmodule LanternUI.ChartsTest do
 
       assert log =~ "use on_select on <.time_series_chart>"
       assert log =~ "use on_hover on <.time_series_chart>"
+
+      assert log =~
+               "width/1 is deprecated and will be removed in 1.0; use a width on its container"
+
+      assert log =~ ~s|use baseline="auto" on <.time_series_chart>|
     end
 
     for {name, %{attrs: attrs}} <- Charts.__components__(),
