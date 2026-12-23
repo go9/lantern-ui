@@ -67,6 +67,7 @@ defmodule LanternUI.AgentTest do
     assert Parts.clock(3_449, "tenths") == "3.4s"
     assert Parts.clock(62_300, "tenths") == "1m 2.3s"
     assert Parts.clock(65_000, "clock") == "1:05"
+    assert Parts.clock(65_000, "recording") == "01:05"
   end
 
   test "since counts from a time, never below zero" do

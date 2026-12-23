@@ -15,7 +15,13 @@ defmodule LanternUI.Agent.Parts do
   attr(:id, :string, required: true)
   attr(:ms, :integer, default: 0)
   attr(:down, :boolean, default: false, doc: "Count down to zero.")
-  attr(:format, :string, default: "tenths", values: ~w(tenths clock), doc: "`3.4s` or `1:05`.")
+
+  attr(:format, :string,
+    default: "tenths",
+    values: ~w(tenths clock recording),
+    doc: "`3.4s`, `1:05` or `01:05`."
+  )
+
   attr(:class, :any, default: nil)
 
   def timer(assigns) do
@@ -40,10 +46,11 @@ defmodule LanternUI.Agent.Parts do
   attr(:id, :string, required: true)
   attr(:started_at, DateTime, default: nil)
   attr(:finished_at, DateTime, default: nil)
+  attr(:format, :string, default: "clock", doc: "Of the running clock, see `timer/1`.")
 
   def elapsed(assigns) do
     ~H"""
-    <.timer :if={@started_at && !@finished_at} id={@id} ms={since(@started_at)} format="clock" />
+    <.timer :if={@started_at && !@finished_at} id={@id} ms={since(@started_at)} format={@format} />
     <span :if={@started_at && @finished_at} class="lui-agent-timer">{took(@started_at, @finished_at)}</span>
     """
   end
@@ -56,6 +63,8 @@ defmodule LanternUI.Agent.Parts do
   def since(time), do: max(DateTime.diff(DateTime.utc_now(), time, :millisecond), 0)
 
   @doc "Milliseconds as `timer/1` writes them."
+  def clock(ms, "recording"), do: ms |> clock("clock") |> String.pad_leading(5, "0")
+
   def clock(ms, "clock") do
     seconds = div(ms, 1000)
     "#{div(seconds, 60)}:#{seconds |> rem(60) |> to_string() |> String.pad_leading(2, "0")}"

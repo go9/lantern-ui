@@ -1,5 +1,7 @@
 // What several agent components do in the browser. README.md says when to use which.
 
+import { claimEscape, leaveLayer, topLayer } from "../js/layer.js"
+
 export const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
 // Runs `fn` now and every `ms`, but not while the tab is hidden. Returns a function that stops it.
@@ -17,6 +19,22 @@ export const every = (ms, fn) => {
   return () => {
     clearInterval(timer)
     document.removeEventListener("visibilitychange", run)
+  }
+}
+
+// Escape runs `close` while `el` is what opened last on the page, also among the dialogs and menus
+// of the library, which then leave the key alone. Returns a function that gives the key back.
+export const onEscape = (el, close) => {
+  const key = (e) => {
+    if (e.key !== "Escape" || e.isComposing || e.defaultPrevented || topLayer() !== el) return
+    e.preventDefault()
+    close()
+  }
+  claimEscape(el)
+  window.addEventListener("keydown", key, true)
+  return () => {
+    window.removeEventListener("keydown", key, true)
+    leaveLayer(el)
   }
 }
 
@@ -39,8 +57,9 @@ export const moveMark = (mark, row) => {
   mark.style.opacity = row ? 1 : 0
 }
 
-// `3.4s` and `1m 2.3s`, or `1:05`. LanternUI.Agent.Parts.clock/2 writes the same.
+// `3.4s` and `1m 2.3s`, `1:05`, or `01:05`. LanternUI.Agent.Parts.clock/2 writes the same.
 export const clock = (ms, format) => {
+  if (format === "recording") return clock(ms, "clock").padStart(5, "0")
   if (format === "clock") {
     const seconds = Math.floor(ms / 1000)
     return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`

@@ -65,6 +65,9 @@ test("LanternAgentTimer rests while the tab is hidden and is right when it is ba
 })
 
 test("LanternAgentTimer counts down to zero", () => {
+  drive(LanternAgentTimer, `<span data-ms="65000" data-format="recording"></span>`, (h) => {
+    assert.equal(h.el.textContent, "01:05")
+  })
   drive(LanternAgentTimer, `<span data-ms="65000" data-down data-format="clock"></span>`, (h, pass) => {
     pass(5000)
     assert.equal(h.el.textContent, "1:00")
