@@ -244,6 +244,7 @@ test("dropdown: Escape returns focus to the trigger control, not <body>", async 
   button.focus()
   openMenu(el)
   await waitFor(() => component().api.open === true)
+  await sleep() // Zag focuses the menu a frame after it opens
   content(el).querySelector('[role="menuitem"]').focus()
 
   content(el).dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }))

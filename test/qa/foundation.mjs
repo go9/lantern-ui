@@ -44,6 +44,34 @@ check("select: a first pick survives and is submitted without phx-change", async
   assert.equal(await text(page, "#submitted"), '%{"many" => ["active", "archived"], "one" => "archived"}')
 })
 
+check("select: a first pick by keyboard survives in a plain form", async (page) => {
+  await page.focus("#plain")
+  await page.keyboard.press("Enter")
+  await settle()
+  await page.keyboard.press("ArrowDown")
+  await page.keyboard.press("Enter")
+  await settle()
+  assert.deepEqual(await formData(page, "plain-form"), ["plain=archived"])
+})
+
+check("menus: keyboard open reaches the items, Escape returns focus to the button", async (page) => {
+  for (const [trigger, root] of [["#dropdown button", "#dropdown"], ["#menu button", "#menu"]]) {
+    for (const openWith of ["click", "Enter"]) {
+      if (openWith === "click") await page.click(trigger)
+      else {
+        await page.focus(trigger)
+        await page.keyboard.press(openWith)
+      }
+      await settle()
+      assert.equal(await page.$eval(`${root} [data-part="content"]`, (el) => el.contains(document.activeElement)), true)
+      await page.keyboard.press("Escape")
+      await settle()
+      assert.equal(await page.$eval(`${root} [data-part="content"]`, (el) => el.hidden), true)
+      assert.equal(await page.$eval(trigger, (el) => el === document.activeElement), true, `${root} opened with ${openWith}`)
+    }
+  }
+})
+
 check("select: a controlled select follows the server", async (page) => {
   await pick(page, "controlled", "archived")
   assert.equal(await text(page, "#controlled"), "Archived")

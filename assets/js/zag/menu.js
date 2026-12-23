@@ -91,6 +91,8 @@ export class LanternMenuMachine extends Component {
           trigger.querySelector("[aria-haspopup]") ||
           trigger.querySelector('button, a[href], [tabindex]:not([tabindex="-1"])')
         if (control) {
+          // Zag returns focus to the wrapper, which cannot take it.
+          trigger.focus = (options) => control.focus(options)
           for (const name of ["aria-haspopup", "aria-controls"]) {
             if (props[name] != null) control.setAttribute(name, props[name])
           }
@@ -188,18 +190,6 @@ function wireMenuHook(key, componentKey, setEvent) {
       dom.add("keydown", (event) => {
         if (["Enter", " ", "ArrowDown"].includes(event.key)) prepareOpen(event)
       }, true)
-
-      // Zag returns focus to the role-less trigger wrapper, which cannot take
-      // it, so Escape would leave focus on <body>: hand it to the control.
-      dom.add("keydown", (event) => {
-        if (event.key !== "Escape" || !component.api.open) return
-        const trigger = el.querySelector(part("trigger"))
-        const control = trigger?.hasAttribute("role")
-          ? trigger
-          : trigger?.querySelector("[aria-haspopup], button, a[href], [tabindex]:not([tabindex='-1'])")
-        // Zag still holds focus inside the content while closing: wait it out.
-        setTimeout(() => { if (!component.api.open) control?.focus() }, 50)
-      })
 
       // Controlled machines ignore api.setOpen (the prop is truth).
       const applyOpen = (open) => {

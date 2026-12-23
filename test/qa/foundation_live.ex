@@ -44,6 +44,12 @@ defmodule LanternUI.QA.FoundationLive do
       on_change="controlled"
       controlled
     />
+    <.dropdown id="dropdown" label="Dropdown">
+      <.dropdown_button>First</.dropdown_button>
+    </.dropdown>
+    <.menu id="menu" label="Menu">
+      <.menu_item>First</.menu_item>
+    </.menu>
     <button id="refuse" phx-click="refuse">Refuse changes</button>
     """
   end
