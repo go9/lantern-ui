@@ -1,22 +1,21 @@
 defmodule LanternUI.Components.Checkbox do
   @moduledoc """
-  Checkbox with label, description, and error states.
+  A checkbox with its label and errors. `<.input type="checkbox">` renders it too.
 
-      <.checkbox field={@form[:accept]} label="Accept the terms" />
-      <.checkbox name="notify" checked={@notify} label="Email me" description="At most one per day." />
-
-  Attrs: `field`/`name`/`checked`,
-  `checked_value`/`unchecked_value`, `label`/`sublabel`/`description`,
-  `errors`.
-  A hidden input submits `unchecked_value` when the box is unchecked, so forms
-  always receive the param. (`checkbox_group/1` is not yet implemented.)
+  A hidden input sends `unchecked_value` when the box is off, so the server always gets
+  the field. Put several in a `form_group` to ask one question.
   """
   use Phoenix.Component
 
   alias LanternUI.Class
-  alias LanternUI.Components.Form
   alias LanternUI.Shared
 
+  @doc """
+  A form `field`, or `name` and `checked`.
+
+      <.checkbox field={@form[:accept]} label="Accept the terms" />
+      <.checkbox name="notify" checked={@notify} label="Email me" description="Once a day." />
+  """
   attr(:id, :any, default: nil, doc: "Element id; derived from field when omitted.")
   attr(:name, :string, default: nil, doc: "Form input name; derived from field when omitted.")
   attr(:value, :any, default: nil, doc: "Current value used to derive checked state.")
@@ -45,7 +44,11 @@ defmodule LanternUI.Components.Checkbox do
   )
 
   attr(:disabled, :boolean, default: false, doc: "Render disabled and non-interactive.")
-  attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
+
+  attr(:rest, :global,
+    include: ~w(autofocus form required),
+    doc: "Arbitrary HTML/`phx-*` attributes passed through."
+  )
 
   def checkbox(%{field: %Phoenix.HTML.FormField{}} = assigns),
     do: assigns |> Shared.assign_field() |> checkbox()
@@ -53,36 +56,41 @@ defmodule LanternUI.Components.Checkbox do
   def checkbox(assigns) do
     assigns =
       assigns
-      |> assign(:invalid?, assigns.errors != [])
-      |> then(fn a ->
-        if is_nil(a.checked),
-          do: assign(a, :checked, to_string(a.value) == to_string(a.checked_value)),
-          else: a
-      end)
+      |> Shared.assign_errors()
+      |> assign(
+        :checked,
+        Shared.checked?(assigns.checked, assigns.value, assigns.checked_value || "true")
+      )
 
     ~H"""
     <div class={Class.merge(["lui-checkbox-field", @class])}>
       <label class="lui-checkbox-row" data-disabled={@disabled}>
-        <input type="hidden" name={@name} value={to_string(@unchecked_value)} disabled={@disabled} />
+        <input
+          type="hidden"
+          name={@name}
+          value={to_string(@unchecked_value)}
+          disabled={@disabled}
+          form={@rest[:form]}
+        />
         <input
           type="checkbox"
           id={@id}
           name={@name}
-          value={to_string(@checked_value)}
+          value={to_string(@checked_value || "true")}
           checked={@checked}
           disabled={@disabled}
           class="lui-checkbox"
           aria-invalid={@invalid? && "true"}
-          aria-describedby={@invalid? && @id && "#{@id}-error"}
+          aria-describedby={Shared.describedby(@id, @errors, nil, nil, @rest[:"aria-describedby"])}
           {@rest}
         />
-        <span :if={@label} class="lui-checkbox-label">
+        <span :if={@label || @description} class="lui-checkbox-label">
           {@label}
           <span :if={@sublabel} class="lui-sublabel">{@sublabel}</span>
           <span :if={@description} class="lui-checkbox-desc">{@description}</span>
         </span>
       </label>
-      <Form.error :for={msg <- @errors} id={@id && "#{@id}-error"}>{msg}</Form.error>
+      <Shared.field_footer id={@id} errors={@errors} help_text={nil} />
     </div>
     """
   end
