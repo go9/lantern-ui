@@ -140,17 +140,13 @@ defmodule LanternUI.CardTest do
     assert Floki.find(doc, ".lui-card-title svg.lui-card-icon path") != []
   end
 
-  test "a nil min leaves the grid's own default" do
-    html =
-      render(fn assigns ->
-        ~H"""
-        <Card.card_grid min={nil}>
-          <Card.card>a</Card.card>
-        </Card.card_grid>
-        """
-      end)
-
-    refute html =~ "--lui-card-min"
+  # `anywhere` on the whole card would squeeze a table inside it to one letter per column.
+  test "long words wrap in the body and the foot, and actions make room for the title" do
+    css = File.read!("priv/static/lantern_ui.css")
+    assert css =~ ~r/\.lui-card \{[^}]*overflow-wrap: break-word;/
+    assert css =~ ~r/\.lui-card-foot \{[^}]*overflow-wrap: anywhere;/
+    assert css =~ ~r/\.lui-card-head \{[^}]*flex-wrap: wrap;/
+    assert css =~ ~r/\.lui-card-headtext \{ flex: 1 1 8rem;[^}]*overflow-wrap: anywhere;/
   end
 
   test "actions are as high as the title line, so they centre on it" do

@@ -4514,12 +4514,13 @@ a.lui-waterfall-lane-inner:focus-visible {
 /* ── card ──────────────────────────────────────────────────────────────────
    A titled surface. The head is only drawn when there is something to put in
    it, so a bare <.card> is just a padded panel. */
-.lui-card { display: flex; flex-direction: column; min-width: 0;
+.lui-card { display: flex; flex-direction: column; min-width: 0; overflow-wrap: break-word;
   background: var(--lantern-surface-raised);
   border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius-lg); }
-.lui-card-head { display: flex; align-items: flex-start; justify-content: space-between;
+.lui-card-head { display: flex; flex-wrap: wrap; align-items: flex-start;
   gap: 0.75rem; padding: 0.85rem 1rem 0; }
-.lui-card-headtext { min-width: 0; overflow-wrap: anywhere; }
+/* Under 8rem of heading, the actions move to a line of their own. */
+.lui-card-headtext { flex: 1 1 8rem; min-width: 0; overflow-wrap: anywhere; }
 .lui-card-title { display: flex; align-items: center; gap: 0.45rem; margin: 0; line-height: 1.25rem;
   font-size: var(--lantern-text); font-weight: 600; color: var(--lantern-fg);
   letter-spacing: -0.01em; }
@@ -4538,7 +4539,7 @@ a.lui-waterfall-lane-inner:focus-visible {
 .lui-card-head + .lui-card-body-flush { margin-top: 0.85rem; }
 .lui-card-foot { padding: 0.7rem 1rem; border-top: 1px solid var(--lantern-border);
   font-size: var(--lantern-text-sm); color: var(--lantern-fg-muted);
-  display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+  display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; overflow-wrap: anywhere; }
 /* Vertical stack — one gap for a run of fields, sections, or cards, so pages
    never depend on margin-collapsing or host utilities for rhythm. */
 .lui-stack { display: flex; flex-direction: column; min-width: 0; gap: var(--lui-stack-gap, 0.75rem); }
