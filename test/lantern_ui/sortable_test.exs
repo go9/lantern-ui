@@ -138,34 +138,37 @@ defmodule LanternUI.SortableTest do
     assert length(String.split(html, "data-lines")) == 2
   end
 
-  test "accepts and optimistic are written for the hook only when set" do
-    render = fn assigns ->
-      assigns
-      |> Map.put(:__changed__, nil)
-      |> then(fn assigns ->
-        ~H"""
-        <LanternUI.Components.Sortable.sortable
-          id="s"
-          key="done"
-          accepts={@accepts}
-          optimistic={@optimistic}
-        >
-          x
-        </LanternUI.Components.Sortable.sortable>
-        """
-      end)
-      |> Phoenix.LiveViewTest.rendered_to_string()
+  test "accepts is written for the hook only when set" do
+    accepts = fn list ->
+      assigns = %{accepts: list}
+
+      ~H"""
+      <Sortable.sortable id="s" key="done" accepts={@accepts}>x</Sortable.sortable>
+      """
+      |> rendered_to_string()
       |> Floki.parse_fragment!()
+      |> Floki.attribute("data-accepts")
     end
 
-    on = render.(%{accepts: ["todo", "doing"], optimistic: true})
-    assert Floki.attribute(on, "data-accepts") == ["todo doing"]
-    assert [_] = Floki.attribute(on, "data-optimistic")
+    assert accepts.(["todo", "doing"]) == ["todo doing"]
+    assert accepts.([]) == [""]
+    assert accepts.(nil) == []
+  end
 
-    assert Floki.attribute(render.(%{accepts: [], optimistic: false}), "data-accepts") == [""]
+  test "a screen reader hears the name, the keys and a place for what moved" do
+    assigns = %{}
 
-    off = render.(%{accepts: nil, optimistic: nil})
-    assert Floki.attribute(off, "data-accepts") == []
-    assert Floki.attribute(off, "data-optimistic") == []
+    html =
+      rendered_to_string(~H"""
+      <Sortable.sortable id="s" key="done" aria-label="Done">x</Sortable.sortable>
+      """)
+
+    doc = Floki.parse_fragment!(html)
+    assert Floki.attribute(doc, "aria-label") == ["Done"]
+    assert Floki.attribute(doc, "role") == ["group"]
+    assert Floki.attribute(doc, "aria-describedby") == ["s-help"]
+    assert doc |> Floki.find("#s-help[hidden]") |> Floki.text() =~ "Alt with an arrow key"
+    assert [_] = Floki.find(doc, "[role=status][data-moved][data-same][data-gone]")
+    assert LanternUI.ARIAConformance.audit(html) == []
   end
 end

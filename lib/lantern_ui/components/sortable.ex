@@ -9,11 +9,17 @@ defmodule LanternUI.Components.Sortable do
   alias LanternUI.Components.Icon
   alias LanternUI.Deprecated
 
-  @doc """
-  One list. You render the items; give each `data-part="item"`, a `data-id`,
-  `draggable="true"` and `tabindex="0"`.
+  # What screen readers hear. `list` is the `aria-label` of the list, or else its `key`.
+  @help "Alt with an arrow key moves an item."
+  @moved "%{item} moved to %{list}, %{at} of %{of}"
+  @same "%{item} stays in %{list}, %{at} of %{of}"
+  @gone "%{item} moved to %{list}"
 
-      <.sortable id="next" key="next" group="board" on_drop="move" reorder>
+  @doc """
+  One list. You render the items; give each a DOM `id`, `data-part="item"`, a `data-id`,
+  `draggable="true"` and `tabindex="0"`. Name the list with `aria-label`.
+
+      <.sortable id="next" key="next" group="board" aria-label="Next" on_drop="move" reorder>
         <ul>
           <li :for={id <- ~w(a b)} id={"item-" <> id} data-part="item" data-id={id}
               draggable="true" tabindex="0">
@@ -22,26 +28,26 @@ defmodule LanternUI.Components.Sortable do
         </ul>
       </.sortable>
 
-  The list reports what was moved and your LiveView changes the order. It pushes `on_drop`
-  with `ids`, `from` and `to` (the `key` of each list) and `before_id`, the item they go in
-  front of, or `nil` for the end:
+  A move pushes `on_drop` with `ids`, `from` and `to` (the `key` of each list) and `before_id`,
+  the item they go in front of, or `nil` for the end:
 
       def handle_event("move", %{"ids" => ids, "to" => to, "before_id" => before}, socket)
 
-  Items move between lists of the same `group`. Dragging an item marked `data-selected`
-  takes every selected item. On a focused item, Alt with Up or Down moves it in a `reorder`
-  list, and Alt with Left or Right sends it to the previous or next list. Safari on iOS 15
-  and Chrome on Android drag by touch; Firefox for Android and Samsung Internet do not, so
-  also offer a button or a menu.
+  The item moves on the screen at once. After your answer it is where you rendered it, so
+  change your assigns in this event, and to refuse a move, change nothing. Check every move:
+  the ids, `from` and `to` come from the browser.
 
-  On a board, `accepts` says which lists a list takes from, and `optimistic` moves the card
-  at once. To refuse an optimistic move, reply `{:reply, %{ok: false}, socket}` and the card
-  goes back. Give each item a DOM `id`, and check every move on the server: `accepts` only
-  guides the browser.
+  Items move between lists of the same `group`. `accepts` says which lists a list takes from,
+  and the others are dimmed during a drag:
 
-      <.sortable id="done" key="done" group="board" accepts={["doing"]} optimistic on_drop="move">
+      <.sortable id="done" key="done" group="board" aria-label="Done" accepts={["doing"]}
+        on_drop="move">
         <ul></ul>
       </.sortable>
+
+  Dragging an item marked `data-selected` takes every selected item. By touch, hold an item for
+  a moment first. On a focused item, Alt with Up or Down moves it in a `reorder` list, and Alt
+  with Left or Right sends it to the previous or next list. Screen readers hear where it went.
   """
   attr(:id, :string, required: true, doc: "DOM id.")
   attr(:key, :string, required: true, doc: "Names this list in `from` and `to`.")
@@ -51,7 +57,7 @@ defmodule LanternUI.Components.Sortable do
 
   attr(:reorder, :boolean,
     default: false,
-    doc: "Drop between items. Without it a move adds to the end."
+    doc: "Drop between items. Without it a move adds to the end, and the list's own items stay."
   )
 
   attr(:accepts, :list,
@@ -61,16 +67,12 @@ defmodule LanternUI.Components.Sortable do
         "`nil` takes from the whole group, `[]` from none."
   )
 
-  attr(:optimistic, :boolean,
-    default: false,
-    doc: "Move an item dropped here at once; a reply of `%{ok: false}` moves it back."
-  )
-
   attr(:class, :any, default: nil, doc: "Extra classes.")
 
   attr(:rest, :global,
     include: ~w(phx-target),
-    doc: "HTML attributes. `phx-target` sends the event to a LiveComponent."
+    doc:
+      "HTML attributes, `aria-label` first of all. `phx-target` sends the event to a LiveComponent."
   )
 
   slot(:inner_block, required: true, doc: "The items and any `drop_zone/1`.")
@@ -78,19 +80,31 @@ defmodule LanternUI.Components.Sortable do
   def sortable(assigns) do
     if assigns.event, do: Deprecated.once(:sortable_event, "sortable event= is now on_drop=")
 
+    assigns = assign(assigns, help: @help, moved: @moved, same: @same, gone: @gone)
+
     ~H"""
     <div
       id={@id}
       class={Class.merge(["lui-sortable", @class])}
+      role="group"
+      aria-describedby={"#{@id}-help"}
       phx-hook="LanternSortable"
       data-key={@key}
       data-group={@group || "default"}
       data-event={@on_drop || @event || "sortable:drop"}
       data-reorder={@reorder}
       data-accepts={@accepts && Enum.join(@accepts, " ")}
-      data-optimistic={@optimistic}
       {@rest}
     >
+      <span id={"#{@id}-help"} hidden>{@help}</span>
+      <span
+        class="lui-sr-only"
+        role="status"
+        data-part="status"
+        data-moved={@moved}
+        data-same={@same}
+        data-gone={@gone}
+      ></span>
       {render_slot(@inner_block)}
     </div>
     """

@@ -29,8 +29,8 @@ const esc = (s) =>
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]
   )
 
-// Every Zag-driven hook: the chunk loads on first mount, so pages that render no
-// such component ship no Zag code. Roots without `data-zag` run `legacy`, spread
+// Every Zag-driven hook, and sortable: the chunk loads on first mount, so pages that render
+// no such component ship no code for it. Roots without `data-zag` run `legacy`, spread
 // in (not `.call`ed across) so its `this.show()` / `this.hide()` calls resolve.
 const lazyZag = (load, legacy) => {
   const forward = (name) =>
@@ -3784,166 +3784,8 @@ const LanternThumbnail = {
 }
 
 
-// Drag-and-drop between lists (LanternUI.Components.Sortable). Native HTML5
-// drag events; the hook only reports where things were dropped and the server
-// owns the order. One drag at a time, so the payload lives at module scope.
-let sortableDrag = null
-
-const LanternSortable = {
-  mounted() {
-    const el = this.el
-    const items = () => [...el.querySelectorAll('[data-part="item"]')]
-    const clear = () => {
-      el.removeAttribute("data-drop-active")
-      el.querySelectorAll("[data-drop]").forEach((n) => n.removeAttribute("data-drop"))
-    }
-
-    // Where a drop at clientY lands: { zone } for the landing area / empty
-    // space, or { row, before } for a gap between rows (reorder lists only).
-    this.locate = (e) => {
-      if (e.target.closest('[data-part="drop-zone"]')) return { zone: true }
-      const row = e.target.closest('[data-part="item"]')
-      if (!row || !el.hasAttribute("data-reorder")) return { zone: true }
-      const box = row.getBoundingClientRect()
-      return { row, before: e.clientY < box.top + box.height / 2 }
-    }
-
-    const group = () => `[phx-hook="LanternSortable"][data-group="${el.dataset.group}"]`
-    const all = (selector) => [...document.querySelectorAll(selector)]
-    // A selected row takes every selected row of its group with it.
-    this.carried = (row) =>
-      row.hasAttribute("data-selected") ? all(`${group()} [data-part="item"][data-selected]`) : [row]
-
-    // Without data-accepts a list takes from the whole group. Reordering is always allowed.
-    const takes = (list, from) => {
-      const only = list.dataset.accepts
-      return only == null || list.dataset.key === from || only.split(" ").includes(from)
-    }
-
-    // data-optimistic: move the rows now; a reply of { ok: false } puts them back.
-    const place = (list, { ids, before_id }) => {
-      const rows = all(`${group()} [data-part="item"]`).filter((r) => ids.includes(r.dataset.id))
-      const there = [...list.querySelectorAll('[data-part="item"]')].filter((r) => !rows.includes(r))
-      const before = there.find((r) => r.dataset.id === before_id) || null
-      const box = (before || there[0])?.parentNode || list.querySelector("ul, ol") || list
-      const old = rows.map((r) => [r, r.parentNode, r.nextSibling])
-      rows.forEach((r) => box.insertBefore(r, before))
-      return () => old.reverse().forEach(([r, p, next]) => p.insertBefore(r, next?.parentNode === p ? next : null))
-    }
-
-    this.send = (list, payload, done) => {
-      const undo = list.hasAttribute("data-optimistic") && place(list, payload)
-      const reply = (answer) => {
-        if (answer?.ok === false && undo) undo()
-        done?.()
-      }
-      const target = list.getAttribute("phx-target")
-      if (target) this.pushEventTo(target, list.dataset.event, payload, reply)
-      else this.pushEvent(list.dataset.event, payload, reply)
-    }
-
-    // The same move by keyboard (APG rearrangeable listbox): Alt+Up/Down in a reorder
-    // list, Alt+Left/Right to the previous or next list of the group.
-    this.onKeyDown = (e) => {
-      const by = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[e.key]
-      const row = e.target.closest('[data-part="item"]')
-      if (!by || !e.altKey || !row || row.closest('[phx-hook="LanternSortable"]') !== el) return
-      if (e.target.matches("input:not([type=checkbox]), textarea, select, [contenteditable]")) return
-      e.preventDefault()
-      const ids = this.carried(row).map((r) => r.dataset.id)
-      let to = el
-      let beforeId = null
-      if (/Up|Down/.test(e.key)) {
-        if (!el.hasAttribute("data-reorder")) return
-        const list = items()
-        const at = list.indexOf(row)
-        const rest = (by < 0 ? list.slice(0, at).reverse() : list.slice(at + 1))
-          .filter((r) => !ids.includes(r.dataset.id))
-        if (!rest.length) return
-        beforeId = (by < 0 ? rest[0] : rest[1])?.dataset.id ?? null
-      } else {
-        const lists = all(group())
-        let at = lists.indexOf(el) + by
-        while (lists[at] && !takes(lists[at], el.dataset.key)) at += by
-        to = lists[at]
-        if (!to) return
-      }
-      // Moving the row drops focus: put it back, now and after the reply.
-      const focused = e.target.id
-      const refocus = () => {
-        const moved = all(`${group()} [data-part="item"]`).find((r) => r.dataset.id === row.dataset.id)
-        ;((focused && document.getElementById(focused)) || moved)?.focus()
-      }
-      this.send(to, { ids, from: el.dataset.key, to: to.dataset.key, before_id: beforeId }, refocus)
-      if (to.hasAttribute("data-optimistic")) refocus()
-    }
-
-    this.onDragStart = (e) => {
-      const row = e.target.closest('[data-part="item"]')
-      if (!row || !el.contains(row)) return
-      const rows = this.carried(row)
-      sortableDrag = { group: el.dataset.group, from: el.dataset.key, ids: rows.map((r) => r.dataset.id) }
-      rows.forEach((r) => r.setAttribute("data-dragging", ""))
-      if (e.dataTransfer) {
-        e.dataTransfer.effectAllowed = "move"
-        e.dataTransfer.setData("text/plain", sortableDrag.ids.join(","))
-      }
-    }
-
-    this.onDragOver = (e) => {
-      if (sortableDrag?.group !== el.dataset.group || !takes(el, sortableDrag.from)) return
-      e.preventDefault()
-      if (e.dataTransfer) e.dataTransfer.dropEffect = "move"
-      clear()
-      const spot = this.locate(e)
-      if (spot.zone) el.setAttribute("data-drop-active", "")
-      else spot.row.setAttribute("data-drop", spot.before ? "before" : "after")
-    }
-
-    this.onDragLeave = (e) => {
-      if (!el.contains(e.relatedTarget)) clear()
-    }
-
-    this.onDrop = (e) => {
-      if (sortableDrag?.group !== el.dataset.group || !takes(el, sortableDrag.from)) return
-      e.preventDefault()
-      const spot = this.locate(e)
-      let beforeId = null
-      if (!spot.zone) {
-        const list = items()
-        const at = list.indexOf(spot.row) + (spot.before ? 0 : 1)
-        // Skip the dragged rows themselves: "before me" means before the next row that stays.
-        const next = list.slice(at).find((r) => !sortableDrag.ids.includes(r.dataset.id))
-        beforeId = next ? next.dataset.id : null
-      }
-      this.send(el, { ids: sortableDrag.ids, from: sortableDrag.from, to: el.dataset.key, before_id: beforeId })
-      clear()
-    }
-
-    this.onDragEnd = () => {
-      sortableDrag = null
-      document.querySelectorAll("[data-dragging]").forEach((n) => n.removeAttribute("data-dragging"))
-      clear()
-    }
-
-    el.addEventListener("keydown", this.onKeyDown)
-    el.addEventListener("dragstart", this.onDragStart)
-    el.addEventListener("dragover", this.onDragOver)
-    el.addEventListener("dragleave", this.onDragLeave)
-    el.addEventListener("drop", this.onDrop)
-    el.addEventListener("dragend", this.onDragEnd)
-  },
-
-  destroyed() {
-    if (!this.onDragStart) return
-    this.el.removeEventListener("keydown", this.onKeyDown)
-    this.el.removeEventListener("dragstart", this.onDragStart)
-    this.el.removeEventListener("dragover", this.onDragOver)
-    this.el.removeEventListener("dragleave", this.onDragLeave)
-    this.el.removeEventListener("drop", this.onDrop)
-    this.el.removeEventListener("dragend", this.onDragEnd)
-  },
-}
+// Moves items within and between lists: see sortable.js, loaded when a page has a list.
+const LanternSortable = lazyZag(() => import("./sortable.js").then((m) => m.LanternSortable))
 
 // APG treeview. Server owns current/expanded (aria-current, aria-expanded,
 // hidden groups). The hook owns roving tabindex, aria-selected, typeahead,

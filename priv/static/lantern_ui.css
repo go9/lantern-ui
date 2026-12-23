@@ -5653,11 +5653,16 @@ a.lui-waterfall-lane-inner:focus-visible {
 .lui-sortable[data-drop-active] .lui-drop-zone {
   border-style: solid; border-color: var(--lantern-accent); background: var(--lantern-accent-soft);
 }
-.lui-sortable [data-part="item"][draggable="true"] { cursor: grab; }
+.lui-sortable [data-part="item"][draggable="true"] { cursor: grab; -webkit-touch-callout: none; }
+@media (pointer: coarse) { .lui-sortable [data-part="item"][draggable="true"] { user-select: none; } }
 .lui-sortable [data-part="item"]:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: 2px; }
 .lui-sortable [data-part="item"][data-dragging] { opacity: 0.45; }
-.lui-sortable [data-part="item"][data-drop="before"] { box-shadow: inset 0 2px 0 var(--lantern-accent); }
-.lui-sortable [data-part="item"][data-drop="after"] { box-shadow: inset 0 -2px 0 var(--lantern-accent); }
+/* While a move waits for the server, a copy stands where the item will go. */
+.lui-sortable [data-away] { display: none !important; }
+.lui-sortable [data-part="gap"] { box-sizing: border-box; border: 1px dashed var(--lantern-accent); background: var(--lantern-accent-soft); box-shadow: none; }
+.lui-sortable [data-part="held"] { box-sizing: border-box; position: fixed; margin: 0; box-shadow: var(--lantern-shadow-lg); pointer-events: none; }
+.lui-sortable { transition: opacity var(--lantern-duration) var(--lantern-ease); }
+.lui-sortable[data-refuses] { opacity: 0.4; }
 
 /* ── Tree (LanternUI.Components.Tree) ───────────────────────────────────── */
 .lui-tree {
