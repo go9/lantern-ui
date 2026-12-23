@@ -85,7 +85,7 @@ defmodule LanternUI.Components.Popover do
       phx-hook="LanternOverlay"
       phx-mounted={Shared.ignore_popup_attrs("popover")}
       data-zag
-      data-placement={@placement}
+      data-placement={@placement || "bottom-start"}
       data-modal={@modal}
       data-open={@open}
       data-on-close={@on_close}
