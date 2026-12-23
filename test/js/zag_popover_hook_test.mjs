@@ -67,6 +67,20 @@ test("client mode: clicking the trigger toggles the panel", async () => {
   await waitFor(() => content(el).hidden === true)
 })
 
+test("the button, not its wrapper, says that the panel is open", async () => {
+  const { el } = mount(fixture())
+  const wrapper = el.querySelector('[data-part="trigger"]')
+  const button = wrapper.querySelector("button")
+  await sleep()
+  assert.equal(button.getAttribute("aria-expanded"), "false")
+  assert.equal(button.getAttribute("aria-haspopup"), "dialog")
+  button.click()
+  await sleep()
+  assert.equal(button.getAttribute("aria-expanded"), "true")
+  assert.equal(button.getAttribute("aria-controls"), content(el).id)
+  assert.equal(wrapper.hasAttribute("aria-expanded"), false)
+})
+
 test("client mode: clicking inside the panel does not close it (surface, not menu)", async () => {  const { el, component } = mount(fixture())
   await sleep()
 

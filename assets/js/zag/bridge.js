@@ -490,6 +490,26 @@ export class Component {
     this.spreads.set(el, { cleanup, props, ownId })
   }
 
+  // For a trigger part that wraps the button. A role-less wrapper must not carry the ARIA of a
+  // button (axe aria-allowed-attr), so the first control inside gets it, and the focus.
+  spreadTrigger = (trigger, props) => {
+    this.spreadProps(trigger, props)
+    if (trigger.hasAttribute("role")) return
+    const control =
+      trigger.querySelector("[aria-haspopup]") ||
+      // A tooltip around the button is focusable until its own hook mounts.
+      trigger.querySelector("button, a[href]") ||
+      trigger.querySelector('[tabindex]:not([tabindex="-1"])')
+    if (!control) return
+    // Zag returns focus to the wrapper, which cannot take it.
+    trigger.focus = (options) => control.focus(options)
+    for (const name of ["aria-haspopup", "aria-controls"]) {
+      if (props[name] != null) control.setAttribute(name, props[name])
+    }
+    control.setAttribute("aria-expanded", String(this.api.open))
+    for (const name of ["aria-haspopup", "aria-expanded", "aria-controls"]) trigger.removeAttribute(name)
+  }
+
   updateProps(props, opts) {
     const key = stableUpdatePropsKey(props)
     if (!opts?.force && key === this.lastUpdatePropsKey) return false

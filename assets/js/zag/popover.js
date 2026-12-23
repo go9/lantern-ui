@@ -54,7 +54,7 @@ export class LanternPopover extends Component {
 
   render() {
     const trigger = this.el.querySelector(part("trigger"))
-    if (trigger) this.spreadProps(trigger, this.api.getTriggerProps())
+    if (trigger) this.spreadTrigger(trigger, this.api.getTriggerProps())
 
     const closing = !this.api.open && this._closeTimer !== undefined
 

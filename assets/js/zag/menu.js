@@ -79,30 +79,7 @@ export class LanternMenuMachine extends Component {
 
   render() {
     const trigger = this.el.querySelector(part("trigger"))
-    if (trigger) {
-      const props = this.api.getTriggerProps()
-      this.spreadProps(trigger, props)
-      // A role-less wrapper must not carry the menu-button ARIA itself (axe
-      // aria-allowed-attr): the interactive control inside owns it. That is
-      // the default toggle button, or the first focusable of a custom
-      // `:toggle` slot, which gets the machine's attributes here.
-      if (!trigger.hasAttribute("role")) {
-        const control =
-          trigger.querySelector("[aria-haspopup]") ||
-          // A tooltip around the button is focusable until its own hook mounts.
-          trigger.querySelector("button, a[href]") ||
-          trigger.querySelector('[tabindex]:not([tabindex="-1"])')
-        if (control) {
-          // Zag returns focus to the wrapper, which cannot take it.
-          trigger.focus = (options) => control.focus(options)
-          for (const name of ["aria-haspopup", "aria-controls"]) {
-            if (props[name] != null) control.setAttribute(name, props[name])
-          }
-          control.setAttribute("aria-expanded", String(this.api.open))
-          for (const name of ["aria-haspopup", "aria-expanded", "aria-controls"]) trigger.removeAttribute(name)
-        }
-      }
-    }
+    if (trigger) this.spreadTrigger(trigger, this.api.getTriggerProps())
 
     const positioner = this.el.querySelector(part("positioner"))
     if (positioner) {
