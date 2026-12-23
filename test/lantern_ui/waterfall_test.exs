@@ -223,6 +223,8 @@ defmodule LanternUI.WaterfallTest do
       assert words == ["Done", "Running", "Waiting", "Failed", "Warning", ""]
       assert Floki.attribute(doc, "ol", "aria-label") == ["Step"]
 
+      :persistent_term.erase({LanternUI.Deprecated, {"waterfall_lane status", :warning}})
+
       log =
         ExUnit.CaptureLog.capture_log(fn ->
           assert lane(label: "x", status: :warning) == lane(label: "x", status: "warning")

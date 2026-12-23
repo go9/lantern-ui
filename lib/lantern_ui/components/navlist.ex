@@ -57,7 +57,11 @@ defmodule LanternUI.Components.Navlist do
     doc: "Starts a group open when none of its items is active."
   )
 
-  attr(:active, :boolean, default: false, doc: "Marks the current page.")
+  attr(:active, :boolean,
+    default: false,
+    doc: "Marks the current page. For a group, mark its `:item`."
+  )
+
   attr(:navigate, :string, default: nil, doc: "Go to another LiveView.")
   attr(:patch, :string, default: nil, doc: "Patch the current LiveView.")
   attr(:href, :string, default: nil, doc: "Load a page.")
@@ -90,7 +94,7 @@ defmodule LanternUI.Components.Navlist do
       phx-mounted={JS.ignore_attributes(["open"])}
       {@rest}
     >
-      <summary class={["lui-navlink", @active && "lui-navlink-active"]}>
+      <summary class="lui-navlink">
         <Icon.icon :if={@icon} name={@icon} class="lui-navlink-icon" />
         {render_slot(@inner_block)}
         <Icon.icon name="chevron-right" class="lui-navlink-chevron" />
@@ -98,7 +102,7 @@ defmodule LanternUI.Components.Navlist do
       <div class="lui-navlink-items">
         <.link
           :for={item <- @item}
-          class={["lui-navlink", item[:active] && "lui-navlink-active"]}
+          class="lui-navlink"
           navigate={item[:navigate]}
           patch={item[:patch]}
           href={item[:href]}
@@ -117,7 +121,7 @@ defmodule LanternUI.Components.Navlist do
     ~H"""
     <.link
       :if={@link?}
-      class={Class.merge(["lui-navlink", @active && "lui-navlink-active", @class])}
+      class={Class.merge(["lui-navlink", @class])}
       navigate={@navigate}
       patch={@patch}
       href={@href}
@@ -130,7 +134,7 @@ defmodule LanternUI.Components.Navlist do
     <button
       :if={!@link?}
       type="button"
-      class={Class.merge(["lui-navlink", @active && "lui-navlink-active", @class])}
+      class={Class.merge(["lui-navlink", @class])}
       aria-current={@active && "page"}
       {@rest}
     >

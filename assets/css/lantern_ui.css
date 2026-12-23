@@ -2536,8 +2536,9 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
   color: var(--lantern-fg);
   background: var(--lui-nav-fill, var(--lantern-surface-sunken));
 }
-.lui-navlink-active,
-.lui-navlink-active:hover {
+.lui-navlink[aria-current],
+.lui-navlink[aria-current]:hover,
+.lui-navlink-group:not([open]):has([aria-current]) > .lui-navlink {
   font-weight: var(--lui-weight-strong, 600);
   color: var(--lui-nav-fg, color-mix(in oklab, var(--lantern-accent) 75%, var(--lantern-fg)));
   background: var(--lui-nav-fill, var(--lantern-accent-soft));
@@ -2563,8 +2564,6 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
 .lui-navlink-group > summary { list-style: none; }
 .lui-accordion-trigger::-webkit-details-marker,
 .lui-navlink-group > summary::-webkit-details-marker { display: none; }
-.lui-navlink-group > summary.lui-navlink-active { background: none; }
-.lui-navlink-group > summary.lui-navlink-active:hover { background: var(--lui-nav-fill, var(--lantern-surface-sunken)); }
 .lui-navlink-chevron {
   margin-left: auto; font-size: 0.75rem; flex-shrink: 0; color: var(--lantern-fg-subtle);
   transition: transform var(--lantern-duration) var(--lantern-ease);

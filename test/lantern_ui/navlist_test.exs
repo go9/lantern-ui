@@ -37,6 +37,9 @@ defmodule LanternUI.NavlistTest do
     button = doc(~H|<.navlink phx-click="invite">Invite</.navlink>|)
     assert Floki.attribute(button, "button", "phx-click") == ["invite"]
     assert Floki.attribute(button, "button", "aria-current") == []
+
+    current = doc(~H|<.navlink active phx-click="show">Now</.navlink>|)
+    assert Floki.attribute(current, "button", "aria-current") == ["page"]
   end
 
   test "a group is open when one of its items is active, or when you say so" do

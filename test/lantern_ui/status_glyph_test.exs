@@ -22,6 +22,25 @@ defmodule LanternUI.StatusGlyphTest do
     end
   end
 
+  test "a status is a circle: dashed, empty, half, full or crossed" do
+    full = [{"r", "6.25"}, {"fill", "currentColor"}, {"stroke", "none"}]
+    ring = [{"r", "5.5"}]
+
+    for {status, circle, path} <- [
+          {"backlog", ring ++ [{"stroke-dasharray", "1.6 2.2"}], []},
+          {"todo", ring, []},
+          {"in_progress", ring, ["M7 3.5a3.5 3.5 0 0 1 0 7z"]},
+          {"done", full, ["M4.4 7.2l1.8 1.8 3.5-3.7"]},
+          {"cancelled", ring, ["M5 5l4 4M9 5l-4 4"]}
+        ] do
+      svg = Floki.parse_fragment!(status(status))
+      assert Floki.attribute(svg, "data-value") == [status]
+      [{"circle", attributes, _}] = Floki.find(svg, "circle")
+      assert Enum.sort(attributes) == Enum.sort([{"cx", "7"}, {"cy", "7"}] ++ circle)
+      assert Floki.attribute(svg, "path", "d") == path
+    end
+  end
+
   test "an unknown value is drawn as the quiet one" do
     assert Floki.find(Floki.parse_fragment!(status("blocked")), "circle") ==
              Floki.find(Floki.parse_fragment!(status("todo")), "circle")
@@ -43,6 +62,7 @@ defmodule LanternUI.StatusGlyphTest do
   end
 
   test "an atom still works, with a warning" do
+    :persistent_term.erase({LanternUI.Deprecated, {"status_glyph status", :cancelled}})
     log = capture_log(fn -> assert status(:cancelled) == status("cancelled") end)
     assert log =~ ~s(write status_glyph status="cancelled")
   end

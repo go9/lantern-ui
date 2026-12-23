@@ -296,6 +296,7 @@ What works differently:
 | `<.accordion value={...}>` without `on_change` stays as the server set it | people open and close it, and your next change of `value` wins. So does a change of `expanded` on `nav_item`, `collapsed` on `app_shell` and `size` on `split_pane` |
 | your own code that keeps the sidebar's scroll position and open groups | delete it: `app_shell` does it. It has a second inline script, so a Content-Security-Policy with hashes needs the new one from the `LanternUI.Components.Layout` docs |
 | a breadcrumb of more than four steps shows them all | the middle ones are in a "…" menu |
+| `.lui-navlink-active`, and `active` on a `<.navlink>` with `:item`s | `.lui-navlink[aria-current]`, and `active` on the `:item` |
 | `.lui-nav-link-label`, `.lui-nav-link-out` | `.lui-nav-item-label`; the arrow is CSS. The links stay on the folded sidebar |
 | code that patches or searches the text of `priv/static/lantern_ui*.css` | those files are minified. Set a variable from `docs/theming.md`, or write a rule of your own |
 | `data-state` in the HTML of an accordion item | `data-expanded` |
