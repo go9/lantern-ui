@@ -30,7 +30,7 @@ defmodule LanternUI.Components.Thumbnail do
   attr(:id, :string, required: true, doc: "Element id.")
   attr(:src, :string, default: nil, doc: "The image. The larger one is the same file.")
   attr(:alt, :string, default: nil, doc: "What the image shows.")
-  attr(:size, :string, default: "sm", values: ~w(sm md), doc: "Size.")
+  attr(:size, :string, default: "md", values: ~w(sm md), doc: "Size.")
   attr(:class, :any, default: nil, doc: "Extra classes.")
   attr(:rest, :global, doc: "HTML attributes.")
 

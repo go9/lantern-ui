@@ -300,6 +300,8 @@ What works differently:
 | code that patches or searches the text of `priv/static/lantern_ui*.css` | those files are minified. Set a variable from `docs/theming.md`, or write a rule of your own |
 | `data-state` in the HTML of an accordion item | `data-expanded` |
 | `tone` in the `notice` of `<.action_bar>` and `<.page_shell>` | `color`; `tone` still works |
+| `data-promoted`, `data-promoted-index` and `data-has-icon` in an action bar | gone: the CSS measures the bar. Only the three buttons that can show are in the page; the rest are in the menu alone |
+| `.lui-action-bar-menu-item`, `.lui-action-bar-menu-copy` | `.lui-dropdown-item`, with `data-action-id` |
 | `<.waterfall_lane status={:done} state_label="Done">` | `status="done" status_label="Done"`; an atom still works and warns |
 
 ### Pictures
@@ -312,6 +314,7 @@ What works differently:
 | `aspect_ratio="16:9"` | `aspect_ratio="16/9"` |
 | `<.media_tile selectable>` without `on_select`, and the `lantern:tile:select` event in the browser | `on_select` with the name of your event |
 | the `LanternMediaTile` hook | removed: drop the import |
+| `<.thumbnail>` with the default size `sm` | The default is `md`. Write `size="sm"` for the smaller one |
 | `data-preview-src`, `data-preview-alt` on `<.thumbnail>` | removed: `src` and `alt` alone do it. The name of the button is `alt`, without "Preview" |
 
 ## 0.9.x to 0.10.x

@@ -11,7 +11,7 @@ defmodule LanternUI.ActionBarTest do
   end
 
   describe "action_bar/1" do
-    test "renders every action inline and in the Zag More menu" do
+    test "an action is a button and an item of the menu" do
       html =
         render(fn assigns ->
           ~H"""
@@ -35,8 +35,7 @@ defmodule LanternUI.ActionBarTest do
         end)
 
       doc = Floki.parse_fragment!(html)
-      assert Floki.find(doc, "#page-actions[phx-hook='LanternActionBar']") != []
-      assert Floki.find(doc, "#page-actions[data-promoted]") == []
+      assert Floki.find(doc, "[phx-hook='LanternActionBar']") == []
       assert Floki.find(doc, "#page-actions-action-c2F2ZQ-inline") != []
       assert Floki.find(doc, "#page-actions-action-c2F2ZQ-menu") != []
 
@@ -142,21 +141,10 @@ defmodule LanternUI.ActionBarTest do
       inline_order =
         Enum.map(inline_actions, fn action ->
           [id] = Floki.attribute(action, "data-action-id")
-          [index] = Floki.attribute(action, "data-promoted-index")
-          {id, index}
+          id
         end)
 
-      assert inline_order == [
-               {"high", "1"},
-               {"tie-first", "2"},
-               {"tie-second", "3"},
-               {"middle", "4"},
-               {"low", "5"},
-               {"delete", "6"},
-               {"locked", "0"},
-               {"disabled", "0"},
-               {"background", "0"}
-             ]
+      assert inline_order == ["high", "tie-first", "tie-second"]
 
       menu_order =
         doc
@@ -199,20 +187,21 @@ defmodule LanternUI.ActionBarTest do
       assert Floki.attribute(notice, "data-tone-slots") == ["data-tone-slots"]
       assert Floki.attribute(notice, "role") == ["status"]
 
-      assert Floki.attribute(Floki.find(doc, "#page-actions"), "data-dismissal-event") == [
-               "dismiss_notice"
-             ]
+      assert Floki.find(doc, "[phx-hook='LanternActionBar']") == []
+      assert [click] = doc |> Floki.find("[data-part='dismiss']") |> Floki.attribute("phx-click")
+      assert click =~ "dismiss_notice"
+      assert click =~ "sync-4"
 
       assert Floki.attribute(Floki.find(doc, "[data-part='dismiss']"), "aria-label") == [
                "Hide update"
              ]
 
-      assert Floki.find(doc, "button#page-actions-action-bG9ja2Vk-menu[disabled]") != []
+      assert Floki.find(doc, "button#page-actions-action-bG9ja2Vk-menu[aria-disabled]") != []
 
       assert Floki.text(Floki.find(doc, "#page-actions-action-bG9ja2Vk-menu")) =~
                "Requires access"
 
-      assert Floki.find(doc, "button#page-actions-action-ZGlzYWJsZWQ-menu[disabled]") != []
+      assert Floki.find(doc, "button#page-actions-action-ZGlzYWJsZWQ-menu[aria-disabled]") != []
       assert Floki.text(Floki.find(doc, "#page-actions-action-ZGlzYWJsZWQ-menu")) =~ "Unavailable"
       assert Floki.attribute(notice, "data-server-dismissed") == ["false"]
       assert Floki.attribute(notice, "aria-label") == ["Update. Ready"]
@@ -231,7 +220,11 @@ defmodule LanternUI.ActionBarTest do
         end)
 
       doc = Floki.parse_fragment!(html)
-      assert [notice] = Floki.find(doc, "[data-action-bar-notice][hidden]")
+
+      assert [notice] =
+               Floki.find(doc, "[data-action-bar-notice][hidden][phx-hook='LanternActionBar']")
+
+      assert Floki.attribute(notice, "data-dismissal-key") == ["page-actions:sync-4"]
       assert Floki.attribute(notice, "data-server-dismissed") == ["true"]
     end
 

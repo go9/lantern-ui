@@ -123,7 +123,7 @@ defmodule LanternUI.Components.Waterfall do
       {@rest}
     >
       <.lane navigate={@navigate} patch={@patch} href={@href} selected={@selected}>
-        <span class="lui-waterfall-lane-label">
+        <span class="lui-waterfall-label">
           <span class="lui-waterfall-lane-name">
             <span :if={@icon != []} class="lui-waterfall-lane-icon">{render_slot(@icon)}</span>
             {@label}
@@ -134,7 +134,7 @@ defmodule LanternUI.Components.Waterfall do
             {render_slot(@inner_block)}
           </span>
         </span>
-        <span class="lui-waterfall-lane-track">
+        <span class="lui-waterfall-track">
           <%!-- 0.4% keeps a very short bar visible. --%>
           <span
             class="lui-waterfall-bar"
@@ -142,7 +142,7 @@ defmodule LanternUI.Components.Waterfall do
             style={!@queued && "left: #{@left}%; width: #{max(@width, 0.4)}%;"}
             title={@bar_label}
           >
-            <span class="lui-waterfall-bar-label">{@bar_label}</span>
+            {@bar_label}
           </span>
         </span>
       </.lane>
@@ -152,7 +152,7 @@ defmodule LanternUI.Components.Waterfall do
 
   defp lane(%{navigate: nil, patch: nil, href: nil} = assigns) do
     ~H"""
-    <div class="lui-waterfall-lane-inner">{render_slot(@inner_block)}</div>
+    <div class="lui-waterfall-row">{render_slot(@inner_block)}</div>
     """
   end
 
@@ -162,7 +162,7 @@ defmodule LanternUI.Components.Waterfall do
       navigate={@navigate}
       patch={@patch}
       href={@href}
-      class="lui-waterfall-lane-inner"
+      class="lui-waterfall-row"
       aria-current={@selected && "true"}
     >
       {render_slot(@inner_block)}

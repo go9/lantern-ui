@@ -122,6 +122,12 @@ defmodule LanternUI.Components.Menu do
   )
 
   attr(:disabled, :boolean, default: false, doc: "Dims it, and the arrow keys skip it.")
+
+  attr(:disabled_reason, :string,
+    default: nil,
+    doc: "Why it is `disabled`, under the text. The arrow keys then stop there."
+  )
+
   attr(:class, :any, default: nil, doc: "Extra classes.")
 
   attr(:rest, :global,

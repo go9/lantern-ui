@@ -120,15 +120,10 @@ renders a Zag widget.
 
 ## Action bar promotion
 
-`action_bar/1` and `page_shell/1` render every action twice: an inline copy in
-`.lui-action-bar-inline` and an item in the "More" menu. `LanternActionBar` runs on
-the bar root and writes `data-promoted="3"`, `"2"`, or `"1"` from the bar's own
-width (above 1100px, 740px to 1100px, below 740px). The CSS then hides the inline
-copies after the first N children of the inline row, where N is `data-promoted`
-(`.lui-action-bar[data-promoted="2"] .lui-action-bar-inline > :nth-child(n + 3)`).
-Without the hook, container queries on the bar apply the same tiers. The hook
-never moves DOM nodes, so LiveView patches stay safe, and the menu always lists
-every action. Action ids must be unique within a bar: a duplicate raises
+`action_bar/1` and `page_shell/1` show the most important actions as buttons and list every
+action in the "More" menu. The server renders three buttons at most; container queries hide the
+third below 1100px and the second below 740px, by the width of the bar, not of the window.
+Action ids must be unique within a bar: a duplicate raises
 `ArgumentError`. An action without an id (or with an empty one) is named
 `action-N` by its position. The raw id is kept in `data-action-id`. The DOM id is
 built from a URL-safe encoding of it, so any id is safe in an attribute:

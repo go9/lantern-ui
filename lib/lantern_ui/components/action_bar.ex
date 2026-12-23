@@ -47,7 +47,9 @@ defmodule LanternUI.Components.ActionBar do
         on_dismiss="dismiss"
       />
 
-  Closing it sends `on_dismiss` with `%{"id" => "late"}`, and the browser remembers it.
+  Closing it sends `on_dismiss` with `%{"id" => "late"}`: hide it with `dismissed`, or leave the
+  notice out. Without `on_dismiss` the browser hides it and remembers that, with the
+  `LanternActionBar` hook.
   """
   attr(:id, :string, required: true, doc: "Element id. The parts get theirs from it.")
   attr(:actions, :list, default: [], doc: "The actions, as maps. See above.")
@@ -89,9 +91,7 @@ defmodule LanternUI.Components.ActionBar do
     <div
       id={@id}
       class={Class.merge(["lui-action-bar", @class])}
-      phx-hook="LanternActionBar"
       data-action-bar
-      data-dismissal-event={@on_dismiss}
       {@rest}
     >
       <Alert.alert
@@ -104,6 +104,7 @@ defmodule LanternUI.Components.ActionBar do
         title={@notice_data.title}
         subtitle={@notice_data.body}
         closable
+        phx-hook={!@on_dismiss && "LanternActionBar"}
         dismiss_label={@dismiss_label || Shared.translate("Dismiss notice")}
         on_close={@dismiss_command}
         hidden={@dismissed}
@@ -114,14 +115,12 @@ defmodule LanternUI.Components.ActionBar do
         aria-label={@notice_accessible_label}
       />
 
-      <div :if={@inline_actions != []} class="lui-action-bar-actions">
+      <div :if={@menu_actions != []} class="lui-action-bar-actions">
         <div class="lui-action-bar-inline" data-part="inline-actions">
           <span
             :for={action <- @inline_actions}
             class="lui-action-bar-action"
             data-action-id={action.id}
-            data-promoted-index={action.promoted_index}
-            data-has-icon={action.icon && "true"}
           >
             <Button.button
               id={"#{@id}-#{action.dom_id}-inline"}
@@ -156,6 +155,7 @@ defmodule LanternUI.Components.ActionBar do
               :for={action <- @menu_actions}
               id={"#{@id}-#{action.dom_id}-menu"}
               disabled={!action.enabled}
+              disabled_reason={action.disabled_reason}
               navigate={action.navigate}
               patch={action.patch}
               href={action.href}
@@ -163,15 +163,8 @@ defmodule LanternUI.Components.ActionBar do
               data-action-id={action.id}
               color={if(action.destructive, do: "danger", else: "neutral")}
             >
-              <span class="lui-action-bar-menu-item">
-                <Icon.icon :if={action.icon} name={action.icon} />
-                <span class="lui-action-bar-menu-copy">
-                  <span>{action.label}</span>
-                  <small :if={!action.enabled && action.disabled_reason}>
-                    {action.disabled_reason}
-                  </small>
-                </span>
-              </span>
+              <Icon.icon :if={action.icon} name={action.icon} />
+              <span>{action.label}</span>
             </Menu.menu_item>
           </Dropdown.dropdown>
         </div>
@@ -188,25 +181,12 @@ defmodule LanternUI.Components.ActionBar do
 
     ensure_unique_action_ids!(normalized)
 
-    promoted_indices =
-      normalized
-      |> Enum.filter(&(&1.enabled and &1.promotable))
-      |> Enum.sort_by(fn action -> {-action.priority, action.source_index} end)
-      |> Enum.with_index(1)
-      |> Map.new(fn {action, promoted_index} -> {action.source_index, promoted_index} end)
-
+    # A bar shows three at most; CSS hides the third and the second in a narrower one.
     inline_actions =
       normalized
-      |> Enum.map(fn action ->
-        Map.put(action, :promoted_index, Map.get(promoted_indices, action.source_index, 0))
-      end)
-      |> Enum.sort_by(fn action ->
-        if action.promoted_index > 0 do
-          {0, action.promoted_index}
-        else
-          {1, action.source_index}
-        end
-      end)
+      |> Enum.filter(&(&1.enabled and &1.promotable))
+      |> Enum.sort_by(&{-&1.priority, &1.source_index})
+      |> Enum.take(3)
 
     menu_actions =
       normalized
@@ -253,8 +233,7 @@ defmodule LanternUI.Components.ActionBar do
       navigate: value(action, :navigate),
       patch: value(action, :patch),
       href: value(action, :href),
-      source_index: index,
-      promoted_index: 0
+      source_index: index
     }
   end
 
@@ -296,7 +275,7 @@ defmodule LanternUI.Components.ActionBar do
     JS.push(event, value: %{"id" => id})
   end
 
-  defp dismiss_command(_, _), do: nil
+  defp dismiss_command(_, _), do: %JS{}
 
   defp value(map, key, default \\ nil)
 

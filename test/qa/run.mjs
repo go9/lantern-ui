@@ -546,8 +546,8 @@ if (VWS.includes(390)) {
 }
 
 // The shell contract is tested at each promotion boundary with both the
-// default root size and a 62.5% root size. JS and CSS use CSS pixels, so the
-// visible inline count must continue to match data-promoted under either size.
+// default root size and a 62.5% root size. The container queries use CSS
+// pixels, so the visible inline count must not depend on the root size.
 if (!WIDE_TABLE_ONLY) {
   for (const vw of SHELL_VWS) {
     for (const ctx of ["wideshell", "action_bar"]) {
@@ -640,14 +640,12 @@ if (!WIDE_TABLE_ONLY) {
           const promotion = await page.evaluate(() => {
             const bar = document.querySelector("[data-action-bar]")
             const width = bar.getBoundingClientRect().width
-            const promoted = bar.dataset.promoted
             const visible = [...bar.querySelectorAll("[data-part='inline-actions'] > .lui-action-bar-action")]
               .filter((action) => getComputedStyle(action).display !== "none").length
-            const expected = width > 1100 ? "3" : width >= 740 ? "2" : "1"
-            return { width, promoted, visible, expected }
+            const expected = width > 1100 ? 3 : width >= 740 ? 2 : 1
+            return { width, visible, expected }
           })
-          if (promotion.promoted !== promotion.expected) row.problems.push(`${rootSize} promotion tier ${promotion.promoted} != ${promotion.expected} at ${Math.round(promotion.width)}px`)
-          if (promotion.visible !== Number(promotion.promoted)) row.problems.push(`${rootSize} visible inline count ${promotion.visible} != data-promoted ${promotion.promoted}`)
+          if (promotion.visible !== promotion.expected) row.problems.push(`${rootSize} visible inline count ${promotion.visible} != ${promotion.expected} at ${Math.round(promotion.width)}px`)
           row[`promotion_${rootSize}`] = promotion
         }
 
@@ -1007,9 +1005,9 @@ if (!WIDE_TABLE_ONLY) {
           const bar = document.querySelector(".lui-page-strip .lui-action-bar")
           const barWidth = r(bar).width
           const tier = barWidth > 1100 ? 3 : barWidth >= 740 ? 2 : 1
-          const inlineVisible = [...bar.querySelectorAll(".lui-action-bar-action:not([data-promoted-index='0'])")]
+          const inlineVisible = [...bar.querySelectorAll(".lui-action-bar-action")]
             .filter((el) => r(el).width > 0).length
-          const promotable = [...bar.querySelectorAll(".lui-action-bar-action:not([data-promoted-index='0'])")].length
+          const promotable = [...bar.querySelectorAll(".lui-action-bar-action")].length
           const crumbs = [...document.querySelectorAll("[data-page-shell] nav.lui-breadcrumb .lui-breadcrumb-item")]
           const visibleCrumbs = crumbs.filter((el) => r(el).width > 0).length
           // The strip's own middle point must hit the strip, so nothing scrolled
@@ -1030,7 +1028,6 @@ if (!WIDE_TABLE_ONLY) {
             breadcrumbs: document.querySelectorAll("[data-page-shell] nav.lui-breadcrumb").length,
             titles: document.querySelectorAll("[data-page-shell] h1[data-page-title]").length,
             actionRegions: document.querySelectorAll("[data-page-actions]").length,
-            promoted: bar.getAttribute("data-promoted"),
             tier,
             inlineVisible,
             promotable,
@@ -1057,7 +1054,6 @@ if (!WIDE_TABLE_ONLY) {
         if (m.breadcrumbs !== 1) row.problems.push(`expected one breadcrumb trail, found ${m.breadcrumbs}`)
         if (m.titles !== 1) row.problems.push(`expected one h1, found ${m.titles}`)
         if (m.actionRegions !== 1) row.problems.push(`expected one actions region, found ${m.actionRegions}`)
-        if (m.promoted !== String(m.tier)) row.problems.push(`data-promoted ${m.promoted} does not match width tier ${m.tier}`)
         if (m.inlineVisible > m.tier) row.problems.push(`${m.inlineVisible} inline actions visible above tier ${m.tier}`)
         if (m.stripWidth <= 640 && !m.foldMenuVisible) row.problems.push("narrow strip did not fold breadcrumbs")
         if (m.stripWidth <= 640 && m.visibleCrumbs > 2) row.problems.push(`narrow strip shows ${m.visibleCrumbs} crumbs`)

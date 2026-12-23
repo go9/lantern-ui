@@ -55,7 +55,7 @@ defmodule LanternUI.WaterfallTest do
       assert rule, "no waterfall grid template rule found"
       assert rule =~ ".lui-waterfall-ruler,"
       assert rule =~ ".lui-waterfall-body,"
-      assert rule =~ ".lui-waterfall-lane-inner {"
+      assert rule =~ ".lui-waterfall-row {"
     end
 
     test "active bars are colored by --lui-waterfall-active with the accent as fallback" do
@@ -254,13 +254,13 @@ defmodule LanternUI.WaterfallTest do
         end)
 
       doc = Floki.parse_fragment!(html)
-      anchors = Floki.find(doc, "a.lui-waterfall-lane-inner")
+      anchors = Floki.find(doc, "a.lui-waterfall-row")
       assert length(anchors) == 1
       assert anchors |> Floki.attribute("href") == ["/runs/1?phase=plan"]
 
       # The non-link lane must not become <a href="#">, which is what
       # Phoenix's link/1 renders when handed no destination.
-      assert length(Floki.find(doc, "div.lui-waterfall-lane-inner")) == 1
+      assert length(Floki.find(doc, "div.lui-waterfall-row")) == 1
       refute Floki.attribute(doc, "a", "href") |> Enum.member?("#")
     end
 
