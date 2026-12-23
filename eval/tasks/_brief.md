@@ -15,7 +15,7 @@ already a dependency — check `mix.exs` for the pinned version.
    `list_row`, `status_glyph`/`priority_glyph`, `progress` with `shape="ring"`,
    `tabs_list` with `variant="segmented"` for filter chips,
    `stat_card`/`stat_grid`, charts, `empty_state`, `skeleton`/`loading`,
-   `breadcrumb`, `navlist`, `side_panel`/`inspector` with a dense
+   `breadcrumb`, `navlist`, `side_panel` with a dense
    `description_list`). The old `icon_button`, `segmented`, `progress_ring`,
    and `property_row` names are deprecated — use the replacements above.
    There is no bare `toast` or `stat` component. Do NOT hand-roll

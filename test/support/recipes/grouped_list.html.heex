@@ -26,7 +26,7 @@
     >
       <:leading>
         <.status_glyph status={ticket.status} />
-        <span>{ticket.status |> Atom.to_string() |> String.replace("_", " ")}</span>
+        <span>{ticket.status |> String.replace("_", " ")}</span>
       </:leading>
       <:meta>
         <.badge size="sm">{ticket.tag}</.badge>

@@ -29,7 +29,7 @@ Whole pages that look finished — copy one block from the recipe index at the t
 - **app_shell** — the full frame: sidebar nav, a page shell (breadcrumb trail, title, actions), content.
 - **dashboard** — stat cards, one chart, recent activity.
 - **index** — flat table, filter chips with counts, search, pagination, row click.
-- **detail** — page shell with its actions, body card, right inspector panel.
+- **detail** — page shell with its actions, body card, side panel on the right.
 - **settings** — stacked section cards, each with its own form and save row.
 - **form** — single card, inline validation errors, cancel/save footer.
 - **login** — centered card, one primary action, SSO second.
@@ -91,7 +91,7 @@ Whole pages that look finished — copy one block from the recipe index at the t
     >
       <:leading>
         <.status_glyph status={ticket.status} />
-        <span>{ticket.status |> Atom.to_string() |> String.replace("_", " ")}</span>
+        <span>{ticket.status |> String.replace("_", " ")}</span>
       </:leading>
       <:meta>
         <.badge size="sm">{ticket.tag}</.badge>
@@ -127,7 +127,7 @@ Whole pages that look finished — copy one block from the recipe index at the t
   <:col :let={entity} label="Kind">{entity.kind}</:col>
   <:col :let={entity} label="Status">
     <.status_glyph status={entity.status} />
-    <span>{entity.status |> Atom.to_string() |> String.replace("_", " ")}</span>
+    <span>{entity.status |> String.replace("_", " ")}</span>
   </:col>
   <:card :let={entity}>
     <.list_row identifier={entity.name} title={entity.name} navigate={entity.href}>
@@ -141,7 +141,7 @@ Whole pages that look finished — copy one block from the recipe index at the t
 </.data_table>
 ```
 
-## Record page with inspector rail
+## Record page with a side panel
 
 **When to use:** A record page: a `page_shell` names the record and carries its actions, the body card's header holds the panel toggle, the card body holds the long content (the description card is the host slot), and a collapsible side panel shows property rows.
 
@@ -149,35 +149,36 @@ Whole pages that look finished — copy one block from the recipe index at the t
 <.page_shell id="ticket-shell" title={@ticket.title} breadcrumbs={@crumbs}>
   <.card title="Description" description={@ticket.identifier}>
     <:actions>
-      <.side_panel_toggle
-        id="ticket-panel-toggle"
-        panel_id="ticket-panel"
-        panel_key="ticket"
-        open={@panel_open}
-        kbd="]"
-      />
+      <.button
+        size="icon"
+        variant="outline"
+        label="Properties"
+        pressed={@panel_open}
+        aria-controls="ticket-panel"
+        phx-click="toggle_panel"
+      >
+        <.icon name="view-columns" />
+      </.button>
     </:actions>
     {@ticket.body}
   </.card>
   <.side_panel id="ticket-panel" open={@panel_open} aria-label="Ticket properties">
-    <.inspector aria-label="Ticket">
-      <.inspector_section title="Properties">
-        <.description_list layout="dense">
-          <:item label="Status">{@ticket.status}</:item>
-          <:item label="Priority">{@ticket.priority}</:item>
-          <:item label="Tags">
-            <.badge size="sm">{@ticket.tag}</.badge>
-          </:item>
-        </.description_list>
-      </.inspector_section>
-    </.inspector>
+    <.side_panel_section title="Properties">
+      <.description_list layout="dense">
+        <:item label="Status">{@ticket.status}</:item>
+        <:item label="Priority">{@ticket.priority}</:item>
+        <:item label="Tags">
+          <.badge size="sm">{@ticket.tag}</.badge>
+        </:item>
+      </.description_list>
+    </.side_panel_section>
   </.side_panel>
 </.page_shell>
 ```
 
 ## Three-column inbox
 
-**When to use:** Inbox · reading pane · properties. List on the left, selected record in the middle, inspector on the right.
+**When to use:** Inbox · reading pane · properties. List on the left, selected record in the middle, side panel on the right.
 
 ```heex
 <.card_grid>
@@ -207,14 +208,14 @@ Whole pages that look finished — copy one block from the recipe index at the t
     {@selected.body}
   </.card>
   <.card flush title="Properties">
-    <.inspector aria-label="Suggestion">
-      <.inspector_section title="Properties">
+    <.side_panel id="suggestion-panel" aria-label="Suggestion">
+      <.side_panel_section title="Properties">
         <.description_list layout="dense">
           <:item label="Status">{@selected.status}</:item>
           <:item label="Source">{@selected.source}</:item>
         </.description_list>
-      </.inspector_section>
-    </.inspector>
+      </.side_panel_section>
+    </.side_panel>
   </.card>
 </.card_grid>
 ```

@@ -31,8 +31,8 @@ defmodule LanternUI.Blocks do
         title: "Visible progress ring",
         identifier: "#241",
         body: "Extract the ring from flicker so 7/19 stays visible on the hub.",
-        status: :in_progress,
-        priority: :high,
+        status: "in_progress",
+        priority: "high",
         tag: "ui",
         completed: 7,
         scope: 19
@@ -44,7 +44,7 @@ defmodule LanternUI.Blocks do
           identifier: "#241",
           parent: "Dense primitives",
           href: "/tickets/241",
-          status: :in_progress,
+          status: "in_progress",
           tag: "ui",
           date: "Sep 3",
           selected: false
@@ -55,7 +55,7 @@ defmodule LanternUI.Blocks do
           identifier: "#240",
           parent: nil,
           href: "/tickets/240",
-          status: :todo,
+          status: "todo",
           tag: "hex",
           date: "Sep 2",
           selected: false
@@ -66,7 +66,7 @@ defmodule LanternUI.Blocks do
           identifier: "#239",
           parent: nil,
           href: "/tickets/239",
-          status: :done,
+          status: "done",
           tag: "ui",
           date: "Aug 28",
           selected: false
@@ -94,21 +94,21 @@ defmodule LanternUI.Blocks do
           identifier: "#241",
           title: "Visible progress ring",
           href: "/tickets/241",
-          status: :in_progress,
+          status: "in_progress",
           date: "2h ago"
         },
         %{
           identifier: "#240",
           title: "Extract eight primitives",
           href: "/tickets/240",
-          status: :todo,
+          status: "todo",
           date: "5h ago"
         },
         %{
           identifier: "#239",
           title: "Hub dashboard grouping",
           href: "/tickets/239",
-          status: :done,
+          status: "done",
           date: "1d ago"
         }
       ]

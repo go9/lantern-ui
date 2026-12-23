@@ -1,7 +1,7 @@
 # Dense-app primitives
 
 Small building blocks for list, inbox and overview pages. Styled by default with `--lantern-*` tokens. Register
-the hooks bundle for `tabs_list` and `side_panel_toggle`.
+the hooks bundle for `tabs_list`.
 
 ## List row
 
@@ -12,7 +12,7 @@ the hooks bundle for `tabs_list` and `side_panel_toggle`.
   parent="Dense primitives"
   navigate={~p"/tickets/241"}
 >
-  <:leading><.status_glyph status={:in_progress} /></:leading>
+  <:leading><.status_glyph status="in_progress" /></:leading>
   <:meta><.badge size="sm">ui</.badge></:meta>
   <:trailing>Sep 3</:trailing>
 </.list_row>
@@ -22,19 +22,6 @@ Grouped tables and group headers are banned. A page that listed rows under
 tinted collapsible group headers becomes one flat list: a status column on
 each row, rows ordered by status then recency, and quick-filter chips or a
 tabs-free filter — see [Recipes](recipes.md).
-
-## Inspector rail
-
-```heex
-<.inspector aria-label="Ticket">
-  <.inspector_section title="Properties">
-    <.description_list layout="dense">
-      <:item label="Repo">my_app</:item>
-      <:item label="Status">{@status}</:item>
-    </.description_list>
-  </.inspector_section>
-</.inspector>
-```
 
 ## Icon button
 
@@ -60,25 +47,15 @@ tabs-free filter — see [Recipes](recipes.md).
 Give the list an `id` so `LanternTabs` handles arrow-key activation. Pass
 `role="radiogroup"` when there is no tab panel.
 
-## State glyphs
+## Status and priority
 
 ```heex
-<.status_glyph status={:in_progress} />
-<.priority_glyph priority={:high} />
-<.run_glyph state={:verifying} />
-<.sync_glyph state={:live} />
-<.source_glyph source={:repo} />
-<.state_glyph kind="status" value="cancelled" />
-<.state_glyph kind="priority" value="none" />
-<.state_glyph kind="run" value="claiming_env" />
-<.state_glyph kind="sync" value="empty" />
-<.state_glyph kind="source" value="ticket_memory" />
+<.status_glyph status="in_progress" /> In progress
+<.priority_glyph priority="high" /> High
 ```
 
-`:selected_for_dev` draws the same empty ring as `:todo`. Run states are
-`queued`, `claiming_env`, `running`, `verifying`, `passed`, `failed`,
-`blocked`. Sync states are `syncing`, `live`, `failed`, `empty`. Source
-kinds are `repo`, `doc`, `ticket_memory`, `upload`.
+Statuses are `backlog`, `todo`, `in_progress`, `done` and `cancelled`; priorities are `urgent`,
+`high`, `medium`, `low` and `none`. For a state of your own, put a `badge` with the word.
 
 ## Progress ring
 
@@ -92,22 +69,25 @@ kinds are `repo`, `doc`, `ticket_memory`, `upload`.
 ## Side panel
 
 ```heex
-<.side_panel_toggle
-  id="tickets-panel-toggle"
-  panel_id="tickets-panel"
-  panel_key="tickets"
-  open={@panel_open}
+<.button
+  size="icon"
+  variant="outline"
+  label="Properties"
+  pressed={@panel_open}
+  aria-controls="tickets-panel"
   phx-click="toggle_panel"
-/>
+>
+  <.icon name="view-columns" />
+</.button>
 
-<.side_panel id="tickets-panel" open={@panel_open} aria-label="Project panel">
-  <.inspector>…</.inspector>
+<.side_panel id="tickets-panel" open={@panel_open} aria-label="Properties">
+  <.side_panel_section title="Properties">
+    <.description_list layout="dense">
+      <:item label="Repo">my_app</:item>
+      <:item label="Status">{@status}</:item>
+    </.description_list>
+  </.side_panel_section>
 </.side_panel>
 ```
-
-Handle `set_panel` (`%{"open" => bool}`) to apply the stored preference. The
-toggle defaults open at ≥1280px when `localStorage` is empty. Not resizable —
-that stays with the host until the build-pipeline ticket. The toggle is a
-`button/1` with `label`/`kbd` plus the persist attrs.
 
 Copyable page compositions that use these primitives live in [Recipes](recipes.md).

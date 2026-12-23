@@ -464,7 +464,6 @@ check("time_series_chart: the hidden data table takes no space", async (page) =>
 
 check("pressed buttons fill a bookmark, not every icon", async (page) => {
   const fill = (id) => page.$eval(`#${id} .lui-icon`, (el) => getComputedStyle(el).fill)
-  assert.equal(await fill("panel-toggle"), "none")
   assert.equal(await fill("pressed-other"), "none")
   assert.notEqual(await fill("pressed-bookmark"), "none")
 })

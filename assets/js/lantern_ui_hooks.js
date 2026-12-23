@@ -2593,57 +2593,6 @@ const LanternMessageScroller = {
 Hooks.LanternMessageScroller = LanternMessageScroller
 export { LanternMessageScroller }
 
-// Right-hand inspector panel (#2861). Port of flicker's TicketPanel: the
-// LiveView owns `open`; this hook remembers the viewer's last choice in
-// localStorage and restores it on mount. With no stored choice the panel
-// opens on a wide viewport (≥1280px) and stays closed below.
-const LanternSidePanel = {
-  storageKey() {
-    return `lui-side-panel:${this.el.dataset.panelKey || this.el.id}`
-  },
-
-  readStored() {
-    try {
-      const stored = window.localStorage.getItem(this.storageKey())
-      if (stored === "open") return true
-      if (stored === "closed") return false
-    } catch (_e) {}
-    return null
-  },
-
-  writeStored(open) {
-    try {
-      window.localStorage.setItem(this.storageKey(), open ? "open" : "closed")
-    } catch (_e) {}
-  },
-
-  isOpen() {
-    return this.el.getAttribute("aria-pressed") === "true"
-  },
-
-  eventName() {
-    return this.el.dataset.event || "set_panel"
-  },
-
-  persistEventName() {
-    return this.el.dataset.persistEvent || "side_panel"
-  },
-
-  mounted() {
-    let open = this.readStored()
-    if (open === null) open = window.innerWidth >= 1280
-    if (open !== this.isOpen()) this.pushEvent(this.eventName(), { open })
-    this.handleEvent(this.persistEventName(), ({ open }) => this.writeStored(!!open))
-  },
-
-  updated() {
-    this.writeStored(this.isOpen())
-  },
-}
-
-Hooks.LanternSidePanel = LanternSidePanel
-export { LanternSidePanel }
-
 // Tabs / segmented control: Left/Right/Up/Down/Home/End move and activate.
 // Legacy keyboard path, kept for `role="radiogroup"` lists (Zag's tab
 // machine queries `role=tab`) and any other root without `data-zag`.

@@ -1,6 +1,6 @@
 # Compact type + grey roles
 
-Dense app surfaces (ticket rows, inspectors, rails) used to pick `text-[11px]`,
+Dense app surfaces (ticket rows, side panels, rails) used to pick `text-[11px]`,
 `text-xs`, and one of five greys at random. These are the named sizes and the
 four grey roles that replace that. `mix lantern.lint` fails the old patterns in
 consuming apps.

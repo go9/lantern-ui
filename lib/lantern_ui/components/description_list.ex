@@ -43,17 +43,13 @@ defmodule LanternUI.Components.DescriptionList do
   end
 
   def description_list(assigns) do
-    dense? = assigns.layout == "dense"
-    assigns = assign(assigns, :dense?, dense?)
-
     ~H"""
     <dl
       class={
         Class.merge([
           "lui-dl",
           "lui-dl-#{@layout || "stacked"}",
-          !@dense? && "lui-dl-cols-#{@columns || 2}",
-          @dense? && "lui-inspector-list",
+          @layout != "dense" && "lui-dl-cols-#{@columns || 2}",
           @class
         ])
       }
@@ -64,16 +60,15 @@ defmodule LanternUI.Components.DescriptionList do
         class={
           Class.merge([
             "lui-dl-row",
-            @dense? && "lui-property-row",
             item[:wide] && "lui-dl-wide",
             item[:class]
           ])
         }
       >
-        <dt class={Class.merge(["lui-dl-label", @dense? && "lui-property-label"])}>
+        <dt class="lui-dl-label">
           {item[:label]}
         </dt>
-        <dd class={Class.merge(["lui-dl-value", @dense? && "lui-property-value"])}>
+        <dd class="lui-dl-value">
           {render_slot(item)}
         </dd>
       </div>

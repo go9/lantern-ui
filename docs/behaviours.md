@@ -61,18 +61,15 @@ On a `<details>`:
 On any other element, add a toggle (and optional panel):
 
 ```heex
-<div data-lantern-persist="hub:side" data-open="true">
+<div data-lantern-persist="hub:filters-side" data-open="true">
   <button type="button" data-lantern-persist-toggle aria-expanded="true">
-    Inspector
+    Filters
   </button>
   <div data-lantern-persist-panel>
     ...
   </div>
 </div>
 ```
-
-`side_panel` in a consuming app can keep a temporary page-local hook until it
-switches to this attribute.
 
 ## Overlay placement
 

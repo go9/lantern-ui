@@ -19,7 +19,7 @@ Blocks inherit the host's body font and measure: the gallery fixture sets `font-
 - **app_shell** — use this when the page needs the full frame: sidebar nav, a page shell (breadcrumb trail, title, actions), and content in one shell.
 - **dashboard** — use this when the page answers "where do we stand": stat cards, one chart, recent activity.
 - **index** — use this when the page is a record list: flat table, filter chips with counts, search, pagination, row click. Add-intent rows use the placeholder recipe, not a fake disabled record.
-- **detail** — use this when the page is one record: page shell with its actions, body card, right inspector panel.
+- **detail** — use this when the page is one record: page shell with its actions, body card, side panel on the right.
 - **settings** — use this when the page edits preferences: stacked section cards, each with its own form and save row.
 - **form** — use this when the page creates or edits one record: single card, inline validation errors, cancel/save footer.
 - **login** — use this when the page signs someone in: centered card, one primary action, SSO second.
@@ -142,7 +142,7 @@ Grouped tables and group headers are banned. A page that listed rows under tinte
     >
       <:leading>
         <.status_glyph status={ticket.status} />
-        <span>{ticket.status |> Atom.to_string() |> String.replace("_", " ")}</span>
+        <span>{ticket.status |> String.replace("_", " ")}</span>
       </:leading>
       <:meta>
         <.badge size="sm">{ticket.tag}</.badge>
@@ -183,8 +183,6 @@ and table headers share one URL builder; sorting keeps the view and filters
 and resets the page. Table bands are named rowgroups; card bands are named
 lists. `list` layout keeps rows flat. `reveal` works on table/list/card hover
 and focus-within, stays visible while pressed, and is always visible on touch.
-The existing `sync_glyph` set includes `queued`, `paused`, `stale`, `blocked`
-(over allowance), and `off` (RAG off); pair each with visible text.
 
 Live demo: run the QA host and open `/table_bands`. Browser coverage:
 `BASE=http://127.0.0.1:4027 node test/qa/table_bands.mjs`.
@@ -214,7 +212,7 @@ Live demo: run the QA host and open `/table_bands`. Browser coverage:
   <:col :let={entity} label="Kind">{entity.kind}</:col>
   <:col :let={entity} label="Status">
     <.status_glyph status={entity.status} />
-    <span>{entity.status |> Atom.to_string() |> String.replace("_", " ")}</span>
+    <span>{entity.status |> String.replace("_", " ")}</span>
   </:col>
   <:card :let={entity}>
     <.list_row identifier={entity.name} title={entity.name} navigate={entity.href}>
@@ -228,7 +226,7 @@ Live demo: run the QA host and open `/table_bands`. Browser coverage:
 </.data_table>
 ```
 
-## Record page with inspector rail
+## Record page with a side panel
 
 **When to use:** A record page: a `page_shell` names the record and carries its actions, the body card's header holds the panel toggle, the card body holds the long content (the description card is the host slot), and a collapsible side panel shows property rows.
 
@@ -236,35 +234,36 @@ Live demo: run the QA host and open `/table_bands`. Browser coverage:
 <.page_shell id="ticket-shell" title={@ticket.title} breadcrumbs={@crumbs}>
   <.card title="Description" description={@ticket.identifier}>
     <:actions>
-      <.side_panel_toggle
-        id="ticket-panel-toggle"
-        panel_id="ticket-panel"
-        panel_key="ticket"
-        open={@panel_open}
-        kbd="]"
-      />
+      <.button
+        size="icon"
+        variant="outline"
+        label="Properties"
+        pressed={@panel_open}
+        aria-controls="ticket-panel"
+        phx-click="toggle_panel"
+      >
+        <.icon name="view-columns" />
+      </.button>
     </:actions>
     {@ticket.body}
   </.card>
   <.side_panel id="ticket-panel" open={@panel_open} aria-label="Ticket properties">
-    <.inspector aria-label="Ticket">
-      <.inspector_section title="Properties">
-        <.description_list layout="dense">
-          <:item label="Status">{@ticket.status}</:item>
-          <:item label="Priority">{@ticket.priority}</:item>
-          <:item label="Tags">
-            <.badge size="sm">{@ticket.tag}</.badge>
-          </:item>
-        </.description_list>
-      </.inspector_section>
-    </.inspector>
+    <.side_panel_section title="Properties">
+      <.description_list layout="dense">
+        <:item label="Status">{@ticket.status}</:item>
+        <:item label="Priority">{@ticket.priority}</:item>
+        <:item label="Tags">
+          <.badge size="sm">{@ticket.tag}</.badge>
+        </:item>
+      </.description_list>
+    </.side_panel_section>
   </.side_panel>
 </.page_shell>
 ```
 
 ## Three-column inbox
 
-**When to use:** Inbox · reading pane · properties. List on the left, selected record in the middle, inspector on the right.
+**When to use:** Inbox · reading pane · properties. List on the left, selected record in the middle, side panel on the right.
 
 ```heex
 <.card_grid>
@@ -294,14 +293,14 @@ Live demo: run the QA host and open `/table_bands`. Browser coverage:
     {@selected.body}
   </.card>
   <.card flush title="Properties">
-    <.inspector aria-label="Suggestion">
-      <.inspector_section title="Properties">
+    <.side_panel id="suggestion-panel" aria-label="Suggestion">
+      <.side_panel_section title="Properties">
         <.description_list layout="dense">
           <:item label="Status">{@selected.status}</:item>
           <:item label="Source">{@selected.source}</:item>
         </.description_list>
-      </.inspector_section>
-    </.inspector>
+      </.side_panel_section>
+    </.side_panel>
   </.card>
 </.card_grid>
 ```
@@ -716,7 +715,7 @@ end
           <:leading>
             <.status_glyph status={ticket.status} />
             <span class="lui-list-row-status">
-              {ticket.status |> Atom.to_string() |> String.replace("_", " ")}
+              {ticket.status |> String.replace("_", " ")}
             </span>
           </:leading>
           <:meta>
@@ -738,9 +737,9 @@ end
 </.page_shell>
 ```
 
-## Block 4: detail page with inspector panel
+## Block 4: detail page with a side panel
 
-**When to use:** The page is one record — a `page_shell` names the record and holds the edit action, the body card's header holds the panel toggle, a body card carries the content, and a collapsible side panel shows inspector sections.
+**When to use:** The page is one record — a `page_shell` names the record and holds the edit action, the body card's header holds the panel toggle, a body card carries the content, and a side panel people can close shows the properties.
 
 ```heex
 <.page_shell
@@ -758,16 +757,19 @@ end
   ]}
 >
   <.stack gap="lg" style="max-width: 1120px; margin: 0 auto;">
-    <div style="display: flex; gap: 1.25rem; align-items: flex-start;">
-      <.card title="Description" description={@ticket.identifier} style="flex: 1; min-width: 0;">
+    <div style="display: flex; flex-wrap: wrap; gap: 1.25rem; align-items: flex-start;">
+      <.card title="Description" description={@ticket.identifier} style="flex: 1 1 20rem;">
         <:actions>
-          <.side_panel_toggle
-            id="ticket-panel-toggle"
-            panel_id="ticket-panel"
-            panel_key="ticket"
-            open={@panel_open}
-            kbd="]"
-          />
+          <.button
+            size="icon"
+            variant="outline"
+            label="Properties"
+            pressed={@panel_open}
+            aria-controls="ticket-panel"
+            phx-click="toggle_panel"
+          >
+            <.icon name="view-columns" />
+          </.button>
         </:actions>
         {@ticket.body}
         <:footer>
@@ -783,27 +785,25 @@ end
         </:footer>
       </.card>
       <.side_panel id="ticket-panel" open={@panel_open} aria-label="Ticket properties">
-        <.inspector aria-label="Ticket">
-          <.inspector_section title="Properties">
-            <.description_list layout="dense">
-              <:item label="Status">
-                <.status_glyph status={@ticket.status} /> in progress
-              </:item>
-              <:item label="Priority">
-                <.priority_glyph priority={@ticket.priority} /> high
-              </:item>
-              <:item label="Tags">
-                <.badge size="sm">{@ticket.tag}</.badge>
-              </:item>
-            </.description_list>
-          </.inspector_section>
-          <.inspector_section title="People">
-            <.description_list layout="dense">
-              <:item label="Owner">Ada Lovelace</:item>
-              <:item label="Reviewer">Grace Hopper</:item>
-            </.description_list>
-          </.inspector_section>
-        </.inspector>
+        <.side_panel_section title="Properties">
+          <.description_list layout="dense">
+            <:item label="Status">
+              <.status_glyph status={@ticket.status} /> in progress
+            </:item>
+            <:item label="Priority">
+              <.priority_glyph priority={@ticket.priority} /> high
+            </:item>
+            <:item label="Tags">
+              <.badge size="sm">{@ticket.tag}</.badge>
+            </:item>
+          </.description_list>
+        </.side_panel_section>
+        <.side_panel_section title="People">
+          <.description_list layout="dense">
+            <:item label="Owner">Ada Lovelace</:item>
+            <:item label="Reviewer">Grace Hopper</:item>
+          </.description_list>
+        </.side_panel_section>
       </.side_panel>
     </div>
   </.stack>
@@ -1064,8 +1064,7 @@ faded edge.
 `split_pane` composes content; it does not fetch records or open a conversation.
 Use it for Suggestions operator list/detail and for the docked main/cockpit on
 project pages (including Work/Factory). The latter hosts `message_scroller`,
-while Project Ask keeps its own Q/A page. Existing `side_panel` remains the
-collapsible, non-resizable inspector.
+while Project Ask keeps its own Q/A page. `side_panel` is the panel people can close but not resize.
 
 ```heex
 <.split_pane id="suggestions" label="Suggestions list width"

@@ -66,7 +66,7 @@ defmodule Rubric.Measure do
       {"alert", 0, title: %{n: "two"}},
       {"toast", 0, position: %{n: "two"}},
       {"badge", 0, text: %{n: "two"}},
-      {"state_glyph", 0, label: %{n: "two"}},
+      {"status_glyph", 0, label: %{n: "two"}},
       {"empty_state", 0, title: %{n: "two"}},
       {"skeleton", 0, label: %{n: "two"}},
       {"loading", 0, label: %{n: "two"}},
@@ -150,7 +150,7 @@ defmodule Rubric.Measure do
   defp html("alert", assigns), do: ~H|<.alert id="al" color="info" title={@n} />|
   defp html("toast", assigns), do: ~H|<.toast_group id="to" data-name={@n} />|
   defp html("progress", assigns), do: ~H|<.progress value={@page} label="Upload" />|
-  defp html("state_glyph", assigns), do: ~H|<.status_glyph status="done" label={@n} />|
+  defp html("status_glyph", assigns), do: ~H|<.status_glyph status="done" label={@n} />|
 
   defp html("empty_state", assigns),
     do: ~H|<.empty_state icon="folder" title={@n}>Nothing yet</.empty_state>|

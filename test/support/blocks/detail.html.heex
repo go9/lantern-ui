@@ -13,16 +13,19 @@
   ]}
 >
   <.stack gap="lg" style="max-width: 1120px; margin: 0 auto;">
-    <div style="display: flex; gap: 1.25rem; align-items: flex-start;">
-      <.card title="Description" description={@ticket.identifier} style="flex: 1; min-width: 0;">
+    <div style="display: flex; flex-wrap: wrap; gap: 1.25rem; align-items: flex-start;">
+      <.card title="Description" description={@ticket.identifier} style="flex: 1 1 20rem;">
         <:actions>
-          <.side_panel_toggle
-            id="ticket-panel-toggle"
-            panel_id="ticket-panel"
-            panel_key="ticket"
-            open={@panel_open}
-            kbd="]"
-          />
+          <.button
+            size="icon"
+            variant="outline"
+            label="Properties"
+            pressed={@panel_open}
+            aria-controls="ticket-panel"
+            phx-click="toggle_panel"
+          >
+            <.icon name="view-columns" />
+          </.button>
         </:actions>
         {@ticket.body}
         <:footer>
@@ -38,27 +41,25 @@
         </:footer>
       </.card>
       <.side_panel id="ticket-panel" open={@panel_open} aria-label="Ticket properties">
-        <.inspector aria-label="Ticket">
-          <.inspector_section title="Properties">
-            <.description_list layout="dense">
-              <:item label="Status">
-                <.status_glyph status={@ticket.status} /> in progress
-              </:item>
-              <:item label="Priority">
-                <.priority_glyph priority={@ticket.priority} /> high
-              </:item>
-              <:item label="Tags">
-                <.badge size="sm">{@ticket.tag}</.badge>
-              </:item>
-            </.description_list>
-          </.inspector_section>
-          <.inspector_section title="People">
-            <.description_list layout="dense">
-              <:item label="Owner">Ada Lovelace</:item>
-              <:item label="Reviewer">Grace Hopper</:item>
-            </.description_list>
-          </.inspector_section>
-        </.inspector>
+        <.side_panel_section title="Properties">
+          <.description_list layout="dense">
+            <:item label="Status">
+              <.status_glyph status={@ticket.status} /> in progress
+            </:item>
+            <:item label="Priority">
+              <.priority_glyph priority={@ticket.priority} /> high
+            </:item>
+            <:item label="Tags">
+              <.badge size="sm">{@ticket.tag}</.badge>
+            </:item>
+          </.description_list>
+        </.side_panel_section>
+        <.side_panel_section title="People">
+          <.description_list layout="dense">
+            <:item label="Owner">Ada Lovelace</:item>
+            <:item label="Reviewer">Grace Hopper</:item>
+          </.description_list>
+        </.side_panel_section>
       </.side_panel>
     </div>
   </.stack>

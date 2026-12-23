@@ -15,8 +15,8 @@ defmodule EvalChecks do
     toast_group form input select checkbox radio switch textarea command dropdown menu
     popover calendar date_picker datetime_field breadcrumb empty_state
     description_list layout tabs pagination list_row status_glyph priority_glyph
-    progress state_glyph icon avatar loading skeleton
-    sheet side_panel inspector navlist tooltip accordion autocomplete
+    progress icon avatar loading skeleton
+    sheet side_panel navlist tooltip accordion autocomplete
     color_input log_view message message_scroller meter slider
     timeline waterfall stat_card stat_grid time_series_chart sparkline
   )
@@ -34,7 +34,7 @@ defmodule EvalChecks do
     "breadcrumb" => ~w(breadcrumb page_header page_shell),
     "filter-chips" => ~w(tabs_list),
     "flat-list" => ~w(data_table list_row table),
-    "detail-inspector" => ~w(inspector side_panel description_list),
+    "detail-inspector" => ~w(side_panel description_list),
     "form-card" => ~w(form input select textarea checkbox switch),
     "stat-row" => ~w(stat_card stat_grid),
     "chart" => ~w(time_series_chart sparkline),

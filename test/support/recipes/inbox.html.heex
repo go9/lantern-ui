@@ -25,13 +25,13 @@
     {@selected.body}
   </.card>
   <.card flush title="Properties">
-    <.inspector aria-label="Suggestion">
-      <.inspector_section title="Properties">
+    <.side_panel id="suggestion-panel" aria-label="Suggestion">
+      <.side_panel_section title="Properties">
         <.description_list layout="dense">
           <:item label="Status">{@selected.status}</:item>
           <:item label="Source">{@selected.source}</:item>
         </.description_list>
-      </.inspector_section>
-    </.inspector>
+      </.side_panel_section>
+    </.side_panel>
   </.card>
 </.card_grid>

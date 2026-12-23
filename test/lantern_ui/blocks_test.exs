@@ -102,13 +102,12 @@ defmodule LanternUI.BlocksTest do
     refute html =~ "data-lantern-group"
   end
 
-  test "detail pairs the record with an inspector panel" do
+  test "detail pairs the record with a side panel" do
     html = render_block(:detail)
     assert html =~ "data-page-breadcrumb"
     assert html =~ "Visible progress ring"
     assert html =~ ~s(aria-controls="ticket-panel")
     assert html =~ "lui-side-panel"
-    assert html =~ "lui-inspector"
     assert html =~ "Properties"
     assert html =~ "People"
     assert html =~ "Ada Lovelace"

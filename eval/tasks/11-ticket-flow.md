@@ -23,7 +23,7 @@ Requirements:
    `status_glyph`/`priority_glyph`). Row click navigates to the detail page.
 2. **Detail** (`/eval/flow/tickets/:id`): a `breadcrumb` with the ticket id
    plus `Edit` / `Delete` actions, a body card with the description, and a
-   right-side inspector (`inspector` or `side_panel` + dense
+   right-side inspector (`side_panel` + dense
    `description_list`) showing status, priority, updated. Unknown id renders
    `empty_state`. Delete removes the ticket (in-memory), flashes/toasts
    confirmation, and navigates back to the list.

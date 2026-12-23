@@ -49,7 +49,7 @@ phoenix-page-design skill.
 
 Copy the blocks in lantern's docs/recipes.md (same source the recipe tests
 render) wherever a recipe fits — flat ticket list, flat table with
-placeholder row, record page with inspector rail, three-column inbox,
+placeholder row, record page with a side panel, three-column inbox,
 project overview, icon toolbar, capacity strip, conversation thread, run
 trace. Never hand-roll rows, glyphs, rings, or rails.
 
@@ -85,7 +85,7 @@ column, never a group):
     >
       <:leading>
         <.status_glyph status={ticket.status} />
-        <span>{ticket.status |> Atom.to_string() |> String.replace("_", " ")}</span>
+        <span>{ticket.status |> String.replace("_", " ")}</span>
       </:leading>
       <:trailing>{ticket.date}</:trailing>
     </.list_row>
@@ -100,25 +100,26 @@ panel toggle; properties go in a dense description list inside the side panel):
 <.page_shell id="ticket-shell" title={@ticket.title} breadcrumbs={@crumbs}>
   <.card title="Description" description={@ticket.identifier}>
     <:actions>
-      <.side_panel_toggle
-        id="ticket-panel-toggle"
-        panel_id="ticket-panel"
-        panel_key="ticket"
-        open={@panel_open}
-        kbd="]"
-      />
+      <.button
+        size="icon"
+        variant="outline"
+        label="Properties"
+        pressed={@panel_open}
+        aria-controls="ticket-panel"
+        phx-click="toggle_panel"
+      >
+        <.icon name="view-columns" />
+      </.button>
     </:actions>
     {@ticket.body}
   </.card>
   <.side_panel id="ticket-panel" open={@panel_open} aria-label="Ticket properties">
-    <.inspector aria-label="Ticket">
-      <.inspector_section title="Properties">
-        <.description_list layout="dense">
-          <:item label="Status">{@ticket.status}</:item>
-          <:item label="Priority">{@ticket.priority}</:item>
-        </.description_list>
-      </.inspector_section>
-    </.inspector>
+    <.side_panel_section title="Properties">
+      <.description_list layout="dense">
+        <:item label="Status">{@ticket.status}</:item>
+        <:item label="Priority">{@ticket.priority}</:item>
+      </.description_list>
+    </.side_panel_section>
   </.side_panel>
 </.page_shell>
 ```
