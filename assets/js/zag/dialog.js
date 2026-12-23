@@ -82,13 +82,18 @@ export class LanternDialog extends Component {
 
 export function dialogLayoutProps(el) {
   const blocked = getBoolean(el, "preventClosing")
+  const modal = el.dataset.modal !== "false"
   const props = {
     id: el.id,
-    modal: true,
-    trapFocus: true,
+    modal,
+    trapFocus: modal,
     restoreFocus: true,
-    preventScroll: true,
+    preventScroll: modal,
     closeOnEscape: !blocked,
+    // The page beside it is in use, and has its own Escape.
+    onEscapeKeyDown: (event) => {
+      if (!modal && !el.contains(document.activeElement)) event.preventDefault()
+    },
     closeOnInteractOutside: getBoolean(el, "closeOnOutside") && !blocked,
     // Focus leaving the panel never dismisses: LiveView blurs the active
     // field on `phx-submit` and patches move focus, neither of which is user

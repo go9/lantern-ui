@@ -141,6 +141,23 @@ test("Escape closes a dismissible sheet", async () => {
   await waitFor(() => component().api.open === false)
 })
 
+test("Escape beside a sheet that leaves the page in use does not close it", async () => {
+  const { el, component, document } = mount(fixture({ extraRoot: `data-modal="false"` }) + "<input>")
+  await sleep()
+  openSheet(el)
+  await waitFor(() => component().api.open === true)
+  const escape = (on) => {
+    on.focus()
+    on.dispatchEvent(new document.defaultView.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }))
+  }
+
+  escape(document.querySelector("input"))
+  await sleep(20)
+  assert.equal(component().api.open, true)
+  escape(content(el).querySelector("button"))
+  await waitFor(() => component().api.open === false)
+})
+
 test("outside pointerdown dismisses, playing the slide-out exit", async () => {
   const { el, component, document } = mount(fixture())
   await sleep()

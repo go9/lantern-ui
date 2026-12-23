@@ -25,10 +25,15 @@ roving tabindex, `Home` / `End` jump, `Enter` activates the item's own link
 </ul>
 ```
 
-Do not bind `j`/`k` on a typing target (`input`, `textarea`, `select`,
-`contenteditable`) — those keys stay characters there.
+With `data-lantern-list-nav="page"`, `j` and `k` also work when focus is elsewhere on the
+page. The first press returns to the row people left. Use it on one list per page, the one the
+page is about.
 
-Enter on a focused `data-lantern-list-item` activates that item.
+The keys stay out of the way while people type, hold Ctrl, Alt or Cmd, or have a dialog or menu
+open. `<.shortcut key="c" phx-click="compose" />` gives any other key the same treatment.
+
+Enter on a focused `data-lantern-list-item` activates that item. On a button inside the row it
+presses that button.
 
 ## Tree keyboard
 

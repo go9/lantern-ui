@@ -28,7 +28,7 @@ smaller library to learn and to download.
 | `<.passage>` | your own element around the text, with a `<.button size="xs">` for the comments |
 | `<.cockpit_dock>` | `<.side_panel>` with `<.tabs>` or a `<.list_row>` list in it |
 | `<.scroll_area label="Log">` | `<div role="region" aria-label="Log" tabindex="0" style="overflow: auto">`; leave the first three out when the content itself takes the focus |
-| `<.topology_svg>` | `<.flow_canvas>`, which also zooms, pans and edits |
+| `<.topology_svg>` | `<.flow_canvas>`. Its `edges` take `source` and `target`, `on_select` sends `id`, and a node's state goes in the `:node` slot |
 | `<.matrix_table>`, `<.matrix_row>`, `<.matrix_cell>` | `<.table>` with a `<.badge>` in each cell; an empty cell is a `<.button size="icon" variant="ghost" label="Add …">` |
 | `<.funnel_line>` with `<:stage>` | `<.tabs_list variant="segmented">` with the count in each tab's text |
 | `<.page_container>`, `<.page_heading>` | `<.page_shell title="…">` with the actions in it, or `<.settings_page>`; the width is one line of your own CSS |
@@ -297,6 +297,7 @@ What works differently:
 | your own code that keeps the sidebar's scroll position and open groups | delete it: `app_shell` does it. It has a second inline script, so a Content-Security-Policy with hashes needs the new one from the `LanternUI.Components.Layout` docs |
 | a breadcrumb of more than four steps shows them all | the middle ones are in a "…" menu |
 | `.lui-nav-link-label`, `.lui-nav-link-out` | `.lui-nav-item-label`; the arrow is CSS. The links stay on the folded sidebar |
+| code that patches or searches the text of `priv/static/lantern_ui*.css` | those files are minified. Set a variable from `docs/theming.md`, or write a rule of your own |
 | `data-state` in the HTML of an accordion item | `data-expanded` |
 | `tone` in the `notice` of `<.action_bar>` and `<.page_shell>` | `color`; `tone` still works |
 | `<.waterfall_lane status={:done} state_label="Done">` | `status="done" status_label="Done"`; an atom still works and warns |

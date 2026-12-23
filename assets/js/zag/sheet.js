@@ -77,6 +77,9 @@ export const LanternZagSheet = createZagLiveHook({
         clearTimeout(component._closeTimer)
         component._closeTimer = undefined
         const byPerson = reportOpen(hook, details)
+        // Zag brings the focus back only when it trapped it.
+        if (details.open) component.opener = document.activeElement
+        else if (el.dataset.modal === "false" && el.contains(document.activeElement)) component.opener?.focus()
         if (details.open || !byPerson || el.hidden) return
         if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return
         component._closeTimer = setTimeout(() => {

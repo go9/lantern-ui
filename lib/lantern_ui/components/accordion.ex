@@ -1,7 +1,8 @@
 defmodule LanternUI.Components.Accordion do
   @moduledoc """
   `accordion/1` holds sections that open and close in place. Each section is an
-  `accordion_item/1`, the WAI-ARIA APG accordion pattern.
+  `accordion_item/1`, the WAI-ARIA APG accordion pattern. For one section on its own use
+  `collapsible/1`.
 
   The server renders every panel and the items marked `expanded` are open. The
   `LanternAccordion` hook (a `@zag-js/accordion` machine, loaded on demand) does the

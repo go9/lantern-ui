@@ -85,7 +85,7 @@ defmodule LanternUI.MenuTest do
       assert [_] = Floki.find(doc, "button[disabled]")
       assert [_] = Floki.find(doc, "a[data-disabled][aria-disabled=true]")
       assert item(doc, "href") == []
-      assert doc |> Floki.find("[data-danger]") |> Floki.text() == "\n  Delete\n"
+      assert doc |> Floki.find("[data-danger]") |> Floki.text() |> String.trim() == "Delete"
     end
   end
 

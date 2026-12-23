@@ -47,8 +47,9 @@ export class LanternMenuMachine extends Component {
       // keep its own copy after the server enables it.
       if ("disabled" in item) item.toggleAttribute("data-disabled", item.disabled)
       const disabled = item.hasAttribute("data-disabled")
-      const { id, "aria-disabled": _aria, "data-disabled": _data, ...props } =
-        this.api.getItemProps({ value, disabled })
+      const closeOnSelect = !item.hasAttribute("data-keep-open")
+      const { id, role, "aria-disabled": _aria, "data-disabled": _data, ...props } =
+        this.api.getItemProps({ value, disabled, closeOnSelect })
       const ownId = this.spreads.get(item)?.ownId ?? !item.id
       this.spreadProps(item, ownId ? { ...props, id } : props)
     }
@@ -103,7 +104,7 @@ export const LanternZagDropdown = createZagLiveHook({
 
     // Zag closes only after an item it knows. This one may be newer than the last render.
     dom.add("click", (event) => {
-      const item = event.target?.closest?.('[role="menuitem"]')
+      const item = event.target?.closest?.('[role^="menuitem"]:not([data-keep-open])')
       if (item && el.contains(item) && component.api.open) component.api.setOpen(false)
     })
 

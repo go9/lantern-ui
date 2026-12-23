@@ -33,17 +33,30 @@
 ## Component catalog
 
 One line per component: name, then when to use it. Deprecated entries name
-their replacement. Full attribute tables are in llms-full.txt.
+their replacement. Full attribute tables are in llms-full.txt. The
+`LanternUI.Agent.*` modules are an optional part: see `LanternUI.Agent`.
+
+### LanternUI.Agent.LoadingState
+
+- `loading_state/1` — Render it while the work goes on, and remove it when the result is there.
+
+### LanternUI.Agent.Text
+
+- `entity_chip/1` — Names a person, company or record in a sentence.
+- `pill/1` — Sets off a value in a sentence.
+- `shimmer/1` — Text that shimmers while work goes on.
+
+### LanternUI.Agent.Thinking
+
+- `thinking/1` — Add a step when the agent takes it, and set `state="done"` at the end.
 
 ### LanternUI.Charts
 
-- `area_chart/1` — A time-series area + line chart.
-- `bar_chart/1` — A categorical bar chart.
-- `chart_card/1` — A token-styled chart card for a title, value, caller controls, and chart content.
-- `chart_settings/1` — Native server-owned chart controls inside LanternUI's existing Popover.
-- `line_chart/1` — A multi-series time-series line chart with a legend and a shared crosshair tooltip.
-- `sparkline/1` — A compact trend sparkline (no axes).
-- `time_series_chart/1` — Render a generic series-first chart using server-computed SVG geometry.
+- `area_chart/1` — Deprecated: `time_series_chart/1` with `type="area"` draws the same.
+- `chart_card/1` — A card with a title and a number in front of a chart.
+- `line_chart/1` — Deprecated: `time_series_chart/1` draws the same.
+- `sparkline/1` — The shape of a trend, without axes.
+- `time_series_chart/1` — Lines, areas, bars or points, for one series or several.
 
 ### LanternUI.Components.Accordion
 
@@ -60,23 +73,23 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Alert
 
-- `alert/1` — Inline status alert.
+- `alert/1` — An icon, a title and a message.
 
 ### LanternUI.Components.AlertDialog
 
-- `alert_dialog/1` — Semantic confirmation dialog composed on the shared modal runtime.
+- `alert_dialog/1` — A question with two answers.
 
 ### LanternUI.Components.Autocomplete
 
-- `autocomplete/1` — Autocomplete for static or LiveView-backed search.
+- `autocomplete/1` — Finds an option by typing, and submits its value.
 
 ### LanternUI.Components.Avatar
 
-- `avatar/1` — Compact initials or fallback-content avatar.
+- `avatar/1` — Initials, or a photo that fills the shape.
 
 ### LanternUI.Components.Badge
 
-- `badge/1` — Status badge / pill.
+- `badge/1` — A status or a count in a pill.
 
 ### LanternUI.Components.Breadcrumb
 
@@ -89,16 +102,16 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Calendar
 
-- `calendar/1` — A month-grid calendar primitive — the pane the date pickers compose.
+- `calendar/1` — A month of days.
 
 ### LanternUI.Components.Card
 
-- `card/1` — A bounded panel: a titled surface that groups related content on a page.
-- `card_grid/1` — A responsive grid of cards.
+- `card/1` — A box with an optional head and foot.
+- `card_grid/1` — Cards side by side.
 
 ### LanternUI.Components.Checkbox
 
-- `checkbox/1` — Checkbox with label, description, and error states.
+- `checkbox/1` — A form `field`, or `name` and `checked`.
 
 ### LanternUI.Components.CiteChip
 
@@ -108,30 +121,38 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 - `cockpit_dock/1` — Render a collapsible right dock that switches between a list and a thread.
 
+### LanternUI.Components.Collapsible
+
+- `collapsible/1` — A line that shows or hides what is below it.
+
 ### LanternUI.Components.ColorInput
 
-- `color_input/1` — Native color picker paired with a hex readout.
+- `color_input/1` — A form `field`, or `name` and `value`.
 
 ### LanternUI.Components.Command
 
-- `command/1` — Command palette (⌘K dialog) — a modal combobox over a listbox of actions.
-- `command_empty/1` — Command palette (⌘K dialog) — a modal combobox over a listbox of actions.
-- `command_group/1` — Command palette (⌘K dialog) — a modal combobox over a listbox of actions.
-- `command_item/1` — Command palette (⌘K dialog) — a modal combobox over a listbox of actions.
-- `command_separator/1` — Command palette (⌘K dialog) — a modal combobox over a listbox of actions.
-- `command_shortcut/1` — Command palette (⌘K dialog) — a modal combobox over a listbox of actions.
+- `command/1` — A dialog with a search input above a list of items.
+- `command_empty/1` — Says that nothing matches.
+- `command_group/1` — Items under a heading.
+- `command_item/1` — One thing to choose.
+- `command_separator/1` — A line between items or groups.
+
+### LanternUI.Components.CopyButton
+
+- `copy_button/1` — Copies `value`, and says "Copied" for two seconds, also to a screen reader.
+- `copy_field/1` — Shows a text with a button to copy it.
 
 ### LanternUI.Components.DataTable
 
-- `data_table/1` — The admin data table — one Flop-driven table.
-- `row_menu/1` — The standard per-row menu for a `:row_action` slot: a ⋮ trigger with an accessible name and a 40px hit target, opening a dropdown of the given items.
+- `data_table/1` — Shows one page of rows, with the controls that the slots and attributes ask for.
+- `row_menu/1` — A menu with the actions of one row, behind a button at its end.
 
 ### LanternUI.Components.DatePicker
 
-- `date_picker/1` — Date-only picker (`YYYY-MM-DD`).
-- `date_range_picker/1` — Start/end date range, bound to two form fields.
-- `date_time_picker/1` — Date + time picker (`YYYY-MM-DDTHH:MM:SS.mmm`).
-- `time_picker/1` — Time-only picker (`HH:MM:SS.mmm`, segments only — no popover).
+- `date_picker/1` — A date.
+- `date_range_picker/1` — The first and the last day of a period, each in its own form field.
+- `date_time_picker/1` — A date and a time.
+- `time_picker/1` — A time of day, without a calendar.
 
 ### LanternUI.Components.DateRangePopover
 
@@ -139,7 +160,7 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.DatetimeField
 
-- `datetime_field/1` — A segmented, directly-editable date/time field — the trigger primitive the date pickers compose (HeroUI-style: `2 / 3 / 2026, 8:45 AM`).
+- `datetime_field/1` — A field with one box for each part of a date or time.
 
 ### LanternUI.Components.DecisionRow
 
@@ -147,36 +168,44 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.DescriptionList
 
-- `description_list/1` — Label/value pairs for a record's detail view — the `<dl>` every show page hand-rolls.
+- `description_list/1` — Pairs side by side, one column on a narrow screen.
 
 ### LanternUI.Components.DiffViewer
 
-- `diff_viewer/1` — Line diff of two texts, unified or side by side.
+- `diff_viewer/1` — The changes from `old` to `new`.
 
 ### LanternUI.Components.Dropdown
 
-- `dropdown/1` — Dropdown menu on the shared overlay runtime (anchored placement, focus return, Escape/outside dismissal, arrow-key item navigation).
-- `dropdown_button/1` — Dropdown menu on the shared overlay runtime (anchored placement, focus return, Escape/outside dismissal, arrow-key item navigation).
-- `dropdown_custom/1` — Dropdown menu on the shared overlay runtime (anchored placement, focus return, Escape/outside dismissal, arrow-key item navigation).
-- `dropdown_header/1` — Dropdown menu on the shared overlay runtime (anchored placement, focus return, Escape/outside dismissal, arrow-key item navigation).
-- `dropdown_link/1` — Dropdown menu on the shared overlay runtime (anchored placement, focus return, Escape/outside dismissal, arrow-key item navigation).
-- `dropdown_separator/1` — Dropdown menu on the shared overlay runtime (anchored placement, focus return, Escape/outside dismissal, arrow-key item navigation).
+- `dropdown/1` — Opens a list of actions.
+- `dropdown_button/1` — An item that runs an action.
+- `dropdown_custom/1` — Something to read between the items.
+- `dropdown_header/1` — A title above a group of items.
+- `dropdown_link/1` — An item that goes somewhere.
+- `dropdown_separator/1` — A line between groups of items.
 
 ### LanternUI.Components.EmptyState
 
-- `empty_state/1` — Quiet empty/zero state for tables, lists, and panels.
+- `empty_state/1` — An icon, a title, a sentence and one action.
 
 ### LanternUI.Components.EvidenceBadge
 
 - `evidence_badge/1` — Who vouches for a statement: CI, the run's own report, or only the agent.
 
+### LanternUI.Components.FileUpload
+
+- `file_upload/1` — Goes in a form with a `phx-change`, as `live_file_input` does:
+
+### LanternUI.Components.FlowCanvas
+
+- `flow_canvas/1` — Boxes on a canvas, with lines between them.
+
 ### LanternUI.Components.Form
 
-- `error/1` — Form chrome — `label`, `error`, and `input`.
-- `form_actions/1` — The form's action row: right-aligned, cancel then the one primary submit.
-- `form_group/1` — A group of related fields: legend, one description line, fields on one gap.
-- `input/1` — Form chrome — `label`, `error`, and `input`.
-- `label/1` — Form chrome — `label`, `error`, and `input`.
+- `error/1` — One error line with its icon, for a control that is not a Lantern one.
+- `form_actions/1` — The form's action row, right-aligned.
+- `form_group/1` — A group of related fields: a legend, one description line, fields on one gap.
+- `input/1` — A text field with its label, help and errors.
+- `label/1` — The label of a control.
 
 ### LanternUI.Components.FunnelLine
 
@@ -188,7 +217,7 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Icon
 
-- `icon/1` — Renders an icon by name.
+- `icon/1` — An icon as big as the text around it, in the text's color.
 
 ### LanternUI.Components.IconButton
 
@@ -202,8 +231,7 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Kbd
 
-- `kbd/1` — Standalone keyboard shortcut hint `<kbd>` component.
-- `kbd_group/1` — Standalone keyboard shortcut hint `<kbd>` component.
+- `kbd/1` — One key, or one keycap for each key of a list.
 
 ### LanternUI.Components.Layout
 
@@ -218,16 +246,16 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.ListRow
 
-- `list_row/1` — Dense issue/inbox row: leading glyph · muted mono id · truncating title · meta · trailing.
+- `list_row/1` — A row is a link with `navigate`, `patch` or `href`, a button with `phx-click`, and a plain `div` without them.
 
 ### LanternUI.Components.Loading
 
-- `loading/1` — Inline loading indicator — ring spinner or staggered dots.
+- `loading/1` — A spinner the color of the text around it.
 
 ### LanternUI.Components.LogView
 
-- `log_line/1` — Log view: monospace lines with a timestamp gutter and per-line severity.
-- `log_view/1` — Log view: monospace lines with a timestamp gutter and per-line severity.
+- `log_line/1` — One line.
+- `log_view/1` — The view around the lines.
 
 ### LanternUI.Components.MatrixTable
 
@@ -242,20 +270,20 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Menu
 
-- `menu/1` — Menu button and menubar, after the WAI-ARIA APG menu-button and menubar patterns.
-- `menu_item/1` — A menu item.
-- `menu_separator/1` — Menu button and menubar, after the WAI-ARIA APG menu-button and menubar patterns.
-- `menubar/1` — Menu button and menubar, after the WAI-ARIA APG menu-button and menubar patterns.
-- `menubar_menu/1` — Menu button and menubar, after the WAI-ARIA APG menu-button and menubar patterns.
+- `menu/1` — Deprecated.
+- `menu_item/1` — An item.
+- `menu_separator/1` — A line between groups of items.
+- `menubar/1` — A row of menus.
+- `menubar_menu/1` — One menu of a `menubar`.
 
 ### LanternUI.Components.Message
 
-- `message/1` — Chat message rows with optional avatar, metadata, and footer.
+- `message/1` — Renders a chat message.
 
 ### LanternUI.Components.MessageScroller
 
-- `message_scroller/1` — Accessible, follow-aware transcript viewport for chat messages.
-- `message_scroller_item/1` — Accessible, follow-aware transcript viewport for chat messages.
+- `message_scroller/1` — Renders the scrolling transcript.
+- `message_scroller_item/1` — Renders one item of the transcript.
 
 ### LanternUI.Components.Meter
 
@@ -263,7 +291,7 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Modal
 
-- `modal/1` — Modal dialog on the shared overlay runtime (focus trap, Escape/outside dismissal, `prefers-reduced-motion`-aware fade).
+- `modal/1` — A window over the page.
 
 ### LanternUI.Components.Navlist
 
@@ -289,7 +317,7 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Popover
 
-- `popover/1` — Click-triggered floating panel holding arbitrary content.
+- `popover/1` — Opens a panel beside a button.
 
 ### LanternUI.Components.PriceGrid
 
@@ -299,7 +327,7 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Progress
 
-- `progress/1` — Progress bar or completion ring.
+- `progress/1` — A bar.
 
 ### LanternUI.Components.ProgressRing
 
@@ -311,7 +339,11 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Radio
 
-- `radio/1` — Radio group for exclusive single selection.
+- `radio/1` — A form `field`, or `name` and `value`, with one `radio` slot for each option.
+
+### LanternUI.Components.RelativeTime
+
+- `relative_time/1` — Shows "3 min ago", "in 2 hr" or "now".
 
 ### LanternUI.Components.ResourceList
 
@@ -328,23 +360,28 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Select
 
-- `select/1` — Select — a `FormField`-aware select with a rich listbox path and a `native` fallback.
+- `select/1` — Picks from a list of options.
 
 ### LanternUI.Components.Separator
 
-- `separator/1` — Visual divider — horizontal, vertical, or labeled.
+- `separator/1` — A line between two parts of a page.
 
 ### LanternUI.Components.Settings
 
 - `danger_zone/1` — The last section of a settings page: a bordered list of actions that destroy things.
 - `danger_zone_item/1` — One row of a `danger_zone/1`: what happens on the left, the button on the right.
+- `setting/1` — One setting that saves by itself: a label, a line of help and the control, in its own form.
 - `settings_form/1` — A section that is its own form, with one Save that stays off until `dirty`.
 - `settings_page/1` — The page: a heading, then sections one under another.
 - `settings_section/1` — A titled group of fields or values.
 
 ### LanternUI.Components.Sheet
 
-- `sheet/1` — Slide-over panel (drawer) that enters from a screen edge.
+- `sheet/1` — A panel at an edge.
+
+### LanternUI.Components.Shortcut
+
+- `shortcut/1` — A hidden button that the key presses, so `phx-click` takes everything it takes on a button:
 
 ### LanternUI.Components.SidePanel
 
@@ -353,16 +390,16 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Skeleton
 
-- `skeleton/1` — Decorative, CSS-only placeholder for content that is still loading.
+- `skeleton/1` — A pulsing block.
 
 ### LanternUI.Components.Slider
 
-- `slider/1` — Slider — a single-thumb range input built on the WAI-ARIA APG slider pattern.
+- `slider/1` — A form `field`, or `name` and `value`.
 
 ### LanternUI.Components.Sortable
 
-- `drop_zone/1` — The landing area of a `sortable/1` list: dropping here adds to the end.
-- `sortable/1` — Drag-and-drop between lists (board columns, bins, groups) and the landing area at the top of each list.
+- `drop_zone/1` — A visible place to drop in a `sortable/1`, for an empty list or a list that only collects.
+- `sortable/1` — One list.
 
 ### LanternUI.Components.SplitPane
 
@@ -374,8 +411,8 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Stat
 
-- `stat_card/1` — Renders one compact summary metric.
-- `stat_grid/1` — Renders a responsive collection of summary metrics; emits nothing when empty.
+- `stat_card/1` — One metric.
+- `stat_grid/1` — Metrics in a row that wraps.
 
 ### LanternUI.Components.StateGlyph
 
@@ -396,15 +433,15 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Switch
 
-- `switch/1` — Toggle switch for binary settings.
+- `switch/1` — A form `field`, or `name` and `checked`.
 
 ### LanternUI.Components.Table
 
-- `table/1` — Presentational table family — the styled substrate `data_table` composes.
-- `table_body/1` — Presentational table family — the styled substrate `data_table` composes.
-- `table_head/1` — Presentational table family — the styled substrate `data_table` composes.
-- `table_placeholder_row/1` — Presentational table family — the styled substrate `data_table` composes.
-- `table_row/1` — Presentational table family — the styled substrate `data_table` composes.
+- `table/1` — The frame.
+- `table_body/1` — The rows.
+- `table_head/1` — The header row.
+- `table_placeholder_row/1` — A last row that is one button, to add a row or to show more of them.
+- `table_row/1` — One row, with its cells in the order of the columns.
 
 ### LanternUI.Components.Tabs
 
@@ -412,9 +449,13 @@ their replacement. Full attribute tables are in llms-full.txt.
 - `tabs_list/1` — The row of tabs.
 - `tabs_panel/1` — The content of one tab.
 
+### LanternUI.Components.TagsInput
+
+- `tags_input/1` — A form `field` that holds a list of strings:
+
 ### LanternUI.Components.Textarea
 
-- `textarea/1` — Multi-line text input.
+- `textarea/1` — A form `field`, or `name` and `value`.
 
 ### LanternUI.Components.Theme
 
@@ -426,16 +467,20 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Timeline
 
-- `timeline/1` — Timeline: a vertical sequence of events with a marker rail.
-- `timeline_item/1` — Timeline: a vertical sequence of events with a marker rail.
+- `timeline/1` — The ordered list.
+- `timeline_item/1` — One event.
 
 ### LanternUI.Components.Toast
 
-- `toast_group/1` — Toast notification stack.
+- `toast_group/1` — Toast messages in one stack.
+
+### LanternUI.Components.ToggleGroup
+
+- `toggle_group/1` — A form `field` that holds a list:
 
 ### LanternUI.Components.Tooltip
 
-- `tooltip/1` — Tooltip shown on hover and focus of its trigger.
+- `tooltip/1` — Shows a hint beside the control inside it.
 
 ### LanternUI.Components.TopShell
 
@@ -445,12 +490,12 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.TopologySvg
 
-- `topology_svg/1` — Server-rendered dependency graph: nodes in columns, labelled edges between them.
+- `topology_svg/1` — Deprecated: use `LanternUI.Components.FlowCanvas.flow_canvas/1`, which finds the columns itself and draws every graph.
 
 ### LanternUI.Components.Tree
 
-- `tree/1` — Accessible nested tree for environments and source choosers.
-- `tree_item/1` — One node in a tree.
+- `tree/1` — Renders the tree.
+- `tree_item/1` — Renders one node.
 
 ### LanternUI.Components.Waterfall
 
@@ -538,7 +583,7 @@ From `docs/recipes.md` (Linear-style list row):
   </:leading>
   <:meta>
     <.badge size="sm">{@ticket.tag}</.badge>
-    <.progress shape="ring" completed={@ticket.completed} scope={@ticket.scope} size="sm" />
+    <.progress shape="ring" value={@ticket.completed} max={@ticket.scope} size="sm" />
   </:meta>
   <:trailing>{@ticket.date}</:trailing>
 </.list_row>
@@ -555,7 +600,6 @@ From `docs/recipes.md` (Flat ticket list with toolbar):
   title="Tickets"
   fill
   views={["list"]}
-  show_checkboxes={false}
   search_field={:title}
   data-lantern-list-nav
 >
@@ -591,7 +635,7 @@ From `docs/recipes.md` (Pinned project bands with shared table/grid sorting):
 
 ```heex
 <.data_table id="projects" group={[{"Pinned", @pinned}, {"All projects", @others}]}
-  meta={@meta} path="/projects" active_view={@view} column_settings={false}>
+  meta={@meta} path="/projects" active_view={@view}>
   <:col :let={row} field={:name} label="Project" sortable>{row.name}</:col>
   <:col :let={row} field={:tickets} label="Tickets" sortable>{row.tickets}</:col>
   <:card :let={row}>{row.name}</:card>
@@ -617,7 +661,6 @@ From `docs/recipes.md` (Flat table with placeholder row):
   fill
   row_navigate={& &1.href}
   search_field={:name}
-  show_checkboxes={false}
 >
   <:filter
     field={:kind}
@@ -639,7 +682,7 @@ From `docs/recipes.md` (Flat table with placeholder row):
       </:meta>
     </.list_row>
   </:card>
-  <:placeholder label="Add entity" kbd="A" event="add_entity" />
+  <:placeholder label="Add entity" event="add_entity" />
 </.data_table>
 ```
 
@@ -729,8 +772,8 @@ From `docs/recipes.md` (Project overview):
     <.card title="Progress" description={@project.summary}>
       <.progress
         shape="ring"
-        completed={@project.completed}
-        scope={@project.scope}
+        value={@project.completed}
+        max={@project.scope}
         label="Progress"
       >
         {@project.completed} / {@project.scope}
@@ -831,7 +874,7 @@ From `docs/recipes.md` (Conversation thread):
       >
         <.message
           align={if message.role == :user, do: "end", else: "start"}
-          tone={if message.role == :user, do: "primary", else: "surface"}
+          color={if message.role == :user, do: "primary", else: "neutral"}
         >
           <:avatar><.avatar size="sm" initials={message.initials} /></:avatar>
           <:header>{message.author}</:header>
@@ -926,9 +969,12 @@ From `docs/recipes.md` (Run trace):
       >
         <:detail :if={event.detail}>
           <.log_view id={"event-#{event.id}-payload"} label="Payload">
-            <.log_line at={event.at} channel={event.channel} severity={event.severity}>
-              {event.detail}
-            </.log_line>
+            <.log_line
+              at={event.at}
+              channel={event.channel}
+              severity={event.severity}
+              text={event.detail}
+            />
           </.log_view>
         </:detail>
       </.timeline_item>
@@ -1005,8 +1051,9 @@ From `docs/recipes.md` (Block 2: dashboard with stats, chart, and activity):
       <:stat :for={stat <- @stats} label={stat.label} value={stat.value} subtitle={stat.subtitle} />
     </.stat_grid>
     <.card title="Merged per day" description="Last 14 days across 4 repos.">
-      <.area_chart
+      <.time_series_chart
         id="dashboard-merged"
+        type="area"
         series={@series}
         height={220}
         aria_label="Merged tickets per day"
@@ -1027,71 +1074,23 @@ From `docs/recipes.md` (Block 2: dashboard with stats, chart, and activity):
 </.page_shell>
 ```
 
-From `docs/recipes.md` (Generic time-series chart):
+From `docs/recipes.md` (Chart in a card):
 
 ```heex
-<.time_series_chart
-  id="portfolio-performance"
-  aria_label="Portfolio value over time"
-  series={[
-    %{id: :collection, label: "Collection", points: @collection_points},
-    %{id: :inventory, label: "Inventory", points: @inventory_points}
-  ]}
-  type={@chart_type}
-  curve={@curve}
-  visible_series={@visible_series}
-/>
-```
-
-From `docs/recipes.md` (Generic time-series chart):
-
-```heex
-<.time_series_chart
-  id="monthly-sales"
-  type={:bar}
-  select_event="select_sales_month"
-  hover_event="hover_sales_month"
-  reference_lines={[%{label: "Average", value: @average_sales}]}
-  series={@sales_series}
-/>
-```
-
-From `docs/recipes.md` (Generic time-series chart):
-
-```heex
-<.chart_card id="portfolio-card" title="Portfolio value" value={@total_value}>
-  <:tabs><.button size="sm" variant="ghost">Value</.button></:tabs>
-  <:range_controls>
-    <.button size="sm" variant="outline" phx-click="range" phx-value-range="6M">6M</.button>
-    <.button size="sm" variant="outline" phx-click="range" phx-value-range="1Y">1Y</.button>
-  </:range_controls>
-  <:settings_trigger>
-    <.chart_settings
-      id="portfolio-settings"
-      series={@series}
-      type={Atom.to_string(@chart_type)}
-      curve={Atom.to_string(@curve)}
-      visible_series={@visible_series}
-      grid={@grid}
-      axes={@axes}
-      glyphs={@glyphs}
-      cumulative={@cumulative}
-      compare_previous={@compare_previous}
-      phx-change="chart_settings"
-    />
-  </:settings_trigger>
+<.chart_card title="Orders" value={@total}>
+  <:actions>
+    <.button :for={days <- [7, 30]} size="sm" pressed={@days == days} phx-click="days" phx-value-days={days}>
+      {days} days
+    </.button>
+  </:actions>
   <.time_series_chart
-    id="portfolio-chart"
-    aria_label="Portfolio value over time"
-    series={@series}
-    type={@chart_type}
-    curve={@curve}
-    visible_series={@visible_series}
-    grid={@grid}
-    axes={@axes}
-    glyphs={@glyphs}
+    id="orders"
+    type="bar"
+    aria_label="Orders per day"
+    series={[%{id: "orders", label: "Orders", points: @points}]}
+    reference_lines={[%{label: "Average", value: @average}]}
+    on_select="open_day"
   />
-  <:footer_note>Values update daily.</:footer_note>
 </.chart_card>
 ```
 
@@ -1114,7 +1113,6 @@ From `docs/recipes.md` (Block 3: flat index table with filter chips):
       path="/tickets"
       fill
       views={["list"]}
-      show_checkboxes={false}
       search_field={:title}
       row_navigate={& &1.href}
       data-lantern-list-nav
@@ -1198,8 +1196,8 @@ From `docs/recipes.md` (Block 4: detail page with inspector panel):
         <:footer>
           <.progress
             shape="ring"
-            completed={@ticket.completed}
-            scope={@ticket.scope}
+            value={@ticket.completed}
+            max={@ticket.scope}
             size="sm"
             label="Completion"
           >
@@ -1498,14 +1496,18 @@ From `docs/recipes.md` (Compact stage summary):
 From `docs/recipes.md` (Dependency topology):
 
 ```heex
-<.topology_svg
-  id="topology"
-  label={"#{@project.name} resources on #{@env.name}"}
-  on_select="pick_node"
-  selected={@picked}
+<.flow_canvas
+  id="services"
+  label={"#{@project.name} on #{@env.name}"}
   nodes={@nodes}
   edges={@edges}
-/>
+  selected={@picked}
+  on_select="pick"
+>
+  <:node :let={node}>
+    {node.label} <.badge :if={node.state != :ok} color="warning">{node.state}</.badge>
+  </:node>
+</.flow_canvas>
 ```
 
 From `docs/recipes.md` (Inline citations):
@@ -1550,34 +1552,6 @@ From `docs/recipes.md` (Cockpit dock (right conversation panel)):
     <.message_scroller id="cockpit-messages">…</.message_scroller>
   </:thread>
 </.cockpit_dock>
-```
-
-From `docs/components.md` (Charts):
-
-```heex
-<LanternUI.Charts.area_chart
-  id="price-history"
-  series={[%{date: "2024-01-01", value: 24.5}, %{date: "2024-02-01", value: 27.1}]}
-  value_format={:currency}
-  height={250}
-/>
-
-<LanternUI.Charts.sparkline id="trend" series={[3, 5, 4, 6, 8, 7, 9]} />
-
-<LanternUI.Charts.bar_chart
-  id="sales"
-  series={[%{label: "Q1", value: 42}, %{label: "Q2", value: 31}]}
-/>
-
-<LanternUI.Charts.line_chart
-  id="pod-cpu"
-  series={[
-    %{label: "web-1", color: "var(--color-primary)",
-      points: [{~U[2024-11-20 14:00:00Z], 0.25}, {~U[2024-11-20 14:05:00Z], 0.31}]},
-    %{label: "web-2", points: [{~U[2024-11-20 14:00:00Z], 0.18}, {~U[2024-11-20 14:05:00Z], 0.22}]}
-  ]}
-  value_format={&"#{&1} cores"}
-/>
 ```
 
 From `docs/components.md` (Summary stats):
@@ -1647,41 +1621,16 @@ From `docs/components.md` (Autocomplete):
 
 ```heex
 <.autocomplete field={@form[:country]} options={@countries} clearable />
-```
 
-From `docs/components.md` (Autocomplete):
-
-```heex
-<.autocomplete
-  field={@form[:user_id]}
-  options={@user_results}
-  on_search="search_users"
-  search_threshold={2}
-  debounce={250}
-  open_on_focus
-  clearable
->
-  <:option :let={{name, id}}>
-    <strong>{name}</strong> <small>#{id}</small>
-  </:option>
-  <:empty_state>No matching users</:empty_state>
-</.autocomplete>
+<.autocomplete field={@form[:user_id]} options={@users} on_search="search_users" debounce={250} />
 ```
 
 From `docs/components.md` (Command palette):
 
 ```heex
 <.command id="cmd-k" on_search="command_search" on_select="command_select">
-  <.command_group label="Tickets">
-    <.command_item :for={t <- @results} value={t.id}>
-      {t.title}
-      <:icon><.icon name="inbox" /></:icon>
-      <:description>{t.project}</:description>
-      <:shortcut>⏎</:shortcut>
-    </.command_item>
-  </.command_group>
-  <.command_empty :if={@results == []}>No matches for “{@query}”</.command_empty>
-  <:footer>↑↓ to navigate · ⏎ to select</:footer>
+  <.command_item :for={ticket <- @results} value={ticket.id}>{ticket.title}</.command_item>
+  <.command_empty :if={@results == []}>No ticket matches.</.command_empty>
 </.command>
 ```
 

@@ -113,7 +113,15 @@ defmodule LanternUI do
     message_scroller: LanternUI.Components.MessageScroller,
     message_scroller_item: LanternUI.Components.MessageScroller,
     kbd: LanternUI.Components.Kbd,
-    tree: LanternUI.Components.Tree
+    flow_canvas: LanternUI.Components.FlowCanvas,
+    tree: LanternUI.Components.Tree,
+    relative_time: LanternUI.Components.RelativeTime,
+    collapsible: LanternUI.Components.Collapsible,
+    copy_button: LanternUI.Components.CopyButton,
+    shortcut: LanternUI.Components.Shortcut,
+    tags_input: LanternUI.Components.TagsInput,
+    file_upload: LanternUI.Components.FileUpload,
+    toggle_group: LanternUI.Components.ToggleGroup
   }
 
   @doc false

@@ -1064,6 +1064,31 @@ end
 
 Below 48rem only the pane named in `mobile_pane` shows, so put a way back to the list in the detail.
 
+## Dependency topology
+
+Use `flow_canvas` for a project's apps, databases and buckets and what joins them. Columns
+follow the edges, so any graph draws, also one with a cycle. Build `nodes` for the chosen
+environment and render again when it changes. The `:node` slot shows the state in words, not
+only in color. Put the detail of the selected box in a panel next to the canvas.
+
+```heex
+<.flow_canvas
+  id="services"
+  label={"#{@project.name} on #{@env.name}"}
+  nodes={@nodes}
+  edges={@edges}
+  selected={@picked}
+  on_select="pick"
+>
+  <:node :let={node}>
+    {node.label} <.badge :if={node.state != :ok} color="warning">{node.state}</.badge>
+  </:node>
+</.flow_canvas>
+```
+
+With `on_connect` people draw the lines themselves: give a box an `output` and list in
+`accepts` what it takes. Use `empty_state` for a project without components.
+
 ## Reviewing a text change
 
 Use `diff_viewer` wherever a person approves or adopts a changed text: a

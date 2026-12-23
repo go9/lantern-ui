@@ -1,8 +1,8 @@
 defmodule LanternUI.Components.Settings do
   @moduledoc """
   The blocks of a settings page: `settings_page/1`, `settings_section/1` (a title and
-  its fields), `settings_form/1` (a section that saves on its own) and `danger_zone/1`
-  with `danger_zone_item/1`.
+  its fields), `settings_form/1` (a section that saves on its own), `setting/1` (one row that
+  saves at once) and `danger_zone/1` with `danger_zone_item/1`.
 
   Render the page inside `page_shell/1`, which owns the `h1`; the page's own heading
   is an `h2`. Sections are divided by a line, not boxed. Give each form one Save,
@@ -11,6 +11,8 @@ defmodule LanternUI.Components.Settings do
   use Phoenix.Component
 
   alias LanternUI.Class
+  alias LanternUI.Components.Form
+  alias LanternUI.Components.Icon
   alias LanternUI.Shared
 
   @doc """
@@ -224,6 +226,85 @@ defmodule LanternUI.Components.Settings do
         </div>
       </div>
     </section>
+    """
+  end
+
+  @doc """
+  One setting that saves by itself: a label, a line of help and the control, in its own form.
+
+      <.setting
+        for="digest"
+        label="Weekly digest"
+        help="Every Monday at 9."
+        on_change="save-setting"
+        saved={@saved == "digest"}
+        error={@errors["digest"]}
+      >
+        <.switch id="digest" name="digest" checked={@settings.digest} />
+      </.setting>
+
+  The event is an ordinary form change, or Enter in a text field, with the `for` in `"setting"`.
+  This one saves it under the `name` of the control, which is the same here:
+
+      def handle_event("save-setting", %{"setting" => name} = params, socket) do
+        case Settings.save(socket.assigns.settings, name, params[name]) do
+          {:ok, settings} -> {:noreply, assign(socket, settings: settings, saved: name, errors: %{})}
+          {:error, message} -> {:noreply, assign(socket, saved: nil, errors: %{name => message})}
+        end
+      end
+
+  The row hides its message while the next change is on its way. For a text field, put
+  `phx-debounce="blur"` on the field, so it saves when people leave it.
+  """
+  attr(:for, :string, required: true, doc: "The `id` of the control inside.")
+  attr(:label, :string, required: true, doc: "What the setting is.")
+  attr(:help, :string, default: nil, doc: "One line under the label.")
+  attr(:on_change, :any, required: true, doc: "Event for a change, with `for` in `\"setting\"`.")
+  attr(:saved, :boolean, default: false, doc: "True for the row that was just saved.")
+  attr(:error, :string, default: nil, doc: "Why it was not saved.")
+  attr(:disabled, :boolean, default: false, doc: "People can see the value but not change it.")
+  attr(:disabled_reason, :string, default: nil, doc: "Why they cannot. Shows while `disabled`.")
+  attr(:class, :any, default: nil, doc: "Extra classes.")
+  attr(:rest, :global, doc: "Form attributes, such as `phx-target`.")
+  slot(:inner_block, required: true, doc: "One control, with `for` as its `id`.")
+
+  # A reconnect must not save again, so the form is not recovered.
+  def setting(assigns) do
+    assigns =
+      assign(
+        assigns,
+        :notes,
+        Enum.filter([assigns.help, assigns.disabled && assigns.disabled_reason], & &1)
+      )
+
+    ~H"""
+    <form
+      id={"#{@for}-setting"}
+      class={Class.merge(["lui-setting", @class])}
+      phx-change={@on_change}
+      phx-submit={@on_change}
+      phx-auto-recover="ignore"
+      phx-value-setting={@for}
+      {@rest}
+    >
+      <div class="lui-setting-text">
+        <label class="lui-setting-label" for={@for}>{@label}</label>
+        <div :if={@notes != []} id={"#{@for}-setting-help"} class="lui-settings-section-desc">
+          <p :for={note <- @notes}>{note}</p>
+        </div>
+      </div>
+      <div class="lui-setting-status" role="status">
+        <Form.error :if={@error}>{@error}</Form.error>
+        <span :if={@saved && !@error}><Icon.icon name="check" /> {Shared.translate("Saved")}</span>
+      </div>
+      <fieldset
+        disabled={@disabled}
+        aria-label={@label}
+        aria-describedby={if @notes != [], do: "#{@for}-setting-help"}
+      >
+        {render_slot(@inner_block)}
+      </fieldset>
+    </form>
     """
   end
 
