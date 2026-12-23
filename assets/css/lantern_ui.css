@@ -4042,7 +4042,7 @@ a.lui-waterfall-lane-inner:focus-visible {
 .lui-list-row-line { display: flex; }
 .lui-list-row-line > span { overflow: hidden; text-overflow: ellipsis; }
 .lui-list-row-line > .lui-list-row-parent { flex-shrink: 0; max-width: 50%; }
-.lui-list-row-subtitle { font-size: var(--lantern-text-sm); color: var(--lantern-fg-muted); }
+.lui-list-row-subtitle { font-size: var(--lantern-text-caption, 0.75rem); color: var(--lantern-fg-muted); }
 .lui-list-row-meta,
 .lui-list-row-trailing {
   display: inline-flex;
@@ -4052,6 +4052,63 @@ a.lui-waterfall-lane-inner:focus-visible {
   font-size: var(--lantern-text-sm);
   color: var(--lantern-fg-muted);
 }
+.lui-list-row-note { min-width: 2rem; margin-left: 0.5rem; font-weight: 400; color: var(--lantern-fg-muted); }
+.lui-list-row :is(.lui-list-row-note, .lui-list-row-subtitle) code { font-family: var(--lantern-font-mono); font-size: var(--lantern-text-sm); }
+.lui-list-row[data-color="danger"] .lui-list-row-name { color: var(--lantern-danger); }
+.lui-list-row[data-inactive] { color: var(--lantern-fg-muted); }
+.lui-list-row[data-inactive] .lui-list-row-name { text-decoration: line-through; }
+.lui-list-row-action { display: inline-flex; flex-shrink: 0; align-items: center; gap: 0.375rem; }
+/* The control of the row covers it; what else can be pressed lies above that. */
+.lui-list-row:has(.lui-list-row-cover) { position: relative; }
+.lui-list-row-cover { padding: 0; border: 0; background: none; font: inherit; font-weight: 500; color: inherit; text-align: left;
+  text-decoration: none; cursor: pointer; overflow: hidden; text-overflow: ellipsis; }
+.lui-list-row-cover::after { content: ""; position: absolute; inset: 0; }
+.lui-list-row-cover:focus-visible { outline: none; }
+.lui-list-row-cover:focus-visible::after { box-shadow: inset 0 0 0 2px var(--lantern-ring); border-radius: inherit; }
+.lui-list-row:has(.lui-list-row-cover) :is(.lui-list-row-action, .lui-list-row-title a:not(.lui-list-row-cover)) { position: relative; z-index: 1; }
+.lui-list-row-check { flex: none; display: inline-grid; place-items: center; width: 1rem; height: 1rem; box-sizing: border-box;
+  border: 1px solid var(--lantern-border-strong); border-radius: var(--lantern-radius-sm); }
+.lui-list-row-check > .lui-icon { width: 0.75rem; height: 0.75rem; visibility: hidden; }
+.lui-list-row-check[data-checked] { background: var(--lantern-primary); border-color: var(--lantern-primary); color: var(--lantern-primary-fg); }
+.lui-list-row-check[data-checked] > .lui-icon { visibility: visible; }
+/* A row that opens. */
+summary.lui-list-row { cursor: pointer; list-style: none; }
+summary.lui-list-row::-webkit-details-marker, .lui-show-more > summary::-webkit-details-marker { display: none; }
+.lui-list-fold + :is(.lui-list-row, .lui-list-fold), .lui-list-row + .lui-list-fold { box-shadow: inset 0 1px 0 var(--lantern-border); }
+.lui-list-row-chevron { flex: none; width: 1rem; height: 1rem; color: var(--lantern-fg-subtle); transition: rotate var(--lantern-duration) var(--lantern-ease); }
+[open] > summary > .lui-list-row-chevron { rotate: 180deg; }
+/* Open, the title has room for all of its words. */
+[open] > summary.lui-list-row { height: auto; min-height: var(--lui-list-row-h, 2.25rem); padding-block: 0.375rem; }
+[open] > summary .lui-list-row-line { white-space: normal; }
+.lui-list-row-body { padding: 0.25rem 0.75rem 0.75rem; font-size: var(--lantern-text); }
+/* A list in a row is more of the same rows, a step further in and no longer than the page. */
+.lui-list-row-body:has(> .lui-list) { padding: 0; }
+.lui-list-row-body > .lui-list { max-height: 24rem; overflow-y: auto; border-width: 1px 0 0; border-radius: 0; background: var(--lantern-surface-sunken); }
+@media (prefers-reduced-motion: reduce) { .lui-list-row-chevron { transition: none; } }
+
+.lui-list { --lui-list-row-h: 2.5rem; min-width: 0; overflow: hidden; border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius);
+  background: var(--lantern-surface-raised); color: var(--lantern-fg); font-size: var(--lantern-text); container-type: inline-size; }
+.lui-list[data-size="sm"] { --lui-list-row-h: 2.25rem; }
+.lui-list[data-size="lg"] { --lui-list-row-h: 2.75rem; }
+.lui-list[data-color="danger"] { border-color: color-mix(in oklab, var(--lantern-danger) 35%, var(--lantern-border)); }
+.lui-list .lui-list-row { height: auto; min-height: var(--lui-list-row-h); padding-block: 0.25rem; }
+/* The lines, also between rows that are not a list_row. */
+.lui-list-rows > * + * { box-shadow: inset 0 1px 0 var(--lantern-border); }
+.lui-list > * + :is(.lui-list-footer) { border-top: 1px solid var(--lantern-border); }
+.lui-list-empty { display: flex; align-items: center; gap: 0.5rem; min-height: var(--lui-list-row-h); box-sizing: border-box; padding: 0.25rem 0.75rem; color: var(--lantern-fg-muted); }
+.lui-list-rows:has(> *) + .lui-list-empty { display: none; }
+.lui-list-footer > .lui-btn { width: 100%; border-radius: 0; color: var(--lantern-fg-muted); }
+/* On a phone the end of the row goes under the title when there is no room for both. */
+@container (max-width: 26rem) {
+  .lui-list-row { flex-wrap: wrap; row-gap: 0.125rem; }
+  .lui-list-row > .lui-list-row-title { flex: 1 1 60%; }
+}
+.lui-show-more { font-size: var(--lantern-text); }
+.lui-show-more > summary { display: flex; align-items: center; min-height: var(--lui-list-row-h, 2rem); box-sizing: border-box; padding-inline: 0.75rem;
+  list-style: none; cursor: pointer; color: var(--lantern-fg-muted); }
+.lui-show-more > summary:hover { color: var(--lantern-fg); background: var(--lantern-surface-hover); }
+.lui-show-more > summary:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: -2px; }
+.lui-show-more[open] > summary > :first-child, .lui-show-more:not([open]) > summary > :last-child { display: none; }
 
 .lui-inspector {
   display: flex;
