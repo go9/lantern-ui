@@ -5573,7 +5573,8 @@ a.lui-matrix-state:focus-visible, a.lui-matrix-name:focus-visible {
 .lui-modal-panel[data-size="md"] { max-width: 32rem; }
 .lui-modal-panel[data-size="lg"] { max-width: 42rem; }
 .lui-modal-panel[data-size="xl"] { max-width: 48rem; }
-.lui-modal-description { margin: -0.375rem 0 1rem; color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm); line-height: 1.5; }
+.lui-modal-description { margin: 0.375rem 0 1rem; color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm); line-height: 1.5; }
+.lui-modal-close + .lui-modal-title + .lui-modal-description { margin-top: -0.375rem; }
 .lui-modal-panel:has(> .lui-modal-footer) { display: flex; flex-direction: column; overflow: hidden; }
 /* Up to the edge of the window, so the ring of a field is not cut off. */
 .lui-modal-body { flex: 0 1 auto; min-height: 0; overflow-y: auto; margin-inline: -1.5rem; padding: 0.1875rem 1.5rem; }
@@ -5657,6 +5658,17 @@ a.lui-matrix-state:focus-visible, a.lui-matrix-name:focus-visible {
 .lui-tr-empty > .lui-td { padding-block: 1rem; color: var(--lantern-fg-muted); }
 /* A small control in a cell leaves the height of the row alone. */
 .lui-td:not(.lui-datatable *) :is(.lui-btn:not([data-variant="link"]), .lui-select, .lui-select-native-wrap, .lui-input-wrap, .lui-switch):not(:is(.lui-dropdown-menu, .lui-popover-panel, .lui-modal-panel, .lui-tr-placeholder) *) { margin-block: -0.3125rem; }
+
+/* ── Secrets ── */
+.lui-copy-field[data-size="sm"] { padding: 0; border: 0; background: none; gap: 0; }
+.lui-copy-field[data-size="sm"] code { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lui-copy-field code > .lui-error { margin: 0; font-family: var(--lantern-font); }
+.lui-copy-field code > .lui-error:empty { display: none; }
+.lui-secret { display: flex; align-items: flex-start; gap: var(--lantern-space-sm); }
+.lui-secret > code { flex: 1; min-width: 0; max-height: 14rem; overflow-y: auto; box-sizing: border-box; min-height: var(--lui-control-h-md); padding: 0.375rem 0.625rem; border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius);
+  background: var(--lantern-surface-sunken); font: var(--lantern-text-sm)/1.6 var(--lantern-font-mono); white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
+.lui-secret > code:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: 1px; }
+.lui-secret-dialog .lui-modal-body { display: flex; flex-direction: column; gap: var(--lantern-space-md); }
 
 /* no iOS zoom on focus */
 @media (pointer: coarse) {

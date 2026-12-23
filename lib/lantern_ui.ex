@@ -79,6 +79,7 @@ defmodule LanternUI do
     table: LanternUI.Components.Table,
     matrix_table: LanternUI.Components.MatrixTable,
     tabs: LanternUI.Components.Tabs,
+    secret_dialog: LanternUI.Components.SecretDialog,
     select: LanternUI.Components.Select,
     pagination: LanternUI.Components.Pagination,
     data_table: LanternUI.Components.DataTable,
@@ -183,6 +184,17 @@ defmodule LanternUI do
 
   def close_dialog(%Phoenix.LiveView.JS{} = js, id),
     do: Phoenix.LiveView.JS.dispatch(js, "lantern:dialog:close", to: "##{id}")
+
+  @doc """
+  Shows a secret one time, in the `secret_dialog` with this id.
+
+      {:noreply, LanternUI.show_secret(socket, "new-key", secret)}
+
+  Keep the secret out of the assigns. The dialog has to be on the page, also when this event
+  puts it there.
+  """
+  def show_secret(%Phoenix.LiveView.Socket{} = socket, id, value) when is_binary(value),
+    do: Phoenix.LiveView.push_event(socket, "lantern:secret", %{id: id, value: value})
 
   @doc """
   Push a toast notification to a `LanternUI.Components.Toast.toast_group/1`.

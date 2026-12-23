@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import { afterEach, mock, test } from "node:test"
 import { mountHook, press } from "./helpers/dom.mjs"
+import { LanternSecretDialog } from "../../assets/js/hooks/secret_dialog.js"
 import { HIDE_AFTER, LanternCopy, LanternSecret } from "../../assets/js/hooks/copy_button.js"
 
 let ctx
@@ -109,4 +110,63 @@ test("Enter and Space copy, and show the secret", async () => {
   assert.equal(show.getAttribute("aria-pressed"), "true")
   press(show, " ")
   assert.equal(show.getAttribute("aria-pressed"), "false")
+})
+
+const reveal = (answer) => {
+  mock.timers.enable({ apis: ["setTimeout"] })
+  ctx = mountHook(LanternSecret, `<div data-reveal="reveal" data-failed-text="Try again" phx-value-id="7"><code>
+    <span data-part="secret"></span><span data-part="hidden">Hidden</span><span data-part="error"></span></code>
+    <button data-part="show" aria-pressed="false"></button>${copy.replace("sk_1", "")}</div>`)
+  const asked = []
+  ctx.hook.pushEvent = async (event, params) => (asked.push([event, params]), answer())
+  const text = (part) => ctx.el.querySelector(`[data-part=${part}]`).textContent
+  return { asked, text, show: () => ctx.el.querySelector("[data-part=show]").click() }
+}
+
+test("on_reveal asks the server, and forgets the value when it hides", async () => {
+  const { asked, text, show } = reveal(() => ({ value: "pw" }))
+  show()
+  await settle()
+  assert.deepEqual(asked, [["reveal", { id: "7" }]])
+  assert.equal(text("secret"), "pw")
+  mock.timers.tick(HIDE_AFTER)
+  assert.equal(text("secret"), "")
+  assert.equal(ctx.hook.value, null)
+})
+
+test("on_reveal copies without showing", async () => {
+  const { text } = reveal(() => ({ value: "pw" }))
+  assert.equal(await ctx.el.querySelector(".lui-copy").__lanternText(), "pw")
+  assert.equal(text("secret"), "")
+})
+
+for (const [why, answer, says] of [
+  ["it says no", () => ({ error: "Only owners" }), "Only owners"],
+  ["it has no reply", () => ({}), "Try again"],
+  ["there is no connection", () => { throw new Error("offline") }, "Try again"],
+]) {
+  test(`on_reveal says why there is no value: ${why}`, async () => {
+    const { text, show } = reveal(answer)
+    show()
+    await settle()
+    assert.equal(text("error"), says)
+    assert.equal(ctx.el.querySelector("[data-part=hidden]").hidden, true)
+    assert.equal(ctx.el.querySelector("[data-part=show]").getAttribute("aria-pressed"), "false")
+  })
+}
+
+test("a secret_dialog shows its own secret, opens, and forgets it when it closes", async () => {
+  ctx = mountHook(LanternSecretDialog, `<div id="key" hidden phx-hook="LanternModal"><div id="box"><code data-secret></code>${copy}</div></div>`, { rootId: "box" })
+  const dialog = ctx.document.getElementById("key")
+  const secret = ctx.el.querySelector("code")
+  dialog.addEventListener("lantern:dialog:open", () => { dialog.hidden = false })
+  ctx.serverPush("lantern:secret", { id: "other", value: "no" })
+  assert.equal(secret.textContent, "")
+  ctx.serverPush("lantern:secret", { id: "key", value: "a\nb" })
+  assert.equal(secret.textContent, "a\nb")
+  assert.equal(dialog.hidden, false)
+  await settle()
+  dialog.hidden = true
+  await settle()
+  assert.equal(secret.textContent, "")
 })

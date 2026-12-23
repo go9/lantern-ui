@@ -14,6 +14,7 @@ import { computePosition, flip, offset, shift, size, autoUpdate } from "@floatin
 import { claimEscape, enterLayer, isComposing, leaveLayer, raiseToasts, topLayer, FLOATING } from "./layer.js"
 import { installBehaviours } from "./behaviours.js"
 import { lazyHook } from "./lazy.js"
+import { LanternSecretDialog } from "./hooks/secret_dialog.js"
 
 export { installBehaviours }
 
@@ -2446,6 +2447,7 @@ export const Hooks = {
   LanternRelativeTime,
   LanternCopy,
   LanternSecret,
+  LanternSecretDialog,
   LanternConfirm,
   LanternShortcut,
   LanternTags,
@@ -2486,6 +2488,7 @@ export {
   LanternRelativeTime,
   LanternCopy,
   LanternSecret,
+  LanternSecretDialog,
   LanternConfirm,
   LanternShortcut,
   LanternTags,

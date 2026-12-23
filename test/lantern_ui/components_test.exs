@@ -269,6 +269,7 @@ defmodule LanternUI.ComponentsTest do
                :relative_time,
                :resource_list,
                :scroll_area,
+               :secret_dialog,
                :segmented,
                :select,
                :separator,
