@@ -429,6 +429,20 @@ test("another `collapsed` from the server wins over the person's choice", () => 
   })
 })
 
+test("what the server folds is not kept as the person's choice", () => {
+  const storage = memoryStorage()
+  withStorage(storage, () => {
+    const m = mountHook(hooks.LanternSidebar, FOLD, { rootId: "shell" })
+    m.el.dataset.defaultCollapsed = "true"
+    m.hook.updated()
+    assert.equal(folded(m), true)
+    assert.equal(storage.getItem("lui-sidebar:shell"), null)
+    click(fold(m))
+    assert.equal(storage.getItem("lui-sidebar:shell"), "false")
+    m.unmount()
+  })
+})
+
 test("without the button a kept choice is ignored", () => {
   withStorage(memoryStorage({ "lui-sidebar:shell": "true" }), () => {
     const m = mountHook(hooks.LanternSidebar, FOLD.replace('data-part="sidebar-collapse"', ""), { rootId: "shell" })

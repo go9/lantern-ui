@@ -456,7 +456,7 @@ const LanternSidebar = {
     for (const [target, ...listener] of this.listeners) target.addEventListener(...listener)
   },
 
-  // Fold or unfold. While a table is expanded that choice is for this visit only.
+  // A person's click. While a table is expanded that choice is for this visit only.
   setCollapsed(collapsed) {
     this.choice = collapsed
     if (!this.tables.size) stored(this.key(), String(collapsed))
@@ -634,7 +634,7 @@ const LanternSidebar = {
     const { defaultCollapsed } = this.el.dataset
     if (defaultCollapsed !== this.serverCollapsed) {
       this.serverCollapsed = defaultCollapsed
-      this.setCollapsed(defaultCollapsed === "true")
+      this.choice = defaultCollapsed === "true"
     }
     this.syncTablesFromDOM()
     this.el.toggleAttribute("data-nav-open", this.navOpen)
