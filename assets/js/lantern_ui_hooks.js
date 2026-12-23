@@ -4381,8 +4381,6 @@ const LanternMessageScroller = {
       this.atBottom = this.viewport.scrollHeight - this.viewport.scrollTop - this.viewport.clientHeight <= 32
       this.el.dataset.scrollable = this.atBottom ? "false" : "true"
       this.button.dataset.active = String(!this.atBottom)
-      this.button.setAttribute("aria-hidden", this.atBottom ? "true" : "false")
-      this.button.setAttribute("tabindex", this.atBottom ? "-1" : "0")
       this.reportSeen()
     }
     // `on_seen`: tell the host the newest item the reader has actually seen —
@@ -4432,6 +4430,8 @@ const LanternMessageScroller = {
     this.viewport.addEventListener("scroll", this.scroll)
     this._onRootClick = (event) => {
       if (!event.target.closest('[data-part="jump-latest"]')) return
+      // The button hides at the bottom; keep keyboard focus on the transcript.
+      if (document.activeElement === this.button) this.viewport.focus({ preventScroll: true })
       this.following = true
       this.scrollToBottom()
     }
@@ -4467,6 +4467,10 @@ const LanternMessageScroller = {
     const left = Math.max(port.left, 0)
     const right = Math.min(port.right, window.innerWidth)
     return rect.bottom > top && rect.top < bottom && rect.right > left && rect.left < right
+  },
+  // A server patch resets the root's and the button's state.
+  updated() {
+    this.updateState()
   },
   reconnected() {
     this.reportSeen()

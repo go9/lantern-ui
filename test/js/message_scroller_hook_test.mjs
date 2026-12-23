@@ -167,8 +167,7 @@ test("follow mode scrolls to the bottom on mount", () => {
   observerCallback([{ addedNodes: [] }])
   assert.equal(hook.following, true)
   assert.equal(viewport.scrollTop, 800)
-  assert.equal(button.getAttribute("aria-hidden"), "true")
-  assert.equal(button.getAttribute("tabindex"), "-1")
+  assert.equal(button.dataset.active, "false")
 })
 
 test("content growth while following stays pinned to the bottom", () => {
@@ -189,8 +188,6 @@ test("scrolling away disables following and marks the jump button active", () =>
   assert.equal(root.dataset.scrollable, "true")
   assert.equal(hook.following, false)
   assert.equal(button.dataset.active, "true")
-  assert.equal(button.getAttribute("aria-hidden"), "false")
-  assert.equal(button.getAttribute("tabindex"), "0")
 
   const scrollTop = viewport.scrollTop
   hook.atBottom = true
@@ -256,4 +253,29 @@ test("reduced motion removes the autoscrolling marker without waiting for animat
   hook.scrollToBottom()
   assert.equal(viewport.scrollTop, 700)
   assert.equal(root.hasAttribute("data-autoscrolling"), false)
+})
+
+test("a server patch keeps the jump button visible while scrolled up", () => {
+  const { hook, viewport, button, root } = setup()
+  viewport.scrollHeight = 900
+  viewport.scrollTop = 200
+  viewport.dispatchEvent({ type: "scroll", bubbles: false, target: null })
+  // LiveView restores the server markup, then calls updated().
+  button.setAttribute("data-active", "false")
+  delete root.dataset.scrollable
+  hook.updated()
+  assert.equal(button.dataset.active, "true")
+  assert.equal(root.dataset.scrollable, "true")
+})
+
+test("jumping from the keyboard moves focus to the transcript before the button hides", () => {
+  const { viewport, button, document } = setup()
+  let focused = null
+  viewport.focus = () => { focused = viewport }
+  button.closest = () => button
+  document.activeElement = button
+  viewport.scrollHeight = 900
+  button.click()
+  assert.equal(focused, viewport)
+  assert.equal(viewport.scrollTop, 900)
 })
