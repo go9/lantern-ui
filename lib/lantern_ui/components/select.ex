@@ -59,7 +59,7 @@ defmodule LanternUI.Components.Select do
   attr(:options, :list,
     default: [],
     doc:
-      "Choices as values, {label, value} tuples, or %{label, value} maps; a map's optional `keywords` list adds hidden search terms (searchable path) and an Enter on an exact keyword picks that option."
+      "Choices as values, {label, value} tuples, or %{label, value} maps; a map's optional `keywords` list adds hidden search terms (searchable path) and an Enter on an exact keyword picks that option, and its `hint` is a few words at the end of the row."
   )
 
   attr(:label, :string, default: nil, doc: "Primary label above the control.")
@@ -327,6 +327,7 @@ defmodule LanternUI.Components.Select do
                   >
                     {label}
                   </span>
+                  <small :if={@hints[to_string(value)]}>{@hints[to_string(value)]}</small>
                   <span data-scope="select" data-part="item-indicator" class="lui-select-check">
                     <Icon.icon name="check" />
                   </span>
@@ -474,6 +475,10 @@ defmodule LanternUI.Components.Select do
     assigns
     |> assign(:opts, Enum.map(assigns.options, &option_pair/1))
     |> assign(:keywords, option_keywords(assigns.options))
+    |> assign(
+      :hints,
+      for(%{value: v, hint: hint} <- assigns.options, into: %{}, do: {to_string(v), hint})
+    )
     |> assign(:value_s, List.first(values_s))
     |> assign(:values_s, values_s)
     # Callers push to a rich select by its `name`. A native one has no hook, and

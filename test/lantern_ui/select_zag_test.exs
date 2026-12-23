@@ -269,6 +269,30 @@ defmodule LanternUI.SelectZagTest do
       refute Floki.text(bin) =~ "LOC-12"
     end
 
+    test "an option map's hint stands at the end of its row, and is not the picked text" do
+      html =
+        render(fn assigns ->
+          ~H"""
+          <Select.select
+            id="fl"
+            name="fl"
+            value="p"
+            options={[
+              %{label: "Pistachio", value: "p", hint: "Seasonal"},
+              %{label: "Mint", value: "m", hint: nil},
+              "x"
+            ]}
+          />
+          """
+        end)
+
+      doc = Floki.parse_document!(html)
+      assert doc |> Floki.find("[role=option] small") |> Enum.map(&Floki.text/1) == ["Seasonal"]
+
+      assert doc |> Floki.find(".lui-select-value") |> Floki.text() |> String.trim() ==
+               "Pistachio"
+    end
+
     test "native stays hook-free with no zag markup" do
       html =
         render(fn assigns ->

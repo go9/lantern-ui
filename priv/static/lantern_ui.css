@@ -1943,6 +1943,7 @@
   width: 100%; padding: 0.35rem 0.6rem; font-size: var(--lantern-text); font-family: inherit;
   text-align: left; background: none; border: none; border-radius: var(--lantern-radius-sm);
   color: var(--lantern-fg); cursor: pointer; }
+.lui-select-option small { margin-inline-start: auto; color: var(--lantern-fg-subtle); }
 .lui-select-option:hover, .lui-select-option:focus-visible { outline: none;
   background: var(--lantern-surface-sunken); }
 /* The hidden attribute must beat the class's display:flex — same rule the
