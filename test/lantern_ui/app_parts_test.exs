@@ -526,4 +526,8 @@ defmodule LanternUI.AppPartsTest do
     assert text(group.(3), ".lui-avatar-more") == "+3"
     assert Floki.find(group.(0), ".lui-avatar-more") == []
   end
+
+  test "a select takes a new aria-label from the server" do
+    refute LanternUI.Shared.ignore_zag_attrs("select") |> inspect() =~ ~s("aria-label")
+  end
 end

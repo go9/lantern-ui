@@ -1,5 +1,5 @@
 .lui-agent-task-rows { container-type: inline-size; display: grid; gap: 0.5rem; width: 100%; max-width: 27.5rem; }
-.lui-agent-task-rows[data-variant="list"] { gap: 0; overflow: hidden; }
+.lui-agent-task-rows[data-variant="list"] { max-width: none; gap: 0; overflow: hidden; }
 
 .lui-agent-task { color: var(--lantern-fg); font-family: var(--lantern-font); font-size: var(--lui-agent-text); line-height: 1.5; }
 .lui-agent-task-rows > .lui-agent-task {

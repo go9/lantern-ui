@@ -569,3 +569,12 @@ test("the button shows the content of the chosen option, and searches its label"
   assert.equal(text(el), "*Archived")
   assert.ok(option(el, "archived").querySelector("b"))
 })
+
+test("what the button shows of an option has no name that LiveView finds elements by", async () => {
+  const rich = OPTIONS.map(([label, value]) => [`<span class="lui-select-custom"><b id="b-${value}" data-phx-id="m1-${value}">${label}</b></span>`, value])
+  const { el } = mount(fixture({ options: rich, value: ["active"] }))
+  await sleep()
+  const copy = part(el, "trigger").querySelector("b")
+  assert.deepEqual(copy.getAttributeNames(), [])
+  assert.equal(option(el, "active").querySelector("b").dataset.phxId, "m1-active")
+})

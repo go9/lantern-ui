@@ -11,12 +11,12 @@ defmodule LanternUI.Shared do
 
   # Zag writes these after mount, so a patch must not put the stale server copy
   # back. Deliberately not listed: form state (`value`, `selected`),
-  # `aria-describedby` (server-owned errors) and `data-value` (server-owned).
+  # `aria-describedby` (server-owned errors), `aria-label` and `data-value` (server-owned).
   @part_attrs ~w(
     data-state data-orientation dir id data-disabled data-readonly
     data-invalid data-required data-open data-focus data-focus-visible
     data-active data-hover data-placement data-highlighted
-    aria-expanded aria-controls aria-haspopup aria-labelledby aria-label
+    aria-expanded aria-controls aria-haspopup aria-labelledby
     aria-modal aria-selected aria-checked aria-disabled aria-multiselectable
     aria-valuemin aria-valuemax aria-valuenow aria-valuetext
     disabled hidden role tabindex style

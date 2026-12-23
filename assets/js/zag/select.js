@@ -44,6 +44,14 @@ function readItems(el) {
   }))
 }
 
+/** A copy without the names LiveView finds elements by: two with one name, and a patch removes both. */
+function copyContent(el) {
+  const copy = el.cloneNode(true)
+  for (const node of copy.querySelectorAll("*"))
+    for (const name of ["id", "phx-hook", "data-phx-id", "data-phx-skip"]) node.removeAttribute(name)
+  return copy.childNodes
+}
+
 const itemCollection = (items) =>
   collection({ items, itemToValue: (item) => item.value, itemToString: (item) => item.label })
 
@@ -115,7 +123,7 @@ export class LanternSelect extends Component {
     const chosen = this.options.filter((item) => value.includes(item.value))
     // An option with content of its own shows that on the button too.
     const [custom] = chosen.length === 1 ? this.customContent(chosen[0].value) : []
-    if (custom) text.replaceChildren(...custom.cloneNode(true).childNodes)
+    if (custom) text.replaceChildren(...copyContent(custom))
     else text.textContent = chosen.length ? chosen.map((item) => item.label).join(", ") : text.dataset.placeholder
     text.toggleAttribute("data-empty", !chosen.length)
     if (chosen.length > 1 && text.scrollWidth > text.clientWidth) text.textContent = `${chosen.length} selected`
