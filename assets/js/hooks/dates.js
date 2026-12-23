@@ -206,8 +206,10 @@ export const LanternDatetimeField = {
     })
     this.el.addEventListener("focusout", (e) => {
       if (this.typing) this.commit()
-      // phx-debounce="blur" waits for this.
-      if (!this.el.contains(e.relatedTarget)) this.input.dispatchEvent(new Event("blur"))
+      if (this.el.contains(e.relatedTarget)) return
+      this.values.day = this.realDay()
+      this.show()
+      this.input.dispatchEvent(new Event("blur")) // phx-debounce="blur" waits for this
     })
     this.el.addEventListener("click", ({ target }) => {
       if (target.closest('[data-part="clear"]')) {
@@ -302,6 +304,12 @@ export const LanternDatetimeField = {
     return daysIn(+this.values.year || 2000, +this.values.month || 1)
   },
 
+  // The day, or the last one of a shorter month.
+  realDay() {
+    const last = this.lastDay()
+    return this.values.day > last ? String(last) : this.values.day
+  },
+
   move(by) {
     if (this.typing) this.commit()
     const parts = this.parts()
@@ -313,6 +321,7 @@ export const LanternDatetimeField = {
 
   // Takes over the typed part, or `values`, and tells the form when the value is another one.
   commit(values) {
+    const typed = !values
     values ||= { ...this.values, [this.at]: this.part().value }
     this.typing = false
     for (const key in values) {
@@ -323,7 +332,9 @@ export const LanternDatetimeField = {
       values[key] = String(n).padStart(size, "0")
     }
     this.values = values
-    if (values.day > this.lastDay()) values.day = String(this.lastDay())
+    // A typed 29 may come before its leap year, so the day waits for the last part of the date.
+    const dates = this.parts().map((part) => part.dataset.key).filter((key) => /month|day|year/.test(key))
+    if (!typed || !dates.slice(0, -1).includes(this.at)) values.day = this.realDay()
     if (values.hour && !values.meridiem) values.meridiem = "AM"
 
     const value = this.text()
@@ -338,7 +349,8 @@ export const LanternDatetimeField = {
 
   // The value for the form, or "" while a part is missing.
   text() {
-    const { year, month, day, hour, minute, second, millisecond, meridiem } = this.values
+    const { year, month, hour, minute, second, millisecond, meridiem } = this.values
+    const day = this.realDay()
     const { mode } = this.el.dataset
     const h = String((hour % 12) + (meridiem === "PM" ? 12 : 0)).padStart(2, "0")
     const date = year && month && day && `${year}-${month}-${day}`

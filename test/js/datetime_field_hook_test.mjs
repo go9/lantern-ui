@@ -282,3 +282,21 @@ test("the reset of a form brings the first value back", async () => {
   assert.equal(m.shown(), "12 24 2026")
   m.unmount()
 })
+
+test("February 29 can be typed over a date of a year without it", () => {
+  const m = mount("2026-12-24")
+  m.part("month").focus()
+  type(m, "02292028")
+  assert.equal(m.input.value, "2028-02-29")
+  assert.ok(m.heard.includes("change due 2026-02-28")) // never a date that does not exist
+  m.unmount()
+
+  const left = mount("2026-12-24")
+  left.part("month").focus()
+  type(left, "0229")
+  assert.equal(left.shown(), "02 29 2026")
+  left.document.getElementById("after").focus()
+  assert.equal(left.shown(), "02 28 2026")
+  assert.equal(left.input.value, "2026-02-28")
+  left.unmount()
+})
