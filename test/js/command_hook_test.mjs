@@ -397,6 +397,23 @@ describe("keyboard", () => {
     assert.equal(h.document.body.style.overflow, "", "scroll lock must be released")
   })
 
+  test("Tab stays inside, and passes over the items", () => {
+    const h = mount()
+    const panel = h.el.querySelector('[data-part="panel"]')
+    open(h)
+    const tab = (from, init) => {
+      from.focus()
+      return keydown(from, "Tab", init).defaultPrevented && h.document.activeElement.id
+    }
+    assert.equal(tab(h.input), "cmd-input", "the input is the only stop")
+    assert.equal(tab(h.document.getElementById("i2")), "cmd-input", "a click on an item focuses it")
+
+    panel.insertAdjacentHTML("beforeend", '<button id="help">Help</button>')
+    assert.equal(tab(h.input), false, "the browser goes on to the footer")
+    assert.equal(tab(h.document.getElementById("help")), "cmd-input")
+    assert.equal(tab(h.input, { shiftKey: true }), "help")
+  })
+
   test("a press outside closes it, one inside does not", () => {
     const h = mount()
     const press = (el) => el.dispatchEvent(new h.window.Event("pointerdown", { bubbles: true }))

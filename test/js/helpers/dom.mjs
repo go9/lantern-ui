@@ -82,6 +82,7 @@ export function mountHook(hook, html, { rootId } = {}) {
 
   const el = rootId ? window.document.getElementById(rootId) : window.document.body.firstElementChild
   if (!el) throw new Error("mountHook: fixture has no root element")
+  globalThis.Node = window.Node
 
   const pushEvent = []
   const pushEventTo = []

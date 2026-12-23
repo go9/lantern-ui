@@ -648,8 +648,7 @@ function trackPosition(anchor, floating, opts) {
 }
 
 const FOCUSABLE =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), ' +
-  'textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+  "a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]"
 
 // Contain Tab focus inside `container`. Returns a release function that
 // restores focus to the previously focused element.
@@ -658,22 +657,17 @@ function trapFocus(container, initialFocusSelector = null) {
 
   const visibleFocusable = (root) =>
     [...root.querySelectorAll(FOCUSABLE)].filter(
-      (el) => el.offsetParent !== null && el.checkVisibility?.({ visibilityProperty: true }) !== false
+      (el) => el.tabIndex >= 0 && el.offsetParent !== null && el.checkVisibility?.({ visibilityProperty: true }) !== false
     )
 
   const onKeydown = (e) => {
     if (e.key !== "Tab") return
     const items = visibleFocusable(container)
-    if (items.length === 0) return
-    const first = items[0]
-    const last = items[items.length - 1]
-    if (e.shiftKey && document.activeElement === first) {
-      last.focus()
-      e.preventDefault()
-    } else if (!e.shiftKey && document.activeElement === last) {
-      first.focus()
-      e.preventDefault()
-    }
+    // The focus may be on something Tab does not stop at. What counts is what comes after it.
+    const side = e.shiftKey ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING
+    if (!items.length || items.some((el) => document.activeElement.compareDocumentPosition(el) & side)) return
+    items.at(e.shiftKey ? -1 : 0).focus()
+    e.preventDefault()
   }
 
   container.addEventListener("keydown", onKeydown)
