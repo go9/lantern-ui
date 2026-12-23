@@ -31,6 +31,20 @@ defmodule LanternUI.Agent.Search do
   In the LiveView:
 
       def handle_event("find", %{"query" => query}, socket), do: ...
+
+  In a `popover` it is the list behind a button: of things to add, or of places to go to with
+  `navigate`. `group` puts headings between them:
+
+      <.popover id="add">
+        <.button>Add</.button>
+        <:content>
+          <.search on_select="add" multiple limit={50} placeholder="Search skills">
+            <:result :for={skill <- @skills} value={skill.id} group={skill.owner}>
+              {skill.name}
+            </:result>
+          </.search>
+        </:content>
+      </.popover>
   """
   attr(:id, :string, default: nil, doc: "Element id. One is generated without it.")
   attr(:label, :string, default: nil, doc: "Name for screen readers. The placeholder without it.")
@@ -48,6 +62,11 @@ defmodule LanternUI.Agent.Search do
   attr(:on_search, :any,
     default: nil,
     doc: "Event or `JS` command that gets the `query`. You filter, and all results show."
+  )
+
+  attr(:multiple, :boolean,
+    default: false,
+    doc: "People pick several, one after the other. A choice empties the field."
   )
 
   attr(:limit, :integer,
@@ -74,6 +93,11 @@ defmodule LanternUI.Agent.Search do
     )
 
     attr(:value, :any, doc: "What `on_select` gets.")
+
+    attr(:group, :string,
+      doc: "Heading over this and the next results with the same one. Set `limit` as well."
+    )
+
     attr(:navigate, :string, doc: "Go to another LiveView.")
     attr(:patch, :string, doc: "Change the URL of this LiveView.")
     attr(:href, :string, doc: "Load a page.")
@@ -85,7 +109,12 @@ defmodule LanternUI.Agent.Search do
       |> Shared.put_id(assigns.id, "search")
       |> assign(
         label: assigns.label || assigns.placeholder || Shared.translate("Search"),
-        limit: assigns.limit || 5
+        limit: assigns.limit || 5,
+        groups:
+          assigns.result
+          |> Enum.with_index()
+          |> Enum.chunk_by(fn {result, _} -> result[:group] end)
+          |> Enum.map(fn [{result, _} | _] = rows -> {result[:group], rows} end)
       )
 
     ~H"""
@@ -97,6 +126,7 @@ defmodule LanternUI.Agent.Search do
       phx-hook="LanternAgentSearch"
       phx-change={@on_search}
       data-limit={!@on_search && @limit}
+      data-multiple={@multiple}
       {@rest}
     >
       <div class="lui-agent-search-field">
@@ -123,14 +153,22 @@ defmodule LanternUI.Agent.Search do
       <div class="lui-agent-glide">
         <span class="lui-agent-glide-mark" aria-hidden="true"></span>
         <div id={"#{@id}-list"} role="listbox" aria-label={@label}>
-          <.row
-            :for={{result, i} <- Enum.with_index(@result)}
-            :key={result[:id] || i}
-            id={result[:id] || "#{@id}-#{i}"}
-            result={result}
-            hidden={!@on_search && i >= @limit}
-            on_select={@on_select}
-          />
+          <div
+            :for={{group, rows} <- @groups}
+            class="lui-agent-search-group"
+            role={if group, do: "group", else: "presentation"}
+            aria-label={group}
+          >
+            <div :if={group} class="lui-agent-search-label" aria-hidden="true">{group}</div>
+            <.row
+              :for={{result, i} <- rows}
+              :key={result[:id] || i}
+              id={result[:id] || "#{@id}-#{i}"}
+              result={result}
+              hidden={!@on_search && i >= @limit}
+              on_select={@on_select}
+            />
+          </div>
         </div>
       </div>
       <div class="lui-agent-search-empty" data-part="empty" hidden={@result != []}>

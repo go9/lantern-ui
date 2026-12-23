@@ -20,7 +20,7 @@ export const LanternAgentSearch = {
     this.el.addEventListener("submit", (e) => e.preventDefault())
     this.el.addEventListener("click", ({ target }) => {
       const option = target.closest('[role="option"]')
-      if (option) this.write(option.textContent.trim())
+      if (option) this.write("multiple" in this.el.dataset ? "" : option.textContent.trim())
       else if (target.closest('[data-part="clear"]')) this.write("")
     })
     this.filter()

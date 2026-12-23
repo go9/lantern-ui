@@ -89,3 +89,11 @@ test("without a limit the server filters", () =>
     hook.updated()
     assert.equal(status(), "No results")
   }, ""))
+
+test("with multiple, a choice empties the field for the next one", () =>
+  search(({ el, field, shown }) => {
+    type(field, "sugar")
+    el.querySelector('[role="option"]:not([hidden])').click()
+    assert.equal(field.value, "")
+    assert.equal(shown().length, 3)
+  }, 'data-limit="9" data-multiple'))
