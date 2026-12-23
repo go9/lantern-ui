@@ -1,0 +1,121 @@
+.lui-agent-diff { width: 100%; overflow: hidden; line-height: 1.5; }
+.lui-agent-diff-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: var(--lui-agent-pad-bar);
+  border-bottom: 1px solid var(--lantern-border);
+  font-size: var(--lui-agent-text-sm);
+  font-weight: 500;
+}
+.lui-agent-diff-bar small { color: var(--lantern-fg-subtle); font-size: var(--lui-agent-text-3xs); font-weight: 400; }
+
+/* A row is a grid with one track, so that a new one can grow from nothing. */
+.lui-agent-diff [role="row"] {
+  display: grid;
+  grid-template-rows: 1fr;
+  border-bottom: 1px solid var(--lantern-border);
+  transition: background-color 150ms ease;
+}
+.lui-agent-diff [role="table"] > :last-child > :last-child { border-bottom: 0; }
+.lui-agent-diff [role="row"] > div { position: relative; display: grid; grid-template-columns: var(--cols); min-height: 0; }
+.lui-agent-diff [data-change="added"] { animation: lui-agent-diff-in 200ms var(--lui-agent-ease); }
+.lui-agent-diff [data-change="added"] > div { animation: lui-agent-diff-clip 200ms; }
+@keyframes lui-agent-diff-in { from { grid-template-rows: 0fr; opacity: 0; } }
+@keyframes lui-agent-diff-clip { from, to { overflow: hidden; } }
+
+.lui-agent-diff :is([role="cell"], [role="columnheader"]) { min-width: 0; padding: var(--lui-agent-pad-bar); }
+.lui-agent-diff [role="columnheader"] { color: var(--lantern-fg-subtle); font-size: var(--lui-agent-text-xs); font-weight: 500; }
+.lui-agent-diff [role="cell"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  color: var(--lantern-fg-muted);
+  font-size: var(--lui-agent-text-sm);
+  transition: color 200ms ease;
+}
+.lui-agent-diff [role="cell"]:first-child { color: var(--lantern-fg); font-size: var(--lui-agent-text); font-weight: 500; font-variant-numeric: tabular-nums; }
+.lui-agent-diff [role="cell"] > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.lui-agent-diff .lui-agent-pill { margin-inline: 0; }
+
+.lui-agent-diff [data-change="removed"]:not([data-excluded]) { background: var(--lantern-tone-danger-bg); }
+.lui-agent-diff [data-change="removed"]:not([data-excluded]) [role="cell"] { color: var(--lantern-danger); }
+.lui-agent-diff [data-change="removed"]:not([data-excluded]) [role="cell"]:not(:first-child) {
+  text-decoration: line-through color-mix(in oklab, var(--lantern-danger) 50%, transparent);
+}
+.lui-agent-diff [data-change="added"]:not([data-excluded]) { background: var(--lantern-tone-success-bg); }
+.lui-agent-diff [data-change="added"]:not([data-excluded]) [role="cell"] { color: var(--lantern-success); }
+.lui-agent-diff [data-change="added"][data-excluded] [role="cell"] { color: var(--lantern-fg-subtle); }
+
+/* The whole row is the label of its checkbox. Fields and buttons in a cell stay on top of it. */
+.lui-agent-diff [role="cell"] > label { display: grid; flex: none; cursor: pointer; }
+.lui-agent-diff [role="cell"] > label::after { content: ""; position: absolute; inset: 0; }
+.lui-agent-diff [role="cell"] > span :is(a, button, input, select, textarea, label) { position: relative; z-index: 1; }
+.lui-agent-diff label > :is(input, .lui-icon) { grid-area: 1 / 1; }
+.lui-agent-diff label > input {
+  appearance: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+  outline: 0;
+  border-radius: 0.3125rem;
+  background: var(--lui-agent-inset);
+  box-shadow: inset 0 0 0 1px var(--lantern-border-strong);
+  scale: 0.92;
+  cursor: inherit;
+  transition: background-color 150ms ease, scale 150ms ease;
+}
+.lui-agent-diff label > input:checked { box-shadow: none; scale: 1; background: var(--lantern-success); }
+.lui-agent-diff [data-change="removed"] label > input:checked { background: var(--lantern-danger); }
+.lui-agent-diff label > .lui-icon { place-self: center; width: 0.6875rem; height: 0.6875rem; stroke-width: 3; color: var(--lantern-success-fg); opacity: 0; pointer-events: none; }
+.lui-agent-diff label > input:checked + .lui-icon { opacity: 1; }
+.lui-agent-diff [role="row"]:has(label > input:enabled):hover > div { background: color-mix(in oklab, var(--lantern-fg) 2%, transparent); }
+.lui-agent-diff [role="row"]:has(label > input:focus-visible) { outline: 2px solid var(--lantern-ring); outline-offset: -2px; }
+.lui-agent-diff label:has(> input:disabled) { cursor: default; }
+
+/* A field looks like the text it holds until someone goes to it. */
+.lui-agent-diff [role="cell"] :is(.lui-input-wrap, .lui-select-toggle, .lui-select-native) {
+  height: 1.75rem;
+  margin: -0.25rem 0 -0.25rem -0.4375rem;
+  padding-inline: 0.375rem;
+  border-color: transparent;
+  background-color: transparent;
+  box-shadow: none;
+  color: inherit;
+}
+.lui-agent-diff [role="cell"] :is(.lui-input, .lui-select-toggle, .lui-select-native) { color: inherit; font: inherit; }
+.lui-agent-diff [role="cell"] :is(.lui-input-wrap, .lui-select-toggle, .lui-select-native):hover { background-color: color-mix(in oklab, var(--lantern-fg) 5%, transparent); }
+.lui-agent-diff [role="cell"] :is(.lui-input-wrap:focus-within, .lui-select-toggle:focus-visible, .lui-select-native:focus-visible) {
+  border-color: var(--lantern-ring);
+  background-color: var(--lantern-surface-raised);
+  color: var(--lantern-fg);
+}
+
+.lui-agent-diff-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 1.5rem;
+  padding: var(--lui-agent-pad-foot);
+  border-top: 1px solid var(--lantern-border);
+}
+.lui-agent-diff-foot > [role="status"]:empty { display: none; }
+.lui-agent-diff-summary { color: var(--lantern-fg-subtle); font-size: var(--lui-agent-text-2xs); font-variant-numeric: tabular-nums; }
+.lui-agent-diff-actions { display: flex; align-items: center; gap: 0.375rem; margin-inline-start: auto; }
+.lui-agent-diff-applied {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.625rem 0.25rem 0.25rem;
+  border-radius: 999px;
+  background: var(--lantern-tone-success-bg);
+  color: var(--lantern-success);
+  font-size: var(--lui-agent-text-sm);
+  font-weight: 500;
+  animation: lui-agent-pop 180ms var(--lui-agent-ease);
+}
+.lui-agent-diff-applied > i { display: grid; place-items: center; width: 1.125rem; height: 1.125rem; border-radius: 999px; background: var(--lantern-success); color: var(--lantern-success-fg); }
+.lui-agent-diff-applied .lui-icon { width: 0.6875rem; height: 0.6875rem; stroke-width: 3; }

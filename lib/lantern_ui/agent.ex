@@ -27,7 +27,11 @@ defmodule LanternUI.Agent do
 
   # One line per component, in alphabetical order. Names must differ from LanternUI's.
   @components %{
+    diff_table: LanternUI.Agent.DiffTable,
+    filter_table: LanternUI.Agent.FilterTable,
+    insight_cards: LanternUI.Agent.InsightCards,
     loading_state: LanternUI.Agent.LoadingState,
+    records_table: LanternUI.Agent.RecordsTable,
     text: LanternUI.Agent.Text,
     thinking: LanternUI.Agent.Thinking
   }

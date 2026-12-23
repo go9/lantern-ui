@@ -3,7 +3,12 @@
 @import "./parts.css";
 @import "./text.css";
 /* One line per component, in alphabetical order. */
+@import "./data_colors.css";
+@import "./diff_table.css";
+@import "./filter_table.css";
+@import "./insight_cards.css";
 @import "./loading_state.css";
+@import "./records_table.css";
 @import "./thinking.css";
 /* Last: it overrides the tokens above. */
 @import "./beautiful.css";
