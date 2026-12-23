@@ -106,6 +106,31 @@ defmodule LanternUI.Components.Form do
   end
 
   @doc """
+  What came of a save: "Saved", or why it failed. Keep it on the page, so that a screen reader
+  hears the change:
+
+      <.form_status saved={@saved} error={@error} />
+      <.form_status saved="Saved. New orders use it." />
+  """
+  attr(:saved, :any, default: false, doc: "`true`, or your own words for it.")
+  attr(:error, :string, default: nil, doc: "Why it was not saved. It wins over `saved`.")
+  attr(:class, :any, default: nil, doc: "Extra classes.")
+  attr(:rest, :global, doc: "HTML attributes.")
+
+  def form_status(assigns) do
+    ~H"""
+    <div class={Class.merge(["lui-form-status", @class])} role="status" {@rest}>
+      <.error :if={@error} role="alert">{@error}</.error>
+      <span :if={@saved && !@error}>
+        <LanternUI.Components.Icon.icon name="check" /> {if is_binary(@saved),
+          do: @saved,
+          else: Shared.translate("Saved")}
+      </span>
+    </div>
+    """
+  end
+
+  @doc """
   A text field with its label, help and errors. Give it a form `field`, or `name` and `value`.
 
       <.input field={@form[:email]} type="email" label="Email" help_text="For receipts." />

@@ -5526,6 +5526,10 @@ a.lui-matrix-state:focus-visible, a.lui-matrix-name:focus-visible {
 .lui-accordion[data-variant="quiet"] > .lui-accordion-trigger:hover { background: none; color: var(--lantern-fg); }
 .lui-accordion[data-variant="quiet"] > .lui-accordion-body { padding: 0.375rem 0 0; font-size: var(--lantern-text-sm); }
 
+/* ── What came of a save ── */
+.lui-form-status { font-size: var(--lantern-text-sm); color: var(--lantern-fg-muted); }
+.lui-form-status > span { display: inline-flex; align-items: center; gap: 0.25rem; }
+
 /* no iOS zoom on focus */
 @media (pointer: coarse) {
   :is(input, textarea, select)[class*="lui-"], input[data-part*="search"] { font-size: 16px !important; }
