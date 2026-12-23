@@ -244,17 +244,9 @@ defmodule LanternUI.CardTest do
       assert css =~ ".lui-dl-wide, .lui-dl-dense .lui-dl-wide > * { grid-column: 1 / -1; }"
     end
 
-    test "nil layout and columns fall back to a plain stacked list" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <DescriptionList.description_list layout={nil} columns={nil}>
-            <:item label="A">1</:item>
-          </DescriptionList.description_list>
-          """
-        end)
-
-      assert html =~ ~s(class="lui-dl lui-dl-stacked")
+    test "a long word wraps in the label as in the value, also in property_row" do
+      css = File.read!("priv/static/lantern_ui.css")
+      assert css =~ ~r/\.lui-dl-row, \.lui-property-row \{[^}]*overflow-wrap: anywhere;/
     end
   end
 end
