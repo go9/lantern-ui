@@ -372,6 +372,24 @@ defmodule LanternUI.DataTableTest do
       assert Floki.attribute(doc, "#t-tabs [role=radio]", "aria-checked") == ["true", "false"]
     end
 
+    test "a tab is on only when its operators are the current ones too" do
+      on = fn filters, preset ->
+        doc = doc(meta: meta(by(filters)), tab: [entry(:tab, label: "Paid", filters: preset)])
+        Floki.attribute(doc, "#t-tabs [role=radio]", "aria-checked") == ["true"]
+      end
+
+      paid = [%{field: :status, value: :paid}]
+      assert on.([filter("status", "paid")], paid)
+      assert on.([filter("status", "paid", "==")], paid)
+      refute on.([filter("status", "paid", "!=")], paid)
+      assert on.([filter("status", "paid", "!=")], [%{field: :status, op: :!=, value: :paid}])
+      refute on.([filter("status", "paid"), filter("status", "new", "!=")], paid)
+
+      assert on.([filter("status", ["a", "b"], "in")], [
+               %{field: :status, op: :in, value: [:a, :b]}
+             ])
+    end
+
     test "a filter on the field of the search is not the search" do
       filters = [filter("name", "b", "not_ilike"), filter("name", "a", "ilike")]
 

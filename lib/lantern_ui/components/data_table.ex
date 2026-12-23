@@ -419,14 +419,14 @@ defmodule LanternUI.Components.DataTable do
       <div :if={@tab != []} class="lui-dt-quickfilters">
         <Tabs.tabs_list
           id={"#{@id}-tabs"}
-          active_tab={active_tab(@tab, @params, @search_field)}
+          active_tab={active_tab(@tab, @params, @search_field, @search_op)}
           role="radiogroup"
           aria-label={@quick_filters_label}
         >
           <:tab
             :for={{tab, i} <- Enum.with_index(@tab)}
             name={"tab-#{i}"}
-            patch={tab_url(@path, @params, tab[:filters] || [], @search_field)}
+            patch={tab_url(@path, @params, tab[:filters] || [], @search_field, @search_op)}
           >
             {tab[:label]}
             <Badge.badge
@@ -1398,26 +1398,31 @@ defmodule LanternUI.Components.DataTable do
     do: url(path, put_filters(params, List.delete_at(filters_in(params), index)))
 
   # A tab replaces the filters. The search stays: it is the same question, one tab over.
-  defp tab_url(path, params, preset, search_field) do
-    search = search_field && find_filter(params, search_field)
-
-    preset =
-      for filter <- preset, do: Map.new(filter, fn {key, value} -> {to_string(key), value} end)
-
-    url(path, put_filters(params, preset ++ List.wrap(search)))
+  defp tab_url(path, params, preset, field, op) do
+    search = Enum.filter(filters_in(params), &search?(&1, field, op))
+    url(path, put_filters(params, Enum.map(preset, &string_keys/1) ++ search))
   end
 
   # The tab whose filters are the current ones, apart from the search.
-  defp active_tab(tabs, params, search_field) do
-    pairs = fn filters ->
-      Map.new(
-        filters,
-        &{to_string(&1["field"] || &1[:field]), to_string(&1["value"] || &1[:value])}
-      )
-    end
+  defp active_tab(tabs, params, field, op) do
+    current = params |> filters_in() |> Enum.reject(&search?(&1, field, op)) |> comparable()
 
-    current = params |> filters_in() |> pairs.() |> Map.delete(to_string(search_field))
-    index = Enum.find_index(tabs, &(pairs.(&1[:filters] || []) == current))
+    index =
+      Enum.find_index(tabs, fn tab ->
+        (tab[:filters] || []) |> Enum.map(&string_keys/1) |> comparable() == current
+      end)
+
     index && "tab-#{index}"
   end
+
+  defp comparable(filters) do
+    filters
+    |> Enum.map(
+      &{to_string(&1["field"]), op(&1),
+       Enum.map(List.wrap(&1["value"]), fn v -> to_string(v) end)}
+    )
+    |> Enum.sort()
+  end
+
+  defp string_keys(filter), do: Map.new(filter, fn {key, value} -> {to_string(key), value} end)
 end
