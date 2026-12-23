@@ -17,7 +17,6 @@
     "@zag-js/core": "^1.44.0",
     "@zag-js/dialog": "^1.44.0",
     "@zag-js/menu": "^1.44.0",
-    "@zag-js/pagination": "^1.44.0",
     "@zag-js/popover": "^1.44.0",
     "@zag-js/popper": "^1.44.0",
     "@zag-js/select": "^1.44.0",
