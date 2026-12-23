@@ -44,6 +44,7 @@ defmodule LanternUI.Components.DateRangePopover do
   alias LanternUI.Components.Form
   alias LanternUI.Components.Icon
   alias LanternUI.Components.Popover
+  alias LanternUI.Shared
 
   @standard_presets ~w(7D 30D 90D MTD QTD YTD custom)
 
@@ -202,7 +203,7 @@ defmodule LanternUI.Components.DateRangePopover do
             :if={@presets != []}
             class="lui-date-range-popover__presets"
             role="radiogroup"
-            aria-label="Date range presets"
+            aria-label={Shared.translate("Date range presets")}
           >
             <label
               :for={p <- @presets}
@@ -219,14 +220,14 @@ defmodule LanternUI.Components.DateRangePopover do
                 disabled={@disabled}
                 class="lui-sr-only"
               />
-              <span>{preset_display_name(p)}</span>
+              <span>{Shared.translate(preset_display_name(p))}</span>
             </label>
           </div>
 
           <div class="lui-date-range-popover__custom-section">
             <div class="lui-date-range-popover__inputs">
               <label class="lui-date-range-popover__field">
-                <span>Start</span>
+                <span>{Shared.translate("Start")}</span>
                 <input
                   type="date"
                   name={"#{@name_prefix}[start_date]"}
@@ -238,9 +239,9 @@ defmodule LanternUI.Components.DateRangePopover do
                   aria-invalid={if @error, do: "true"}
                 />
               </label>
-              <span class="lui-date-range-popover__sep" aria-hidden="true">to</span>
+              <span class="lui-date-range-popover__sep" aria-hidden="true">{Shared.translate("to")}</span>
               <label class="lui-date-range-popover__field">
-                <span>End</span>
+                <span>{Shared.translate("End")}</span>
                 <input
                   type="date"
                   name={"#{@name_prefix}[end_date]"}
@@ -277,7 +278,7 @@ defmodule LanternUI.Components.DateRangePopover do
               class="lui-date-range-popover__apply-btn"
               disabled={@disabled or @error != nil}
             >
-              Apply
+              {Shared.translate("Apply")}
             </Button.button>
           </div>
         </form>

@@ -78,6 +78,7 @@ All notable changes to this project are documented here. The format follows
 - `sortable` moves a card at once, and the order that the server renders wins.
 - `tree`: `:empty` shows only when there are no items, so it needs no `:if`.
 - `progress` takes fractions, and works without a value.
+- `config :lantern_ui, :translate` gets every text that a component writes itself, also those of tables, logs and comparisons.
 
 ### Deprecated
 - `area_chart` and `line_chart`: use `time_series_chart`. `alert` `hide_close`, `stat_card` `href` inside the app, `sparkline` `color` and the chart's `select_event` and `hover_event` also warn; `docs/UPGRADING.md` says what to write.

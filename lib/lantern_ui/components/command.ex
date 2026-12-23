@@ -164,7 +164,7 @@ defmodule LanternUI.Components.Command do
           class="lui-command-loading"
           data-part="loading"
           role="status"
-          aria-label="Loading results"
+          aria-label={Shared.translate("Loading results")}
           hidden={!@loading}
         >
           <span class="lui-command-spinner" aria-hidden="true"></span>

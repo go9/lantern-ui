@@ -121,7 +121,7 @@ What changed without a new attribute:
 | The hidden columns that a browser had saved | Nothing: people hide them once more |
 | `available_views` | `views` |
 | `info_modal_id` | A button in `:header_action` |
-| `apply_label`, `reset_label`, `clear_filters_label`, `expand_label`, `expanded_label`, `expand_aria_label`, `expanded_aria_label` | Nothing: the text is fixed |
+| `apply_label`, `reset_label`, `clear_filters_label`, `expand_label`, `expanded_label`, `expand_aria_label`, `expanded_aria_label` | `config :lantern_ui, :translate` |
 | `bordered` | `flush` for a table without a border |
 | `DataTable.sort_direction/2` | Your own `aria-sort`, in a table of your own |
 | The content of `table_placeholder_row` | `label`, `icon` and `kbd` |

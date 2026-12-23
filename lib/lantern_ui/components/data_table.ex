@@ -368,7 +368,7 @@ defmodule LanternUI.Components.DataTable do
         aria-expanded="true"
         aria-controls={"#{@id}-overview-body"}
       >
-        <span>Overview</span>
+        <span>{Shared.translate("Overview")}</span>
         <Icon.icon name="chevron-down" class="lui-dt-overview-chev" />
       </button>
       <div id={"#{@id}-overview-body"} class="lui-dt-overview-body" data-part="collapse-body">
@@ -489,14 +489,14 @@ defmodule LanternUI.Components.DataTable do
         id={"#{@id}-layout"}
         active_tab={@view}
         role="radiogroup"
-        aria-label="Layout"
+        aria-label={Shared.translate("Layout")}
       >
         <:tab
           :for={layout <- @layouts}
           name={layout}
           patch={url(@path, Map.put(@params, "view", layout))}
         >
-          {if layout == "cards", do: "Grid", else: String.capitalize(layout)}
+          {Shared.translate(if layout == "cards", do: "Grid", else: String.capitalize(layout))}
         </:tab>
       </Tabs.tabs_list>
 
@@ -506,7 +506,7 @@ defmodule LanternUI.Components.DataTable do
         :if={@expandable}
         size="icon"
         variant="ghost"
-        label={if @expanded, do: "Exit expand", else: "Expand table"}
+        label={Shared.translate(if @expanded, do: "Exit expand", else: "Expand table")}
         kbd={if @expanded, do: "Esc", else: "⇧E"}
         patch={expand_url(@path, @params, @expanded)}
         data-part="expand"
@@ -525,10 +525,12 @@ defmodule LanternUI.Components.DataTable do
 
     ~H"""
     <div class="lui-dt-sort">
-      <label for={"#{@id}-sort"}>Sort</label>
+      <label for={"#{@id}-sort"}>{Shared.translate("Sort")}</label>
       <div class="lui-select-native-wrap">
         <select id={"#{@id}-sort"} class="lui-select-native" form="" data-part="sort">
-          <option :if={!@sorted} value="" selected disabled>Choose field</option>
+          <option :if={!@sorted} value="" selected disabled>
+            {Shared.translate("Choose field")}
+          </option>
           <option
             :for={col <- @sortable}
             value={col.field}
@@ -547,8 +549,8 @@ defmodule LanternUI.Components.DataTable do
         patch={sort_url(@path, @params, @meta, @sorted.field)}
         label={
           if sort(@params, @meta, @sorted.field) == "ascending",
-            do: "Sort descending",
-            else: "Sort ascending"
+            do: Shared.translate("Sort descending"),
+            else: Shared.translate("Sort ascending")
         }
       >
         {arrow(sort(@params, @meta, @sorted.field))}
@@ -588,8 +590,8 @@ defmodule LanternUI.Components.DataTable do
               :if={length(@filter) > 7}
               type="search"
               class="lui-dt-filtertext"
-              placeholder="Search fields…"
-              aria-label="Search fields"
+              placeholder={Shared.translate("Search fields…")}
+              aria-label={Shared.translate("Search fields")}
               form=""
               data-part="filter-search"
             />
@@ -622,7 +624,7 @@ defmodule LanternUI.Components.DataTable do
             data-part="apply-filters"
             hidden={!@one?}
           >
-            Apply filter
+            {Shared.translate("Apply filter")}
           </Button.button>
         </div>
       </:content>
@@ -645,7 +647,11 @@ defmodule LanternUI.Components.DataTable do
     {input, from, to} =
       if type == :range, do: {"number", "Min", "Max"}, else: {"date", "From", "To"}
 
-    assigns = assign(assigns, input: input, ends: [{">=", from}, {"<=", to}])
+    assigns =
+      assign(assigns,
+        input: input,
+        ends: [{">=", Shared.translate(from)}, {"<=", Shared.translate(to)}]
+      )
 
     ~H"""
     <span class="lui-dt-filterlabel">{name(@filter)}</span>
@@ -689,7 +695,7 @@ defmodule LanternUI.Components.DataTable do
       data-field={@filter.field}
       data-op={current_op(@params, @filter, "ilike")}
       value={filter_value(@params, @filter.field)}
-      placeholder={@filter[:placeholder] || "Any"}
+      placeholder={@filter[:placeholder] || Shared.translate("Any")}
     />
     """
   end
@@ -711,7 +717,7 @@ defmodule LanternUI.Components.DataTable do
       size="sm"
       value={filter_value(@params, @filter.field)}
       options={@filter[:options] || []}
-      prompt={@filter[:prompt] || "Any"}
+      prompt={@filter[:prompt] || Shared.translate("Any")}
       form=""
       data-part="filter"
       data-field={@filter.field}
@@ -739,7 +745,7 @@ defmodule LanternUI.Components.DataTable do
             else: filter_value(@params, @filter.field)
         }
         options={@filter[:options] || []}
-        placeholder={@filter[:prompt] || "Any"}
+        placeholder={@filter[:prompt] || Shared.translate("Any")}
         multiple={@filter[:multiple] || false}
         searchable={@filter[:searchable] || false}
         form=""
@@ -762,14 +768,14 @@ defmodule LanternUI.Components.DataTable do
         form=""
         data-part="filter-op"
         data-field={@filter.field}
-        aria-label={"#{name(@filter)}: how to compare"}
+        aria-label={Shared.translate("%{name}: how to compare", name: name(@filter))}
       >
         <option
           :for={{op, text} <- @ops}
           value={op}
           selected={op == current_op(@params, @filter, nil)}
         >
-          {text}
+          {Shared.translate(text)}
         </option>
       </select>
     </div>
@@ -788,14 +794,14 @@ defmodule LanternUI.Components.DataTable do
     ~H"""
     <Popover.popover id={"#{@id}-columns"} class="lui-dt-filterpanel" placement="bottom-end">
       <Button.button type="button">
-        <Icon.icon name="view-columns" /> Columns
+        <Icon.icon name="view-columns" /> {Shared.translate("Columns")}
       </Button.button>
       <:content>
-        <div class="lui-dt-filterpanel-inner" role="group" aria-label="Columns">
+        <div class="lui-dt-filterpanel-inner" role="group" aria-label={Shared.translate("Columns")}>
           <Checkbox.checkbox
             :for={{col, cell} <- @cells}
             checked
-            label={col[:label] || "Column #{cell}"}
+            label={col[:label] || Shared.translate("Column %{number}", number: cell)}
             form=""
             data-part="column-toggle"
             data-column={col[:field] || col[:label] || cell}
@@ -895,7 +901,7 @@ defmodule LanternUI.Components.DataTable do
         <thead class="lui-thead">
           <tr>
             <th :if={@row_toggle} class="lui-th lui-th-toggle" scope="col">
-              <span class="lui-sr-only">Details</span>
+              <span class="lui-sr-only">{Shared.translate("Details")}</span>
             </th>
             <th :if={@checkboxes?} class="lui-th lui-th-check" scope="col">
               <input
@@ -907,7 +913,7 @@ defmodule LanternUI.Components.DataTable do
                 phx-click="select_all_page"
                 phx-value-table={@id}
                 phx-target={@target}
-                aria-label="Select all on page"
+                aria-label={Shared.translate("Select all on page")}
               />
             </th>
             <th
@@ -924,7 +930,7 @@ defmodule LanternUI.Components.DataTable do
               {if !url, do: col[:label]}
             </th>
             <th :if={@row_action != []} class="lui-th lui-th-actions" scope="col">
-              <span class="lui-sr-only">Actions</span>
+              <span class="lui-sr-only">{Shared.translate("Actions")}</span>
             </th>
           </tr>
         </thead>
@@ -984,7 +990,7 @@ defmodule LanternUI.Components.DataTable do
             phx-click={@row_toggle.(row)}
             aria-expanded={to_string(!!call(@row_expanded, row))}
             aria-controls={call(@row_expanded, row) && "#{@id}-row-#{id(row, @row_id)}-detail"}
-            aria-label="Details"
+            aria-label={Shared.translate("Details")}
           >
             <Icon.icon name={if call(@row_expanded, row), do: "chevron-down", else: "chevron-right"} />
           </button>
@@ -1126,7 +1132,7 @@ defmodule LanternUI.Components.DataTable do
       phx-value-id={@row}
       phx-value-table={@table}
       phx-target={@target}
-      aria-label="Select row"
+      aria-label={Shared.translate("Select row")}
       aria-labelledby={"#{@table}-row-#{@row}-main"}
     />
     """

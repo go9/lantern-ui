@@ -192,7 +192,7 @@ defmodule LanternUI.Components.Autocomplete do
             type="button"
             class="lui-autocomplete-clear"
             data-part="clear"
-            aria-label="Clear selection"
+            aria-label={Shared.translate("Clear selection")}
             tabindex="-1"
             hidden={!@value}
             disabled={@disabled}
@@ -203,7 +203,7 @@ defmodule LanternUI.Components.Autocomplete do
             class="lui-command-spinner"
             data-part="loading"
             role="status"
-            aria-label="Loading results"
+            aria-label={Shared.translate("Loading results")}
             hidden
           />
         </div>

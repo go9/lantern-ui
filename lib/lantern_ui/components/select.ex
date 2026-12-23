@@ -267,7 +267,7 @@ defmodule LanternUI.Components.Select do
           class="lui-select-clear"
           data-scope="select"
           data-part="clear-trigger"
-          aria-label="Clear selection"
+          aria-label={Shared.translate("Clear selection")}
           tabindex="-1"
           hidden={@values in [[], [""]]}
         >
