@@ -3,6 +3,7 @@
 import { readFileSync } from "node:fs"
 import { createRequire } from "node:module"
 import puppeteer from "puppeteer-core"
+import { watchNetwork } from "../test/qa/idle.mjs"
 
 const base = process.argv[2]
 const axe = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8")
@@ -15,6 +16,7 @@ const browser = await puppeteer.launch({
 
 async function visit(path, scheme, work) {
   const page = await browser.newPage()
+  const idle = watchNetwork(page)
   try {
     await page.setBypassCSP(true)
     await page.emulateMediaFeatures([
@@ -26,7 +28,7 @@ async function visit(path, scheme, work) {
     if (!response.ok()) throw new Error(`${path} answers ${response.status()}`)
     // A tab in the background draws no frames, so poll on a timer.
     await page.waitForFunction(() => !document.querySelector("[data-phx-main]:not(.phx-connected)"), { polling: 100 })
-    await page.waitForNetworkIdle({ idleTime: 300 }) // hooks that load on demand
+    await idle(300) // hooks that load on demand
     return await work(page)
   } finally {
     await page.close()

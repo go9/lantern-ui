@@ -7,6 +7,8 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import puppeteer from "puppeteer-core"
 
+import { watchNetwork } from "./idle.mjs"
+
 const BASE = process.env.BASE || "http://127.0.0.1:4013"
 assert.equal((await fetch(`${BASE}/prompt_bar`)).status, 200)
 
@@ -355,6 +357,7 @@ async function worker() {
     const name = queue.shift()
     const [query, check] = checks[name]
     const page = await browser.newPage()
+    const idle = watchNetwork(page)
     page.setDefaultTimeout(4000)
     const errors = []
     page.on("pageerror", ({ message }) => errors.push(message))
@@ -363,13 +366,7 @@ async function worker() {
     try {
       await page.goto(`${BASE}/prompt_bar${query || "?"}&page=${Math.random()}`)
       await page.waitForSelector(".phx-connected")
-      // The scripts of the bar and of the search load on demand. The bar's sets a height.
-      await page.waitForFunction(
-        () =>
-          document.querySelector("#p textarea").style.height &&
-          performance.getEntriesByType("resource").some(({ name }) => name.includes("/search-")),
-        { polling: 50 },
-      )
+      await idle() // the scripts that load on demand
       await check(bar(page))
       assert.deepEqual(errors, [])
       console.log(`ok   ${name}`)

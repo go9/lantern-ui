@@ -6,6 +6,8 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import puppeteer from "puppeteer-core"
 
+import { watchNetwork } from "./idle.mjs"
+
 const BASE = process.env.BASE || "http://127.0.0.1:4013"
 assert.equal((await fetch(`${BASE}/patch`)).status, 200)
 const known = readFileSync(new URL("../known_failures/patch.txt", import.meta.url), "utf8")
@@ -326,12 +328,13 @@ let checks = 0
 async function run(browser, name) {
   const component = components[name]
   const page = await browser.newPage()
+  const idle = watchNetwork(page)
   page.setDefaultTimeout(10000)
   const errors = []
   page.on("pageerror", (error) => errors.push(error.message))
   await page.goto(`${BASE}/patch`)
   await page.waitForSelector(".phx-connected")
-  await page.waitForNetworkIdle({ idleTime: 200 })
+  await idle()
 
   await component.open(page)
   const before = await state(page, component)

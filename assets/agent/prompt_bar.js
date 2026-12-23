@@ -446,6 +446,22 @@ export const LanternAgentModels = {
       target.dispatchEvent(new CustomEvent("lantern:popover:set-open", { bubbles: true, detail: { open: false } }))
     })
     this.filter()
+    // As the panel opens. The focus comes a frame later or more, and people would see the top first.
+    this.panel = this.el.closest('[data-part="content"]')
+    this.opens = new MutationObserver(() => this.open())
+    this.opens.observe(this.panel, { attributeFilter: ["hidden"] })
+    this.open()
+  },
+
+  destroyed() {
+    this.opens.disconnect()
+  },
+
+  // A patch can hide the panel and show it again at once. That is no opening.
+  open() {
+    const shown = !this.panel.hidden
+    if (shown && !this.shown) this.point()
+    this.shown = shown
   },
 
   updated() {

@@ -528,17 +528,18 @@ test("the rainbow runs once, and not for people who want calm", () =>
 const model = (id, name, group, more = "") =>
   `<div id="${id}" role="option" data-group="${group}" aria-selected="false" ${more}><b>${name}</b></div>`
 const PICKER = `
-  <div data-value="b">
+  <div data-part="content" hidden><div id="models" data-value="b">
     <input type="text">
     <div phx-update="ignore"><input type="radio" name="g" value="One" checked><input type="radio" name="g" value="Two"></div>
     <span class="lui-agent-glide-mark"></span>
     <div role="listbox">${model("m0", "Alpha", "One")}${model("m1", "Beta", "One").replace("false", "true")}${model("m2", "Alto", "Two")}</div>
     <p data-part="empty" hidden></p>
     <input type="radio" name="level" value="Low" checked>
-  </div>`
+  </div></div>`
+const picker = (html = PICKER) => mountHook(LanternAgentModels, html, { rootId: "models" })
 
 test("the model picker filters by tab and text, and starts at the model in use", () => {
-  const h = mountHook(LanternAgentModels, PICKER)
+  const h = picker()
   const [search] = h.el.querySelectorAll("input")
   const [, two] = h.el.querySelectorAll('[name="g"]')
   const shown = () => [...h.el.querySelectorAll('[role="option"]')].filter((o) => !o.hidden).map((o) => o.id)
@@ -567,8 +568,36 @@ test("the model picker filters by tab and text, and starts at the model in use",
   h.unmount()
 })
 
+test("the model in use is in view as the panel opens, before any focus", async () => {
+  const h = picker()
+  const [search] = h.el.querySelectorAll("input")
+  const at = () => search.getAttribute("aria-activedescendant")
+  const seen = []
+  h.window.HTMLElement.prototype.scrollIntoView = function () { seen.push(this.id) }
+  const panel = h.el.parentElement
+  const patched = () => new Promise((resolve) => setTimeout(resolve))
+
+  assert.equal(at(), null)
+  panel.hidden = false
+  await patched()
+  assert.deepEqual([at(), seen], ["m1", ["m1"]])
+
+  keydown(search, "ArrowUp")
+  panel.hidden = true // LiveView writes what the server knows, and the popover puts it right
+  panel.hidden = false
+  await patched()
+  assert.equal(at(), "m0", "a patch does not move the highlight")
+
+  panel.hidden = true
+  await patched()
+  panel.hidden = false
+  await patched()
+  assert.equal(at(), "m1", "it starts there each time")
+  h.unmount()
+})
+
 test("without a search field the list has the focus, and every key", () => {
-  const h = mountHook(LanternAgentModels, PICKER.replace('<input type="text">', "").replace('role="listbox"', 'role="listbox" tabindex="0"').replace("checked", ""))
+  const h = picker(PICKER.replace('<input type="text">', "").replace('role="listbox"', 'role="listbox" tabindex="0"').replace("checked", ""))
   const list = h.el.querySelector('[role="listbox"]')
   const at = () => list.getAttribute("aria-activedescendant")
   const taken = []
@@ -589,7 +618,7 @@ test("without a search field the list has the focus, and every key", () => {
 })
 
 test("the rainbow runs when a flagship is chosen, not on every patch", () => {
-  const h = mountHook(LanternAgentModels, PICKER)
+  const h = picker()
   let sweeps = 0
   h.el.addEventListener("lantern:agent:sweep", () => sweeps++)
   h.el.dataset.flagship = ""
