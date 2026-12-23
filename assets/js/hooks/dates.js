@@ -48,7 +48,8 @@ export const LanternCalendar = {
     const old = this.server || {}
     this.server = { value, month }
     if (month !== old.month) this.day = month
-    if (value !== old.value) {
+    // The day that was picked here and comes back is no news: people may have paged on.
+    if (value !== old.value && value !== this.value) {
       this.value = value
       if (value && (month === old.month || month?.slice(0, 7) === value.slice(0, 7))) this.day = value
     }
@@ -231,19 +232,21 @@ export const LanternDatetimeField = {
     })
     // The browser resets the inputs after this event.
     this.input.form?.addEventListener("reset", () => {
-      this.server = null
+      this.server = this.value = null
       setTimeout(() => this.updated())
     })
     this.updated()
   },
 
-  // A patch puts the server's copy back. Follow a value that changed, else keep the edits.
+  // A patch puts the server's copy back. Follow a value that changed, else keep the edits. A value
+  // that comes back as it was sent is no change: "" for a half-filled date keeps the other parts.
   updated() {
     const server = this.input.defaultValue
-    if (server !== this.server) {
-      this.server = this.value = server
+    if (server !== this.server && server !== this.value) {
+      this.value = server
       this.values = parseValue(server)
     }
+    this.server = server
     this.show()
   },
 

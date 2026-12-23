@@ -324,3 +324,18 @@ test("a second click on a part does not change what the next digits do", () => {
   assert.equal(m.input.value, "2026-12-15")
   m.unmount()
 })
+
+test("deleting one part keeps the others, also when the server sends the value back", () => {
+  const m = mount("2026-12-24")
+  m.part("day").focus()
+  backspace(m)
+  assert.deepEqual(m.heard, ["input due ", "change due "])
+  patch(m, "")
+  assert.equal(m.shown(), "12  2026")
+  type(m, "31")
+  assert.equal(m.input.value, "2026-12-31")
+  patch(m, "2026-12-31")
+  patch(m, "")
+  assert.equal(m.shown().trim(), "")
+  m.unmount()
+})
