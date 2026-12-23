@@ -33,6 +33,15 @@ defmodule LanternUI.EmptyStateTest do
     assert parse(~H'<.empty_state kind="no_match" title="t" />') |> Floki.find("[role]") == []
   end
 
+  test "the kind reaches the element, and an error's icon is red" do
+    assigns = %{}
+    html = parse(~H'<.empty_state kind="error" title="t" />')
+    assert Floki.attribute(html, ".lui-empty", "data-kind") == ["error"]
+
+    assert File.read!("priv/static/lantern_ui.css") =~
+             ~s|.lui-empty[data-kind="error"] .lui-empty-icon { color: var(--lantern-danger); }|
+  end
+
   test "the sentence may hold block content" do
     assigns = %{}
     html = parse(~H'<.empty_state title="t">
