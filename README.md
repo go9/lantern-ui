@@ -1,3 +1,5 @@
+<img src="docs/images/logo.svg" alt="" width="56">
+
 # LanternUI
 
 Phoenix LiveView components rendered on the server: forms, tables, overlays, charts and app

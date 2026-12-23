@@ -57,6 +57,8 @@ defmodule LanternUI.MixProject do
   defp docs do
     [
       main: "readme",
+      logo: "docs/images/logo.svg",
+      assets: %{"docs/images" => "docs/images"},
       extras: ["README.md", "CHANGELOG.md", "LICENSE" | Path.wildcard("docs/*.md")],
       source_ref: "v#{@version}",
       source_url: @source_url
