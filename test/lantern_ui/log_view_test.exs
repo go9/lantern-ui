@@ -63,7 +63,7 @@ defmodule LanternUI.LogViewTest do
       # If overflow ever moves off the root, one 400-char line pushes the whole
       # document sideways — the failure mode this component exists to prevent.
       rule =
-        "priv/static/lantern_ui.css"
+        "assets/css/lantern_ui.css"
         |> File.read!()
         |> String.split("\n\n")
         |> Enum.find(&(&1 =~ ".lui-log-view {"))
@@ -81,7 +81,7 @@ defmodule LanternUI.LogViewTest do
       # drags the sidebar and header off screen. Measured on the Factory run
       # page before this line existed: 395px of phantom document scroll.
       rule =
-        "priv/static/lantern_ui.css"
+        "assets/css/lantern_ui.css"
         |> File.read!()
         |> String.split("\n\n")
         |> Enum.find(&(&1 =~ ".lui-log-view {"))
@@ -175,7 +175,7 @@ defmodule LanternUI.LogViewTest do
       assert Floki.find(doc, ".lui-log-line-channel") |> length() == 1
       assert Floki.find(doc, ".lui-log-line-body") |> length() == 2
 
-      css = File.read!("priv/static/lantern_ui.css")
+      css = File.read!("assets/css/lantern_ui.css")
       assert css =~ ~r/\.lui-log-line-body \{\s*grid-column: 3;/
       assert css =~ ~r/\.lui-log-line-meta \{\s*grid-column: 4;/
     end

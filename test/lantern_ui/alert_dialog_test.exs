@@ -122,7 +122,7 @@ defmodule LanternUI.AlertDialogTest do
   end
 
   test "CSS uses theme and density tokens and includes a narrow layout" do
-    css = File.read!(Path.join(:code.priv_dir(:lantern_ui), "static/lantern_ui.css"))
+    css = File.read!("assets/css/lantern_ui.css")
 
     assert css =~ ".lui-alert-dialog"
     assert css =~ "color: var(--lantern-fg)"

@@ -132,7 +132,7 @@ defmodule LanternUI.LayoutTest do
 
       refute default =~ ~s(data-inset)
 
-      css = File.read!("priv/static/lantern_ui.css")
+      css = File.read!("assets/css/lantern_ui.css")
       assert css =~ ".lui-app[data-inset] { background: var(--lantern-chrome); }"
       assert css =~ ".lui-app[data-inset] .lui-app-main { background: var(--lantern-surface); }"
 
@@ -147,14 +147,14 @@ defmodule LanternUI.LayoutTest do
       refute css =~
                ~r/--lantern-fg-muted\s*:[^;{}]*var\(\s*--lantern-fg-muted(?=[\s,)])/
 
-      theme = File.read!("priv/static/lantern_ui_theme.css")
+      theme = File.read!("assets/css/lantern_ui_theme.css")
 
       assert theme =~
                "--lantern-chrome: var(--background-chrome, var(--background-accent, #18181b))"
     end
 
     test "active nav item uses foreground for the label, accent as a marker" do
-      css = File.read!("priv/static/lantern_ui.css")
+      css = File.read!("assets/css/lantern_ui.css")
       assert css =~ ".lui-nav-item-active { color: var(--lantern-fg);"
       refute css =~ ".lui-nav-item-active { color: var(--lantern-accent);"
       assert css =~ ".lui-nav-item-active::before"
@@ -557,7 +557,7 @@ defmodule LanternUI.LayoutTest do
     end
 
     test "the stylesheet hides closed panels from the tab order and shows actions on touch" do
-      css = File.read!("priv/static/lantern_ui.css")
+      css = File.read!("assets/css/lantern_ui.css")
 
       assert css =~ ~r/\.lui-nav-sub-panel \{[^}]*visibility: hidden/
 
@@ -597,7 +597,7 @@ defmodule LanternUI.LayoutTest do
     end
 
     test "the scroll lock is CSS, scoped to the open drawer on narrow screens" do
-      css = File.read!("priv/static/lantern_ui.css")
+      css = File.read!("assets/css/lantern_ui.css")
 
       assert css =~
                "html:has(.lui-app[data-nav-open]), html:has(.lui-app[data-nav-open]) body { overflow: hidden; }"
@@ -903,7 +903,7 @@ defmodule LanternUI.LayoutTest do
 
   describe "breadcrumb actions CSS region" do
     test "stylesheet defines the actions region" do
-      css = File.read!(Path.join(:code.priv_dir(:lantern_ui), "static/lantern_ui.css"))
+      css = File.read!("assets/css/lantern_ui.css")
 
       assert css =~ ~r/\.lui-app-breadcrumb-trail\s*\{/
       assert css =~ ~r/\.lui-app-breadcrumb-actions\s*\{/
@@ -916,7 +916,7 @@ defmodule LanternUI.LayoutTest do
     # nowhere else, so CSS must never hide it: a `display: none` here (as an
     # earlier width-based draft had) makes every action past the cap invisible.
     test "the overflow wrapper is never hidden by CSS" do
-      css = File.read!(Path.join(:code.priv_dir(:lantern_ui), "static/lantern_ui.css"))
+      css = File.read!("assets/css/lantern_ui.css")
 
       refute css =~ ~r/\.lui-app-breadcrumb-overflow\s*\{\s*display:\s*none/
 
@@ -1010,7 +1010,7 @@ defmodule LanternUI.LayoutTest do
     # The rail is icon-only and these links are text; leaving them visible
     # spills them past the collapsed width.
     test "the stylesheet hides the footer links on the collapsed rail" do
-      css = File.read!(Path.join(:code.priv_dir(:lantern_ui), "static/lantern_ui.css"))
+      css = File.read!("assets/css/lantern_ui.css")
 
       assert css =~
                ~r/\.lui-app\[data-collapsed\]\s+\.lui-app-sidebar-links\s*\{\s*display:\s*none/
@@ -1038,7 +1038,7 @@ defmodule LanternUI.LayoutTest do
     end
 
     test "the stylesheet gives stacks gaps and rows their inner gaps" do
-      css = File.read!(Path.join(:code.priv_dir(:lantern_ui), "static/lantern_ui.css"))
+      css = File.read!("assets/css/lantern_ui.css")
 
       assert css =~ ~r/\.lui-stack\[data-gap="lg"\]/
       # Link-rendered buttons must never underline.

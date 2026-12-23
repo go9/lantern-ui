@@ -238,12 +238,12 @@ defmodule LanternUI.TreeTest do
 
   describe "CSS tokens" do
     test "bundled CSS styles connectors through lantern tree tokens" do
-      css = File.read!("priv/static/lantern_ui.css")
+      css = File.read!("assets/css/lantern_ui.css")
       assert css =~ ".lui-tree"
       assert css =~ ".lui-tree-group"
       assert css =~ "--lantern-tree-indent"
       assert css =~ "--lantern-tree-connector"
-      theme = File.read!("priv/static/lantern_ui_theme.css")
+      theme = File.read!("assets/css/lantern_ui_theme.css")
       assert theme =~ "--lantern-tree-indent: var(--lantern-space-lg);"
       assert theme =~ "--lantern-tree-connector: var(--lantern-border);"
     end

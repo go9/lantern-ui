@@ -80,7 +80,7 @@ defmodule LanternUI.TimelineTest do
       assert length(connectors) == 3
 
       # Last-item absence is CSS-owned (:last-child), not a caller flag
-      css = File.read!("priv/static/lantern_ui.css")
+      css = File.read!("assets/css/lantern_ui.css")
 
       assert css =~
                ~r/\.lui-timeline-item:last-child\s+\.lui-timeline-connector\s*\{[^}]*display:\s*none/
@@ -306,7 +306,7 @@ defmodule LanternUI.TimelineTest do
       assert Floki.find(inline, ".lui-timeline-content .lui-timeline-at") != []
 
       # host-tunable column width is declared
-      css = File.read!("priv/static/lantern_ui.css")
+      css = File.read!("assets/css/lantern_ui.css")
       assert css =~ "--lui-timeline-label-w"
     end
 
