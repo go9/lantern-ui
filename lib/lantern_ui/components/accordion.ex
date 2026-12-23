@@ -54,7 +54,8 @@ defmodule LanternUI.Components.Accordion do
 
   attr(:value, :list,
     default: nil,
-    doc: "Ids of the open items, when the server decides. `[]` closes all; `nil` leaves it to the browser."
+    doc:
+      "Ids of the open items, when the server decides. `[]` closes all; `nil` leaves it to the browser."
   )
 
   attr(:on_change, :string,

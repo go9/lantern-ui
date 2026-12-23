@@ -189,7 +189,10 @@ defmodule LanternUI.AccordionTest do
           )
 
         root = html |> Floki.parse_fragment!() |> Floki.find("#a")
-        assert Enum.map(Floki.attribute(root, "data-controlled"), fn _ -> "data-controlled" end) == controlled
+
+        assert Enum.map(Floki.attribute(root, "data-controlled"), fn _ -> "data-controlled" end) ==
+                 controlled
+
         assert Floki.attribute(root, "data-value") == encoded
       end
     end
