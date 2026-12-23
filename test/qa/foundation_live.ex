@@ -1,3 +1,44 @@
+defmodule LanternUI.QA.BoardComponent do
+  @moduledoc false
+  # Two lists whose drops go to this component: the LiveView around it ignores the event.
+  use Phoenix.LiveComponent
+  use LanternUI
+
+  def mount(socket), do: {:ok, assign(socket, next: ["one", "two"], done: [])}
+
+  def handle_event("move", %{"ids" => ids, "to" => "done"}, socket) do
+    {:noreply, assign(socket, next: socket.assigns.next -- ids, done: socket.assigns.done ++ ids)}
+  end
+
+  def render(assigns) do
+    ~H"""
+    <div id={@id}>
+      <.sortable
+        :for={{key, cards} <- [next: @next, done: @done]}
+        id={"#{@id}-#{key}"}
+        key={to_string(key)}
+        group={@id}
+        aria-label={to_string(key)}
+        on_drop="move"
+        phx-target={@myself}
+      >
+        <div
+          :for={card <- cards}
+          id={"card-#{card}"}
+          data-part="item"
+          data-id={card}
+          draggable="true"
+          tabindex="0"
+        >
+          {card}
+        </div>
+      </.sortable>
+      <output id={"#{@id}-order"}>{Enum.join(@next, ",")} | {Enum.join(@done, ",")}</output>
+    </div>
+    """
+  end
+end
+
 defmodule LanternUI.QA.FoundationLive do
   @moduledoc false
   # Host page for foundation.mjs: shared hook behaviour that only a real browser shows.
@@ -214,6 +255,7 @@ defmodule LanternUI.QA.FoundationLive do
         series={[%{id: "a", label: "A", points: for(n <- 1..60, do: %{x: "Day #{n}", y: n})}]}
       />
     </div>
+    <.live_component module={LanternUI.QA.BoardComponent} id="board" />
     <button id="refuse" phx-click="refuse">Refuse changes</button>
     """
   end

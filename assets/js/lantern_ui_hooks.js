@@ -49,6 +49,7 @@ const lazyZag = (load, legacy) => {
         this._zagDelegate = Object.assign(Object.create(Hook), {
           el: this.el,
           pushEvent: this.pushEvent.bind(this),
+          pushEventTo: this.pushEventTo?.bind(this),
           handleEvent: this.handleEvent.bind(this),
           removeHandleEvent: this.removeHandleEvent?.bind(this),
           liveSocket: this.liveSocket,
