@@ -40,7 +40,7 @@ test("restores valid widths, ignores bad or blocked storage, resets on scope cha
     h.el.dataset.storageKey = "bad"
     h.hook.updated()
     assert.equal(h.hook.value, 35)
-    Object.defineProperty(h.window, "localStorage", { get() { throw new Error("blocked") } })
+    globalThis.localStorage = { getItem() { throw new Error("blocked") }, setItem() { throw new Error("blocked") } }
     h.hook.loadWidth()
     keydown(h.hook.separator(), "ArrowRight")
     assert.equal(h.hook.value, 36)
@@ -79,5 +79,20 @@ test("pointer drag clamps, saves on release and releases listeners on patch/dest
     keydown(edge, "Home")
     assert.equal(h.hook.value, 60)
     hooks.LanternSplitPane.destroyed.call(Object.assign(Object.create(hooks.LanternSplitPane), { el: h.el }))
+  } finally { h.unmount() }
+})
+
+test("a new size from the server wins; the same one leaves the width alone", () => {
+  const h = setup()
+  try {
+    keydown(h.hook.separator(), "ArrowRight")
+    h.hook.updated()
+    assert.equal(h.hook.value, 36)
+    h.el.dataset.size = "50"
+    h.hook.updated()
+    assert.equal(h.hook.value, 50)
+    keydown(h.hook.separator(), "ArrowRight")
+    h.hook.updated()
+    assert.equal(h.hook.value, 51)
   } finally { h.unmount() }
 })

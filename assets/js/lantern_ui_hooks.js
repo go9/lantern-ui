@@ -3562,11 +3562,10 @@ export { LanternTabs, LanternSegmented }
 // Width is local UI state. Delegate through the root so patched parts keep working.
 const LanternSplitPane = {
   mounted() {
-    this.value = Number(this.el.dataset.size)
     this.loadWidth()
     this.onSplitKey = (event) => {
       if (event.target !== this.separator()) return
-      const rtl = this.el.ownerDocument.defaultView.getComputedStyle(this.el).direction === "rtl"
+      const rtl = this.rtl()
       const step = event.shiftKey ? 10 : 1
       let next
       if (event.key === "Home") next = Number(this.el.dataset.min)
@@ -3590,7 +3589,7 @@ const LanternSplitPane = {
         const rect = this.el.getBoundingClientRect()
         const available = rect.width - separator.getBoundingClientRect().width
         if (available <= 0) return
-        const rtl = this.el.ownerDocument.defaultView.getComputedStyle(this.el).direction === "rtl"
+        const rtl = this.rtl()
         const distance = rtl ? rect.right - e.clientX : e.clientX - rect.left
         this.setWidth(distance / available * 100)
       }
@@ -3614,17 +3613,13 @@ const LanternSplitPane = {
     this.el.addEventListener("keydown", this.onSplitKey)
     this.el.addEventListener("pointerdown", this.onSplitDown)
   },
+  rtl() { return window.getComputedStyle(this.el).direction === "rtl" },
   separator() { return this.el.querySelector(':scope > [data-part="separator"]') },
   loadWidth() {
+    this.size = this.el.dataset.size
     this.storageKey = this.el.dataset.storageKey
-    this.value = Number(this.el.dataset.size)
-    if (this.storageKey) {
-      try {
-        const stored = this.el.ownerDocument.defaultView.localStorage.getItem(`lui-split-pane:${this.storageKey}`)
-        if (stored !== null && stored.trim() !== "" && Number.isFinite(Number(stored))) this.value = Number(stored)
-      } catch (_) { /* Storage may be blocked. Resizing still works. */ }
-    }
-    this.setWidth(this.value)
+    const width = this.storageKey && stored(`lui-split-pane:${this.storageKey}`)
+    this.setWidth(Number(width) || Number(this.size))
   },
   setWidth(value, persist = false) {
     this.value = Math.round(Math.max(Number(this.el.dataset.min), Math.min(Number(this.el.dataset.max), value)) * 100) / 100
@@ -3633,14 +3628,16 @@ const LanternSplitPane = {
     if (persist) this.saveWidth()
   },
   saveWidth() {
-    if (!this.storageKey) return
-    try { this.el.ownerDocument.defaultView.localStorage.setItem(`lui-split-pane:${this.storageKey}`, String(this.value)) } catch (_) {}
+    if (this.storageKey) stored(`lui-split-pane:${this.storageKey}`, String(this.value))
   },
   stopDrag() { this.dragCleanup?.(); this.dragCleanup = null },
   beforeUpdate() { this.stopDrag() },
   updated() {
-    if (this.storageKey !== this.el.dataset.storageKey) this.loadWidth()
-    else this.setWidth(this.value)
+    const { size, storageKey } = this.el.dataset
+    if (storageKey !== this.storageKey) return this.loadWidth()
+    // Another `size` from the server wins over the width a person chose.
+    this.setWidth(size === this.size ? this.value : Number(size), size !== this.size)
+    this.size = size
   },
   destroyed() {
     this.stopDrag()

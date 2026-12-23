@@ -5390,12 +5390,14 @@ a.lui-waterfall-lane-inner:focus-visible {
   :is(.lui-tr, .lui-dt-card, .lui-dt-list-row):is(:hover, :focus-within) .lui-reveal { opacity: 1; }
 }
 
-.lui-split-pane { display: flex; min-inline-size: 0; min-block-size: 0; }
-.lui-split-pane-primary { flex: 0 0 calc((100% - var(--lantern-space-sm, var(--lui-gap-4))) * var(--lantern-split-size)); }
+.lui-split-pane { display: flex; min-inline-size: 0; block-size: 100%; min-block-size: 0; }
+.lui-split-pane-primary { flex: 0 0 calc((100% - 0.5rem) * var(--lantern-split-size)); }
 .lui-split-pane-secondary { flex: 1 1 0; }
 .lui-split-pane-primary, .lui-split-pane-secondary { min-inline-size: 0; min-block-size: 0; overflow: auto; }
-.lui-split-pane-separator { flex: 0 0 var(--lantern-space-sm, var(--lui-gap-4)); background: var(--lantern-border); cursor: col-resize; touch-action: none; }
-.lui-split-pane-separator:hover { background: var(--lantern-ring); }
+/* A thin line with a grip, in a strip wide enough to take hold of. */
+.lui-split-pane-separator { flex: 0 0 0.5rem; display: grid; place-items: center; --lui-c: var(--lantern-border); background: linear-gradient(var(--lui-c), var(--lui-c)) center / 1px 100% no-repeat; cursor: col-resize; touch-action: none; }
+.lui-split-pane-separator::before { content: ""; width: 0.25rem; height: 1.5rem; border-radius: 1rem; background: var(--lui-c); }
+.lui-split-pane-separator:hover { --lui-c: var(--lantern-ring); }
 .lui-split-pane-separator:focus-visible { outline: var(--lui-focus-ring-width) solid var(--lui-focus-ring-color); outline-offset: calc(-1 * var(--lui-focus-ring-width)); }
 @media (max-width: 47.999rem) {
   .lui-split-pane > .lui-split-pane-separator,
