@@ -5695,6 +5695,9 @@ a.lui-matrix-state:focus-visible, a.lui-matrix-name:focus-visible {
 .lui-select-group-label { padding: 0.5rem 0.6rem 0.25rem; font-size: var(--lantern-text-caption, 0.75rem); font-weight: 500; color: var(--lantern-fg-muted); }
 .lui-select-group:not(:has(> .lui-select-option:not([hidden]))) { display: none; }
 
+/* ── Empty state in a frame ── */
+.lui-empty[data-framed] { padding-block: 3rem; border: 1px dashed var(--lantern-border-strong, var(--lantern-border)); border-radius: var(--lantern-radius); }
+
 /* ── Prose ── */
 .lui-prose { min-width: 0; font-size: var(--lantern-text); line-height: 1.6; color: var(--lantern-fg); overflow-wrap: anywhere; }
 .lui-prose[data-size="sm"] { font-size: var(--lantern-text-sm); }
