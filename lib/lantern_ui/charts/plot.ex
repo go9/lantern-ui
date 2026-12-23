@@ -216,7 +216,7 @@ defmodule LanternUI.Charts.Plot do
         for(
           line <- references,
           do:
-            {line[:label], hd(Format.ticks([line.value], opts.value_format)), value.(line.value)}
+            {line[:label], hd(Format.exact([line.value], opts.value_format)), value.(line.value)}
         ),
       annotations:
         for(
@@ -293,7 +293,7 @@ defmodule LanternUI.Charts.Plot do
   defp x_ticks(%{kind: kind, xs: xs}, _at, false) do
     {first, last} = {hd(xs), List.last(xs)}
 
-    for {label, x} <- Format.scale(kind, first, last, @most_ticks),
+    for {label, x} <- Format.scale(kind, xs, @most_ticks),
         do: {label, Geometry.scale(x, first, last)}
   end
 

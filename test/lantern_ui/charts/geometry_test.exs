@@ -27,7 +27,7 @@ defmodule LanternUI.Charts.GeometryTest do
     unix = &DateTime.to_unix(&1, :microsecond)
 
     labels = fn from, to ->
-      for {label, _} <- Format.scale(:time, unix.(from), unix.(to), 6), do: label
+      for {label, _} <- Format.scale(:time, [unix.(from), unix.(to)], 6), do: label
     end
 
     assert labels.(~U[2026-12-01 14:01:00Z], ~U[2026-12-01 14:05:00Z]) ==

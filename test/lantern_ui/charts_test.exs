@@ -194,6 +194,44 @@ defmodule LanternUI.ChartsTest do
       assert ["14:15", "14:30", "14:45"] = text(chart(series: [%{points: times}]), part("x-tick"))
     end
 
+    defp at_times(times), do: [%{points: for(time <- times, do: %{x: time, y: 1})}]
+
+    defp x_labels(series, type \\ "line"),
+      do: text(chart(series: series, type: type), part("x-tick"))
+
+    test "days have no time of day, and hours of two days say which" do
+      assert x_labels(by_day(2)) == ["Jan 1", "Jan 2"]
+      assert x_labels(by_day(5)) == ["Jan 1", "Jan 2", "Jan 3", "Jan 4", "Jan 5"]
+      assert x_labels(by_day(1)) == ["Jan 1, 2026"]
+
+      hours = for i <- 0..8, do: DateTime.add(~U[2026-12-01 20:00:00Z], i * 3600)
+      assert x_labels(at_times(hours)) == ["21:00", "Dec 2", "03:00"]
+
+      two_days = for i <- 0..29, do: DateTime.add(~U[2026-12-01 00:00:00Z], i * 3600)
+      assert ["Dec 1, 00:00", "Dec 1, 05:00" | _] = x_labels(at_times(two_days), "bar")
+
+      one_day = Enum.take(two_days, 24)
+      assert ["00:00", "04:00" | _] = x_labels(at_times(one_day), "bar")
+    end
+
+    test "bars per month or year say the year" do
+      months = for year <- 2024..2026, month <- 1..12, do: Date.new!(year, month, 1)
+
+      assert x_labels(at_times(months), "bar") ==
+               ["Jan 2024", "Jul 2024", "Jan 2025", "Jul 2025", "Jan 2026", "Jul 2026"]
+
+      assert x_labels(at_times([~D[2024-01-01], ~D[2025-01-01]]), "bar") == ["2024", "2025"]
+      weeks = for i <- 0..104, do: Date.add(~D[2025-01-06], i * 7)
+      assert ["Jan 6, 2025" | rest] = x_labels(at_times(weeks), "bar")
+      assert length(rest) == length(Enum.uniq(rest))
+    end
+
+    test "seconds show when there are any" do
+      times = for i <- [0, 5, 20], do: DateTime.add(~U[2026-12-01 14:00:00Z], i)
+      assert ["14:00:00", "14:00:05" | _] = x_labels(at_times(times))
+      assert ["Dec 1, 14:00:00" | _] = text(chart(series: at_times(times)), "tbody th")
+    end
+
     test "start at zero, or fit the values with baseline auto" do
       series = [%{points: [%{x: 1, y: 101}, %{x: 2, y: 104}]}]
       assert ["0" | _] = text(chart(series: series), part("y-tick"))
@@ -224,11 +262,31 @@ defmodule LanternUI.ChartsTest do
       assert cells.(&"#{&1} kg") == ["1234.5 kg", "-2 kg"]
 
       doc = chart(series: category([1000, 2000]), value_format: :currency)
-      assert text(doc, part("y-tick")) == ["$0", "$500", "$1,000", "$1,500", "$2,000"]
+      assert text(doc, part("y-tick")) == ["$0", "$500", "$1k", "$1.5k", "$2k"]
+    end
+
+    test "large ticks are short when that is exact" do
+      ticks = fn values, format ->
+        text(
+          chart(series: category(values), value_format: format, baseline: "auto"),
+          part("y-tick")
+        )
+      end
+
+      assert ["-2M", "-1M", "0", "1M", "2M"] = ticks.([-2_000_000, 2_000_000], :number)
+      assert "$3B" in ticks.([0, 3.0e9], :currency)
+      assert ["123,450", "123,451" | _] = ticks.([123_450, 123_454], :number)
+      assert ["1000" | _] = ticks.([1000, 2000], &to_string/1)
+      doc = chart(series: @two, reference_lines: [%{label: "Target", value: 1200}])
+      assert text(doc, part("note")) == ["Target: 1,200"]
     end
 
     test "a small value is not rounded to nothing" do
       assert text(chart(series: category([0.0034])), "td") == ["0.0034"]
+      doc = chart(series: category([1.0e-10, 2.0e-10]))
+      assert text(doc, "td") == ["0.00000000010", "0.00000000020"]
+      ticks = text(doc, part("y-tick"))
+      assert length(ticks) > 2 and ticks == Enum.uniq(ticks)
     end
   end
 
