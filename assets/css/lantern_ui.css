@@ -699,7 +699,8 @@ a.lui-gantt-bar:hover { filter: brightness(1.08); }
 
 /* ── Board ── */
 .lui-board { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; min-height: 0; color: var(--lantern-fg); font-size: var(--lantern-text); }
-.lui-board > [data-part="columns"] { display: flex; flex: 1; gap: 0.75rem; min-height: 0; overflow-x: auto; }
+/* `position` on a box that scrolls: else the screen reader texts in it are not cut off and make the page itself scroll. */
+.lui-board > [data-part="columns"] { position: relative; display: flex; flex: 1; gap: 0.75rem; min-height: 0; overflow-x: auto; }
 .lui-board-column { display: flex; flex: 1 0 var(--lui-board-column, 14rem); flex-direction: column; min-width: 0; min-height: 0; box-sizing: border-box;
   border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius-md); background: color-mix(in srgb, var(--lantern-surface-sunken) 50%, transparent); }
 .lui-board-column:has(> [data-drop-active]) { outline: 2px solid var(--lantern-ring); outline-offset: -1px; }
@@ -707,7 +708,7 @@ a.lui-gantt-bar:hover { filter: brightness(1.08); }
 .lui-board-column > header h3 { margin: 0; font: inherit; font-weight: 500; }
 .lui-board-column > header > :is([data-part="count"], h3:not(:has(+ [data-part="count"]))) { margin-inline-end: auto; }
 .lui-board-column [data-part="count"], .lui-board > nav span { color: var(--lantern-fg-muted); font-variant-numeric: tabular-nums; }
-.lui-board-column > .lui-sortable { flex: 1; min-height: 4rem; overflow-y: auto; }
+.lui-board-column > .lui-sortable { position: relative; flex: 1; min-height: 4rem; overflow-y: auto; }
 .lui-board-column ol { display: flex; flex-direction: column; gap: 0.375rem; margin: 0; padding: 0.375rem; list-style: none; }
 .lui-board-column ol:has(> li) + p, .lui-board-column ol:not(:has(> li)) { display: none; }
 .lui-board-column .lui-sortable > p, .lui-board-column > footer { margin: 0; padding: 0.375rem 0.75rem 0.5rem; color: var(--lantern-fg-muted); font-size: var(--lantern-text-caption); }
@@ -840,7 +841,7 @@ span.lui-activity-icon > * { width: 100%; height: 100%; }
 
 /* ── Popover and dropdown ── */
 .lui-popover, .lui-dropdown { display: inline-block; position: relative; }
-.lui-popover-panel, .lui-dropdown-menu { box-sizing: border-box; z-index: var(--lantern-z-popover, 70);
+.lui-popover-panel, .lui-dropdown-menu { position: relative; box-sizing: border-box; z-index: var(--lantern-z-popover, 70);
   max-height: var(--available-height, none); max-width: min(24rem, var(--available-width, 100%)); overflow-y: auto;
   background: var(--lantern-surface-raised); border: var(--lui-panel-border-width, 1px) solid var(--lantern-border);
   border-radius: var(--lui-menu-radius, var(--lantern-radius-md)); box-shadow: var(--lantern-shadow-md); }
@@ -1612,7 +1613,7 @@ a.lui-settings-nav-item:hover { background: var(--lui-nav-fill, var(--lantern-su
 .lui-nav-item-trailing { display: inline-flex; flex: none; margin-left: auto; color: var(--lantern-fg-subtle); }
 .lui-nav-item-badge ~ .lui-nav-item-trailing { margin-left: 0; }
 /* As the button of a switcher it is as wide as the other rows. */
-.lui-app-sidebar :is(.lui-popover, .lui-dropdown):has(> [data-part="trigger"] > .lui-nav-item) { display: block; width: 100%; }
+:is(.lui-popover, .lui-dropdown):has(> [data-part="trigger"] > .lui-nav-item) { display: block; width: 100%; }
 
 /* A count on a nav item. `margin-left: auto` parks it at the end of the row so
    several of them line up down the nav, and `flex-shrink: 0` means a long label
@@ -1692,34 +1693,34 @@ a.lui-settings-nav-item:hover { background: var(--lui-nav-fill, var(--lantern-su
 /* Collapsed rail: hide text, center icons, flip the collapse chevron. Desktop
    only — the mobile drawer has room for the full labels. */
 @media (min-width: 769px) {
-  .lui-app[data-collapsed] .lui-nav-item-icon ~ :is(.lui-nav-item-label, .lui-nav-item-text) { position: absolute; width: 1px; height: 1px;
+  .lui-app[data-collapsed] .lui-app-sidebar .lui-nav-item-icon ~ :is(.lui-nav-item-label, .lui-nav-item-text) { position: absolute; width: 1px; height: 1px;
     overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .lui-app[data-collapsed] .lui-nav-group-label,
+  .lui-app[data-collapsed] .lui-app-sidebar .lui-nav-group-label,
   .lui-app[data-collapsed] .lui-brand-name,
-  .lui-app[data-collapsed] .lui-nav-sub-chevron,
-  .lui-app[data-collapsed] .lui-nav-item-trailing,
-  .lui-app[data-collapsed] .lui-collapse-label { display: none; }
+  .lui-app[data-collapsed] .lui-app-sidebar .lui-nav-sub-chevron,
+  .lui-app[data-collapsed] .lui-app-sidebar .lui-nav-item-trailing,
+  .lui-app[data-collapsed] .lui-app-sidebar .lui-collapse-label { display: none; }
   /* On the rail, don't expand the subnav panel, and drop the row's chevron
      and actions: the rail shows one icon per row. */
-  .lui-app[data-collapsed] .lui-nav-sub .lui-nav-sub-panel { grid-template-rows: 0fr;
+  .lui-app[data-collapsed] .lui-app-sidebar .lui-nav-sub .lui-nav-sub-panel { grid-template-rows: 0fr;
     visibility: hidden; }
-  .lui-app[data-collapsed] .lui-nav-disclosure,
-  .lui-app[data-collapsed] .lui-nav-action { display: none; }
+  .lui-app[data-collapsed] .lui-app-sidebar .lui-nav-disclosure,
+  .lui-app[data-collapsed] .lui-app-sidebar .lui-nav-action { display: none; }
   /* Without an icon the start of the label stands in for it. */
-  .lui-app[data-collapsed] .lui-nav-item { justify-content: center; padding-inline: 0;
+  .lui-app[data-collapsed] .lui-app-sidebar .lui-nav-item { justify-content: center; padding-inline: 0;
     font-size: 0.6875rem; }
-  .lui-app[data-collapsed] .lui-nav-link::after { content: none; }
+  .lui-app[data-collapsed] .lui-app-sidebar .lui-nav-link::after { content: none; }
   /* On the rail a count has nowhere to sit and nothing to sit beside, so it
      becomes a dot on the icon. The number stays in the markup for anyone
      reading the tooltip or the accessibility tree. */
-  .lui-app[data-collapsed] .lui-nav-item .lui-nav-item-badge { position: absolute;
+  .lui-app[data-collapsed] .lui-app-sidebar .lui-nav-item .lui-nav-item-badge { position: absolute;
     top: 0.2rem; right: 0.4rem; margin-left: 0; min-width: 0; padding: 0;
     width: 0.5rem; height: 0.5rem; font-size: 0; line-height: 0;
     background: var(--lui-badge-c, var(--lui-nav-fg, var(--lantern-accent-soft)));
     box-shadow: 0 0 0 2px var(--lui-sidebar-bg, var(--lantern-surface)); }
-  .lui-app[data-collapsed] .lui-collapse-btn { justify-content: center; }
-  .lui-app[data-collapsed] .lui-collapse-icon { transform: rotate(180deg); }
-  .lui-app[data-collapsed] .lui-nav-group { margin-bottom: 0.5rem; }
+  .lui-app[data-collapsed] .lui-app-sidebar .lui-collapse-btn { justify-content: center; }
+  .lui-app[data-collapsed] .lui-app-sidebar .lui-collapse-icon { transform: rotate(180deg); }
+  .lui-app[data-collapsed] .lui-app-sidebar .lui-nav-group { margin-bottom: 0.5rem; }
 }
 
 /* Close button of the mobile drawer; hidden on desktop. */
@@ -3225,7 +3226,7 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
 .lui-message-footer { font-size: 0.6875rem; color: var(--lantern-fg-subtle); }
 .lui-message-avatar { align-self: flex-end; }
 .lui-message-scroller { position: relative; display: flex; flex-direction: column; min-height: 0; flex: 1; }
-.lui-message-scroller-viewport { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--lantern-border) transparent; }
+.lui-message-scroller-viewport { position: relative; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--lantern-border) transparent; }
 .lui-message-scroller-viewport::-webkit-scrollbar { width: 0.5rem; }
 .lui-message-scroller-viewport::-webkit-scrollbar-thumb { background: var(--lantern-border); border-radius: 999px; }
 .lui-message-scroller-earlier { align-self: center; }

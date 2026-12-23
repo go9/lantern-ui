@@ -1,16 +1,16 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { keydown, mountHook, type } from "./helpers/dom.mjs"
+import { keydown, mountHook, sleep, type } from "./helpers/dom.mjs"
 import hooks from "./helpers/agent.mjs"
 
 const search = (fn, limit = 'data-limit="2"') => {
   const names = ["Mint sales", "Sugar prices", "Summer sales"]
   const h = mountHook(
     hooks.LanternAgentSearch,
-    `<form ${limit}><input><button type="button" data-part="clear"></button><p role="status"></p>
+    `<div ${limit}><input><button type="button" data-part="clear"></button><p role="status"></p>
      <span class="lui-agent-glide-mark"></span>
      <div role="listbox">${names.map((name, i) => `<div id="r${i}" role="option">${name}</div>`).join("")}</div>
-     <div data-part="empty" hidden><b>No results</b></div></form>`,
+     <div data-part="empty" hidden><b>No results</b></div></div>`,
   )
   const { Event } = globalThis
   globalThis.Event = h.window.Event
@@ -110,4 +110,26 @@ test("in a popover a choice closes it, but not with multiple", () => {
   }
   search(choose(1), 'data-limit="9"')
   search(choose(0), 'data-limit="9" data-multiple')
+})
+
+test("the server gets the last text, also after a lost connection, and the element keeps no trace", async () => {
+  const h = mountHook(hooks.LanternAgentSearch, `<div data-on-search="cmd"><input><button data-part="clear"></button><p role="status"></p><div data-part="empty"><b>No</b></div></div>`)
+  const asked = []
+  h.hook.liveSocket = { execJS: (el, js) => asked.push([js, el.getAttribute("phx-value-query")]) }
+  await sleep()
+  const inner = h.hook._zagDelegate ?? h.hook
+  inner.liveSocket = h.hook.liveSocket
+  const field = h.el.querySelector("input")
+  type(field, "m")
+  type(field, "mi")
+  await sleep(250)
+  assert.deepEqual(asked, [["cmd", "mi"]])
+  assert.equal(h.el.hasAttribute("phx-value-query"), false)
+  h.hook.reconnected()
+  assert.equal(asked.length, 2)
+  type(field, "")
+  h.hook.destroyed()
+  await sleep(250)
+  assert.equal(asked.length, 2)
+  h.unmount()
 })

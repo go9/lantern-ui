@@ -711,7 +711,7 @@ It filters the results in the browser while the person types.
 - `on_search` (:any) — Event or `JS` command that gets the `query`.
 - `on_select` (:any) — Event or `JS` command.
 - `placeholder` (:string) — Shown in the empty field.
-- `rest` (:global) — HTML and `phx-*` attributes.
+- `rest` (:global) — HTML attributes.
 Slots:
 - `:result` — One result.
   - `id` — Element id.
@@ -1603,6 +1603,7 @@ A dialog with a search input above a list of items.
 - `loading` (:boolean, default false) — Shows a spinner above the items.
 - `on_search` (:any, default "command_search") — Event with `%{"query" => text}`, sent on open and while people type.
 - `on_select` (:any, default "command_select") — Event with `%{"value" => value}` when an item without a `phx-click` is chosen.
+- `on_tab` (:string) — Event with `%{"query" => text}` for Tab in the field, once there is text.
 - `open` (:boolean, default false) — Opens or closes it when it changes.
 - `placeholder` (:string) — Shown in the empty input.
 - `rest` (:global) — HTML attributes for the overlay.

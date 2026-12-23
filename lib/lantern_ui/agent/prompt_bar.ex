@@ -33,7 +33,8 @@ defmodule LanternUI.Agent.PromptBar do
 
   When the connection is lost during a send, nobody knows whether the message arrived. Its text
   stays, and sent again it has the same `message_id`. Use that as a unique key, and no message is
-  there twice. The bar is a form itself, so put it outside of others.
+  there twice. The bar is a form itself, so put it outside of others, and nothing with a form of
+  its own in its slots: the browser would end the bar there, and files would no longer arrive.
 
   A new `value` puts a text into the field, for instance a suggestion, and `""` empties it. `nil`,
   the same text and a new connection change nothing. So to offer the same text twice, set `value`

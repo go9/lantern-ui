@@ -57,6 +57,12 @@ defmodule LanternUI.Components.Command do
       </.command>
 
   Opening the palette sends `on_search` with an empty query: a good moment to take the page away.
+
+  `on_tab` does a second thing with what people typed. Show the key on the item that it belongs to:
+
+      <.command id="find" label="Find or ask" on_tab="ask" on_search="search" hotkey={nil}>
+        <.command_item keep_open phx-click="ask">Ask “{@query}”<:shortcut>Tab</:shortcut></.command_item>
+      </.command>
   """
   attr(:id, :string,
     required: true,
@@ -95,6 +101,13 @@ defmodule LanternUI.Components.Command do
       "Event with `%{\"value\" => value}` when an item without a `phx-click` is chosen. " <>
         "With ⌘ or Ctrl held, `\"mod\" => true` comes with it, for a second way to open. " <>
         "`nil` sends none."
+  )
+
+  attr(:on_tab, :string,
+    default: nil,
+    doc:
+      "Event with `%{\"query\" => text}` for Tab in the field, once there is text. The palette " <>
+        "stays open. Without it Tab moves the focus."
   )
 
   attr(:target, :any,
@@ -146,6 +159,7 @@ defmodule LanternUI.Components.Command do
       phx-target={@target}
       data-on-search={@on_search}
       data-on-select={@on_select}
+      data-on-tab={@on_tab}
       data-close-on-esc={@close_on_esc}
       data-close-on-outside={@close_on_outside_click}
       data-close-on-select={@close_on_select}
@@ -175,6 +189,7 @@ defmodule LanternUI.Components.Command do
             aria-expanded="true"
             aria-autocomplete="list"
             aria-controls={"#{@id}-list"}
+            aria-keyshortcuts={@on_tab && "Tab"}
           />
           <kbd class="lui-command-esc" aria-hidden="true">esc</kbd>
         </div>
