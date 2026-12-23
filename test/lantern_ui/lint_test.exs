@@ -338,6 +338,16 @@ defmodule LanternUI.LintTest do
     assert hd(findings).hint =~ "input/1"
   end
 
+  test "what Phoenix generates in core_components.ex is not hand-rolled", %{dir: dir} do
+    File.mkdir_p!(Path.join(dir, "components"))
+
+    for file <- ["components/core_components.ex", "components/other.ex"] do
+      File.write!(Path.join(dir, file), "<button>x</button>")
+    end
+
+    assert [%{path: "components/other.ex"}] = Lint.scan(dir)
+  end
+
   test "hand_input allow_rules skip a component's own controls", %{dir: dir} do
     File.mkdir_p!(Path.join(dir, "lib/components"))
     File.write!(Path.join(dir, "lib/components/field.ex"), ~s|<input name="x" />|)
@@ -536,6 +546,120 @@ defmodule LanternUI.LintTest do
                  <.page_shell id="b" title="B" />
              <% end %>
              """) == []
+    end
+  end
+
+  describe "how a page is put together" do
+    defp page_rules(dir, name \\ "page.html.heex", source) do
+      File.write!(Path.join(dir, name), source)
+
+      for %{rule: rule, line: line} <- Lint.scan(dir),
+          rule in ~w(title_twice card_in_card solid_buttons form_without_id toggle_click)a,
+          do: {rule, line}
+    end
+
+    test "title_twice: an h1 or the same title inside page_shell", %{dir: dir} do
+      assert [title_twice: 2, title_twice: 3] =
+               page_rules(dir, """
+               <.page_shell title={@order.name}>
+                 <h1>Order</h1>
+                 <.settings_page title={@order.name} subtitle="x" />
+                 <.page_section title="Items">…</.page_section>
+                 <.modal id="edit" title={@order.name}><h1>Edit</h1></.modal>
+               </.page_shell>
+               <h1>Outside</h1>
+               """)
+    end
+
+    test "card_in_card: also through other tags, not in a dialog or next to it", %{dir: dir} do
+      assert [card_in_card: 4] =
+               page_rules(dir, """
+               <.card title="A">
+                 <img src="x">
+                 <div :if={@a > 1}>
+                   <.chart_card title="B" />
+                 </div>
+                 <.modal id="m"><.card title="C" /></.modal>
+               </.card>
+               <%!-- <.card> --%>
+               <.card title="D" />
+               """)
+    end
+
+    test "solid_buttons: two that are always there together", %{dir: dir} do
+      assert [solid_buttons: 3] =
+               page_rules(dir, """
+               <:actions>
+                 <.button variant="solid">New</.button>
+                 <.button variant="solid" phx-click={fn -> 1 > 0 end}>Import</.button>
+                 <.button>Export</.button>
+               </:actions>
+               """)
+
+      assert [] ==
+               page_rules(dir, """
+               <.button :if={@new?} variant="solid">New</.button>
+               <%= if @edit? do %>
+                 <.button variant="solid">Save</.button>
+               <% else %>
+                 <.button variant="solid">Edit</.button>
+               <% end %>
+               <li :for={row <- @rows}><.button variant="solid">Open</.button></li>
+               <form id="a"><.button variant="solid">Save</.button></form>
+               <.button variant="solid" form="b">Save</.button>
+               <.alert_dialog id="d"><.button variant="solid">Delete</.button></.alert_dialog>
+               <.button variant="solid">Create</.button>
+               """)
+    end
+
+    test "form_without_id: only for phx-change, which is what LiveView restores", %{dir: dir} do
+      assert [form_without_id: 1, form_without_id: 5] =
+               page_rules(dir, """
+               <.form for={@form} phx-change="validate">…</.form>
+               <.form for={@form} id="a" phx-change="validate">…</.form>
+               <.form for={@form} {@rest} phx-change="validate">…</.form>
+               <form phx-submit="save">…</form>
+               <form
+                 phx-change="search"
+               >…</form>
+               """)
+    end
+
+    test "toggle_click: a handler that only shows or hides", %{dir: dir} do
+      assert [toggle_click: 2, toggle_click: 5] =
+               page_rules(dir, "live.ex", ~S'''
+               defmodule Live do
+                 def handle_event("menu", _params, socket) do
+                   {:noreply, assign(socket, :menu_open, !socket.assigns.menu_open)}
+                 end
+                 def handle_event("more", _, socket), do: {:noreply, update(socket, :expanded, &(!&1))}
+                 def handle_event("pause", _, socket), do: {:noreply, update(socket, :paused, &(!&1))}
+                 def handle_event("show", _, socket) do
+                   {:noreply, socket |> assign(:show, !socket.assigns.show) |> load()}
+                 end
+               end
+               ''')
+    end
+
+    test "templates inside ~H are read, and allow_rules works", %{dir: dir} do
+      source = ~S'''
+      defmodule Page do
+        def render(assigns) do
+          ~H"""
+          <.card><.card /></.card>
+          """
+        end
+      end
+      '''
+
+      assert [card_in_card: 4] = page_rules(dir, "page.ex", source)
+
+      File.write!(
+        Path.join(dir, ".lantern-lint.json"),
+        ~s({"allow_rules": {"card_in_card": ["**"]}})
+      )
+
+      assert [] = page_rules(dir, "page.ex", source)
     end
   end
 

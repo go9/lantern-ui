@@ -194,15 +194,4 @@ defmodule LanternUI.PageRecipesTest do
       assert Floki.find(empty("no_match"), "[role=alert]") == []
     end
   end
-
-  test "recipes are documented and the skill points at them" do
-    docs = File.read!("docs/page-recipes.md")
-    skill = File.read!("skills/lantern-recipes/SKILL.md")
-    assert skill =~ "docs/page-recipes.md"
-
-    for name <-
-          ~w(page_container page_heading page_section index_toolbar detail_layout settings_page settings_form form_group form_actions empty_state) do
-      assert docs =~ name, "#{name} missing from docs/page-recipes.md"
-    end
-  end
 end

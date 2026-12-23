@@ -123,7 +123,7 @@ renders a Zag widget.
 
 ## Action bar promotion
 
-`action_bar/1` and `page_shell/1` render every action twice: an inline copy in
+`action_bar/1` and `page_shell/1` render two or more actions twice: an inline copy in
 `.lui-action-bar-inline` and an item in the "More" menu. `LanternActionBar` runs on
 the bar root and writes `data-promoted="3"`, `"2"`, or `"1"` from the bar's own
 width (above 1100px, 740px to 1100px, below 740px). The CSS then hides the inline
@@ -131,7 +131,8 @@ copies after the first N children of the inline row, where N is `data-promoted`
 (`.lui-action-bar[data-promoted="2"] .lui-action-bar-inline > :nth-child(n + 3)`).
 Without the hook, container queries on the bar apply the same tiers. The hook
 never moves DOM nodes, so LiveView patches stay safe, and the menu always lists
-every action. Action ids must be unique within a bar: a duplicate raises
+every action. One action on its own is always inline and has no menu.
+Action ids must be unique within a bar: a duplicate raises
 `ArgumentError`. An action without an id (or with an empty one) is named
 `action-N` by its position. The raw id is kept in `data-action-id`. The DOM id is
 built from a URL-safe encoding of it, so any id is safe in an attribute:
@@ -170,19 +171,18 @@ to tear down on any redirect.
 </.page_shell>
 ```
 
-## Page layouts: stacked and strip
+## Page layouts: strip and stacked
 
-`page_shell/1` has two layouts, chosen by `layout` (default `"stacked"`).
-`"stacked"` renders the breadcrumb topline, then the floating action row. Both
-rows are sticky under the app bar, and the floating row stays transparent. This is
-the 0.10 markup.
-
-`layout="strip"` renders one row instead: the trail on the left, then the notice
+`page_shell/1` renders one row, the strip: the trail on the left, then the notice
 and the actions on the right. The row has a solid surface and a bottom hairline. It
 is sticky at `--lui-shell-appbar-offset` and is `--lui-strip-h` tall. Inside
 `app_shell` the strip bleeds to the main column's edges. The page's sticky table
 headers sit below it, and the strip is never covered by the app bar. The strip
 keeps one `h1`, one trail and one actions region, and it is `display: none` in print.
+
+`layout="stacked"` is the older header, and it was the default before 0.13: the
+breadcrumb topline, then the floating action row. Both rows are sticky under the app
+bar, and the floating row stays transparent.
 
 - Trail: at strip widths of 40rem and below, only the back crumb and the current
   page show. The other ancestors move to a `…` menu, whose trigger is labelled by
@@ -213,7 +213,7 @@ markup is the 0.10 markup.
     <span class="lui-brand-name">Acme workspace</span>
   </:sidebar_header>
   <:sidebar>...</:sidebar>
-  <.page_shell id="inventory" layout="strip" title="Inventory" breadcrumbs={@crumbs} actions={@actions}>
+  <.page_shell id="inventory" title="Inventory" breadcrumbs={@crumbs} actions={@actions}>
     ...
   </.page_shell>
 </.app_shell>

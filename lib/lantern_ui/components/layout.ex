@@ -230,29 +230,26 @@ defmodule LanternUI.Components.Layout do
   end
 
   @doc """
-  Page shell with breadcrumb-owned page identity, a visually hidden semantic
-  title, a floating action bar, and the page content region.
+  The header of a page and the page below it. The header is one row: the way back and the
+  title on the left, the notice and the actions on the right.
 
   Ancestor breadcrumb maps accept `label` and optional `navigate`, `patch`, or
   `href` targets. The current page title is always appended as the last crumb.
-  When nested in `app_shell/1`, the sticky breadcrumb and action row sit below
-  its fixed app bar. Non-fill data table headers remain in their horizontal
+  When nested in `app_shell/1`, the sticky header sits below its fixed app bar. Non-fill data table headers remain in their horizontal
   `.lui-table-wrap` scroll region; they do not stick to the viewport while the
   page scrolls. Fill tables pin their header within the table's own scroll area.
 
-  `layout="strip"` (opt-in) puts the breadcrumb trail, the dismissible notice and
-  the actions on ONE solid row under the app bar: the trail on the left, the
-  actions on the right. The row is sticky with the same offset as the default
-  topline. Below ~40rem of strip width the trail keeps its last two crumbs and
-  folds the rest into a `…` menu; the actions keep the same promotion tiers as the
-  floating row. The strip is hidden in print. A page with no actions and no notice
-  shows the trail alone, with no action region.
+  Below ~40rem of its own width the row keeps the last two crumbs and folds the rest into
+  a `…` menu, and actions move to a menu by `priority`. It is hidden in print. A page with
+  no actions and no notice shows the trail alone.
+
+  `layout="stacked"` is the older header: the trail, then a floating row with the actions.
 
       <.app_shell id="app">
         <:brand>Acme</:brand>
         <:sidebar_header>…workspace switcher…</:sidebar_header>
         <:sidebar>…</:sidebar>
-        <.page_shell id="inventory" layout="strip" title="Inventory" breadcrumbs={@crumbs} actions={@actions}>
+        <.page_shell id="inventory" title="Inventory" breadcrumbs={@crumbs} actions={@actions}>
           …
         </.page_shell>
       </.app_shell>
@@ -261,11 +258,11 @@ defmodule LanternUI.Components.Layout do
   attr(:title, :string, required: true, doc: "Current page label and semantic h1 text.")
 
   attr(:layout, :string,
-    default: "stacked",
-    values: ~w(stacked strip bare),
+    default: "strip",
+    values: ~w(strip stacked bare),
     doc:
-      "`\"stacked\"` (default): a breadcrumb topline above a floating action row. " <>
-        "`\"strip\"`: one solid row with the trail on the left and the actions on the right. " <>
+      "`\"strip\"`: one solid row with the trail on the left and the actions on the right. " <>
+        "`\"stacked\"`: a breadcrumb topline above a floating action row. " <>
         "`\"bare\"`: no trail row at all, for a single-topbar shell: put the `breadcrumb/1` " <>
         "in `app_shell`'s `:header` slot (with `compact`); `breadcrumbs` is ignored."
   )
@@ -287,8 +284,7 @@ defmodule LanternUI.Components.Layout do
 
   attr(:home, :string,
     default: nil,
-    doc:
-      "When set, a leading home-icon crumb links here (`layout=\"strip\"` keeps it when folding)."
+    doc: "When set, a leading home-icon crumb links here. It stays when the others fold."
   )
 
   attr(:home_label, :string,
@@ -300,7 +296,7 @@ defmodule LanternUI.Components.Layout do
 
   attr(:more_breadcrumbs_label, :string,
     default: "More breadcrumbs",
-    doc: "Accessible label for the strip's folded breadcrumb menu (`layout=\"strip\"`)."
+    doc: "Accessible label for the menu of folded breadcrumbs."
   )
 
   attr(:more_actions_label, :string,
@@ -341,9 +337,9 @@ defmodule LanternUI.Components.Layout do
       )
 
     case assigns.layout do
-      "strip" -> page_shell_strip(assigns)
+      "stacked" -> page_shell_stacked(assigns)
       "bare" -> page_shell_bare(assigns)
-      _ -> page_shell_stacked(assigns)
+      _ -> page_shell_strip(assigns)
     end
   end
 

@@ -48,7 +48,9 @@
         id={"action-#{@action.id}"}
         message_id={"action-#{@action.id}"}
       >
-        <.card title={@action.title} description={@action.summary}>
+        <.message>
+          <:header>{@action.title}</:header>
+          <p>{@action.summary}</p>
           {@action.body}
           <:footer>
             <.button
@@ -69,13 +71,13 @@
               Reject
             </.button>
           </:footer>
-        </.card>
+        </.message>
       </.message_scroller_item>
     </.message_scroller>
     <:footer>
       <.stack gap="sm">
         <.alert :if={@send_error} color="danger" title="Message not sent">{@send_error}</.alert>
-        <form phx-change="draft" phx-submit="send">
+        <form id="reply-form" phx-change="draft" phx-submit="send">
           <.stack gap="sm">
             <.textarea
               id="composer"

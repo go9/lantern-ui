@@ -1055,7 +1055,7 @@ button.lui-breadcrumb-link { cursor: pointer; }
 .lui-setting-status + * { flex: none; }
 .lui-setting.phx-change-loading .lui-setting-status > * { display: none; }
 
-/* ── Page recipes: container, body heading, section, index toolbar, detail layout,
+/* ── Parts of a page: container, body heading, section, index toolbar, detail layout,
    settings stacked layout, form group. Width, gutters and rhythm are tokens
    (the app preset sets 80rem / 36rem on its 14px root, the prototype's values). ── */
 .lui-page-container {
@@ -1069,6 +1069,8 @@ button.lui-breadcrumb-link { cursor: pointer; }
 .lui-page-container[data-page-width="wide"] { max-width: var(--lui-page-w-wide, 80rem); }
 .lui-page-container[data-page-width="full"] { max-width: none; }
 @media (max-width: 48rem) { .lui-page-container { padding-inline: var(--lantern-space-lg, 1rem); } }
+/* Under a page's own title row, the app shell has the gutters already. */
+.lui-app-main .lui-page-shell:not(.lui-page-shell-bare) .lui-page-container { padding: 0; }
 .lui-page-heading { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--lantern-space-sm) var(--lantern-space-lg); }
 .lui-page-heading-text { min-width: 0; flex: 1 1 14rem; }
 .lui-page-heading-title {
@@ -1105,7 +1107,7 @@ button.lui-breadcrumb-link { cursor: pointer; }
 }
 .lui-settings-page[data-layout="stacked"] .lui-settings-page-subtitle { margin-top: var(--lantern-space-xs); font-size: var(--lantern-text-sm); }
 .lui-settings-page-body { display: block; min-width: 0; }
-.lui-settings-page[data-layout="stacked"] .lui-settings-page-body { margin-top: calc(var(--lantern-space-lg) * 1.5); }
+.lui-settings-page[data-layout="stacked"] > * + .lui-settings-page-body { margin-top: calc(var(--lantern-space-lg) * 1.5); }
 .lui-settings-page[data-layout="stacked"][data-has-nav] .lui-settings-page-body { display: flex; flex-wrap: wrap; gap: var(--lantern-space-lg) calc(var(--lantern-space-lg) * 2.5); align-items: flex-start; }
 .lui-settings-panel { min-width: 0; flex: 1 1 0; }
 .lui-settings-page[data-layout="stacked"] .lui-settings-panel { display: flex; flex-direction: column; gap: calc(var(--lantern-space-lg) * 2); }

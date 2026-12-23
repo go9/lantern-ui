@@ -3,86 +3,110 @@ defmodule LanternUI.InstallSkillsTest do
 
   alias LanternUI.InstallSkills
 
+  @skill ".claude/skills/lantern-page/SKILL.md"
+
   setup do
-    source = File.cwd!()
-    target = Path.join(System.tmp_dir!(), "lantern-skills-#{System.unique_integer([:positive])}")
+    dir = Path.join(System.tmp_dir!(), "lantern-skills-#{System.unique_integer([:positive])}")
+    target = Path.join(dir, "app")
     File.mkdir_p!(target)
-    on_exit(fn -> File.rm_rf!(target) end)
-    {:ok, source: source, target: target}
+    on_exit(fn -> File.rm_rf!(dir) end)
+    {:ok, dir: dir, source: File.cwd!(), target: target}
   end
 
-  test "copies skills and creates AGENTS.md with a live catalog", %{
-    source: source,
-    target: target
-  } do
-    report = InstallSkills.run(source, target)
+  defp read(target, path), do: File.read!(Path.join(target, path))
 
-    assert Enum.sort(report.skills.copied) == [
-             "lantern-migration",
-             "lantern-recipes",
-             "lantern-ui-components",
-             "phoenix-page-design"
-           ]
+  test "installs the skill for both kinds of agent, and the rules", ctx do
+    assert {:ok, lines} = InstallSkills.run(ctx.source, ctx.target)
+    assert "AGENTS.md: created" in lines
 
-    assert report.agents == :created
+    for folder <- [".claude/skills", ".agents/skills"],
+        file <- ~w(SKILL.md references/pages.md references/setup.md references/look.md) do
+      assert File.exists?(Path.join([ctx.target, folder, "lantern-page", file]))
+    end
 
-    agents = File.read!(Path.join(target, "AGENTS.md"))
-    assert agents =~ "lantern-ui:rules:start"
-    assert agents =~ "| `stat_card/1` |"
-    assert agents =~ "| `toast_group/1` |"
-    refute agents =~ "lantern-ui:catalog:start -->\n<!-- replaced"
-    assert File.read!(Path.join(target, "skills/lantern-recipes/SKILL.md")) =~ "lantern-recipes"
+    assert read(ctx.target, "AGENTS.md") =~ "lantern-ui:rules:start"
   end
 
-  test "re-run is idempotent; user edits outside the block survive", %{
-    source: source,
-    target: target
-  } do
-    InstallSkills.run(source, target)
-    agents_path = Path.join(target, "AGENTS.md")
-    File.write!(agents_path, "# My app\n\n" <> File.read!(agents_path))
-
-    report = InstallSkills.run(source, target)
-
-    assert report.skills.copied == []
-    assert Enum.sort(report.skills.skipped) != []
-    assert report.agents == :updated
-
-    updated = File.read!(agents_path)
-    assert updated =~ "# My app"
-    assert updated =~ "| `stat_card/1` |"
-    assert length(Regex.scan(~r/lantern-ui:rules:start/, updated)) == 1
+  test "every path the installed skill names in the package exists", ctx do
+    {:ok, _} = InstallSkills.run(ctx.source, ctx.target)
+    # The app has no deps/lantern_ui, so the copy names the real folder.
+    refute read(ctx.target, @skill) =~ "deps/lantern_ui"
+    pages = read(ctx.target, ".claude/skills/lantern-page/references/pages.md")
+    assert [_, path] = Regex.run(~r/`([^`]*docs\/recipes\.md)`/, pages)
+    assert File.exists?(Path.expand(path, ctx.target))
   end
 
-  test "changed skill files are skipped without --force, overwritten with it", %{
-    source: source,
-    target: target
-  } do
-    InstallSkills.run(source, target)
-    skill = Path.join(target, "skills/lantern-recipes/SKILL.md")
-    File.write!(skill, "user edit")
+  test "a second run changes nothing, and keeps what is around the rules", ctx do
+    File.write!(Path.join(ctx.target, "AGENTS.md"), "# My app\n")
+    assert {:ok, lines} = InstallSkills.run(ctx.source, ctx.target)
+    assert "AGENTS.md: rules added" in lines
+    first = read(ctx.target, "AGENTS.md")
 
-    skipped = InstallSkills.run(source, target)
-    assert "lantern-recipes" in skipped.skills.skipped
-    assert skipped.skills.overwritten == []
-    assert File.read!(skill) == "user edit"
-
-    forced = InstallSkills.run(source, target, force: true)
-    assert forced.skills.overwritten == ["lantern-recipes"]
-    assert File.read!(skill) =~ "lantern-recipes"
+    assert {:ok, _} = InstallSkills.run(ctx.source, ctx.target)
+    assert read(ctx.target, "AGENTS.md") == first
+    assert first =~ "# My app"
   end
 
-  test "appends the block when AGENTS.md has no markers", %{source: source, target: target} do
-    File.write!(Path.join(target, "AGENTS.md"), "# My app\n")
-    report = InstallSkills.run(source, target)
+  test "points at what a new Phoenix app says against the rules", ctx do
+    File.write!(Path.join(ctx.target, "AGENTS.md"), """
+    # My app
+    - **Always** manually write your own tailwind-based components instead of using daisyUI
+    """)
 
-    assert report.agents == :appended
-    agents = File.read!(Path.join(target, "AGENTS.md"))
-    assert agents =~ "# My app"
-    assert agents =~ "lantern-ui:rules:start"
+    assert {:ok, lines} = InstallSkills.run(ctx.source, ctx.target)
+    assert Enum.any?(lines, &(&1 =~ "AGENTS.md:2 says the opposite, delete it"))
   end
 
-  test "locate_source finds this package from its own tree" do
-    assert {:ok, _} = InstallSkills.locate_source(File.cwd!())
+  test "stops at a changed file unless forced", ctx do
+    {:ok, _} = InstallSkills.run(ctx.source, ctx.target)
+    File.write!(Path.join(ctx.target, @skill), "mine")
+
+    assert {:error, [problem | _]} = InstallSkills.run(ctx.source, ctx.target)
+    assert problem =~ @skill
+    assert read(ctx.target, @skill) == "mine"
+
+    assert {:ok, _} = InstallSkills.run(ctx.source, ctx.target, force: true)
+    assert read(ctx.target, @skill) =~ "name: lantern-page"
+  end
+
+  test "fails before writing when the skill names a file that is gone", ctx do
+    source = Path.join(ctx.dir, "package")
+    File.mkdir_p!(Path.join(source, "skills/lantern-page"))
+
+    File.write!(
+      Path.join(source, "skills/lantern-page/SKILL.md"),
+      "[a](references/gone.md) and `lantern_ui/docs/gone.md`"
+    )
+
+    assert {:error, problems} = InstallSkills.run(source, ctx.target)
+    assert Enum.any?(problems, &(&1 =~ "names references/gone.md, which does not exist"))
+    assert Enum.any?(problems, &(&1 =~ "names docs/gone.md, which does not exist"))
+    refute File.exists?(Path.join(ctx.target, @skill))
+  end
+
+  test "fails when the app's instructions name a skill that is not there", ctx do
+    File.write!(Path.join(ctx.target, "CLAUDE.md"), """
+    Read skills/our-design/SKILL.md first.
+    Use the phoenix-page-design skill.
+    """)
+
+    File.mkdir_p!(Path.join(ctx.target, "skills/lantern-recipes"))
+
+    assert {:error, problems} = InstallSkills.run(ctx.source, ctx.target)
+    text = Enum.join(problems, "\n")
+    assert text =~ "CLAUDE.md:1 names skills/our-design/SKILL.md, which does not exist"
+    assert text =~ "CLAUDE.md:2 names phoenix-page-design, which lantern-page replaces"
+    assert text =~ "skills/lantern-recipes is replaced by lantern-page; delete it"
+  end
+
+  test "the old task name warns and runs the new one with the same options" do
+    warning =
+      ExUnit.CaptureIO.capture_io(:stderr, fn ->
+        assert_raise Mix.Error, ~r/--nope/, fn ->
+          Mix.Task.rerun("lantern_ui.install_skills", ["--nope"])
+        end
+      end)
+
+    assert warning =~ "is now mix lantern.install_skills"
   end
 end
