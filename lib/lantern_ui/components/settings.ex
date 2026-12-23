@@ -1,73 +1,38 @@
 defmodule LanternUI.Components.Settings do
   @moduledoc """
-  Settings page building blocks: a titled page with optional tabs, two-column
-  sections that each save on their own, and a danger zone at the bottom.
+  The blocks of a settings page: `settings_page/1`, `settings_section/1` (a title and
+  its fields), `settings_form/1` (a section that saves on its own) and `danger_zone/1`
+  with `danger_zone_item/1`.
 
-      <.settings_page title="Account" subtitle="Manage your profile and preferences.">
-        <:tabs>
-          <.tabs_list active_tab={@tab} aria-label="Settings">
-            <:tab name="general" patch={~p"/settings"}>General</:tab>
-            <:tab name="connection" patch={~p"/settings?tab=connection"}>Connection</:tab>
-          </.tabs_list>
-        </:tabs>
-
-        <.settings_section id="profile" title="Profile" description="Your name and avatar.">
-          <.input field={@form[:name]} label="Name" />
-          <:actions><.button variant="solid" type="submit">Save</.button></:actions>
-        </.settings_section>
-
-        <.danger_zone>
-          <.danger_zone_item title="Delete account" description="Removes all data. Cannot be undone.">
-            <:action><.button variant="solid" color="danger">Delete</.button></:action>
-          </.danger_zone_item>
-        </.danger_zone>
-      </.settings_page>
-
-  Sections stack with a divider between them; each is a label column (title +
-  one-line description) beside the fields, collapsing to one column when the
-  page is narrower than 48rem. There is no card or border around a section.
-
-  Give each section its own form so Save submits only that section's fields.
-  The divider still draws when sections are wrapped (in a form or any other
-  element whose direct child is the section):
-
-      <.form for={@profile_form} phx-submit="save_profile">
-        <.settings_section id="profile" title="Profile">…</.settings_section>
-      </.form>
-      <.form for={@password_form} phx-submit="save_password">
-        <.settings_section id="password" title="Password">…</.settings_section>
-      </.form>
-
-  ## Stacked layout (the recipe)
-
-  `layout="stacked"` is the settings recipe: a left-aligned container that lines
-  up with the page header, a heading and lead, then sections stacked one under
-  another, each a heading, one description line and its fields at the narrow
-  measure. Use `settings_form/1` for each independent form: ONE Save per form,
-  disabled until the form is dirty. Never a Save beside a single field. Add
-  `:nav` entries only for genuinely separate, large areas (a vertical section
-  list beside the panel); a page of about four small sections is stacked
-  sections with no nav at all.
-
-      <.settings_page layout="stacked" title="Settings" lead="Project identity and defaults.">
-        <.settings_form for={@form} dirty={@dirty} title="Project" description="Name and slug."
-          phx-change="validate" phx-submit="save">
-          <.input field={@form[:name]} label="Name" />
-        </.settings_form>
-        <.danger_zone>…</.danger_zone>
-      </.settings_page>
-
-  Render it inside `page_shell/1`, which owns the breadcrumb, page actions and
-  the page's `h1`; the settings title is therefore an `h2`.
-
-      <.page_shell id="settings" title="Settings">
-        <.settings_page title="Account">…</.settings_page>
-      </.page_shell>
+  Render the page inside `page_shell/1`, which owns the `h1`; the page's own heading
+  is an `h2`. Sections are divided by a line, not boxed. Give each form one Save,
+  never a Save beside a single field.
   """
   use Phoenix.Component
 
   alias LanternUI.Class
 
+  @doc """
+  The page: a heading, then sections one under another.
+
+      <.settings_page title="Account" subtitle="Your profile and preferences.">
+        <:tabs>
+          <.tabs_list active_tab={@tab} aria-label="Settings">
+            <:tab name="general" patch={~p"/settings"}>General</:tab>
+            <:tab name="billing" patch={~p"/settings?tab=billing"}>Billing</:tab>
+          </.tabs_list>
+        </:tabs>
+        <.settings_section title="Address">acme.example.com</.settings_section>
+      </.settings_page>
+
+  For large, separate areas, `:nav` lists them beside the sections:
+
+      <.settings_page layout="stacked" title="Settings">
+        <:nav patch={~p"/settings"} active>General</:nav>
+        <:nav patch={~p"/settings/members"}>Members</:nav>
+        <.settings_section title="Address">acme.example.com</.settings_section>
+      </.settings_page>
+  """
   attr(:title, :string, required: true, doc: "Page heading.")
   attr(:subtitle, :string, default: nil, doc: "One supporting line under the title.")
 
@@ -75,8 +40,8 @@ defmodule LanternUI.Components.Settings do
     default: "split",
     values: ~w(split stacked),
     doc:
-      "`\"split\"` (default): label column beside the fields. " <>
-        "`\"stacked\"`: the recipe, heading over fields at the narrow measure, left-aligned."
+      "`\"split\"` puts each section's title beside its fields; `\"stacked\"` puts it above, " <>
+        "left-aligned at the form width."
   )
 
   attr(:panel, :string,
@@ -97,10 +62,10 @@ defmodule LanternUI.Components.Settings do
   slot :nav,
     doc:
       "Section links for genuinely separate, large areas (`layout=\"stacked\"`): a vertical list beside the panel." do
-    attr(:patch, :string)
-    attr(:navigate, :string)
-    attr(:active, :boolean)
-    attr(:id, :string)
+    attr(:patch, :string, doc: "LiveView patch path of the area.")
+    attr(:navigate, :string, doc: "LiveView navigate path of the area.")
+    attr(:active, :boolean, doc: "Marks the area being shown.")
+    attr(:id, :string, doc: "Element id of the link.")
   end
 
   attr(:nav_label, :string, default: "Settings sections", doc: "Accessible name for `:nav`.")
@@ -110,8 +75,8 @@ defmodule LanternUI.Components.Settings do
     ~H"""
     <div
       class={Class.merge(["lui-settings-page", @class])}
-      data-layout={@layout}
-      data-panel={@panel}
+      data-layout={@layout || "split"}
+      data-panel={@panel || "narrow"}
       data-has-nav={@nav != [] && "true"}
       {@rest}
     >
@@ -124,7 +89,7 @@ defmodule LanternUI.Components.Settings do
       </header>
       <div :if={@tabs != []} class="lui-settings-page-tabs">{render_slot(@tabs)}</div>
       <div class="lui-settings-page-body">
-        <nav :if={@nav != []} class="lui-settings-nav" aria-label={@nav_label}>
+        <nav :if={@nav != []} class="lui-settings-nav" aria-label={@nav_label || "Settings sections"}>
           <.link
             :for={item <- @nav}
             id={item[:id]}
@@ -142,6 +107,14 @@ defmodule LanternUI.Components.Settings do
     """
   end
 
+  @doc """
+  A section that is its own form, with one Save that stays off until `dirty`. Keep
+  `dirty` on the server: compare the form's params with the record on change.
+
+      <.settings_form for={@form} title="Profile" dirty={@dirty} phx-change="edit" phx-submit="save">
+        <.input field={@form[:name]} label="Name" />
+      </.settings_form>
+  """
   attr(:for, :any, required: true, doc: "The form (`to_form/2`) or params map.")
   attr(:title, :string, required: true, doc: "Section title.")
   attr(:description, :string, default: nil, doc: "One-line description under the title.")
@@ -160,18 +133,14 @@ defmodule LanternUI.Components.Settings do
   slot(:inner_block, required: true, doc: "The form's fields.")
   slot(:actions, doc: "Extra buttons left of Save (e.g. Cancel). Never a second Save.")
 
-  @doc """
-  One independent form as one settings section with ONE Save, disabled until
-  `dirty`. Own the dirty flag on the server (compare `form.params` with the
-  record in `handle_event("validate", …)`).
-  """
   def settings_form(assigns) do
     ~H"""
     <.form for={@for} {@rest}>
       <.settings_section id={@id} title={@title} description={@description} class={@class}>
         {render_slot(@inner_block)}
         <:actions>
-          <span class="lui-settings-dirty" role="status">{if @dirty, do: @dirty_label}</span>
+          <span class="lui-settings-dirty" role="status">{if @dirty,
+            do: @dirty_label || "Unsaved changes"}</span>
           {render_slot(@actions)}
           <LanternUI.Components.Button.button
             type="submit"
@@ -179,7 +148,7 @@ defmodule LanternUI.Components.Settings do
             size="sm"
             disabled={!@dirty}
           >
-            {@save_label}
+            {@save_label || "Save"}
           </LanternUI.Components.Button.button>
         </:actions>
       </.settings_section>
@@ -187,7 +156,15 @@ defmodule LanternUI.Components.Settings do
     """
   end
 
-  attr(:title, :string, required: true, doc: "Section title, shown in the label column.")
+  @doc """
+  A titled group of fields or values.
+
+      <.settings_section id="plan" title="Plan" description="Billed monthly.">
+        Team, 12 seats
+        <:actions><.button>Change the plan</.button></:actions>
+      </.settings_section>
+  """
+  attr(:title, :string, required: true, doc: "Section title.")
   attr(:description, :string, default: nil, doc: "One-line description under the title.")
   attr(:id, :string, default: nil, doc: "Element id; also labels the section for assistive tech.")
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
@@ -217,22 +194,27 @@ defmodule LanternUI.Components.Settings do
     """
   end
 
-  attr(:title, :string, default: "Danger zone", doc: "Label-column title.")
+  @doc """
+  The last section of a settings page: a bordered list of actions that destroy things.
+
+      <.danger_zone>
+        <.danger_zone_item title="Delete account" description="Removes all data.">
+          <:action><.button variant="solid" color="danger">Delete</.button></:action>
+        </.danger_zone_item>
+      </.danger_zone>
+  """
+  attr(:title, :string, default: "Danger zone", doc: "Section title.")
   attr(:description, :string, default: nil, doc: "Optional line under the title.")
   attr(:id, :string, default: nil, doc: "Element id; also labels the section for assistive tech.")
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
   attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
   slot(:inner_block, required: true, doc: "danger_zone_item rows.")
 
-  @doc """
-  The last section of a settings page: a `settings_section` whose body is one
-  bordered list of destructive actions.
-  """
   def danger_zone(assigns) do
     ~H"""
     <.settings_section
       id={@id}
-      title={@title}
+      title={@title || "Danger zone"}
       description={@description}
       class={Class.merge(["lui-danger-zone", @class])}
       {@rest}
@@ -242,13 +224,19 @@ defmodule LanternUI.Components.Settings do
     """
   end
 
+  @doc """
+  One row of a `danger_zone/1`: what happens on the left, the button on the right.
+
+      <.danger_zone_item title="Archive the project" description="People can still read it.">
+        <:action><.button>Archive</.button></:action>
+      </.danger_zone_item>
+  """
   attr(:title, :string, required: true, doc: "What the action does.")
   attr(:description, :string, default: nil, doc: "Its consequence, in one line.")
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
   attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
   slot(:action, required: true, doc: "The destructive control (e.g. a danger button).")
 
-  @doc "One row of a `danger_zone`: title and consequence on the left, the action on the right."
   def danger_zone_item(assigns) do
     ~H"""
     <div class={Class.merge(["lui-danger-zone-item", @class])} {@rest}>
