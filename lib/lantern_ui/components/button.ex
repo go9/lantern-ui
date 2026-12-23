@@ -110,8 +110,8 @@ defmodule LanternUI.Components.Button do
   attr(:count, :integer,
     default: nil,
     doc:
-      "A number at the corner, such as unread messages. Nothing at 0, `99+` above 99. " <>
-        "Screen readers hear it after the name."
+      "A number at the corner of an icon, or after the text, such as unread messages. " <>
+        "Nothing at 0, `99+` above 99."
   )
 
   attr(:reveal, :boolean,
