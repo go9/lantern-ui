@@ -5313,6 +5313,10 @@ a.lui-tree-label::after { content: ""; position: absolute; inset: 0; }
 .lui-avatar-more { margin-inline-start: 0.375rem; font-size: var(--lantern-text-sm); font-variant-numeric: tabular-nums; color: var(--lantern-fg-muted); }
 
 /* ── Upload as a button ── */
+.lui-file-upload-wrap { position: relative; }
+.lui-file-upload-over { position: absolute; z-index: 5; inset: 0; display: none; place-items: center; border: 2px solid var(--lantern-accent); border-radius: var(--lantern-radius-md);
+  background: color-mix(in srgb, var(--lantern-surface) 80%, transparent); color: var(--lantern-fg); font-weight: 600; pointer-events: none; }
+.phx-drop-target-active > .lui-file-upload-wrap > .lui-file-upload-over { display: grid; }
 .lui-file-upload > .lui-btn { align-self: flex-start; position: relative; }
 .lui-file-upload > .lui-btn:has(:focus-visible) { outline: 2px solid var(--lantern-ring); outline-offset: 2px; }
 .lui-file-upload > .lui-btn:has(:disabled) { opacity: 0.5; pointer-events: none; }

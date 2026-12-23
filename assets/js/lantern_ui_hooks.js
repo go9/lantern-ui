@@ -638,6 +638,8 @@ const LanternEditable = lazyHook(() => import("./hooks/editable.js").then((m) =>
 const LanternConfirm = lazyHook(() => import("./hooks/confirm.js").then((m) => m.LanternConfirm))
 const LanternTags = lazyHook(() => import("./hooks/tags_input.js").then((m) => m.LanternTags))
 const LanternFileUpload = lazyHook(() => import("./hooks/file_upload.js").then((m) => m.LanternFileUpload))
+// An uploader for LiveView, not a hook: `new LiveSocket(…, { uploaders: { LanternPut } })`.
+export const LanternPut = (entries, onViewError) => import("./hooks/file_upload.js").then((m) => m.put(entries, onViewError))
 const LanternFilterBar = lazyHook(() => import("./hooks/filter_bar.js").then((m) => m.LanternFilterBar))
 const LanternGantt = lazyHook(() => import("./hooks/gantt.js").then((m) => m.LanternGantt))
 // browser_storage/1: sends the kept value to the page, and keeps what the page says.
