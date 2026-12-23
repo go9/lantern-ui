@@ -277,8 +277,10 @@ const LanternPicker = lazyZag(() => import("./hooks/dates.js").then((m) => m.Lan
 //     trapped inside and restored to the hamburger on close, main content and
 //     the rest of the bar inert. The scroll lock is CSS (`:has`), so it cannot
 //     leak. Escape is left to a menu or dialog opened on top of the drawer.
-//   nav disclosures with data-storage-key — open state persisted per key in
-//     localStorage (`lui-nav:<key>`); only "true"/"false" are trusted.
+//   nav disclosures — what a person opens stays open on the next page, through
+//     sessionStorage, with the scroll position. With data-storage-key it is
+//     kept per key in localStorage (`lui-nav:<key>`), where only "true" and
+//     "false" are trusted.
 //
 // The drawer attribute is re-asserted in updated() because a LiveView patch
 // re-renders the root without it. Attributes on other elements go through the
@@ -287,19 +289,23 @@ const LanternPicker = lazyZag(() => import("./hooks/dates.js").then((m) => m.Lan
 const MOBILE_NAV_MQ = "(min-width: 769px)"
 const NAV_STATE_PREFIX = "lui-nav:"
 
-function readNavState(key) {
+// Read a key, write it, or (value null) remove it. Storage can be blocked.
+function stored(key, value, area = "localStorage") {
   try {
-    const value = localStorage.getItem(NAV_STATE_PREFIX + key)
-    if (value === "true") return true
-    if (value === "false") return false
+    const storage = globalThis[area]
+    if (value === undefined) return storage.getItem(key)
+    if (value === null) storage.removeItem(key)
+    else storage.setItem(key, value)
   } catch (_) {}
   return null
 }
 
-function writeNavState(key, open) {
+function storedJson(key, area) {
   try {
-    localStorage.setItem(NAV_STATE_PREFIX + key, String(open))
-  } catch (_) {}
+    return JSON.parse(stored(key, undefined, area))
+  } catch (_) {
+    return null
+  }
 }
 
 // Another floating layer (menu, popover, dialog) is open, so Escape is its.
@@ -323,17 +329,25 @@ const LanternSidebar = {
 
   mounted() {
     this.navOpen = false
-    this.transientTables = new Set()
-    this.transientCollapse = null
-    this.sessionCollapseChoice = null
-    this.syncCollapsed()
-    this.restoreDisclosures()
+    this.serverCollapsed = this.el.dataset.defaultCollapsed
+    this.syncTablesFromDOM()
+
+    this.pageKey = `lui-sidebar-page:${this.el.id}`
+    this.page = { top: 0, open: {}, ...storedJson(this.pageKey, "sessionStorage") }
+    this.restoreDisclosures(true)
+    const nav = this.nav()
+    if (nav) nav.scrollTop = this.page.top
+    this.showActive()
+    this.onLeave = () => {
+      this.page.top = this.nav()?.scrollTop
+      stored(this.pageKey, JSON.stringify(this.page), "sessionStorage")
+    }
 
     this.onClick = (e) => {
       if (e.target.closest('[data-part="sidebar-collapse"]')) {
         // Only a person's own toggle animates; a page load never slides.
         this.el.setAttribute("data-animate", "")
-        return this.setCollapsed(!this.el.hasAttribute("data-collapsed"), true)
+        return this.setCollapsed(!this.el.hasAttribute("data-collapsed"))
       }
       if (e.target.closest('[data-part="sidebar-toggle"]')) return this.setNav(!this.navOpen)
       if (e.target.closest('[data-part="sidebar-scrim"]')) return this.setNav(false)
@@ -353,6 +367,7 @@ const LanternSidebar = {
         // LiveView's own click listener (on window) runs after this one, so
         // the attribute still holds the state before its toggle.
         if (!this.el.hasAttribute("data-collapsed")) {
+          this.el.setAttribute("data-animate", "")
           return this.persistDisclosure(disclosure, disclosure.getAttribute("aria-expanded") !== "true")
         }
         // On the icon rail the panel is hidden, so the markup's own toggle
@@ -369,7 +384,6 @@ const LanternSidebar = {
 
       if (e.target.closest('[data-part="sidebar"] .lui-nav-item')) this.setNav(false)
     }
-    this.el.addEventListener("click", this.onClick)
 
     this.showSidebarTooltip = (target) => {
       if (!target || !this.el.contains(target)) return
@@ -409,20 +423,14 @@ const LanternSidebar = {
     this.onFocusOut = (e) => {
       if (e.target === this.focusTooltipTarget || this.focusTooltipTarget?.contains(e.target)) this.hideFocusTooltip()
     }
-    this.el.addEventListener("pointerover", this.onPointerOver)
-    this.el.addEventListener("pointerout", this.onPointerOut)
-    this.el.addEventListener("focusin", this.onFocusIn)
-    this.el.addEventListener("focusout", this.onFocusOut)
 
     this.onTableExpand = (e) => {
       const { tableId, expanded } = e.detail || {}
       if (!tableId) return
-      if (expanded) this.transientTables.add(tableId)
-      else this.transientTables.delete(tableId)
-      this.syncTransientCollapse()
+      if (expanded) this.tables.add(tableId)
+      else this.tables.delete(tableId)
+      this.syncCollapsed()
     }
-    this.el.addEventListener("lantern:table-expand", this.onTableExpand)
-    this.syncTablesFromDOM()
 
     // Capture phase: a menu inside the drawer has not closed itself yet, so
     // its open state still says this Escape belongs to it.
@@ -430,71 +438,49 @@ const LanternSidebar = {
       if (e.key !== "Escape" || e.defaultPrevented || !this.navOpen || otherLayerOpen(this.el)) return
       this.setNav(false)
     }
-    document.addEventListener("keydown", this.onKey, true)
 
     this.mq = window.matchMedia(MOBILE_NAV_MQ)
     this.onMq = () => this.mq.matches && this.setNav(false)
-    this.mq.addEventListener("change", this.onMq)
+    this.listeners = [
+      [this.el, "click", this.onClick],
+      [this.el, "pointerover", this.onPointerOver],
+      [this.el, "pointerout", this.onPointerOut],
+      [this.el, "focusin", this.onFocusIn],
+      [this.el, "focusout", this.onFocusOut],
+      [this.el, "lantern:table-expand", this.onTableExpand],
+      [document, "keydown", this.onKey, true],
+      [window, "pagehide", this.onLeave],
+      [this.mq, "change", this.onMq],
+    ]
+    for (const [target, ...listener] of this.listeners) target.addEventListener(...listener)
   },
 
-  syncToggle() {
+  // Fold or unfold. While a table is expanded that choice is for this visit only.
+  setCollapsed(collapsed) {
+    this.choice = collapsed
+    if (!this.tables.size) stored(this.key(), String(collapsed))
+    this.syncCollapsed()
+  },
+
+  // An expanded table folds the sidebar, until the person opens it again.
+  syncCollapsed() {
     const button = this.el.querySelector('[data-part="sidebar-collapse"]')
-    if (button) this.stickyAttr(button, "aria-pressed", String(this.el.hasAttribute("data-collapsed")))
-  },
-
-  setCollapsed(collapsed, manual = true) {
+    const expanded = this.tables.size > 0
+    if (expanded && !this.expanded) this.choice = null
+    this.expanded = expanded
+    // No button (collapsible={false}): the server's `collapsed` decides.
+    const kept = (button && stored(this.key())) || this.el.dataset.defaultCollapsed
+    const collapsed = this.choice ?? (expanded || kept === "true")
     this.el.toggleAttribute("data-collapsed", collapsed)
-    this.syncToggle()
-    if (manual && this.transientCollapse) {
-      this.transientCollapse.userChoice = collapsed
-      this.sessionCollapseChoice = collapsed
-      this.el.toggleAttribute("data-table-expand-sidebar-open", !collapsed)
-      return
-    }
-    if (manual) {
-      this.sessionCollapseChoice = null
-      this.persistCollapsed(collapsed)
-    }
-  },
-
-  persistCollapsed(collapsed) {
-    try {
-      localStorage.setItem(this.key(), String(collapsed))
-    } catch (_) {}
-  },
-
-  syncTransientCollapse() {
-    if (this.transientTables.size > 0) {
-      if (!this.transientCollapse) {
-        this.transientCollapse = {
-          wasCollapsed: this.el.hasAttribute("data-collapsed"),
-          userChoice: null,
-        }
-      }
-      this.el.setAttribute("data-table-expand", "")
-      const userChoice = this.transientCollapse.userChoice
-      this.el.toggleAttribute("data-table-expand-sidebar-open", userChoice === false)
-      this.el.toggleAttribute("data-collapsed", userChoice ?? true)
-      return
-    }
-    if (!this.transientCollapse) return
-    this.el.removeAttribute("data-table-expand")
-    this.el.removeAttribute("data-table-expand-sidebar-open")
-    this.el.toggleAttribute(
-      "data-collapsed",
-      this.transientCollapse.userChoice ?? this.transientCollapse.wasCollapsed,
-    )
-    this.transientCollapse = null
+    this.el.toggleAttribute("data-table-expand", expanded)
+    this.el.toggleAttribute("data-table-expand-sidebar-open", expanded && !collapsed)
+    if (button) this.stickyAttr(button, "aria-pressed", String(collapsed))
   },
 
   syncTablesFromDOM() {
-    const expanded = new Set(
-      [...this.el.querySelectorAll('[data-expandable="true"][data-expanded="true"]')]
-        .map((table) => table.dataset.tableId)
-        .filter(Boolean)
-    )
-    this.transientTables = expanded
-    this.syncTransientCollapse()
+    const tables = this.el.querySelectorAll('[data-expandable="true"][data-expanded="true"][data-table-id]')
+    this.tables = new Set([...tables].map((table) => table.dataset.tableId))
+    this.syncCollapsed()
   },
 
   setNav(open) {
@@ -549,25 +535,57 @@ const LanternSidebar = {
     }
   },
 
-  restoreDisclosures() {
-    for (const btn of this.el.querySelectorAll('[data-part="nav-disclosure"][data-storage-key]')) {
-      const key = btn.dataset.storageKey
-      const previous = btn.__lanternNavKey
-      if (previous === key) continue
-      btn.__lanternNavKey = key
-      let open = readNavState(key)
-      // A retained node whose key changed (another user/org/group) must not
-      // keep the previous key's state: with nothing stored, fall back to the
-      // server default.
-      if (open === null && previous === undefined) continue
-      if (open === null) open = btn.dataset.defaultExpanded === "true"
-      this.stickyAttr(btn, "aria-expanded", String(open))
-      this.stickyAttr(btn, "data-expanded", open ? "" : null)
+  nav() {
+    return this.el.querySelector(".lui-app-nav")
+  },
+
+  // Scroll the nav to the current page's item, when that is another one and out of sight.
+  showActive() {
+    const nav = this.nav()
+    const active = [...(nav?.querySelectorAll(".lui-nav-item-active") || [])].pop()
+    if (active === this.active) return
+    this.active = active
+    if (!active) return
+    const item = active.getBoundingClientRect()
+    const view = nav.getBoundingClientRect()
+    if (item.top < view.top || item.bottom > view.bottom) {
+      nav.scrollTop += item.top - view.top - (view.height - item.height) / 2
     }
   },
 
+  // `page.open[key]` is [what the server said, whether it is open]. When the server
+  // says something else, that wins. Only going to another page never closes a group:
+  // the list would jump under the pointer.
+  restoreDisclosures(mounting = false) {
+    this.el.querySelectorAll('[data-part="nav-disclosure"]').forEach((btn, i) => {
+      const { storageKey, defaultExpanded } = btn.dataset
+      const server = defaultExpanded === "true"
+      const own = btn.__lanternNavKey
+      const key =
+        storageKey ||
+        btn.getAttribute("aria-controls") ||
+        own ||
+        `${i}:${btn.getAttribute("aria-label") || btn.textContent.trim()}`
+      const known = this.page.open[key]
+      if (own === key && known?.[0] === server) return
+      btn.__lanternNavKey = key
+
+      const choice = storageKey ? { true: true, false: false }[stored(NAV_STATE_PREFIX + key)] : null
+      let open = choice ?? known?.[1] ?? server
+      if (known && known[0] !== server && (server || !mounting)) {
+        open = server
+        if (storageKey) stored(NAV_STATE_PREFIX + key, null)
+      }
+      this.page.open[key] = [server, open]
+      if (btn.getAttribute("aria-expanded") === String(open)) return
+      this.stickyAttr(btn, "aria-expanded", String(open))
+      this.stickyAttr(btn, "data-expanded", open ? "" : null)
+    })
+  },
+
   persistDisclosure(btn, open) {
-    if (btn.dataset.storageKey) writeNavState(btn.dataset.storageKey, open)
+    this.page.open[btn.__lanternNavKey] = [btn.dataset.defaultExpanded === "true", open]
+    if (btn.dataset.storageKey) stored(NAV_STATE_PREFIX + btn.dataset.storageKey, String(open))
   },
 
   rememberAction(button) {
@@ -601,18 +619,6 @@ const LanternSidebar = {
     target?.focus()
   },
 
-  syncCollapsed() {
-    // No button (collapsible={false}): the server's `collapsed` decides.
-    if (!this.el.querySelector('[data-part="sidebar-collapse"]')) return
-    let stored = null
-    try {
-      stored = localStorage.getItem(this.key())
-    } catch (_) {}
-    if (stored === "true") this.el.setAttribute("data-collapsed", "")
-    if (stored === "false") this.el.removeAttribute("data-collapsed")
-    this.syncToggle()
-  },
-
   hideFocusTooltip() {
     this.focusTooltip?.remove()
     this.focusTooltip = null
@@ -621,34 +627,25 @@ const LanternSidebar = {
   },
 
   updated() {
-    this.syncTablesFromDOM()
-    if (this.transientCollapse) {
-      const userChoice = this.transientCollapse.userChoice
-      this.el.toggleAttribute("data-table-expand-sidebar-open", userChoice === false)
-      this.el.toggleAttribute("data-collapsed", userChoice ?? true)
-    } else if (this.sessionCollapseChoice !== null) {
-      this.el.toggleAttribute("data-collapsed", this.sessionCollapseChoice)
-    } else {
-      this.syncCollapsed()
+    // `collapsed` changed on the server: that wins over what the person chose.
+    const { defaultCollapsed } = this.el.dataset
+    if (defaultCollapsed !== this.serverCollapsed) {
+      this.serverCollapsed = defaultCollapsed
+      this.setCollapsed(defaultCollapsed === "true")
     }
+    this.syncTablesFromDOM()
     this.el.toggleAttribute("data-nav-open", this.navOpen)
     if (this.navOpen) this.applyModal(true)
     this.restoreDisclosures()
+    this.showActive()
     this.recoverFocus()
   },
 
   destroyed() {
-    this.el.removeEventListener("click", this.onClick)
-    this.el.removeEventListener("pointerover", this.onPointerOver)
-    this.el.removeEventListener("pointerout", this.onPointerOut)
-    this.el.removeEventListener("focusin", this.onFocusIn)
-    this.el.removeEventListener("focusout", this.onFocusOut)
+    if (!this.listeners) return
+    this.onLeave()
+    for (const [target, ...listener] of this.listeners) target.removeEventListener(...listener)
     this.hideFocusTooltip()
-    this.el.removeEventListener("lantern:table-expand", this.onTableExpand)
-    this.transientTables.clear()
-    this.syncTransientCollapse()
-    document.removeEventListener("keydown", this.onKey, true)
-    this.mq.removeEventListener("change", this.onMq)
     if (this.navOpen) this.applyModal(false)
     this.releaseTrap?.()
     this.releaseTrap = null

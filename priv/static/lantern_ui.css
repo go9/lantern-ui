@@ -1179,12 +1179,6 @@ a.lui-settings-nav-item:hover { background: var(--lantern-surface-hover, var(--l
   container-type: inline-size;
   container-name: lui-page-strip;
 }
-.lui-app-main .lui-page-shell-strip > .lui-page-strip { margin-inline: -1.5rem; padding-inline: 1.5rem; }
-.lui-app-main:has(> .lui-page-shell-strip) { padding-top: 0; }
-@media (max-width: 768px) {
-  .lui-app-main .lui-page-shell-strip > .lui-page-strip { margin-inline: -1.25rem; padding-inline: 1.25rem; }
-  .lui-app-main:has(> .lui-page-shell-strip) { padding-top: 0; }
-}
 .lui-page-strip-trail { display: flex; align-items: center; gap: 0.25rem; flex: 0 1 auto; min-width: 0; }
 .lui-page-strip-trail .lui-page-strip-more { display: none; }
 .lui-page-strip .lui-action-bar {
@@ -1451,18 +1445,18 @@ a.lui-settings-nav-item:hover { background: var(--lantern-surface-hover, var(--l
    grid-rows-based slide panel — client-side via JS.toggle_attribute on
    data-expanded. */
 .lui-nav-sub-chevron { margin-left: auto; font-size: 0.75rem; flex-shrink: 0;
-  color: var(--lantern-fg-subtle);
-  transition: transform var(--lantern-duration) var(--lantern-ease); }
-.lui-nav-item[data-expanded] .lui-nav-sub-chevron { transform: rotate(90deg); }
+  color: var(--lantern-fg-subtle); }
+:is(.lui-nav-item, .lui-nav-disclosure)[data-expanded] .lui-nav-sub-chevron { transform: rotate(90deg); }
 /* A closed panel is hidden, not just zero-height, so its links leave the tab
-   order and the accessibility tree; visibility flips after the slide. */
-.lui-nav-sub-panel { display: grid; grid-template-rows: 0fr; visibility: hidden;
-  transition: grid-template-rows var(--lantern-duration) var(--lantern-ease),
-    visibility 0s linear var(--lantern-duration); }
+   order and the accessibility tree; visibility flips after the slide. Only a
+   person's click slides: a page that loads with open groups stands still. */
+.lui-nav-sub-panel { display: grid; grid-template-rows: 0fr; visibility: hidden; }
 .lui-nav-item[data-expanded] + .lui-nav-sub-panel,
 .lui-nav-row:has(> [data-part="nav-disclosure"][data-expanded]) + .lui-nav-sub-panel {
-  grid-template-rows: 1fr; visibility: visible;
-  transition: grid-template-rows var(--lantern-duration) var(--lantern-ease); }
+  grid-template-rows: 1fr; visibility: visible; }
+.lui-app[data-animate] :is(.lui-nav-sub-panel, .lui-nav-sub-chevron) {
+  transition: grid-template-rows var(--lantern-duration) var(--lantern-ease),
+    transform var(--lantern-duration) var(--lantern-ease), visibility var(--lantern-duration); }
 
 /* Split row: a link, a chevron button for its subnav, and trailing actions
    (pin) as siblings, never nested. */
@@ -1477,7 +1471,6 @@ a.lui-settings-nav-item:hover { background: var(--lantern-surface-hover, var(--l
 .lui-nav-disclosure:focus-visible, .lui-nav-action:focus-visible { outline: none;
   box-shadow: 0 0 0 3px var(--lantern-ring-soft); color: var(--lantern-fg); }
 .lui-nav-disclosure .lui-nav-sub-chevron { margin-left: 0; }
-.lui-nav-disclosure[data-expanded] .lui-nav-sub-chevron { transform: rotate(90deg); }
 .lui-nav-action[aria-pressed="true"] { color: var(--lantern-accent); opacity: 1; }
 .lui-nav-action:disabled { cursor: default; opacity: 0.5; }
 /* Actions appear on hover or focus. Touch has no hover, so they always show
@@ -1506,7 +1499,6 @@ a.lui-settings-nav-item:hover { background: var(--lantern-surface-hover, var(--l
 /* Which segment of the rail you are on. The border lives on the container, so
    the active child overlays its own segment rather than trying to colour part
    of someone else's border. */
-.lui-nav-sub-inner .lui-nav-item { position: relative; }
 .lui-nav-sub-inner .lui-nav-item-active::before {
   content: ""; position: absolute; left: -0.5rem; margin-left: -1px;
   top: 0.15rem; bottom: 0.15rem; width: 2px; border-radius: 1px;

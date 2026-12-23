@@ -89,6 +89,31 @@ defmodule LanternUI.AppShellTest do
   end
 
   # The hook draws the rail's tooltip from the label; a native title would show a second one.
+  # The hook compares these after a patch and after a navigation: a new answer from the
+  # server wins over what the person folded.
+  test "the server says what it wants folded, apart from what is folded now" do
+    for collapsed <- [true, false] do
+      doc = parsed(%{collapsible: true, collapsed: collapsed})
+      assert Floki.attribute(doc, "#app", "data-default-collapsed") == ["#{collapsed}"]
+
+      doc =
+        render(
+          fn assigns ->
+            ~H"""
+            <Layout.nav_item label="Docs" expanded={@open}>
+              <:subnav><Layout.nav_item label="Intro" navigate="/intro" /></:subnav>
+            </Layout.nav_item>
+            """
+          end,
+          %{open: collapsed}
+        )
+        |> Floki.parse_fragment!()
+
+      assert Floki.attribute(doc, "[data-default-expanded]", "data-default-expanded") ==
+               ["#{collapsed}"]
+    end
+  end
+
   test "nav items have no native title" do
     html =
       render(fn assigns ->

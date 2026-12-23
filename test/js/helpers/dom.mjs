@@ -69,7 +69,7 @@ export function mountHook(hook, html, { rootId } = {}) {
   // The hooks reference bare `document` / `window`, which resolve against
   // globalThis at call time. Node's test runner gives each file its own
   // process, so installing them globally is safe within a file.
-  const keys = ["document", "window", "CustomEvent", "Element", "HTMLElement", "Node", "getComputedStyle"]
+  const keys = ["document", "window", "sessionStorage", "CustomEvent", "Element", "HTMLElement", "Node", "getComputedStyle"]
   const previous = Object.fromEntries([...keys, "localStorage"].map((key) => [key, globalThis[key]]))
   for (const key of keys) globalThis[key] = window[key]
   if (typeof globalThis.localStorage === "undefined") globalThis.localStorage = window.localStorage

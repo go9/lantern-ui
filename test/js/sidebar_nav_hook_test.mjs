@@ -146,7 +146,7 @@ test("a retained node whose key changes drops the previous key's state", () => {
 })
 
 test("closing a disclosure persists false, and the click leaves the drawer open", () => {
-  const m = mountHook(hooks.LanternSidebar, SHELL.replace('aria-expanded="false" aria-controls', 'aria-expanded="true" data-expanded aria-controls'), { rootId: "shell" })
+  const m = mountHook(hooks.LanternSidebar, SHELL.replace('data-default-expanded="false"', 'data-default-expanded="true"'), { rootId: "shell" })
   open(m)
   click($(m, "#acme-disclosure"))
   assert.equal(m.window.localStorage.getItem("lui-nav:u1:o1:p-acme"), "false")
@@ -363,7 +363,7 @@ test("a row the action only moved (reorder) gets its focus back", () => {
 // ── folding the sidebar ─────────────────────────────────────────────────────
 
 const FOLD = `
-<div id="shell">
+<div id="shell" data-default-collapsed="false">
   <aside data-part="sidebar">
     <a class="lui-nav-item" href="/a"><span class="lui-nav-item-label">Home</span></a>
     <button data-part="sidebar-collapse" aria-pressed="false" data-tooltip="Expand sidebar">fold</button>
@@ -400,6 +400,31 @@ test("a patch keeps the person's choice", () => {
     m.hook.updated()
     assert.equal(folded(m), true)
     assert.equal(fold(m).getAttribute("aria-pressed"), "true")
+    m.unmount()
+  })
+})
+
+test("folding works when storage is blocked", () => {
+  withStorage({ getItem() { throw new Error("blocked") }, setItem() { throw new Error("blocked") } }, () => {
+    const m = mountHook(hooks.LanternSidebar, FOLD, { rootId: "shell" })
+    click(fold(m))
+    m.hook.updated()
+    assert.equal(folded(m), true)
+    m.unmount()
+  })
+})
+
+test("another `collapsed` from the server wins over the person's choice", () => {
+  withStorage(memoryStorage(), () => {
+    const m = mountHook(hooks.LanternSidebar, FOLD, { rootId: "shell" })
+    click(fold(m))
+    click(fold(m))
+    m.el.dataset.defaultCollapsed = "true"
+    m.hook.updated()
+    assert.equal(folded(m), true)
+    click(fold(m))
+    m.hook.updated()
+    assert.equal(folded(m), false)
     m.unmount()
   })
 })
@@ -464,4 +489,100 @@ test("the restore script applies a kept choice as the page is parsed", async () 
   assert.equal(run("false", "data-collapsed"), false)
   assert.equal(run(null, "data-collapsed"), true)
   assert.equal(run(null), false)
+})
+
+// ── the next page ───────────────────────────────────────────────────────────
+
+const GROUPS = (open, active) => `
+<div id="shell">
+  <aside data-part="sidebar"><div class="lui-app-nav">
+    ${["Forms", "Dates", "Charts"].map((name) => `
+      <button class="lui-nav-item" data-part="nav-disclosure" aria-expanded="${name === open}"
+        data-default-expanded="${name === open}">${name}</button>
+      <a class="lui-nav-item ${name === active ? "lui-nav-item-active" : ""}" href="/${name}">${name}</a>`).join("")}
+  </div></aside>
+</div>`
+
+const openGroups = (m) =>
+  [...m.el.querySelectorAll('[data-part="nav-disclosure"][aria-expanded="true"]')].map((b) => b.textContent)
+
+// A live navigation: the old shell goes, a new one comes, the tab's storage stays.
+function navigate(pages) {
+  const saved = globalThis.sessionStorage
+  const session = memoryStorage()
+  for (const { html, before, act } of pages) {
+    const m = mountHook({ ...hooks.LanternSidebar, mounted() {} }, html, { rootId: "shell" })
+    globalThis.sessionStorage = session
+    before?.(m)
+    hooks.LanternSidebar.mounted.call(m.hook)
+    act(m)
+    m.unmount()
+  }
+  globalThis.sessionStorage = saved
+}
+
+test("open groups and the scroll position are there on the next page", () => {
+  navigate([
+    {
+      html: GROUPS("Forms"),
+      act(m) {
+        const charts = m.el.querySelectorAll("[data-part=nav-disclosure]")[2]
+        click(charts)
+        $(m, ".lui-app-nav").scrollTop = 700
+      },
+    },
+    {
+      html: GROUPS("Dates"),
+      act(m) {
+        assert.deepEqual(openGroups(m), ["Forms", "Dates", "Charts"])
+        assert.equal($(m, ".lui-app-nav").scrollTop, 700)
+      },
+    },
+  ])
+})
+
+test("a closed group stays closed on the next page, until the server opens it", () => {
+  navigate([
+    { html: GROUPS("Forms"), act: (m) => click($(m, "[data-part=nav-disclosure]")) },
+    { html: GROUPS("Dates"), act: (m) => assert.deepEqual(openGroups(m), ["Dates"]) },
+    { html: GROUPS("Forms"), act: (m) => assert.deepEqual(openGroups(m), ["Forms", "Dates"]) },
+  ])
+})
+
+test("in a patch another `expanded` wins, the same one keeps what the person did", () => {
+  const m = mountHook(hooks.LanternSidebar, GROUPS(), { rootId: "shell" })
+  const [forms, dates] = m.el.querySelectorAll("[data-part=nav-disclosure]")
+  for (const button of [forms, dates]) {
+    click(button)
+    button.setAttribute("aria-expanded", "true") // what the button's own phx-click does
+  }
+  m.hook.updated()
+  assert.deepEqual(openGroups(m), ["Forms", "Dates"])
+
+  forms.dataset.defaultExpanded = "true"
+  m.hook.updated()
+  forms.dataset.defaultExpanded = "false"
+  m.hook.updated()
+  assert.deepEqual(openGroups(m), ["Dates"])
+  m.unmount()
+})
+
+test("the current page's item is scrolled into view, and only when it changes", () => {
+  const rect = (top, height) => () => ({ top, bottom: top + height, height })
+  navigate([
+    {
+      html: GROUPS("Forms", "Charts"),
+      before(m) {
+        $(m, ".lui-app-nav").getBoundingClientRect = rect(0, 400)
+        $(m, ".lui-nav-item-active").getBoundingClientRect = rect(900, 30)
+      },
+      act(m) {
+        const nav = $(m, ".lui-app-nav")
+        assert.equal(nav.scrollTop, 715, "in the middle")
+        nav.scrollTop = 0
+        m.hook.updated()
+        assert.equal(nav.scrollTop, 0, "a patch leaves it where the person put it")
+      },
+    },
+  ])
 })

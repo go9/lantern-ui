@@ -10,6 +10,10 @@ defmodule LanternUI.Components.Layout do
   Content-Security-Policy that forbids inline scripts, allow it by its hash:
   `'sha256-RPCWHlgsKepiDNmzz0NmkPnW9bpp2cRWAu/L8PT4ms4='`.
 
+  A page inside the shell brings its own copy of it, so the hook carries over what a
+  person did: the scroll position and which groups are open. The current page's item
+  is scrolled into view.
+
   On a narrow screen the sidebar is a drawer, opened by the button in the bar. It
   behaves as a modal dialog named by `nav_label`: focus moves into it and stays
   there, the rest of the page is inert, and focus returns to the button on close. It
@@ -56,7 +60,7 @@ defmodule LanternUI.Components.Layout do
 
   attr(:collapsed, :boolean,
     default: false,
-    doc: "Folded to the icon rail, until the person chooses otherwise."
+    doc: "Folded to the icon rail, until the person chooses otherwise. Changing it wins again."
   )
 
   attr(:compact, :boolean, default: false, doc: "Opt in to the slim shell topline height.")
@@ -140,6 +144,7 @@ defmodule LanternUI.Components.Layout do
       class={Class.merge(["lui-app", @class])}
       phx-hook="LanternSidebar"
       data-collapsed={@collapsed || nil}
+      data-default-collapsed={to_string(!!@collapsed)}
       data-compact={@compact || nil}
       data-inset={@inset || nil}
       {@rest}
@@ -531,9 +536,10 @@ defmodule LanternUI.Components.Layout do
 
   Pass a `:subnav` slot of nested `nav_item`s to make it an expandable section:
   the item becomes a toggle with a chevron, and the subnav
-  slides open/closed client-side. Use `expanded` for the initial open state
-  (e.g. `expanded={@in_this_section?}`). The subnav is hidden on the icon rail,
-  and a closed subnav's links are out of the tab order.
+  slides open/closed client-side. `expanded` opens it from the server
+  (e.g. `expanded={@in_this_section?}`), and an open one stays open on the next
+  page. The subnav is hidden on the icon rail, and a closed subnav's links are
+  out of the tab order.
 
   Give a `:subnav` item a `navigate`/`patch`/`href` too and the row splits into
   independent controls: the label is a link to the item itself, and a separate
@@ -542,8 +548,8 @@ defmodule LanternUI.Components.Layout do
   at the panel with `aria-controls`.
 
   `storage_key` remembers the open state in localStorage (`lui-nav:<key>`), read
-  back by the shell's `LanternSidebar` hook; `expanded` is only the default
-  until the user chooses. Build the key on the server from trusted ids (user,
+  back by the shell's `LanternSidebar` hook. Without it the browser tab remembers
+  it. Build the key on the server from trusted ids (user,
   org, group), never from params, so one account's choice never reaches another.
 
   An `:action` is a trailing button on the row, a sibling of the link, e.g. a
@@ -573,7 +579,7 @@ defmodule LanternUI.Components.Layout do
 
   attr(:expanded, :boolean,
     default: false,
-    doc: "Initial open state when a `:subnav` is present."
+    doc: "Whether the `:subnav` is open, until a person toggles it. A change wins again."
   )
 
   attr(:icon, :string,
@@ -656,7 +662,7 @@ defmodule LanternUI.Components.Layout do
           aria-controls={@panel_id}
           data-expanded={@expanded || nil}
           data-storage-key={@storage_key}
-          data-default-expanded={@storage_key && to_string(!!@expanded)}
+          data-default-expanded={to_string(!!@expanded)}
           data-part="nav-disclosure"
           phx-click={toggle_disclosure()}
         >
@@ -672,7 +678,7 @@ defmodule LanternUI.Components.Layout do
         aria-controls={@panel_id}
         data-expanded={@expanded || nil}
         data-storage-key={@storage_key}
-        data-default-expanded={@storage_key && to_string(!!@expanded)}
+        data-default-expanded={to_string(!!@expanded)}
         data-part="nav-disclosure"
         phx-click={toggle_disclosure()}
         {@rest}
