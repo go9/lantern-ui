@@ -55,7 +55,7 @@ export const curve = (from, to, letters = 0) => {
   if (x2 >= x1) return [bend(x1, y1, x2, y2, Math.max(Math.round((x2 - x1) / 2), 32)), ...labelAt(x1, y1, x2, y2, letters)]
   // To the box itself: out at the side and in from below.
   if (from.x === to.x && from.y === to.y)
-    return [`M${x1} ${y1}C${x1 + 56} ${y1} ${x1 - 48} ${bottom + 72} ${x1 - 48} ${bottom + 3}`, x1 - 28, bottom + 26]
+    return [`M${x1} ${y1}C${x1 + 56} ${y1} ${x1 - 48} ${bottom + 56} ${x1 - 48} ${bottom + 3}`, x1 - 28, bottom + 20]
 
   const top = Math.max(from.y, to.y)
   const between = top - Math.min(from.y + from.h, to.y + to.h)
@@ -351,7 +351,7 @@ export const LanternFlowCanvas = {
       for (const el of line.el.querySelectorAll("path")) el.setAttribute("d", path)
       text?.setAttribute("x", x)
       text?.setAttribute("y", y)
-      Object.assign(line, { x, y, wide: text?.getBBox?.().width ?? 0 })
+      Object.assign(line, { x, y, label: !!text })
     }
   },
 
@@ -584,8 +584,8 @@ export const LanternFlowCanvas = {
     const line = this.lines.find(({ key }) => key === this.picked)
     cut.hidden = !line
     if (!line) return
-    cut.style.setProperty("--x", line.x + (line.wide && line.wide / 2 + 16))
-    cut.style.setProperty("--y", line.y)
+    cut.style.setProperty("--x", line.x)
+    cut.style.setProperty("--y", line.y - (line.label ? 22 : 0)) // above the label
   },
 
   /** The button of a line in the list for screen readers. It has the focus while the line is selected. */

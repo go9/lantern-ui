@@ -166,14 +166,14 @@ defmodule LanternUI.Components.FlowCanvas do
 
     by_id = Map.new(boxes, &{&1.id, &1})
     selected = assigns.selected && to_string(assigns.selected)
+    cuts = !!(assigns.on_disconnect && !assigns.readonly)
 
     assigns =
       assigns
       |> assign(:boxes, Enum.map(boxes, &Map.put(&1, :selected, &1.id == selected)))
-      |> assign(:lines, Enum.map(lines, &trace(&1, by_id, selected)))
+      |> assign(:lines, Enum.map(lines, &Map.put(trace(&1, by_id, selected), :cut, cuts)))
       |> assign(:view, view(boxes, Enum.map(assigns.start_at || [], fn id -> to_string(id) end)))
-      |> assign(:joins, !!(assigns.on_connect && !assigns.readonly))
-      |> assign(:cuts, !!(assigns.on_disconnect && !assigns.readonly))
+      |> assign(joins: !!(assigns.on_connect && !assigns.readonly), cuts: cuts)
 
     ~H"""
     <div
@@ -181,15 +181,15 @@ defmodule LanternUI.Components.FlowCanvas do
       class={Class.merge(["lui-flow", @class])}
       phx-hook="LanternFlowCanvas"
       data-on-select={@on_select}
-      data-on-connect={!@readonly && @on_connect}
+      data-on-connect={unless_readonly(@on_connect, @readonly)}
       data-on-connect-empty={@on_connect_empty}
-      data-on-disconnect={!@readonly && @on_disconnect}
+      data-on-disconnect={unless_readonly(@on_disconnect, @readonly)}
       data-on-refuse={@on_refuse}
       data-on-move={@on_move}
       data-on-reset={@on_reset}
       data-storage-key={@storage_key}
       data-readonly={@readonly}
-      data-words={@on_connect && !@readonly && words()}
+      data-words={words(@on_connect, @readonly)}
       {@rest}
     >
       <div
@@ -222,7 +222,7 @@ defmodule LanternUI.Components.FlowCanvas do
               data-lit={line.lit}
             >
               <path d={line.path} />
-              <path :if={@cuts} class="lui-flow-hit" d={line.path} />
+              <path :if={line.cut} class="lui-flow-hit" d={line.path} />
               <text :if={line.label} x={line.x} y={line.y}>{line.label}</text>
             </g>
           </svg>
@@ -297,25 +297,12 @@ defmodule LanternUI.Components.FlowCanvas do
           <Icon.icon name={icon} />
         </Button.button>
       </div>
-      <p
-        id={"#{@id}-status"}
-        class="lui-flow-status"
-        data-part="status"
-        role="status"
-        phx-update="ignore"
-        phx-no-format
-      ></p>
-      <p id={"#{@id}-keys"} hidden>
-        {say("Arrow keys pan, plus and minus zoom, zero fits everything.")}
-        {if !@readonly, do: say("On a box, arrow keys move it.")}
-        {if @on_disconnect && !@readonly, do: say("On a connection, Delete removes it.")}
-      </p>
-      <ul :if={@lines != []} class="lui-sr-only" aria-label={say("Connections")}>
-        <li :for={line <- @lines} :key={line.key}>
-          <button :if={@cuts} type="button" data-part="line" value={line.key}>{line.words}</button>
-          {if !@cuts, do: line.words}
-        </li>
-      </ul>
+      <.spoken
+        id={@id}
+        lines={@lines}
+        moves={!@readonly}
+        cuts={@cuts}
+      />
     </div>
     """
   end
@@ -327,7 +314,37 @@ defmodule LanternUI.Components.FlowCanvas do
       {"fit", "Fit to view", "arrows-pointing-out"}
     ]
 
-  defp words, do: Jason.encode!(Map.new(@words, fn {name, text} -> {name, say(text)} end))
+  # The live region, which is also the note at the top, and what only a screen reader gets.
+  defp spoken(assigns) do
+    ~H"""
+    <p
+      id={"#{@id}-status"}
+      class="lui-flow-status"
+      data-part="status"
+      role="status"
+      phx-update="ignore"
+      phx-no-format
+    ></p>
+    <p id={"#{@id}-keys"} hidden>
+      {say("Arrow keys pan, plus and minus zoom, zero fits everything.")}
+      {if @moves, do: say("On a box, arrow keys move it.")}
+      {if @cuts, do: say("On a connection, Delete removes it.")}
+    </p>
+    <ul :if={@lines != []} class="lui-sr-only" aria-label={say("Connections")}>
+      <li :for={line <- @lines} :key={line.key}>
+        <button :if={line.cut} type="button" data-part="line" value={line.key}>{line.words}</button>
+        {if !line.cut, do: line.words}
+      </li>
+    </ul>
+    """
+  end
+
+  defp unless_readonly(event, readonly), do: if(!readonly, do: event)
+
+  defp words(on_connect, readonly) do
+    if on_connect && !readonly,
+      do: Jason.encode!(Map.new(@words, fn {name, text} -> {name, say(text)} end))
+  end
 
   # A text of the canvas itself, in the language of the app.
   defp say(text, values \\ []) do

@@ -203,8 +203,8 @@ defmodule LanternUI.FlowLayout do
 
       # To the box itself: out at the side and in from below.
       from.x == to.x and from.y == to.y ->
-        {"M#{x1} #{y1}C#{x1 + 56} #{y1} #{x1 - 48} #{bottom + 72} #{x1 - 48} #{bottom + 3}",
-         x1 - 28, bottom + 26}
+        {"M#{x1} #{y1}C#{x1 + 56} #{y1} #{x1 - 48} #{bottom + 56} #{x1 - 48} #{bottom + 3}",
+         x1 - 28, bottom + 20}
 
       # The target is behind the source: turn around, between the boxes or below both. A longer
       # line runs a little lower, so that two of them stay apart.
