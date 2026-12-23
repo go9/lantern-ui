@@ -55,7 +55,7 @@ defmodule LanternUI.Components.Inspector do
   attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
   slot(:inner_block, required: true, doc: "Value: text or any inline control.")
 
-  @deprecated "Use description_list/1 with layout=\"dense\" and <:item>. Removed in 0.9.0."
+  @deprecated "Use description_list/1 with layout=\"dense\" and <:item>. Removed in 1.0."
   def property_row(assigns) do
     Deprecated.warn(:property_row, ~s|<.description_list layout="dense"> with <:item>|)
 

@@ -1,7 +1,7 @@
 defmodule LanternUI.Components.IconButton do
   @moduledoc """
   Deprecated alias of `LanternUI.Components.Button.button/1` with `label` on an
-  `icon-*` size. Removed in 0.9.0.
+  `icon-*` size. Removed in 1.0.
 
       <.button size="icon" label="Toggle panel" kbd="]">
         <.icon name="view-columns" />
@@ -54,7 +54,7 @@ defmodule LanternUI.Components.IconButton do
 
   slot(:inner_block, required: true, doc: "The icon.")
 
-  @deprecated "Use button/1 with size=\"icon\" and label. Removed in 0.9.0."
+  @deprecated "Use button/1 with size=\"icon\" and label. Removed in 1.0."
   def icon_button(assigns) do
     Deprecated.warn(:icon_button, ~s|<.button size="icon" label={...}>|)
 

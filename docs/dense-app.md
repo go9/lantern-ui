@@ -114,7 +114,7 @@ that stays with the host until the build-pipeline ticket. The toggle is a
 
 ## Deprecated in 0.8.2
 
-Old names still render. They warn once per node and go away in 0.9.0.
+Old names still render. They warn once per node and go away in 1.0.
 
 | Deprecated | Use instead |
 |---|---|

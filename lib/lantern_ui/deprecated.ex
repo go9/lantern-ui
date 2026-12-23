@@ -13,11 +13,9 @@ defmodule LanternUI.Deprecated do
   @doc """
   Emit a deprecation warning once per BEAM node per component name.
 
-  `removed_in` is the version the component goes away in; it defaults to
-  `"0.9.0"` for the entries that were deprecated before removal dates moved to
-  the registry.
+  `removed_in` is the version the component goes away in.
   """
-  def warn(component, replacement, removed_in \\ "0.9.0")
+  def warn(component, replacement, removed_in \\ "1.0")
       when is_atom(component) and is_binary(replacement) and is_binary(removed_in) do
     key = {__MODULE__, component}
 
@@ -47,28 +45,28 @@ defmodule LanternUI.Deprecated do
         component: :icon_button,
         replacement: ~s|<.button size="icon" label="...">|,
         since: "0.8.2",
-        removed_in: nil,
+        removed_in: "1.0",
         evidence: "eval tasks 01/05 steer models to icon_button; same chrome as button/1"
       },
       %{
         component: :segmented,
         replacement: ~s|<.tabs_list variant="segmented">|,
         since: "0.8.2",
-        removed_in: nil,
+        removed_in: "1.0",
         evidence: "eval tasks 01 + brief steer models to segmented; duplicate filter-chip API"
       },
       %{
         component: :progress_ring,
         replacement: ~s|<.progress shape="ring" ...>|,
         since: "0.8.2",
-        removed_in: nil,
+        removed_in: "1.0",
         evidence: ~s|duplicate of progress/1 shape="ring"; both in eval inventory|
       },
       %{
         component: :property_row,
         replacement: ~s|<.description_list layout="dense"> with <:item>|,
         since: "0.8.2",
-        removed_in: nil,
+        removed_in: "1.0",
         evidence:
           "eval task 03 steers models to property_row; same rows as dense description_list"
       },

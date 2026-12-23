@@ -17,7 +17,7 @@ defmodule LanternUI.DeprecatedTest do
     assert log =~ "#{name}/1 is deprecated"
     assert log =~ "<.button>"
     assert length(Regex.scan(~r/#{name}\/1 is deprecated/, log)) == 1
-    assert length(Regex.scan(~r/#{name}\/1 is deprecated and will be removed in 0.9.0/, log)) == 1
+    assert length(Regex.scan(~r/#{name}\/1 is deprecated and will be removed in 1.0;/, log)) == 1
   end
 
   test "warn/3 names the removal version the entry declares" do
@@ -32,9 +32,12 @@ defmodule LanternUI.DeprecatedTest do
   end
 
   test "every deprecated entry names its since version, removal version or nil, and replacement" do
+    version = Mix.Project.config()[:version]
+
     for entry <- LanternUI.Deprecated.deprecated() do
       assert is_binary(entry.since)
-      assert is_binary(entry.removed_in) or is_nil(entry.removed_in)
+      # A removal date this release has already passed is a wrong promise.
+      if entry.removed_in, do: assert(Version.compare(entry.removed_in <> ".0", version) == :gt)
       assert is_binary(entry.replacement)
     end
   end
@@ -63,5 +66,12 @@ defmodule LanternUI.PageHeaderDeprecationTest do
              1
 
     assert log =~ "use <.page_shell> instead"
+  end
+
+  test "compile warnings name no release that is already out" do
+    for file <- Path.wildcard("lib/lantern_ui/components/*.ex"),
+        [_, version] <- Regex.scan(~r/Removed in ([\d.]+\d)/, File.read!(file)) do
+      assert version == "1.0", "#{file} promises removal in #{version}"
+    end
   end
 end

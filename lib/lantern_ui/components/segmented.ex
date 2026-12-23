@@ -1,7 +1,7 @@
 defmodule LanternUI.Components.Segmented do
   @moduledoc """
   Deprecated alias of `LanternUI.Components.Tabs.tabs_list/1` with
-  `variant="segmented"`. Removed in 0.9.0.
+  `variant="segmented"`. Removed in 1.0.
 
       <.tabs_list id="scope" variant="segmented" size="sm" active_tab={@scope} aria-label="View">
         <:tab name="all" patch={~p"/tickets"}>All</:tab>
@@ -39,7 +39,7 @@ defmodule LanternUI.Components.Segmented do
     attr(:"phx-target", :any)
   end
 
-  @deprecated "Use tabs_list/1 with variant=\"segmented\". Removed in 0.9.0."
+  @deprecated "Use tabs_list/1 with variant=\"segmented\". Removed in 1.0."
   def segmented(assigns) do
     Deprecated.warn(:segmented, ~s|<.tabs_list variant="segmented"> with <:tab> slots|)
 
