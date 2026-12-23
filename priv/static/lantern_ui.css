@@ -4312,8 +4312,15 @@ a.lui-waterfall-lane-inner:focus-visible {
   color: var(--lantern-fg);
 }
 
+/* A column nothing uses takes no width. */
+.lui-log-view:not(:has(.lui-log-line-at)) { --lui-log-view-gutter-w: 0rem; }
+.lui-log-view:not(:has(.lui-log-line-channel)) { --lui-log-view-channel-w: 0rem; }
+/* A long line is as wide as its text, so the view can scroll to the end. */
+.lui-log-view:not([data-wrap]) .lui-log-line { width: max-content; min-width: 100%; }
+
 .lui-log-view-header {
   position: sticky;
+  left: 0;
   top: 0;
   z-index: 2;
   display: flex;
@@ -4387,8 +4394,6 @@ a.lui-waterfall-lane-inner:focus-visible {
   grid-column: 3;
   min-width: 0;
   white-space: pre;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .lui-log-line-meta {
@@ -4401,7 +4406,6 @@ a.lui-waterfall-lane-inner:focus-visible {
 .lui-log-view[data-wrap="true"] .lui-log-line-body {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  overflow: visible;
 }
 
 .lui-log-line-details > summary {
@@ -4423,6 +4427,7 @@ a.lui-waterfall-lane-inner:focus-visible {
 }
 
 .lui-log-line-detail {
+  contain: inline-size;
   padding: 0.5rem 0.75rem 0.625rem
     calc(var(--lui-log-view-gutter-w) + 0.75rem);
   font-family: var(--lantern-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
@@ -4440,7 +4445,7 @@ a.lui-waterfall-lane-inner:focus-visible {
 }
 
 .lui-log-line[data-selected="true"] {
-  border-left-color: var(--lantern-accent);
+  box-shadow: inset 0 0 0 1px var(--lantern-accent);
   background: var(--lantern-surface-hover);
 }
 
@@ -5907,6 +5912,7 @@ a.lui-waterfall-lane-inner:focus-visible {
   font-size: var(--lantern-text-mono-meta);
   line-height: var(--lantern-text-mono-meta-leading);
 }
+.lui-log-view:focus-visible,
 .lui-diff:focus-visible {
   outline: 2px solid var(--lantern-ring);
   outline-offset: -2px;
