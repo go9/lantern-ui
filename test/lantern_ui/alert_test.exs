@@ -71,23 +71,17 @@ defmodule LanternUI.AlertTest do
     assert Floki.attribute(server, "aria-label") == ["Close"]
   end
 
-  test "dismissing moves the focus to what comes next, then hides the alert or does on_close" do
+  test "the dismiss button hides its own alert, whatever the id, or does on_close" do
     assigns = %{js: Phoenix.LiveView.JS.push("bye")}
+    click = fn rendered -> rendered |> parse() |> Floki.attribute("button", "phx-click") end
 
-    ops = fn rendered ->
-      [click] = rendered |> parse() |> Floki.attribute("button", "phx-click")
-      Jason.decode!(click)
-    end
+    assert [hide] = click.(~H'<Alert.alert id="sync:1.2" closable />')
+    assert Jason.decode!(hide) == [["hide", %{"to" => %{"closest" => ".lui-alert"}}]]
 
-    focus = [["focus", %{"to" => "#a + *"}], ["focus_first", %{"to" => "#a + *"}]]
-
-    assert ops.(~H'<Alert.alert id="a" closable />') == focus ++ [["hide", %{"to" => "#a"}]]
-
-    assert ops.(~H'<Alert.alert id="a" on_close="bye" />') ==
-             focus ++ [["push", %{"event" => "bye"}]]
-
-    assert ops.(~H'<Alert.alert id="a" on_close={@js} />') ==
-             focus ++ [["push", %{"event" => "bye"}]]
+    assert click.(~H'<Alert.alert on_close="bye" />') == ["bye"]
+    assert click.(~H"<Alert.alert on_close={:bye} />") == ["bye"]
+    assert [push] = click.(~H'<Alert.alert on_close={@js} />')
+    assert Jason.decode!(push) == [["push", %{"event" => "bye"}]]
   end
 
   test "hide_close={false} still shows the button, and says to use closable" do

@@ -19,7 +19,6 @@ write it as a plain string.
 CSS and tests that look inside:
 
 - `[data-tone]` on `.lui-alert` and `.lui-dt-stat` is `[data-color]`, `--lui-stat-tone-c` is `--lui-stat-c`, and `.lui-kbd-sep` is gone.
-- The dismiss button of an alert has a `JS` command in `phx-click`, also when `on_close` is an event name: it moves the focus first.
 - `promo` is violet (`--lantern-chart-6`) on badges, alerts and stat cards, unless you set `--lantern-accent-text`.
 
 ## Unreleased table View control

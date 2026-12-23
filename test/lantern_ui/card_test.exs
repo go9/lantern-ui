@@ -144,7 +144,7 @@ defmodule LanternUI.CardTest do
   test "long words wrap in the body and the foot, and actions make room for the title" do
     css = File.read!("priv/static/lantern_ui.css")
     assert css =~ ~r/\.lui-card \{[^}]*overflow-wrap: break-word;/
-    assert css =~ ~r/\.lui-card-foot \{[^}]*overflow-wrap: anywhere;/
+    assert css =~ ~r/\.lui-card-foot \{[^}]*overflow-wrap: break-word;/
     assert css =~ ~r/\.lui-card-head \{[^}]*flex-wrap: wrap;/
     assert css =~ ~r/\.lui-card-headtext \{ flex: 1 1 8rem;[^}]*overflow-wrap: anywhere;/
   end

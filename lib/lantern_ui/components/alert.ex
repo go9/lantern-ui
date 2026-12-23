@@ -33,7 +33,13 @@ defmodule LanternUI.Components.Alert do
   )
 
   attr(:hide_icon, :boolean, default: false, doc: "Leave out the icon.")
-  attr(:closable, :boolean, default: false, doc: "Show the dismiss button.")
+
+  attr(:closable, :boolean,
+    default: false,
+    doc:
+      "Show the dismiss button. A dismissed alert stays away; give the next message its own `id`."
+  )
+
   attr(:hide_close, :boolean, default: nil, doc: "Deprecated: use `closable`.")
 
   attr(:role, :string,
@@ -102,24 +108,12 @@ defmodule LanternUI.Components.Alert do
         class="lui-alert-close"
         data-part="dismiss"
         aria-label={@dismiss_label || "Close"}
-        phx-click={dismiss(@id, @on_close)}
+        phx-click={@on_close || JS.hide(to: {:closest, ".lui-alert"})}
       >
         <Icon.icon name="x-mark" />
       </button>
     </div>
     """
-  end
-
-  # The button goes away with the focus on it, so what comes next gets the focus.
-  defp dismiss(id, on_close) do
-    next = "##{id} + *"
-    js = JS.focus(to: next) |> JS.focus_first(to: next)
-
-    case on_close do
-      %JS{} -> JS.concat(js, on_close)
-      event when is_binary(event) -> JS.push(js, event)
-      _ -> JS.hide(js, to: "##{id}")
-    end
   end
 
   defp default_icon("success"), do: "check-circle"

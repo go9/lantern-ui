@@ -4533,9 +4533,10 @@ a.lui-waterfall-lane-inner:focus-visible {
    inside its padding; the head keeps its own spacing above it. */
 .lui-card-body-flush { padding: 0; }
 .lui-card-head + .lui-card-body-flush { margin-top: 0.85rem; }
+.lui-card-foot > * { min-width: 0; }
 .lui-card-foot { padding: 0.7rem 1rem; border-top: 1px solid var(--lantern-border);
   font-size: var(--lantern-text-sm); color: var(--lantern-fg-muted);
-  display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; overflow-wrap: anywhere; }
+  display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; overflow-wrap: break-word; }
 /* Vertical stack — one gap for a run of fields, sections, or cards, so pages
    never depend on margin-collapsing or host utilities for rhythm. */
 .lui-stack { display: flex; flex-direction: column; min-width: 0; gap: var(--lui-stack-gap, 0.75rem); }
