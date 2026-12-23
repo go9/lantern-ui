@@ -36,7 +36,7 @@ Use function-and-arity exclusions only for real local collisions. Leave comment 
 |---|---|
 | bespoke shell/sidebar | `app_shell`, `nav_group`, `nav_item` |
 | raw table/rows | `data_table` or `resource_list` |
-| hand-built breadcrumb | `breadcrumb_bar`, rendered once by layout |
+| hand-built breadcrumb, page title, page buttons | `page_shell layout="strip"`, once in each page |
 | metric cards | `stat_card`, `stat_grid`, or data-table stats |
 | empty/loading state | `empty_state`, `loading`, `skeleton` |
 | hardcoded colors | semantic Lantern tokens |
@@ -54,7 +54,7 @@ In flex columns, an `overflow-*` child may shrink unexpectedly. Add `shrink-0` t
 
 Use `data_table` for searchable/filterable/sortable/paginated data. Use `resource_list` for small resource collections without table machinery.
 
-Grouped tables and group headers are banned; use a flat list with a status column + filter chips. When the existing UI groups rows under headers, flatten it: per-row status, rows ordered by status then recency, counts preserved in the filter.
+A list is flat: status is a column and a filter, never a heading above rows. Only rows that the reader pinned get a band, with `group` of `data_table`. When the existing UI groups rows under headers, flatten it: status on each row, rows ordered by status and then by date, the counts in the filter.
 
 Decide explicitly:
 
@@ -66,9 +66,9 @@ Decide explicitly:
 
 Record identity links to its own route. Do not use inline row expansion as substitute for detail page.
 
-## 5. Breadcrumb ownership
+## 5. Title, breadcrumbs and actions
 
-Render breadcrumbs exactly once, normally in application layout. Page-level actions belong in breadcrumb action slot. When actions fold into overflow menu, destination and confirmation attrs must be slot attrs because fallback renderer may not render inner body.
+The title of a page is in its header, once: `title` of `page_shell`. Nothing in the body repeats it. The way back is its `breadcrumbs` and the page's buttons are its `actions`. Take all three out of the application layout. `lantern-page` describes a page in full: `mix lantern.install_skills` installs it.
 
 ## 6. Tokens
 
@@ -87,7 +87,7 @@ No temporary reusable hand-roll.
 
 Run application tests plus rendered-page checks. Confirm:
 
-- one breadcrumb source
+- one title and one trail on each page
 - all navigation destinations reachable
 - no missing named-slot content
 - tables fit intended viewport and pagination remains reachable

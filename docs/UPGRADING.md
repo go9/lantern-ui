@@ -10,6 +10,19 @@ write it as a plain string. What still works until 1.0 warns too.
 An optional attribute that is `nil` has its default. The words that Lantern writes itself, such as
 "Close", can be translated: see `config :lantern_ui, :translate` in the `LanternUI` module.
 
+### Pages, and what agents read
+
+| Before | Now |
+|---|---|
+| `mix lantern_ui.install_skills` | `mix lantern.install_skills`. It installs one skill, `lantern-page`, in `.claude/skills` and `.agents/skills`, and fails when your `AGENTS.md` or `CLAUDE.md` names a skill that is not there |
+| the skills `phoenix-page-design` and `lantern-recipes` | `lantern-page`. Delete the two folders |
+| the table of all components in `AGENTS.md` | `mix lantern.inventory` writes `COMPONENTS.md`: your own components, then those of Lantern |
+| `docs/page-recipes.md`, and the dashboard, index, detail and settings blocks | `mix lantern.gen.page` writes these pages |
+| `<.page_heading title="Orders">` | nothing: `title` of `page_shell` is the title. It still works and warns until 1.0 |
+| `title` of `settings_page` | optional. Leave it out when `page_shell` has the same title |
+| an `action_bar` or `page_shell` with one action has a "…" menu | it has none; the action is always there |
+| `mix lantern.lint` | it also finds a title that is there twice, a card in a card, two solid buttons, a form without an `id`, and a click that only shows or hides something. `allow_rules` in `.lantern-lint.json` turns a rule off for a file |
+
 ### Badges, alerts, cards and the other basics
 
 | Before | Now |

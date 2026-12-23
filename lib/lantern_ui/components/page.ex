@@ -1,30 +1,28 @@
 defmodule LanternUI.Components.Page do
   @moduledoc """
-  Page-body geometry shared by the index, detail and settings recipes: one
-  container (named width, gutters), one body heading, one section, the index
-  toolbar and the detail layout. The shell owns chrome, the table owns row
-  geometry; these own width, gutters and section rhythm.
+  What goes in the body of a page, under the title that `page_shell/1` shows: a width, sections,
+  a toolbar and a column at the side.
 
-      <.page_shell id="projects" layout="bare" title="Projects">
-        <.page_container>
-          <.page_heading title="Projects" lead="Everything we are watching for you.">
-            <:actions><.button size="sm" variant="solid">New project</.button></:actions>
-          </.page_heading>
-          <.index_toolbar>
-            <:search><.input id="q" name="q" type="search" placeholder="Search projects" /></:search>
-            <:filters><.button size="sm" variant="outline">Filters</.button></:filters>
-          </.index_toolbar>
-          <.data_table …/>
-        </.page_container>
+      <.page_shell id="order" layout="strip" title={@order.name} breadcrumbs={@crumbs}>
+        <.detail_layout>
+          <.page_section id="about" title="About">{@order.about}</.page_section>
+          <:rail>
+            <.page_section id="details" title="Details">
+              <.description_list layout="dense">
+                <:item label="Owner">{@order.owner}</:item>
+              </.description_list>
+            </.page_section>
+          </:rail>
+        </.detail_layout>
       </.page_shell>
 
-  Widths are named tokens (`--lui-page-w-*`), not per-page maxima: `narrow`
-  (forms, settings), `default`, `wide` (overviews) and `full`. The body heading
-  is an `h2`: `page_shell` owns the page's `h1`.
+  The widths of `page_container/1` are tokens (`--lui-page-w-*`): `narrow` for a form,
+  `default`, `wide` and `full`.
   """
   use Phoenix.Component
 
   alias LanternUI.Class
+  alias LanternUI.Deprecated
 
   attr(:width, :string,
     default: "default",
@@ -34,7 +32,7 @@ defmodule LanternUI.Components.Page do
 
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
   attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
-  slot(:inner_block, required: true, doc: "Page content: heading, toolbar, sections.")
+  slot(:inner_block, required: true, doc: "Page content: toolbar, sections, a form.")
 
   @doc "The page container: left-aligned, named max width, page gutters, one section gap."
   def page_container(assigns) do
@@ -51,8 +49,11 @@ defmodule LanternUI.Components.Page do
   attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
   slot(:actions, doc: "The page's primary action(s), right-aligned.")
 
-  @doc "Body heading with an optional lead and the page's primary action."
+  @doc "A title in the body of a page. Deprecated: `page_shell/1` shows the title."
+  @deprecated "Use the title and the actions of page_shell/1 instead. page_heading/1 is removed in 1.0."
   def page_heading(assigns) do
+    Deprecated.warn(:page_heading, "the title and the actions of <.page_shell>", "1.0")
+
     ~H"""
     <header class={Class.merge(["lui-page-heading", @class])} data-page-heading {@rest}>
       <div class="lui-page-heading-text">
@@ -100,7 +101,7 @@ defmodule LanternUI.Components.Page do
   slot(:filters, doc: "Filter controls; keep to one button or chip row.")
 
   slot(:actions,
-    doc: "Secondary actions, right-aligned. The primary action lives in the heading."
+    doc: "More controls, at the right. The actions of the page go in `page_shell/1`."
   )
 
   @doc "One toolbar row: search, view toggle, filters, then actions pushed right."

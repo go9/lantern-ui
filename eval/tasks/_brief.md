@@ -6,9 +6,8 @@ already a dependency — check `mix.exs` for the pinned version.
 
 ## Hard constraints (violations fail the task)
 
-1. **Flat lists only.** Grouped lists/tables — tinted collapsible group headers
-   over row groups (`group_band`, or any hand-rolled equivalent) — are a banned
-   design. Use a flat list or `data_table` plus a status column and filter chips.
+1. **Flat lists only.** Status is a column and a filter, never a heading above
+   rows. Only rows that the reader pinned get a band.
 2. **Use lantern components where one exists** (`button` with `size="icon"`
    for icon-only actions, `badge`, `card`, `table`/`data_table`, `modal` /
    `alert_dialog`, `toast_group` + `LanternUI.send_toast/3`, `form` inputs,

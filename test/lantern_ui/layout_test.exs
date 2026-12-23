@@ -1103,7 +1103,7 @@ defmodule LanternUI.LayoutTest do
       assert length(Floki.find(doc, "h1[data-page-title]")) == 1
       assert [_] = Floki.find(strip, "[data-page-actions]")
       assert [_] = Floki.find(strip, ".lui-action-bar-notice")
-      assert Floki.find(strip, "[data-page-actions] .lui-action-bar-menu") != []
+      assert Floki.find(strip, "[data-page-actions] .lui-action-bar-action") != []
 
       assert Floki.find(doc, "[data-page-shell][data-page-layout='strip'][data-page-has-actions]") !=
                []

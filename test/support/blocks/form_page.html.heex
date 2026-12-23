@@ -1,0 +1,31 @@
+<.page_shell
+  id="ticket-new-shell"
+  layout="strip"
+  title="New ticket"
+  breadcrumbs={[%{label: "Tickets", navigate: "/tickets"}]}
+>
+  <.page_container width="narrow">
+    <.form
+      for={@form}
+      id="ticket-form"
+      class="lui-form-stack"
+      phx-change="validate"
+      phx-submit="save"
+    >
+      <.form_group>
+        <.input field={@form[:title]} label="Title" />
+        <.textarea field={@form[:body]} label="Description" help_text="Markdown works here." />
+        <.select
+          field={@form[:status]}
+          label="Status"
+          options={[{"To do", "todo"}, {"In progress", "in_progress"}]}
+          prompt="Pick a status"
+        />
+      </.form_group>
+      <.form_actions>
+        <.button variant="ghost" navigate="/tickets">Cancel</.button>
+        <.button variant="solid" type="submit">Create ticket</.button>
+      </.form_actions>
+    </.form>
+  </.page_container>
+</.page_shell>

@@ -1,7 +1,7 @@
 defmodule LanternUI.BlocksGallery do
   @moduledoc """
-  Static gallery of the eight step-2 page blocks (flicker #3420): app_shell,
-  dashboard, index, detail, settings, form, login, destructive.
+  Static gallery of the page blocks in docs/recipes.md: app_shell, form_page,
+  login, destructive.
 
   Rendered by `LanternUI.BlocksTest` into `test/fixtures/blocks_gallery/`
   as full HTML documents (CSS inlined) in the default theme and the shadcn

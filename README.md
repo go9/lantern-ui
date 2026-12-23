@@ -89,6 +89,7 @@ end
 [Component notes](docs/components.md) · [Upgrading](docs/UPGRADING.md) · [Changelog](CHANGELOG.md) ·
 [Working on the library](https://github.com/go9/lantern-ui/blob/main/AGENTS.md)
 
-For coding agents: [`llms.txt`](https://github.com/go9/lantern-ui/blob/main/llms.txt), `mix lantern_ui.install_skills` and `mix lantern.lint`.
+For coding agents: [`llms.txt`](https://github.com/go9/lantern-ui/blob/main/llms.txt), `mix lantern.install_skills`,
+`mix lantern.gen.page list Orders`, `mix lantern.inventory` and `mix lantern.lint`.
 
 MIT, see [LICENSE](LICENSE).

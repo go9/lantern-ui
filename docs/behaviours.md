@@ -118,7 +118,7 @@ renders a Zag widget.
 
 ## Action bar promotion
 
-`action_bar/1` and `page_shell/1` render every action twice: an inline copy in
+`action_bar/1` and `page_shell/1` render two or more actions twice: an inline copy in
 `.lui-action-bar-inline` and an item in the "More" menu. `LanternActionBar` runs on
 the bar root and writes `data-promoted="3"`, `"2"`, or `"1"` from the bar's own
 width (above 1100px, 740px to 1100px, below 740px). The CSS then hides the inline
@@ -126,7 +126,8 @@ copies after the first N children of the inline row, where N is `data-promoted`
 (`.lui-action-bar[data-promoted="2"] .lui-action-bar-inline > :nth-child(n + 3)`).
 Without the hook, container queries on the bar apply the same tiers. The hook
 never moves DOM nodes, so LiveView patches stay safe, and the menu always lists
-every action. Action ids must be unique within a bar: a duplicate raises
+every action. One action on its own is always inline and has no menu.
+Action ids must be unique within a bar: a duplicate raises
 `ArgumentError`. An action without an id (or with an empty one) is named
 `action-N` by its position. The raw id is kept in `data-action-id`. The DOM id is
 built from a URL-safe encoding of it, so any id is safe in an attribute:
@@ -154,6 +155,7 @@ to tear down on any redirect.
 ```heex
 <.page_shell
   id="tickets-shell"
+  layout="strip"
   title="Tickets"
   breadcrumbs={@crumbs}
   actions={@actions}
@@ -167,7 +169,8 @@ to tear down on any redirect.
 
 ## Page layouts: stacked and strip
 
-`page_shell/1` has two layouts, chosen by `layout` (default `"stacked"`).
+`page_shell/1` has two layouts, chosen by `layout`. Write `layout="strip"` in a new
+page. The default is `"stacked"`, so that existing pages stay as they are.
 `"stacked"` renders the breadcrumb topline, then the floating action row. Both
 rows are sticky under the app bar, and the floating row stays transparent. This is
 the 0.10 markup.

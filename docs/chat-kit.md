@@ -118,15 +118,15 @@ the latest content.
 
 ## Inbox conversation recipe
 
-Copy the **Conversation thread** recipe in `docs/recipes.md` (and
-`skills/lantern-recipes`) instead of inventing a chat framework. It composes
-`list_row` + `avatar` + `message` + `message_scroller` + `card` + `textarea`:
+Copy the **Conversation thread** recipe in `docs/recipes.md`
+instead of inventing a chat framework. It composes `list_row` + `avatar` +
+`message` + `message_scroller` + `textarea`:
 
 - Appending while the reader is in history does not steal the viewport; Jump
   to latest resumes follow.
 - The composer is a LiveView form: `phx-change` keeps `@draft`, and a rejected
   send shows an alert without clearing that assign.
-- Action cards in the stream use stable button ids so a patch cannot drop
+- Buttons in the stream have stable button ids so a patch cannot drop
   focus.
 
 Autosize and Enter-versus-Shift+Enter (with an IME guard) are a separate

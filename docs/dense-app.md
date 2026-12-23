@@ -19,10 +19,7 @@ works this release) and `side_panel_toggle`.
 </.list_row>
 ```
 
-Grouped tables and group headers are banned. A page that listed rows under
-tinted collapsible group headers becomes one flat list: a status column on
-each row, rows ordered by status then recency, and quick-filter chips or a
-tabs-free filter — see [Recipes](recipes.md).
+A list is flat: status is a column and a filter, never a heading above rows. Only rows that the reader pinned get a band, with `group` of `data_table`.
 
 ## Inspector rail
 
