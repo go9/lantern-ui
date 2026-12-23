@@ -10,7 +10,7 @@ defmodule LanternUI.ColorInputTest do
     fun.(Map.put(assigns, :__changed__, nil)) |> rendered_to_string()
   end
 
-  test "renders a native color input carrying name and value, plus label and hex readout" do
+  test "the hex posts, and the picker beside it does not" do
     html =
       render(fn assigns ->
         ~H"""
@@ -18,13 +18,11 @@ defmodule LanternUI.ColorInputTest do
         """
       end)
 
-    assert html =~ ~s(type="color")
-    assert html =~ ~s(name="theme[primary]")
-    assert html =~ ~s(value="#4f46e5")
+    doc = Floki.parse_fragment!(html)
+    assert Floki.attribute(doc, "[name]", "name") == ["theme[primary]"]
+    assert Floki.attribute(doc, "input[type=text]", "value") == ["#4f46e5"]
+    assert Floki.attribute(doc, "input[type=color]", "value") == ["#4f46e5"]
     assert html =~ "Primary"
-    # read-only hex readout is display-only (not a submitted control)
-    assert html =~ ~s(<span class="lui-color-hex" aria-hidden="true">#4f46e5</span>)
-    refute html =~ ~s(type="hidden")
   end
 
   test "FormField clause derives id, name, and value" do

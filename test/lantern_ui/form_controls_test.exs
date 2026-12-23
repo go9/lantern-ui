@@ -326,12 +326,13 @@ defmodule LanternUI.FormControlsTest do
   end
 
   describe "color_input" do
-    test "an empty value is black, in the swatch and in the text" do
+    test "an empty value stays empty; the picker, which posts nothing, needs a colour" do
       for value <- [nil, ""] do
         assigns = %{value: value}
         doc = parse(~H|<.color_input name="c" value={@value} />|)
+        assert values(doc, "input[name=c]", "value") == [""]
         assert values(doc, "input[type=color]", "value") == ["#000000"]
-        assert Floki.text(Floki.find(doc, ".lui-color-hex")) == "#000000"
+        assert values(doc, "input[type=color]", "name") == []
       end
     end
 
