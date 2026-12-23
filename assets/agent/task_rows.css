@@ -1,4 +1,4 @@
-.lui-agent-task-rows { display: grid; gap: 0.5rem; width: 100%; max-width: 27.5rem; }
+.lui-agent-task-rows { container-type: inline-size; display: grid; gap: 0.5rem; width: 100%; max-width: 27.5rem; }
 .lui-agent-task-rows[data-variant="list"] { gap: 0; overflow: hidden; }
 
 .lui-agent-task { color: var(--lantern-fg); font-family: var(--lantern-font); font-size: var(--lui-agent-text); line-height: 1.5; }
@@ -36,8 +36,8 @@
 .lui-agent-task-head > .lui-agent-task-text { flex: 1 1 10rem; min-width: 0; }
 .lui-agent-task-name { overflow-wrap: anywhere; }
 .lui-agent-task-rows .lui-agent-task-name { font-weight: 500; }
-.lui-agent-task-rows .lui-agent-task-name,
-.lui-agent-task-name > button { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* On a phone the check is enough, and the name gets the room. */
+@container (max-width: 24rem) { .lui-agent-task-rows .lui-agent-tag[data-color="success"] { display: none; } }
 .lui-agent-task-name > button { display: block; width: 100%; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; outline: none; }
 /* The whole line is the button. */
 .lui-agent-task-name > button::after { content: ""; position: absolute; inset: 0; border-radius: 1.375rem; }

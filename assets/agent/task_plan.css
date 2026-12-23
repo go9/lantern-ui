@@ -24,11 +24,11 @@
 
 .lui-agent-plan .lui-agent-plan-line { display: flex; align-items: center; gap: 0.625rem; width: 100%; padding-inline: 0.875rem 1rem; font-size: var(--lui-agent-text-sm); color: var(--lantern-fg-muted); cursor: pointer; transition: background-color 150ms ease; }
 .lui-agent-plan-line:hover { background: var(--lui-agent-inset); }
-.lui-agent-plan-line > span:nth-child(2) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 2.75rem; }
+.lui-agent-plan-line > span:nth-child(2) { flex: 1; min-width: 0; padding-block: 0.625rem; }
 .lui-agent-plan-line > .lui-icon { flex: none; width: 0.9375rem; height: 0.9375rem; stroke-width: 2.2; color: var(--lui-agent-mark); }
 
 .lui-agent-plan-head { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0.25rem 0.625rem 0 0.875rem; }
-.lui-agent-plan-head > strong { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.lui-agent-plan-head > strong { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; font-weight: 500; }
 .lui-agent-plan-head > span:not([class]) { flex: none; font-size: var(--lui-agent-text-xs); font-variant-numeric: tabular-nums; color: var(--lantern-fg-subtle); }
 .lui-agent-plan-head > .lui-agent-timer { font-size: var(--lui-agent-text-2xs); margin-inline-start: auto; animation: lui-agent-fade 200ms ease; }
 .lui-agent-plan-head > .lui-btn { margin-inline-start: auto; border-radius: 999px; }
@@ -40,13 +40,13 @@
 .lui-agent-plan-steps { padding: 0 0.875rem 0.25rem !important; }
 .lui-agent-plan-steps > li { padding-bottom: 0.375rem; }
 .lui-agent-plan-step { display: flex; align-items: center; gap: 0.625rem; min-height: 1.875rem; padding-top: 0.375rem; box-sizing: border-box; }
-.lui-agent-plan-text { display: grid; flex: 1; min-width: 0; line-height: 1.5rem; transition: color 200ms ease; }
-.lui-agent-plan-text > span { grid-area: 1 / 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: opacity 200ms ease; }
+.lui-agent-plan-text { display: grid; flex: 1; min-width: 0; line-height: 1.25rem; transition: color 200ms ease; }
+.lui-agent-plan-text > span { grid-area: 1 / 1; overflow-wrap: anywhere; transition: opacity 200ms ease; }
 .lui-agent-plan-text > span[aria-hidden] { opacity: 0; }
 .lui-agent-plan-text > span[aria-hidden] > .lui-agent-shimmer { animation: none; }
 :is([data-state="done"], [data-state="stopped"]) > .lui-agent-plan-step > .lui-agent-plan-text { color: var(--lantern-fg-muted); }
 [data-state="skipped"] > .lui-agent-plan-step > .lui-agent-plan-text { color: var(--lantern-fg-subtle); text-decoration: line-through; }
-.lui-agent-plan-result { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--lui-agent-text-2xs); font-variant-numeric: tabular-nums; color: var(--lantern-fg-subtle); animation: lui-agent-fade 250ms var(--lui-agent-ease); }
+.lui-agent-plan-result { flex: none; max-width: 45%; overflow-wrap: anywhere; text-align: end; font-size: var(--lui-agent-text-2xs); font-variant-numeric: tabular-nums; color: var(--lantern-fg-subtle); animation: lui-agent-fade 250ms var(--lui-agent-ease); }
 [data-state="done"] > * > .lui-agent-plan-result { font-family: var(--lantern-font-mono); }
 
 .lui-agent-plan-mark { position: relative; display: grid; place-items: center; flex: none; width: 1rem; height: 1rem; border-radius: 999px; background: var(--lui-agent-success); color: var(--lantern-success-fg); animation: lui-agent-land 220ms var(--lui-agent-ease); }

@@ -44,6 +44,8 @@ defmodule LanternUI.Agent.AgentScreenTest do
     assert [_] = Floki.find(dialog, ~s(button[aria-label="Open Ada's screen"][data-part="open"]))
     assert [_] = Floki.find(dialog, ~s(button[aria-label="Collapse"][data-part="close"]))
     assert length(Floki.find(html, "img")) == 1
+    assert text(dialog, ".lui-agent-screen-bar strong") == "Ada"
+    assert text(html, ".lui-agent-screen-name") == "Ada's screen"
   end
 
   test "nothing to open or to point at while it connects, and screen readers hear it once" do
