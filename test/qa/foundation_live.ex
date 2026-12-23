@@ -50,6 +50,18 @@ defmodule LanternUI.QA.FoundationLive do
     <.menu id="menu" label="Menu">
       <.menu_item>First</.menu_item>
     </.menu>
+    <.modal id="modal"><p>Modal</p></.modal>
+    <.alert_dialog id="alert">
+      <:title>Delete this project?</:title>
+      <:description>This removes the project and every file in it. You cannot undo it.</:description>
+      <:cancel><.button>Cancel</.button></:cancel>
+      <:action><.button color="danger">Delete</.button></:action>
+    </.alert_dialog>
+    <.command id="command" label="Command"><.command_item value="a">A</.command_item></.command>
+    <.sheet id="sheet" title="Sheet"><p>Sheet</p></.sheet>
+    <.side_panel_toggle id="panel-toggle" panel_id="tick" panel_key="qa" open label="Panel" />
+    <.button id="pressed-other" pressed><.icon name="funnel" /></.button>
+    <.button id="pressed-bookmark" pressed><.icon name="bookmark" /></.button>
     <button id="refuse" phx-click="refuse">Refuse changes</button>
     """
   end

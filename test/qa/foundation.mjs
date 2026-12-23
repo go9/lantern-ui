@@ -4,6 +4,7 @@ import assert from "node:assert/strict"
 import puppeteer from "puppeteer-core"
 
 const BASE = process.env.BASE || "http://127.0.0.1:4013"
+await fetch(`${BASE}/foundation`) // stop here when no server is running
 const browser = await puppeteer.launch({
   executablePath: process.env.CHROME_PATH || "/usr/bin/chromium",
   headless: true,
@@ -79,6 +80,29 @@ check("select: a controlled select follows the server", async (page) => {
   await pick(page, "controlled", "active")
   assert.equal(await text(page, "#controlled"), "Archived")
   assert.equal(await page.$eval('#controlled-select [data-part="hidden-select"]', (el) => el.value), "archived")
+})
+
+check("dialogs stay inside a phone screen without a host box-sizing reset", async (page) => {
+  for (const id of ["modal", "alert", "command", "sheet"]) {
+    await page.evaluate((id) => {
+      document.getElementById(id).dispatchEvent(new CustomEvent("lantern:dialog:open"))
+    }, id)
+    await settle()
+    const [left, right] = await page.$eval(`#${id} [role$="dialog"]`, (el) => {
+      const box = el.getBoundingClientRect()
+      return [box.left, box.right]
+    })
+    assert.ok(left >= 0 && right <= 390, `${id} spans ${left} to ${right}`)
+    await page.keyboard.press("Escape")
+    await settle()
+  }
+}, { viewport: { width: 390, height: 844 } })
+
+check("pressed buttons fill a bookmark, not every icon", async (page) => {
+  const fill = (id) => page.$eval(`#${id} .lui-icon`, (el) => getComputedStyle(el).fill)
+  assert.equal(await fill("panel-toggle"), "none")
+  assert.equal(await fill("pressed-other"), "none")
+  assert.notEqual(await fill("pressed-bookmark"), "none")
 })
 
 let failed = 0

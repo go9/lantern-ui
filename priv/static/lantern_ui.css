@@ -619,7 +619,7 @@
 .lui-modal-backdrop { position: absolute; inset: 0;
   background: color-mix(in oklab, #000 45%, transparent);
   animation: lui-fade var(--lantern-duration) var(--lantern-ease); }
-.lui-modal-panel { position: relative; background: var(--lantern-surface-raised);
+.lui-modal-panel { position: relative; box-sizing: border-box; background: var(--lantern-surface-raised);
   color: var(--lantern-fg); border: 1px solid var(--lantern-border);
   border-radius: var(--lantern-radius-lg); box-shadow: var(--lantern-shadow-md);
   padding: 1.25rem 1.5rem; max-width: 28rem; width: 100%; max-height: calc(100vh - 4rem);
@@ -3077,7 +3077,7 @@
 .lui-sheet-backdrop { position: absolute; inset: 0; background: rgb(0 0 0 / 0.4);
   animation: lui-fade-in var(--lantern-duration) var(--lantern-ease); }
 .lui-sheet[data-closing] .lui-sheet-backdrop { animation: lui-fade-out 200ms var(--lantern-ease) forwards; }
-.lui-sheet-panel { position: absolute; display: flex; flex-direction: column;
+.lui-sheet-panel { position: absolute; box-sizing: border-box; display: flex; flex-direction: column;
   background: var(--lantern-surface-raised); box-shadow: var(--lantern-shadow-md);
   overflow: hidden; }
 /* Edge anchoring + size per placement. */
