@@ -114,4 +114,20 @@ defmodule LanternUI.AlertTest do
     assert css =~ ~r/\.lui-alert-body \{ flex: 1; min-width: 0;[^}]*overflow-wrap: anywhere;/
     assert css =~ ~r/\.lui-alert-close:focus-visible \{ outline:/
   end
+
+  test "text with a link in it stays one line of text, not a column of parts" do
+    assigns = %{}
+
+    for html <- [
+          ~H|<Alert.alert title="T">Read the <a href="/a">guide</a> first.</Alert.alert>|,
+          ~H|<Alert.alert>Read the <a href="/a">guide</a> first.</Alert.alert>|
+        ] do
+      html = html |> rendered_to_string() |> Floki.parse_fragment!()
+      assert [{"div", _, _} = message] = Floki.find(html, ".lui-alert-body > div")
+      assert message |> Floki.text() |> String.trim() == "Read the guide first."
+    end
+
+    html = ~H|<Alert.alert title="T" />| |> rendered_to_string() |> Floki.parse_fragment!()
+    assert Floki.find(html, ".lui-alert-body > div") == []
+  end
 end
