@@ -1,7 +1,8 @@
 /* The canvas of Lantern, as high as its steps: 24px around them, and room for the kind of the first. */
-.lui-agent-flow { --lui-agent-hue: var(--lui-agent-accent); height: auto; container-type: inline-size; border: 0; border-radius: var(--lantern-radius-lg); background: var(--lantern-surface); box-shadow: var(--lui-agent-shadow-hairline); font-family: var(--lantern-font); }
+.lui-agent-flow { --lui-agent-hue: var(--lui-agent-accent); border-radius: var(--lantern-radius-lg); background: var(--lantern-surface); box-shadow: var(--lui-agent-shadow-hairline); font-family: var(--lantern-font); }
+.lui-agent-flow .lui-flow { height: auto; container-type: inline-size; border: 0; background: none; }
 .lui-agent-flow .lui-flow-view {
-  --fit: clamp(0.8, tan(atan2(100cqw, var(--gw) * 1px)), 1);
+  --fit: clamp(0.6, tan(atan2(100cqw, var(--gw) * 1px)), 1);
   --z: var(--fit);
   --x: calc(max(var(--rx) / 2, -24 * var(--u)) - var(--gx) * var(--u));
   --y: calc((22 - var(--gy)) * var(--u));

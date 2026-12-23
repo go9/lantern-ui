@@ -81,33 +81,35 @@ defmodule LanternUI.Agent.Flowchart do
       |> assign(:edges, edges(steps))
 
     ~H"""
-    <.flow_canvas
-      id={@id}
-      label={@label}
-      direction="down"
-      nodes={@nodes}
-      edges={@edges}
-      selected={@selected}
-      on_select={@on_select}
-      on_move={@on_move}
-      on_reset={@on_reset}
-      class={Class.merge(["lui-agent-flow", @class])}
-      {@rest}
-    >
-      <:node :let={%{step: step}}>
-        <div class="lui-agent-flow-card" style={step[:color] && "--lui-agent-hue: #{step.color}"}>
-          <span :if={step[:kind]} class="lui-agent-flow-kind">{step.kind}</span>
-          {if step[:inner_block], do: render_slot(step)}
-          <div :if={!step[:inner_block]} class="lui-agent-flow-step">
-            <span :if={step[:icon]} class="lui-agent-flow-icon"><.icon name={step.icon} /></span>
-            <div>
-              <p>{step.title}</p>
-              <p :if={step[:caption]}>{step.caption}</p>
+    <%!-- The canvas would send every card again for each change with all of `rest` on it. --%>
+    <div class={Class.merge(["lui-agent-flow", @class])} {@rest}>
+      <.flow_canvas
+        id={@id}
+        label={@label}
+        direction="down"
+        nodes={@nodes}
+        edges={@edges}
+        selected={@selected}
+        on_select={@on_select}
+        on_move={@on_move}
+        on_reset={@on_reset}
+        phx-target={@rest[:"phx-target"]}
+      >
+        <:node :let={%{step: step}}>
+          <div class="lui-agent-flow-card" style={step[:color] && "--lui-agent-hue: #{step.color}"}>
+            <span :if={step[:kind]} class="lui-agent-flow-kind">{step.kind}</span>
+            {if step[:inner_block], do: render_slot(step)}
+            <div :if={!step[:inner_block]} class="lui-agent-flow-step">
+              <span :if={step[:icon]} class="lui-agent-flow-icon"><.icon name={step.icon} /></span>
+              <div>
+                <p>{step.title}</p>
+                <p :if={step[:caption]}>{step.caption}</p>
+              </div>
             </div>
           </div>
-        </div>
-      </:node>
-    </.flow_canvas>
+        </:node>
+      </.flow_canvas>
+    </div>
     """
   end
 

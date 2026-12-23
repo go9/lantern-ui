@@ -30,6 +30,7 @@ A port of [Beautiful UI](https://github.com/slev12397/beautiful-ui) at `d89776f`
 | A pill button | `<.button size="sm" class="lui-agent-btn">`: primary is `solid`, secondary `outline`, ghost `surface`, quiet `ghost` |
 | An icon button | `<.button size="icon-sm" variant="ghost">` |
 | A menu, popover or tooltip | Lantern's own |
+| A menu or select whose highlight glides | class `lui-agent-menu` around Lantern's own |
 | A timer in a hook | `every(ms, fn)`: rests while the tab is hidden; compute from the clock, stop it in `destroyed()` |
 
 ## Tokens
