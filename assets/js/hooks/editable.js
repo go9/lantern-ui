@@ -27,15 +27,20 @@ export const LanternEditable = {
     this.el.addEventListener("click", this.onClick)
     this.el.addEventListener("keydown", this.onKeydown)
     this.el.addEventListener("focusout", this.onBlur)
+    // `LanternUI.open_dialog`, from the browser or the server.
+    this.onOpen = () => this.open()
+    this.el.addEventListener("lantern:dialog:open", this.onOpen)
+    this.handleEvent("lantern:dialog:open", ({ id }) => id === this.el.id && this.open())
     this.updated()
   },
 
   input() { return this.el.querySelector(".lui-editable-input") },
 
   open() {
-    this.editing = true
     const input = this.input()
-    input.value = input.defaultValue
+    if (!input) return
+    if (!this.editing) this.was = input.value = input.defaultValue
+    this.editing = true
     this.updated()
     input.focus()
     input.select()
@@ -53,7 +58,7 @@ export const LanternEditable = {
     const entered = document.activeElement === input
     if (input.value === input.defaultValue && !("error" in this.el.dataset)) return this.close(entered)
     if (!input.reportValidity()) return
-    const payload = { value: input.value }
+    const payload = { value: input.value, was: this.was }
     for (const { name, value } of input.attributes) {
       if (name.startsWith("phx-value-")) payload[name.slice(10)] = value
     }
@@ -89,6 +94,7 @@ export const LanternEditable = {
     this.gone = true
     this.el.removeEventListener("click", this.onClick)
     this.el.removeEventListener("keydown", this.onKeydown)
+    this.el.removeEventListener("lantern:dialog:open", this.onOpen)
     this.el.removeEventListener("focusout", this.onBlur)
   },
 }

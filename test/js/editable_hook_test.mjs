@@ -32,7 +32,7 @@ test("Enter saves once, closes, and gives the focus back", async () => {
   keydown(input(), "Enter")
   input().dispatchEvent(new ctx.window.FocusEvent("focusout", { bubbles: true }))
   await settle()
-  assert.deepEqual(sent, [["rename", { value: "New", id: "7" }]])
+  assert.deepEqual(sent, [["rename", { value: "New", was: "Old", id: "7" }]])
   assert.ok(!editing())
   assert.equal(focused(), button())
 })
@@ -87,4 +87,23 @@ test("a patch while people type leaves the field open", () => {
   input().hidden = true
   ctx.hook.updated()
   assert.ok(editing())
+})
+
+test("the text that somebody else saved meanwhile is not the one it opened with", async () => {
+  input().setAttribute("value", "Theirs")
+  type(input(), "Mine")
+  keydown(input(), "Enter")
+  await settle()
+  assert.deepEqual([sent[0][1].value, sent[0][1].was], ["Mine", "Old"])
+})
+
+test("open_dialog opens it, from the page and from the server", () => {
+  keydown(input(), "Escape")
+  ctx.serverPush("lantern:dialog:open", { id: "other" })
+  assert.ok(!editing())
+  ctx.serverPush("lantern:dialog:open", { id: ctx.el.id })
+  assert.ok(editing())
+  type(input(), "New")
+  ctx.el.dispatchEvent(new ctx.window.CustomEvent("lantern:dialog:open"))
+  assert.equal(input().value, "New")
 })

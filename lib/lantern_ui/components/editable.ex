@@ -25,6 +25,12 @@ defmodule LanternUI.Components.Editable do
         end
       end
 
+  `was` is the text that the field opened with. Compare it when several people edit the same
+  thing, so that nobody overwrites a change that they did not see.
+
+  `LanternUI.open_dialog("title")`, with the id, opens the field from elsewhere, such as from
+  a `shortcut`.
+
   With an `error` the field stays open. A text that did not change is not sent.
 
   To show something else than what people type, put it inside:
@@ -34,7 +40,12 @@ defmodule LanternUI.Components.Editable do
       </.editable>
   """
   attr(:value, :any, default: nil, doc: "The text, and what the field starts with.")
-  attr(:on_save, :string, required: true, doc: "Event with the new text as `value`.")
+
+  attr(:on_save, :string,
+    required: true,
+    doc: "Event with the new text as `value` and the old one as `was`."
+  )
+
   attr(:label, :string, required: true, doc: "What it is, for screen readers.")
   attr(:error, :string, default: nil, doc: "Why it was not saved. Shows under the field.")
 
