@@ -816,13 +816,18 @@ button.lui-breadcrumb-link { cursor: pointer; }
   color: var(--lantern-fg-muted); cursor: pointer; border-radius: var(--lantern-radius-sm);
   font-size: 1.25rem; }
 .lui-appbar-toggle:hover { color: var(--lantern-fg); background: var(--lantern-surface-sunken); }
-.lui-appbar-brand { display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0;
+.lui-appbar-brand { display: flex; align-items: center; gap: 0.5rem; min-width: 0;
   font-family: var(--lantern-font-brand, var(--lantern-font)); font-weight: 600;
   font-size: 0.9375rem; letter-spacing: -0.01em; color: var(--lantern-fg); white-space: nowrap; }
+/* On a phone the actions keep their size; the brand and the header give way and end in "…". */
+.lui-app :is(.lui-appbar-brand, .lui-appbar-header):not(:has(> *)) {
+  display: block; overflow: clip; text-overflow: ellipsis; white-space: nowrap; }
+:is(.lui-appbar-brand, .lui-appbar-brand > :not(svg, img), .lui-appbar-header > button) {
+  min-width: 0; overflow: clip; overflow-clip-margin: 0.25rem; text-overflow: ellipsis; white-space: nowrap; }
 .lui-appbar-brand .lui-icon { color: var(--lantern-accent); font-size: 1.15rem; }
 .lui-appbar-header { display: flex; align-items: center; gap: 0.4rem; min-width: 0;
   color: var(--lantern-fg-muted); font-size: 0.8125rem; }
-.lui-appbar-actions { margin-left: auto; display: flex; align-items: center; gap: 0.5rem; }
+.lui-appbar-actions { flex: none; margin-left: auto; display: flex; align-items: center; gap: 0.5rem; }
 /* Compact bar: the breadcrumb shares the one row with the actions, so it gives way
    first. It clips instead of running under them, the current page truncates, and
    below 40rem only home and the current page stay. */

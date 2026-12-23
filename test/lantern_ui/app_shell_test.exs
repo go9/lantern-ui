@@ -104,6 +104,15 @@ defmodule LanternUI.AppShellTest do
     refute html =~ "title="
   end
 
+  test "on a phone the brand gives way, and the actions keep their size" do
+    css = File.read!("priv/static/lantern_ui.css")
+
+    assert css =~
+             ~r/:is\(\.lui-appbar-brand,[^{]*\.lui-appbar-header > button\) \{[^}]*text-overflow: ellipsis/
+
+    assert css =~ ~r/\.lui-appbar-actions \{ flex: none;/
+  end
+
   test "optional attributes accept nil" do
     html =
       render(fn assigns ->
