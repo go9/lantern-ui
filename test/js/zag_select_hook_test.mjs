@@ -279,6 +279,34 @@ describe("keyboard", () => {
     assert.deepEqual(chosen(ctx.el), ["active"])
   })
 
+  test("Tab chooses the marked option, closes, and goes on from the button", async () => {
+    for (const search of [false, true]) {
+      const ctx = await start({ search })
+      const { el } = ctx
+      const inside = part(el, search ? "search-input" : "content")
+      part(el, "trigger").focus()
+      await press(ctx, part(el, "trigger"), "Enter")
+      for (let i = 0; i < 50 && ctx.document.activeElement !== inside; i++) await sleep()
+      await press(ctx, inside, "ArrowDown", "Tab")
+      assert.deepEqual(chosen(el), ["archived"])
+      assert.equal(isOpen(el), false)
+      assert.equal(ctx.document.activeElement, part(el, "trigger"))
+
+      // The browser moves on from there, and nothing brings the focus back.
+      part(el, "trigger").blur()
+      await sleep(50)
+      assert.equal(ctx.document.activeElement, ctx.document.body)
+    }
+  })
+
+  test("Tab leaves a multiple select as it is", async () => {
+    const ctx = await start({ multiple: true })
+    await open(ctx.el)
+    await press(ctx, part(ctx.el, "content"), "End", "Tab")
+    assert.deepEqual(chosen(ctx.el), ["active"])
+    assert.equal(isOpen(ctx.el), false)
+  })
+
   for (const key of ["Delete", "Backspace"]) {
     test(`${key} on the button clears a clearable select, and no other`, async () => {
       const ctx = await start({ clearable: true })
