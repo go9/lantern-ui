@@ -3,28 +3,10 @@
  *
  * ALWAYS import this file when using LanternUI components.
  *
- * Theming comes from `--lantern-*` custom properties, defined one of two ways:
- * - Standalone host: also import `lantern_ui_theme.css` (the default light/dark
- *   theme + density modes).
- * - Host with its own color tokens: DON'T import the theme — define a small
- *   bridge mapping `--lantern-*` onto your host tokens instead, e.g.
- *
- *       :root {
- *         --lantern-fg: var(--foreground);
- *         --lantern-fg-muted: var(--foreground-softer);
- *         --lantern-surface: var(--background-base);
- *         --lantern-surface-raised: var(--card, var(--background-base));
- *         --lantern-surface-sunken: var(--background-accent);
- *         --lantern-surface-hover: var(--background-accent);
- *         --lantern-border: var(--border-base);
- *         --lantern-primary: var(--foreground);
- *         --lantern-primary-fg: var(--background-base);
- *         --lantern-accent: var(--primary);
- *         --lantern-ring: var(--primary);
- *         --lantern-danger: var(--danger);
- *         --lantern-success: var(--success);
- *         --lantern-warning: var(--warning);
- *       }
+ * Colors and sizes come from `--lantern-*`: import `lantern_ui_theme.css` too, or point them at
+ * your own tokens. `docs/theming.md` has both, and the `--lui-*` variables for the rest of the look.
+ * Those have no value here: each place reads one with its default, `var(--lui-hover, …)`, so that a
+ * part of a page can have its own.
  */
 
 /* ═══ Components ══════════════════════════════════════════════════════════

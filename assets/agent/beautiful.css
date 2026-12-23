@@ -64,7 +64,7 @@
   --lui-button-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14);
   --lui-press: 0.96;
   --lui-control-border: var(--lantern-border-strong);
-  --lui-field-bg: light-dark(transparent, oklch(0.356 0.007 264.474 / 0.3));
+  --lui-field-bg: light-dark(oklch(1 0 0 / 0), oklch(0.356 0.007 264.474 / 0.3));
 
   --lui-hover: var(--lantern-surface-hover);
   --lui-sidebar-bg: var(--lantern-chrome);
@@ -93,9 +93,7 @@
   --lui-control-h-sm: 1.5rem;
   --lui-control-h-md: 1.75rem;
   --lui-control-h-lg: 2rem;
-  --lui-control-sm-h: var(--lui-control-h-sm);
   --lui-control-md-h: var(--lui-control-h-md);
-  --lui-control-lg-h: var(--lui-control-h-lg);
   --lui-control-font-sm: 0.75rem;
   --lui-control-font-md: 0.78125rem;
   --lui-control-font-lg: 0.8125rem;
@@ -157,6 +155,7 @@
 /* Fingers: 44px controls, and 16px in fields so that a phone does not zoom in. */
 @media (max-width: 40rem) {
   [data-lantern-theme="beautiful"] {
+    --lui-topline-h: 3.25rem;
     --lantern-control-h: 2.75rem;
     --lui-control-h-xs: 2.75rem;
     --lui-control-h-sm: 2.75rem;
