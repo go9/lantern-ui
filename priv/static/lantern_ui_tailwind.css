@@ -105,11 +105,11 @@
   --text-color-warning: color-mix(in oklab, var(--lantern-warning) 85%, var(--lantern-fg));
   --text-color-info: color-mix(in oklab, var(--lantern-info) 85%, var(--lantern-fg));
 
-  /* Status lines frame tinted boxes, so they match the lantern alert's border. */
-  --border-color-danger: color-mix(in oklab, var(--lantern-danger) 45%, var(--lantern-border));
-  --border-color-success: color-mix(in oklab, var(--lantern-success) 45%, var(--lantern-border));
-  --border-color-warning: color-mix(in oklab, var(--lantern-warning) 45%, var(--lantern-border));
-  --border-color-info: color-mix(in oklab, var(--lantern-info) 45%, var(--lantern-border));
+  /* Status lines frame tinted boxes, so they equal the lantern alert's border (40%). */
+  --border-color-danger: color-mix(in oklab, var(--lantern-danger) 40%, var(--lantern-border));
+  --border-color-success: color-mix(in oklab, var(--lantern-success) 40%, var(--lantern-border));
+  --border-color-warning: color-mix(in oklab, var(--lantern-warning) 40%, var(--lantern-border));
+  --border-color-info: color-mix(in oklab, var(--lantern-info) 40%, var(--lantern-border));
 
   --background-color-danger-soft: var(--lantern-tone-danger-bg, color-mix(in oklab, var(--lantern-danger) 12%, transparent));
   --background-color-success-soft: var(--lantern-tone-success-bg, color-mix(in oklab, var(--lantern-success) 12%, transparent));

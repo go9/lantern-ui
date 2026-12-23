@@ -90,6 +90,11 @@ for (const mode of ["light", "dark"]) {
   })
 }
 
+test("status borders equal the alert's border", () => {
+  const alert = body(read("lantern_ui.css"), ".lui-alert").match(/border: 1px solid ([^;]+);/)[1]
+  for (const s of STATUS) assert.equal(names[`--border-color-${s}`], alert.replace("--lui-alert-c", `--lantern-${s}`))
+})
+
 test("the deprecated file only imports the new one", () => {
   assert.equal(read("lantern_ui_compat.css").replace(/\/\*.*?\*\/\s*/g, "").trim(), '@import "./lantern_ui_tailwind.css";')
 })

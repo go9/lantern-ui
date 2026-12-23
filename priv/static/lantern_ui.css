@@ -2753,7 +2753,7 @@
   gap: 0.55rem 0.7rem;
   padding: 0.7rem 0.85rem;
   border-radius: var(--lantern-radius);
-  border: 1px solid color-mix(in oklab, var(--lui-alert-c) 45%, var(--lantern-border));
+  border: 1px solid color-mix(in oklab, var(--lui-alert-c) 40%, var(--lantern-border));
   background: color-mix(in oklab, var(--lui-alert-c) 14%, var(--lantern-surface-raised));
   color: var(--lantern-fg);
   font-family: var(--lantern-font);
