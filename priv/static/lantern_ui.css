@@ -1023,7 +1023,8 @@ button.lui-breadcrumb-link { cursor: pointer; }
 
 /* ── Settings page: header, tabs, then sections split by hairlines. No cards:
    the divider is the only chrome. Two columns once the page is 48rem wide. */
-.lui-settings-page { container: lui-settings / inline-size; min-width: 0; overflow-wrap: anywhere; padding-top: var(--lantern-space-sm); }
+.lui-settings-page { container: lui-settings / inline-size; min-width: 0; overflow-wrap: break-word; padding-top: var(--lantern-space-sm); }
+:is(.lui-settings-page, .lui-danger-zone-item) :is([class$="-title"], [class$="-subtitle"], [class$="-desc"]) { overflow-wrap: anywhere; }
 .lui-settings-page-header {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
   gap: var(--lantern-space-xs) var(--lantern-space-md);
