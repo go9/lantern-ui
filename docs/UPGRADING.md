@@ -19,7 +19,7 @@ file and line:
 mix compile --force 2>&1 | grep -E -A5 'undefined (attribute|slot)'
 ```
 
-It cannot see attributes that you pass as a map, such as `{@attrs}`. On the rows with "turns
+It cannot see attributes that you pass as a map, such as `{@attrs}`, or the `options` of a `select`. On the rows with "turns
 around", also change the value: `x={true}` becomes `open={false}`, and `x={@y}` becomes
 `open={!@y}`.
 
@@ -30,6 +30,7 @@ around", also change the value: `x={true}` becomes `open={false}`, and `x={@y}` 
 | `setting` | `help` | `description` |
 | `search`, `diff_table` | `hint` | `description` |
 | `:field` of `credential_setup`, `:option` of `automation_sentence` | `hint` | `description` |
+| `options` of `select` | `%{hint: "…"}` | `%{description: "…"}` |
 | `agent_ask` | `help` | `help_text` |
 | `accordion_item`, `nav_item`, `navlink` | `expanded` | `open` |
 | `tree` | `expanded_ids` | `open_ids` |
