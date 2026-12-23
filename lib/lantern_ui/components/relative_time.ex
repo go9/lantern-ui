@@ -32,6 +32,10 @@ defmodule LanternUI.Components.RelativeTime do
       <.relative_time datetime={@invoice.paid_at} format="date" />
       <.relative_time datetime={@event.at} format="datetime" />
 
+  `elapsed` counts the time since then, each second, and stops at `until`:
+
+      Runs for <.relative_time datetime={@job.started_at} until={@job.finished_at} format="elapsed" />
+
   Nothing shows for `nil`, so give it a word:
 
       <.relative_time datetime={@user.last_seen_at} empty="Never" />
@@ -43,10 +47,15 @@ defmodule LanternUI.Components.RelativeTime do
 
   attr(:format, :string,
     default: "relative",
-    values: ~w(relative datetime date time full),
+    values: ~w(relative datetime date time full elapsed),
     doc:
       "`relative` \"3 min ago\", `datetime` \"Dec 23, 3:41 AM\", `date` \"Dec 23, 2026\", " <>
-        "`time` \"3:41:07 AM\", `full` \"Dec 23, 2026, 3:41:07 AM\"."
+        "`time` \"3:41:07 AM\", `full` \"Dec 23, 2026, 3:41:07 AM\", `elapsed` \"1h 4m\"."
+  )
+
+  attr(:until, :any,
+    default: nil,
+    doc: "For `elapsed`: when it ended, as `datetime`. It counts until then."
   )
 
   attr(:empty, :string, default: nil, doc: "What to show for `nil`, such as a dash.")
@@ -67,7 +76,8 @@ defmodule LanternUI.Components.RelativeTime do
       |> Shared.put_id(assigns.id, "time")
       |> assign(:iso, DateTime.to_iso8601(datetime))
       |> assign(:format, assigns.format || "relative")
-      |> then(&assign(&1, :text, text(&1.format, datetime)))
+      |> assign(:until, assigns.until && assigns.until |> utc() |> DateTime.truncate(:second))
+      |> then(&assign(&1, :text, text(&1.format, datetime, &1.until)))
       |> assign(:full, Calendar.strftime(datetime, "%B %-d, %Y at %-I:%M %p UTC"))
 
     ~H"""
@@ -78,6 +88,7 @@ defmodule LanternUI.Components.RelativeTime do
       title={@full}
       phx-hook="LanternRelativeTime"
       data-format={@format}
+      data-until={@until && DateTime.to_iso8601(@until)}
       phx-no-format
       {@rest}
     >{@text}<span :if={@format == "relative"} class="lui-sr-only">, {@full}</span></time>
@@ -86,6 +97,19 @@ defmodule LanternUI.Components.RelativeTime do
 
   defp utc(%NaiveDateTime{} = naive), do: DateTime.from_naive!(naive, "Etc/UTC")
   defp utc(%DateTime{} = datetime), do: DateTime.shift_zone!(datetime, "Etc/UTC")
+
+  defp text("elapsed", datetime, until) do
+    seconds = max(DateTime.diff(until || DateTime.utc_now(), datetime), 0)
+
+    case {div(seconds, 86_400), div(rem(seconds, 86_400), 3600), div(rem(seconds, 3600), 60)} do
+      {0, 0, 0} -> "#{seconds}s"
+      {0, 0, m} -> "#{m}m #{rem(seconds, 60)}s"
+      {0, h, m} -> "#{h}h #{m}m"
+      {d, h, _} -> "#{d}d #{h}h"
+    end
+  end
+
+  defp text(format, datetime, _until), do: text(format, datetime)
 
   # As the hook writes them for an American in UTC.
   defp text("relative", datetime),
