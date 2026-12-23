@@ -39,6 +39,7 @@ defmodule LanternUI.PaginationTest do
       assert Floki.attribute(control, "aria-disabled") == ["true"]
       assert Floki.attribute(control, "tabindex") == ["-1"]
       assert Floki.attribute(control, "href") == ["/o?page=#{page}"]
+      assert Floki.attribute(control, "class") == ["lui-pg lui-pg-disabled"]
     end
   end
 
@@ -110,5 +111,28 @@ defmodule LanternUI.PaginationTest do
       )
 
     assert ARIAConformance.audit(html) == []
+  end
+
+  test "sizes, neighbours and id follow the attributes" do
+    assigns = %{__changed__: nil, meta: %{current_page: 10, total_pages: 20, page_size: 5}}
+
+    doc =
+      ~H"""
+      <Pagination.pagination
+        id="orders"
+        meta={@meta}
+        patch_fn={fn _ -> "/o" end}
+        page_size_options={[5]}
+        sibling_count={2}
+      />
+      """
+      |> rendered_to_string()
+      |> Floki.parse_fragment!()
+
+    pages = doc |> Floki.find(".lui-pages") |> Floki.text() |> String.split()
+    assert pages == ~w(1 … 8 9 10 11 12 … 20)
+    assert Floki.text(doc) =~ "5 / page"
+    refute Floki.text(doc) =~ "25 / page"
+    assert Floki.find(doc, "#orders.lui-pagination") != []
   end
 end

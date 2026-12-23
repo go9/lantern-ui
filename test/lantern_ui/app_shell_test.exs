@@ -195,4 +195,52 @@ defmodule LanternUI.AppShellTest do
     # The menu hook names its menu and wires the trigger at runtime.
     assert ARIAConformance.audit(html, hook_owned: ["aria-label", "aria-expanded"]) == []
   end
+
+  test "a dismissed notice stays away in every page layout" do
+    for layout <- ~w(stacked strip bare), dismissed <- [false, true] do
+      html =
+        render(
+          fn assigns ->
+            ~H"""
+            <Layout.page_shell
+              id="p"
+              layout={@layout}
+              title="Website"
+              notice={%{id: "n", tone: "info", title: "Saved today"}}
+              dismissed={@dismissed}
+              actions={[%{label: "Edit", path: "/e"}]}
+            >
+              body
+            </Layout.page_shell>
+            """
+          end,
+          %{layout: layout, dismissed: dismissed}
+        )
+
+      assert html =~ ~s(data-server-dismissed="#{dismissed}"),
+             "#{layout}, dismissed: #{dismissed}"
+    end
+  end
+
+  test "an expanded nav item says so, with a link of its own or without" do
+    for path <- ["/t", nil], expanded <- [false, true] do
+      doc =
+        render(
+          fn assigns ->
+            ~H"""
+            <Layout.nav_item id="team" label="Team" navigate={@path} expanded={@expanded} storage_key="k">
+              <:subnav>People</:subnav>
+            </Layout.nav_item>
+            """
+          end,
+          %{path: path, expanded: expanded}
+        )
+        |> Floki.parse_fragment!()
+
+      toggle = Floki.find(doc, ~s([data-part="nav-disclosure"]))
+      assert Floki.attribute(toggle, "aria-expanded") == [to_string(expanded)]
+      assert Floki.attribute(toggle, "data-default-expanded") == [to_string(expanded)]
+      assert Floki.attribute(toggle, "data-expanded") != [] == expanded
+    end
+  end
 end

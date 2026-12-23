@@ -96,4 +96,14 @@ defmodule LanternUI.SettingsBlocksTest do
   test "passes the structural ARIA conformance gate" do
     assert ARIAConformance.audit(render(&page/1, %{dirty: true})) == []
   end
+
+  test "layout and panel reach the page" do
+    html =
+      render(fn assigns ->
+        ~H|<Settings.settings_page title="A" layout="stacked" panel="wide">x</Settings.settings_page>|
+      end)
+
+    assert html =~ ~s(data-layout="stacked")
+    assert html =~ ~s(data-panel="wide")
+  end
 end

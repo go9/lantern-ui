@@ -208,5 +208,80 @@ defmodule LanternUI.ZagWidgetsTest do
       # The attribute; the mounted command's selector also spells it.
       refute html =~ ~r/\sdata-zag[\s>=]/
     end
+
+    test "a panel is in the page only while active" do
+      panel = fn active ->
+        render(
+          fn assigns ->
+            ~H|<Tabs.tabs_panel name="files" active={@on}>report.pdf</Tabs.tabs_panel>|
+          end,
+          %{on: active}
+        )
+      end
+
+      assert panel.(true) =~ "report.pdf"
+      refute panel.(false) =~ "report.pdf"
+    end
+  end
+end
+
+defmodule LanternUI.TabsListStateTest do
+  use ExUnit.Case, async: true
+
+  import Phoenix.Component
+  import Phoenix.LiveViewTest, only: [rendered_to_string: 1]
+
+  alias LanternUI.Components.Tabs
+
+  test "the open tab and the look follow the attributes" do
+    assigns = %{__changed__: nil}
+
+    doc =
+      ~H"""
+      <Tabs.tabs_list id="t" active_tab="b" variant="underline" size="sm" on_change="pick">
+        <:tab name="a">A</:tab>
+        <:tab name="b">B</:tab>
+      </Tabs.tabs_list>
+      """
+      |> rendered_to_string()
+      |> Floki.parse_fragment!()
+
+    read = &(doc |> Floki.find(&1) |> Floki.attribute(&2))
+
+    assert read.("button", "aria-selected") == ["false", "true"]
+    assert read.("button", "tabindex") == ["-1", "0"]
+    assert read.(".lui-tab-active", "data-value") == ["b"]
+    assert read.("#t", "data-active-tab") == ["b"]
+    assert read.("#t", "data-variant") == ["underline"]
+    assert read.("#t", "data-size") == ["sm"]
+    assert read.("#t", "data-on-change") == ["pick"]
+    assert read.("#t", "class") == ["lui-tabs-list"]
+  end
+
+  test "optional attributes accept nil" do
+    assigns = %{__changed__: nil}
+
+    html =
+      rendered_to_string(~H"""
+      <Tabs.tabs id={nil} class={nil}>
+        <Tabs.tabs_list
+          id={nil}
+          active_tab={nil}
+          on_change={nil}
+          on_change_client={nil}
+          variant={nil}
+          size={nil}
+          class={nil}
+        >
+          <:tab name="a" patch={nil} navigate={nil} href={nil} disabled={nil} class={nil}>A</:tab>
+        </Tabs.tabs_list>
+        <Tabs.tabs_panel name="a" active={nil} class={nil}>A</Tabs.tabs_panel>
+      </Tabs.tabs>
+      """)
+
+    assert html =~ ~s(data-variant="segmented")
+    assert html =~ ~s(data-size="md")
+    assert html =~ ~s(tabindex="0")
+    refute html =~ "tabpanel"
   end
 end

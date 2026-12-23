@@ -284,4 +284,17 @@ defmodule LanternUI.AccordionTest do
       assert length(Floki.find(Floki.parse_fragment!(html), ~s([data-part="item-content"]))) == 2
     end
   end
+
+  test "on_change reaches the hook" do
+    assigns = %{__changed__: nil}
+
+    html =
+      Phoenix.LiveViewTest.rendered_to_string(
+        ~H|<LanternUI.Components.Accordion.accordion on_change="toggle">
+  x
+</LanternUI.Components.Accordion.accordion>|
+      )
+
+    assert html =~ ~s(data-on-change="toggle")
+  end
 end
