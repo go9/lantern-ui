@@ -156,3 +156,122 @@ test("a time picker has no calendar, and destroying an open picker is safe", () 
   m.toggle.click()
   m.hook.destroyed()
 })
+
+// A period: two fields and one calendar.
+function period({ from = "2026-12-20", to = "2027-01-05", panel = "" } = {}) {
+  const field = (name, value, end = "") =>
+    `<div class="lui-dtf" data-mode="date"><input name="${name}" value="${value}">` +
+    ["month", "day", "year"].map((key) => `<input data-key="${key}">`).join("") +
+    `${end}</div>`
+  const m = mountHook(
+    LanternPicker,
+    `<div id="p">${field("from", from)}${field("to", to, '<button data-part="toggle"></button>')}` +
+      `<div id="c" class="lui-cal" data-part="panel" data-range hidden ${panel}></div></div><button id="after"></button>`
+  )
+  for (const name of ["Event", "Element", "HTMLElement", "Node", "getComputedStyle", "ResizeObserver"])
+    globalThis[name] = m.window[name]
+  m.fields = [...m.el.querySelectorAll(".lui-dtf")]
+  for (const el of m.fields) Object.assign(Object.create(dates.LanternDatetimeField), { el }).mounted()
+  m.inputs = m.fields.map((el) => el.querySelector("input"))
+  m.values = () => m.inputs.map((el) => el.value)
+  m.toggle = m.el.querySelector('[data-part="toggle"]')
+  m.panel = m.document.getElementById("c")
+  m.day = (date) => m.panel.querySelector(`[data-date="${date}"]:not([hidden])`)
+  m.marked = () => {
+    const all = [...m.panel.querySelectorAll('[aria-selected="true"]:not([hidden])')]
+    return [all[0]?.dataset.date, all.length, all.at(-1)?.dataset.date, all.filter((el) => "between" in el.dataset).length]
+  }
+  m.titles = () => [...m.panel.querySelectorAll("[role=grid]")].map((el) => el.getAttribute("aria-label"))
+  mounts.push(m)
+  return m
+}
+
+test("a period shows two months with the days between marked, each day once", () => {
+  const m = period()
+  m.toggle.click()
+  assert.deepEqual(m.titles(), ["December 2026", "January 2027"])
+  assert.equal(m.panel.querySelectorAll(".lui-cal-title")[1].textContent, "January 2027")
+  assert.deepEqual(m.marked(), ["2026-12-20", 17, "2027-01-05", 15])
+  assert.equal(focused(m).dataset.date, "2026-12-20")
+  assert.equal(m.panel.querySelectorAll('[data-date="2027-01-01"]:not([hidden])').length, 1)
+  assert.equal(m.panel.querySelectorAll('[tabindex="0"]').length, 1)
+  assert.equal(m.panel.querySelector('[data-part="today"]'), null)
+})
+
+test("the first click is the start, the second the end, and the form hears both at once", () => {
+  const m = period()
+  const heard = []
+  m.document.addEventListener("change", () => heard.push(m.values().join()))
+  m.toggle.click()
+  m.day("2026-12-10").click()
+  assert.deepEqual(m.marked(), ["2026-12-10", 1, "2026-12-10", 0])
+  assert.equal(m.panel.hidden, false)
+  assert.deepEqual(heard, [])
+  m.day("2026-12-14").dispatchEvent(new m.window.Event("pointerover", { bubbles: true }))
+  assert.deepEqual(m.marked(), ["2026-12-10", 5, "2026-12-14", 3])
+  keydown(focused(m), "ArrowDown") // the keyboard shows the coming period too
+  assert.deepEqual(m.marked(), ["2026-12-10", 8, "2026-12-17", 6])
+  m.day("2027-01-02").click()
+  assert.deepEqual(m.values(), ["2026-12-10", "2027-01-02"])
+  assert.deepEqual([...new Set(heard)], ["2026-12-10,2027-01-02"])
+  assert.equal(m.panel.hidden, true)
+})
+
+test("an end before the start changes places, clicked or typed", () => {
+  const m = period({ from: "", to: "" })
+  m.toggle.click()
+  const [a, b] = [...m.panel.querySelectorAll(".lui-cal-day:not([hidden])")].map((el) => el.dataset.date)
+  m.day(b).click()
+  m.day(a).click()
+  assert.deepEqual(m.values(), [a, b])
+
+  m.fields[0].querySelector('[data-key="year"]').focus()
+  keydown(focused(m), "ArrowUp")
+  assert.ok(m.values()[0] > m.values()[1])
+  m.fields[1].querySelector('[data-key="year"]').focus() // still at work
+  assert.ok(m.values()[0] > m.values()[1])
+  m.document.getElementById("after").focus()
+  assert.ok(m.values()[0] < m.values()[1])
+})
+
+test("leaving halfway keeps the old period", () => {
+  const m = period()
+  m.toggle.click()
+  m.day("2026-12-10").click()
+  keydown(focused(m), "Escape")
+  assert.deepEqual(m.values(), ["2026-12-20", "2027-01-05"])
+  m.toggle.click()
+  assert.deepEqual(m.marked(), ["2026-12-20", 17, "2027-01-05", 15])
+})
+
+test("the pages of a period turn one month, and moving within the two turns none", () => {
+  const m = period({ panel: 'data-min="2026-11-10" data-max="2027-02-20"' })
+  m.toggle.click()
+  const part = (name) => m.panel.querySelector(`[data-part="${name}"]`)
+  keydown(focused(m), "PageDown")
+  assert.deepEqual([m.titles()[0], focused(m).dataset.date], ["December 2026", "2027-01-20"])
+  keydown(focused(m), "PageDown")
+  assert.deepEqual([m.titles()[0], focused(m).dataset.date], ["January 2027", "2027-02-20"])
+  assert.equal(part("next").disabled, true)
+  part("prev").click()
+  part("prev").click()
+  assert.deepEqual(m.titles(), ["November 2026", "December 2026"])
+  assert.equal(part("prev").disabled, true)
+})
+
+test("on a phone a period shows one month", () => {
+  const m = period()
+  m.toggle.click()
+  m.panel.querySelectorAll("[role=grid]")[1].style.display = "none"
+  keydown(focused(m), "PageDown")
+  assert.equal(m.titles()[0], "January 2027")
+  assert.equal(focused(m).dataset.date, "2027-01-20")
+})
+
+test("Alt and down in the second field opens on the last day", () => {
+  const m = period()
+  const day = m.fields[1].querySelector('[data-key="day"]')
+  day.focus()
+  keydown(day, "ArrowDown", { altKey: true })
+  assert.equal(focused(m).dataset.date, "2027-01-05")
+})

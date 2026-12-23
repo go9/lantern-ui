@@ -36,7 +36,6 @@ defmodule LanternUI.Components.DatePicker do
   alias LanternUI.Components.Form
   alias LanternUI.Components.Icon
   alias LanternUI.Dates
-  alias LanternUI.Deprecated
   alias LanternUI.Shared
   alias Phoenix.HTML.FormField
 
@@ -201,22 +200,15 @@ defmodule LanternUI.Components.DatePicker do
     do: assigns |> Shared.assign_field() |> picker(mode)
 
   defp picker(assigns, mode) do
-    assigns = Shared.put_id(assigns, assigns.id, "date-picker")
-    errors = assigns.errors || []
-    rest = Map.put_new(assigns.rest, :"aria-label", assigns.label)
-
-    invalid =
-      if errors == [],
-        do: %{},
-        else: %{"aria-invalid": "true", "aria-describedby": "#{assigns.id}-error"}
-
     assigns =
-      assign(assigns,
+      assigns
+      |> Shared.put_id(assigns.id, "date-picker")
+      |> assign(
         mode: mode,
-        errors: errors,
+        errors: assigns.errors || [],
         precision: assigns[:precision],
         calendar?: mode != "time",
-        rest: Map.merge(rest, invalid)
+        rest: Map.put_new(assigns.rest, :"aria-label", assigns.label)
       )
 
     ~H"""
@@ -228,7 +220,7 @@ defmodule LanternUI.Components.DatePicker do
     >
       <Form.label :if={@label} for={@id} sublabel={@sublabel}>{@label}</Form.label>
       <p :if={@description} class="lui-description">{@description}</p>
-      <DatetimeField.field
+      <.control
         id={@id}
         name={@name}
         mode={@mode}
@@ -236,61 +228,111 @@ defmodule LanternUI.Components.DatePicker do
         format={@format}
         value={@value}
         disabled={@disabled}
-        class={nil}
+        errors={@errors}
+        toggle?={@calendar?}
         rest={@rest}
-      >
-        <:suffix :if={@calendar?}>
-          <button
-            type="button"
-            class="lui-dtf-btn"
-            data-part="toggle"
-            aria-label={Dates.translate("Open calendar")}
-            aria-haspopup="dialog"
-            tabindex="-1"
-            disabled={@disabled}
-          ><Icon.icon name="calendar" /></button>
-        </:suffix>
-      </DatetimeField.field>
-      <%!-- The browser draws the calendar when it opens. --%>
-      <div
+      />
+      <.panel
         :if={@calendar?}
-        id={"#{@id}-calendar"}
-        class="lui-cal lui-picker-panel"
-        phx-update="ignore"
-        popover="manual"
-        hidden
-        role="dialog"
-        aria-label={Dates.translate("Choose a date")}
-        data-part="panel"
-        data-week-start={@week_start != 0 && @week_start}
-        data-min={Dates.to_date(@min)}
-        data-max={Dates.to_date(@max)}
-        data-words={Dates.words(:calendar)}
-      >
-      </div>
+        id={@id}
+        label="Choose a date"
+        week_start={@week_start}
+        min={@min}
+        max={@max}
+      />
       <p :if={@help_text && @errors == []} class="lui-help">{@help_text}</p>
-      <div :if={@errors != []} id={"#{@id}-error"}>
-        <Form.error :for={error <- @errors}>{error}</Form.error>
-      </div>
+      <.errors id={@id} errors={@errors} />
+    </div>
+    """
+  end
+
+  # The field, with the button of the calendar in it.
+  defp control(assigns) do
+    invalid =
+      if assigns.errors == [],
+        do: %{},
+        else: %{"aria-invalid": "true", "aria-describedby": "#{assigns.id}-error"}
+
+    assigns = assign(assigns, :rest, Map.merge(assigns.rest, invalid))
+
+    ~H"""
+    <DatetimeField.field
+      id={@id}
+      name={@name}
+      mode={@mode}
+      precision={@precision}
+      format={@format}
+      value={@value}
+      disabled={@disabled}
+      class={nil}
+      rest={@rest}
+    >
+      <:suffix :if={@toggle?}>
+        <button
+          type="button"
+          class="lui-dtf-btn"
+          data-part="toggle"
+          aria-label={Dates.translate("Open calendar")}
+          aria-haspopup="dialog"
+          disabled={@disabled}
+        ><Icon.icon name="calendar" /></button>
+      </:suffix>
+    </DatetimeField.field>
+    """
+  end
+
+  # The browser draws the calendar when it opens.
+  defp panel(assigns) do
+    assigns = assign_new(assigns, :range, fn -> false end)
+
+    ~H"""
+    <div
+      id={"#{@id}-calendar"}
+      class="lui-cal lui-picker-panel"
+      phx-update="ignore"
+      popover="manual"
+      hidden
+      role="dialog"
+      aria-label={Dates.translate(@label)}
+      data-part="panel"
+      data-range={@range}
+      data-week-start={@week_start != 0 && @week_start}
+      data-min={Dates.to_date(@min)}
+      data-max={Dates.to_date(@max)}
+      data-words={Dates.words(:calendar)}
+    >
+    </div>
+    """
+  end
+
+  defp errors(assigns) do
+    ~H"""
+    <div :if={@errors != []} id={"#{@id}-error"}>
+      <Form.error :for={error <- @errors}>{error}</Form.error>
     </div>
     """
   end
 
   @doc """
-  Two dates that make a period, each in its own form field.
+  The first and the last day of a period, each in its own form field.
 
       <.date_range_picker label="Period" start_field={@form[:from]} end_field={@form[:to]} />
 
-  The calendars do not know about each other: check on the server that the end is not before the
-  start.
+  One calendar picks both, two months wide when there is room: the first click is the start, the
+  second the end. Two days in the wrong order change places, also when they are typed.
   """
-  attr(:id, :any, default: nil, doc: "Id of the group.")
+  attr(:id, :any, default: nil, doc: "Id of the group. Made from the start field without it.")
   attr(:start_field, FormField, required: true, doc: "Form field of the first day.")
   attr(:end_field, FormField, required: true, doc: "Form field of the last day.")
   attr(:label, :string, default: nil, doc: "Text above the two fields.")
   attr(:separator, :string, default: nil, doc: "Text between the two fields. Without it: `to`.")
-  attr(:min, :any, default: nil, doc: "First day the calendars offer, a `Date` or its text.")
-  attr(:max, :any, default: nil, doc: "Last day the calendars offer.")
+
+  attr(:min, :any,
+    default: nil,
+    doc: "First day the calendar offers, a `Date` or its text. People can still type another day."
+  )
+
+  attr(:max, :any, default: nil, doc: "Last day the calendar offers.")
 
   attr(:week_start, :integer,
     default: 0,
@@ -310,42 +352,68 @@ defmodule LanternUI.Components.DatePicker do
     doc: "Dims it, blocks it and leaves it out of the form."
   )
 
-  attr(:navigation, :string, default: nil, doc: "Deprecated: it never did anything.")
-  attr(:placeholder, :string, default: nil, doc: "Deprecated: it never did anything.")
   attr(:class, :any, default: nil, doc: "Extra classes.")
   attr(:rest, :global, doc: "Attributes of the group.")
 
   def date_range_picker(assigns) do
-    for name <- [:navigation, :placeholder],
-        assigns[name],
-        do: Deprecated.warn_attr(:date_range_picker, name)
+    [first, last] =
+      for {field, label} <- [{assigns.start_field, "First day"}, {assigns.end_field, "Last day"}] do
+        %{__changed__: nil, field: field, id: nil, name: nil, value: nil}
+        |> Shared.assign_field()
+        |> Map.put(:rest, %{"aria-label": Dates.translate(label)})
+      end
+
+    assigns =
+      assign(assigns, first: first, last: last, id: assigns.id || "#{first.id}-period")
 
     ~H"""
-    <div id={@id} class={Class.merge(["lui-field", @class])} role="group" aria-label={@label} {@rest}>
-      <Form.label :if={@label} for={@start_field.id}>{@label}</Form.label>
+    <div
+      id={@id}
+      class={Class.merge(["lui-field", @class])}
+      data-size={@size || "md"}
+      phx-hook="LanternPicker"
+      role="group"
+      aria-label={@label}
+      {@rest}
+    >
+      <Form.label :if={@label} for={@first.id}>{@label}</Form.label>
       <div class="lui-date-range-row">
-        <.date_picker
-          field={@start_field}
-          min={@min}
-          max={@max}
-          week_start={@week_start}
-          size={@size}
-          disabled={@disabled}
+        <.control
+          id={@first.id}
+          name={@first.name}
+          value={@first.value}
+          errors={@first.errors}
+          rest={@first.rest}
+          mode="date"
+          precision={nil}
           format={@format}
-          aria-label={Dates.translate("First day")}
+          disabled={@disabled}
+          toggle?={false}
         />
         <span class="lui-date-range-sep">{@separator || Dates.translate("to")}</span>
-        <.date_picker
-          field={@end_field}
-          min={@min}
-          max={@max}
-          week_start={@week_start}
-          size={@size}
-          disabled={@disabled}
+        <.control
+          id={@last.id}
+          name={@last.name}
+          value={@last.value}
+          errors={@last.errors}
+          rest={@last.rest}
+          mode="date"
+          precision={nil}
           format={@format}
-          aria-label={Dates.translate("Last day")}
+          disabled={@disabled}
+          toggle?
         />
       </div>
+      <.panel
+        range
+        id={@id}
+        label="Choose the first and the last day"
+        week_start={@week_start}
+        min={@min}
+        max={@max}
+      />
+      <.errors id={@first.id} errors={@first.errors} />
+      <.errors id={@last.id} errors={@last.errors} />
     </div>
     """
   end

@@ -2,7 +2,6 @@ defmodule LanternUI.DatePickerTest do
   use ExUnit.Case, async: true
 
   use Phoenix.Component
-  import ExUnit.CaptureLog
   import LanternUI.Components.DatePicker
   import Phoenix.LiveViewTest
   alias LanternUI.Components.DatePicker
@@ -80,6 +79,10 @@ defmodule LanternUI.DatePickerTest do
     end
   end
 
+  test "the button of the calendar is a tab stop" do
+    assert Floki.attribute(parse([]), "[data-part=toggle]", "tabindex") == []
+  end
+
   test "disabled blocks the inputs and the button" do
     assert Floki.find(parse(disabled: true), "input:not([disabled]), button:not([disabled])") ==
              []
@@ -104,44 +107,60 @@ defmodule LanternUI.DatePickerTest do
       parse(&date_range_picker/1, [start_field: form[:from], end_field: form[:to]] ++ assigns)
     end
 
-    test "is a named group of two date pickers" do
+    test "is a named group of two fields with one calendar" do
       doc =
         range(
           id: "trip",
           label: "Trip",
           min: ~D[2026-01-01],
-          max: ~D[2026-01-31],
+          max: "2026-01-31",
           week_start: 1,
           size: "sm",
           separator: "until",
+          format: "dd.mm.yyyy",
           class: "wide"
         )
 
       assert Floki.attribute(doc, "input[name]", "name") == ["trip[from]", "trip[to]"]
       assert Floki.attribute(doc, "input[name]", "value") == ["2026-01-05", "2026-01-09"]
       assert Floki.attribute(doc, "#trip", "aria-label") == ["Trip"]
+      assert Floki.attribute(doc, "#trip", "phx-hook") == ["LanternPicker"]
+      assert Floki.attribute(doc, "#trip", "data-size") == ["sm"]
+      assert Floki.attribute(doc, "#trip", "class") == ["lui-field wide"]
       assert Floki.attribute(doc, "label", "for") == ["trip_from"]
       assert Floki.attribute(doc, ".lui-dtf", "aria-label") == ["First day", "Last day"]
-      assert Floki.attribute(doc, "#trip", "class") == ["lui-field wide"]
-      assert Floki.attribute(doc, "[role=dialog]", "data-min") == ["2026-01-01", "2026-01-01"]
-      assert Floki.attribute(doc, "[role=dialog]", "data-max") == ["2026-01-31", "2026-01-31"]
-      assert Floki.attribute(doc, "[role=dialog]", "data-week-start") == ["1", "1"]
-      assert Floki.attribute(doc, "[id$=-picker]", "data-size") == ["sm", "sm"]
+      assert length(Floki.find(doc, "[data-part=toggle]")) == 1
+      assert doc |> Floki.find("[role=spinbutton]") |> hd() |> Floki.attribute("value") == ["05"]
       assert doc |> Floki.find(".lui-date-range-sep") |> Floki.text() == "until"
+
+      assert Floki.attribute(doc, "[role=dialog]", "id") == ["trip-calendar"]
+      assert Floki.attribute(doc, "[role=dialog]", "data-min") == ["2026-01-01"]
+      assert Floki.attribute(doc, "[role=dialog]", "data-max") == ["2026-01-31"]
+      assert Floki.attribute(doc, "[role=dialog]", "data-week-start") == ["1"]
+      assert Floki.find(doc, "[role=dialog][data-range]") != []
+      assert Floki.find(parse(id: "due"), "[data-range]") == []
     end
 
-    test "disabled reaches both" do
-      assert Floki.find(range(disabled: true), "input:not([disabled])") == []
+    test "without an id it takes one from the start field, and without a separator says to" do
+      doc = range([])
+      assert Floki.attribute(doc, "[phx-hook=LanternPicker]", "id") == ["trip_from-period"]
+      assert doc |> Floki.find(".lui-date-range-sep") |> Floki.text() == "to"
     end
 
-    test "the attributes without effect still render, with a warning" do
-      # The warning comes once per node, and the suite may run more than once in one.
-      for name <- [:navigation, :placeholder],
-          do: :persistent_term.erase({LanternUI.Deprecated, {:date_range_picker, name}})
+    test "each field has its own errors" do
+      errors = [to: {"is before the start", []}]
+      form = to_form(%{"from" => "2026-01-05", "to" => "2026-01-01"}, as: :trip, errors: errors)
+      doc = parse(&date_range_picker/1, start_field: form[:from], end_field: form[:to])
 
-      log = capture_log(fn -> range(navigation: "extended", placeholder: "Pick") end)
-      assert log =~ "date_range_picker/1: `navigation` has no effect"
-      assert log =~ "date_range_picker/1: `placeholder` has no effect"
+      assert Floki.attribute(doc, "[aria-invalid]", "aria-label") == ["Last day"]
+      assert Floki.attribute(doc, "[aria-invalid]", "aria-describedby") == ["trip_to-error"]
+      assert doc |> Floki.find("#trip_to-error") |> Floki.text() =~ "is before the start"
+      assert Floki.find(doc, "#trip_from-error") == []
+    end
+
+    test "disabled reaches both and the calendar" do
+      doc = range(disabled: true)
+      assert Floki.find(doc, "input:not([disabled]), button:not([disabled])") == []
     end
   end
 
@@ -175,7 +194,7 @@ defmodule LanternUI.DatePickerTest do
       <.date_picker disabled={@disabled} /><.date_picker disabled={@disabled} />
       <.datetime_field disabled={@disabled} /><.datetime_field disabled={@disabled} />
       <.calendar min={@disabled && "2026-01-01"} /><.calendar min={@disabled && "2026-01-01"} />
-      <form phx-change="save"><.date_picker name="day" value={@day} /></form>
+      <form id="day-form" phx-change="save"><.date_picker name="day" value={@day} /></form>
       <p>{@day}</p>
       """
     end

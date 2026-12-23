@@ -37,7 +37,9 @@ const node = (tag, attrs, ...children) => {
 const toggleAttr = (el, name, value) =>
   value == null || value === false ? el?.removeAttribute(name) : el?.setAttribute(name, value)
 
-// `cal` holds the days, `day` is the one Tab goes to (its month is on show), `value` the picked one.
+// `cal` holds the days, `day` is the one Tab goes to (its month is on show), `value` the picked
+// one. The calendar of a period (`data-range`) has a second month, which CSS shows when there is
+// room. `first` is the first day of the first month.
 export const LanternCalendar = {
   mounted() {
     this.cal = this.el
@@ -75,7 +77,7 @@ export const LanternCalendar = {
         e.stopPropagation() // a form around it hears about the picked day only
         if (type === "input") return
         const [month, year] = this.lists().map((list) => +list.value)
-        const [oldYear, oldMonth] = this.day.split("-")
+        const [oldYear, oldMonth] = this.first.split("-")
         this.page((year - oldYear) * 12 + month - oldMonth)
       })
     this.cal.addEventListener("keydown", (e) => {
@@ -117,6 +119,7 @@ export const LanternCalendar = {
   },
 
   page(months) {
+    this.first = addMonths(this.first, months)
     this.go(addMonths(this.day, months))
   },
 
@@ -136,32 +139,55 @@ export const LanternCalendar = {
     this.day = day = this.nearest(day)
     if (!this.cal.firstElementChild) this.build()
 
-    const { min, max, weekStart = 0 } = this.cal.dataset
-    const title = this.word(26, day)
-    const first = day.slice(0, 8) + "01"
-    const start = addDays(first, -this.weekday(first))
+    const { min, max, weekStart = 0, range } = this.cal.dataset
+    const grids = [...this.cal.querySelectorAll("[role=grid]")]
+    const more = grids[1]?.offsetParent ? 1 : 0
+    const month = day.slice(0, 8) + "01"
+    if (!this.first || month < this.first) this.first = month
+    else if (month > addMonths(this.first, more)) this.first = addMonths(month, -more)
+    const { first } = this
     const now = today()
     const part = (name) => this.cal.querySelector(`[data-part="${name}"]`)
-    this.cal.querySelector("[aria-live]").textContent = title
-    this.cal.querySelector("[role=grid]").setAttribute("aria-label", title)
+    this.cal.querySelector("[aria-live]").textContent = this.word(26, first)
     toggleAttr(part("prev"), "disabled", first <= min)
-    toggleAttr(part("next"), "disabled", addMonths(first, 1) > max)
+    toggleAttr(part("next"), "disabled", addMonths(first, more + 1) > max)
     toggleAttr(part("today"), "disabled", this.nearest(now) !== now)
     this.fillLists(first, now)
     this.cal.querySelectorAll(".lui-cal-wd").forEach((el, i) => {
       el.textContent = this.word(19 + ((i + +weekStart) % 7))
     })
-    this.cal.querySelectorAll(".lui-cal-day").forEach((el, i) => {
-      const date = addDays(start, i)
-      el.textContent = +date.slice(8)
-      el.dataset.date = date
-      el.disabled = this.nearest(date) !== date
-      el.tabIndex = date === day ? 0 : -1
-      el.setAttribute("aria-label", this.word(27, date))
-      toggleAttr(el, "data-outside", date.slice(0, 7) === day.slice(0, 7) ? null : "")
-      toggleAttr(el, "aria-current", date === now && "date")
-      toggleAttr(el, "aria-selected", date === this.value && "true")
-      if (focus && date === day) el.focus()
+    grids.forEach((grid, n) => {
+      const first = addMonths(this.first, n)
+      const start = addDays(first, -this.weekday(first))
+      const title = this.word(26, first)
+      grid.setAttribute("aria-label", title)
+      if (n) this.cal.querySelectorAll(".lui-cal-title")[n].textContent = title
+      grid.querySelectorAll(".lui-cal-day").forEach((el, i) => {
+        const date = addDays(start, i)
+        const outside = date.slice(0, 7) !== first.slice(0, 7)
+        el.textContent = +date.slice(8)
+        el.dataset.date = date
+        // With two months a day would be there twice.
+        el.hidden = outside && range != null
+        el.disabled = this.nearest(date) !== date
+        el.tabIndex = date === day && !el.hidden ? 0 : -1
+        el.setAttribute("aria-label", this.word(27, date))
+        toggleAttr(el, "data-outside", outside ? "" : null)
+        toggleAttr(el, "aria-current", date === now && "date")
+        if (focus && el.tabIndex === 0) el.focus()
+      })
+    })
+    this.mark(day)
+  },
+
+  // The picked day, or the days of a period. While its last day is not picked: up to `day`.
+  mark(day) {
+    const [from, to] = this.start ? [this.start, day].sort() : this.period || [this.value, this.value]
+    this.cal.querySelectorAll(".lui-cal-day").forEach((el) => {
+      const { date } = el.dataset
+      const inside = from && date >= from && date <= (to || from)
+      toggleAttr(el, "aria-selected", inside && "true")
+      toggleAttr(el, "data-between", inside && date !== from && date !== to && "")
     })
   },
 
@@ -187,6 +213,7 @@ export const LanternCalendar = {
   build() {
     const button = (attrs, ...text) => node("button", { type: "button", ...attrs }, ...text)
     const seven = (make) => Array.from({ length: 7 }, make)
+    const range = this.cal.dataset.range != null
     this.cal.append(
       node(
         "div",
@@ -198,24 +225,30 @@ export const LanternCalendar = {
           node("select", { "data-part": "month", "aria-label": this.word(30) }),
           node("select", { "data-part": "year", "aria-label": this.word(31) })
         ),
+        range ? node("span", { class: "lui-cal-title" }) : "",
         node("span", { class: "lui-sr-only", "aria-live": "polite" }),
         button({ class: "lui-cal-nav", "data-part": "next", "aria-label": this.word(29) })
       ),
-      node(
-        "div",
-        { role: "grid", class: "lui-cal-grid" },
-        ...seven((_, week) =>
-          node(
-            "div",
-            { role: "row", class: "lui-cal-row" },
-            ...seven(() =>
-              week
-                ? button({ role: "gridcell", class: "lui-cal-day" })
-                : node("span", { role: "columnheader", class: "lui-cal-wd" })
+      ...(range ? [1, 2] : [1]).map(() =>
+        node(
+          "div",
+          { role: "grid", class: "lui-cal-grid" },
+          ...seven((_, week) =>
+            node(
+              "div",
+              { role: "row", class: "lui-cal-row" },
+              ...seven(() =>
+                week
+                  ? button({ role: "gridcell", class: "lui-cal-day" })
+                  : node("span", { role: "columnheader", class: "lui-cal-wd" })
+              )
             )
           )
         )
-      ),
+      )
+    )
+    if (range) return
+    this.cal.append(
       button({ class: "lui-btn", "data-variant": "ghost", "data-color": "primary", "data-size": "sm", "data-part": "today" }, this.word(32))
     )
   },
@@ -543,7 +576,7 @@ export const LanternDatetimeField = {
 
 // ── Date picker ───────────────────────────────────────────────────────────
 //
-// The field, a button, and a calendar that is drawn when it opens. `lantern_ui_hooks.js` lends it
+// The field or the two of a period, a button, and a calendar that is drawn when it opens. `lantern_ui_hooks.js` lends it
 // `trackPosition`, `trapFocus` and `onDismiss`.
 
 export const LanternPicker = {
@@ -552,14 +585,22 @@ export const LanternPicker = {
   mounted() {
     this.cal = this.el.querySelector('[data-part="panel"]')
     if (!this.cal) return // a time has no calendar
-    this.field = this.el.querySelector(".lui-dtf")
+    this.fields = [...this.el.querySelectorAll(".lui-dtf")]
     this.toggle = this.el.querySelector('[data-part="toggle"]')
     this.listen()
     this.toggle.addEventListener("click", () => (this.cleanup ? this.close() : this.open()))
-    this.field.addEventListener("keydown", (e) => {
-      if (!e.altKey || e.key !== "ArrowDown") return
-      e.preventDefault()
-      this.open()
+    for (const field of this.fields)
+      field.addEventListener("keydown", (e) => {
+        if (!e.altKey || e.key !== "ArrowDown") return
+        e.preventDefault()
+        this.open(this.fields.indexOf(field))
+      })
+    this.cal.addEventListener("pointerover", ({ target }) => {
+      if (this.start && target.dataset.date) this.mark(target.dataset.date)
+    })
+    this.el.addEventListener("focusout", (e) => {
+      const [from, to] = this.days()
+      if (to && from > to && !this.cleanup && !this.el.contains(e.relatedTarget)) this.fill([to, from])
     })
     this.updated()
   },
@@ -571,13 +612,20 @@ export const LanternPicker = {
     if (this.cleanup) this.go(this.day)
   },
 
-  open() {
+  // The days in the fields.
+  days() {
+    return this.fields.map((field) => field.querySelector("input").value.slice(0, 10))
+  },
+
+  open(at = 0) {
     if (this.cleanup || this.toggle.disabled) return
-    this.value = this.field.querySelector("input").value.slice(0, 10)
+    const days = this.days()
+    this.period = [days[0], days.at(-1)]
     this.cal.hidden = false
-    this.go(this.value || today())
+    this.first = null
+    this.go(days[at] || days.find(Boolean) || today())
     this.cleanup = [
-      this.trackPosition(this.field, this.cal, { placement: "bottom-end" }),
+      this.trackPosition(this.fields.at(-1), this.cal, { placement: "bottom-end" }),
       this.onDismiss(this.cal, () => this.close(), { anchor: this.toggle }),
       this.trapFocus(this.cal, '.lui-cal-day[tabindex="0"]'),
     ]
@@ -586,14 +634,31 @@ export const LanternPicker = {
 
   close() {
     this.cal.hidden = true
+    this.start = null
     this.destroyed()
     this.updated()
   },
 
   pick(day) {
+    let days = [day]
+    if (this.fields.length > 1) {
+      if (!this.start) {
+        this.start = day
+        return this.go(day, true)
+      }
+      days = [this.start, day].sort()
+    }
     this.close()
-    this.field.dispatchEvent(new CustomEvent("lantern:set-date", { detail: { value: day } }))
-    this.field.querySelector('[data-key="hour"]')?.focus()
+    this.fill(days)
+    this.fields[0].querySelector('[data-key="hour"]')?.focus()
+  },
+
+  fill(days) {
+    // Both first: a form sends all its fields when one of them changes.
+    this.fields.forEach((field, i) => (field.querySelector("input").value = days[i]))
+    this.fields.forEach((field, i) =>
+      field.dispatchEvent(new CustomEvent("lantern:set-date", { detail: { value: days[i] } }))
+    )
   },
 
   destroyed() {

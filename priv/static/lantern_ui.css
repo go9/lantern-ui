@@ -433,6 +433,16 @@
 }
 .lui-cal button:disabled { opacity: 0.35; pointer-events: none; }
 
+/* A period: two months, or one on a phone. */
+.lui-cal-day[data-between] { background: var(--lantern-surface-sunken); color: inherit; font-weight: inherit; }
+.lui-cal-day[hidden] { visibility: hidden; }
+.lui-cal[data-range]:popover-open { display: grid; grid-template-columns: auto auto; column-gap: 1.5rem; }
+.lui-cal[data-range] .lui-cal-head { grid-column: 1 / -1; }
+.lui-cal[data-range] .lui-cal-title { flex: 1; text-align: center; }
+@media (max-width: 40rem) {
+  .lui-cal[data-range] :is([role="grid"], .lui-cal-title) ~ :is([role="grid"], .lui-cal-title) { display: none; }
+}
+
 /* ── Date and time field: the chrome is .lui-input-wrap ── */
 .lui-dtf { flex: none; position: relative; cursor: text; }
 .lui-dtf-parts { color: var(--lantern-fg-subtle); white-space: nowrap; overflow: hidden; }
@@ -629,8 +639,8 @@
 :is(.lui-modal, .lui-sheet) :is(.lui-dropdown-menu, .lui-menu-panel) { z-index: var(--lantern-z-popover, 70); }
 
 /* ── Dropdown menu ── */
-.lui-date-range-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem; }
-.lui-date-range-row > .lui-field { flex: 1; }
+.lui-date-range-row { display: flex; align-items: center; gap: 0.5rem; }
+.lui-date-range-row > .lui-dtf { flex: 1; }
 .lui-date-range-sep { color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm); }
 @media (max-width: 30rem) { .lui-date-range-row { flex-direction: column; align-items: stretch; } }
 
