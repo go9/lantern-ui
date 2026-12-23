@@ -166,13 +166,12 @@ export const LanternAgentAvatar = {
     renderer ??= start()
     if (!renderer) return
     const canvas = this.el.querySelector("canvas")
-    canvas.width = canvas.height = Math.round(this.el.offsetWidth * Math.min(window.devicePixelRatio || 1, 2))
-    this.marble = { canvas, visible: true }
+    this.marble = { canvas, visible: false }
     this.updated()
     this.marble.time = this.marble.seed * 40
     this.observer = new IntersectionObserver(([entry]) => {
       this.marble.visible = entry.isIntersecting
-      this.marble.dirty = true
+      this.updated()
     })
     this.observer.observe(canvas)
     marbles.add(this.marble)
@@ -181,6 +180,10 @@ export const LanternAgentAvatar = {
   updated() {
     if (!this.marble) return
     const { seed, colors, state } = this.el.dataset
+    const { canvas } = this.marble
+    // It has no size in a closed dialog.
+    const size = Math.round(this.el.offsetWidth * Math.min(window.devicePixelRatio || 1, 2))
+    if (size && size !== canvas.width) canvas.width = canvas.height = size
     Object.assign(this.marble, {
       seed: Number(seed),
       colors: colors.split(" ").map(Number),

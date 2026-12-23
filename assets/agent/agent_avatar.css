@@ -35,6 +35,7 @@
 .lui-agent-avatar[data-state="waiting"] > canvas,
 .lui-agent-avatar[data-state="waiting"]::before { animation: lui-agent-hop 1800ms var(--lui-agent-ease) infinite; }
 @keyframes lui-agent-hop {
+  0%, 60%, 100% { transform: none; }
   25% { transform: translateY(calc(var(--size) * -0.04)); }
 }
 .lui-agent-avatar::after {

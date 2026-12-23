@@ -55,6 +55,7 @@ defmodule LanternUI.Agent.AgentAvatarTest do
     assert value(avatar(name: "Ada"), "aria-label") == "Ada"
     assert value(avatar(name: "Ada", state: "working"), "aria-label") == "Ada, working"
     assert value(avatar(name: "Ada", state: "waiting"), "aria-label") == "Ada, waiting"
+    assert value(avatar(name: "Ada", state: "lost"), "aria-label") == "Ada"
   end
 
   test "every optional attribute accepts nil" do

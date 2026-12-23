@@ -12,11 +12,11 @@ defmodule LanternUI.Agent.AgentAvatar do
   @doc ~S"""
   The same name always gives the same marble.
 
-      <.agent_avatar name="Scoop Ops" state="working" />
+      <.agent_avatar id="ops" name="Scoop Ops" state="working" />
 
   To keep the marble when an agent gets another name, grow it from something that stays:
 
-      <.agent_avatar name={@agent.name} seed={@agent.id} size="xl" />
+      <.agent_avatar id={"agent-#{@agent.id}"} name={@agent.name} seed={@agent.id} size="xl" />
 
   The balls inside drift, and swirl faster while it works. While it waits for a person it hops
   and has an orange dot. The browser draws it with WebGL. Without that it is a plain ball in
@@ -50,7 +50,7 @@ defmodule LanternUI.Agent.AgentAvatar do
       id={@id}
       class={Class.merge(["lui-agent-avatar", @class])}
       role="img"
-      aria-label={if @state in [nil, "idle"], do: @name, else: "#{@name}, #{@state}"}
+      aria-label={if @state in ~w(working waiting), do: "#{@name}, #{@state}", else: @name}
       data-state={@state || "idle"}
       data-size={@size || "md"}
       data-seed={@at}
