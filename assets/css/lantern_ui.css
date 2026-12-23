@@ -1702,7 +1702,7 @@ a.lui-settings-nav-item:hover { background: var(--lui-nav-fill, var(--lantern-su
 
 /* ── Table ── */
 /* Positioned, so hidden labels in the cells stay inside the scroller. */
-.lui-table-wrap { border: var(--lui-panel-border-width, 1px) solid var(--lantern-border); border-radius: var(--lui-table-radius, var(--lantern-radius));
+.lui-table-wrap { box-sizing: border-box; width: 100%; border: var(--lui-panel-border-width, 1px) solid var(--lantern-border); border-radius: var(--lui-table-radius, var(--lantern-radius));
   overflow-x: auto; overflow-y: clip; background: var(--lui-table-bg, var(--lantern-surface-raised));
   box-shadow: var(--lui-table-shadow, none); container-type: inline-size; position: relative; }
 /* The edge that hides more columns fades out. A table that fits has no fade. */
