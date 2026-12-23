@@ -1799,6 +1799,10 @@ a.lui-settings-nav-item:hover { background: var(--lantern-surface-hover, var(--l
   font-variant-numeric: tabular-nums; }
 .lui-pager { display: inline-flex; flex-wrap: wrap; gap: 3px; }
 .lui-pages { display: contents; }
+@media (max-width: 40rem) {
+  .lui-pager .lui-pages > * { display: none; }
+  .lui-pages::before { content: attr(data-short); align-self: center; padding-inline: 0.5rem; }
+}
 .lui-pg { display: inline-flex; align-items: center; justify-content: center; min-width: 1.75rem;
   height: 1.75rem; padding: 0 0.4rem; border: 1px solid var(--lantern-border);
   background: var(--lantern-surface); color: var(--lantern-fg);

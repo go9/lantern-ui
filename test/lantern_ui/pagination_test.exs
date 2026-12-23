@@ -47,9 +47,18 @@ defmodule LanternUI.PaginationTest do
   # prev and next, or focus jumps when their count changes.
   test "previous and next keep their place whatever the page numbers are" do
     for meta <- [@meta, %{@meta | current_page: 9, total_pages: 20}] do
-      assert [{"a", _, _}, {"span", [{"class", "lui-pages"}], _}, {"a", _, _}] =
+      assert [{"a", _, _}, {"span", [{"class", "lui-pages"} | _], _}, {"a", _, _}] =
                doc(meta) |> Floki.find(".lui-pager") |> hd() |> Floki.children()
     end
+  end
+
+  test "a phone shows the page and the total instead of the numbers" do
+    doc = doc(%{@meta | current_page: 9, total_pages: 20})
+    assert Floki.attribute(doc, ".lui-pages", "data-short") == ["9 of 20"]
+
+    css = File.read!("priv/static/lantern_ui.css")
+    assert css =~ ".lui-pager .lui-pages > * { display: none; }"
+    assert css =~ ".lui-pages::before { content: attr(data-short);"
   end
 
   test "a page outside the range shows the nearest one" do

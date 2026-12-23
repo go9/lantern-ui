@@ -12,9 +12,23 @@ defmodule LanternUI.Components.Pagination do
 
   @sizes [10, 25, 50, 100]
 
+  # The pager's own words, in one place.
+  defp words do
+    %{
+      pagination: "Pagination",
+      result: "result",
+      results: "results",
+      per_page: "/ page",
+      previous: "Previous page",
+      next: "Next page",
+      of: "of"
+    }
+  end
+
   @doc """
   The count, page size menu and pager of a paged list. `patch_fn` gets `%{page: n}`,
   or `%{page: 1, page_size: n}` from the menu, and returns the path to patch to.
+  On a phone the page numbers become "3 of 20".
 
       <.pagination meta={@meta} patch_fn={&"/orders?\#{URI.encode_query(&1)}"} />
   """
@@ -49,9 +63,14 @@ defmodule LanternUI.Components.Pagination do
       )
 
     ~H"""
-    <nav id={@id} class={Class.merge(["lui-pagination", @class])} aria-label="Pagination" {@rest}>
+    <nav
+      id={@id}
+      class={Class.merge(["lui-pagination", @class])}
+      aria-label={words().pagination}
+      {@rest}
+    >
       <span :if={@total_count} class="lui-pagination-count">
-        {@total_count} {if @total_count == 1, do: "result", else: "results"}
+        {@total_count} {if @total_count == 1, do: words().result, else: words().results}
       </span>
 
       <Dropdown.dropdown
@@ -61,7 +80,7 @@ defmodule LanternUI.Components.Pagination do
       >
         <:toggle>
           <button type="button" class="lui-pg lui-pg-size">
-            {@page_size} / page <Icon.icon name="chevron-up-down" />
+            {@page_size} {words().per_page} <Icon.icon name="chevron-up-down" />
           </button>
         </:toggle>
         <Dropdown.dropdown_link
@@ -70,7 +89,7 @@ defmodule LanternUI.Components.Pagination do
           aria-current={size == @page_size && "true"}
           data-selected={size == @page_size || nil}
         >
-          {size} / page
+          {size} {words().per_page}
         </Dropdown.dropdown_link>
       </Dropdown.dropdown>
 
@@ -78,13 +97,13 @@ defmodule LanternUI.Components.Pagination do
         <.pg_link
           patch={@patch_fn.(%{page: max(@page - 1, 1)})}
           disabled={@page == 1}
-          label="Previous page"
+          label={words().previous}
         >
           <Icon.icon name="chevron-left" />
         </.pg_link>
         <%!-- The numbers sit in their own box, so prev and next keep their place (and
               focus) when the window changes. --%>
-        <span class="lui-pages">
+        <span class="lui-pages" data-short={"#{@page} #{words().of} #{@total}"}>
           <%= for p <- @pages do %>
             <span :if={p == :gap} class="lui-pg-gap" aria-hidden="true">…</span>
             <.link
@@ -100,7 +119,7 @@ defmodule LanternUI.Components.Pagination do
         <.pg_link
           patch={@patch_fn.(%{page: min(@page + 1, @total)})}
           disabled={@page == @total}
-          label="Next page"
+          label={words().next}
         >
           <Icon.icon name="chevron-right" />
         </.pg_link>
