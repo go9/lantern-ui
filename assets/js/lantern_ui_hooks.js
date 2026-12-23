@@ -1680,7 +1680,11 @@ const LanternAutocomplete = {
       this.el.addEventListener(type, (e) => {
         if (e.target !== this.input) return
         e.stopPropagation() // the text is not a field of the form, the value is
-        if (type === "input") this.query()
+        if (type !== "input") return
+        this.active = null
+        this.typed = this.query() !== ""
+        this.ask()
+        this.show()
       })
     }
     // A press in the list keeps the focus in the input.
@@ -1756,12 +1760,11 @@ const LanternAutocomplete = {
 
   /** Writes everything the hook owns: a patch brings the server's copy of it. */
   render() {
-    const query = this.input.value.trim()
-    const short = query.length < (parseInt(this.el.dataset.searchThreshold, 10) || 0)
-    // The label of the chosen option is not a search.
-    const filter = this.el.dataset.serverSearch || query === this.label() ? "" : query.toLowerCase()
+    const query = this.query()
+    const short = this.short()
+    const matches = (option) => this.labelOf(option).toLowerCase().includes(query.toLowerCase())
     for (const option of this.options()) {
-      option.hidden = short || !this.labelOf(option).toLowerCase().includes(filter)
+      option.hidden = short || !(this.el.dataset.serverSearch || matches(option))
       option.setAttribute("aria-selected", String(option.dataset.value === this.hidden.value))
     }
     const visible = this.visible()
@@ -1769,7 +1772,7 @@ const LanternAutocomplete = {
     if (this.typed) {
       // A handler may reply before its options are there. Until the list changes only a match counts.
       const old = this.old === this.list()
-      active = this.search ? null : visible.find((o) => !old || this.labelOf(o).toLowerCase().includes(query.toLowerCase()))
+      active = this.search ? null : visible.find((option) => !old || matches(option))
     }
     this.active = active?.dataset.value ?? null
     for (const option of this.options()) option.toggleAttribute("data-active", option === active)
@@ -1789,6 +1792,7 @@ const LanternAutocomplete = {
     if (!this.open) {
       this.open = true
       this.panel.hidden = false
+      if (this.asked && !this.query()) this.ask() // the list still holds the last results
       this.panel.style.minWidth = TRIGGER_WIDTH
       const stop = trackPosition(this.control, this.panel)
       const release = onDismiss(this.panel, (reason) => this.leave(reason), { anchor: this.control })
@@ -1815,27 +1819,33 @@ const LanternAutocomplete = {
     this.search = null
   },
 
+  /** The text to search for. The label of the chosen option is not one. */
   query() {
+    const text = this.input.value.trim()
+    return text === this.label() ? "" : text
+  },
+
+  short() {
+    return this.query().length < parseInt(this.el.dataset.searchThreshold, 10)
+  },
+
+  ask() {
     this.cancel()
-    const query = this.input.value.trim()
-    this.active = null
-    this.typed = query !== ""
     const event = this.el.dataset.serverSearch
-    if (event && query.length >= (parseInt(this.el.dataset.searchThreshold, 10) || 0)) {
-      const search = (this.search = {})
-      this.old = this.list()
-      this.timer = setTimeout(() => {
-        this.pushEvent(event, { query }, () => {
-          // LiveView patches the options in the same turn. A newer search keeps waiting.
-          setTimeout(() => {
-            if (this.search !== search) return
-            this.search = null
-            this.render()
-          })
+    if (!event || this.short()) return
+    const search = (this.search = {})
+    this.old = this.list()
+    this.timer = setTimeout(() => {
+      const query = (this.asked = this.query())
+      this.pushEvent(event, { query }, () => {
+        // LiveView patches the options in the same turn. A newer search keeps waiting.
+        setTimeout(() => {
+          if (this.search !== search) return
+          this.search = null
+          this.render()
         })
-      }, parseInt(this.el.dataset.debounce, 10) || 0)
-    }
-    this.show()
+      })
+    }, parseInt(this.el.dataset.debounce, 10))
   },
 
   choose(value) {

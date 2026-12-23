@@ -287,6 +287,31 @@ describe("the server", () => {
     assert.deepEqual(h.marked(), ["Alma"])
   })
 
+  test("opened again after a choice, it asks for every option", async () => {
+    const h = mount({ search: "find" })
+    open(h)
+    await sleep(15)
+    assert.deepEqual(h.pushEvent, [], "the page came with the first options")
+    type(h.part("input"), "gra")
+    await sleep(15)
+    h.patch({ options: [PEOPLE[1]] })
+    h.reply()
+    await sleep(5)
+    keydown(h.part("input"), "Enter")
+
+    keydown(h.part("input"), "ArrowDown")
+    await sleep(15)
+    assert.deepEqual(h.pushEvent.map((e) => e.payload.query), ["gra", ""])
+    h.patch({ options: PEOPLE })
+    h.reply()
+    await sleep(5)
+    assert.deepEqual(h.visible(), ["Ada", "Grace", "Alan"])
+    keydown(h.part("input"), "Escape")
+    open(h)
+    await sleep(15)
+    assert.equal(h.pushEvent.length, 2, "it has them now")
+  })
+
   test("an answer to an older search leaves the newer one waiting", async () => {
     const h = mount({ search: "find", options: [] })
     type(h.part("input"), "old")
