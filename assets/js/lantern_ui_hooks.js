@@ -685,6 +685,19 @@ function trapFocus(container, initialFocusSelector = null) {
   }
 }
 
+// Stops the page behind a dialog from scrolling. It scrolls again once the last one is closed,
+// whichever closes first.
+let locks = 0
+let overflow = ""
+function lockScroll() {
+  const { style } = document.body
+  if (!locks++) overflow = style.overflow
+  style.overflow = "hidden"
+  return () => {
+    if (!--locks) style.overflow = overflow
+  }
+}
+
 // Call `cb` on Escape or on a pointerdown outside `el` (and outside the
 // optional `anchor`). Returns a release function.
 function onDismiss(el, cb, { anchor = null } = {}) {
@@ -2483,7 +2496,6 @@ const LanternModalLegacy = {
     this.open = false
     this.cleanup?.forEach((fn) => fn())
     this.cleanup = []
-    document.body.style.overflow = ""
     clearTimeout(this.closeTimer)
     this.el.hidden = true
     this.el.removeAttribute("data-closing")
@@ -2508,7 +2520,7 @@ const LanternModalLegacy = {
     if (this.open) return
     this.open = true
     this.el.hidden = false
-    document.body.style.overflow = "hidden"
+    this.cleanup.push(lockScroll())
     // Not `enterLayer`: hand-rolled roots are not styled for the top layer.
     claimEscape(this.el)
     this.cleanup.push(() => leaveLayer(this.el))
@@ -2530,12 +2542,10 @@ const LanternModalLegacy = {
     this.cleanup?.forEach((fn) => fn())
     this.cleanup = []
     this.el.hidden = true
-    document.body.style.overflow = ""
   },
 
   destroyed() {
     this.cleanup?.forEach((fn) => fn())
-    document.body.style.overflow = ""
   },
 }
 
@@ -2578,6 +2588,7 @@ const LanternCommand = {
     this.onKeydown = (e) => this.onKey(e)
     this.onHotkey = (e) => {
       const key = this.el.dataset.hotkey
+      if (e.defaultPrevented) return // another palette on the page has the same key
       if (!key || e.key.toLowerCase() !== key.toLowerCase()) return
       if (!e.metaKey && !e.ctrlKey) return
       e.preventDefault()
@@ -2704,7 +2715,7 @@ const LanternCommand = {
     this.open = true
     this.el.hidden = false
     enterLayer(this.el)
-    document.body.style.overflow = "hidden"
+    this.cleanup.push(lockScroll())
     if (this.input) this.input.value = ""
     this.cleanup.push(trapFocus(this.panel, '[data-part="input"]'))
     this.cleanup.push(
@@ -2726,7 +2737,6 @@ const LanternCommand = {
     this.setActive(-1)
     leaveLayer(this.el)
     this.el.hidden = true
-    document.body.style.overflow = ""
   },
 
   search(delay) {
@@ -2814,7 +2824,6 @@ const LanternCommand = {
     clearTimeout(this.searchTimer)
     this.cleanup?.forEach((fn) => fn())
     document.removeEventListener("keydown", this.onHotkey)
-    document.body.style.overflow = ""
   },
 }
 

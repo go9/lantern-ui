@@ -474,6 +474,28 @@ describe("keyboard", () => {
     assert.equal(h.el.hidden, true)
   })
 
+  test("of two palettes with the same hotkey one opens", () => {
+    const h = mount()
+    const second = Object.create(LanternCommand)
+    h.document.body.insertAdjacentHTML("beforeend", fixture().replace('id="cmd"', 'id="second"'))
+    Object.assign(second, { el: h.document.getElementById("second"), pushEvent() {}, handleEvent() {} })
+    second.mounted()
+    const open = () => [h.el, second.el].map((el) => !el.hidden)
+    const { style } = h.document.body
+    keydown(h.document.body, "k", { metaKey: true })
+    assert.deepEqual(open(), [true, false])
+
+    second.show()
+    h.hook.hide()
+    assert.equal(style.overflow, "hidden", "the page stays locked behind the one that is open")
+    second.hide()
+    assert.equal(style.overflow, "")
+
+    h.hook.show()
+    second.destroyed()
+    assert.equal(style.overflow, "hidden", "a closed one that goes away unlocks nothing")
+  })
+
   test("the hotkey needs its modifier", () => {
     const h = mount()
     keydown(h.document.body, "k")
