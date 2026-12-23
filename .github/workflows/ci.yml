@@ -52,6 +52,7 @@ jobs:
       - run: npm test
       - run: mix lantern.lint
       - run: mix lantern.llms --check
+      - run: mix hex.audit
       - run: rubric/size.sh
       - run: mix run rubric/bench.exs
       - name: The lists of known failures only get shorter
