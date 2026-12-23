@@ -147,11 +147,11 @@ export const LanternAgentAsks = {
     const [pill, card] = [this.deck.querySelector(".lui-agent-asks-pill"), this.front()]
     const [from, to] = folded ? [card, pill] : [pill, card]
     const size = (el) => ({ width: `${el.offsetWidth}px`, height: `${el.offsetHeight}px`, borderRadius: getComputedStyle(el).borderRadius })
-    const start = size(from)
+    const start = !calm() && to.animate && size(from)
     this.fan(false)
     this.el.toggleAttribute("data-folded", folded)
     this.focus(folded ? pill : card.firstElementChild)
-    if (calm() || !to.animate) return
+    if (!start) return
     from.setAttribute("data-out", "")
     to.setAttribute("data-in", "")
     const morph = to.animate([start, size(to)], { duration: folded ? 180 : 280, easing: EASE })

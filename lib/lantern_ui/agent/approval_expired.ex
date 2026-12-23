@@ -11,7 +11,6 @@ defmodule LanternUI.Agent.ApprovalExpired do
 
   alias LanternUI.Agent.Parts
   alias LanternUI.Class
-  alias Phoenix.LiveView.JS
 
   @states ~w(waiting sending expired timed_out failed approved declined)
   @labels %{
@@ -145,10 +144,10 @@ defmodule LanternUI.Agent.ApprovalExpired do
           <span>{@note || @label}</span>
           <button :if={@undo} type="submit" name="answer" value="undo">{@undo}</button>
         </div>
-        <div :if={!@over?} id={"#{@id}-open"} class="lui-agent-expired-open">
+        <div :if={!@over?} id={"#{@id}-open"}>
           <div :if={@reason} class="lui-agent-expired-strip">
             <p id={"#{@id}-why-#{if @lapsed?, do: @state}"}>
-              <b>{@label || "Why"}</b> <span aria-hidden="true">·</span> <span>{@reason}</span>
+              <b>{@label || "Why"}</b> · {@reason}
             </p>
           </div>
           <div class="lui-agent-card">
@@ -157,10 +156,8 @@ defmodule LanternUI.Agent.ApprovalExpired do
                 @icon
               )}</span>
               <div>
-                <p class="lui-agent-expired-title">{@title}</p>
-                <p :if={@inner_block != []} class="lui-agent-expired-detail">
-                  {render_slot(@inner_block)}
-                </p>
+                <h3>{@title}</h3>
+                <p :if={@inner_block != []}>{render_slot(@inner_block)}</p>
               </div>
             </div>
             {foot(assigns)}
@@ -174,28 +171,27 @@ defmodule LanternUI.Agent.ApprovalExpired do
   defp foot(assigns) do
     ~H"""
     <div class="lui-agent-expired-foot">
-      <div id={"#{@id}-note-#{@lapsed?}"} class="lui-agent-expired-note">
+      <div id={"#{@id}-note-#{@lapsed?}"}>
         <.shimmer :if={@state == "sending"}>{@note || "Sending…"}</.shimmer>
-        <span :if={@state == "waiting" && @expires_at} class="lui-agent-expired-clock">
-          <.icon name="clock" />
-          <%!-- A new time is a new element, so that the last seconds light up again. --%>
-          <span
-            id={"#{@id}-until-#{DateTime.to_unix(@expires_at)}"}
-            style={"--left: #{left(@expires_at)}ms"}
-            phx-mounted={JS.ignore_attributes("style")}
-          >
-            Expires in
-            <Parts.timer
-              id={"#{@id}-timer-#{DateTime.to_unix(@expires_at)}"}
-              ms={left(@expires_at)}
-              format="clock"
-              down
-            />
-          </span>
+        <%!-- A new time is a new element. Until then no patch moves the clock. --%>
+        <span
+          :if={@state == "waiting" && @expires_at}
+          id={"#{@id}-until-#{DateTime.to_unix(@expires_at)}"}
+          class="lui-agent-expired-clock"
+          style={"--left: #{left(@expires_at)}ms"}
+          phx-update="ignore"
+        >
+          <.icon name="clock" /> Expires in
+          <Parts.timer
+            id={"#{@id}-timer-#{DateTime.to_unix(@expires_at)}"}
+            ms={left(@expires_at)}
+            format="clock"
+            down
+          />
         </span>
         <span :if={@note && (@lapsed? || (@state == "waiting" && !@expires_at))}>{@note}</span>
       </div>
-      <div id={"#{@id}-actions-#{@lapsed?}"} class="lui-agent-expired-actions">
+      <div id={"#{@id}-actions-#{@lapsed?}"}>
         <.button
           :if={@lapsed?}
           type="submit"

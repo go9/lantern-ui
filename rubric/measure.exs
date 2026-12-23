@@ -85,7 +85,11 @@ defmodule Rubric.Measure do
       {"tree", 20, one_item: %{n: "two"}},
       {"loading_state", 0, label: %{n: "two"}},
       {"text", 0, text: %{n: "two"}},
-      {"thinking", 5, one_item: %{n: "two"}, state: %{v: "done"}}
+      {"thinking", 5, one_item: %{n: "two"}, state: %{v: "done"}},
+      {"approval_card", 9, one_item: %{n: "two"}, done: %{on: true}},
+      {"approval_expired", 0, state: %{v: "expired"}, reason: %{n: "two"}},
+      {"agent_ask", 3, state: %{v: "working"}, title: %{n: "two"}, error: %{errors: ["No"]}},
+      {"credential_setup", 2, state: %{v: "checking"}, error: %{n: "two"}}
     ]
   end
 
@@ -362,6 +366,61 @@ defmodule Rubric.Measure do
     <.thinking id="th" state={if(@v == "done", do: "done", else: "working")}>
       <:step :for={i <- 1..5} detail="6 files">{if i == 3, do: @n, else: "Step #{i}"}</:step>
     </.thinking>
+    """
+  end
+
+  defp html("approval_card", assigns) do
+    ~H"""
+    <.approval_card id="ac" label="Launch" on_submit="go" done={if @on, do: "Sent"}>
+      <:page :for={i <- 1..3} id={i} title={if i == 2, do: @n, else: "Question #{i}"}>
+        <.choices name={"q#{i}"} options={["Food trucks", "Freezers", "Scoop shops"]} other="Else" />
+      </:page>
+    </.approval_card>
+    """
+  end
+
+  defp html("approval_expired", assigns) do
+    ~H"""
+    <.approval_expired
+      id="ae"
+      title="Send the order?"
+      state={if @v == "expired", do: "expired", else: "waiting"}
+      reason={@n}
+      expires_at={~U[2026-12-01 09:00:00Z]}
+      on_submit="go"
+    >
+      12 tubs
+    </.approval_expired>
+    """
+  end
+
+  defp html("agent_ask", assigns) do
+    ~H"""
+    <.agent_ask
+      id="ask"
+      type="choice"
+      title={@n}
+      options={["Food trucks", "Freezers", "Scoop shops"]}
+      state={if @v == "working", do: "working", else: "waiting"}
+      error={List.first(@errors)}
+      on_submit="go"
+    >
+      The first market decides the packaging.
+    </.agent_ask>
+    """
+  end
+
+  defp html("credential_setup", assigns) do
+    ~H"""
+    <.credential_setup
+      id="cs"
+      title="Connect chat"
+      state={if @v == "checking", do: "checking", else: "editing"}
+      on_submit="go"
+    >
+      <:field name="token" label="Bot token" hint="Permissions" prefix="xoxb-" error={@n} />
+      <:field name="secret" label="Signing secret" pattern="[a-f0-9]{32}" />
+    </.credential_setup>
     """
   end
 

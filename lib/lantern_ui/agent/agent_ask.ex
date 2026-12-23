@@ -162,13 +162,7 @@ defmodule LanternUI.Agent.AgentAsk do
           <h3 id={"#{@id}-title"}>{@title}</h3>
           <p :if={@inner_block != []}>{render_slot(@inner_block)}</p>
         </div>
-        <fieldset
-          :if={!@yes && @state != "done"}
-          class="lui-agent-ask-answer"
-          disabled={@state == "working"}
-        >
-          {answer(assigns)}
-        </fieldset>
+        <div :if={!@yes && @state != "done"} class="lui-agent-ask-answer">{answer(assigns)}</div>
         <.error :if={@error} id={"#{@id}-error"} role="alert">{@error}</.error>
         <div class="lui-agent-ask-foot">
           <p role="status">
@@ -203,6 +197,7 @@ defmodule LanternUI.Agent.AgentAsk do
       multiple={@type == "choices"}
       recommended={@recommended}
       other={@other}
+      disabled={@state == "working"}
     />
     """
   end
@@ -212,6 +207,7 @@ defmodule LanternUI.Agent.AgentAsk do
     <.live_file_input
       :if={@upload}
       upload={@upload}
+      disabled={@state == "working"}
       aria-labelledby={"#{@id}-title"}
       aria-describedby={@error && "#{@id}-error"}
     />
@@ -220,6 +216,7 @@ defmodule LanternUI.Agent.AgentAsk do
       :if={!@upload}
       type="file"
       name="answer"
+      disabled={@state == "working"}
       aria-labelledby={"#{@id}-title"}
       aria-describedby={@error && "#{@id}-error"}
     />
@@ -233,6 +230,7 @@ defmodule LanternUI.Agent.AgentAsk do
       type={if @type == "secret", do: "password", else: "text"}
       name={if @type == "secret", do: "password", else: "answer"}
       placeholder={@placeholder}
+      disabled={@state == "working"}
       autocomplete={if @type == "secret", do: "new-password", else: "off"}
       aria-labelledby={"#{@id}-title"}
       aria-invalid={@error && "true"}

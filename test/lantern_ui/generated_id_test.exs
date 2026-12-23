@@ -42,6 +42,9 @@ defmodule LanternUI.GeneratedIdTest do
       <section data-case="alert">
         <.alert title={"A #{@tick}"}>{@tick}</.alert>
       </section>
+      <section data-case="choices">
+        <.choices name="plan" options={["O #{@tick}"]} other={"E #{@tick}"} />
+      </section>
       <section data-case="switch"><.switch label={"S #{@tick}"} checked={@tick > 0} /></section>
       <section data-case="radio">
         <.radio label={"R #{@tick}"}><:radio value="a" label={"A #{@tick}"} /></.radio>
