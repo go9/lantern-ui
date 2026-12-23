@@ -54,6 +54,23 @@ defmodule LanternUI.ButtonTest do
     assert html_attr(doc, "class") == ["lui-btn wide"]
   end
 
+  test "with phx-click it does not submit the form around it, unless it says so" do
+    assigns = %{off: nil}
+    type = fn doc -> html_attr(parse(doc), ".lui-btn", "type") end
+
+    assert type.(~H|<.button phx-click="add">Add</.button>|) == ["button"]
+    assert type.(~H|<.button phx-click="add" type={nil}>Add</.button>|) == ["button"]
+    assert type.(~H|<.button phx-click="add" type="submit">Add</.button>|) == ["submit"]
+    assert type.(~H|<.button phx-click="add" type="reset">Add</.button>|) == ["reset"]
+    assert type.(~H|<.button phx-click={@off}>Save</.button>|) == []
+    assert type.(~H|<.button navigate="/x" phx-click="add">Go</.button>|) == []
+
+    # Off with a reason: there is no submit to stand in for.
+    doc = parse(~H|<.button phx-click="add" disabled disabled_reason="No.">Add</.button>|)
+    assert html_attr(doc, ".lui-btn", "type") == ["button"]
+    assert Floki.find(doc, "button[hidden]") == []
+  end
+
   test "native button attributes are accepted and passed on" do
     assigns = %{}
 
@@ -169,6 +186,7 @@ defmodule LanternUI.ButtonTest do
         <.button
           disabled
           disabled_reason="Only owners."
+          type="submit"
           phx-click="go"
           name="a"
           form="f"

@@ -23,7 +23,8 @@ defmodule LanternUI.Components.Button do
       <.button variant="solid" color="danger" phx-click="delete">Delete</.button>
       <.button navigate="/orders">Orders</.button>
 
-  In a form it submits, as in HTML. Give a button that should not submit `type="button"`.
+  In a form it submits, as in HTML. With `phx-click` it does not: its `type` is then `button`,
+  unless you write another one.
   `phx-disable-with` locks it and changes its text while the server works:
 
       <.button variant="solid" phx-disable-with="Saving…">Save</.button>
@@ -128,7 +129,9 @@ defmodule LanternUI.Components.Button do
   attr(:rest, :global,
     include: ~w(type form formaction formnovalidate name value popovertarget popovertargetaction
          command commandfor method replace download target rel),
-    doc: "HTML and `phx-*` attributes for the button or link."
+    doc:
+      "HTML and `phx-*` attributes for the button or link. `type` is `submit`, as in HTML, and " <>
+        "`button` with `phx-click`. The one you write always wins."
   )
 
   slot(:inner_block, required: true, doc: "Text, an icon or both.")
@@ -137,15 +140,18 @@ defmodule LanternUI.Components.Button do
     icon? = match?("icon" <> _, assigns.size)
     reason = if assigns.disabled, do: assigns.disabled_reason
 
+    link? = !!(assigns.navigate || assigns.patch || assigns.href)
+
     assigns =
       assigns
+      |> update(:rest, &if(link?, do: &1, else: put_type(&1)))
       |> assign(:class, Class.merge(["lui-btn", assigns.reveal && "lui-reveal", assigns.class]))
-      |> assign(:link?, !!(assigns.navigate || assigns.patch || assigns.href))
+      |> assign(:link?, link?)
       |> assign(:count, count(assigns.count))
       |> assign(:label, assigns.label || assigns.rest[:"aria-label"])
       |> assign(:reason, reason)
       |> assign(:tip_label, icon? && assigns.label)
-      |> assign(:submit?, Map.get(assigns.rest, :type, "submit") == "submit")
+      |> then(&assign(&1, :submit?, Map.get(&1.rest, :type, "submit") == "submit"))
       |> assign(:form, assigns.rest[:form])
       |> update(:rest, &if(reason, do: Shared.inert(&1), else: &1))
       |> assign(:inline_kbd, !icon? && assigns.kbd)
@@ -162,6 +168,12 @@ defmodule LanternUI.Components.Button do
     {if !(@tip_label || @reason), do: control(assigns)}
     """
   end
+
+  # A button that does something of its own, such as Cancel, does not send the form around it too.
+  defp put_type(%{"phx-click": click} = rest) when click not in [nil, false],
+    do: Map.put(rest, :type, rest[:type] || "button")
+
+  defp put_type(rest), do: rest
 
   defp count(n) when is_integer(n) and n > 0, do: if(n > 99, do: "99+", else: "#{n}")
   defp count(_), do: nil

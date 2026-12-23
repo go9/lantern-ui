@@ -107,6 +107,7 @@ smaller library to learn and to download.
 
 | Before | Now |
 |---|---|
+| `<.button phx-click="cancel">` in a form also submitted the form | it only runs its click: the `type` is `button`. Where it has to do both, write `type="submit"`. A `type` you write always wins |
 | `<.stat_card tone="danger">`, `<:stat tone="danger">` | `color="danger"` |
 | `<.stat_card href="/orders">` for a page of your app | `navigate="/orders"`. `href` still navigates and warns until 1.0; then it loads the page. With `download` or `target` it is a plain link already |
 | `<.alert hide_close={false}>` | `<.alert closable>`. The old one still works and warns until 1.0 |
