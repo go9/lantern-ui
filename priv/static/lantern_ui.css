@@ -2699,6 +2699,7 @@
   border-color: var(--lantern-danger);
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--lantern-danger) 20%, transparent);
 }
+.lui-textarea[data-grow] { field-sizing: content; box-sizing: content-box; width: auto; }
 .lui-textarea:disabled {
   opacity: 0.5;
   cursor: not-allowed;

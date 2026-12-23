@@ -13,9 +13,12 @@ defmodule LanternUI.Components.Textarea do
 
   @doc """
   A form `field`, or `name` and `value`. `rows` sets the first height; people can drag it.
+  With `max_rows` it also grows with the text up to that many rows, then scrolls.
+  Browsers without CSS `field-sizing` keep the `rows` height.
 
       <.textarea field={@form[:bio]} label="Bio" help_text="A short intro." rows={5} />
       <.textarea name="notes" value={@notes} aria-label="Notes" />
+      <.textarea name="reply" aria-label="Reply" rows={2} max_rows={8} />
   """
   attr(:id, :any, default: nil, doc: "Element id; derived from field when omitted.")
   attr(:name, :any, default: nil, doc: "Form input name; derived from field when omitted.")
@@ -31,6 +34,7 @@ defmodule LanternUI.Components.Textarea do
 
   attr(:errors, :list, default: [], doc: "Validation messages; derived from field when used.")
   attr(:rows, :integer, default: 4, doc: "Visible row count for the textarea.")
+  attr(:max_rows, :integer, default: nil, doc: "Grow with the text up to this many rows.")
   attr(:size, :string, default: "md", values: @sizes, doc: "Control density / type scale.")
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
 
@@ -72,11 +76,17 @@ defmodule LanternUI.Components.Textarea do
         aria-describedby={
           Shared.describedby(@id, @errors, @description, @help_text, @rest[:"aria-describedby"])
         }
-        {@rest}
+        data-grow={@max_rows && true}
+        {grow_rest(@rest, @rows, @max_rows)}
       >{Phoenix.HTML.Form.normalize_value("textarea", @value)}</textarea>
 
       <Shared.field_footer id={@id} errors={@errors} help_text={@help_text} />
     </div>
     """
   end
+
+  defp grow_rest(rest, _rows, nil), do: rest
+
+  defp grow_rest(rest, rows, max),
+    do: Map.put(rest, :style, "min-height:#{rows || 2}lh;max-height:#{max}lh;#{rest[:style]}")
 end

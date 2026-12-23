@@ -171,7 +171,7 @@ defmodule LanternUI.Components.Form do
 
   attr(:rest, :global,
     include:
-      ~w(accept autocomplete autofocus capture checked cols form inputmode list max
+      ~w(accept autocomplete autofocus capture checked cols form inputmode list max max_rows
                 maxlength min minlength multiple pattern placeholder readonly required rows step),
     doc: "Arbitrary HTML/`phx-*` attributes passed through."
   )
@@ -217,7 +217,8 @@ defmodule LanternUI.Components.Form do
       disabled={@disabled}
       class={@class}
       rows={@rest[:rows] || 4}
-      {Map.delete(@rest, :rows)}
+      max_rows={@rest[:max_rows]}
+      {Map.drop(@rest, [:rows, :max_rows])}
     />
     """
   end
