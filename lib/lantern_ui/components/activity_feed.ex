@@ -122,6 +122,7 @@ defmodule LanternUI.Components.ActivityFeed do
 
   attr(:class, :any, default: nil, doc: "Extra classes.")
   attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
+  slot(:leading, doc: "Your own icon, instead of `icon`. It gets the `color` too.")
   slot(:inner_block, required: true, doc: "What happened.")
 
   def activity_item(assigns) do
@@ -134,7 +135,8 @@ defmodule LanternUI.Components.ActivityFeed do
       data-highlighted={@highlighted}
       {@rest}
     >
-      <.icon :if={@icon} name={@icon} />
+      <.icon :if={@icon} name={@icon} class="lui-activity-icon" />
+      <span :if={@leading != []} class="lui-activity-icon">{render_slot(@leading)}</span>
       <div class="lui-activity-text">
         <span :if={@color in ~w(warning danger)} class="lui-sr-only">{Shared.translate(
           if @color == "danger", do: "Error", else: "Warning"

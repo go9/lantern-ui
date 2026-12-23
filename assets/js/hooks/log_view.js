@@ -26,7 +26,8 @@ export const LogView = {
   },
 
   beforeUpdate() {
-    this.wasAtEnd = this.atEnd()
+    // Turning `follow` on goes to the end.
+    this.wasAtEnd = this.atEnd() || !this.el.hasAttribute("data-follow")
   },
 
   updated() {

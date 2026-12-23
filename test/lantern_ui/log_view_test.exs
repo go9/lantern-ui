@@ -380,4 +380,30 @@ defmodule LanternUI.LogViewTest do
     assert html =~ ~s(<span class="lui-log-line-body">two</span>)
     assert html =~ ~s(<span class="lui-log-line-body">one</span>)
   end
+
+  test "an own icon, a line for no lines, and lines cut to the width" do
+    assigns = %{}
+
+    doc =
+      ~H"""
+      <LogView.log_view id="trace" truncate>
+        <:actions>Follow</:actions>
+        <LogView.log_line id="one" text="Read the plan">
+          <:leading><svg id="robot" /></:leading>
+          <:detail>More</:detail>
+        </LogView.log_line>
+        <LogView.log_line text="Done" />
+        <:empty>Nothing yet.</:empty>
+      </LogView.log_view>
+      """
+      |> Phoenix.LiveViewTest.rendered_to_string()
+      |> Floki.parse_fragment!()
+
+    assert [_] =
+             Floki.find(doc, "#trace[data-truncate] #one summary > .lui-log-line-icon > #robot")
+
+    assert [_] = Floki.find(doc, ".lui-log-line-icon")
+    assert [_] = Floki.find(doc, "ol + .lui-log-view-empty")
+    assert Floki.find(doc, ".lui-log-view-label") == []
+  end
 end

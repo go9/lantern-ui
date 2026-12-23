@@ -340,4 +340,22 @@ defmodule LanternUI.StatTest do
     assert html =~ ~s(class="lui-dt-stat-sparkline")
     assert html =~ "<svg"
   end
+
+  test "a hint and more under the number, and no button inside a link" do
+    assigns = %{}
+
+    doc =
+      ~H"""
+      <LanternUI.Components.Stat.stat_card id="plain" label="On time" value="93%" hint="Before 6 pm.">
+        On target
+      </LanternUI.Components.Stat.stat_card>
+      <LanternUI.Components.Stat.stat_card id="link" label="On time" value="93%" hint="x" href="/" />
+      """
+      |> Phoenix.LiveViewTest.rendered_to_string()
+      |> Floki.parse_fragment!()
+
+    assert Floki.attribute(doc, "#plain button", "aria-label") == ["About On time"]
+    assert doc |> Floki.find("#plain > .lui-dt-stat-more") |> Floki.text() =~ "On target"
+    assert Floki.find(doc, "#link button, #link .lui-dt-stat-more") == []
+  end
 end
