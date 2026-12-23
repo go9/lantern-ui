@@ -122,3 +122,17 @@ test("manual sidebar toggle during expansion is session-only and survives patche
   assert.equal(m.window.localStorage.getItem("lui-sidebar:shell"), "true")
   m.unmount()
 })
+
+test("a patch that expands the table tells the page once, and leaving it takes that back", () => {
+  const m = mountChrome()
+  const told = []
+  m.document.addEventListener("lantern:table-expand", ({ detail }) => told.push(detail.expanded))
+
+  m.el.dataset.expanded = "true"
+  m.hook.updated()
+  m.hook.updated()
+  assert.deepEqual(told, [true])
+
+  m.unmount()
+  assert.deepEqual(told, [true, false])
+})

@@ -180,8 +180,8 @@ if (CONSISTENCY_ONLY) {
         }
         const candidates = new Set([...document.querySelectorAll(
           "[data-qa-control], .lui-consistency-qa .lui-btn, .lui-consistency-qa .lui-dt-chip, " +
-          ".lui-consistency-qa .lui-dt-search, .lui-consistency-qa .lui-dt-expand, " +
-          ".lui-consistency-qa .lui-dt-applyfilters, .lui-consistency-qa .lui-dt-filtertext, " +
+          ".lui-consistency-qa .lui-dt-search, .lui-consistency-qa [data-part=expand], " +
+          ".lui-consistency-qa [data-part=apply-filters], .lui-consistency-qa .lui-dt-filtertext, " +
           ".lui-consistency-qa .lui-pg, .lui-consistency-qa .lui-tabs-list, " +
           ".lui-consistency-qa .lui-kbd, .lui-consistency-qa .lui-autocomplete-control, " +
           ".lui-consistency-qa .lui-select-toggle, .lui-consistency-qa .lui-chart-settings__field select"
@@ -192,11 +192,9 @@ if (CONSISTENCY_ONLY) {
           if (!isVisible(target)) return
           const r = target.getBoundingClientRect(), s = getComputedStyle(target)
           const isMoreTrigger = target.classList.contains("lui-action-bar-more-trigger")
-          // Compact Filters is an intentional sm exception in the otherwise-md chrome row.
-          const compactFilters = !!target.closest(".lui-dt-filters")
           const sharedRowControl = target.closest(".lui-dt-chromerow, .lui-page-strip-actions, .lui-action-bar-inline")
-          const sized = compactFilters ? "sm" : sharedRowControl ? "md" : el.dataset.qaSize || el.closest("[data-qa-size]")?.dataset.qaSize || (isMoreTrigger ? "sm" : null) || el.dataset.size || el.closest("[data-size]")?.dataset.size ||
-            (target.matches(".lui-dt-search, .lui-dt-chip, .lui-dt-expand, .lui-dt-applyfilters, .lui-dt-filtertext, .lui-chart-settings__trigger") ? "sm" : "md")
+          const sized = sharedRowControl ? "md" : el.dataset.qaSize || el.closest("[data-qa-size]")?.dataset.qaSize || (isMoreTrigger ? "sm" : null) || el.dataset.size || el.closest("[data-size]")?.dataset.size ||
+            (target.matches(".lui-dt-search, .lui-dt-chip, [data-part=expand], [data-part=apply-filters], .lui-dt-filtertext, .lui-chart-settings__trigger") ? "sm" : "md")
           const size = normalized(sized)
           const tokenName = `--lui-control-h-${size}`
           const token = getComputedStyle(document.documentElement).getPropertyValue(tokenName).trim()
@@ -216,8 +214,7 @@ if (CONSISTENCY_ONLY) {
             height,
             delta: Math.round((height - expected) * 100) / 100,
             width: Math.round(r.width * 100) / 100,
-            iconOnly: target.classList.contains("lui-dt-expand") && target.textContent.trim() === "",
-            title: target.title,
+            expand: target.dataset.part === "expand",
             ariaLabel: target.getAttribute("aria-label"),
             padding: { top: css("paddingTop"), right: css("paddingRight"), bottom: css("paddingBottom"), left: css("paddingLeft") },
             fontSize: css("fontSize"),
@@ -246,9 +243,8 @@ if (CONSISTENCY_ONLY) {
           const el = document.querySelector(selector)
           if (!el) return { selector, heights: [], mixed: false }
           if (el.matches(".lui-consistency-density")) return { selector, heights: [], mixed: false }
-          const items = [...el.querySelectorAll(".lui-btn, .lui-tabs-list, .lui-dt-chip, .lui-dt-search, .lui-dt-expand, .lui-dt-applyfilters, .lui-dt-filtertext, .lui-pg, .lui-select-native, .lui-select-toggle, .lui-autocomplete-control, .lui-input-wrap, .lui-kbd, .lui-chart-settings__trigger")].filter(isVisible)
-          const comparable = items.filter((item) => !item.closest(".lui-dt-filters"))
-          const heights = comparable.map((item) => Math.round(item.getBoundingClientRect().height * 100) / 100)
+          const items = [...el.querySelectorAll(".lui-btn, .lui-tabs-list, .lui-dt-chip, .lui-dt-search, [data-part=expand], [data-part=apply-filters], .lui-dt-filtertext, .lui-pg, .lui-select-native, .lui-select-toggle, .lui-autocomplete-control, .lui-input-wrap, .lui-kbd, .lui-chart-settings__trigger")].filter(isVisible)
+          const heights = items.map((item) => Math.round(item.getBoundingClientRect().height * 100) / 100)
           return { selector, heights, mixed: heights.length > 1 && Math.max(...heights) - Math.min(...heights) > 1 }
         })
         const segmentedGeometry = [...document.querySelectorAll("[data-segment-geometry]")].map((group) => {
@@ -297,10 +293,9 @@ if (CONSISTENCY_ONLY) {
             if (Math.abs(control.expectedHeight - control.proposedHeight) > 1) row.problems.push(`${control.size} token is ${control.expectedHeight}px, expected proposed ${control.proposedHeight}px`)
           }
           if (control.clipping.clipped.length) row.problems.push(`${control.id}: clipped content/icon ${JSON.stringify(control.clipping.clipped)}`)
-          if (control.kind === "lui-dt-expand") {
+          if (control.expand) {
             if (Math.abs(control.width - control.height) > 1) row.problems.push(`${control.id}: expand control is not square (${control.width}×${control.height}px)`)
-            if (!control.iconOnly) row.problems.push(`${control.id}: expand control contains visible text`)
-            if (!control.title || !control.ariaLabel) row.problems.push(`${control.id}: expand control lacks tooltip or accessible name`)
+            if (!control.ariaLabel) row.problems.push(`${control.id}: expand control lacks an accessible name`)
           }
         }
         for (const toolbar of row.toolbarRows) {
@@ -1168,7 +1163,7 @@ if (!WIDE_TABLE_ONLY) {
           const chrome = root.querySelector(".lui-dt-chromerow")
           const pagination = root.querySelector(".lui-dt-pagination")
           const native = [...root.querySelectorAll('.lui-dt-chromerow input[type="checkbox"], .lui-dt-chromerow input[type="radio"], .lui-dt-chromerow input[type="range"], .lui-dt-chromerow input[type="file"], .lui-table-wrap input[type="checkbox"]')]
-          const themed = [...root.querySelectorAll(".lui-dt-chromerow button, .lui-dt-chromerow select, .lui-dt-search input, .lui-dt-expand")]
+          const themed = [...root.querySelectorAll(".lui-dt-chromerow button, .lui-dt-chromerow select, .lui-dt-search input, [data-part=expand]")]
           return {
             wrap: rect(wrap), chrome: rect(chrome), pagination: rect(pagination),
             native: native.map((el) => ({ type: el.type, ...rect(el) })),
@@ -1192,7 +1187,7 @@ if (!WIDE_TABLE_ONLY) {
           root.style.setProperty("--lui-control-h-md", "2.25rem")
           root.setAttribute("data-lui-control-scale", "legacy")
           const px = (name) => parseFloat(getComputedStyle(root).getPropertyValue(name)) * parseFloat(getComputedStyle(root).fontSize)
-          const control = document.querySelector("#qa-strip-table .lui-dt-expand")
+          const control = document.querySelector("#qa-strip-table [data-part=expand]")
           return {
             control: control.getBoundingClientRect().height,
             expected: px("--lui-control-h-md"),
@@ -1316,7 +1311,7 @@ if (!WIDE_TABLE_ONLY) {
           const toolbar = rect(table.querySelector(".lui-dt-chromerow"))
           const wrap = rect(table.querySelector(".lui-table-wrap"))
           const header = rect(table.querySelector(".lui-th"))
-          const controls = [...table.querySelectorAll(".lui-dt-chromerow button, .lui-dt-search input, .lui-dt-expand")]
+          const controls = [...table.querySelectorAll(".lui-dt-chromerow button, .lui-dt-search input, [data-part=expand]")]
             .map((el) => rect(el))
           const active = document.querySelector(".lui-nav-item-active")
           const icon = active?.querySelector(".lui-nav-item-icon")

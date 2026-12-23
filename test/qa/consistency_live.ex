@@ -295,10 +295,6 @@ defmodule LanternUI.QA.ConsistencyLive do
               Ready · {size}
             </.badge>
           </div>
-          <div class="lui-consistency-line" data-qa-toolbar-row="pills-md">
-            <span class="lui-consistency-label">Pills / chips</span>
-            <button type="button" class="lui-dt-chip" data-qa-control="pill" data-qa-size="md"><span>Status: open</span><.icon name="x-mark" /></button>
-          </div>
           <div
             :for={size <- ~w(xs sm md lg)}
             class="lui-consistency-line"
@@ -340,9 +336,7 @@ defmodule LanternUI.QA.ConsistencyLive do
             search_placeholder="Search items"
             expandable
             expanded={@expanded?}
-            saved_view_event="saved-view"
-            available_views={["table", "cards"]}
-            active_saved_view="mine"
+            column_settings
           >
             <:overview>
               <div class="lui-consistency-overview" aria-label="Overview chart and statistics">
@@ -352,7 +346,6 @@ defmodule LanternUI.QA.ConsistencyLive do
                 </div>
               </div>
             </:overview>
-            <:view id="mine" name="My items" params={%{"order_by" => ["name"]}} />
             <:tab label="All" count={24} />
             <:tab label="Open" count={12} filters={[%{field: "status", value: "open"}]} />
             <:filter field={:name} type={:text} label="Name" />

@@ -220,23 +220,18 @@ selection controls, pagination, and expand controls. Table rows return to
 natural document flow with visible overflow, a repeating table header, and rows
 kept together across page breaks where possible. No consumer setup is required.
 
-## Data table filters and saved-view hooks
+## Data table toolbar
 
-`data_table/1` renders quick filters, active removable filter chips, search, and
-the Filters and View controls in one chrome row. The Filters trigger stays on
-the small control scale (compact height and icon); its Zag popover fades and
-scales from the trigger over `--lantern-duration`. Filters configured with
-`:filter` render in the Zag popover and are staged until `Apply`; `Reset` clears
-the panel controls, while `Clear filters` clears configured filters. Their
-labels can be supplied with `filters_label`, `apply_label`, `reset_label`, and
-`clear_filters_label`. Search and quick-filter links continue to update the URL
-immediately.
+The toolbar of `data_table/1` holds only what the slots and attributes ask for,
+and a table without any of it has no toolbar. Search, tabs, sorting and the chips
+of applied filters patch the URL at once.
 
-The popover reuses LanternUI's searchable Zag select when `searchable` is set;
-there is no separate table combobox implementation. When `saved_view_event` is
-provided, the popover emits that LiveView event with `phx-value-action` set to
-`save` or `list` and `phx-value-params` containing the current non-page URL
-configuration. Persistence and saved-view schemas belong to the consuming app.
+One `:filter` applies as soon as its value changes. With several, the panel
+offers the fields to add, and nothing changes until "Apply filter". Every filter
+is removed with its chip.
+
+`column_settings` adds a button that shows and hides every column but the first.
+The browser remembers the choice for each table `id`.
 
 ## Expandable data tables
 

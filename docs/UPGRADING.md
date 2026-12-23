@@ -1,17 +1,35 @@
 # Upgrade guide
 
-## Unreleased table View control
+## Unreleased: `data_table` and `table`
 
-`data_table` now presents column visibility, density, layout choices, and optional
-saved views in one **View** popover. The existing `:view` slots,
-`saved_view_event`, `active_saved_view`, and save/load event payloads remain
-valid. Pages without saved-view assigns get no Saved views section. The public
-`view_label` attr still overrides the button label; its default is now `"View"`.
-Browser selectors targeting `-views`, `.lui-dt-views-trigger`, or the menu item
-markup should target `-display` and its View popover instead.
+These attributes and slots are gone. None of them has a replacement attribute;
+the right column says what to do.
 
-Expanded tables now omit their overview while `expanded` is true and restore it
-when the URL-owned state becomes false.
+| Removed | Instead |
+|---|---|
+| `:view` slot, `saved_view_event`, `saved_views_label`, `active_saved_view`, `save_view_label`, `load_view_label` | Links or a menu of your own in `:toolbar` |
+| `view_label`, `display_event` | `column_settings` for columns, `density` for the row height |
+| `hidden_columns` | Leave the `:col` out |
+| `available_views` | `views` |
+| `info_modal_id` | A button in `:header_action` |
+| `apply_label`, `reset_label`, `clear_filters_label`, `expand_label`, `expanded_label`, `expand_aria_label`, `expanded_aria_label` | Nothing: the text is fixed |
+| `bordered` | `flush` for a table without a border |
+| `DataTable.sort_direction/2` | Your own `aria-sort`, in a table of your own |
+| The content of `table_placeholder_row` | `label`, `icon` and `kbd` |
+
+Two defaults changed:
+
+- The button for columns is off. `column_settings` turns it on.
+- Checkboxes show when there is a `:bulk_action`. `show_checkboxes` turns them
+  on without one, and `show_checkboxes={false}` can go.
+
+`kbd` on a placeholder row shows the key and no longer binds it, because it also
+fired while people typed in a field. Bind the key with `phx-window-keydown` in
+your own view.
+
+Selectors: `.lui-dt-expand` is `[data-part=expand]`, `.lui-dt-applyfilters` is
+`[data-part=apply-filters]`, `tr[data-placeholder]` is `tr.lui-tr-placeholder`,
+and the panel `<id>-display` (`.lui-dt-displaypanel`) is `<id>-columns`.
 
 This guide covers the package released as `lantern_ui 0.9.0` through the current
 `0.10.1` main line. Hex published `0.10.0` on 2026-10-08. Main is newer than

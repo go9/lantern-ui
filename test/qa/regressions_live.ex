@@ -79,12 +79,11 @@ defmodule LanternUI.QA.RegressionsLive do
           search_field={:name}
           expandable
           expanded={@expanded?}
-          saved_view_event="saved-view"
+          column_settings
         >
           <:overview>
             <div class="qa-overview">Overview · Activity across the last month</div>
           </:overview>
-          <:view id="recent" name="Recent items" params={%{"order_by" => ["name"]}} />
           <:filter
             field={:status}
             label="Status"

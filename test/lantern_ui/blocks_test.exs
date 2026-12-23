@@ -89,7 +89,7 @@ defmodule LanternUI.BlocksTest do
     html = render_block(:index)
     assert html =~ "lui-datatable"
     assert html =~ "In progress"
-    assert html =~ ~s(aria-label="Status")
+    assert html =~ ~r/<label[^>]*>Status</
     assert html =~ "All statuses"
     assert html =~ ~s(aria-label="Search…")
     assert html =~ "lui-list-row"

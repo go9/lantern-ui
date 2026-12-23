@@ -132,31 +132,6 @@ test("filters the row does not own survive a rich filter change", () => {
   mount.unmount()
 })
 
-test("clear-filters resets rich filters through their own control, and patches once", () => {
-  const mount = mountChrome(
-    richSelect("user_id", ["", "15"]) + `<button type="button" data-part="clear-filters">Clear</button>`
-  )
-  const native = mount.el.querySelector('select[data-part="native"]')
-
-  native.value = "15"
-  change(native)
-  assert.equal(mount.patched.length, 0)
-
-  // The clear button each rich filter owns resets its own label and aria state;
-  // the hook clicks it rather than reaching past it. That fires a change per
-  // filter, which must not each become a patch of its own.
-  mount.el.querySelector('[data-part="clear"]').addEventListener("click", () => {
-    native.value = ""
-    change(native)
-  })
-
-  mount.el.querySelector('[data-part="clear-filters"]').click()
-
-  assert.equal(mount.patched.length, 1)
-  assert.deepEqual(query(mount.last()), [])
-  mount.unmount()
-})
-
 const search = `<input data-part="search" data-field="title" data-op="ilike" value="" />`
 const statusSelect = `<select data-part="filter" data-field="status" data-op="==">
   <option value="">All</option><option value="todo">To do</option></select>`
@@ -224,103 +199,144 @@ test("clearing the panel select drops its own filter but keeps unowned chips", (
   mount.unmount()
 })
 
-test("clear-filters drops owned filters and keeps unowned ones", () => {
-  const mount = mountChrome(
-    search + statusSelect + `<button type="button" data-part="clear-filters">Clear</button>`,
-    {
-      keepFilters: [
-        { field: "status", op: null, value: "in_progress", owned: true },
-        { field: "kind", op: null, value: "bug", owned: false },
-      ],
-    }
-  )
-
-  mount.el.querySelector('[data-part="clear-filters"]').click()
-
-  assert.deepEqual(query(mount.last()), [
-    ["filters[0][field]", "kind"],
-    ["filters[0][value]", "bug"],
-  ])
-  mount.unmount()
-})
-
-test("display changes hide columns and persist density with reset", () => {
-  const mount = mountHook(definition,
-    `<div id="chrome" data-path="/items" data-table-id="items" data-params="{}" data-hidden-columns="[]">
-      <table><thead><tr><th data-column-key="name">Name</th><th data-column-key="status">Status</th></tr></thead></table>
-      <input type="checkbox" data-part="column-toggle" data-column-key="status" checked>
-      <button type="button" role="radio" data-part="density" data-density="compact">Compact</button>
-      <button type="button" role="radio" data-part="density" data-density="comfortable">Comfortable</button>
-      <button type="button" data-part="reset-display">Reset</button>
-    </div>`, { rootId: "chrome" })
-  const checkbox = mount.el.querySelector('[data-column-key="status"][data-part]')
-  checkbox.checked = false
-  change(checkbox)
-  assert.equal(mount.el.querySelector('th[data-column-key="status"]').hidden, true)
-  assert.deepEqual(JSON.parse(localStorage.getItem("lui-dt-display:items")), { hidden: ["status"], density: "comfortable" })
-  mount.el.querySelector('[data-density="compact"]').click()
-  assert.equal(mount.el.dataset.density, "compact")
-  mount.el.querySelector('[data-part="reset-display"]').click()
-  assert.equal(mount.el.querySelector('th[data-column-key="status"]').hidden, false)
-  assert.equal(mount.el.dataset.density, "comfortable")
-  mount.unmount()
-})
-
-test("Add filter reveals the chosen editor and search filters the field list", () => {
-  const mount = mountHook(definition,
-    `<div id="chrome" data-path="/items" data-params="{}">
-      <input data-part="filter-search">
-      <button data-part="add-filter" data-field="status" data-filter-option>Status</button>
-      <button data-part="add-filter" data-field="owner" data-filter-option>Owner</button>
-      <div data-filter-editor="status" hidden><input data-part="filter" data-field="status"></div>
-      <div data-filter-editor="owner" hidden><input data-part="filter" data-field="owner"></div>
-    </div>`, { rootId: "chrome" })
-  const search = mount.el.querySelector('[data-part="filter-search"]')
-  search.value = "own"
-  search.dispatchEvent(new window.Event("input", { bubbles: true }))
-  assert.equal(mount.el.querySelector('[data-field="status"][data-filter-option]').hidden, true)
-  mount.el.querySelector('[data-field="owner"][data-filter-option]').click()
-  assert.equal(mount.el.querySelector('[data-filter-editor="owner"]').hidden, false)
-  assert.equal(mount.el.querySelector('[data-filter-editor="status"]').hidden, true)
-  mount.unmount()
-})
-
-
-test("Views menu opens the save dialog and submits the typed name", () => {
-  const mount = mountHook(definition,
-    `<div id="chrome" data-path="/items" data-table-id="items" data-params="{}">
-      <button type="button" class="lui-dt-save-view-open">Save current view…</button>
-      <dialog data-part="save-view-dialog"><input data-part="view-name"><button data-part="save-view-confirm">Save</button><button data-part="save-view-cancel">Cancel</button></dialog>
-    </div>`, { rootId: "chrome" })
-  const dialog = mount.el.querySelector('dialog')
-  dialog.showModal = () => { dialog.open = true }
-  dialog.close = () => { dialog.open = false }
-  mount.el.querySelector('.lui-dt-save-view-open').click()
-  assert.equal(dialog.open, true)
-  mount.el.querySelector('[data-part="view-name"]').value = "My view"
-  mount.el.querySelector('[data-part="save-view-confirm"]').click()
-  assert.equal(mount.el.querySelector('[data-part="save-view-confirm"]').getAttribute('phx-value-name'), "My view")
-  mount.unmount()
-})
-
-
-test("density segmented control supports arrow-key selection", () => {
-  const mount = mountHook(definition,
-    `<div id="chrome" data-path="/items" data-table-id="items" data-params="{}">
-      <div role="radiogroup"><button type="button" role="radio" aria-checked="true" data-part="density" data-density="compact">Compact</button><button type="button" role="radio" aria-checked="false" data-part="density" data-density="comfortable">Comfortable</button></div>
-    </div>`, { rootId: "chrome" })
-  const compact = mount.el.querySelector('[data-density="compact"]')
-  compact.focus()
-  compact.dispatchEvent(new window.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }))
-  assert.equal(mount.el.dataset.density, "comfortable")
-  assert.equal(mount.el.querySelector('[data-density="comfortable"]').getAttribute("aria-checked"), "true")
-  mount.unmount()
-})
-
 test("non-table Sort patches the server-generated sort URL and destroys cleanly", () => {
   const path = '/projects?view=cards&order_by[]=tickets&order_directions[]=asc&filters[0][value]=open'
   const mount = mountChrome(`<select data-part="sort"><option value="tickets" data-sort-path="${path.replaceAll('&', '&amp;')}">Tickets</option></select>`)
   change(mount.el.querySelector('select'))
   assert.equal(mount.last(), path)
   mount.unmount()
+})
+
+// jsdom has no constructed stylesheets. This one keeps its rules, as in a browser.
+class StyleSheet {
+  rules = []
+  insertRule(rule) { this.rules.push(rule) }
+}
+
+function mountColumns() {
+  const mount = mountHook(definition, columns, { rootId: "chrome" })
+  globalThis.CSSStyleSheet = StyleSheet
+  globalThis.CSS = { escape: (id) => id }
+  const other = new StyleSheet()
+  other.insertRule("another table")
+  document.adoptedStyleSheets = [other]
+  const rules = () => document.adoptedStyleSheets.flatMap((sheet) => sheet.rules)
+  return { ...mount, rules, total: mount.el.querySelector('[data-column="total"]') }
+}
+
+const columns = `<div id="chrome" data-path="/items" data-table-id="items">
+  <input type="checkbox" data-part="column-toggle" data-column="status" data-cell="2" checked>
+  <input type="checkbox" data-part="column-toggle" data-column="total" data-cell="3" checked>
+</div>`
+
+const rule = (cell) =>
+  `#items > .lui-table-wrap > .lui-table > * > tr > :nth-child(${cell}):not([colspan]) { display: none }`
+
+test("an unchecked column is hidden, stays hidden after a patch and on the next visit", () => {
+  const { hook, rules, total, unmount } = mountColumns()
+
+  total.checked = false
+  change(total)
+  assert.deepEqual(rules(), ["another table", rule(3)])
+
+  // The server does not know the choice, so it renders the box checked.
+  total.checked = true
+  hook.updated()
+  assert.equal(total.checked, false)
+  assert.deepEqual(rules(), ["another table", rule(3)])
+
+  hook.destroyed()
+  assert.deepEqual(rules(), ["another table"], "leaving the page leaves nothing behind")
+  total.checked = true
+  hook.mounted()
+  assert.equal(total.checked, false)
+  assert.deepEqual(rules(), ["another table", rule(3)])
+
+  total.checked = true
+  change(total)
+  assert.deepEqual(rules(), ["another table"])
+  unmount()
+})
+
+test("nonsense in storage hides nothing", () => {
+  const { hook, rules, total, unmount } = mountColumns()
+  localStorage.setItem("lui-columns:items", "{")
+  hook.updated()
+  assert.equal(total.checked, true)
+  assert.deepEqual(rules(), ["another table"])
+  unmount()
+})
+
+const fields = `<div class="lui-dt-filters"><button data-part="trigger">Filters</button>
+  <div class="lui-dt-addfilter">
+    <input data-part="filter-search">
+    <button data-part="add-filter" data-field="status">Status</button>
+    <button data-part="add-filter" data-field="owner">Owner</button>
+  </div>
+  <div data-filter-editor="status" hidden><select data-part="filter-op"><option value="==">is</option><option value="!=">is not</option></select>
+    <input data-part="filter" data-field="status" data-op="=="></div>
+  <div data-filter-editor="owner" hidden><input data-part="filter" data-field="owner"></div></div>`
+
+test("a field in the filter panel opens its editor, and the button starts over", () => {
+  const mount = mountChrome(fields)
+  const $ = (selector) => mount.el.querySelector(selector)
+  const search = $('[data-part="filter-search"]')
+  search.value = "own"
+  search.dispatchEvent(new window.Event("input", { bubbles: true }))
+  assert.equal($('[data-part="add-filter"][data-field="status"]').hidden, true)
+
+  $('[data-part="add-filter"][data-field="owner"]').click()
+  assert.equal($('[data-filter-editor="owner"]').hidden, false)
+  assert.equal($('[data-filter-editor="status"]').hidden, true)
+  assert.equal($(".lui-dt-addfilter").hidden, true)
+  assert.equal($('[data-part="apply-filters"]').hidden, false)
+  assert.equal(document.activeElement, $('[data-filter-editor="owner"] input'))
+
+  $('[data-part="trigger"]').click()
+  assert.equal($(".lui-dt-addfilter").hidden, false)
+  assert.equal($('[data-filter-editor="owner"]').hidden, true)
+  assert.equal($('[data-part="apply-filters"]').hidden, true)
+  mount.unmount()
+})
+
+test("a panel with one filter has no list to go back to", () => {
+  const mount = mountChrome(`<div class="lui-dt-filters"><button data-part="trigger">Filters</button>
+    <div data-filter-editor="status">${statusSelect}</div></div>`)
+  mount.el.querySelector('[data-part="trigger"]').click()
+  assert.equal(mount.el.querySelector("[data-filter-editor]").hidden, false)
+  mount.unmount()
+})
+
+test("the operator and Enter reach the URL, and Apply closes the panel", () => {
+  const mount = mountChrome(fields)
+  const panel = mount.el.querySelector(".lui-dt-filters")
+  panel.append(mount.el.querySelector('[data-part="apply-filters"]'))
+  let closed
+  panel.addEventListener("lantern:popover:set-open", ({ detail }) => { closed = detail.open === false })
+  mount.el.querySelector('[data-part="add-filter"][data-field="status"]').click()
+
+  const op = mount.el.querySelector('[data-part="filter-op"]')
+  op.value = "!="
+  change(op)
+  const value = mount.el.querySelector('[data-part="filter"][data-field="status"]')
+  value.value = "paid"
+  value.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }))
+
+  assert.deepEqual(query(mount.last()), [
+    ["filters[0][field]", "status"],
+    ["filters[0][op]", "!="],
+    ["filters[0][value]", "paid"],
+  ])
+  assert.equal(closed, true)
+  mount.unmount()
+})
+
+test("a search that waits is dropped when the page goes away", async () => {
+  const mount = mountChrome(search)
+  const input = mount.el.querySelector('[data-part="search"]')
+  input.value = "abc"
+  input.dispatchEvent(new window.Event("input", { bubbles: true }))
+  mount.unmount()
+  await new Promise((resolve) => setTimeout(resolve, 350))
+  assert.deepEqual(mount.patched, [])
 })
