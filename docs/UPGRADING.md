@@ -36,6 +36,10 @@ What behaves differently:
   `command` take `nil` as "none".
 - A `select` with several choices shows their names, and "3 selected" only when they do not fit.
 - Tab in an open `select` takes the marked option along.
+- After a search the first result is marked. When the list is the same as before the search, the
+  results may still be on their way: only an item with the text in it is marked. The arrows go to
+  any item.
+
 ## Unreleased table View control
 
 `data_table` now presents column visibility, density, layout choices, and optional
