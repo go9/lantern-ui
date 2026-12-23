@@ -32,6 +32,7 @@ export const trackHeight = (el, content) => {
 
 // Moves the highlight `mark` over `row`, or fades it out where it is. Both share a positioned parent.
 export const moveMark = (mark, row) => {
+  if (row?.checkVisibility?.() === false) row = null // in a closed dialog, where it has no size
   if (row) {
     mark.style.top = `${row.offsetTop}px`
     mark.style.height = `${row.offsetHeight}px`
@@ -96,9 +97,15 @@ export const LanternAgentGlide = {
     this.el.addEventListener("pointerleave", this.rest)
     this.el.addEventListener("focusout", this.leave)
     this.rest()
+    // Also when the dialog or tab around it opens.
+    this.sizes = new ResizeObserver(() => this.updated())
+    this.sizes.observe(this.el)
   },
   updated() {
     if (!this.el.matches(":hover, :focus-within")) this.rest()
+  },
+  destroyed() {
+    this.sizes.disconnect()
   },
 }
 

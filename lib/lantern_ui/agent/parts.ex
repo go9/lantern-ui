@@ -113,6 +113,26 @@ defmodule LanternUI.Agent.Parts do
   end
 
   @doc """
+  What `<.link>` takes for the `navigate`, `patch` or `href` of a row: `[navigate: "/a"]`, or `[]`
+  without one. An address that a browser would run, or that `<.link>` refuses with an error,
+  such as `javascript:`, is none: it may come from people.
+  """
+  def destination(row) do
+    Enum.find_value([:navigate, :patch, :href], [], fn key ->
+      if to = safe(key, row[key]), do: [{key, to}]
+    end)
+  end
+
+  # A path or a query, where a colon is only text, or one of a few schemes.
+  defp safe(:href, to) when is_binary(to),
+    do: if(to =~ ~r/\A(https?:|ftps?:|mailto:|tel:|[^:\/?#]*([\/?#]|\z))/, do: to)
+
+  defp safe(_live, to) when is_binary(to),
+    do: if(to =~ ~r/\A(https?:|[^:\/?#]*([\/?#]|\z))/, do: to)
+
+  defp safe(_key, to), do: to
+
+  @doc """
   A list whose highlight glides to the row under the pointer or the focus. Each row has
   `data-glide-row`. A row with `data-active` gets it while nothing is hovered.
   """
