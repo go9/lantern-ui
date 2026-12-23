@@ -129,13 +129,13 @@ defmodule LanternUI.Agent.AutomationSentence do
       <div class="lui-agent-sentence-title">{@title}</div>
       <div class="lui-agent-sentence-line" role="group" aria-label={@title} phx-no-format><span
         class="lui-agent-sentence-parts"
-      ><%= for part <- @parts do %><span :if={part[:text]}>{part.text}</span><.tag
-        :if={part[:option]}
-        id={"#{@id}-#{part.id}"}
-        n={part.n}
-        option={part.option}
+      ><.part
+        :for={{part, i} <- Enum.with_index(@parts)}
+        :key={part[:id] || i}
+        id={@id}
+        part={part}
         options={@option}
-      /><% end %></span><span
+      /></span><span
         id={"#{@id}-editor"}
         class="lui-agent-sentence-editor"
         data-tail={@tail}
@@ -178,7 +178,7 @@ defmodule LanternUI.Agent.AutomationSentence do
         >
           <.glyph option={option} />
           <span phx-no-format><b></b>{option.label}</span>
-          <small>{option[:hint] || String.capitalize(option.kind)}</small>
+          <small>{option[:hint] || kind(option)}</small>
         </div>
       </div>
       <div :if={@on_toggle} class="lui-agent-sentence-foot">
@@ -199,6 +199,7 @@ defmodule LanternUI.Agent.AutomationSentence do
           <.switch
             id={"#{@id}-switch"}
             name="enabled"
+            form=""
             controlled
             checked={@enabled}
             aria-label={@title}
@@ -211,22 +212,25 @@ defmodule LanternUI.Agent.AutomationSentence do
   end
 
   attr(:id, :string, required: true)
-  attr(:n, :integer, required: true)
-  attr(:option, :map, required: true)
+  attr(:part, :map, required: true)
   attr(:options, :list, required: true)
 
-  defp tag(assigns) do
+  defp part(%{part: %{text: _}} = assigns), do: ~H"<span>{@part.text}</span>"
+
+  defp part(%{part: %{option: option}} = assigns) do
+    assigns = assign(assigns, :option, option)
+
     ~H"""
-    <.dropdown id={@id} class="lui-agent-menu lui-agent-sentence-menu">
+    <.dropdown id={"#{@id}-#{@part.id}"} class="lui-agent-menu lui-agent-sentence-menu">
       <:toggle>
         <button
           type="button"
           class="lui-agent-sentence-tag"
-          data-kind={@option.kind}
-          aria-label={"#{String.capitalize(@option.kind)}: #{@option.label}"}
-        ><.glyph option={@option} /><span id={"#{@id}-#{@option.value}"}>{@option.label}</span></button>
+          data-kind={to_string(@option.kind)}
+          aria-label={if @option.kind, do: "#{kind(@option)}: #{@option.label}", else: @option.label}
+        ><.glyph option={@option} /><span>{@option.label}</span></button>
       </:toggle>
-      <.dropdown_header>{String.capitalize(@option.kind)}</.dropdown_header>
+      <.dropdown_header :if={@option.kind}>{kind(@option)}</.dropdown_header>
       <button
         :for={other <- @options}
         :if={other.kind == @option.kind}
@@ -235,13 +239,13 @@ defmodule LanternUI.Agent.AutomationSentence do
         role="menuitemradio"
         aria-checked={to_string(other.value == @option.value)}
         tabindex="-1"
-        data-tag={@n}
+        data-tag={@part.n}
         data-to={other.value}
       >
         {other.label}
       </button>
       <.dropdown_separator />
-      <.dropdown_button data-tag={@n}><.icon name="x-mark" />Remove</.dropdown_button>
+      <.dropdown_button data-tag={@part.n}><.icon name="x-mark" />Remove</.dropdown_button>
     </.dropdown>
     """
   end
@@ -250,20 +254,23 @@ defmodule LanternUI.Agent.AutomationSentence do
 
   defp glyph(assigns) do
     ~H"""
-    <i data-kind={@option.kind}>{if @option[:inner_block], do: render_slot(@option)}</i>
+    <i data-kind={to_string(@option.kind)}>{if @option[:inner_block], do: render_slot(@option)}</i>
     """
   end
 
   # Texts and tags, and the text after the last tag, which is the part to write in.
   defp parse(value, options) do
-    options = Map.new(options, &{"{#{&1.value}}", &1})
+    options =
+      for {option, i} <- Enum.with_index(options),
+          into: %{},
+          do: {"{#{option.value}}", {option, i}}
 
     {parts, _} =
       ~r/\{[^{}]*\}/
       |> Regex.split(value, include_captures: true, trim: true)
       |> Enum.map_reduce(%{}, fn part, seen ->
         case options do
-          %{^part => option} -> tag_part(option, seen)
+          %{^part => {option, i}} -> tag_part(option, i, seen)
           _ -> {%{text: part}, if(part =~ ~r/^{.*}$/, do: count(seen, :all), else: seen)}
         end
       end)
@@ -272,12 +279,13 @@ defmodule LanternUI.Agent.AutomationSentence do
     {Enum.reverse(parts), tail |> Enum.reverse() |> Enum.map_join(& &1.text)}
   end
 
-  # The id is the place among its kind, so that a tag stays the same element when another goes.
-  defp tag_part(option, seen) do
-    place = seen[option.kind] || 0
-    part = %{option: option, n: seen[:all] || 0, id: "#{option.kind}-#{place}"}
-    {part, seen |> count(:all) |> count(option.kind)}
+  # The id is of its option, so that a tag and its open menu stay the same when others come and go.
+  defp tag_part(option, i, seen) do
+    part = %{option: option, n: seen[:all] || 0, id: "tag-#{i}-#{seen[i] || 0}"}
+    {part, seen |> count(:all) |> count(i)}
   end
+
+  defp kind(option), do: option.kind |> to_string() |> String.capitalize()
 
   defp count(seen, key), do: Map.update(seen, key, 1, &(&1 + 1))
 end

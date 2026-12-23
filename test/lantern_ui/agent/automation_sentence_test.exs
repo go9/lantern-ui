@@ -45,26 +45,26 @@ defmodule LanternUI.Agent.AutomationSentenceTest do
 
   test "a tag can become another of its kind, and go" do
     html = sentence(value: "{gone} {review} {mail} {order}")
-    menu = fn id -> Floki.find(html, "##{id} [role=menu]") end
+    menu = fn id -> Floki.find(html, "#s-tag-#{id} [role=menu]") end
 
-    assert Floki.attribute(menu.("s-trigger-1"), "[role=menuitemradio]", "data-to") ==
+    assert Floki.attribute(menu.("1-0"), "[role=menuitemradio]", "data-to") ==
              ~w(review order)
 
-    assert Floki.attribute(menu.("s-trigger-1"), "[role=menuitemradio]", "aria-checked") ==
+    assert Floki.attribute(menu.("1-0"), "[role=menuitemradio]", "aria-checked") ==
              ~w(false true)
 
-    assert Floki.attribute(menu.("s-action-0"), "[data-to]", "data-to") == ["mail"]
+    assert Floki.attribute(menu.("2-0"), "[data-to]", "data-to") == ["mail"]
 
     # The numbers count every tag in the string, also one that has no option.
-    assert menu.("s-trigger-0") |> Floki.attribute("[data-tag]", "data-tag") |> Enum.uniq() == [
+    assert menu.("0-0") |> Floki.attribute("[data-tag]", "data-tag") |> Enum.uniq() == [
              "1"
            ]
 
-    assert menu.("s-action-0") |> Floki.attribute("[data-tag]", "data-tag") |> Enum.uniq() == [
+    assert menu.("2-0") |> Floki.attribute("[data-tag]", "data-tag") |> Enum.uniq() == [
              "2"
            ]
 
-    assert Floki.attribute(menu.("s-trigger-1"), "[role=menuitem][data-tag]", "data-to") == []
+    assert Floki.attribute(menu.("1-0"), "[role=menuitem][data-tag]", "data-to") == []
   end
 
   test "offers every option, with a hint or its kind, and a picture in place of the icon" do
@@ -124,6 +124,37 @@ defmodule LanternUI.Agent.AutomationSentenceTest do
     off = sentence(on_toggle: "toggle", enabled: false)
     assert Floki.find(off, "[data-on], [checked]") == []
     assert off |> Floki.find(".lui-agent-sentence-switch") |> Floki.text() =~ "Off"
+  end
+
+  test "a tag keeps its id when another comes in front, so that an open menu stays with it" do
+    ids =
+      &(sentence(value: &1) |> Floki.attribute(".lui-agent-sentence-parts .lui-dropdown", "id"))
+
+    assert ids.("{order}") == ["s-tag-1-0"]
+    assert ids.("{review} {order} {order}") == ["s-tag-0-0", "s-tag-1-0", "s-tag-1-1"]
+  end
+
+  test "is no part of a form around it" do
+    html = sentence(on_toggle: "toggle", enabled: true, value: "{review}")
+    assert Floki.attribute(html, "[name]", "form") == ["", ""]
+    assert html |> Floki.attribute("button", "type") |> Enum.uniq() == ["button"]
+  end
+
+  test "an option without a kind, or with one it does not know, is drawn all the same" do
+    assigns = %{__changed__: nil, options: [{"a", nil}, {"b", "webhook"}]}
+
+    html =
+      rendered_to_string(~H"""
+      <AutomationSentence.automation_sentence id="s" on_change="write" value="{a} {b}">
+        <:option :for={{value, kind} <- @options} value={value} label={value} kind={kind} />
+      </AutomationSentence.automation_sentence>
+      """)
+
+    html = Floki.parse_fragment!(html)
+    assert tags(html) == ["a", "Webhook: b"]
+    assert Floki.attribute(html, "[role=option] i", "data-kind") == ["", "webhook"]
+    assert [header] = Floki.find(html, ".lui-dropdown-header")
+    assert Floki.text(header) =~ "Webhook"
   end
 
   test "carries its events, the class and the target" do

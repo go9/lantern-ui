@@ -73,6 +73,17 @@ const sentence = (value, fn) => async () => {
   }
 }
 
+let sizes
+globalThis.ResizeObserver = class {
+  constructor(fn) {
+    sizes = fn
+  }
+  observe() {}
+  disconnect() {
+    sizes = null
+  }
+}
+
 const later = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 test("offers what may follow the words before it", sentence("", (s) => {
@@ -212,7 +223,6 @@ test("a row in the menu of a tag changes it or takes it out", sentence("When {re
   assert.equal(s.values().at(-1), "When {order} mentioning {melted}, so")
   pick(0)
   assert.equal(s.values().at(-1), "When mentioning {melted}, so", "one space, not two")
-  assert.equal(s.window.document.activeElement, s.editor, "its menu is gone")
   pick(0)
   assert.equal(s.values().at(-1), "When mentioning , so")
 }))
@@ -273,4 +283,96 @@ test("events go to phx-target", sentence("", (s) => {
   s.type("Hi")
   s.editor.blur()
   assert.deepEqual(to, [["#x", "write", "Hi"]])
+}))
+
+const escape = (s) => s.key("Escape")
+
+test("Escape is for the options only while nothing is open on top of them, and then for nobody else", sentence("", (s) => {
+  const { document } = s.window
+  let others = 0
+  document.addEventListener("keydown", (e) => e.defaultPrevented || others++, { capture: true })
+  s.focus()
+  s.type("When a")
+  assert.equal(globalThis.__lanternLayers.open.at(-1), s.el.querySelector("[role=listbox]"))
+  const menu = document.body.appendChild(document.createElement("div"))
+  globalThis.__lanternLayers.open.push(menu)
+  escape(s)
+  assert.deepEqual(s.rows(), ["*review", "order"], "it was for the menu")
+  assert.equal(others, 1)
+  menu.remove()
+  escape(s)
+  assert.deepEqual(s.rows(), [])
+  assert.equal(others, 1, "a dialog around the sentence stays open")
+  assert.deepEqual(globalThis.__lanternLayers.open.filter((el) => el.isConnected), [])
+  escape(s)
+  assert.equal(others, 2)
+}))
+
+test("the right arrow takes an option at the end of the text", sentence("", (s) => {
+  s.focus()
+  assert.equal(s.key("ArrowRight"), true, "nothing to take")
+  s.type("When a r")
+  assert.equal(s.key("ArrowRight"), false)
+  assert.deepEqual(s.values(), ["When {review} "])
+}))
+
+test("the focus stays here when the server takes away what had it", sentence("When {review}", (s) => {
+  const { document } = s.window
+  const foot = (html) => (s.el.querySelector(".lui-agent-btn, [type=checkbox]").outerHTML = html)
+  const patch = (fn) => {
+    s.hook.beforeUpdate()
+    fn()
+    s.hook.updated()
+  }
+  const button = '<button class="lui-agent-btn">Turn on</button>'
+  s.el.querySelector(".lui-agent-btn").focus()
+  patch(() => foot('<input type="checkbox">'))
+  assert.equal(document.activeElement.type, "checkbox")
+  patch(() => foot(button))
+  assert.equal(document.activeElement.className, "lui-agent-btn")
+  patch(() => (s.el.querySelector(".lui-agent-btn").disabled = true))
+  assert.equal(document.activeElement, s.editor)
+
+  const parts = s.el.querySelector(".lui-agent-sentence-parts")
+  const tag = (to) => (parts.innerHTML = `<div class="lui-dropdown"><button class="lui-agent-sentence-tag">${to}</button><i data-tag="0" data-to="order"></i></div>`)
+  tag("review")
+  parts.querySelector("button").focus()
+  parts.querySelector("i").click()
+  patch(() => tag("order"))
+  assert.equal(document.activeElement.textContent, "order", "the tag that was changed")
+  patch(() => parts.replaceChildren())
+  assert.equal(document.activeElement, s.editor)
+}))
+
+test("what was typed while the connection was gone is sent once it is back", sentence("When it", (s) => {
+  s.focus()
+  s.type(" rai")
+  s.hook.flush()
+  s.answer()
+  s.hook.disconnected()
+  s.type("ns")
+  s.hook.flush()
+  // The page of the server starts again.
+  s.draw("When it")
+  assert.equal(s.editor.textContent, "When it rains")
+  s.hook.reconnected()
+  assert.equal(s.values().at(-1), "When it rains")
+}))
+
+test("without an edit the server says what it is after a reconnect", sentence("When it", (s) => {
+  s.hook.disconnected()
+  s.draw("When it snows")
+  s.hook.reconnected()
+  assert.equal(s.editor.textContent, "When it snows")
+  assert.deepEqual(s.sent, [])
+}))
+
+test("the highlight is measured again when the options become visible", sentence("When a", (s) => {
+  s.el.dataset.writing = ""
+  s.hook.show()
+  const row = s.el.querySelector("[role=option]")
+  Object.defineProperty(row, "offsetHeight", { value: 32 })
+  assert.equal(s.el.querySelector(".lui-agent-glide-mark").style.height, "0px", "a closed dialog")
+  sizes()
+  assert.equal(s.el.querySelector(".lui-agent-glide-mark").style.height, "32px")
 }))

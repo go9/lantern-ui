@@ -1,5 +1,5 @@
 .lui-agent-sentence { width: 100%; max-width: 28.75rem; border-radius: var(--lui-agent-radius-window); line-height: 1.5; }
-.lui-agent-sentence-title { padding: 0.75rem 0.875rem 0; font-size: var(--lui-agent-text-2xs); font-weight: 500; color: var(--lantern-fg-subtle); }
+.lui-agent-sentence-title { padding: 0.75rem 0.875rem 0; font-size: var(--lui-agent-text-2xs); font-weight: 500; color: var(--lantern-fg-subtle); overflow-wrap: anywhere; }
 .lui-agent-sentence-line { position: relative; box-sizing: border-box; min-height: 4rem; padding: 0.375rem 0.875rem 0.5rem; font-size: var(--lui-agent-text-lg); line-height: 2rem; overflow-wrap: anywhere; cursor: text; }
 .lui-agent-sentence-parts > span, .lui-agent-sentence-ghost { white-space: pre-wrap; }
 .lui-agent-sentence-editor { white-space: pre-wrap; caret-color: var(--lantern-fg); }
@@ -7,14 +7,15 @@
 /* An empty box in a line of text has no place for a caret. */
 .lui-agent-sentence-editor:empty { display: inline-block; min-width: 2px; height: 2rem; vertical-align: top; }
 .lui-agent-sentence-ghost { color: var(--lantern-fg-subtle); pointer-events: none; }
-.lui-agent-sentence-placeholder { position: absolute; top: 0.375rem; inset-inline: 0.875rem; color: var(--lantern-fg-muted); pointer-events: none; }
+.lui-agent-sentence-placeholder { display: block; margin-top: -2rem; color: var(--lantern-fg-muted); pointer-events: none; }
 .lui-agent-sentence-editor:not(:empty) ~ .lui-agent-sentence-placeholder { display: none; }
 /* Out of the flow, or the line could break between the two halves of a word. */
 .lui-agent-sentence-caret { display: none; position: relative; }
 .lui-agent-sentence-caret::after { content: ""; position: absolute; top: 50%; left: -0.5px; width: 1.5px; height: 1rem; margin-top: -0.5rem; border-radius: 1px; background: var(--lantern-fg); animation: lui-agent-blink 1s step-end infinite; }
 .lui-agent-sentence[data-writing] .lui-agent-sentence-editor:not(:focus) + .lui-agent-sentence-caret { display: inline; }
 
-/* One color and one icon for each kind. The words keep the color of text. */
+/* One color and one icon for each kind, a dot for any other. The words keep the color of text. */
+.lui-agent-sentence { --lui-agent-hue: var(--lui-agent-mark); --lui-agent-glyph: radial-gradient(#000 2px, transparent 2.5px); }
 .lui-agent-sentence [data-kind="trigger"] { --lui-agent-hue: var(--lui-agent-accent); --lui-agent-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13 2 3 14h9l-1 8 10-12h-9l1-8z'/%3E%3C/svg%3E"); }
 .lui-agent-sentence [data-kind="filter"] { --lui-agent-hue: var(--lui-agent-warning); --lui-agent-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 3H2l8 9.46V19l4 2v-8.54L22 3z'/%3E%3C/svg%3E"); }
 .lui-agent-sentence [data-kind="action"] { --lui-agent-hue: color-mix(in oklab, var(--lui-agent-accent) 50%, var(--lui-agent-danger)); --lui-agent-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z'/%3E%3C/svg%3E"); }
@@ -56,7 +57,7 @@
 @keyframes lui-agent-sheen { from { translate: -100% 0; } }
 
 .lui-dropdown-menu.lui-agent-sentence-menu { width: 14.5rem; min-width: 0; box-sizing: border-box; }
-.lui-agent-sentence-menu [role="menuitemradio"] { justify-content: space-between; font-weight: 500; color: var(--lantern-fg); }
+.lui-agent-sentence-menu [role="menuitemradio"] { justify-content: space-between; overflow-wrap: anywhere; white-space: normal; font-weight: 500; color: var(--lantern-fg); }
 .lui-agent-sentence-menu [aria-checked="true"]::after { content: ""; flex: none; width: 0.4375rem; height: 0.25rem; margin: 0 0.1875rem 0.125rem; border: solid; border-width: 0 0 1.5px 1.5px; rotate: -45deg; }
 .lui-agent-sentence-menu .lui-dropdown-item[role="menuitem"] { font-weight: 400; color: var(--lantern-fg-muted); }
 .lui-agent-sentence-menu .lui-icon { width: 0.75rem; height: 0.75rem; stroke-width: 2.2; }

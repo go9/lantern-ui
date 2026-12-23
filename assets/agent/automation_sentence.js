@@ -1,3 +1,4 @@
+import { claimEscape, leaveLayer, reopenLayers, topLayer } from "../js/layer.js"
 import { moveMark } from "./parts.js"
 
 const TAG = /\{([^{}]*)\}/g
@@ -32,6 +33,7 @@ const suggest = (context, text, options) => {
  * skip     how much of the editor's text is in `base`: words that will be a tag in a moment
  * saved    the sentence as the server and the editor last agreed on it
  * waiting  how many edits the server has not answered
+ * away     whether the connection is gone; what is here stays until it is back
  */
 export const LanternAgentAutomationSentence = {
   mounted() {
@@ -84,26 +86,52 @@ export const LanternAgentAutomationSentence = {
     on(el, "lui-agent:toggle", (e) => this.push(el.dataset.onToggle, { enabled: e.detail.checked }))
     this.moved = () => document.activeElement === this.editor && this.show()
     on(document, "selectionchange", this.moved)
+    // Before a dialog around the sentence hears it.
+    this.escape = (e) => {
+      if (e.key !== "Escape" || e.isComposing || e.defaultPrevented || topLayer() !== this.list) return
+      e.preventDefault()
+      this.closed = true
+      this.show()
+    }
+    window.addEventListener("keydown", this.escape, true)
+    // In a closed dialog or tab the rows have no size yet.
+    this.sizes = new ResizeObserver(() => this.mark())
+    this.sizes.observe(this.list)
     this.flush()
     this.show()
   },
   beforeUpdate() {
-    this.held = document.activeElement
+    this.held = this.el.contains(document.activeElement) && document.activeElement
   },
   updated() {
-    this.follow()
-    // The button is gone once it is on. Its place takes the focus.
-    if (this.held?.matches?.(".lui-agent-btn") && !this.held.isConnected) this.el.querySelector("[role=switch], [type=checkbox]")?.focus()
+    if (!this.away) this.follow()
+    reopenLayers(this.el)
+    const { held } = this
+    if (held && (!held.isConnected || held.disabled)) {
+      const foot = held.matches(".lui-agent-btn, [type=checkbox]") && this.el.querySelector(".lui-agent-btn:enabled, [type=checkbox]")
+      ;(foot || this.changed() || this.editor).focus()
+    }
+    // Its tag was moved.
+    else if (held && document.activeElement === document.body) held.focus()
     this.show()
   },
+  disconnected() {
+    this.away = true
+  },
+  // The page of the server may have started again, without the last edits or without any.
   reconnected() {
+    this.away = false
     this.waiting = 0
-    this.follow()
-    this.flush()
+    if (this.edited && this.value() !== this.el.dataset.value) this.send()
+    else this.take(this.drawn())
+    this.show()
   },
   destroyed() {
     clearTimeout(this.timer)
     document.removeEventListener("selectionchange", this.moved)
+    window.removeEventListener("keydown", this.escape, true)
+    this.sizes?.disconnect()
+    leaveLayer(this.list)
   },
 
   text() {
@@ -177,7 +205,7 @@ export const LanternAgentAutomationSentence = {
     if (this.base.endsWith("}")) text = text.slice(0, this.skip) + text.slice(this.skip).replace(/^ (?=[,.;:!?])/, "")
     if (text !== this.editor.textContent || !text) this.write(text)
     if (!text) this.editor.replaceChildren() // Some browsers leave a line break.
-    this.away = false
+    this.closed = false
     this.chosen = null
     clearTimeout(this.timer)
     this.timer = setTimeout(() => this.flush(), 300)
@@ -193,6 +221,7 @@ export const LanternAgentAutomationSentence = {
   send(done = () => {}) {
     clearTimeout(this.timer)
     this.saved = this.value()
+    this.edited = true
     this.waiting++
     this.push(this.el.dataset.onChange, { value: this.saved }, () => {
       this.waiting = Math.max(this.waiting - 1, 0)
@@ -228,8 +257,16 @@ export const LanternAgentAutomationSentence = {
       const before = this.base.slice(0, cut)
       if (before.endsWith(" ") && rest.startsWith(" ")) this.base = before.slice(0, -1) + this.base.slice(cut)
     }
-    // The menu is gone with its tag.
-    this.send(() => cut !== undefined && this.caret(this.text().length))
+    this.next = cut === undefined && n
+    this.send(() => {
+      // The tag is not new: only its words move.
+      for (const move of this.changed()?.getAnimations?.({ subtree: true }) ?? []) if (move.animationName !== "lui-agent-words") move.finish()
+      this.next = false
+    })
+  },
+  // The tag that was just given another option.
+  changed() {
+    return this.next !== false && this.el.querySelector(`.lui-dropdown:has([data-tag="${this.next}"]) .lui-agent-sentence-tag`)
   },
   key(e) {
     if (e.isComposing) return
@@ -245,11 +282,6 @@ export const LanternAgentAutomationSentence = {
     } else if (this.found && !e.shiftKey && (key === "Tab" || key === "ArrowRight" || (key === "Enter" && options.length > 1))) {
       done()
       this.accept(this.current().row)
-    } else if (key === "Escape" && this.found) {
-      done()
-      e.stopPropagation()
-      this.away = true
-      this.show()
     } else if (key === "Enter") {
       done()
       this.flush()
@@ -267,6 +299,9 @@ export const LanternAgentAutomationSentence = {
   current() {
     return this.found?.options.find((o) => o.row === this.chosen?.row) ?? this.found?.options[0]
   },
+  mark() {
+    moveMark(this.list.firstElementChild, this.current()?.row)
+  },
   point(row) {
     this.chosen = { row }
     this.show()
@@ -279,7 +314,7 @@ export const LanternAgentAutomationSentence = {
     const live = focused ? getSelection().isCollapsed && this.at() === text.length : "writing" in el.dataset
     const rows = [...list.querySelectorAll("[role=option]")]
     const all = rows.map((row) => ({ row, label: this.label(row), after: row.dataset.after }))
-    this.found = live && !this.away ? suggest(this.words(this.base), text.slice(this.skip), all) : undefined
+    this.found = live && !this.closed ? suggest(this.words(this.base), text.slice(this.skip), all) : undefined
     const { typed = "", options = [] } = this.found ?? {}
     const current = this.current()
     this.ghost.textContent = current?.label.slice(typed.length) ?? ""
@@ -293,8 +328,11 @@ export const LanternAgentAutomationSentence = {
       mark.nextSibling.data = label.slice(typed.length)
     }
     list.hidden = !options.length
+    const open = focused && !list.hidden
+    if (open !== this.open) open ? claimEscape(list) : leaveLayer(list)
+    this.open = open
     list.toggleAttribute("data-one", options.length === 1)
-    moveMark(list.firstElementChild, current?.row)
+    this.mark()
     el.toggleAttribute("data-found", !!current)
     editor.setAttribute("aria-expanded", !!current)
     if (current) editor.setAttribute("aria-activedescendant", current.row.id)
