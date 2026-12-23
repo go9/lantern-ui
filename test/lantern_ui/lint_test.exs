@@ -4,7 +4,12 @@ defmodule LanternUI.LintTest do
   alias LanternUI.Lint
 
   setup do
-    dir = Path.join(System.tmp_dir!(), "lantern-lint-#{System.pid()}-#{System.unique_integer([:positive])}")
+    dir =
+      Path.join(
+        System.tmp_dir!(),
+        "lantern-lint-#{System.pid()}-#{System.unique_integer([:positive])}"
+      )
+
     File.mkdir_p!(dir)
     on_exit(fn -> File.rm_rf!(dir) end)
     {:ok, dir: dir}

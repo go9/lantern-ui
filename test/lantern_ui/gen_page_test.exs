@@ -5,7 +5,12 @@ defmodule LanternUI.GenPageTest do
   alias Mix.Tasks.Lantern.Gen.Page
 
   test "writes pages that parse, are formatted and pass the lint" do
-    dir = Path.join(System.tmp_dir!(), "lantern-gen-#{System.pid()}-#{System.unique_integer([:positive])}")
+    dir =
+      Path.join(
+        System.tmp_dir!(),
+        "lantern-gen-#{System.pid()}-#{System.unique_integer([:positive])}"
+      )
+
     on_exit(fn -> File.rm_rf!(dir) end)
     shell = Mix.shell()
     Mix.shell(Mix.Shell.Process)
