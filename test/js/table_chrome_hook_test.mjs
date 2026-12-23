@@ -298,6 +298,34 @@ test("an unchecked column is hidden, stays hidden after a patch and on the next 
   unmount()
 })
 
+test("a column that starts hidden shows once it is asked for, and the choice wins from then on", () => {
+  const { hook, rules, total, unmount } = mountColumns()
+  const shown = rule(3).replace("display: none", "--lui-dt-shown: table-cell")
+  total.defaultChecked = false
+  hook.updated()
+  assert.equal(total.checked, false)
+  assert.deepEqual(rules(), ["another table", rule(3)])
+
+  total.checked = true
+  change(total)
+  assert.deepEqual(rules(), ["another table", shown])
+  total.checked = false // as the server renders it
+  hook.updated()
+  assert.equal(total.checked, true)
+  assert.deepEqual(rules(), ["another table", shown])
+  unmount()
+})
+
+test("what an older version remembered still counts, and says nothing about a column that starts hidden", () => {
+  const { hook, el, rules, total, unmount } = mountColumns()
+  localStorage.setItem("lui-columns:items", '["status"]')
+  total.defaultChecked = false
+  hook.updated()
+  assert.equal(el.querySelector('[data-column="status"]').checked, false)
+  assert.deepEqual(rules(), ["another table", rule(2), rule(3)])
+  unmount()
+})
+
 test("nonsense in storage hides nothing", () => {
   const { hook, rules, total, unmount } = mountColumns()
   localStorage.setItem("lui-columns:items", "{")

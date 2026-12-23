@@ -75,9 +75,19 @@ defmodule LanternUI.Components.DataTable do
         <:card :let={file}>{file.name}</:card>
       </.data_table>
 
+  The first column names its row: it holds the link, the arrow of `row_depth` and the `:stacked`
+  line, and always shows. `main` gives that to another one. With `column_settings` a column can
+  start `hidden`, until people ask for it:
+
+      <.data_table id="files" rows={@files} meta={@meta} path={~p"/files"} column_settings>
+        <:col :let={file} label="Number">{file.number}</:col>
+        <:col :let={file} label="Name" main>{file.name}</:col>
+        <:col :let={file} label="Checksum" hidden>{file.checksum}</:col>
+      </.data_table>
+
   With `row_depth` rows open and close the rows below them. Give the rows in their order, each
   one after its parent. All of them are on the page, so opening is instant, and the browser
-  remembers it, like the columns. `:stacked` is a second line under the first cell, for a narrow
+  remembers it, like the columns. `:stacked` is a second line under the main cell, for a narrow
   table without its other columns:
 
       <.data_table
@@ -218,7 +228,7 @@ defmodule LanternUI.Components.DataTable do
 
   attr(:column_settings, :boolean,
     default: false,
-    doc: "Adds a button to show and hide every column but the first. The browser remembers it."
+    doc: "Adds a button to show and hide every column but the main one. The browser remembers it."
   )
 
   attr(:active_view, :string,
@@ -277,6 +287,12 @@ defmodule LanternUI.Components.DataTable do
       doc: "One line, cut off at the end. The column takes the width left."
     )
 
+    attr(:main, :boolean,
+      doc: "The column that names the row, with its link and arrow. Default: the first."
+    )
+
+    attr(:hidden, :boolean, doc: "Not shown until people tick it. Needs `column_settings`.")
+
     attr(:hide_below, :string,
       doc:
         "Hides the column when the table is narrower than `sm` (40rem), `md` (48) or `lg` (64)."
@@ -289,7 +305,7 @@ defmodule LanternUI.Components.DataTable do
   slot(:row_action, doc: "The end of each row, usually a `row_menu`. `:let` is the row.")
 
   slot(:stacked,
-    doc: "A line under the first cell when the table is narrower than 40rem. `:let` is the row."
+    doc: "A line under the main cell when the table is narrower than 40rem. `:let` is the row."
   )
 
   slot(:row_detail, doc: "Full width under a row that `row_expanded` opens. Not in a stream.")
@@ -359,6 +375,7 @@ defmodule LanternUI.Components.DataTable do
       |> Shared.put_defaults(__MODULE__, :data_table)
       |> derive(:layouts, [:views, :list_item, :card, :col], &layouts/1)
       |> derive(:view, [:active_view, :layouts], &view/1)
+      |> derive(:main, [:col, :column_settings], &main/1)
       |> derive(:bands, [:rows, :group | @mark_sources], &bands/1)
       # Never marked as changed: only the rows of a stream read it, and each is rendered once.
       |> then(&Map.put(&1, :marks, stream?(&1) && Map.take(&1, @mark_sources)))
@@ -848,13 +865,31 @@ defmodule LanternUI.Components.DataTable do
     """
   end
 
-  # `data-cell` is the place of the column in a row, counted from 1. The first column stays: it
+  # The place of the column that names the row.
+  defp main(%{col: cols} = assigns) do
+    main = Enum.find_index(cols, & &1[:main]) || 0
+
+    for {%{hidden: true} = col, i} <- Enum.with_index(cols) do
+      if i == main, do: raise(ArgumentError, "the main column #{inspect(col[:label])} is hidden")
+
+      if !assigns.column_settings,
+        do:
+          raise(
+            ArgumentError,
+            "nothing shows the hidden column #{inspect(col[:label])}: set column_settings"
+          )
+    end
+
+    main
+  end
+
+  # `data-cell` is the place of the column in a row, counted from 1. The main column stays: it
   # says which row this is, and holds its link.
   defp columns(assigns) do
     assigns =
-      derive(assigns, :cells, [:col, :row_toggle, :checkboxes?], fn assigns ->
+      derive(assigns, :cells, [:col, :main, :row_toggle, :checkboxes?], fn assigns ->
         before = Enum.count([assigns.row_toggle, assigns.checkboxes?], & &1)
-        Enum.with_index(tl(assigns.col), before + 2)
+        assigns.col |> Enum.with_index(before + 1) |> List.delete_at(assigns.main)
       end)
 
     ~H"""
@@ -866,7 +901,7 @@ defmodule LanternUI.Components.DataTable do
         <div class="lui-dt-filterpanel-inner" role="group" aria-label={Shared.translate("Columns")}>
           <Checkbox.checkbox
             :for={{col, cell} <- @cells}
-            checked
+            checked={!col[:hidden]}
             label={col[:label] || Shared.translate("Column %{number}", number: cell)}
             form=""
             data-part="column-toggle"
@@ -996,6 +1031,7 @@ defmodule LanternUI.Components.DataTable do
               :for={{col, sort, url} <- headers(@col, @path, @params, @meta)}
               class={Class.merge(["lui-th", col[:numeric] && "lui-th-num", col[:class]])}
               data-hide-below={col[:hide_below]}
+              data-hidden={col[:hidden]}
               scope="col"
               aria-sort={sort}
             >
@@ -1086,7 +1122,7 @@ defmodule LanternUI.Components.DataTable do
         <td
           :for={{col, i} <- Enum.with_index(@col)}
           id={
-            i == 0 && !@tree && (@checkboxes? || link(row, @row_navigate, @row_patch)) &&
+            i == @main && !@tree && (@checkboxes? || link(row, @row_navigate, @row_patch)) &&
               "#{@id}-row-#{id(row, @row_id)}-main"
           }
           class={[
@@ -1096,19 +1132,20 @@ defmodule LanternUI.Components.DataTable do
             col[:td_class]
           ]}
           data-hide-below={col[:hide_below]}
+          data-hidden={col[:hidden]}
         >
-          {if !col[:truncate] && !(i == 0 && @tree), do: render_slot(col, row)}
-          <div :if={col[:truncate] && !(i == 0 && @tree)}>{render_slot(col, row)}</div>
+          {if !col[:truncate] && !(i == @main && @tree), do: render_slot(col, row)}
+          <div :if={col[:truncate] && !(i == @main && @tree)}>{render_slot(col, row)}</div>
           <.tree_cell
-            :if={i == 0 && @tree}
+            :if={i == @main && @tree}
             id={"#{@id}-row-#{id(row, @row_id)}-main"}
             node={@tree[id(row, @row_id)]}
           >
             {render_slot(col, row)}
             <.stacked slot={@stacked} row={row} />
           </.tree_cell>
-          <.stacked :if={i == 0 && !@tree} slot={@stacked} row={row} /><.row_link
-            :if={i == 0 && link(row, @row_navigate, @row_patch)}
+          <.stacked :if={i == @main && !@tree} slot={@stacked} row={row} /><.row_link
+            :if={i == @main && link(row, @row_navigate, @row_patch)}
             navigate={call(@row_navigate, row)}
             patch={call(@row_patch, row)}
             labelledby={"#{@id}-row-#{id(row, @row_id)}-main"}

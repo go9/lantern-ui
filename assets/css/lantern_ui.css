@@ -1806,6 +1806,8 @@ a.lui-settings-nav-item:hover { background: var(--lui-nav-fill, var(--lantern-su
       #000 calc(100% - var(--lui-fade-end)), transparent);
   }
 }
+/* A `hidden` column, until people tick it in the Columns menu. Before `hide_below`, which still wins. */
+:where(.lui-table > * > tr) > [data-hidden] { display: var(--lui-dt-shown, none); }
 /* `hide_below`: the width of the table, not of the window. */
 @container (max-width: 40rem) { .lui-table [data-hide-below="sm"] { display: none; } }
 @container (max-width: 48rem) { .lui-table [data-hide-below="md"] { display: none; } }

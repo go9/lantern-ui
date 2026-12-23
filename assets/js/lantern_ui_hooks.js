@@ -982,7 +982,7 @@ const LanternTableChrome = {
       if (target.matches('[data-part="filter-op"]')) {
         target.closest("[data-filter-editor]").querySelector('[data-part="filter"]').dataset.op = target.value
       }
-      if (target.matches('[data-part="column-toggle"]')) this.saveColumns()
+      if (target.matches('[data-part="column-toggle"]')) this.saveColumn(target)
     })
     this.el.addEventListener("click", ({ target }) => {
       const field = target.closest('[data-part="add-filter"]')
@@ -1033,25 +1033,33 @@ const LanternTableChrome = {
 
   restoreColumns() {
     const toggles = this.all('[data-part="column-toggle"]')
-    let hidden = []
-    try { hidden = JSON.parse(localStorage.getItem(this.columnsKey())) || [] } catch (_) {}
-    toggles.forEach((toggle) => { toggle.checked = !hidden.includes(toggle.dataset.column) })
-    this.hideColumns(toggles.filter((toggle) => !toggle.checked))
+    const chosen = this.chosenColumns()
+    toggles.forEach((toggle) => { toggle.checked = chosen[toggle.dataset.column] ?? toggle.defaultChecked })
+    this.hideColumns(toggles)
   },
 
-  saveColumns() {
-    const hidden = this.all('[data-part="column-toggle"]:not(:checked)')
-    try { localStorage.setItem(this.columnsKey(), JSON.stringify(hidden.map((toggle) => toggle.dataset.column))) } catch (_) {}
-    this.hideColumns(hidden)
+  // What people chose, by column: `{ status: false }`. It once was a list of the hidden ones.
+  chosenColumns() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(this.columnsKey())) || {}
+      return Array.isArray(saved) ? Object.fromEntries(saved.map((column) => [column, false])) : saved
+    } catch (_) { return {} }
+  },
+
+  saveColumn({ dataset, checked }) {
+    try { localStorage.setItem(this.columnsKey(), JSON.stringify({ ...this.chosenColumns(), [dataset.column]: checked })) } catch (_) {}
+    this.hideColumns(this.all('[data-part="column-toggle"]'))
   },
 
   hideColumns(toggles) {
     if (!document.adoptedStyleSheets) return
     const others = [...document.adoptedStyleSheets].filter((sheet) => sheet !== this.sheet)
-    this.sheet = toggles.length ? new CSSStyleSheet() : null
+    // The CSS hides a column that starts hidden, so for that one it is the other way round.
+    const changed = toggles.filter((toggle) => !toggle.checked || !toggle.defaultChecked)
+    this.sheet = changed.length ? new CSSStyleSheet() : null
     const rows = `#${CSS.escape(this.el.dataset.tableId)} > .lui-table-wrap > .lui-table > * > tr`
-    toggles.forEach(({ dataset }) => this.sheet.insertRule(
-      `${rows} > :nth-child(${Number(dataset.cell)}):not([colspan]) { display: none }`
+    changed.forEach(({ dataset, checked }) => this.sheet.insertRule(
+      `${rows} > :nth-child(${Number(dataset.cell)}):not([colspan]) { ${checked ? "--lui-dt-shown: table-cell" : "display: none"} }`
     ))
     document.adoptedStyleSheets = this.sheet ? [...others, this.sheet] : others
   },
