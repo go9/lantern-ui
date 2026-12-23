@@ -39,7 +39,7 @@ defmodule LanternUI.SheetTest do
     assert html =~ ~s(phx-hook="LanternSheet")
     assert html =~ ~s(data-zag)
     assert html =~ ~s(data-placement="right")
-    assert html =~ ~s(data-close-on-esc="true")
+    assert html =~ "data-close-on-outside"
     assert html =~ ~s(data-scope="dialog" data-part="backdrop")
     assert html =~ ~s(data-scope="dialog" data-part="positioner")
     assert html =~ ~s(data-scope="dialog" data-part="content")
@@ -48,23 +48,87 @@ defmodule LanternUI.SheetTest do
     assert html =~ "Edit theme"
     assert html =~ "BODY"
     assert html =~ "FOOT"
-    assert html =~ ~s(data-scope="dialog" data-part="close-trigger")
-    # closed by default (hidden attr present)
-    assert html =~ "hidden"
+
+    document = Floki.parse_fragment!(html)
+    assert Floki.attribute(document, "#edit", "hidden") != []
+    assert Floki.attribute(document, "#edit", "data-open") == []
+    assert Floki.attribute(document, "[role=dialog]", "aria-label") == ["Edit theme"]
+    assert Floki.attribute(document, "button[data-part=close-trigger]", "aria-label") == ["Close"]
   end
 
   test "open renders visible; prevent_closing drops the close button + dismissals" do
     html =
       render(fn assigns ->
         ~H"""
-        <Sheet.sheet id="s" open prevent_closing>X</Sheet.sheet>
+        <Sheet.sheet id="s" title="T" open prevent_closing>X</Sheet.sheet>
         """
       end)
 
-    assert html =~ ~s(data-open)
-    refute html =~ ~s(data-part="close-trigger")
-    assert html =~ ~s(data-close-on-esc="false")
-    assert html =~ ~s(data-close-on-outside="false")
+    document = Floki.parse_fragment!(html)
+    assert Floki.attribute(document, "#s", "hidden") == []
+    assert Floki.attribute(document, "#s", "data-open") != []
+    assert Floki.attribute(document, "#s", "data-prevent-closing") != []
+    assert Floki.find(document, "[data-part=close-trigger]") == []
+  end
+
+  test "placement, and a title without the close button" do
+    html =
+      render(fn assigns ->
+        ~H"""
+        <Sheet.sheet id="s" placement="left" title="Edit" hide_close_button>X</Sheet.sheet>
+        """
+      end)
+
+    document = Floki.parse_fragment!(html)
+    assert Floki.attribute(document, "#s", "data-placement") == ["left"]
+    assert document |> Floki.find("header > h2") |> Floki.text() == "Edit"
+    assert Floki.find(document, "[data-part=close-trigger]") == []
+  end
+
+  test "the close button and closing with a click outside can be taken away" do
+    html =
+      render(fn assigns ->
+        ~H"""
+        <Sheet.sheet id="s" hide_close_button close_on_outside_click={false} class="wide" data-x="1">
+          X
+        </Sheet.sheet>
+        """
+      end)
+
+    document = Floki.parse_fragment!(html)
+    assert Floki.find(document, "header, [data-part=close-trigger]") == []
+    assert Floki.attribute(document, "#s", "data-close-on-outside") == []
+    assert Floki.attribute(document, "#s", "data-prevent-closing") == []
+    assert Floki.attribute(document, "#s", "data-x") == ["1"]
+    assert Floki.attribute(document, "[role=dialog]", "class") == ["lui-sheet-panel wide"]
+  end
+
+  test "controlled and on_change still work, with a warning" do
+    for attr <- [:controlled, :on_change],
+        do: :persistent_term.erase({LanternUI.Deprecated, {:sheet, attr}})
+
+    log =
+      ExUnit.CaptureLog.capture_log(fn ->
+        for {open, value} <- [{true, "true"}, {false, "false"}, {nil, "false"}] do
+          document =
+            render(
+              fn assigns ->
+                ~H"""
+                <Sheet.sheet id="s" controlled open={@open} on_change="toggled">X</Sheet.sheet>
+                """
+              end,
+              %{open: open}
+            )
+            |> Floki.parse_fragment!()
+
+          assert Floki.attribute(document, "#s", "data-controlled") != []
+          assert Floki.attribute(document, "#s", "data-value") == [value]
+          assert Floki.attribute(document, "#s", "data-on-change") == ["toggled"]
+        end
+      end)
+
+    assert log =~ "sheet/1 controlled is deprecated"
+    assert log =~ "sheet/1 on_change is deprecated"
   end
 
   test "on_close renders a JS command marker and nil on_close renders nothing" do

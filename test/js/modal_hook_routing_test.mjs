@@ -57,8 +57,8 @@ test("legacy roots follow server data-open patches", async () => {
 
 test("data-zag roots upgrade to the Zag dialog delegate", async () => {
   const ctx = mountZag(hooks.LanternModal, `
-  <div id="m1" data-zag data-default-value="false" data-role="dialog"
-    data-close-on-esc="true" data-close-on-outside="true">
+  <div id="m1" data-zag data-default-value="false"
+    data-close-on-outside="true">
     <div data-scope="dialog" data-part="backdrop"></div>
     <div data-scope="dialog" data-part="positioner">
       <div data-scope="dialog" data-part="content" role="dialog" aria-modal="true" hidden>
