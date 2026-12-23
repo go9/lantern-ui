@@ -208,3 +208,17 @@ test("the server's role and name survive opening and patches", async () => {
   assert.equal(content(ctx.el).hasAttribute("aria-label"), false)
   assert.equal(content(ctx.el).hasAttribute("aria-describedby"), false)
 })
+
+test("without a name from the server, the first heading inside is the name", async () => {
+  const ctx = mount(fixture().replace(' aria-labelledby="confirm-title"', ""))
+  await sleep()
+  openDialog(ctx.el)
+  await sleep()
+  assert.equal(content(ctx.el).getAttribute("aria-label"), "Delete 3 objects?")
+  // The server does not render it, so a patch takes it away, and may bring another heading.
+  ctx.patch(() => {
+    content(ctx.el).removeAttribute("aria-label")
+    ctx.el.querySelector("h2").textContent = "Delete 4 objects?"
+  })
+  assert.equal(content(ctx.el).getAttribute("aria-label"), "Delete 4 objects?")
+})

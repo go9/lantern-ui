@@ -32,7 +32,8 @@ defmodule LanternUI.Components.Sheet do
       </.sheet>
 
   The content scrolls between the header and the footer. The focus goes to the first field and
-  back to where it was after closing.
+  back to where it was after closing. Without a `title`, the first heading inside is the name for
+  screen readers. Without a heading, give it an `aria-label`.
   """
   attr(:id, :string, required: true, doc: "DOM id, for `open_dialog` and `close_dialog`.")
   attr(:title, :string, default: nil, doc: "Heading, and the name for screen readers.")
@@ -69,7 +70,10 @@ defmodule LanternUI.Components.Sheet do
 
   attr(:controlled, :boolean, default: false, doc: "Deprecated. `open` alone does it.")
   attr(:on_change, :string, default: nil, doc: "Deprecated. Use `on_close`.")
-  attr(:rest, :global, doc: "HTML attributes for the element around the panel.")
+
+  attr(:rest, :global,
+    doc: "HTML attributes. `role` and `aria-*` names go to the panel, the rest around it."
+  )
 
   slot(:header, doc: "Your own header. `title` is then only the name for screen readers.")
   slot(:footer, doc: "Buttons that stay in view.")
@@ -88,12 +92,12 @@ defmodule LanternUI.Components.Sheet do
       data-zag
       data-open={@open}
       data-placement={@placement || "right"}
-      data-close-on-outside={!!@close_on_outside_click}
+      data-close-on-outside={@close_on_outside_click != false}
       data-prevent-closing={@prevent_closing}
       data-on-close={@on_close}
       data-on-change={@on_change}
       hidden={!@open}
-      {@rest}
+      {Shared.around_dialog_attrs(@rest)}
     >
       <div
         class="lui-sheet-backdrop"
@@ -108,9 +112,8 @@ defmodule LanternUI.Components.Sheet do
           id={"dialog:#{@id}:content"}
           data-scope="dialog"
           data-part="content"
-          role="dialog"
           aria-modal="true"
-          aria-label={@title}
+          {Shared.dialog_attrs(@rest, role: "dialog", "aria-label": @title)}
         >
           <header
             :if={@header != [] || @title || !(@hide_close_button || @prevent_closing)}
@@ -128,7 +131,7 @@ defmodule LanternUI.Components.Sheet do
               data-scope="dialog"
               data-part="close-trigger"
               data-no-autofocus
-              aria-label="Close"
+              aria-label={Shared.translate("Close")}
             >
               <Icon.icon name="x-mark" />
             </Button.button>

@@ -33,7 +33,8 @@ defmodule LanternUI.Components.Modal do
       </.modal>
 
   The focus goes to the first field, or to the element with `autofocus`, and back to where it
-  was after closing. Without a `title`, name the window with `aria-label` or `aria-labelledby`.
+  was after closing. Without a `title`, the first heading inside is the name for screen readers.
+  Without a heading, give it an `aria-label`.
   """
   attr(:id, :string, required: true, doc: "DOM id, for `open_dialog` and `close_dialog`.")
   attr(:title, :string, default: nil, doc: "Heading, and the name for screen readers.")
@@ -88,12 +89,12 @@ defmodule LanternUI.Components.Modal do
       phx-mounted={Shared.ignore_popup_attrs("dialog")}
       data-zag
       data-open={@open}
-      data-close-on-outside={!!@close_on_outside_click}
+      data-close-on-outside={@close_on_outside_click != false}
       data-prevent-closing={@prevent_closing}
       data-on-close={@on_close}
-      data-placement={@placement}
+      data-placement={@placement || "center"}
       hidden={!@open}
-      {without_panel_attrs(@rest)}
+      {Shared.around_dialog_attrs(@rest)}
     >
       <div
         class="lui-modal-backdrop"
@@ -108,13 +109,12 @@ defmodule LanternUI.Components.Modal do
           id={"dialog:#{@id}:content"}
           data-scope="dialog"
           data-part="content"
-          role={@rest[:role] || "dialog"}
           aria-modal="true"
-          aria-label={@rest[:"aria-label"] || @aria_label}
-          aria-labelledby={
-            @rest[:"aria-labelledby"] || @aria_labelledby || (@title && "dialog:#{@id}:title")
-          }
-          aria-describedby={@rest[:"aria-describedby"]}
+          {Shared.dialog_attrs(@rest,
+            role: "dialog",
+            "aria-label": @aria_label,
+            "aria-labelledby": @aria_labelledby || (@title && "dialog:#{@id}:title")
+          )}
         >
           <Button.button
             :if={!@hide_close_button && !@prevent_closing}
@@ -126,7 +126,7 @@ defmodule LanternUI.Components.Modal do
             data-scope="dialog"
             data-part="close-trigger"
             data-no-autofocus
-            aria-label="Close"
+            aria-label={Shared.translate("Close")}
           >
             <Icon.icon name="x-mark" />
           </Button.button>
@@ -137,8 +137,4 @@ defmodule LanternUI.Components.Modal do
     </div>
     """
   end
-
-  # These describe the window, not the element around it.
-  defp without_panel_attrs(rest),
-    do: Map.drop(rest, [:role, :"aria-label", :"aria-labelledby", :"aria-describedby"])
 end

@@ -175,4 +175,23 @@ defmodule LanternUI.SheetTest do
 
     refute css =~ ~r/width: min\(28rem, 100vw\)/
   end
+
+  test "role and names go to the panel, other attributes around it" do
+    html =
+      render(fn assigns ->
+        ~H"""
+        <Sheet.sheet id="s" title="Order" aria-label="Order 12" aria-describedby="help" data-x="1">
+          x
+        </Sheet.sheet>
+        """
+      end)
+
+    doc = Floki.parse_fragment!(html)
+    assert Floki.attribute(doc, "[role=dialog]", "aria-label") == ["Order 12"]
+    assert Floki.attribute(doc, "[role=dialog]", "aria-describedby") == ["help"]
+    assert Floki.attribute(doc, "#s", "data-x") == ["1"]
+
+    for name <- ~w(aria-label aria-describedby),
+        do: assert(Floki.attribute(doc, "#s", name) == [])
+  end
 end

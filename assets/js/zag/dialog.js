@@ -60,8 +60,16 @@ export class LanternDialog extends Component {
     syncLayer(this.el, this.api.open)
   }
 
-  /** The server owns the role and the name. Zag would point at a title that is not there. */
+  /**
+   * The server owns the role and the name; Zag would point at a title that is not there. Without
+   * a name from the server, the first heading inside is the name.
+   */
   contentProps() {
+    const content = this.el.querySelector(part("content"))
+    const heading = content.querySelector("h1, h2, h3, h4")
+    if (heading && !content.matches("[aria-label], [aria-labelledby]")) {
+      content.setAttribute("aria-label", heading.textContent.trim())
+    }
     const props = this.api.getContentProps()
     for (const name of ["role", "aria-label", "aria-labelledby", "aria-describedby"]) delete props[name]
     return props
