@@ -35,6 +35,10 @@ All notable changes to this project are documented here. The format follows
 - `sortable`: moves by touch and by keyboard, and says each move to a screen reader.
 - `log_view`: `follow` stays with new lines, and `copy` copies them all. `log_line` takes its `text`.
 - `diff_viewer` marks the words that changed, and folded parts open.
+- `LanternUI.Agent`, an optional part for apps with AI agents, with its own CSS and script: `use LanternUI.Agent`. An app that does not use it loads nothing more.
+- Agent: `loading_state` and `thinking` show what goes on, with the texts `shimmer`, `entity_chip` and `pill`.
+- The preset `beautiful` for a whole app, light and dark: `data-lantern-theme="beautiful"`. It is in the CSS of `LanternUI.Agent`.
+- 21 variables for the look of buttons, fields, panels, navigation and labels, such as `--lui-button-radius`. See `docs/theming.md`.
 
 ### Changed
 - `button`: `color` shows in every variant. An `outline` or `ghost` `danger` button has red text, and the outline a red border; it looked like a neutral one.
@@ -84,6 +88,7 @@ All notable changes to this project are documented here. The format follows
 - `breadcrumb` puts the middle of a long path in a menu.
 - `pagination` works without JavaScript, and shows "3 of 20" on a phone.
 - `settings_form` needs an `id`.
+- The shipped CSS is minified, a third smaller. A patch that searches its text no longer finds it.
 
 ### Deprecated
 - `area_chart` and `line_chart`: use `time_series_chart`. `alert` `hide_close`, `stat_card` `href` inside the app, `sparkline` `color` and the chart's `select_event` and `hover_event` also warn; `docs/UPGRADING.md` says what to write.
