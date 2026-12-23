@@ -6,6 +6,8 @@ defmodule LanternUI.Components.Breadcrumb do
 
   alias LanternUI.Class
   alias LanternUI.Components.Dropdown
+  alias LanternUI.Components.Icon
+  alias LanternUI.Components.Popover
   alias LanternUI.Shared
 
   @doc """
@@ -23,6 +25,18 @@ defmodule LanternUI.Components.Breadcrumb do
       <.breadcrumb aria_label="Folder">
         <:item phx-click="open" phx-value-prefix="photos/">photos</:item>
         <:item>2026</:item>
+      </.breadcrumb>
+
+  A step can also switch to another one of its kind: a `:menu` puts a small button beside the
+  step with that `name`, and opens what it holds in a `popover/1`. A step with a menu stays
+  outside the "…" when it comes first.
+
+      <.breadcrumb id="trail">
+        <:item name="org" navigate="/o/acme">Acme</:item>
+        <:item>Tickets</:item>
+        <:menu for="org" label="Switch organization: Acme">
+          <.link navigate="/o/globex">Globex</.link>
+        </:menu>
       </.breadcrumb>
   """
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
@@ -60,6 +74,7 @@ defmodule LanternUI.Components.Breadcrumb do
   attr(:rest, :global, doc: "Arbitrary HTML/phx-* attributes passed through.")
 
   slot :item, doc: "One path segment; link, button, or current page." do
+    attr(:name, :string, doc: "What a `:menu` calls this step.")
     attr(:current, :boolean, doc: "Marks another step than the last as the current page.")
 
     attr(:navigate, :string, doc: "LiveView navigate target for this segment.")
@@ -68,6 +83,12 @@ defmodule LanternUI.Components.Breadcrumb do
     attr(:"phx-click", :string, doc: "LiveView click event when rendering as a button.")
     attr(:"phx-value-prefix", :string, doc: "Optional phx-value-prefix for the click event.")
     attr(:"phx-target", :any, doc: "LiveView target for the click event.")
+  end
+
+  slot :menu, doc: "What the button beside a step opens. With an `id` on the breadcrumb." do
+    attr(:for, :string, required: true, doc: "The `name` of the step.")
+    attr(:label, :string, required: true, doc: "Name of the button: what it switches, from what.")
+    attr(:class, :any, doc: "Extra classes on the panel.")
   end
 
   def breadcrumb(assigns) do
@@ -82,11 +103,18 @@ defmodule LanternUI.Components.Breadcrumb do
 
     steps =
       for {step, i} <- Enum.with_index(steps),
-          do: Map.merge(step, %{current: i == current, first: i == 0 && !assigns.home})
+          do:
+            Map.merge(step, %{
+              current: i == current,
+              first: i == 0 && !assigns.home,
+              menu: step[:name] && Enum.find(assigns.menu, &(&1.for == step.name))
+            })
+
+    lead = max(1, steps |> Enum.take_while(& &1.menu) |> length())
 
     {first, folded, last} =
-      if length(steps) > 4,
-        do: {Enum.take(steps, 1), Enum.slice(steps, 1..-3//1), Enum.take(steps, -2)},
+      if length(steps) > max(4, lead + 2),
+        do: {Enum.take(steps, lead), Enum.slice(steps, lead..-3//1), Enum.take(steps, -2)},
         else: {steps, [], []}
 
     assigns = assign(assigns, first: first, folded: folded, last: last)
@@ -108,7 +136,7 @@ defmodule LanternUI.Components.Breadcrumb do
             <.home_icon />
           </.link>
         </li>
-        <.step :for={step <- @first} step={step} separator={@separator} />
+        <.step :for={step <- @first} step={step} separator={@separator} id={@rest[:id]} />
         <li :if={@folded != []} class="lui-breadcrumb-item">
           <.sep separator={@separator} />
           <Dropdown.dropdown id={@rest[:id] && "#{@rest[:id]}-more"}>
@@ -141,7 +169,7 @@ defmodule LanternUI.Components.Breadcrumb do
             <% end %>
           </Dropdown.dropdown>
         </li>
-        <.step :for={step <- @last} step={step} separator={@separator} />
+        <.step :for={step <- @last} step={step} separator={@separator} id={@rest[:id]} />
       </ol>
     </nav>
     """
@@ -149,6 +177,7 @@ defmodule LanternUI.Components.Breadcrumb do
 
   attr(:step, :map, required: true)
   attr(:separator, :string, required: true)
+  attr(:id, :string, required: true)
 
   defp step(assigns) do
     ~H"""
@@ -179,6 +208,17 @@ defmodule LanternUI.Components.Breadcrumb do
         <% true -> %>
           <span class="lui-breadcrumb-link"><.label step={@step} /></span>
       <% end %>
+      <Popover.popover
+        :if={@step.menu}
+        id={@id && "#{@id}-#{@step.name}"}
+        class={@step.menu[:class]}
+        container_class="lui-breadcrumb-menu"
+      >
+        <button type="button" class="lui-breadcrumb-switch" aria-label={@step.menu.label}>
+          <Icon.icon name="chevron-up-down" />
+        </button>
+        <:content>{render_slot(@step.menu)}</:content>
+      </Popover.popover>
     </li>
     """
   end

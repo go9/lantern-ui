@@ -96,6 +96,39 @@ defmodule LanternUI.BreadcrumbTest do
     assert Floki.attribute(doc, "[role=menuitem]", "phx-value-prefix") == ["p2", "p3"]
   end
 
+  test "a step with a menu has a named button beside it, and stays outside the \"…\"" do
+    trail = fn assigns ->
+      ~H"""
+      <Breadcrumb.breadcrumb id="trail">
+        <:item name="org" navigate="/acme">Acme</:item>
+        <:item name="project" navigate="/acme/shop">Shop</:item>
+        <:item :for={i <- @between} navigate={"/#{i}"}>{i}</:item>
+        <:item name="page">Here</:item>
+        <:menu for="org" label="Switch organization: Acme" class="wide">Every organization</:menu>
+        <:menu for="project" label="Switch project: Shop">Every project</:menu>
+        <:menu for="page" label="Switch page: Here">Every page</:menu>
+      </Breadcrumb.breadcrumb>
+      """
+    end
+
+    assert ARIAConformance.audit(render(trail, %{between: []})) == []
+    doc = trail |> render(%{between: [1, 2, 3]}) |> Floki.parse_fragment!()
+
+    assert Floki.attribute(doc, "button.lui-breadcrumb-switch", "aria-label") ==
+             ["Switch organization: Acme", "Switch project: Shop", "Switch page: Here"]
+
+    # The step stays a link of its own, and the menu is not inside it.
+    assert Floki.attribute(doc, "li > a.lui-breadcrumb-link", "href") ==
+             ["/acme", "/acme/shop", "/3"]
+
+    assert doc |> Floki.find("#trail-org .lui-popover-panel.wide") |> Floki.text() =~
+             "Every organization"
+
+    # The last step is still the page, with a menu or not.
+    assert doc |> Floki.find("[aria-current=page]") |> Floki.text() |> String.trim() == "Here"
+    assert Floki.attribute(doc, "[role=menuitem]", "href") == ["/1", "/2"]
+  end
+
   test "passes the structural ARIA conformance gate" do
     html = render(&trail/1, %{items: [%{label: "Acme", path: "/o/acme"}, %{label: "Apps"}]})
     assert ARIAConformance.audit(html) == []

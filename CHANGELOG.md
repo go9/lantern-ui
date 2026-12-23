@@ -7,6 +7,8 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- `breadcrumb`: a `:menu` slot, a small button beside a step that switches it to another one.
+- `skeleton` is seen after 150ms and holds its place before that, so what loads quickly has no flash before it.
 - `button`: `kbd` also shows on a button with text. It did nothing there.
 - `button`: `popovertarget`, `popovertargetaction`, `command`, `commandfor`, `formaction`, `formnovalidate` and `replace` are accepted without a warning.
 - `button`: every variant gets a shade darker (lighter in dark mode) while the mouse is down.

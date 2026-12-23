@@ -102,7 +102,11 @@ defmodule LanternUI.SkeletonTest do
       assert css =~ "@keyframes lui-skeleton-pulse"
 
       assert css =~
-               ~r/@media \(prefers-reduced-motion: reduce\) \{\s*\.lui-skeleton \{\s*animation: none;/
+               ~r/@media \(prefers-reduced-motion: reduce\) \{\s*\.lui-skeleton \{\s*animation: lui-skeleton-wait 150ms;/
+
+      # Nothing is seen for the first 150ms; the place is held from the start.
+      assert css =~ "infinite, lui-skeleton-wait 150ms;"
+      assert css =~ ~r/@keyframes lui-skeleton-wait \{\s*from, to \{ opacity: 0; \}/
     end
 
     test "bundled CSS styles the text and circle variants" do
