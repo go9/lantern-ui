@@ -85,12 +85,11 @@ defmodule LanternUI.Components.Timeline do
   slot(:marker, doc: "Replaces the dot, for instance with an avatar.")
 
   def timeline_item(assigns) do
-    assigns =
-      assign(
-        assigns,
-        :status,
-        Deprecated.string(assigns.status, "timeline_item status") || "neutral"
-      )
+    # A map update, not assign/3: an old atom value must not count as a change.
+    assigns = %{
+      assigns
+      | status: Deprecated.string(assigns.status, "timeline_item status") || "neutral"
+    }
 
     ~H"""
     <li class={Class.merge(["lui-timeline-item", @class])} data-status={@status} {@rest}>

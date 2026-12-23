@@ -102,13 +102,15 @@ defmodule LanternUI.Components.LogView do
   def log_line(assigns) do
     severity = Deprecated.string(assigns.severity, "log_line severity") || "neutral"
 
+    # A map update, not assign/3: an old atom value must not count as a change on
+    # every render, which would resend it for each line.
     assigns =
       %{
         assigns
-        | inner_block: trim_edges(assigns.inner_block),
+        | severity: severity,
+          inner_block: trim_edges(assigns.inner_block),
           detail: trim_edges(assigns.detail)
       }
-      |> assign(:severity, severity)
       |> assign(:severity_label, @severity_labels[severity])
 
     ~H"""
