@@ -91,6 +91,7 @@ one made from the start field.
 
 | Before | Now |
 |---|---|
+| `<.modal>` is at most 28rem wide | 32rem. Write `size="sm"` for the old width |
 | `on_open` on `modal`, `sheet` | Put it in the button: `phx-click={LanternUI.open_dialog(JS.push("load"), "edit")}` |
 | `close_on_esc` on `modal`, `alert_dialog`, `sheet` | `prevent_closing` on `modal` and `sheet`, when Escape may not close it |
 | `container_class`, `backdrop_class` on `modal`, `alert_dialog`, `sheet` | CSS on `.lui-modal`, `.lui-modal-backdrop`, `.lui-sheet`, `.lui-sheet-backdrop` |

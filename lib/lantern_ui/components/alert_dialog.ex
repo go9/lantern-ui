@@ -48,6 +48,9 @@ defmodule LanternUI.Components.AlertDialog do
         <:action><.button variant="solid" color="danger">Delete</.button></:action>
       </.alert_dialog>
 
+  `:fields` puts more fields above the name, such as a password. They are sent with it. Without a
+  `confirm` they need the `on_confirm` just the same.
+
   Check the name on the server too: `%{"confirm" => name}`. With an `error` it stays open, with
   what people typed.
   """
@@ -73,12 +76,14 @@ defmodule LanternUI.Components.AlertDialog do
     doc: "Event of the action when there is a `confirm`. For a component: `JS.push/2`."
   )
 
-  attr(:error, :string, default: nil, doc: "Why it did not work. Shows under the field.")
+  attr(:error, :string, default: nil, doc: "Why it did not work. Shows above the buttons.")
   attr(:class, :any, default: nil, doc: "Extra classes on the window.")
   attr(:rest, :global, doc: "HTML attributes for the element around the window.")
 
   slot(:title, required: true, doc: "The question.")
   slot(:description, required: true, doc: "What happens, and that it cannot be undone.")
+
+  slot(:fields, doc: "Fields that are sent with `on_confirm`.")
 
   slot(:cancel,
     required: true,
@@ -91,6 +96,8 @@ defmodule LanternUI.Components.AlertDialog do
     do: raise(ArgumentError, ~s(<.alert_dialog confirm="…"> needs an on_confirm))
 
   def alert_dialog(assigns) do
+    assigns = assign(assigns, :form?, !!(assigns.confirm || assigns.fields != []))
+
     ~H"""
     <Modal.modal
       id={@id}
@@ -98,10 +105,11 @@ defmodule LanternUI.Components.AlertDialog do
       on_close={@on_close}
       close_on_outside_click={false}
       hide_close_button
+      size="sm"
       role="alertdialog"
       aria-labelledby={"#{@id}-title"}
       aria-describedby={"#{@id}-description"}
-      data-initial-focus={if @confirm, do: "input", else: ".lui-alert-dialog-cancel :is(a, button)"}
+      data-initial-focus={if @form?, do: "input", else: ".lui-alert-dialog-cancel :is(a, button)"}
       class={Class.merge(["lui-alert-dialog", @class])}
       {@rest}
     >
@@ -112,12 +120,14 @@ defmodule LanternUI.Components.AlertDialog do
       <div
         id={"#{@id}-answer"}
         class="lui-alert-dialog-answer"
-        phx-hook={@confirm && "LanternConfirm"}
+        phx-hook={@form? && "LanternConfirm"}
         data-confirm={@confirm}
       >
         <%!-- Cancel is a submit button too, as in HTML, so the buttons stay out of the form. --%>
-        <form :if={@confirm} id={"#{@id}-form"} phx-submit={@on_confirm}>
+        <form :if={@form?} id={"#{@id}-form"} class="lui-alert-dialog-form" phx-submit={@on_confirm}>
+          {render_slot(@fields)}
           <Form.input
+            :if={@confirm}
             id={"#{@id}-confirm"}
             name="confirm"
             value=""
@@ -127,7 +137,9 @@ defmodule LanternUI.Components.AlertDialog do
             autocapitalize="off"
             spellcheck="false"
           />
+          <Form.error :if={@error && !@confirm}>{@error}</Form.error>
         </form>
+        <Form.error :if={@error && !@form?}>{@error}</Form.error>
         <div class="lui-alert-dialog-actions">
           <div class="lui-alert-dialog-cancel">{render_slot(@cancel)}</div>
           <div class="lui-alert-dialog-action">{render_slot(@action)}</div>

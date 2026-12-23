@@ -25,6 +25,18 @@ defmodule LanternUI.Components.Modal do
         </form>
       </.modal>
 
+  Buttons go in the `:footer`, which stays in view while the content scrolls. A button there
+  submits a form in the content by its id:
+
+      <.modal id="invite" title="Invite people" size="lg">
+        <:description>They get an email with a link.</:description>
+        <form id="invite-form" phx-submit="invite"><.input name="email" label="Email" value="" /></form>
+        <:footer>
+          <.button phx-click={LanternUI.close_dialog("invite")}>Cancel</.button>
+          <.button variant="solid" form="invite-form">Invite</.button>
+        </:footer>
+      </.modal>
+
   From the server that is `LanternUI.close_dialog(socket, "rename")`. The server can also own
   the state. Then `on_close` tells it that people closed the window:
 
@@ -64,7 +76,13 @@ defmodule LanternUI.Components.Modal do
     doc: "`top` keeps the top edge still when the content changes height."
   )
 
-  attr(:class, :any, default: nil, doc: "Extra classes on the window. It is at most 28rem wide.")
+  attr(:size, :string,
+    default: "md",
+    values: ~w(sm md lg xl),
+    doc: "Greatest width: 28, 32, 42 or 48rem."
+  )
+
+  attr(:class, :any, default: nil, doc: "Extra classes on the window.")
   attr(:aria_label, :string, default: nil, doc: "Deprecated. Use `aria-label`.")
   attr(:aria_labelledby, :string, default: nil, doc: "Deprecated. Use `aria-labelledby`.")
 
@@ -72,7 +90,9 @@ defmodule LanternUI.Components.Modal do
     doc: "HTML attributes. `role` and `aria-*` names go to the window, the rest around it."
   )
 
+  slot(:description, doc: "A quiet line under the title. Screen readers read it with the title.")
   slot(:inner_block, required: true, doc: "The content.")
+  slot(:footer, doc: "Buttons, the main one last. On a phone it is on top.")
 
   def modal(assigns) do
     Deprecated.warn_attrs(:modal, assigns,
@@ -109,10 +129,12 @@ defmodule LanternUI.Components.Modal do
           id={"dialog:#{@id}:content"}
           data-scope="dialog"
           data-part="content"
+          data-size={@size || "md"}
           aria-modal="true"
           {Shared.dialog_attrs(@rest,
             role: "dialog",
             "aria-label": @aria_label,
+            "aria-describedby": @description != [] && "dialog:#{@id}:description",
             "aria-labelledby": @aria_labelledby || (@title && "dialog:#{@id}:title")
           )}
         >
@@ -131,7 +153,19 @@ defmodule LanternUI.Components.Modal do
             <Icon.icon name="x-mark" />
           </Button.button>
           <h2 :if={@title} id={"dialog:#{@id}:title"} class="lui-modal-title">{@title}</h2>
-          {render_slot(@inner_block)}
+          <div
+            :if={@description != []}
+            id={"dialog:#{@id}:description"}
+            class="lui-modal-description"
+          >
+            {render_slot(@description)}
+          </div>
+          <%= if @footer == [] do %>
+            {render_slot(@inner_block)}
+          <% else %>
+            <div class="lui-modal-body">{render_slot(@inner_block)}</div>
+            <div class="lui-modal-footer">{render_slot(@footer)}</div>
+          <% end %>
         </div>
       </div>
     </div>
