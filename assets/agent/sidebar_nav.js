@@ -1,3 +1,5 @@
+import { moveMark } from "./parts.js"
+
 export const LanternAgentSidebar = {
   mounted() {
     const { remember } = this.el.dataset
@@ -12,7 +14,13 @@ export const LanternAgentSidebar = {
       if (part === "close") this.search(false)
     })
     this.field = this.el.querySelector('input[name="query"]')
-    this.field?.addEventListener("input", () => this.filter())
+    this.field?.addEventListener("input", () => {
+      this.filter()
+      // The open chat may have moved, or gone.
+      const list = this.el.querySelector(".lui-agent-sidebar-list")
+      const open = list.querySelector("[data-active]")
+      moveMark(list.querySelector(".lui-agent-glide-mark"), open?.offsetParent ? open : undefined)
+    })
     this.field?.addEventListener("keydown", (e) => {
       if (e.key !== "Escape" || e.isComposing) return
       e.preventDefault()

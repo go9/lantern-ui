@@ -30,8 +30,6 @@
 .lui-agent-chat-foot { flex: none; padding: 0.375rem; }
 .lui-agent-chat-foot .lui-agent-prompt { padding: 0.625rem; border-radius: var(--lantern-radius-md); background: var(--lantern-surface-sunken); box-shadow: 0 1px 2px rgb(0 0 0 / 0.035); }
 .lui-agent-chat-foot .lui-agent-prompt-row { gap: 0.5rem 0.25rem; }
-.lui-agent-chat-foot .lui-agent-prompt-row > * { grid-row: 2; }
-.lui-agent-chat-foot .lui-agent-prompt-row > .lui-agent-prompt-box { grid-area: 1 / 1 / auto / -1; }
 .lui-agent-chat-foot .lui-agent-prompt-box textarea { min-height: 1.125rem; padding: 0; }
 .lui-agent-chat-foot .lui-agent-prompt-row .lui-btn[data-variant="ghost"]:not([aria-pressed="true"]):is(:hover, [aria-expanded="true"]) { background: var(--lui-agent-hover-strong); }
 

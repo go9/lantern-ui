@@ -147,7 +147,8 @@ defmodule LanternUI.Agent.PromptBar do
   slot(:above, doc: "Over the text: what goes with the message, for instance a `prompt_file/1`.")
 
   slot(:tools,
-    doc: "Beside the text, or under it when there is no room: a `model_picker/1`, buttons."
+    doc:
+      "Beside the text, or under it when there is no room: a `model_picker/1`, or buttons with `type=button`, since they are in a form."
   )
 
   slot :source, doc: "One row of the `@` menu. Its content is the mark: an icon or a logo." do
@@ -177,7 +178,10 @@ defmodule LanternUI.Agent.PromptBar do
     assigns =
       assigns
       |> Shared.put_id(assigns.id, "prompt")
-      |> assign(:files, (assigns.upload && assigns.upload.entries) || [])
+      |> assign(
+        :files,
+        if(assigns.upload, do: Enum.reject(assigns.upload.entries, & &1.cancelled?), else: [])
+      )
       |> assign(:plus?, assigns.source != [] or assigns.upload != nil)
 
     ~H"""
@@ -225,6 +229,7 @@ defmodule LanternUI.Agent.PromptBar do
       >
         <.button
           :if={@plus?}
+          type="button"
           size="icon-sm"
           variant="ghost"
           data-part="plus"
@@ -256,6 +261,7 @@ defmodule LanternUI.Agent.PromptBar do
         <div :if={@tools != []} class="lui-agent-prompt-tools">{render_slot(@tools)}</div>
         <.button
           :if={@dictation}
+          type="button"
           size="icon-sm"
           variant="ghost"
           data-part="dictate"
@@ -267,7 +273,7 @@ defmodule LanternUI.Agent.PromptBar do
         </.button>
         <.dropdown :if={@action != []} id={"#{@id}-more"} placement="top-end">
           <:toggle>
-            <.button size="icon-sm" variant="ghost" aria-label="More ways to send">
+            <.button type="button" size="icon-sm" variant="ghost" aria-label="More ways to send">
               <.icon name="ellipsis-horizontal" />
             </.button>
           </:toggle>
@@ -286,6 +292,7 @@ defmodule LanternUI.Agent.PromptBar do
         </.dropdown>
         <.button
           :if={@streaming && @on_stop}
+          type="button"
           id={"#{@id}-stop"}
           size="icon-sm"
           variant="solid"
@@ -536,89 +543,91 @@ defmodule LanternUI.Agent.PromptBar do
       )
 
     ~H"""
-    <.popover
-      id={@id}
-      placement="top-start"
-      class="lui-agent-models"
-      container_class={@class}
-      {@rest}
-    >
-      <.button size="sm" variant="ghost" class="lui-agent-models-button">
-        <span>
-          <span class="lui-sr-only">Model: </span>
-          <%= cond do %>
-            <% @label -> %>
-              {@label}
-            <% @chosen -> %>
-              {render_slot(@chosen)}{@level_name && " · #{@level_name}"}
-            <% true -> %>
-              Choose a model
-          <% end %>
-        </span>
-        <.icon name="chevron-down" />
-      </.button>
-      <:content>
-        <div
-          id={"#{@id}-models"}
-          phx-hook="LanternAgentModels"
-          data-value={@value}
-          data-flagship={@chosen && @chosen[:flagship]}
-          data-wide={@search || @levels != [] || length(@groups) > 1}
-        >
-          <%!-- `form=""` keeps these fields out of the prompt's form. --%>
-          <div :if={@search} id={"#{@id}-search"} class="lui-agent-models-search" phx-update="ignore">
-            <input
-              type="text"
-              form=""
-              role="combobox"
-              aria-expanded="true"
-              aria-controls={"#{@id}-list"}
-              aria-autocomplete="list"
-              aria-label="Search models"
-              placeholder="Search models"
-              autocomplete="off"
-            />
-          </div>
+    <%!-- `rest` stays off the popover: a spread there makes LiveView send a new id. --%>
+    <div id={@id} class={@class} {@rest}>
+      <.popover id={"#{@id}-popover"} placement="top-start" class="lui-agent-models">
+        <.button type="button" size="sm" variant="ghost" class="lui-agent-models-button">
+          <span>
+            <span class="lui-sr-only">Model: </span>
+            <%= cond do %>
+              <% @label -> %>
+                {@label}
+              <% @chosen -> %>
+                {render_slot(@chosen)}{@level_name && " · #{@level_name}"}
+              <% true -> %>
+                Choose a model
+            <% end %>
+          </span>
+          <.icon name="chevron-down" />
+        </.button>
+        <:content>
           <div
-            :if={length(@groups) > 1}
-            id={"#{@id}-groups-#{:erlang.phash2(@groups)}"}
-            phx-update="ignore"
+            id={"#{@id}-models"}
+            phx-hook="LanternAgentModels"
+            data-value={@value}
+            data-flagship={@chosen && @chosen[:flagship]}
+            data-wide={@search || @levels != [] || length(@groups) > 1}
           >
-            <.radios name={"#{@id}-group"} label="Provider" options={@groups} value={@group} />
-          </div>
-          <div class="lui-agent-models-scroll">
-            <div class="lui-agent-glide">
-              <span class="lui-agent-glide-mark" aria-hidden="true"></span>
-              <div id={"#{@id}-list"} role="listbox" aria-label="Models" tabindex={!@search && "0"}>
-                <div
-                  :for={{model, i} <- Enum.with_index(@model)}
-                  id={"#{@id}-#{i}"}
-                  role="option"
-                  aria-selected={to_string(model.value == @value)}
-                  data-glide-row
-                  data-group={length(@groups) > 1 && model[:group]}
-                  phx-click={@on_change}
-                  phx-value-model={model.value}
-                >
-                  <b>{render_slot(model)}</b>
-                  <span>{model[:description]}</span>
+            <%!-- `form=""` keeps these fields out of the prompt's form. --%>
+            <div
+              :if={@search}
+              id={"#{@id}-search"}
+              class="lui-agent-models-search"
+              phx-update="ignore"
+            >
+              <input
+                type="text"
+                form=""
+                role="combobox"
+                aria-expanded="true"
+                aria-controls={"#{@id}-list"}
+                aria-autocomplete="list"
+                aria-label="Search models"
+                placeholder="Search models"
+                autocomplete="off"
+              />
+            </div>
+            <div
+              :if={length(@groups) > 1}
+              id={"#{@id}-groups-#{:erlang.phash2(@groups)}"}
+              phx-update="ignore"
+            >
+              <.radios name={"#{@id}-group"} label="Provider" options={@groups} value={@group} />
+            </div>
+            <div class="lui-agent-models-scroll">
+              <div class="lui-agent-glide">
+                <span class="lui-agent-glide-mark" aria-hidden="true"></span>
+                <div id={"#{@id}-list"} role="listbox" aria-label="Models" tabindex={!@search && "0"}>
+                  <div
+                    :for={{model, i} <- Enum.with_index(@model)}
+                    id={"#{@id}-#{i}"}
+                    role="option"
+                    aria-selected={to_string(model.value == @value)}
+                    data-glide-row
+                    data-group={length(@groups) > 1 && model[:group]}
+                    phx-click={@on_change}
+                    phx-value-model={model.value}
+                  >
+                    <b>{render_slot(model)}</b>
+                    <span>{model[:description]}</span>
+                  </div>
                 </div>
               </div>
+              <p data-part="empty" hidden>No model matches.</p>
             </div>
-            <p data-part="empty" hidden>No model matches.</p>
+            <.radios
+              :if={@levels != []}
+              name={"#{@id}-level"}
+              label="Thinking"
+              options={@levels}
+              value={@level}
+              on_change={@on_level}
+            />
+            <div :if={@footer != []} class="lui-agent-models-foot">{render_slot(@footer)}</div>
           </div>
-          <.radios
-            :if={@levels != []}
-            name={"#{@id}-level"}
-            label="Thinking"
-            options={@levels}
-            value={@level}
-            on_change={@on_level}
-          />
-          <div :if={@footer != []} class="lui-agent-models-foot">{render_slot(@footer)}</div>
-        </div>
-      </:content>
-    </.popover>
+        </:content>
+      </.popover>
+    </div>
     """
   end
 

@@ -67,7 +67,7 @@ defmodule LanternUI.Agent.Search do
     assigns =
       assigns
       |> Shared.put_id(assigns.id, "search")
-      |> assign(:label, assigns.label || assigns.placeholder)
+      |> assign(:label, assigns.label || assigns.placeholder || "Search")
 
     ~H"""
     <form
@@ -110,6 +110,7 @@ defmodule LanternUI.Agent.Search do
               id={"#{@id}-#{i}"}
               role="option"
               aria-selected="false"
+              hidden={!@on_search && i >= @limit}
               tabindex="-1"
               data-glide-row
               navigate={result[:navigate]}
@@ -123,6 +124,7 @@ defmodule LanternUI.Agent.Search do
               id={"#{@id}-#{i}"}
               role="option"
               aria-selected="false"
+              hidden={!@on_search && i >= @limit}
               data-glide-row
               phx-click={@on_select}
               phx-value-value={result[:value]}
