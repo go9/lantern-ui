@@ -14,7 +14,7 @@ defmodule LanternUI.CalendarTest do
       doc = parse(selected: selected)
 
       assert length(days(doc)) == 42
-      assert Floki.text(Floki.find(doc, ".lui-cal-title")) == "February 2026"
+      assert Floki.text(Floki.find(doc, "[aria-live]")) == "February 2026"
       assert Floki.attribute(doc, "[role=grid]", "aria-label") == ["February 2026"]
       assert days(doc, "[aria-selected=true]") == ["2026-02-03"]
       assert days(doc, "[tabindex='0']") == ["2026-02-03"]
@@ -28,7 +28,7 @@ defmodule LanternUI.CalendarTest do
   test "month wins over the month of the picked day, which stays picked" do
     doc = parse(month: ~D[2026-01-01], selected: ~D[2026-02-03])
 
-    assert Floki.text(Floki.find(doc, ".lui-cal-title")) == "January 2026"
+    assert Floki.text(Floki.find(doc, "[aria-live]")) == "January 2026"
     assert days(doc, "[tabindex='0']") == ["2026-01-01"]
     assert days(doc, "[aria-selected=true]") == ["2026-02-03"]
     assert Floki.attribute(doc, ".lui-cal", "data-month") == ["2026-01-01"]
@@ -37,6 +37,20 @@ defmodule LanternUI.CalendarTest do
   test "without a day it shows this month" do
     today = Date.utc_today()
     assert days(parse([]), "[tabindex='0']") == [to_string(today)]
+  end
+
+  test "names the month and the year on show, and stops at the limits" do
+    disabled = &Floki.attribute(&1, ".lui-cal-nav[disabled]", "data-part")
+
+    doc = parse(month: ~D[2026-02-10], min: ~D[2026-02-01], max: ~D[2026-03-01])
+    options = for option <- Floki.find(doc, "option"), do: option |> Floki.text() |> String.trim()
+    assert options == ["February", "2026"]
+    assert disabled.(doc) == ["prev"]
+
+    assert disabled.(parse(month: ~D[2026-02-10], min: ~D[2026-01-31], max: ~D[2026-02-28])) ==
+             ["next"]
+
+    assert disabled.(parse(month: ~D[2026-02-10])) == []
   end
 
   test "text that is no day is no day" do

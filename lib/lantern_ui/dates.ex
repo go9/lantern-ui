@@ -69,6 +69,8 @@ defmodule LanternUI.Dates do
       do: Enum.map_join(@words[what], "|", &translate/1)
   end
 
+  def month(date), do: translate(Enum.at(@months, date.month - 1))
+  def month(date), do: translate(Enum.at(@months, date.month - 1))
   def title(date), do: strftime(date, @title)
   def day_name(date), do: strftime(date, @day)
   def week_days, do: Enum.map(@short_days, &translate/1)

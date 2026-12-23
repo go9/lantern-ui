@@ -9,7 +9,7 @@ import { keydown, mountHook } from "./helpers/dom.mjs"
 const mount = (attrs = 'data-value="2026-12-24"') =>
   mountHook(LanternCalendar, `<div id="cal" class="lui-cal" ${attrs}></div>`)
 
-const title = (m) => m.el.querySelector(".lui-cal-title").textContent
+const title = (m) => m.el.querySelector("[aria-live]").textContent
 const day = (m, date) => m.el.querySelector(`[data-date="${date}"]`)
 const dates = (m, filter) => [...m.el.querySelectorAll(`.lui-cal-day${filter}`)].map((el) => el.dataset.date)
 const focused = (m) => m.document.activeElement.dataset.date
@@ -84,11 +84,55 @@ test("the buttons page by a month and stop at the limits", () => {
   assert.equal(title(m), "January 2027")
   assert.deepEqual(dates(m, '[tabindex="0"]'), ["2027-01-15"])
   assert.equal(day(m, "2027-01-16").disabled, true)
-  click(m, "next")
-  assert.equal(title(m), "January 2027")
-  click(m, "prev")
+  assert.equal(m.el.querySelector('[data-part="next"]').disabled, true)
+  assert.equal(focused(m), "2027-01-15") // a disabled button cannot keep the focus
   click(m, "prev")
   assert.equal(title(m), "December 2026")
+  assert.equal(m.el.querySelector('[data-part="next"]').disabled, false)
+  assert.equal(m.el.querySelector('[data-part="prev"]').disabled, true)
+  patch(m, { "data-min": null })
+  assert.equal(m.el.querySelector('[data-part="prev"]').disabled, false)
+  m.unmount()
+})
+
+const lists = (m) => [...m.el.querySelectorAll("select")]
+const choose = (m, list, value) => {
+  list.value = value
+  for (const type of ["input", "change"]) list.dispatchEvent(new m.window.Event(type, { bubbles: true }))
+}
+
+test("the lists go to another month or year, and a form around them hears nothing", () => {
+  const m = mount('data-value="2024-02-29"')
+  const heard = []
+  m.document.addEventListener("change", () => heard.push("change"))
+  m.document.addEventListener("input", () => heard.push("input"))
+  const [months, years] = lists(m)
+  assert.deepEqual([months.value, years.value], ["2", "2024"])
+  assert.equal(months.selectedOptions[0].textContent, "February")
+  assert.equal(years.length, 201)
+  choose(m, years, "1985")
+  assert.equal(title(m), "February 1985")
+  assert.deepEqual(dates(m, '[tabindex="0"]'), ["1985-02-28"])
+  choose(m, months, "12")
+  assert.equal(title(m), "December 1985")
+  assert.deepEqual(heard, [])
+  click(m, "next")
+  assert.deepEqual([months.value, years.value], ["1", "1986"])
+  m.unmount()
+})
+
+test("the lists offer only months and years within the limits", () => {
+  const m = mount('data-value="2026-12-24" data-min="2025-11-15" data-max="2027-02-10"')
+  const [months, years] = lists(m)
+  const open = () => [...months.options].filter((el) => !el.disabled).map((el) => el.value)
+  assert.deepEqual([...years.options].map((el) => el.value), ["2025", "2026", "2027"])
+  assert.equal(open().length, 12)
+  choose(m, years, "2027")
+  assert.equal(title(m), "February 2027") // no December there
+  assert.deepEqual(open(), ["1", "2"])
+  patch(m, { "data-min": null })
+  assert.ok(years.length > 90)
+  assert.equal(years.value, "2027")
   m.unmount()
 })
 

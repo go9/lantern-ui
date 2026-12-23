@@ -391,7 +391,7 @@
   margin-bottom: 0.5rem;
 }
 .lui-cal-title { font-weight: 600; }
-.lui-cal-nav, .lui-cal-day, .lui-dtf-btn {
+.lui-cal-nav, .lui-cal-day, .lui-dtf-btn, .lui-cal-title select {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -405,6 +405,7 @@
   color: inherit;
   cursor: pointer;
 }
+.lui-cal-title select { appearance: none; field-sizing: content; width: auto; padding: 0 0.375rem; }
 .lui-cal-nav::before {
   content: "";
   width: 0.4375rem;
@@ -424,13 +425,13 @@
 .lui-cal-day { font-variant-numeric: tabular-nums; }
 .lui-cal-day[data-outside] { color: var(--lantern-fg-subtle); }
 .lui-cal-day[aria-current] { color: var(--lantern-accent-text, var(--lantern-accent)); font-weight: 600; }
-:is(.lui-cal-nav, .lui-cal-day, .lui-dtf-btn):hover { background: var(--lantern-surface-sunken); }
+:is(.lui-cal-nav, .lui-cal-day, .lui-dtf-btn, .lui-cal-title select):hover { background: var(--lantern-surface-sunken); }
 .lui-cal-day[aria-selected] {
   background: var(--lantern-primary);
   color: var(--lantern-primary-fg);
   font-weight: 600;
 }
-.lui-cal-day:disabled { opacity: 0.35; pointer-events: none; }
+.lui-cal button:disabled { opacity: 0.35; pointer-events: none; }
 
 /* ── Date and time field: the chrome is .lui-input-wrap ── */
 .lui-dtf { flex: none; position: relative; cursor: text; }
@@ -457,7 +458,7 @@
 .lui-dtf-btn .lui-icon { width: 1rem; height: 1rem; }
 /* Room for a finger, and text that iOS does not zoom in on. */
 @media (pointer: coarse) {
-  .lui-dtf-parts input { font-size: max(1rem, 1em); }
+  .lui-dtf-parts input, .lui-cal-title select { font-size: max(1rem, 1em); }
   .lui-dtf-btn { width: 2.5rem; height: 2.5rem; margin-block: -0.5rem; }
 }
 .lui-dtf-parts:not(:has(:not(:placeholder-shown))) + [data-part="clear"] { visibility: hidden; }
@@ -5330,7 +5331,7 @@ a.lui-waterfall-lane-inner:focus-visible {
 .lui-chart-card__settings .lui-chart-settings__trigger { height: var(--lui-control-h-md); min-height: var(--lui-control-h-md); padding-inline: var(--lui-control-px-md); font-size: var(--lui-control-font-md); }
 
 .lui-btn:focus-visible, .lui-input-wrap:focus-within, .lui-color-wrap:focus-within,
-.lui-cal button:focus-visible, .lui-select-native:focus-visible, .lui-select-toggle:focus-visible,
+.lui-cal :is(button, select):focus-visible, .lui-select-native:focus-visible, .lui-select-toggle:focus-visible,
 .lui-autocomplete-control:focus-within, .lui-tabs-list:focus-within .lui-tab:focus-visible,
 .lui-switch:has(.lui-switch-input:focus-visible), .lui-dt-chip:focus-visible,
 .lui-pg:focus-visible, .lui-kbd:focus-visible {

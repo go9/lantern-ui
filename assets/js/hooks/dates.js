@@ -61,11 +61,23 @@ export const LanternCalendar = {
 
   listen() {
     this.cal.addEventListener("click", (e) => {
-      const { date, part } = e.target.closest("button")?.dataset || {}
+      const button = e.target.closest("button")
+      const { date, part } = button?.dataset || {}
       if (date) this.pick(date)
       else if (part === "today") this.pick(today())
-      else if (part) this.go(addMonths(this.day, part === "prev" ? -1 : 1))
+      else if (part) {
+        this.page(part === "prev" ? -1 : 1)
+        if (button.disabled) this.go(this.day, true) // the end: keep the focus in the calendar
+      }
     })
+    for (const type of ["input", "change"])
+      this.cal.addEventListener(type, (e) => {
+        e.stopPropagation() // a form around it hears about the picked day only
+        if (type === "input") return
+        const [month, year] = this.lists().map((list) => +list.value)
+        const [oldYear, oldMonth] = this.day.split("-")
+        this.page((year - oldYear) * 12 + month - oldMonth)
+      })
     this.cal.addEventListener("keydown", (e) => {
       const { date } = e.target.dataset
       if (!date) return
@@ -104,20 +116,38 @@ export const LanternCalendar = {
     return (utc(day).getUTCDay() - (this.cal.dataset.weekStart || 0) + 7) % 7
   },
 
-  // Shows the month of `day`, or the nearest day that may be picked.
+  page(months) {
+    this.go(addMonths(this.day, months))
+  },
+
+  // The lists of months and years.
+  lists() {
+    return [...this.cal.querySelectorAll("select")]
+  },
+
+  // The day, or the nearest one that may be picked.
+  nearest(day) {
+    const { min, max } = this.cal.dataset
+    return min && day < min ? min : max && day > max ? max : day
+  },
+
+  // Shows the month of `day`, or of the nearest day that may be picked.
   go(day, focus) {
-    const { min, max, weekStart = 0 } = this.cal.dataset
-    const nearest = (date) => (min && date < min ? min : max && date > max ? max : date)
-    this.day = day = nearest(day)
+    this.day = day = this.nearest(day)
     if (!this.cal.firstElementChild) this.build()
 
+    const { min, max, weekStart = 0 } = this.cal.dataset
     const title = this.word(26, day)
     const first = day.slice(0, 8) + "01"
     const start = addDays(first, -this.weekday(first))
     const now = today()
-    this.cal.querySelector(".lui-cal-title").textContent = title
+    const part = (name) => this.cal.querySelector(`[data-part="${name}"]`)
+    this.cal.querySelector("[aria-live]").textContent = title
     this.cal.querySelector("[role=grid]").setAttribute("aria-label", title)
-    toggleAttr(this.cal.querySelector('[data-part="today"]'), "disabled", nearest(now) !== now)
+    toggleAttr(part("prev"), "disabled", first <= min)
+    toggleAttr(part("next"), "disabled", addMonths(first, 1) > max)
+    toggleAttr(part("today"), "disabled", this.nearest(now) !== now)
+    this.fillLists(first, now)
     this.cal.querySelectorAll(".lui-cal-wd").forEach((el, i) => {
       el.textContent = this.word(19 + ((i + +weekStart) % 7))
     })
@@ -125,7 +155,7 @@ export const LanternCalendar = {
       const date = addDays(start, i)
       el.textContent = +date.slice(8)
       el.dataset.date = date
-      el.disabled = nearest(date) !== date
+      el.disabled = this.nearest(date) !== date
       el.tabIndex = date === day ? 0 : -1
       el.setAttribute("aria-label", this.word(27, date))
       toggleAttr(el, "data-outside", date.slice(0, 7) === day.slice(0, 7) ? null : "")
@@ -133,6 +163,24 @@ export const LanternCalendar = {
       toggleAttr(el, "aria-selected", date === this.value && "true")
       if (focus && date === day) el.focus()
     })
+  },
+
+  // The months, and the years between the limits or a hundred each way.
+  fillLists(first, now) {
+    const [months, years] = this.lists()
+    const [year, month] = first.split("-").map(Number)
+    const from = Math.min(year, +(this.cal.dataset.min || now).slice(0, 4) - (this.cal.dataset.min ? 0 : 100))
+    const to = Math.max(year, +(this.cal.dataset.max || now).slice(0, 4) + (this.cal.dataset.max ? 0 : 100))
+    const option = (value, text) => node("option", { value }, text)
+    if (years.length !== to - from + 1 || +years.options[0].value !== from)
+      years.replaceChildren(...Array.from({ length: to - from + 1 }, (_, i) => option(from + i, from + i)))
+    if (months.length !== 12) months.replaceChildren(...Array.from({ length: 12 }, (_, i) => option(i + 1, this.word(i))))
+    for (const el of months.options) {
+      const at = `${first.slice(0, 5)}${el.value.padStart(2, "0")}-01`
+      el.disabled = this.nearest(at).slice(0, 7) !== at.slice(0, 7)
+    }
+    months.value = month
+    years.value = year
   },
 
   // The same markup as calendar/1, for a picker.
@@ -144,7 +192,13 @@ export const LanternCalendar = {
         "div",
         { class: "lui-cal-head" },
         button({ class: "lui-cal-nav", "data-part": "prev", "aria-label": this.word(28) }),
-        node("span", { class: "lui-cal-title", "aria-live": "polite" }),
+        node(
+          "span",
+          { class: "lui-cal-title" },
+          node("select", { "data-part": "month", "aria-label": this.word(30) }),
+          node("select", { "data-part": "year", "aria-label": this.word(31) })
+        ),
+        node("span", { class: "lui-sr-only", "aria-live": "polite" }),
         button({ class: "lui-cal-nav", "data-part": "next", "aria-label": this.word(29) })
       ),
       node(

@@ -10,7 +10,8 @@ defmodule LanternUI.Components.Calendar do
   alias LanternUI.Shared
 
   @doc """
-  A month of days. The browser turns the pages; the server hears which day was picked.
+  A month of days. The browser turns the pages, with the arrows or the lists of months and years;
+  the server hears which day was picked.
 
       <.calendar selected={@day} on_change="pick_day" />
       <.calendar min={~D[2026-12-07]} max={~D[2026-12-20]} week_start={1} on_change="pick_day" />
@@ -79,6 +80,9 @@ defmodule LanternUI.Components.Calendar do
       |> assign(selected: selected, month: month, min: min, max: max, week_start: week_start)
       |> Map.put(:days, days(day, week_start, selected, min, max))
       |> Map.put(:title, Dates.title(day))
+      |> Map.put(:shown, day)
+      |> Map.put(:first?, min && Date.compare(Date.beginning_of_month(day), min) != :gt)
+      |> Map.put(:last?, max && Date.compare(Date.end_of_month(day), max) != :lt)
       |> Map.put(:week_days, Enum.drop(week_days, week_start) ++ Enum.take(week_days, week_start))
 
     ~H"""
@@ -101,13 +105,22 @@ defmodule LanternUI.Components.Calendar do
           class="lui-cal-nav"
           data-part="prev"
           aria-label={Dates.translate("Previous month")}
+          disabled={@first?}
         />
-        <span class="lui-cal-title" aria-live="polite">{@title}</span>
+        <%!-- The browser adds the other months and years. --%>
+        <span class="lui-cal-title">
+          <select data-part="month" aria-label={Dates.translate("month")}><option>
+            {Dates.month(@shown)}
+          </option></select>
+          <select data-part="year" aria-label={Dates.translate("year")}><option>{@shown.year}</option></select>
+        </span>
+        <span class="lui-sr-only" aria-live="polite">{@title}</span>
         <button
           type="button"
           class="lui-cal-nav"
           data-part="next"
           aria-label={Dates.translate("Next month")}
+          disabled={@last?}
         />
       </div>
       <div role="grid" class="lui-cal-grid" aria-label={@title}>
