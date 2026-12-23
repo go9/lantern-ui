@@ -53,18 +53,47 @@ defmodule LanternUI.BreadcrumbTest do
     assert html =~ ~s(aria-label="Home")
   end
 
-  test "an earlier slot item marked current is not a link" do
-    html =
+  test "an earlier step marked current is the only current page" do
+    doc =
       render(fn assigns ->
         ~H"""
         <Breadcrumb.breadcrumb>
-          <:item current navigate="/a">Here</:item>
-          <:item>After</:item>
+          <:item current navigate="/a">One</:item>
+          <:item>Two</:item>
         </Breadcrumb.breadcrumb>
         """
       end)
+      |> Floki.parse_fragment!()
 
-    assert html |> Floki.parse_fragment!() |> Floki.find("a") == []
+    assert doc |> Floki.find("[aria-current=page]") |> Floki.text() |> String.trim() == "One"
+    # No target and no event: words, not a button that does nothing.
+    assert Floki.find(doc, "button, a") == []
+  end
+
+  test "of more than four steps, the middle ones are in the menu, links and events included" do
+    items = for i <- 1..6, do: %{label: "Step #{i}", path: "/#{i}"}
+    doc = doc(items)
+
+    assert Floki.attribute(doc, "li > a.lui-breadcrumb-link", "href") == ["/1", "/5"]
+    assert Floki.attribute(doc, "[role=menuitem]", "href") == ["/2", "/3", "/4"]
+
+    assert Floki.attribute(doc, "button.lui-breadcrumb-link", "aria-label") == [
+             "More breadcrumbs"
+           ]
+
+    assert Floki.find(doc(Enum.take(items, 4)), "[role=menuitem]") == []
+
+    doc =
+      render(fn assigns ->
+        ~H"""
+        <Breadcrumb.breadcrumb>
+          <:item :for={i <- 1..5} phx-click="open" phx-value-prefix={"p#{i}"}>{i}</:item>
+        </Breadcrumb.breadcrumb>
+        """
+      end)
+      |> Floki.parse_fragment!()
+
+    assert Floki.attribute(doc, "[role=menuitem]", "phx-value-prefix") == ["p2", "p3"]
   end
 
   test "passes the structural ARIA conformance gate" do
