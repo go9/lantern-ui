@@ -132,22 +132,19 @@ function setup({ follow = true, peek = 40, reducedMotion = false } = {}) {
   root.append(viewport, button)
   viewport.append(content)
   globalThis.document = document
-  const windowListeners = new Map()
-  globalThis.window = {
-    addEventListener(type, listener) {
-      windowListeners.set(type, [...(windowListeners.get(type) ?? []), listener])
-    },
-    removeEventListener(type, listener) {
-      windowListeners.set(type, (windowListeners.get(type) ?? []).filter((item) => item !== listener))
-    },
-    matchMedia() { return { matches: reducedMotion } },
-  }
+  globalThis.window = { matchMedia() { return { matches: reducedMotion } } }
   globalThis.MutationObserver = Observer
   globalThis.requestAnimationFrame = (callback) => callback()
+  const sizes = { watching: false }
+  globalThis.ResizeObserver = class {
+    constructor(callback) { sizes.change = callback }
+    observe() { sizes.watching = true; sizes.change() }
+    disconnect() { sizes.watching = false }
+  }
   const hook = Object.create(LanternMessageScroller)
   hook.el = root
   hook.mounted()
-  return { hook, root, viewport, content, button, document, windowListeners, observer: observerInstance }
+  return { hook, root, viewport, content, button, document, sizes, observer: observerInstance }
 }
 
 afterEach(() => {
@@ -155,6 +152,7 @@ afterEach(() => {
   delete globalThis.window
   delete globalThis.MutationObserver
   delete globalThis.requestAnimationFrame
+  delete globalThis.ResizeObserver
   observerCallback = null
   observerInstance = null
 })
@@ -178,6 +176,20 @@ test("content growth while following stays pinned to the bottom", () => {
   viewport.scrollHeight = 900
   observerCallback([{ addedNodes: [content.ownerDocument.createElement("div")] }])
   assert.equal(viewport.scrollTop, 900)
+})
+
+test("a transcript in a dialog starts at the newest message when the dialog opens", () => {
+  const { viewport, sizes } = setup()
+  assert.equal(viewport.scrollTop, 0)
+  viewport.scrollHeight = 800
+  sizes.change()
+  assert.equal(viewport.scrollTop, 800)
+
+  // Someone who reads older messages stays there when the size changes.
+  viewport.scrollTop = 200
+  viewport.dispatchEvent({ type: "scroll", bubbles: false, target: null })
+  sizes.change()
+  assert.equal(viewport.scrollTop, 200)
 })
 
 test("scrolling away disables following and marks the jump button active", () => {
@@ -224,30 +236,6 @@ test("jump button re-follows and scrolls to the bottom", () => {
   assert.equal(viewport.scrollTop, 900)
 })
 
-test("a conversation that was hidden is at its end when it shows, unless the reader left the end", () => {
-  let resized
-  let watching = true
-  globalThis.ResizeObserver = class {
-    constructor(fn) { resized = fn }
-    observe() {}
-    disconnect() { watching = false }
-  }
-  try {
-    const { hook, viewport } = setup()
-    viewport.scrollHeight = 800
-    resized()
-    assert.equal(viewport.scrollTop, 800)
-    viewport.scrollTop = 200
-    viewport.dispatchEvent({ type: "scroll", bubbles: false, target: null })
-    resized()
-    assert.equal(viewport.scrollTop, 200)
-    hook.destroyed()
-    assert.equal(watching, false)
-  } finally {
-    delete globalThis.ResizeObserver
-  }
-})
-
 test("a new scroll anchor lands near the top using the peek offset", () => {
   const { hook, viewport, content, document } = setup({ peek: 60 })
   viewport.scrollHeight = 800
@@ -261,14 +249,14 @@ test("a new scroll anchor lands near the top using the peek offset", () => {
 })
 
 test("destroyed removes all registered listeners and supports re-mounting", () => {
-  const { hook, root, viewport, button, windowListeners, observer, document } = setup()
+  const { hook, root, viewport, button, sizes, observer, document } = setup()
   hook.following = false
   hook.destroyed()
   assert.equal(observer.disconnected, true)
   assert.equal(document.listeners.get("visibilitychange")?.length ?? 0, 0)
   assert.equal(root.listeners.get("click")?.length ?? 0, 0)
   assert.equal(viewport.listeners.get("scroll")?.length ?? 0, 0)
-  assert.equal(windowListeners.get("resize")?.length ?? 0, 0)
+  assert.equal(sizes.watching, false)
   button.click()
   assert.equal(hook.following, false)
   assert.doesNotThrow(() => setup())

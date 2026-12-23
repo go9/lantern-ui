@@ -4410,14 +4410,9 @@ const LanternMessageScroller = {
       else this.updateState()
     })
     this.observer.observe(this.content, { childList: true, subtree: true, characterData: true })
-    this.resize = () => { if (this.following) this.scrollToBottom() }
-    window.addEventListener("resize", this.resize)
-    // In a closed dialog there is no end to scroll to. This also runs when it opens.
-    if (typeof ResizeObserver === "function") {
-      this.sizes = new ResizeObserver(this.resize)
-      this.sizes.observe(this.viewport)
-    }
-    requestAnimationFrame(() => { if (this.following) this.scrollToBottom(); else this.updateState() })
+    // Also the first look, and the moment a dialog shows a transcript that had no size yet.
+    this.sizes = new ResizeObserver(() => { if (this.following) this.scrollToBottom(); else this.updateState() })
+    this.sizes.observe(this.viewport)
   },
   // Rendered (no display:none / visibility:hidden / content-visibility up the
   // tree) and overlapping both the scroll viewport and the window.
@@ -4448,7 +4443,6 @@ const LanternMessageScroller = {
     this.viewport?.removeEventListener("scroll", this.scroll)
     this.el.removeEventListener("click", this._onRootClick)
     this.observer?.disconnect()
-    window.removeEventListener("resize", this.resize)
     this.sizes?.disconnect()
     document.removeEventListener("visibilitychange", this.onVisibility)
     this.seenObserver?.disconnect()
