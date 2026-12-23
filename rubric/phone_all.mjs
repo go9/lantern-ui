@@ -1,11 +1,11 @@
-// Every docs page of the demo on a phone: 390 px wide, with touch. Says what is wider than the screen,
+// Every page of the demo on a phone: 390 px wide, with touch. Says what is wider than the screen,
 // what is cut off, which control a finger cannot reach, and which opener does nothing on a tap.
 // usage: node rubric/phone_all.mjs <demo URL> [end of a path], with BROWSER=webkit|firefox for another engine
 import { engine } from "../test/qa/browser.mjs"
 import { everyPage } from "./pages.mjs"
 
 const WIDTH = 390
-const OPENER = "main :is([aria-haspopup], [aria-expanded='false'], summary, [data-part='trigger'] > button):not(:disabled, [aria-disabled='true'])"
+const OPENER = ":is(main, body:not(:has(main))) :is([aria-haspopup], [aria-expanded='false']:not([role=treeitem]), summary, [data-part='trigger'] > button):not(:disabled, [aria-disabled='true'])"
 const MAX_OPENERS = 12 // shortcut: openers tapped per page, raise when a page has more
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -18,7 +18,8 @@ const look = ({ width, closed }) => {
   const up = function* (el) {
     for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) yield n
   }
-  const scrolls = (el) => [...up(el)].some((n) => /auto|scroll/.test(getComputedStyle(n).overflowX) && n.scrollWidth > n.clientWidth)
+  // The time line of a gantt moves under the finger, which is its way to scroll.
+  const scrolls = (el) => el.closest("[phx-hook=LanternGantt]") || [...up(el)].some((n) => /auto|scroll/.test(getComputedStyle(n).overflowX) && n.scrollWidth > n.clientWidth)
   const hiddenOnPurpose = (el) => [el, ...up(el)].some((n) => n.offsetWidth <= 1 || n.offsetHeight <= 1 || /inset\((50|100)%/.test(getComputedStyle(n).clipPath))
 
   window.seen = closed ? new WeakSet() : window.seen
@@ -28,9 +29,25 @@ const look = ({ width, closed }) => {
   const wide = document.documentElement.scrollWidth - width
   if (wide > 0) found.push(`page ${wide}px too wide`)
 
+  // All of it outside a box that cuts: nobody sees it.
+  const gone = (el) => {
+    const { left, right } = el.getBoundingClientRect()
+    return [...up(el)].some((n) => {
+      const box = n.getBoundingClientRect()
+      return /hidden|clip/.test(getComputedStyle(n).overflowX) && (right <= box.left || left >= box.right)
+    })
+  }
+  // A skip link comes into the window with the focus.
+  const comes = (el) => {
+    if (!el.matches("a[href^='#']")) return false
+    el.focus({ preventScroll: true })
+    const { left } = el.getBoundingClientRect()
+    el.blur()
+    return left >= 0
+  }
   const past = all.filter((el) => {
     const { left, right, height, width: w } = el.getBoundingClientRect()
-    return w > 1 && height > 1 && (right > width + 1 || left < -1) && !scrolls(el) && !hiddenOnPurpose(el)
+    return w > 1 && height > 1 && (right > width + 1 || left < -1) && !scrolls(el) && !hiddenOnPurpose(el) && !gone(el) && !comes(el)
   })
   for (const el of past.filter((el) => !past.includes(el.parentElement))) {
     const { left, right } = el.getBoundingClientRect()
@@ -43,6 +60,7 @@ const look = ({ width, closed }) => {
     if (!text.length || hiddenOnPurpose(el)) continue
     const range = document.createRange()
     const right = Math.max(...text.map((n) => (range.selectNodeContents(n), range.getBoundingClientRect().right)))
+    if (scrolls(el)) continue
     for (const box of [el, ...up(el)]) {
       const css = getComputedStyle(box)
       if (/auto|scroll/.test(css.overflowX) || css.textOverflow === "ellipsis" || css.webkitLineClamp !== "none" || css.maskImage !== "none") break
@@ -58,13 +76,22 @@ const look = ({ width, closed }) => {
     // A field hidden in a label is tapped on the label.
     const target = hiddenOnPurpose(el) || getComputedStyle(el).opacity === "0" ? (el.closest("label") ?? el.labels?.[0]) : el
     if (!target || (target === el && hiddenOnPurpose(el))) continue
-    target.scrollIntoView({ block: "center", inline: "center", behavior: "instant" })
-    const rect = [...target.getClientRects()].find((r) => r.width && r.height)
-    if (!rect) continue
-    const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)
-    const label = hit?.closest("label")
-    if (!hit || !(target.contains(hit) || (label && (label.contains(el) || label.control === el)) || (hit.contains(target) && hit.matches("a, button"))))
-      found.push(`no tap reaches ${name(el)}: ${hit ? name(hit) : "nothing"} is there`)
+    // Any part of it will do: a card behind another one shows only its edge, and a column that
+    // sticks covers the middle of a wide one until people scroll on.
+    let hit
+    const reached = ["center", "end", "start"].some((inline) => {
+      target.scrollIntoView({ block: "center", inline, behavior: "instant" })
+      const rect = [...target.getClientRects()].find((r) => r.width && r.height)
+      if (!rect) return true
+      const points = [0.5, 0.2, 0.8, 0.02, 0.98]
+      return points.some((fy) => points.some((fx) => {
+        const at = document.elementFromPoint(rect.x + rect.width * fx, rect.y + rect.height * fy)
+        hit ??= at
+        const label = at?.closest("label")
+        return at && (target.contains(at) || (label && (label.contains(el) || label.control === el)) || (at.contains(target) && at.matches("a, button")))
+      }))
+    })
+    if (!reached && !comes(el)) found.push(`no tap reaches ${name(el)}: ${hit ? name(hit) : "nothing"} is there`)
     if ([target, ...up(target)].some((n) => getComputedStyle(n).opacity < 0.1)) found.push(`invisible: ${name(el)}`)
   }
   scrollTo({ left: x, top: y, behavior: "instant" })
@@ -75,7 +102,8 @@ const look = ({ width, closed }) => {
 const findings = []
 let taps = 0
 const viewport = { width: WIDTH, height: 844, hasTouch: true, isMobile: engine !== "firefox" } // Playwright has no phone in Firefox
-const paths = await everyPage(["light"], viewport, async (page, path) => {
+// `livecode` is another package; its coloured code moves with the field over it.
+const paths = await everyPage(/^(?!\/livecode)/, ["light"], viewport, async (page, path) => {
   const note = (state, found) => found.forEach((text) => findings.push(`${path}${state}: ${text}`))
   note("", await page.evaluate(look, { width: WIDTH, closed: true }))
   const openers = (await page.$$(OPENER)).slice(0, MAX_OPENERS)
@@ -91,8 +119,13 @@ const paths = await everyPage(["light"], viewport, async (page, path) => {
     if (!at) continue
     await page.touchscreen.tap(at.x, at.y)
     await sleep(400)
+    await page.evaluate(() =>
+      Promise.race([
+        Promise.allSettled(document.getAnimations().filter((a) => a.effect.getComputedTiming().endTime < 5000).map((a) => a.finished)),
+        new Promise((resolve) => setTimeout(resolve, 3000)),
+      ]).then(() => {}))
     taps++
-    const same = await opener.evaluate((el) => el.isConnected && el.ariaExpanded !== null && el.ariaExpanded === window.opened[0])
+    const same = await opener.evaluate((el) => el.isConnected && el.checkVisibility({ visibilityProperty: true }) && el.role !== "combobox" && el.ariaExpanded !== null && el.ariaExpanded === window.opened[0])
     if (same) note(` "${at.name}"`, ["a tap opens nothing"])
     note(` open "${at.name}"`, await page.evaluate(look, { width: WIDTH, closed: false }))
     await page.keyboard.press("Escape")

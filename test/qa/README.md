@@ -11,6 +11,16 @@ The gate checks standard sizing, mixed toolbar heights (the Filters trigger is t
 
 Set `QA_REPORT_DIR` to save screenshots and JSON measurements. Mutation evidence is recorded in [control-scale-mutation.md](evidence/control-scale-mutation.md).
 
+`run.mjs` without an option (every floating panel in every layout), `patch.mjs`, `rubric/axe_all.mjs` and `rubric/phone_all.mjs` run in WebKit and Firefox too, with the versions that `playwright-core` in `package.json` pins:
+
+```sh
+npx playwright-core install webkit firefox
+BROWSER=webkit BASE=http://127.0.0.1:4013 node test/qa/run.mjs
+BROWSER=firefox node rubric/phone_all.mjs http://localhost:4071
+```
+
+`phone_all.mjs` opens every page of the demo at 390px with touch: nothing wider than the screen or cut off, every control within reach of a finger, every opener opens on a tap. WebKit on a computer is not an iPhone: the bars of Safari, the keyboard on the screen, its zoom into small fields, momentum scrolling and VoiceOver need a real one.
+
 `foundation.mjs` covers what the hooks share: patches against open panels and focus, controlled values, Escape order, OS dark. Add a name to run part of it (`node test/qa/foundation.mjs Escape`).
 
 `patch.mjs` opens each component on `/patch`, then sends a server patch and drops the socket, and checks that each is still open, keeps its selection and has focus where it was. It does the patch again with components that came while LiveView had their parent locked (`late`). `QA_WORKERS=1` uses one browser instead of three. Known failures are in `test/known_failures/patch.txt`.

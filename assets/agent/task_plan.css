@@ -18,7 +18,7 @@
 .lui-agent-plan[data-state="done"]:not([data-open]) > [data-face="line"],
 .lui-agent-plan:is([data-open], :not([data-state="done"])) > [data-face="card"] {
   grid-template-rows: 1fr;
-  visibility: visible;
+  visibility: inherit;
   opacity: 1;
   transition: grid-template-rows 260ms var(--lui-agent-ease), opacity 220ms var(--lui-agent-ease), visibility 0s;
 }

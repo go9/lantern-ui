@@ -1,9 +1,14 @@
 // LanternUI Tooltip on Zag. The machine owns the open state, the hover and focus timing and the
 // position; the server owns the text. See `bridge.js` for the hook.
 
+import { setInteractionModality } from "@zag-js/focus-visible"
 import { connect, machine } from "@zag-js/tooltip"
 import { Component, VanillaMachine, createZagLiveHook, getDir, getNumber, getString } from "./bridge.js"
 import { floating, syncLayer } from "../layer.js"
+
+// After a tap Safari moves the focus once more by itself, which Zag takes for a screen reader. Then
+// a popover that puts the focus on its first button would show the tip of that button too.
+const clicked = ({ detail }) => detail && setInteractionModality("pointer")
 
 const part = (name) => `[data-scope="tooltip"][data-part="${name}"]`
 
@@ -69,7 +74,10 @@ const tooltipProps = (el) => ({
 export const LanternZagTooltip = createZagLiveHook({
   key: "tooltip",
 
-  mount: ({ el }) => (el.__lanternTooltip = new LanternTooltip(el, tooltipProps(el))),
+  mount({ el }) {
+    document.addEventListener("click", clicked, true) // the same function, so once for all
+    return (el.__lanternTooltip = new LanternTooltip(el, tooltipProps(el)))
+  },
 
   update({ el }, tooltip) {
     tooltip.updateProps(tooltipProps(el))

@@ -8,7 +8,7 @@ const axe = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.mi
 const known = readFileSync(new URL("../test/known_failures/axe.txt", import.meta.url), "utf8").split("\n").filter((line) => line && !line.startsWith("#"))
 
 const findings = []
-const paths = await everyPage(["light", "dark"], { width: 1280, height: 900 }, async (page, path, scheme) => {
+const paths = await everyPage(/^\/(components|docs)\/./, ["light", "dark"], { width: 1280, height: 900 }, async (page, path, scheme) => {
   await page.evaluate(axe)
   const violations = await page.evaluate(async () => {
     const { violations } = await window.axe.run(document, { resultTypes: ["violations"] })

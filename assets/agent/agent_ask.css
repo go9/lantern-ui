@@ -133,6 +133,6 @@
 /* Without JavaScript: all questions below each other. */
 @media (scripting: none) {
   .lui-agent-asks-deck { flex-direction: column; gap: 0.75rem; }
-  .lui-agent-asks-deck > .lui-agent-asks-card[data-depth] { position: relative; z-index: auto; width: 100%; opacity: 1; visibility: visible; transform: none; }
+  .lui-agent-asks-deck > .lui-agent-asks-card[data-depth] { position: relative; z-index: auto; width: 100%; opacity: 1; visibility: inherit; transform: none; }
   .lui-agent-asks :is(.lui-agent-asks-front, .lui-agent-asks-fold) { display: none; }
 }

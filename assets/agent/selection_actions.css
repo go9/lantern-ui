@@ -31,7 +31,7 @@
 }
 .lui-agent-selection-bar[data-open] {
   opacity: 1;
-  visibility: visible;
+  visibility: inherit;
   transition: transform 320ms var(--lui-agent-ease-in-out), opacity 180ms ease-out;
   animation: lui-agent-selection-in 220ms var(--lui-agent-ease);
 }
@@ -64,7 +64,7 @@
 form + .lui-agent-selection-actions::before, .lui-agent-selection-arrow::before { content: ""; flex: none; width: 1px; height: 1rem; margin-inline: 0.25rem; background: var(--lantern-border-strong); }
 .lui-agent-selection-bar[data-more] .lui-agent-selection-actions::before { display: none; }
 .lui-agent-selection-more { display: flex; flex: none; gap: 2px; width: 0; overflow: hidden; opacity: 0; visibility: hidden; interpolate-size: allow-keywords; transition: width 400ms var(--lui-agent-ease), opacity 400ms var(--lui-agent-ease), visibility 400ms; }
-.lui-agent-selection-bar[data-more] .lui-agent-selection-more { width: max-content; opacity: 1; visibility: visible; }
+.lui-agent-selection-bar[data-more] .lui-agent-selection-more { width: max-content; opacity: 1; visibility: inherit; }
 /* It stays in view when the actions are wider than a phone and scroll. */
 .lui-agent-selection-bar .lui-agent-selection-arrow { position: sticky; right: 0; z-index: 1; margin-left: 5px; background: var(--lantern-surface-raised); }
 .lui-agent-selection-arrow::before { position: absolute; left: -4px; margin: 0; background: var(--lantern-border); }

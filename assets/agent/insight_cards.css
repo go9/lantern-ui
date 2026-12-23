@@ -10,7 +10,7 @@
 /* All cards share one cell, so the page keeps the height of the tallest. */
 .lui-agent-insights > div { display: grid; }
 .lui-agent-insights article { grid-area: 1 / 1; min-width: 0; visibility: hidden; }
-.lui-agent-insights article[data-current] { visibility: visible; }
+.lui-agent-insights article[data-current] { visibility: inherit; }
 .lui-agent-insights p { margin: 0.375rem 0 0.5rem; }
 .lui-agent-insights p strong { color: var(--lantern-fg); font-weight: 500; }
 .lui-agent-insights article > .lui-agent-btn { margin-top: 0.5rem; font-size: var(--lui-agent-text-xs); font-weight: 400; }

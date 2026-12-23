@@ -52,7 +52,7 @@
   transition: height var(--lui-agent-fold, 300ms) var(--lui-agent-ease),
     opacity var(--lui-agent-fold, 300ms) var(--lui-agent-ease), visibility var(--lui-agent-fold, 300ms);
 }
-.lui-agent-reveal[data-open="true"] { height: var(--lui-agent-height, auto); visibility: visible; opacity: 1; }
+.lui-agent-reveal[data-open="true"] { height: var(--lui-agent-height, auto); visibility: inherit; opacity: 1; }
 /* Margins of the content count for its height. */
 .lui-agent-reveal > div { display: flow-root; }
 

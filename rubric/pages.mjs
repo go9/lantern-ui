@@ -1,4 +1,4 @@
-// Every docs page of the demo, for axe_all.mjs and phone_all.mjs.
+// Every page of the demo, for axe_all.mjs and phone_all.mjs.
 import { launch } from "../test/qa/browser.mjs"
 import { watchNetwork } from "../test/qa/idle.mjs"
 
@@ -31,15 +31,15 @@ export async function visit(path, scheme, viewport, work) {
   }
 }
 
-// Runs `work(page, path, scheme)` on every page in every scheme, and answers with the paths.
-export async function everyPage(schemes, viewport, work) {
+// Runs `work(page, path, scheme)` on all `pages` in every scheme, and answers with the paths.
+export async function everyPage(pages, schemes, viewport, work) {
   const links = (page) =>
     page.$$eval("a[href]", (all) => all.map((a) => new URL(a.href)).filter((url) => url.origin === location.origin).map((url) => url.pathname))
   // The first page alone: two at once would each get a session cookie of their own, and LiveView
   // loads the page again whose cookie lost.
   const home = await visit("/", "light", viewport, links)
   const paths = [...new Set([...home, ...(await visit("/components", "light", viewport, links))])]
-    .filter((path) => /^\/(components|docs)\/./.test(path) && (!only || path.endsWith(only)))
+    .filter((path) => pages.test(path) && (!only || path.endsWith(only)))
     .sort()
   if (!paths.length) throw new Error(`no docs pages found at ${base}`)
   const jobs = paths.flatMap((path) => schemes.map((scheme) => ({ path, scheme })))
