@@ -142,3 +142,13 @@ test("a browser that refuses the clipboard gets the lines selected instead", asy
   assert.equal(selected.dataset.part, "lines")
   assert.equal(button.textContent, "Could not copy")
 })
+
+test("a lost connection raises nothing", async () => {
+  await open()
+  const error = console.error
+  const errors = []
+  console.error = (...args) => errors.push(args)
+  await assert.doesNotReject(page.drop())
+  console.error = error
+  assert.deepEqual(errors.filter(([first]) => first instanceof Error), [])
+})
