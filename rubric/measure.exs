@@ -85,7 +85,11 @@ defmodule Rubric.Measure do
       {"tree", 20, one_item: %{n: "two"}},
       {"loading_state", 0, label: %{n: "two"}},
       {"text", 0, text: %{n: "two"}},
-      {"thinking", 5, one_item: %{n: "two"}, state: %{v: "done"}}
+      {"thinking", 5, one_item: %{n: "two"}, state: %{v: "done"}},
+      {"prompt_bar", 0, placeholder: %{n: "two"}, streaming: %{on: true}},
+      {"chat", 5, one_item: %{n: "two"}, streaming: %{on: true}},
+      {"search", 5, one_item: %{n: "two"}},
+      {"sidebar_nav", 10, one_item: %{n: "two"}, active: %{v: "b"}}
     ]
   end
 
@@ -362,6 +366,40 @@ defmodule Rubric.Measure do
     <.thinking id="th" state={if(@v == "done", do: "done", else: "working")}>
       <:step :for={i <- 1..5} detail="6 files">{if i == 3, do: @n, else: "Step #{i}"}</:step>
     </.thinking>
+    """
+  end
+
+  defp html("prompt_bar", assigns),
+    do: ~H|<.prompt_bar id="pb" on_send="send" placeholder={@n} streaming={@on} on_stop="stop" />|
+
+  defp html("chat", assigns) do
+    ~H"""
+    <.chat id="ch" streaming={@on}>
+      <.chat_message :for={i <- 1..5} id={"m#{i}"} title="Sales">
+        {if i == 3, do: @n, else: "Message #{i}"}
+      </.chat_message>
+    </.chat>
+    """
+  end
+
+  defp html("search", assigns) do
+    ~H"""
+    <.search id="se">
+      <:result :for={i <- 1..5} value={i}>{if i == 3, do: @n, else: "Result #{i}"}</:result>
+    </.search>
+    """
+  end
+
+  defp html("sidebar_nav", assigns) do
+    ~H"""
+    <.sidebar_nav id="sn">
+      <:chat
+        :for={i <- 1..10}
+        label={if i == 3, do: @n, else: "Chat #{i}"}
+        active={i == if(@v == "b", do: 2, else: 1)}
+        on_click="open"
+      />
+    </.sidebar_nav>
     """
   end
 
