@@ -153,7 +153,9 @@ defmodule LanternUI.Components.Select do
 
   attr(:rest, :global,
     include: ~w(form required),
-    doc: "`form`, `required` and `phx-change` go to the form control, the rest to the button."
+    doc:
+      "`form`, `required` and `phx-change` go to the form control, the rest to the button. " <>
+        "`phx-target` is also where `on_change` goes."
   )
 
   slot(:option, doc: "One option. `:let` is a map with `label` and `value`. Not with `native`.")
@@ -260,6 +262,7 @@ defmodule LanternUI.Components.Select do
       id={"#{@id}-select"}
       class="lui-select"
       phx-hook="LanternSelect"
+      phx-target={@control[:"phx-target"]}
       phx-mounted={Shared.ignore_zag_attrs("select")}
       data-zag
       data-value={Jason.encode!(@values)}

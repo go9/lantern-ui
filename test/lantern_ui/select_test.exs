@@ -308,6 +308,12 @@ defmodule LanternUI.SelectTest do
     assert log =~ "select/1 controlled is deprecated"
   end
 
+  test "phx-target is on the hook, which sends the event" do
+    assigns = %{}
+    doc = parse(~H|<.select name="s" options={["a"]} on_change="pick" phx-target="3" />|)
+    assert html_attr(doc, "[phx-hook]", "phx-target") == ["3"]
+  end
+
   # Callers pass `disabled={@x && ...}`, which can be nil. The types do not stop that.
   for %{required: false, type: type, name: attr} <- Select.__components__().select.attrs,
       type != :global and attr != :id do

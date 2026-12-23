@@ -121,7 +121,9 @@ defmodule LanternUI.Components.Autocomplete do
 
   attr(:rest, :global,
     include: ~w(form required),
-    doc: "`form` and `phx-change` go to the form control, the rest to the text input."
+    doc:
+      "`form` and `phx-change` go to the form control, the rest to the text input. " <>
+        "`phx-target` is also where `on_search` goes."
   )
 
   slot(:inner_prefix, doc: "Inside the control, before the text. For an icon.")
@@ -161,6 +163,7 @@ defmodule LanternUI.Components.Autocomplete do
         id={"#{@id}-ac"}
         class="lui-autocomplete"
         phx-hook="LanternAutocomplete"
+        phx-target={@control[:"phx-target"]}
         data-value={@value}
         data-server-search={@on_search}
         data-debounce={@debounce}

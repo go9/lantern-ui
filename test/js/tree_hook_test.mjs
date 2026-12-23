@@ -273,3 +273,10 @@ test("without on_select a click on a parent opens it, and the browser remembers"
   m.hook.mounted()
   assert.deepEqual(m.pushEvent, [])
 })
+
+test("events go to the component in phx-target", () => {
+  const m = mount(TREE.replace('role="tree"', 'role="tree" phx-target="3"'))
+  click($(m, '#prod-web [data-part="label"]'))
+  assert.deepEqual(m.pushEventTo, [{ target: "3", event: "tree_select", payload: { id: "prod-web" } }])
+  assert.equal(m.pushEvent.length, 0)
+})

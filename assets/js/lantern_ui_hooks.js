@@ -13,7 +13,7 @@
 import { computePosition, flip, offset, shift, size, autoUpdate } from "@floating-ui/dom"
 import { claimEscape, enterLayer, isComposing, leaveLayer, raiseToasts, topLayer, FLOATING } from "./layer.js"
 import { installBehaviours } from "./behaviours.js"
-import { lazyHook } from "./lazy.js"
+import { lazyHook, send } from "./lazy.js"
 import { LanternSecretDialog } from "./hooks/secret_dialog.js"
 
 export { installBehaviours }
@@ -869,7 +869,7 @@ const LanternAutocomplete = {
     this.timer = setTimeout(() => {
       this.old = this.list()
       const query = (this.asked = this.query())
-      this.pushEvent(event, { query }, () => {
+      send(this, event, { query }, () => {
         // LiveView patches the options in the same turn. A newer search keeps waiting.
         setTimeout(() => {
           if (this.search !== search) return
@@ -2157,7 +2157,7 @@ const LanternTree = {
     if (!event) return
     let result
     try {
-      result = this.pushEvent(event, payload)
+      result = send(this, event, payload)
     } catch (_) {
       return
     }
@@ -2427,7 +2427,7 @@ const LanternMessageScroller = {
       }
       let result
       try {
-        result = this.pushEvent(event, { message_id: id })
+        result = send(this, event, { message_id: id })
       } catch (_) {
         return settle(false)
       }

@@ -46,7 +46,7 @@ defmodule LanternUI.Charts do
       />
 
   A reader points at the chart, or moves through it with the arrow keys, to read the values. With
-  `on_select`, a click or Enter sends them to the LiveView, so that it can show more about them:
+  `on_select`, a click or Enter sends them to the LiveView, or to the component in `phx-target`:
 
       <.time_series_chart id="sales" type="bar" series={@sales} on_select="open_day" aria_label="Sales per day" />
 

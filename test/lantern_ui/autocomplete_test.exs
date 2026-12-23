@@ -179,6 +179,12 @@ defmodule LanternUI.AutocompleteTest do
     assert html_attr(doc, "[data-part=no-results]", "data-text") == ["No %{query}"]
   end
 
+  test "phx-target is on the hook, which sends the event" do
+    assigns = %{}
+    doc = parse(~H|<.autocomplete name="s" on_search="find" phx-target="3" />|)
+    assert html_attr(doc, "[phx-hook]", "phx-target") == ["3"]
+  end
+
   # Callers pass `disabled={@x && ...}`, which can be nil. The types do not stop that.
   for %{required: false, type: type, name: attr} <-
         Autocomplete.__components__().autocomplete.attrs,

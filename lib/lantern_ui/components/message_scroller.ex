@@ -74,7 +74,11 @@ defmodule LanternUI.Components.MessageScroller do
   )
 
   attr(:class, :any, default: nil, doc: "Extra classes on the root.")
-  attr(:rest, :global, doc: "Other HTML attributes on the root.")
+
+  attr(:rest, :global,
+    doc: "Other HTML attributes on the root. `phx-target` is where `on_seen` goes."
+  )
+
   slot(:inner_block, required: true, doc: "`message_scroller_item/1` elements.")
 
   def message_scroller(assigns) do

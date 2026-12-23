@@ -69,7 +69,11 @@ defmodule LanternUI.Components.Popover do
 
   attr(:controlled, :boolean, default: false, doc: "Deprecated. `open` alone does it.")
   attr(:on_change, :string, default: nil, doc: "Deprecated. Use `on_close`.")
-  attr(:rest, :global, doc: "HTML attributes for the element around the button.")
+
+  attr(:rest, :global,
+    doc:
+      "HTML attributes for the element around the button. `phx-target` is where `on_change` goes."
+  )
 
   slot(:inner_block, required: true, doc: "The button.")
   slot(:content, required: true, doc: "The panel. It has no padding of its own.")
