@@ -576,7 +576,7 @@ defmodule LanternUI.ChartsTest do
       assert [_] = Floki.find(doc, "details")
 
       for name <- [:select_event, :hover_event, :width, :y_min],
-          do: :persistent_term.erase({LanternUI.Deprecated, name})
+          do: :persistent_term.erase({LanternUI.Deprecated, {:time_series_chart, name}})
 
       log =
         capture_log(fn ->
@@ -588,13 +588,13 @@ defmodule LanternUI.ChartsTest do
           assert at(doc, "#c", "select_event") == []
         end)
 
-      assert log =~ "use on_select on <.time_series_chart>"
-      assert log =~ "use on_hover on <.time_series_chart>"
+      assert log =~ "use on_select instead"
+      assert log =~ "use on_hover instead"
 
       assert log =~
-               "width/1 is deprecated and will be removed in 1.0; use a width on its container"
+               "time_series_chart/1 width is deprecated and will be removed in 1.0; use a width on its container"
 
-      assert log =~ ~s|use baseline="auto" on <.time_series_chart>|
+      assert log =~ ~s|use baseline="auto"|
     end
 
     for {name, %{attrs: attrs}} <- Charts.__components__(),
@@ -713,7 +713,7 @@ defmodule LanternUI.ChartsTest do
     end
 
     test "the color of 0.12 still works, and warns" do
-      :persistent_term.erase({LanternUI.Deprecated, :color})
+      :persistent_term.erase({LanternUI.Deprecated, {:sparkline, :color}})
 
       log =
         capture_log(fn ->
@@ -721,7 +721,8 @@ defmodule LanternUI.ChartsTest do
           assert at(doc, ".lui-sparkline", "style") == ["color:var(--loss)"]
         end)
 
-      assert log =~ ~s|use style="color: ..." on <.sparkline> instead|
+      assert log =~
+               ~s|sparkline/1 color is deprecated and will be removed in 1.0; use style="color: ..." instead|
     end
 
     test "is hidden from screen readers until it has a name" do

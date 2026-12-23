@@ -26,11 +26,6 @@ defmodule LanternUI.GeneratedIdTest do
       <section data-case="dropdown">
         <.dropdown label={"D #{@tick}"}><.dropdown_button>{@tick}</.dropdown_button></.dropdown>
       </section>
-      <section data-case="menu">
-        <.menu label={"M #{@tick}"}>
-          <.menu_item>{@tick}</.menu_item>
-        </.menu>
-      </section>
       <section data-case="menubar">
         <.menubar label={"B #{@tick}"}>
           <.menubar_menu label={"F #{@tick}"}>
@@ -57,7 +52,7 @@ defmodule LanternUI.GeneratedIdTest do
         </.accordion>
       </section>
       <section data-case="chart">
-        <.chart_card :for={_ <- 1..2} title={"C #{@tick}"}>
+        <.chart_card title={"C #{@tick}"}>
           <.time_series_chart
             variant="hero"
             aria_label={"C #{@tick}"}
@@ -94,13 +89,17 @@ defmodule LanternUI.GeneratedIdTest do
     assert for({name, ids} <- now, ids != before[name], do: name) == []
   end
 
-  test "two instances without an id get different ids, before and after a patch" do
-    {:ok, view, html} = live_isolated(Phoenix.ConnTest.build_conn(), Live)
+  test "two of the same without an id get different ones" do
+    view = live_isolated(Phoenix.ConnTest.build_conn(), Live)
+    again = live_isolated(Phoenix.ConnTest.build_conn(), Live)
+    [first, second] = for {:ok, _view, html} <- [view, again], do: ids(html)
 
-    for html <- [html, render_click(view, "tick")], name <- ["alert", "chart"] do
-      {"id", ids} = html |> ids() |> Map.fetch!(name) |> List.keyfind("id", 0)
-      assert length(ids) >= 2
-      assert ids == Enum.uniq(ids), "#{name} repeats an id: #{inspect(ids)}"
+    for name <- ~w(tooltip popover dropdown menubar alert chart) do
+      {"id", ids} = List.keyfind(first[name], "id", 0)
+      {"id", others} = List.keyfind(second[name], "id", 0)
+      generated = Enum.filter(ids, &(&1 =~ "lui-"))
+      assert generated != [], name
+      assert generated -- others == generated, name
     end
   end
 

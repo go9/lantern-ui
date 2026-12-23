@@ -23,6 +23,22 @@ defmodule LanternUI.Deprecated do
     )
   end
 
+  @doc """
+  The same for attributes of a component that stays: warns when one of them is set.
+
+      warn_attrs(:modal, assigns, aria_label: "aria-label")
+  """
+  def warn_attrs(component, assigns, replacements) do
+    for {attr, replacement} <- replacements, assigns[attr] do
+      once(
+        {component, attr},
+        "#{component}/1 #{attr} is deprecated and will be removed in 1.0; use #{replacement} instead"
+      )
+    end
+
+    :ok
+  end
+
   @doc false
   # For a renamed attr or value: one warning per `key` per node.
   def once(key, message) do
@@ -67,6 +83,13 @@ defmodule LanternUI.Deprecated do
         since: "0.13",
         removed_in: "1.0",
         evidence: "drew the same chart with an engine, a tooltip and a color of its own"
+      },
+      %{
+        component: :menu,
+        replacement: "<.dropdown>",
+        since: "0.13",
+        removed_in: "1.0",
+        evidence: "the same button with a list as dropdown/1; it takes the same items"
       },
       %{
         component: :icon_button,

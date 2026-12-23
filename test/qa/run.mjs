@@ -173,7 +173,7 @@ if (CONSISTENCY_ONLY) {
           if (kind === "combobox") return el.closest(".lui-autocomplete")?.querySelector(".lui-autocomplete-control") || el
           if (kind === "tabs") return el
           if (kind === "toggle") return el.closest(".lui-switch-field")?.querySelector(".lui-switch") || el
-          if (kind === "menu-trigger") return el.querySelector(".lui-menu-trigger .lui-btn") || el
+          if (kind === "menu-trigger") return el.querySelector("[data-part=trigger] .lui-btn") || el
           return el
         }
         const candidates = new Set([...document.querySelectorAll(
@@ -939,7 +939,7 @@ if (!WIDE_TABLE_ONLY) {
         return {
           missing: expected.filter((id) => !ids.includes(id)),
           reasonVisible: !!pub && pub.textContent.includes("Connect a channel first") && pub.getBoundingClientRect().height > 0,
-          deleteDanger: del?.dataset.tone === "danger",
+          deleteDanger: del?.dataset.danger !== undefined,
         }
       }, ACTION_IDS)
       if (menu.missing.length) row.problems.push(`More menu missing ${menu.missing.join(", ")}`)

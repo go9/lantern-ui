@@ -23,9 +23,15 @@ defmodule LanternUI.Shared do
   The root itself stays the server's: its `data-*` attributes are how the hook
   hears about a new controlled value.
   """
-  def ignore_zag_attrs(scope) do
-    JS.ignore_attributes(@part_attrs, to: {:inner, ~s|[data-scope="#{scope}"]:not([data-zag])|})
+  def ignore_zag_attrs(scope, attrs \\ @part_attrs) do
+    JS.ignore_attributes(attrs, to: {:inner, ~s|[data-scope="#{scope}"]:not([data-zag])|})
   end
+
+  @doc """
+  The same for a popup: only what a patch would break before the hook runs again.
+  The hook puts the rest back, and the server keeps `disabled`.
+  """
+  def ignore_popup_attrs(scope), do: ignore_zag_attrs(scope, ~w(hidden style tabindex))
 
   @doc """
   Assigns the caller's id, or a generated one. The generated id is not marked as
@@ -50,4 +56,32 @@ defmodule LanternUI.Shared do
       errors: Enum.map(errors, &LanternUI.Components.Form.translate_error/1)
     )
   end
+
+  @doc """
+  What is left of a control's attributes when it stays in the tab order but may not act:
+  nothing LiveView, a form or a popover listens to.
+  """
+  def inert(rest) do
+    Map.filter(rest, fn {name, _} ->
+      name = to_string(name)
+      name in ~w(id style title role tabindex) or String.starts_with?(name, ["data-", "aria-"])
+    end)
+  end
+
+  @doc "A text of the library itself, through the app's `config :lantern_ui, :translate`."
+  def translate(text) do
+    case Application.get_env(:lantern_ui, :translate) do
+      {module, function} -> apply(module, function, [text])
+      nil -> text
+    end
+  end
+
+  # These describe a dialog, not the element around it.
+  @dialog_attrs [:role, :"aria-label", :"aria-labelledby", :"aria-describedby"]
+
+  @doc "The attributes in `rest` for the dialog itself, over the component's own."
+  def dialog_attrs(rest, own), do: Map.merge(Map.new(own), Map.take(rest, @dialog_attrs))
+
+  @doc "The attributes in `rest` for the element around the dialog."
+  def around_dialog_attrs(rest), do: Map.drop(rest, @dialog_attrs)
 end

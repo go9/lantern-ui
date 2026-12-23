@@ -507,23 +507,26 @@
 /* ── Modal ── */
 .lui-modal { position: fixed; inset: 0; z-index: var(--lantern-z-modal, 60); display: flex;
   align-items: center; justify-content: center; padding: 1.5rem; }
-/* Respect the `hidden` attribute — an author `display` beats the UA
-   `[hidden]{display:none}`, so without this the modal is always visible
-   ("auto-opens" and can't be closed). Higher specificity than `.lui-modal`. */
-.lui-modal[hidden] { display: none; }
+.lui-modal > [data-part="positioner"] { display: contents; }
+/* An author `display` beats the UA `[hidden]`: without this it is always open. */
+.lui-modal[hidden], .lui-sheet[hidden] { display: none; }
 .lui-modal[data-placement="top"] { align-items: flex-start; padding-top: 4.5rem; }
-.lui-modal-backdrop { position: absolute; inset: 0;
+.lui-modal-backdrop, .lui-sheet-backdrop { position: absolute; inset: 0;
   background: color-mix(in oklab, #000 45%, transparent);
   animation: lui-fade var(--lantern-duration) var(--lantern-ease); }
 .lui-modal-panel { position: relative; box-sizing: border-box; background: var(--lantern-surface-raised);
   color: var(--lantern-fg); border: 1px solid var(--lantern-border);
   border-radius: var(--lantern-radius-lg); box-shadow: var(--lantern-shadow-md);
-  padding: 1.25rem 1.5rem; max-width: 28rem; width: 100%; max-height: calc(100vh - 4rem);
+  padding: 1.25rem 1.5rem; max-width: 28rem; width: 100%; max-height: 100%;
   overflow-y: auto; animation: lui-pop var(--lantern-duration) var(--lantern-ease); }
-.lui-modal-close { position: absolute; top: 0.75rem; right: 0.75rem; border: none;
-  background: none; color: var(--lantern-fg-subtle); cursor: pointer; padding: 0.25rem;
-  border-radius: var(--lantern-radius-sm); line-height: 0; }
-.lui-modal-close:hover { color: var(--lantern-fg); background: var(--lantern-surface-sunken); }
+.lui-modal-panel, .lui-sheet-panel, .lui-popover-panel, .lui-dropdown-menu, .lui-tooltip {
+  overflow-wrap: anywhere; }
+/* They take the focus for the keyboard; a ring around a whole panel says nothing. */
+:is(.lui-modal-panel, .lui-sheet-panel, .lui-popover-panel, .lui-dropdown-menu):focus { outline: none; }
+.lui-modal-close { position: absolute; top: 0.75rem; right: 0.75rem; }
+.lui-modal-title, .lui-sheet-title { margin: 0; color: var(--lantern-fg);
+  font-size: var(--lantern-text-lg, 1.125rem); font-weight: 600; line-height: 1.35; }
+.lui-modal-close + .lui-modal-title { margin: 0 2rem 0.75rem 0; }
 
 /* ── Command palette ──
  * Dialog chrome on the modal runtime; the panel is a search header over a
@@ -600,14 +603,16 @@
   padding: 0.5rem 0.85rem; border-top: 1px solid var(--lantern-border);
   color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm); }
 
-/* Alert dialog: semantic confirmation anatomy on the modal runtime. */
+/* ── Alert dialog ── */
 .lui-alert-dialog { max-width: 26rem; }
-.lui-alert-dialog-title { margin: 0; color: var(--lantern-fg);
-  font-size: var(--lantern-text-lg, 1.125rem); font-weight: 600; line-height: 1.35; }
 .lui-alert-dialog-description { margin-top: 0.5rem; color: var(--lantern-fg-muted);
   font-size: var(--lantern-text-sm); line-height: 1.5; }
-.lui-alert-dialog-actions { display: flex; justify-content: flex-end;
-  gap: var(--lantern-gap, 0.5rem); margin-top: 1.25rem; }
+/* Sticky over the panel's own padding: the answers stay in view under a long text. */
+.lui-alert-dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end;
+  gap: var(--lantern-gap, 0.5rem); position: sticky; bottom: -1.25rem; background: inherit;
+  margin: 0.25rem -1.5rem -1.25rem; padding: 1rem 1.5rem 1.25rem; }
+.lui-alert-dialog-actions .lui-btn { max-width: 100%; height: auto; min-height: var(--lui-control-h-md);
+  padding-block: 0.375rem; line-height: 1.25; white-space: normal; }
 .lui-alert-dialog-cancel, .lui-alert-dialog-action { display: contents; }
 @media (max-width: 480px) {
   .lui-alert-dialog-actions { flex-direction: column; }
@@ -638,7 +643,7 @@
   inset: auto; margin: 0; padding: 0; border: 0; background: transparent;
   color: inherit; overflow: visible; width: auto; height: auto; max-width: none; max-height: none; }
 /* Fallback ladder: a menu inside a dialog must still clear the dialog. */
-:is(.lui-modal, .lui-sheet) :is(.lui-dropdown-menu, .lui-menu-panel) { z-index: var(--lantern-z-popover, 70); }
+:is(.lui-modal, .lui-sheet) .lui-dropdown-menu { z-index: var(--lantern-z-popover, 70); }
 
 .lui-date-range-row { display: flex; align-items: center; gap: 0.5rem; }
 .lui-date-range-row > .lui-dtf { flex: 1; }
@@ -697,11 +702,13 @@
   display: flex; justify-content: flex-end;
 }
 
-.lui-popover { display: inline-block; position: relative; }
-.lui-popover-panel { z-index: var(--lantern-z-popover, 70); padding: 0;
-  max-height: var(--available-height, none); max-width: var(--available-width, none); overflow-y: auto;
+/* ── Popover and dropdown ── */
+.lui-popover, .lui-dropdown { display: inline-block; position: relative; }
+.lui-popover-panel, .lui-dropdown-menu { box-sizing: border-box; z-index: var(--lantern-z-popover, 70);
+  max-height: var(--available-height, none); max-width: min(24rem, var(--available-width, 100%)); overflow-y: auto;
   background: var(--lantern-surface-raised); border: 1px solid var(--lantern-border);
-  border-radius: var(--lantern-radius-md); box-shadow: var(--lantern-shadow-md);
+  border-radius: var(--lantern-radius-md); box-shadow: var(--lantern-shadow-md); }
+.lui-popover-panel {
   --lantern-popover-shift: calc(var(--lantern-popover-nudge, 0.25rem) * -1);
   transform-origin: var(--transform-origin, top);
   animation: lui-popover-in var(--lantern-duration) var(--lantern-ease); }
@@ -711,14 +718,10 @@
 .lui-popover[data-closing] .lui-popover-panel {
   animation: lui-popover-out var(--lantern-duration) var(--lantern-ease) forwards; }
 [data-lantern-positioning] > .lui-popover-panel { animation: none; }
-.lui-dropdown { display: inline-block; position: relative; }
-.lui-dropdown-menu { z-index: var(--lantern-z-dropdown, 50); min-width: 11rem; padding: 0.25rem;
-  max-height: var(--available-height, none); max-width: var(--available-width, none); overflow-y: auto;
-  background: var(--lantern-surface-raised); border: 1px solid var(--lantern-border);
-  border-radius: var(--lantern-radius-md); box-shadow: var(--lantern-shadow-md); }
-.lui-dropdown-header { padding: 0.375rem 0.625rem; font-size: var(--lantern-text-sm);
-  font-weight: 600; color: var(--lantern-fg-muted); white-space: nowrap; overflow: hidden;
-  text-overflow: ellipsis; }
+.lui-dropdown-menu { z-index: var(--lantern-z-dropdown, 50); min-width: 11rem; padding: 0.25rem; }
+.lui-dropdown-header, .lui-dropdown-custom { padding: 0.375rem 0.625rem; font-size: var(--lantern-text); }
+.lui-dropdown-header { font-size: var(--lantern-text-sm); font-weight: 600;
+  color: var(--lantern-fg-muted); }
 .lui-dropdown-separator { height: 1px; margin: 0.25rem -0.25rem;
   background: var(--lantern-border); }
 .lui-dropdown-item { display: flex; align-items: center; gap: 0.5rem; width: 100%;
@@ -726,42 +729,23 @@
   text-align: left; text-decoration: none; font-size: var(--lantern-text);
   font-family: inherit; color: var(--lantern-fg); border-radius: var(--lantern-radius-sm);
   cursor: pointer; }
-.lui-dropdown-item:hover, .lui-dropdown-item:focus-visible { outline: none;
-  background: var(--lantern-surface-sunken); }
-.lui-dropdown-item[disabled], .lui-dropdown-item[data-disabled] { opacity: 0.5;
-  cursor: not-allowed; }
+/* Set by the hook, for the mouse and the arrow keys: never two at a time. */
+.lui-dropdown-item[data-highlighted] { background: var(--lantern-surface-sunken); }
+.lui-dropdown-item:is([disabled], [data-disabled]) { opacity: 0.5; pointer-events: none; }
 .lui-dropdown-item[data-danger] { color: var(--lantern-danger); }
-.lui-dropdown-custom { padding: 0.375rem 0.625rem; }
 
-/* ── Menu / menubar (APG menu-button + menubar patterns) ── */
-.lui-menu { display: inline-block; position: relative; }
-.lui-menu-panel { z-index: var(--lantern-z-dropdown, 50); min-width: 11rem; padding: 0.25rem;
-  max-height: var(--available-height, none); max-width: var(--available-width, none); overflow-y: auto;
-  background: var(--lantern-surface-raised); border: 1px solid var(--lantern-border);
-  border-radius: var(--lantern-radius-md); box-shadow: var(--lantern-shadow-md); }
 /* Transparent, not `visibility: hidden`: Zag focuses the panel before its first position. */
 [data-lantern-positioning] > [data-part="content"] { opacity: 0 !important; }
-.lui-menu-item { display: flex; align-items: center; gap: 0.5rem; width: 100%;
-  box-sizing: border-box; padding: 0.375rem 0.625rem; border: none; background: none;
-  text-align: left; text-decoration: none; font-size: var(--lantern-text);
-  font-family: inherit; color: var(--lantern-fg); border-radius: var(--lantern-radius-sm);
-  cursor: pointer; }
-.lui-menu-item:hover, .lui-menu-item:focus-visible { outline: none;
-  background: var(--lantern-surface-sunken); }
-.lui-menu-item[disabled], .lui-menu-item[data-disabled] { opacity: 0.5;
-  cursor: not-allowed; }
-.lui-menu-item[data-danger] { color: var(--lantern-danger); }
-.lui-menu-separator { height: 1px; margin: 0.25rem -0.25rem;
-  background: var(--lantern-border); }
+
+/* ── Menubar: a row of dropdown menus ── */
 .lui-menubar { display: flex; align-items: center; gap: 0.125rem; }
-.lui-menubar-entry { position: relative; }
 .lui-menubar-trigger { border: none; background: none; font-family: inherit;
   font-size: var(--lantern-text); color: var(--lantern-fg);
   padding: 0.375rem 0.625rem; border-radius: var(--lantern-radius-sm); cursor: pointer; }
-.lui-menubar-trigger:hover, .lui-menubar-trigger:focus-visible { outline: none;
+/* The focus is on the item itself here, not on the list. */
+.lui-menubar [role="menuitem"]:is(:hover, :focus-visible, [aria-expanded="true"]) { outline: none;
   background: var(--lantern-surface-sunken); }
-.lui-menubar-trigger[aria-expanded="true"] { background: var(--lantern-surface-sunken); }
-.lui-menubar-trigger[disabled] { opacity: 0.5; cursor: not-allowed; }
+.lui-menubar-trigger[disabled] { opacity: 0.5; pointer-events: none; }
 
 /* ── Breadcrumb (dense chrome — ~1/3 prior footprint) ── */
 .lui-breadcrumb { min-width: 0; line-height: 1; overflow: visible; }
@@ -807,7 +791,7 @@
 .lui-empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-top: 0.5rem; }
 
 @media (prefers-reduced-motion: reduce) {
-  .lui-modal-backdrop, .lui-modal-panel, .lui-dropdown-menu, .lui-menu-panel, .lui-popover-panel { animation: none; }
+  .lui-modal-backdrop, .lui-modal-panel, .lui-popover-panel { animation: none; }
 }
 
 /* ── App shell (top bar + fixed sidebar + main) ── */
@@ -986,11 +970,6 @@
 .lui-app-breadcrumb-overflow { display: inline-flex; }
 .lui-app-breadcrumb-overflow[data-has-folded="false"] { display: none; }
 .lui-app-breadcrumb-more-item[data-inline="true"] { display: none; }
-.lui-app-breadcrumb-more { display: inline-flex; }
-.lui-app-breadcrumb-more-trigger {
-  min-width: 1.75rem;
-  padding-inline: 0.35rem;
-}
 /* Narrow bar: quick buttons collapse into the menu, which now shows every
    entry. Keyed off the bar's own inline size, not the viewport, so the same
    component behaves correctly inside a rail or a split pane. */
@@ -1314,12 +1293,10 @@
 .lui-action-bar[data-promoted="1"] .lui-action-bar-inline > :nth-child(n + 2) { display: none; }
 .lui-action-bar-label { white-space: nowrap; }
 .lui-action-bar-menu { display: inline-flex; flex: none; pointer-events: auto; }
-.lui-action-bar-more-trigger { min-width: 2rem; padding-inline: 0.375rem; }
 .lui-action-bar-menu-item { display: flex; align-items: flex-start; gap: 0.5rem; }
 .lui-action-bar-menu-item > .lui-icon { margin-top: 0.1rem; }
 .lui-action-bar-menu-copy { display: flex; flex-direction: column; min-width: 0; }
 .lui-action-bar-menu-copy small { color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm); }
-.lui-action-bar .lui-menu-item[data-tone="danger"] { color: var(--lantern-danger); }
 
 @container lui-action-bar (max-width: 1100px) {
   .lui-action-bar:not([data-promoted]) .lui-action-bar-inline > :nth-child(n + 3) { display: none; }
@@ -2045,7 +2022,7 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
 .lui-dt-chip svg { width: 0.8rem; height: 0.8rem; flex: none; color: var(--lantern-fg-muted); }
 .lui-dt-chip:hover { border-color: var(--lantern-ring); background: var(--lantern-surface-hover); }
 .lui-dt-chip:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: 2px; }
-.lui-dt-filterpanel { width: min(26rem, calc(100vw - 2rem)); max-height: min(38rem, calc(100dvh - 2rem));
+.lui-dt-filterpanel { max-width: none; width: min(26rem, calc(100vw - 2rem)); max-height: min(38rem, calc(100dvh - 2rem));
   box-sizing: border-box; overflow: auto; }
 .lui-dt-filterpanel-filters { width: min(18rem, calc(100vw - 1rem)); }
 .lui-dt-filterpanel-inner { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.6rem; }
@@ -2647,10 +2624,7 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
   border-radius: var(--lantern-radius-sm);
 }
 .lui-tooltip {
-  position: fixed;
   z-index: var(--lantern-z-tooltip, 75);
-  display: inline-flex;
-  align-items: center;
   max-width: min(18rem, calc(100vw - 1rem));
   padding: 0.35rem 0.55rem;
   font-family: var(--lantern-font);
@@ -2664,46 +2638,7 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
   pointer-events: none;
   animation: lui-tooltip-in var(--lantern-duration) var(--lantern-ease);
 }
-.lui-tooltip[hidden] { display: none; }
-/* Zag tooltip: the positioner is the fixed box the popper places; a fixed
-   content box inside it would leave it 0x0 and blind flip/shift to its size. */
-[data-scope="tooltip"][data-part="positioner"] > .lui-tooltip { position: relative; }
-.lui-tooltip-arrow {
-  position: absolute;
-  width: 0.5rem;
-  height: 0.5rem;
-  background: var(--lantern-surface-raised);
-  border: 1px solid var(--lantern-border);
-  transform: rotate(45deg);
-}
-.lui-tooltip[data-placement="top"] .lui-tooltip-arrow {
-  left: var(--lui-tooltip-arrow-x, 50%);
-  bottom: -0.285rem;
-  transform: translateX(-50%) rotate(45deg);
-  border-left: none;
-  border-top: none;
-}
-.lui-tooltip[data-placement="bottom"] .lui-tooltip-arrow {
-  left: var(--lui-tooltip-arrow-x, 50%);
-  top: -0.285rem;
-  transform: translateX(-50%) rotate(45deg);
-  border-right: none;
-  border-bottom: none;
-}
-.lui-tooltip[data-placement="left"] .lui-tooltip-arrow {
-  top: var(--lui-tooltip-arrow-y, 50%);
-  right: -0.285rem;
-  transform: translateY(-50%) rotate(45deg);
-  border-left: none;
-  border-bottom: none;
-}
-.lui-tooltip[data-placement="right"] .lui-tooltip-arrow {
-  top: var(--lui-tooltip-arrow-y, 50%);
-  left: -0.285rem;
-  transform: translateY(-50%) rotate(45deg);
-  border-right: none;
-  border-top: none;
-}
+.lui-tooltip:not([hidden]) { display: block; }
 @keyframes lui-tooltip-in {
   from {
     opacity: 0;
@@ -2850,51 +2785,29 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
 
 /* ── Sheet (slide-over) ── */
 .lui-sheet { position: fixed; inset: 0; z-index: var(--lantern-z-sheet, 65); }
-/* Author display beats the UA [hidden]{display:none}; guard it. */
-.lui-sheet[hidden] { display: none; }
-.lui-sheet-backdrop { position: absolute; inset: 0; background: rgb(0 0 0 / 0.4);
-  animation: lui-fade-in var(--lantern-duration) var(--lantern-ease); }
-.lui-sheet[data-closing] .lui-sheet-backdrop { animation: lui-fade-out 200ms var(--lantern-ease) forwards; }
 .lui-sheet-panel { position: absolute; box-sizing: border-box; display: flex; flex-direction: column;
-  background: var(--lantern-surface-raised); box-shadow: var(--lantern-shadow-md);
-  overflow: hidden; }
-/* Edge anchoring + size per placement. */
-.lui-sheet[data-placement="right"] .lui-sheet-panel { top: 0; right: 0; height: 100%;
-  width: min(28rem, 100%); border-left: 1px solid var(--lantern-border); animation: lui-sheet-in-right var(--lantern-duration) var(--lantern-ease); }
-.lui-sheet[data-placement="left"] .lui-sheet-panel { top: 0; left: 0; height: 100%;
-  width: min(28rem, 100%); border-right: 1px solid var(--lantern-border); animation: lui-sheet-in-left var(--lantern-duration) var(--lantern-ease); }
-.lui-sheet[data-placement="top"] .lui-sheet-panel { top: 0; left: 0; width: 100%;
-  max-height: 85vh; border-bottom: 1px solid var(--lantern-border); animation: lui-sheet-in-top var(--lantern-duration) var(--lantern-ease); }
-.lui-sheet[data-placement="bottom"] .lui-sheet-panel { bottom: 0; left: 0; width: 100%;
-  max-height: 85vh; border-top: 1px solid var(--lantern-border); animation: lui-sheet-in-bottom var(--lantern-duration) var(--lantern-ease); }
-/* Exit slides. */
-.lui-sheet[data-closing][data-placement="right"] .lui-sheet-panel { animation: lui-sheet-out-right 200ms var(--lantern-ease) forwards; }
-.lui-sheet[data-closing][data-placement="left"] .lui-sheet-panel { animation: lui-sheet-out-left 200ms var(--lantern-ease) forwards; }
-.lui-sheet[data-closing][data-placement="top"] .lui-sheet-panel { animation: lui-sheet-out-top 200ms var(--lantern-ease) forwards; }
-.lui-sheet[data-closing][data-placement="bottom"] .lui-sheet-panel { animation: lui-sheet-out-bottom 200ms var(--lantern-ease) forwards; }
-
-.lui-sheet-header { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+  background: var(--lantern-surface-raised); color: var(--lantern-fg); box-shadow: var(--lantern-shadow-md);
+  overflow: hidden; animation: lui-sheet-in var(--lantern-duration) var(--lantern-ease); }
+.lui-sheet[data-placement="right"] .lui-sheet-panel { inset: 0 0 0 auto;
+  width: min(28rem, 85%); border-left: 1px solid var(--lantern-border); --lui-sheet-from: 100%, 0; }
+.lui-sheet[data-placement="left"] .lui-sheet-panel { inset: 0 auto 0 0;
+  width: min(28rem, 85%); border-right: 1px solid var(--lantern-border); --lui-sheet-from: -100%, 0; }
+.lui-sheet[data-placement="top"] .lui-sheet-panel { inset: 0 0 auto;
+  max-height: 85%; border-bottom: 1px solid var(--lantern-border); --lui-sheet-from: 0, -100%; }
+.lui-sheet[data-placement="bottom"] .lui-sheet-panel { inset: auto 0 0;
+  max-height: 85%; border-top: 1px solid var(--lantern-border); --lui-sheet-from: 0, 100%; }
+.lui-sheet[data-closing] .lui-sheet-panel { animation: lui-sheet-out 200ms var(--lantern-ease) forwards; }
+.lui-sheet[data-closing] .lui-sheet-backdrop { animation: lui-fade-out 200ms var(--lantern-ease) forwards; }
+.lui-sheet-header { display: flex; align-items: center; gap: 0.75rem;
   padding: 0.85rem 1rem; border-bottom: 1px solid var(--lantern-border); flex-shrink: 0; }
 .lui-sheet-heading { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
-.lui-sheet-title { font-size: 0.95rem; font-weight: 650; letter-spacing: -0.01em; color: var(--lantern-fg); }
-.lui-sheet-close { display: inline-flex; border: none; background: none; padding: 0.25rem; cursor: pointer;
-  color: var(--lantern-fg-muted); border-radius: var(--lantern-radius-sm); line-height: 0; }
-.lui-sheet-close:hover { color: var(--lantern-fg); background: var(--lantern-surface-sunken); }
+.lui-sheet-close { margin-inline-start: auto; }
 .lui-sheet-body { flex: 1; overflow-y: auto; padding: 1rem; }
 .lui-sheet-footer { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem;
-  padding: 0.75rem 1rem; border-top: 1px solid var(--lantern-border); flex-shrink: 0;
-  background: var(--lantern-surface-raised); }
-
-@keyframes lui-fade-in { from { opacity: 0; } }
+  padding: 0.75rem 1rem; border-top: 1px solid var(--lantern-border); flex-shrink: 0; }
 @keyframes lui-fade-out { to { opacity: 0; } }
-@keyframes lui-sheet-in-right { from { transform: translateX(100%); } }
-@keyframes lui-sheet-out-right { to { transform: translateX(100%); } }
-@keyframes lui-sheet-in-left { from { transform: translateX(-100%); } }
-@keyframes lui-sheet-out-left { to { transform: translateX(-100%); } }
-@keyframes lui-sheet-in-top { from { transform: translateY(-100%); } }
-@keyframes lui-sheet-out-top { to { transform: translateY(-100%); } }
-@keyframes lui-sheet-in-bottom { from { transform: translateY(100%); } }
-@keyframes lui-sheet-out-bottom { to { transform: translateY(100%); } }
+@keyframes lui-sheet-in { from { transform: translate(var(--lui-sheet-from)); } }
+@keyframes lui-sheet-out { to { transform: translate(var(--lui-sheet-from)); } }
 @media (prefers-reduced-motion: reduce) {
   .lui-sheet-panel, .lui-sheet-backdrop { animation: none !important; }
 }
@@ -5143,8 +5056,6 @@ a.lui-waterfall-lane-inner:focus-visible {
 .lui-dt-chip .lui-icon { width: var(--lui-control-icon-sm); height: var(--lui-control-icon-sm); }
 
 .lui-action-bar-inline { gap: var(--lui-gap-4); }
-.lui-action-bar-more-trigger { box-sizing: border-box; height: var(--lui-control-h-sm); min-width: var(--lui-control-h-sm); padding-inline: var(--lui-control-px-sm); }
-.lui-action-bar-menu .lui-menu-trigger .lui-btn { height: var(--lui-control-h-sm); padding-inline: var(--lui-control-px-sm); font-size: var(--lui-control-font-sm); }
 .lui-dt-chromerow { gap: var(--lui-gap-8); }
 .lui-dt-chromerow .lui-dt-expand { margin-left: auto; }
 .lui-dt-chromerow .lui-tabs-list[data-size="sm"] { height: var(--lui-control-h-md); }
@@ -5213,7 +5124,6 @@ a.lui-waterfall-lane-inner:focus-visible {
 [data-lui-control-scale="legacy"] .lui-tabs-list[data-size="sm"] .lui-tab { height: auto; padding: 0.2rem 0.55rem; font-size: var(--lantern-text-sm); }
 [data-lui-control-scale="legacy"] .lui-tabs-list[data-variant="segmented"] { padding: 3px; }
 [data-lui-control-scale="legacy"] .lui-switch { min-height: 0; }
-[data-lui-control-scale="legacy"] .lui-action-bar-more-trigger { height: var(--lantern-control-h); min-width: 2rem; }
 [data-lui-control-scale="legacy"] .lui-dt-chromerow .lui-dt-search { height: var(--lantern-control-h); }
 [data-lui-control-scale="legacy"] .lui-dt-chromerow .lui-dt-chip { height: auto; padding: 0.2rem 0.5rem; }
 [data-lui-control-scale="legacy"] .lui-dt-chromerow .lui-dt-expand { box-sizing: border-box; width: var(--lantern-control-h); height: var(--lantern-control-h); min-height: var(--lantern-control-h); padding: 0; line-height: 1; }
@@ -5226,7 +5136,6 @@ a.lui-waterfall-lane-inner:focus-visible {
 [data-lui-control-scale="legacy"] .lui-switch[data-size="sm"] .lui-switch-track { height: 1.1rem; }
 [data-lui-control-scale="legacy"] .lui-switch[data-size="md"] .lui-switch-track { height: 1.35rem; }
 [data-lui-control-scale="legacy"] .lui-switch[data-size="lg"] .lui-switch-track { height: 1.6rem; }
-[data-lui-control-scale="legacy"] .lui-action-bar-menu .lui-menu-trigger .lui-action-bar-more-trigger { height: var(--lantern-control-h); }
 [data-lui-control-scale="legacy"] .lui-pg:not(.lui-pg-size) { box-sizing: content-box; }
 [data-lui-control-scale="legacy"] .lui-btn { line-height: normal; font-size: var(--lantern-text); }
 [data-lui-control-scale="legacy"] .lui-btn[data-size^="icon"] { padding: 0; }
@@ -5248,7 +5157,6 @@ a.lui-waterfall-lane-inner:focus-visible {
 [data-lui-control-scale="legacy"] .lui-field[data-size] .lui-select-native { padding: 0 1.9rem 0 var(--lantern-control-px); font-size: var(--lantern-text); line-height: normal; }
 [data-lui-control-scale="legacy"] .lui-select-native { padding-right: 1.9rem; }
 [data-lui-control-scale="legacy"] .lui-select-native-wrap .lui-select-caret { right: 0.6rem; width: 1.05em; height: 1.05em; font-size: 0.9em; }
-[data-lui-control-scale="legacy"] .lui-action-bar-more-trigger, [data-lui-control-scale="legacy"] .lui-action-bar-menu .lui-menu-trigger .lui-btn { padding-inline: 0.375rem; }
 [data-lui-control-scale="legacy"] .lui-btn:focus-visible { border-color: var(--lantern-ring); }
 [data-lui-control-scale="legacy"] .lui-btn:focus-visible,
 [data-lui-control-scale="legacy"] .lui-input-wrap:focus-within,

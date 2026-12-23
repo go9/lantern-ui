@@ -218,17 +218,12 @@ defmodule LanternUI.Charts do
   defp renamed(assigns) do
     {old, rest} = Map.split(assigns.rest, [:select_event, :hover_event, :width, :y_min])
 
-    for {name, _} <- old do
-      Deprecated.warn(
-        name,
-        %{
-          select_event: "on_select on <.time_series_chart>",
-          hover_event: "on_hover on <.time_series_chart>",
-          width: "a width on its container, which <.time_series_chart> fills",
-          y_min: ~s|baseline="auto" on <.time_series_chart>, which fits the axis to the values|
-        }[name]
-      )
-    end
+    Deprecated.warn_attrs(:time_series_chart, old,
+      select_event: "on_select",
+      hover_event: "on_hover",
+      width: "a width on its container, which the chart fills",
+      y_min: ~s|baseline="auto", which fits the axis to the values|
+    )
 
     Map.merge(assigns, %{
       rest: rest,
@@ -569,7 +564,7 @@ defmodule LanternUI.Charts do
 
   def sparkline(assigns) do
     {color, rest} = Map.pop(assigns.rest, :color)
-    if color, do: Deprecated.warn(:color, ~s|style="color: ..." on <.sparkline>|)
+    Deprecated.warn_attrs(:sparkline, %{color: color}, color: ~s|style="color: ..."|)
 
     rest = if color, do: Map.put_new(rest, :style, "color:#{color}"), else: rest
     assigns = assign(assigns, line: Plot.sparkline(assigns.series || []), rest: rest)
@@ -621,7 +616,7 @@ defmodule LanternUI.Charts do
 
   def chart_card(assigns) do
     if assigns.range_controls != [],
-      do: Deprecated.warn(:range_controls, "<:actions> in <.chart_card>")
+      do: Deprecated.warn_attrs(:chart_card, assigns, range_controls: "the actions slot")
 
     assigns = Shared.put_id(assigns, assigns.id, "chart-card")
 
@@ -728,8 +723,9 @@ defmodule LanternUI.Charts do
     Deprecated.warn(:line_chart, "<.time_series_chart>")
     {legend, rest} = Map.pop(assigns.rest, :legend)
 
-    if legend != nil,
-      do: Deprecated.warn(:legend, "<.time_series_chart>: it has a legend when it has two series")
+    Deprecated.warn_attrs(:line_chart, %{legend: legend != nil},
+      legend: "<.time_series_chart>, which has a legend when it has two series,"
+    )
 
     lines =
       for line <- assigns.series || [] do

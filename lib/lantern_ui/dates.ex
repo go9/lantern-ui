@@ -3,6 +3,8 @@ defmodule LanternUI.Dates do
   # What the date components share: the order of a date, the clock, words in other languages.
   # The settings are documented in `LanternUI.Components.DatePicker`.
 
+  import LanternUI.Shared, only: [translate: 1]
+
   @default "mm/dd/yyyy 12h"
   @keys %{"mm" => :month, "dd" => :day, "yyyy" => :year}
 
@@ -52,14 +54,6 @@ defmodule LanternUI.Dates do
         raise ArgumentError,
               ~s(a date format is such as "mm/dd/yyyy 12h", "dd.mm.yyyy" or "24h", got: ) <>
                 inspect(text)
-    end
-  end
-
-  @doc "`text` in the language of the page."
-  def translate(text) do
-    case Application.get_env(:lantern_ui, :translate) do
-      nil -> text
-      {module, function} -> apply(module, function, [text])
     end
   end
 

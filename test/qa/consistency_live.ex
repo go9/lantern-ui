@@ -163,16 +163,15 @@ defmodule LanternUI.QA.ConsistencyLive do
                 data-qa-size="sm"
               ><.icon name="chevron-down" /></.button>
             </.button_group>
-            <.menu
+            <.dropdown
               id="qa-consistency-menu"
               label="Actions"
-              trigger_class="lui-btn"
               data-qa-control="menu-trigger"
               data-qa-size="md"
             >
               <.menu_item>Duplicate</.menu_item>
               <.menu_item>Archive</.menu_item>
-            </.menu>
+            </.dropdown>
           </div>
         </section>
 

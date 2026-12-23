@@ -104,16 +104,16 @@ defmodule LanternUI.Components.Calendar do
           type="button"
           class="lui-cal-nav"
           data-part="prev"
-          aria-label={Dates.translate("Previous month")}
+          aria-label={Shared.translate("Previous month")}
           disabled={@first?}
         />
         <%!-- The browser adds the other months and years. --%>
         <span class="lui-cal-title">
-          <span><select data-part="month" aria-label={Dates.translate("month")}><option>
+          <span><select data-part="month" aria-label={Shared.translate("month")}><option>
             {Dates.month(@shown)}
           </option></select></span><span><select
             data-part="year"
-            aria-label={Dates.translate("year")}
+            aria-label={Shared.translate("year")}
           ><option>{@shown.year}</option></select></span>
         </span>
         <span class="lui-sr-only" aria-live="polite">{@title}</span>
@@ -121,7 +121,7 @@ defmodule LanternUI.Components.Calendar do
           type="button"
           class="lui-cal-nav"
           data-part="next"
-          aria-label={Dates.translate("Next month")}
+          aria-label={Shared.translate("Next month")}
           disabled={@last?}
         />
       </div>

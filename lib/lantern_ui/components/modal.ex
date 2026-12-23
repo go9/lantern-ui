@@ -1,128 +1,103 @@
 defmodule LanternUI.Components.Modal do
   @moduledoc """
-  Modal dialog on the shared overlay runtime (focus trap, Escape/outside
-  dismissal, `prefers-reduced-motion`-aware fade).
+  `modal/1` is a window over the page that keeps the focus until it is closed.
 
-      <.modal id="confirm-delete">
-        <h2>Delete 3 objects?</h2>
-        <p>This cannot be undone.</p>
-        <.button phx-click={LanternUI.close_dialog("confirm-delete")}>Cancel</.button>
-        <.button variant="solid" color="danger" phx-click="delete">Delete</.button>
-      </.modal>
-
-      <.button phx-click={LanternUI.open_dialog("confirm-delete")}>Delete…</.button>
-
-  Open and close it from the client with
-  `LanternUI.open_dialog/1` / `close_dialog/1` (JS commands) or from the server
-  with `LanternUI.open_dialog(socket, id)` / `close_dialog(socket, id)`.
-  Animation-tuning attrs (`animation*`) are accepted and have no effect;
-  the fade duration comes from the `--lantern-duration` token.
-
-  The dialog is Zag-driven (a `@zag-js/dialog` state machine, loaded on
-  demand): the hook root carries `data-zag` plus `data-scope="dialog"` /
-  `data-part` anatomy, and Zag owns open state, focus trap + return, scroll
-  lock, Escape/outside dismissal, and initial focus. Styling stays `lui-*`
-  tokens. The server owns `open` via `data-open` (a patch asserting it
-  re-opens, withdrawing it closes); `controlled` makes the server value
-  strict truth with `on_change` fan-out.
-
-  Hand-rolled `LanternModal` roots without `data-zag` keep the legacy hook
-  behavior, so existing `open_dialog/close_dialog` call sites keep working;
-  new markup should use this component.
+  Use `alert_dialog` for a yes or no before something that cannot be undone, and `sheet` when
+  people need to see the page beside it.
   """
   use Phoenix.Component
 
   alias LanternUI.Class
+  alias LanternUI.Components.Button
+  alias LanternUI.Components.Icon
+  alias LanternUI.Deprecated
   alias LanternUI.Shared
 
-  attr(:id, :string, required: true, doc: "Stable DOM id used by open_dialog/close_dialog.")
-  attr(:open, :boolean, default: false, doc: "render already open (server-driven modals)")
-  attr(:on_open, Phoenix.LiveView.JS, default: nil, doc: "JS command run when the modal opens.")
-  attr(:on_close, Phoenix.LiveView.JS, default: nil, doc: "JS command run when the modal closes.")
-  attr(:class, :any, default: nil, doc: "Extra classes on the dialog panel.")
-  attr(:container_class, :any, default: nil, doc: "Extra classes on the overlay root.")
-  attr(:backdrop_class, :any, default: nil, doc: "Extra classes on the dimmed backdrop.")
-  attr(:close_on_esc, :boolean, default: true, doc: "Close when Escape is pressed.")
+  @doc """
+  A window over the page. `LanternUI.open_dialog/1` and `close_dialog/1` open and close it:
 
-  attr(:close_on_outside_click, :boolean,
-    default: true,
-    doc: "Close when the backdrop is clicked."
+      <.button phx-click={LanternUI.open_dialog("rename")}>Rename</.button>
+
+      <.modal id="rename" title="Rename the project">
+        <form phx-submit="rename">
+          <.input name="name" label="New name" value={@name} />
+          <.button variant="solid">Rename</.button>
+        </form>
+      </.modal>
+
+  From the server that is `LanternUI.close_dialog(socket, "rename")`. The server can also own
+  the state. Then `on_close` tells it that people closed the window:
+
+      <.modal id="edit" title="Edit" open={@editing} on_close={JS.push("stop-editing")}>
+        Loaded when it opens
+      </.modal>
+
+  The focus goes to the first field, or to the element with `autofocus`, and back to where it
+  was after closing. Without a `title`, the first heading inside is the name for screen readers.
+  Without a heading, give it an `aria-label`.
+  """
+  attr(:id, :string, required: true, doc: "DOM id, for `open_dialog` and `close_dialog`.")
+  attr(:title, :string, default: nil, doc: "Heading, and the name for screen readers.")
+
+  attr(:open, :boolean,
+    default: false,
+    doc: "Whether it is open. A change on the server opens or closes it."
   )
 
-  attr(:prevent_closing, :boolean, default: false, doc: "Block Escape and outside-click close.")
-  attr(:hide_close_button, :boolean, default: false, doc: "Hide the built-in close control.")
-  attr(:role, :string, default: "dialog", doc: "ARIA role for the dialog panel.")
-  attr(:aria_label, :string, default: nil, doc: "Accessible name for the dialog panel.")
-  attr(:aria_labelledby, :string, default: nil, doc: "Id of the dialog title element.")
-  attr(:aria_describedby, :string, default: nil, doc: "Id of the dialog description element.")
-
-  attr(:initial_focus, :string,
+  attr(:on_close, Phoenix.LiveView.JS,
     default: nil,
-    doc: "Selector for the element or region that receives focus when opened."
+    doc: "Runs when it closes, unless the server closed it with `open`."
   )
+
+  attr(:close_on_outside_click, :boolean, default: true, doc: "Close with a click outside.")
+
+  attr(:prevent_closing, :boolean,
+    default: false,
+    doc: "Only your own button closes it: no Escape, no click outside, no close button."
+  )
+
+  attr(:hide_close_button, :boolean, default: false, doc: "Leave out the button in the corner.")
 
   attr(:placement, :string,
     default: "center",
     values: ~w(center top),
-    doc: "Vertical panel placement within the viewport."
+    doc: "`top` keeps the top edge still when the content changes height."
   )
 
-  attr(:animation, :string,
-    default: nil,
-    doc: "Accepted; has no effect, the fade is token-driven."
+  attr(:class, :any, default: nil, doc: "Extra classes on the window. It is at most 28rem wide.")
+  attr(:aria_label, :string, default: nil, doc: "Deprecated. Use `aria-label`.")
+  attr(:aria_labelledby, :string, default: nil, doc: "Deprecated. Use `aria-labelledby`.")
+
+  attr(:rest, :global,
+    doc: "HTML attributes. `role` and `aria-*` names go to the window, the rest around it."
   )
 
-  attr(:animation_enter, :string, default: nil, doc: "Accepted; has no effect.")
-  attr(:animation_leave, :string, default: nil, doc: "Accepted; has no effect.")
-
-  attr(:controlled, :boolean,
-    default: false,
-    doc: "Strict server-driven open state: `open` is truth, patches flow into the machine."
-  )
-
-  attr(:on_change, :string,
-    default: nil,
-    doc: "Server event pushed on open change (`lantern:dialog:open/close` replies)."
-  )
-
-  attr(:on_change_client, :string,
-    default: nil,
-    doc: "Bubbling DOM CustomEvent dispatched on open change."
-  )
-
-  attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
-  slot(:inner_block, required: true, doc: "Dialog body content.")
+  slot(:inner_block, required: true, doc: "The content.")
 
   def modal(assigns) do
+    Deprecated.warn_attrs(:modal, assigns,
+      aria_label: "aria-label",
+      aria_labelledby: "aria-labelledby"
+    )
+
     ~H"""
     <div
       id={@id}
-      class={Class.merge(["lui-modal", @container_class])}
+      class="lui-modal"
       popover="manual"
       phx-hook="LanternModal"
-      phx-mounted={Shared.ignore_zag_attrs("dialog")}
+      phx-mounted={Shared.ignore_popup_attrs("dialog")}
       data-zag
-      data-role={@role}
-      data-open={@open || nil}
-      data-controlled={@controlled || nil}
-      data-value={if @controlled, do: to_string(@open)}
-      data-default-value={unless @controlled, do: to_string(@open)}
-      data-close-on-esc={to_string(@close_on_esc and not @prevent_closing)}
-      data-close-on-outside={to_string(@close_on_outside_click and not @prevent_closing)}
-      data-prevent-closing={@prevent_closing || nil}
-      data-on-open={@on_open}
+      data-open={@open}
+      data-close-on-outside={@close_on_outside_click != false}
+      data-prevent-closing={@prevent_closing}
       data-on-close={@on_close}
-      data-title-id={@aria_labelledby}
-      data-description-id={@aria_describedby}
-      data-initial-focus={@initial_focus}
-      data-placement={@placement}
-      data-on-change={@on_change}
-      data-on-change-client={@on_change_client}
+      data-placement={@placement || "center"}
       hidden={!@open}
-      {@rest}
+      {Shared.around_dialog_attrs(@rest)}
     >
       <div
-        class={Class.merge(["lui-modal-backdrop", @backdrop_class])}
+        class="lui-modal-backdrop"
         id={"dialog:#{@id}:backdrop"}
         data-scope="dialog"
         data-part="backdrop"
@@ -134,23 +109,28 @@ defmodule LanternUI.Components.Modal do
           id={"dialog:#{@id}:content"}
           data-scope="dialog"
           data-part="content"
-          role={@role}
           aria-modal="true"
-          aria-label={@aria_label}
-          aria-labelledby={@aria_labelledby}
-          aria-describedby={@aria_describedby}
+          {Shared.dialog_attrs(@rest,
+            role: "dialog",
+            "aria-label": @aria_label,
+            "aria-labelledby": @aria_labelledby || (@title && "dialog:#{@id}:title")
+          )}
         >
-          <button
-            :if={!@hide_close_button and !@prevent_closing}
+          <Button.button
+            :if={!@hide_close_button && !@prevent_closing}
             type="button"
+            size="icon-sm"
+            variant="ghost"
             class="lui-modal-close"
             id={"dialog:#{@id}:close"}
             data-scope="dialog"
             data-part="close-trigger"
-            aria-label="Close"
+            data-no-autofocus
+            aria-label={Shared.translate("Close")}
           >
-            <LanternUI.Components.Icon.icon name="x-mark" />
-          </button>
+            <Icon.icon name="x-mark" />
+          </Button.button>
+          <h2 :if={@title} id={"dialog:#{@id}:title"} class="lui-modal-title">{@title}</h2>
           {render_slot(@inner_block)}
         </div>
       </div>

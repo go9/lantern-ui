@@ -2206,17 +2206,11 @@ const LanternSheet = lazyZag(() => import("./zag/sheet.js").then((m) => m.Lanter
 
 // ── Dropdown menu ────────────────────────────────────────────────────────────
 //
-// Zag-driven (`@zag-js/menu`, on-demand chunk, shared with `LanternMenu`).
+// Zag-driven (`@zag-js/menu`, on-demand chunk).
 // The hook root carries `data-zag`; the machine owns open state, arrow-key /
 // Home/End navigation, typeahead, and positioning. Any `[role="menuitem"]`
 // click still closes. No legacy path: every dropdown renders `data-zag`.
 const LanternDropdown = lazyZag(() => import("./zag/menu.js").then((m) => m.LanternZagDropdown))
-
-// Menu button: Zag-driven (`@zag-js/menu`, same on-demand chunk as the
-// dropdown). The component owns the trigger button, so the machine `ids`
-// override keeps its stable `…-trigger` / `…-menu` ids. No legacy path:
-// every menu renders `data-zag`. Menubar below stays on its dedicated hook.
-const LanternMenu = lazyZag(() => import("./zag/menu.js").then((m) => m.LanternZagMenu))
 
 // Menubar: one horizontal row of role=menuitem triggers with roving tabindex
 // (ArrowLeft/ArrowRight wrap, Home/End jump). ArrowDown/Enter/Space open the
@@ -2244,8 +2238,7 @@ const LanternMenubar = {
     this.openTrigger = null
     this.cleanup = []
 
-    const triggers = this.triggers()
-    triggers.forEach((t, i) => t.setAttribute("tabindex", i === 0 ? "0" : "-1"))
+    this.updated()
 
     this.el.addEventListener("click", (e) => {
       const trigger = e.target.closest('[data-part="trigger"]')
@@ -2303,6 +2296,13 @@ const LanternMenubar = {
         this.close()
       }
     })
+  },
+
+  // One tab stop, also when a patch adds, disables or enables a menu.
+  updated() {
+    const triggers = this.triggers()
+    const stop = triggers.find((t) => t.getAttribute("tabindex") === "0") || triggers[0]
+    triggers.forEach((t) => t.setAttribute("tabindex", t === stop ? "0" : "-1"))
   },
 
   triggers() {
@@ -3267,7 +3267,6 @@ export const Hooks = {
   LanternCommand,
   LanternSheet,
   LanternDropdown,
-  LanternMenu,
   LanternMenubar,
   LanternTooltip,
   LanternToast,
@@ -3299,7 +3298,6 @@ export {
   LanternCommand,
   LanternSheet,
   LanternDropdown,
-  LanternMenu,
   LanternMenubar,
   LanternTooltip,
   LanternToast,

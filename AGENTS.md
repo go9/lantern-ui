@@ -38,6 +38,7 @@ BASE=http://127.0.0.1:4013 CHROME_PATH="/Applications/Brave Browser.app/Contents
 ## Rules
 
 - Public attrs and slots are API. Before 1.0 they may go without a deprecation step: Phoenix warns about an unknown one at compile time. Each removal and rename needs a line in `docs/UPGRADING.md` that says what to write instead, and one in `CHANGELOG.md`.
+- In a widget that Lantern draws itself, a value that changes on the server always wins; until then, what the person did stays. No `controlled` attr for that. Native fields work as in HTML.
 - Style with `lui-*` classes and `--lantern-*` tokens. No hardcoded colours, no arbitrary pixel values.
 - Grouped lists / group headers are banned. Lists are flat: a status column on each row, filter chips with counts.
 - Hooks must be safe to destroy at any time (`destroyed()` runs on every LiveView redirect, even if `mounted()` returned early).

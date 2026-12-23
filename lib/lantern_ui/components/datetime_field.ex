@@ -135,7 +135,7 @@ defmodule LanternUI.Components.DatetimeField do
         type="button"
         class="lui-dtf-btn"
         data-part="clear"
-        aria-label={Dates.translate("Clear")}
+        aria-label={Shared.translate("Clear")}
         tabindex="-1"
       >×</button>
       {render_slot(@suffix)}
@@ -143,9 +143,9 @@ defmodule LanternUI.Components.DatetimeField do
     """
   end
 
-  defp label("date"), do: Dates.translate("Date")
-  defp label("time"), do: Dates.translate("Time")
-  defp label("datetime"), do: Dates.translate("Date and time")
+  defp label("date"), do: Shared.translate("Date")
+  defp label("time"), do: Shared.translate("Time")
+  defp label("datetime"), do: Shared.translate("Date and time")
 
   defp parts(mode, assigns, value) do
     %{date: date, clock: clock} = Dates.format(assigns.format)
@@ -165,12 +165,12 @@ defmodule LanternUI.Components.DatetimeField do
 
       %{
         key: key,
-        label: if(key == :meridiem, do: "AM/PM", else: Dates.translate("#{key}")),
+        label: if(key == :meridiem, do: "AM/PM", else: Shared.translate("#{key}")),
         before: before,
         placeholder: placeholder,
         number: number,
         text: text,
-        spoken: if(key == :meridiem or text == nil, do: text || Dates.translate("empty"))
+        spoken: if(key == :meridiem or text == nil, do: text || Shared.translate("empty"))
       }
     end
   end

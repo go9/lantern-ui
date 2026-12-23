@@ -1,101 +1,73 @@
 defmodule LanternUI.Components.Tooltip do
   @moduledoc """
-  Tooltip shown on hover and focus of its trigger.
+  `tooltip/1` shows a short hint when people hover over a control or move the focus to it.
 
-  The tip is Zag-driven (a `@zag-js/tooltip` state machine, loaded on
-  demand): the hook root carries `data-zag` plus `data-scope="tooltip"` /
-  `data-part` anatomy, and Zag owns open state, hover/focus timing, and
-  positioning. Styling stays `lui-*` tokens. Two modes:
-
-    * client (default) — Zag owns open state; hover/focus timing is the
-      machine's `openDelay` (`delay` attr).
-    * server-driven (`controlled`) — the server value (`open`) is truth;
-      opens flow out through `on_change`, patches flow in.
+  A phone has no hover, so never put something there that people need.
   """
   use Phoenix.Component
 
   alias LanternUI.Class
   alias LanternUI.Shared
 
-  attr(:id, :string,
-    default: nil,
-    doc: "Stable DOM id for the tooltip hook; auto-generated when omitted."
-  )
+  @doc """
+  Shows a hint beside the control inside it.
 
-  attr(:value, :string, default: nil, doc: "Plain-text tip when no :content slot is given.")
+      <.tooltip value="Copies the invite link">
+        <.button phx-click="copy">Copy link</.button>
+      </.tooltip>
+
+  Use the `content` slot for more than text:
+
+      <.tooltip placement="bottom">
+        <.button phx-click="search">Search</.button>
+        <:content>Search <.kbd keys={[:command, "K"]} size="xs" /></:content>
+      </.tooltip>
+
+  The hint is the control's description (`aria-describedby`), not its name. An icon button
+  needs a `label`, and that already comes with a tooltip.
+
+  Around text or a disabled control the tooltip itself is the tab stop, so the keyboard
+  reaches it too.
+  """
+  attr(:id, :string, default: nil, doc: "DOM id. Generated when left out.")
+
+  attr(:value, :string,
+    default: nil,
+    doc: "The hint, as plain text. Without one there is no tooltip."
+  )
 
   attr(:placement, :string,
     default: "top",
     values: ~w(top bottom left right),
-    doc: "Preferred side of the trigger; may flip for viewport fit."
+    doc: "Side of the control. It flips when there is no room."
   )
 
-  attr(:delay, :integer, default: 200, doc: "Milliseconds before the tip appears on hover/focus.")
-  attr(:arrow, :boolean, default: true, doc: "Show the small pointer arrow toward the trigger.")
-
-  attr(:controlled, :boolean,
-    default: false,
-    doc: "Server-driven open state: `open` is truth, patches flow into the machine."
-  )
-
-  attr(:open, :boolean,
-    default: nil,
-    doc: "Open state for `controlled` mode (client mode ignores it)."
-  )
-
-  attr(:on_change, :string,
-    default: nil,
-    doc: "Server event pushed on open change (`lantern:tooltip:set-open` replies)."
-  )
-
-  attr(:on_change_client, :string,
-    default: nil,
-    doc: "Bubbling DOM CustomEvent dispatched on open change."
-  )
-
-  attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
-  attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
-  slot(:inner_block, required: true, doc: "Trigger element that shows the tip.")
-  slot(:content, doc: "Rich tip body; overrides `value` when present.")
+  attr(:delay, :integer, default: 200, doc: "Milliseconds of hovering before it shows.")
+  attr(:class, :any, default: nil, doc: "Extra classes on the element around the control.")
+  attr(:rest, :global, doc: "HTML attributes for the element around the control.")
+  slot(:inner_block, required: true, doc: "The control.")
+  slot(:content, doc: "The hint, when it is more than text. Replaces `value`.")
 
   def tooltip(assigns) do
-    assigns =
-      assigns
-      |> Shared.put_id(assigns.id, "tooltip")
-      |> assign(:open_json, Jason.encode!(assigns.open || false))
+    assigns = Shared.put_id(assigns, assigns.id, "tooltip")
 
     ~H"""
     <span
       id={@id}
       class={Class.merge(["lui-tooltip-wrap", @class])}
       phx-hook="LanternTooltip"
-      phx-mounted={Shared.ignore_zag_attrs("tooltip")}
+      phx-mounted={Shared.ignore_popup_attrs("tooltip")}
       data-zag
-      data-placement={@placement}
-      data-delay={@delay}
-      data-controlled={@controlled || nil}
-      data-value={if @controlled, do: @open_json}
-      data-default-value={unless @controlled, do: @open_json}
-      data-on-change={@on_change}
-      data-on-change-client={@on_change_client}
+      data-placement={@placement || "top"}
+      data-delay={@delay || 200}
       {@rest}
     >
-      <span data-scope="tooltip" data-part="trigger" class="lui-tooltip-trigger" tabindex="0">
+      <span data-scope="tooltip" data-part="trigger" class="lui-tooltip-trigger">
         {render_slot(@inner_block)}
       </span>
       <span data-scope="tooltip" data-part="positioner" popover="manual">
         <span data-scope="tooltip" data-part="content" class="lui-tooltip" role="tooltip" hidden>
-          <%= if @content != [] do %>
-            {render_slot(@content)}
-          <% else %>
-            {@value}
-          <% end %>
-          <span
-            :if={@arrow}
-            class="lui-tooltip-arrow"
-            data-scope="tooltip"
-            data-part="arrow"
-          ></span>
+          {if @content == [], do: @value, else: render_slot(@content)}
         </span>
       </span>
     </span>

@@ -2,8 +2,13 @@
 
 ## 0.13 (unreleased)
 
+Needs `phoenix_live_view` 1.1.1 or later (`~> 1.1 and >= 1.1.1`).
+
 The compiler warns about each removed attribute or slot, and about a removed value when you
 write it as a plain string. What still works until 1.0 warns too.
+
+An optional attribute that is `nil` has its default. The words that Lantern writes itself, such as
+"Close", can be translated: see `config :lantern_ui, :translate` in the `LanternUI` module.
 
 ### Badges, alerts, cards and the other basics
 
@@ -65,6 +70,45 @@ one made from the start field.
 `date_range_popover` uses `button`, `icon` and `error`, so its classes
 `lui-date-range-popover__calendar-icon`, `__trigger-text`, `__chevron`, `__error` and
 `__label` are gone. Style the button through `lui-date-range-popover__trigger`.
+
+### Popups and menus
+
+| Before | Now |
+|---|---|
+| `on_open` on `modal`, `sheet` | Put it in the button: `phx-click={LanternUI.open_dialog(JS.push("load"), "edit")}` |
+| `close_on_esc` on `modal`, `alert_dialog`, `sheet` | `prevent_closing` on `modal` and `sheet`, when Escape may not close it |
+| `container_class`, `backdrop_class` on `modal`, `alert_dialog`, `sheet` | CSS on `.lui-modal`, `.lui-modal-backdrop`, `.lui-sheet`, `.lui-sheet-backdrop` |
+| `controlled`, `on_change`, `on_change_client` on `modal` | `open` and `on_close` |
+| `initial_focus` on `modal` | `autofocus` on the element |
+| `aria_describedby` on `modal` | `aria-describedby` |
+| `on_change_client` on `sheet`, `popover` | `on_close` |
+| `open_on_hover`, `open_on_focus` on `popover` | `tooltip` |
+| `target` on `popover` | Nothing: it had no effect |
+| `controlled`, `open`, `on_change`, `on_change_client` on `tooltip` | `popover`, when the server has to open it |
+| `arrow` on `tooltip` | Nothing: there is no arrow |
+| `controlled`, `open`, `on_change`, `on_change_client` on `dropdown`, `menu` | `popover` with `open` and `on_close` |
+| `container_class` on `dropdown`, `menu` | `class` on an element around it |
+| `open_on_hover`, `hover_open_delay`, `hover_close_delay` on `dropdown` | Nothing: a click opens it |
+| `trigger_class` on `menubar_menu` | CSS on `.lui-menubar-trigger` |
+| `animation`, `animation_enter`, `animation_leave` on `modal`, `sheet`, `dropdown` | Nothing: they had no effect |
+| `menu` | still works and warns: `dropdown`. It takes the same items; what was in `:trigger` goes in a `button` in `:toggle` |
+| `aria_label`, `aria_labelledby` on `modal` | still works and warns: `aria-label`, `aria-labelledby`, or `title` |
+| `toggle_class` on `dropdown` | still works and warns: a `button` in `:toggle` |
+| `controlled` on `popover` and `sheet` | still works and warns: `open` alone does it |
+| `on_change` on `popover` and `sheet` | still works and warns: `on_close` |
+
+What changed without a new attribute:
+
+- `open` on `modal`, `sheet` and `popover` follows the server when it changes. Until then, what the
+  person did stays. When people can close it, set `on_close`, so your assign can follow.
+- `LanternUI.close_dialog` also closes a popover. It replaces the event `lantern:popover:set-open`.
+- Selectors: `.lui-menu-panel` and `.lui-menu-item` are `.lui-dropdown-menu` and
+  `.lui-dropdown-item`, `.lui-menu` is `.lui-dropdown`, and the menu's `<id>-trigger` and
+  `<id>-menu` are `#<id> [data-part=trigger]` and `#<id> [data-part=content]`.
+- The hook `LanternMenu` is gone. A list of hooks written by hand can lose it.
+- A popover is at most 24rem wide. For a wider one set `max-width` in your own CSS.
+- A sheet at the side is at most 85% of the screen wide, so the page stays visible on a phone.
+- The button in the `:toggle` slot of a dropdown, or in a popover, never submits the form around it.
 
 ## 0.9.x to 0.10.x
 
@@ -141,9 +185,7 @@ one made from the start field.
   namespace. Apps can keep helpers named `parse_date/1`, `format_date/1`, or
   similar without renaming them to avoid a LanternUI import conflict.
 
-There is no new package dependency or raised runtime floor in the release diff:
-`elixir: "~> 1.15"`, `phoenix_live_view: "~> 1.0"`, and `jason: "~> 1.0"` remain.
-The library does not add a Flop dependency. The Zag chunks and ESM loading
+There is no new package dependency. The library does not add a Flop dependency. The Zag chunks and ESM loading
 requirements were introduced before 0.9.0; apps already using LanternUI's
 on-demand Zag widgets should continue serving `priv/static/chunks/` and
 `priv/static/zag/` and using an ESM build with splitting (or the standalone

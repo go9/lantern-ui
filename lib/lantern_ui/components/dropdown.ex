@@ -1,131 +1,90 @@
 defmodule LanternUI.Components.Dropdown do
   @moduledoc """
-  Dropdown menu on the shared overlay runtime (anchored placement, focus
-  return, Escape/outside dismissal, arrow-key item navigation).
+  `dropdown/1` is a button that opens a list of actions and links.
 
-      <.dropdown id="row-actions" placement="bottom-end">
-        <:toggle>
-          <.button size="icon" aria-label="Actions"><.icon name="ellipsis-horizontal" /></.button>
-        </:toggle>
-        <.dropdown_header>object.png</.dropdown_header>
-        <.dropdown_button phx-click="download">Download</.dropdown_button>
-        <.dropdown_link navigate="/preview">Preview</.dropdown_link>
-        <.dropdown_separator />
-        <.dropdown_button phx-click="delete" data-danger>Delete</.dropdown_button>
-      </.dropdown>
+  The items are `dropdown_button/1` and `dropdown_link/1`. `dropdown_header/1`,
+  `dropdown_separator/1` and `dropdown_custom/1` go between them.
 
-  The family: `dropdown`, `dropdown_header`,
-  `dropdown_separator`, `dropdown_link`, `dropdown_button`, `dropdown_custom`.
-  `dropdown_header/1` labels a section, `dropdown_separator/1` divides sections,
-  and `dropdown_custom/1` provides non-item content. Use `dropdown_link/1` for
-  navigation and `dropdown_button/1` for actions.
-  Hover-open and animation-tuning attrs are accepted and have no effect;
-  open/close is click/keyboard-driven and the fade is token-driven.
-
-  The menu is Zag-driven (a `@zag-js/menu` state machine, loaded on demand):
-  the hook root carries `data-zag` plus `data-scope="menu"` / `data-part`
-  anatomy, and Zag owns open state, arrow-key/Home/End navigation,
-  typeahead, and positioning. Styling stays `lui-*` tokens. Two modes:
-
-    * client (default) — Zag owns open state.
-    * server-driven (`controlled`) — the server value (`open`) is truth;
-      opens flow out through `on_change`, patches flow in.
+  To choose a value in a form use `select`. For content that is not a list use `popover`.
   """
   use Phoenix.Component
 
   alias LanternUI.Class
+  alias LanternUI.Components.Button
+  alias LanternUI.Components.Icon
+  alias LanternUI.Deprecated
   alias LanternUI.Shared
 
-  attr(:id, :string,
-    default: nil,
-    doc: "Stable DOM id for the dropdown hook; auto-generated when omitted."
-  )
+  @item_colors ~w(neutral danger)
 
-  attr(:label, :string, default: nil, doc: "default toggle button text when no :toggle slot")
-  attr(:class, :any, default: nil, doc: "classes for the menu panel")
-  attr(:container_class, :any, default: nil, doc: "Extra classes on the dropdown root wrapper.")
-  attr(:toggle_class, :any, default: nil, doc: "Classes on the default toggle button.")
-  attr(:disabled, :boolean, default: false, doc: "Render disabled and non-interactive.")
+  @doc """
+  Opens a list of actions.
+
+      <.dropdown label="Actions">
+        <.dropdown_button phx-click="rename">Rename</.dropdown_button>
+        <.dropdown_link navigate="/projects/1/settings">Settings</.dropdown_link>
+        <.dropdown_separator />
+        <.dropdown_button color="danger" phx-click="delete">Delete</.dropdown_button>
+      </.dropdown>
+
+  Put another button in the `toggle` slot, for example an icon:
+
+      <.dropdown placement="bottom-end">
+        <:toggle>
+          <.button size="icon" variant="ghost" label="File actions">
+            <.icon name="ellipsis-horizontal" />
+          </.button>
+        </:toggle>
+        <.dropdown_button phx-click="download">Download</.dropdown_button>
+      </.dropdown>
+
+  Choosing an item, Escape and a click outside close it. The arrow keys, Home, End and the
+  first letters of an item move through it.
+  """
+  attr(:id, :string, default: nil, doc: "DOM id. Generated when left out.")
+  attr(:label, :string, default: nil, doc: "Text of the button.")
+  attr(:disabled, :boolean, default: false, doc: "Disables the button with the `label`.")
 
   attr(:placement, :string,
     default: "bottom-start",
     values: ~w(bottom-start bottom-end top-start top-end),
-    doc: "Where the menu anchors relative to the toggle."
+    doc: "Side of the button, and the edge they share. It flips when there is no room."
   )
 
-  attr(:animation, :string, default: nil, doc: "Accepted; has no effect.")
-  attr(:animation_enter, :string, default: nil, doc: "Accepted; has no effect.")
-  attr(:animation_leave, :string, default: nil, doc: "Accepted; has no effect.")
-
-  attr(:open_on_hover, :boolean,
-    default: false,
-    doc: "Accepted; has no effect, the menu opens by click or keyboard."
-  )
-
-  attr(:hover_open_delay, :integer, default: nil, doc: "Accepted; has no effect.")
-  attr(:hover_close_delay, :integer, default: nil, doc: "Accepted; has no effect.")
-
-  attr(:controlled, :boolean,
-    default: false,
-    doc: "Server-driven open state: `open` is truth, patches flow into the machine."
-  )
-
-  attr(:open, :boolean,
-    default: nil,
-    doc: "Open state for `controlled` mode (client mode ignores it)."
-  )
-
-  attr(:on_change, :string,
-    default: nil,
-    doc: "Server event pushed on open change (`lantern:menu:set-open` replies)."
-  )
-
-  attr(:on_change_client, :string,
-    default: nil,
-    doc: "Bubbling DOM CustomEvent dispatched on open change."
-  )
-
-  attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
-  slot(:toggle, doc: "Custom trigger; defaults to a button using label.")
-  slot(:inner_block, required: true, doc: "Menu items (buttons, links, separators).")
+  attr(:class, :any, default: nil, doc: "Extra classes on the list.")
+  attr(:toggle_class, :any, default: nil, doc: "Deprecated. Use the `toggle` slot.")
+  attr(:rest, :global, doc: "HTML attributes for the element around the button.")
+  slot(:toggle, doc: "Your own `button`, instead of `label`.")
+  slot(:inner_block, required: true, doc: "The items.")
 
   def dropdown(assigns) do
-    assigns =
-      assigns
-      |> Shared.put_id(assigns.id, "dropdown")
-      |> assign(:open_json, Jason.encode!(assigns.open || false))
+    Deprecated.warn_attrs(:dropdown, assigns, toggle_class: "the toggle slot")
+    assigns = Shared.put_id(assigns, assigns.id, "dropdown")
 
     ~H"""
     <div
       id={@id}
-      class={Class.merge(["lui-dropdown", @container_class])}
+      class="lui-dropdown"
       phx-hook="LanternDropdown"
-      phx-mounted={Shared.ignore_zag_attrs("menu")}
+      phx-mounted={Shared.ignore_popup_attrs("menu")}
       data-zag
-      data-placement={@placement}
-      data-controlled={@controlled || nil}
-      data-value={if @controlled, do: @open_json}
-      data-default-value={unless @controlled, do: @open_json}
-      data-disabled={@disabled || nil}
-      data-on-change={@on_change}
-      data-on-change-client={@on_change_client}
+      data-placement={@placement || "bottom-start"}
       {@rest}
     >
-      <div data-scope="menu" data-part="trigger" class="lui-dropdown-trigger">
-        <%= if @toggle == [] do %>
-          <LanternUI.Components.Button.button
-            type="button"
-            disabled={@disabled}
-            class={@toggle_class}
-            aria-haspopup="menu"
-            aria-expanded="false"
-          >
-            {@label}
-            <LanternUI.Components.Icon.icon name="chevron-down" />
-          </LanternUI.Components.Button.button>
-        <% else %>
-          {render_slot(@toggle)}
-        <% end %>
+      <div data-scope="menu" data-part="trigger">
+        <Button.button
+          :if={@toggle == []}
+          type="button"
+          disabled={@disabled}
+          class={@toggle_class}
+          aria-haspopup="menu"
+          aria-expanded="false"
+          aria-label={!@label && Shared.translate("Actions")}
+        >
+          {@label}
+          <Icon.icon name="chevron-down" />
+        </Button.button>
+        {render_slot(@toggle)}
       </div>
 
       <div data-scope="menu" data-part="positioner" popover="manual">
@@ -143,55 +102,22 @@ defmodule LanternUI.Components.Dropdown do
     """
   end
 
-  attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
-  attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
-  slot(:inner_block, required: true, doc: "Header label content.")
+  @doc """
+  An item that runs an action.
 
-  def dropdown_header(assigns) do
-    ~H"""
-    <div class={Class.merge(["lui-dropdown-header", @class])} {@rest}>
-      {render_slot(@inner_block)}
-    </div>
-    """
-  end
-
-  attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
-  attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
-
-  def dropdown_separator(assigns) do
-    ~H"""
-    <div class={Class.merge(["lui-dropdown-separator", @class])} role="separator" {@rest}></div>
-    """
-  end
-
-  attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
-  attr(:disabled, :boolean, default: false, doc: "Render disabled and non-interactive.")
-
-  attr(:rest, :global,
-    include: ~w(navigate patch href method download target),
-    doc: "Arbitrary HTML/`phx-*` attributes passed through."
+      <.dropdown_button phx-click="archive"><.icon name="folder" /> Archive</.dropdown_button>
+      <.dropdown_button color="danger" phx-click="delete">Delete</.dropdown_button>
+  """
+  attr(:color, :string,
+    default: "neutral",
+    values: @item_colors,
+    doc: "`danger` for what cannot be undone."
   )
 
-  slot(:inner_block, required: true, doc: "Link menu item label.")
-
-  def dropdown_link(assigns) do
-    ~H"""
-    <.link
-      class={Class.merge(["lui-dropdown-item", @class])}
-      role="menuitem"
-      data-disabled={@disabled || nil}
-      tabindex="-1"
-      {@rest}
-    >
-      {render_slot(@inner_block)}
-    </.link>
-    """
-  end
-
-  attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
-  attr(:disabled, :boolean, default: false, doc: "Render disabled and non-interactive.")
-  attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
-  slot(:inner_block, required: true, doc: "Button menu item label.")
+  attr(:disabled, :boolean, default: false, doc: "Dims it, and the arrow keys skip it.")
+  attr(:class, :any, default: nil, doc: "Extra classes.")
+  attr(:rest, :global, doc: "HTML and `phx-*` attributes for the button.")
+  slot(:inner_block, required: true, doc: "Text, or an icon and text.")
 
   def dropdown_button(assigns) do
     ~H"""
@@ -199,6 +125,7 @@ defmodule LanternUI.Components.Dropdown do
       type="button"
       class={Class.merge(["lui-dropdown-item", @class])}
       role="menuitem"
+      data-danger={@color == "danger"}
       disabled={@disabled}
       tabindex="-1"
       {@rest}
@@ -208,9 +135,105 @@ defmodule LanternUI.Components.Dropdown do
     """
   end
 
-  attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
-  attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
-  slot(:inner_block, required: true, doc: "Custom non-item content inside the menu.")
+  @doc """
+  An item that goes somewhere. It is a link, so people can open it in a new tab.
+
+      <.dropdown_link navigate="/orders">Orders</.dropdown_link>
+      <.dropdown_link href="/logout" method="delete">Sign out</.dropdown_link>
+  """
+  attr(:navigate, :string, default: nil, doc: "Go to another LiveView.")
+  attr(:patch, :string, default: nil, doc: "Change the URL of this LiveView.")
+  attr(:href, :string, default: nil, doc: "Load a page, here or on another site.")
+
+  attr(:color, :string,
+    default: "neutral",
+    values: @item_colors,
+    doc: "`danger` for what cannot be undone."
+  )
+
+  attr(:disabled, :boolean,
+    default: false,
+    doc: "Dims it, takes its target away, and the arrow keys skip it."
+  )
+
+  attr(:class, :any, default: nil, doc: "Extra classes.")
+
+  attr(:rest, :global,
+    include: ~w(method download target rel replace),
+    doc: "HTML and `phx-*` attributes for the link."
+  )
+
+  slot(:inner_block, required: true, doc: "Text, or an icon and text.")
+
+  def dropdown_link(assigns) do
+    ~H"""
+    <.link
+      :if={!@disabled}
+      class={Class.merge(["lui-dropdown-item", @class])}
+      role="menuitem"
+      data-danger={@color == "danger"}
+      navigate={@navigate}
+      patch={@patch}
+      href={@href}
+      tabindex="-1"
+      {@rest}
+    >
+      {render_slot(@inner_block)}
+    </.link>
+    <a
+      :if={@disabled}
+      class={Class.merge(["lui-dropdown-item", @class])}
+      role="menuitem"
+      data-danger={@color == "danger"}
+      data-disabled
+      aria-disabled="true"
+      tabindex="-1"
+      {Shared.inert(@rest)}
+    >
+      {render_slot(@inner_block)}
+    </a>
+    """
+  end
+
+  @doc """
+  A title above a group of items.
+
+      <.dropdown_header>report-q4.pdf</.dropdown_header>
+  """
+  attr(:class, :any, default: nil, doc: "Extra classes.")
+  attr(:rest, :global, doc: "HTML attributes.")
+  slot(:inner_block, required: true, doc: "The title.")
+
+  def dropdown_header(assigns) do
+    ~H"""
+    <div class={Class.merge(["lui-dropdown-header", @class])} {@rest}>
+      {render_slot(@inner_block)}
+    </div>
+    """
+  end
+
+  @doc """
+  A line between groups of items.
+
+      <.dropdown_separator />
+  """
+  attr(:class, :any, default: nil, doc: "Extra classes.")
+  attr(:rest, :global, doc: "HTML attributes.")
+
+  def dropdown_separator(assigns) do
+    ~H"""
+    <div class={Class.merge(["lui-dropdown-separator", @class])} role="separator" {@rest}></div>
+    """
+  end
+
+  @doc """
+  Something to read between the items. The arrow keys skip it, so keep controls out of it.
+
+      <.dropdown_custom>Signed in as priya@example.com</.dropdown_custom>
+  """
+  attr(:class, :any, default: nil, doc: "Extra classes.")
+  attr(:rest, :global, doc: "HTML attributes.")
+  slot(:inner_block, required: true, doc: "The content.")
 
   def dropdown_custom(assigns) do
     ~H"""

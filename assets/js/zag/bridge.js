@@ -361,6 +361,50 @@ export function notifyChange({ el, canPushServer, pushEvent, payload, serverEven
 }
 
 // ---------------------------------------------------------------------------
+// Open and closed: modal, alert dialog, sheet and popover.
+//
+// `data-open` is what the server says. When that changes it wins; until then, what the person
+// did stays. `on_close` runs when the browser closes the popup. When the server does, it knows.
+// ---------------------------------------------------------------------------
+
+export const startOpen = (el) => ({ defaultOpen: el.dataset.open !== undefined })
+
+/** For the machine's `onOpenChange`. Returns whether it was the person, not the server. */
+export function reportOpen({ el, liveSocket, pushEvent }, { open }) {
+  const byServer = el.__lanternServerDriven === true
+  el.__lanternServerDriven = false
+  if (byServer) return false
+
+  const onClose = !open && getString(el, "onClose")
+  if (onClose) liveSocket?.execJS?.(el, onClose)
+  notifyChange({
+    el,
+    canPushServer: canPushEvent(liveSocket),
+    pushEvent,
+    payload: { id: el.id, open },
+    serverEventName: getString(el, "onChange"),
+  })
+  return true
+}
+
+/** After a patch. Needs `controlledKeys: ["open"]`. */
+export function applyServerOpen({ el, beforeAttrs }, component) {
+  const open = el.dataset.open !== undefined
+  if (!datasetKeyChanged(beforeAttrs, el, "open") || open === component.api.open) return
+  el.__lanternServerDriven = true
+  component.api.setOpen(open)
+}
+
+/** `LanternUI.open_dialog` and `close_dialog`, sent by the browser or by the server. */
+export function addOpenEvents({ dom, server }, el, component) {
+  for (const [name, open] of [["lantern:dialog:open", true], ["lantern:dialog:close", false]]) {
+    // The event bubbles, and one popup can be inside another.
+    dom.add(name, (event) => event.target === el && component.api.setOpen(open))
+    server.add(name, (payload) => idMatches(el.id, readPayloadId(payload)) && component.api.setOpen(open))
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Component base (core.ts)
 // ---------------------------------------------------------------------------
 
@@ -488,6 +532,26 @@ export class Component {
     const ownId = this.spreads.get(el)?.ownId ?? !el.id
     const cleanup = spreadProps(el, props, this.machine.scope.id)
     this.spreads.set(el, { cleanup, props, ownId })
+  }
+
+  /**
+   * Zag describes the popup on the trigger part. Without a role that part is a wrapper, which
+   * may not carry these attributes and takes no focus: both belong to the control inside.
+   * In a form that control would also submit, which nobody means by opening a popup.
+   */
+  spreadTrigger(trigger, props) {
+    this.spreadProps(trigger, props)
+    if (trigger.hasAttribute("role")) return
+    const control =
+      trigger.querySelector("[aria-haspopup]") ||
+      trigger.querySelector("button, a[href]") ||
+      trigger.querySelector('[tabindex]:not([tabindex="-1"])')
+    if (control) trigger.focus = (options) => control.focus(options)
+    if (control?.matches("button")) control.type = "button"
+    for (const name of ["aria-haspopup", "aria-controls", "aria-expanded"]) {
+      control?.setAttribute(name, String(props[name]))
+      trigger.removeAttribute(name)
+    }
   }
 
   updateProps(props, opts) {

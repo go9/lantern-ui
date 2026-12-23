@@ -7,21 +7,16 @@ defmodule LanternUI.Components.DatePicker do
 
   ## For the whole app
 
-      config :lantern_ui,
-        date_format: "dd.mm.yyyy 24h",
-        translate: {MyAppWeb.CoreComponents, :translate_text}
+      config :lantern_ui, :date_format, "dd.mm.yyyy 24h"
 
   `date_format` is the order of day (`dd`), month (`mm`) and year (`yyyy`) with what stands
   between them, and a clock of 12 or 24 hours. The default is `mm/dd/yyyy 12h`. The `format` of a
   component changes one or both halves for that field. The form gets the same value either way.
 
-  `translate` names a function that gets an English text and returns it in the language of the
-  page, here with Gettext:
+  ## Other languages
 
-      def translate_text(text), do: Gettext.gettext(MyAppWeb.Gettext, text)
-
-  `mix gettext.extract` cannot see these texts, so add them yourself: the months `January` to
-  `December`, the days `Sunday` to `Saturday` and `Su` to `Sa`, `%B %Y` and `%A, %B %-d, %Y` (how
+  `config :lantern_ui, :translate`, described in `LanternUI`, gets these texts: the months
+  `January` to `December`, the days `Sunday` to `Saturday` and `Su` to `Sa`, `%B %Y` and `%A, %B %-d, %Y` (how
   a month and a day are written: name, name of the month, day, year), `month`, `day`, `year`,
   `hour`, `minute`, `second`, `millisecond`, `empty`, `Date`, `Time`, `Date and time`, `Clear`,
   `Today`, `Open calendar`, `Choose a date`, `Previous month`, `Next month`, and `Fill in every
@@ -272,7 +267,7 @@ defmodule LanternUI.Components.DatePicker do
           type="button"
           class="lui-dtf-btn"
           data-part="toggle"
-          aria-label={Dates.translate("Open calendar")}
+          aria-label={Shared.translate("Open calendar")}
           aria-haspopup="dialog"
           disabled={@disabled}
         ><Icon.icon name="calendar" /></button>
@@ -293,7 +288,7 @@ defmodule LanternUI.Components.DatePicker do
       popover="manual"
       hidden
       role="dialog"
-      aria-label={Dates.translate(@label)}
+      aria-label={Shared.translate(@label)}
       data-part="panel"
       data-range={@range}
       data-week-start={@week_start != 0 && @week_start}
@@ -360,7 +355,7 @@ defmodule LanternUI.Components.DatePicker do
       for {field, label} <- [{assigns.start_field, "First day"}, {assigns.end_field, "Last day"}] do
         %{__changed__: nil, field: field, id: nil, name: nil, value: nil}
         |> Shared.assign_field()
-        |> Map.put(:rest, %{"aria-label": Dates.translate(label)})
+        |> Map.put(:rest, %{"aria-label": Shared.translate(label)})
       end
 
     assigns =
@@ -390,7 +385,7 @@ defmodule LanternUI.Components.DatePicker do
           disabled={@disabled}
           toggle?={false}
         />
-        <span class="lui-date-range-sep">{@separator || Dates.translate("to")}</span>
+        <span class="lui-date-range-sep">{@separator || Shared.translate("to")}</span>
         <.control
           id={@last.id}
           name={@last.name}

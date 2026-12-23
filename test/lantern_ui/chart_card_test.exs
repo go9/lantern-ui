@@ -65,7 +65,7 @@ defmodule LanternUI.ChartCardTest do
   end
 
   test "range_controls still works, and warns" do
-    :persistent_term.erase({LanternUI.Deprecated, :range_controls})
+    :persistent_term.erase({LanternUI.Deprecated, {:chart_card, :range_controls}})
     assigns = %{}
 
     log =
@@ -81,6 +81,6 @@ defmodule LanternUI.ChartCardTest do
         assert text(doc, "actions") == "Week"
       end)
 
-    assert log =~ "use <:actions> in <.chart_card> instead"
+    assert log =~ "chart_card/1 range_controls is deprecated"
   end
 end
