@@ -236,13 +236,9 @@ defmodule LanternUI.SelectTest do
     assert html_attr(doc, @button, "data-tour") == ["1"]
   end
 
-  test "controlled and the change events are told to the hook" do
+  test "the change events are told to the hook" do
     assigns = %{}
-
-    doc =
-      parse(~H|<.select name="s" controlled on_change="picked" on_change_client="app:picked" />|)
-
-    assert html_attr(doc, "[phx-hook]", "data-controlled") != []
+    doc = parse(~H|<.select name="s" on_change="picked" on_change_client="app:picked" />|)
     assert html_attr(doc, "[phx-hook]", "data-on-change") == ["picked"]
     assert html_attr(doc, "[phx-hook]", "data-on-change-client") == ["app:picked"]
   end
@@ -289,7 +285,7 @@ defmodule LanternUI.SelectTest do
     assigns = %{}
 
     keys =
-      for attr <- [:search_threshold, :include_hidden],
+      for attr <- [:search_threshold, :include_hidden, :controlled],
           do: {LanternUI.Deprecated, {:select, attr}}
 
     Enum.each(keys, &:persistent_term.erase/1)
@@ -302,10 +298,13 @@ defmodule LanternUI.SelectTest do
         assert [_] = Floki.find(doc, "[data-part=search-input]")
         doc = parse(~H|<.select name="s" options={["a"]} include_hidden={false} />|)
         assert Floki.find(doc, "select") == []
+        doc = parse(~H|<.select name="s" options={["a"]} controlled />|)
+        assert html_attr(doc, "[phx-hook]", "data-controlled") != []
       end)
 
     assert log =~ "select/1 attribute `search_threshold`"
     assert log =~ "select/1 attribute `include_hidden`"
+    assert log =~ "select/1 attribute `controlled`"
   end
 
   # Callers pass `disabled={@x && ...}`, which can be nil. The types do not stop that.

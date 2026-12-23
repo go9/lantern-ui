@@ -42,10 +42,12 @@ defmodule LanternUI.Components.Select do
 
       <.select field={@form[:tags]} label="Tags" options={@tags} multiple />
 
-  In a form, `phx-change` on the form reports a pick, as with any input. A pick stays until the
-  server sends another `value`. With `controlled` it only shows once the server has sent it back:
+  In a form, `phx-change` on the form reports a pick, as with any input. Without a form, use
+  `on_change`:
 
-      <.select name="role" value={@role} options={@roles} controlled on_change="set_role" />
+      <.select name="role" value={@role} options={@roles} on_change="set_role" />
+
+  A `value` that changes on the server always wins. Until then a pick stays.
   """
   attr(:field, Phoenix.HTML.FormField,
     default: nil,
@@ -104,7 +106,7 @@ defmodule LanternUI.Components.Select do
 
   attr(:controlled, :boolean,
     default: false,
-    doc: "Show a pick only once the server sends it as `value`."
+    doc: "Deprecated. A `value` that changes on the server wins without it."
   )
 
   attr(:on_change, :string,
@@ -136,6 +138,9 @@ defmodule LanternUI.Components.Select do
   def select(assigns) do
     assigns = Shared.put_defaults(assigns, __MODULE__, :select)
     {options, values} = choices(assigns.options, assigns.value)
+
+    if assigns.controlled,
+      do: Deprecated.warn({:select, :controlled}, "a `value` that changes, which always wins,")
 
     if !assigns.include_hidden,
       do: Deprecated.warn({:select, :include_hidden}, "a select without `name`")
