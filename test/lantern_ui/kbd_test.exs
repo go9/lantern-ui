@@ -144,4 +144,9 @@ defmodule LanternUI.KbdTest do
       assert LanternUI.__components__()[:kbd] == LanternUI.Components.Kbd
     end
   end
+
+  test "keys use the interface font: a mono font draws ⌘ and ⇧ too small to read" do
+    assert File.read!("priv/static/lantern_ui.css") =~
+             ~r/\.lui-kbd \{[^}]*font-family: var\(--lantern-font\);/
+  end
 end
