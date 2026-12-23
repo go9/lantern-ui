@@ -34,6 +34,9 @@ defmodule LanternUI.Agent.ApprovalCard do
   another. The person turns the pages and not the server: when a question arrives or is
   gone, the card stays on the page with the same `id`.
 
+  "Skip" goes on to the next question without an answer. On the last page it does what
+  `on_dismiss` does, so without `on_dismiss` there is none.
+
   Leave `on_submit` out when each page has a form or buttons of its own. Take the page of an
   answered question away, and the next one moves up:
 
@@ -59,7 +62,7 @@ defmodule LanternUI.Agent.ApprovalCard do
 
   attr(:on_dismiss, :any,
     default: nil,
-    doc: "Event or `JS` command for a button that closes the card. No button without it."
+    doc: "Event or `JS` command that closes the card without sending. No button without it."
   )
 
   attr(:done, :string,
@@ -67,10 +70,15 @@ defmodule LanternUI.Agent.ApprovalCard do
     doc: "Says that the answers arrived, such as `Answers sent`. The questions are gone then."
   )
 
+  attr(:focus_next, :string,
+    default: nil,
+    doc: "Id of what gets the focus when the card goes away while the focus is in it."
+  )
+
   attr(:class, :any, default: nil, doc: "Extra classes.")
 
   attr(:rest, :global,
-    include: ~w(action method),
+    include: ~w(action),
     doc: "HTML and `phx-*` attributes. With `action` the form also works without JavaScript."
   )
 
@@ -99,6 +107,9 @@ defmodule LanternUI.Agent.ApprovalCard do
       data-last={@count < 2}
       phx-hook="LanternAgentApproval"
       phx-submit={@on_submit}
+      method="post"
+      tabindex="-1"
+      data-focus-next={@focus_next}
       {@rest}
     >
       {card(assigns)}
@@ -111,6 +122,8 @@ defmodule LanternUI.Agent.ApprovalCard do
       aria-label={@label}
       data-last={@count < 2}
       phx-hook="LanternAgentApproval"
+      tabindex="-1"
+      data-focus-next={@focus_next}
       {@rest}
     >
       {card(assigns)}
@@ -137,17 +150,17 @@ defmodule LanternUI.Agent.ApprovalCard do
     <div :if={!@done} class="lui-agent-approval-pages">
       <section
         :for={{page, i} <- Enum.with_index(@page)}
-        id={"#{@id}-#{page.id}"}
-        aria-labelledby={page[:title] && "#{@id}-#{page.id}-title"}
+        id={"#{@id}-page-#{page.id}"}
+        aria-labelledby={page[:title] && "#{@id}-h3-#{page.id}"}
         tabindex="-1"
         hidden={i > 0}
         phx-mounted={JS.ignore_attributes(["hidden", "data-leaving"])}
       >
-        <h3 :if={page[:title]} id={"#{@id}-#{page.id}-title"}>{page.title}</h3>
+        <h3 :if={page[:title]} id={"#{@id}-h3-#{page.id}"}>{page.title}</h3>
         {render_slot(page)}
       </section>
     </div>
-    <div :if={!@done && (@form? || @count > 1)} class="lui-agent-approval-foot">
+    <div :if={!@done && @count > 0 && (@form? || @count > 1)} class="lui-agent-approval-foot">
       <div :if={@count > 1} class="lui-agent-approval-pager">
         <button type="button" data-step="back" aria-label="Previous question" disabled>
           <.icon name="chevron-up" />
@@ -163,7 +176,7 @@ defmodule LanternUI.Agent.ApprovalCard do
         </button>
         <span
           id={"#{@id}-status"}
-          class="lui-agent-approval-status lui-sr-only"
+          class="lui-sr-only"
           role="status"
           phx-update="ignore"
         />
@@ -222,7 +235,7 @@ defmodule LanternUI.Agent.ApprovalCard do
   The answer to `other` has a name of its own: `plan_other` here. With `multiple` the
   params hold a list, and nothing at all when nothing is picked.
   """
-  attr(:id, :string, default: nil, doc: "Element id. Derived from `name` without it.")
+  attr(:id, :string, default: nil, doc: "Element id. Generated without it.")
   attr(:name, :string, required: true, doc: "Name of the answer in the params.")
   attr(:options, :list, required: true, doc: "What there is to pick from.")
   attr(:value, :any, default: nil, doc: "What is picked: a value, or a list with `multiple`.")
@@ -245,7 +258,7 @@ defmodule LanternUI.Agent.ApprovalCard do
   def choices(assigns) do
     assigns =
       assigns
-      |> Shared.put_id(assigns.id || assigns.name, "choices")
+      |> Shared.put_id(assigns.id, "choices")
       |> assign(:picked, assigns.value |> List.wrap() |> Enum.map(&to_string/1))
 
     ~H"""
@@ -266,7 +279,10 @@ defmodule LanternUI.Agent.ApprovalCard do
           />
           <span>
             {option.label}
-            <.pill :if={to_string(option.value) == to_string(@recommended)} color="accent">
+            <.pill
+              :if={@recommended != nil && to_string(option.value) == to_string(@recommended)}
+              color="accent"
+            >
               Recommended
             </.pill>
             <small :if={option[:description]}>{option.description}</small>

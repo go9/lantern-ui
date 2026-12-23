@@ -1,5 +1,5 @@
 import { calm } from "./parts.js"
-import { answered, hold } from "./form.js"
+import { answered, hold, keepFocus } from "./form.js"
 
 const SLIDE = { duration: 360, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
 const ROLL = { duration: 350, easing: "cubic-bezier(0.4, 0, 0.2, 1)" }
@@ -10,6 +10,7 @@ const NEXT_MS = 480 // from a click on a single choice to the next question
 export const LanternAgentApproval = {
   mounted() {
     this.at = 0
+    this.focus = keepFocus(this.el)
     this.el.addEventListener("pointerdown", () => (this.pointer = true))
     this.el.addEventListener("keydown", () => (this.pointer = false))
     this.el.addEventListener("input", () => this.ready())
@@ -21,18 +22,17 @@ export const LanternAgentApproval = {
     const page = this.page()
     this.restore = hold(this.el)
     this.height = page?.parentElement.offsetHeight
-    this.focused = page?.contains(document.activeElement)
   },
   updated() {
     this.restore()
     const answeredHere = this.id && !this.page()
     this.sync()
-    if (!answeredHere || !this.page()) return
-    this.slide(null, this.page(), 1, this.height)
-    if (this.focused) this.page().focus({ preventScroll: true })
+    if (answeredHere && this.page()) this.slide(null, this.page(), 1, this.height)
+    this.focus.move(() => this.page() || this.el)
   },
   destroyed() {
     clearTimeout(this.timer)
+    this.focus.stop()
   },
 
   part(name) {
@@ -50,7 +50,7 @@ export const LanternAgentApproval = {
 
   click({ target }) {
     const step = target.closest("[data-step]")?.dataset.step
-    if (step === "skip" && this.last()) this.el.requestSubmit()
+    if (step === "skip" && this.last()) this.part("dismiss").click()
     else if (step) this.go(this.at + (step === "back" ? -1 : 1), /next|skip/.test(step))
     // A click on a choice says enough to go on. Arrow keys only try one, and nothing is ever sent by itself.
     else if (this.pointer && target.matches(".lui-agent-choice [type=radio]") && this.part("next") && !this.last()) {
@@ -77,7 +77,7 @@ export const LanternAgentApproval = {
     this.id = next.id
     this.sync()
     this.slide(from, next, step, height)
-    this.part("status").textContent = `${to + 1} of ${this.pages().length}`
+    this.part("pager").querySelector("[role=status]").textContent = `${to + 1} of ${this.pages().length}`
     if (focus || button.disabled) next.focus({ preventScroll: true })
   },
 

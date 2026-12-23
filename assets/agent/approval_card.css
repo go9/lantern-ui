@@ -1,11 +1,11 @@
-.lui-agent-approval { position: relative; display: flow-root; width: 100%; font-family: var(--lantern-font); }
+.lui-agent-approval { position: relative; display: flow-root; width: 100%; outline: none; font-family: var(--lantern-font); overflow-wrap: anywhere; }
 .lui-agent-approval.lui-agent-card { animation: lui-agent-rise 380ms var(--lui-agent-ease); }
 .lui-agent-approval :is(h3, p) { margin: 0; }
 .lui-agent-approval-pages { position: relative; margin: var(--lui-agent-pad-card); }
 .lui-agent-approval-pages > section { display: grid; gap: 0.625rem; outline: none; font-size: var(--lui-agent-text); line-height: 1.5; }
 .lui-agent-approval-pages > section[hidden] { display: none; }
 .lui-agent-approval-pages > section[data-leaving] { position: absolute; inset: 0 0 auto; pointer-events: none; }
-.lui-agent-approval-pages h3 { font-size: var(--lui-agent-text-lg); font-weight: 500; line-height: 1.5; overflow-wrap: anywhere; }
+.lui-agent-approval-pages h3 { font-size: var(--lui-agent-text-lg); font-weight: 500; line-height: 1.5; }
 .lui-agent-approval-dismiss ~ .lui-agent-approval-pages h3 { padding-inline-end: 1.75rem; }
 
 .lui-btn.lui-agent-approval-dismiss { position: absolute; top: 0.625rem; right: 0.625rem; z-index: 1; width: 1.75rem; height: 1.75rem; color: var(--lantern-fg-subtle); }
@@ -15,7 +15,7 @@
 .lui-agent-approval-foot { display: flex; align-items: center; justify-content: flex-end; gap: 0.375rem; padding: var(--lui-agent-pad-foot); padding-inline-end: 0.5rem; }
 .lui-agent-approval[data-last] .lui-agent-approval-next,
 .lui-agent-approval:not([data-last]) .lui-agent-approval-send,
-div.lui-agent-approval[data-last] .lui-agent-approval-skip { display: none; }
+.lui-agent-approval[data-last]:not(:has(> .lui-agent-approval-dismiss)) .lui-agent-approval-skip { display: none; }
 
 .lui-agent-approval-pager { display: flex; align-items: center; gap: 0.25rem; margin-inline-end: auto; color: var(--lantern-fg-subtle); }
 .lui-agent-approval-pager button {
@@ -58,9 +58,9 @@ div.lui-agent-approval[data-last] .lui-agent-approval-skip { display: none; }
 }
 .lui-agent-done > .lui-icon { box-sizing: border-box; width: 1.125rem; height: 1.125rem; padding: 3.5px; border-radius: 999px; background: var(--lantern-success); color: var(--lantern-success-fg); stroke-width: 3; }
 
-.lui-agent-choices { min-width: 0; margin: 0; padding: 0; border: 0; font-family: var(--lantern-font); }
+.lui-agent-choices { min-width: 0; margin: 0; padding: 0; border: 0; font-family: var(--lantern-font); overflow-wrap: anywhere; }
 .lui-agent-choices:disabled { opacity: 0.5; }
-.lui-agent-choices > .lui-agent-glide { display: grid; gap: 0.25rem; }
+.lui-agent-choices > .lui-agent-glide { display: grid; gap: 0.25rem; max-height: 22.5rem; overflow-y: auto; overscroll-behavior: contain; }
 .lui-agent-choice {
   display: flex;
   align-items: start;
@@ -75,7 +75,7 @@ div.lui-agent-approval[data-last] .lui-agent-approval-skip { display: none; }
 }
 .lui-agent-choice:has(:checked) { color: var(--lantern-fg); }
 .lui-agent-choice:has(:focus-visible) { outline: 2px solid var(--lantern-ring); outline-offset: -2px; }
-.lui-agent-choice > span { min-width: 0; overflow-wrap: anywhere; }
+.lui-agent-choice > span { min-width: 0; }
 .lui-agent-choice small { display: block; margin-top: 0.125rem; color: var(--lantern-fg-muted); font-size: var(--lui-agent-text-xs); }
 .lui-agent-choice .lui-badge { height: 1rem; padding-block: 0; box-shadow: none; font-size: var(--lui-agent-text-3xs); }
 .lui-agent-choice input { appearance: none; margin: 0; outline: none; font: inherit; }
@@ -103,6 +103,10 @@ div.lui-agent-approval[data-last] .lui-agent-approval-skip { display: none; }
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6L9 17l-5-5'/%3E%3C/svg%3E") center / contain;
 }
 .lui-agent-choice input:checked::before { transform: scale(1); }
+/* Fingers. */
+@media (pointer: coarse) {
+  .lui-agent-choice { padding-block: 0.875rem; }
+}
 @media (forced-colors: active) {
   .lui-agent-choice input:not([type="text"]) { appearance: auto; }
 }
