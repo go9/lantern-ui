@@ -1,2 +1,0 @@
-# Shipped files that still name a private app or another library. Fix one and delete its line; never add one.
-CHANGELOG.md

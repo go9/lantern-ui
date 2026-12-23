@@ -5,8 +5,8 @@ defmodule LanternUI.PackageTest do
 
   test "asks for a LiveView that has the APIs the components use" do
     {:phoenix_live_view, requirement} = List.keyfind(@project[:deps], :phoenix_live_view, 0)
-    refute Version.match?("1.1.0", requirement)
-    assert Version.match?("1.1.1", requirement)
+    refute Version.match?("1.1.17", requirement)
+    assert Version.match?("1.1.18", requirement)
   end
 
   test "ships its license and the notice of every library in the bundles" do
@@ -33,19 +33,30 @@ defmodule LanternUI.PackageTest do
     assert "docs/recipes.md" in files
     assert Enum.filter(files, &(&1 =~ ~r"/qa-|docs/upstreams|\.png$")) == []
 
-    known =
-      "test/known_failures/package.txt"
-      |> File.read!()
-      |> String.split("\n", trim: true)
-      |> Enum.reject(&String.starts_with?(&1, "#"))
-
     named =
       for file <- files,
           text = file |> File.read!() |> String.replace("lantern-demo.flickercloud.com", ""),
-          text =~ ~r/fluxon|flicker|goprint|enventory|skusync|foodfeed/i,
+          text =~ ~r/fluxon|flicker|goprint|enventory|skusync|foodfeed|\(#\d{3,}\)/i,
           do: file
 
-    assert Enum.sort(named) == Enum.sort(known)
+    assert named == []
+  end
+
+  test "names one version everywhere" do
+    version = @project[:version]
+    wanted = "~> " <> (version |> String.split(".") |> Enum.take(2) |> Enum.join("."))
+
+    asked =
+      for file <- shipped() ++ Path.wildcard("rubric/*"),
+          File.regular?(file),
+          [_, found] <- Regex.scan(~r/\{:lantern_ui, "([^"]+)"/, File.read!(file)),
+          do: {file, found}
+
+    assert {"README.md", wanted} in asked
+    assert Enum.reject(asked, fn {_file, found} -> found == wanted end) == []
+
+    assert [_, ^version] = Regex.run(~r/^## \[([^\]]+)\]/m, File.read!("CHANGELOG.md"))
+    assert File.read!("llms.txt") =~ "# LanternUI #{version} "
   end
 
   # What `mix hex.build` puts in the package.

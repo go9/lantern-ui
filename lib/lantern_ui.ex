@@ -1,9 +1,10 @@
 defmodule LanternUI do
   @moduledoc """
-  LanternUI — a dev-tool-native, open-source component system for Phoenix LiveView.
+  Components for whole Phoenix LiveView apps: forms, tables, overlays, charts and page layout, and
+  in `LanternUI.Agent` the parts of an AI agent.
 
-  Server-rendered HEEx/SVG components with thin JS hooks and no React or JS UI
-  libraries. Built for embeddable developer tools.
+  They are rendered on the server, with plain CSS and small hooks that load when a page needs them.
+  No React, and no Tailwind needed. The README has the install steps.
 
   ## Usage
 
@@ -21,11 +22,9 @@ defmodule LanternUI do
 
   ## Theming
 
-  Components read every value from `--lantern-*` CSS variables, each chained to a
-  host token then a hard fallback, so they match a host design system
-  automatically and still render standalone via the optional theme + tokens in
-  `priv/static/lantern_ui.css` (light/dark + a `data-lantern-density="compact"`
-  dev-tool mode). See the README for installation and JS hook setup.
+  Components take every color, size and font from `--lantern-*` CSS variables, light and dark. In an
+  app with Tailwind these follow its theme. `data-lantern-density="compact"` on an element makes
+  what is inside smaller. See the page on theming.
 
   ## Other languages
 

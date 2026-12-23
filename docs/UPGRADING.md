@@ -2,7 +2,7 @@
 
 ## 0.13 (unreleased)
 
-Needs `phoenix_live_view` 1.1.1 or later (`~> 1.1 and >= 1.1.1`).
+Needs `phoenix_live_view` 1.1.18 or later. Before that, a change on the server opened again what people had closed.
 
 The compiler warns about each removed attribute or slot, and about a removed value when you
 write it as a plain string. What still works until 1.0 warns too.
@@ -52,7 +52,7 @@ smaller library to learn and to download.
 
 | Before | Now |
 |---|---|
-| `mix lantern_ui.install_skills` | `mix lantern.install_skills`. The old name works in 0.13 and warns, then it goes. It installs one skill, `lantern-page`, in `.claude/skills` and `.agents/skills`, and fails when your `AGENTS.md` or `CLAUDE.md` names a skill that is not there |
+| `lantern_ui.install_skills` | `mix lantern.install_skills`. The old name works in 0.13 and warns, then it goes. It installs one skill, `lantern-page`, in `.claude/skills` and `.agents/skills`, and fails when your `AGENTS.md` or `CLAUDE.md` names a skill that is not there |
 | the skills `phoenix-page-design` and `lantern-recipes` | `lantern-page`. Delete the two folders |
 | the table of all components in `AGENTS.md` | `mix lantern.inventory` writes `COMPONENTS.md`: your own components, then those of Lantern |
 | `docs/page-recipes.md`, and the dashboard, index, detail and settings blocks | `mix lantern.gen.page` writes these pages |

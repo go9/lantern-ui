@@ -23,7 +23,7 @@ The whole project. CI runs all of these:
 
 | Item | Command |
 |---|---|
-| GA1, A1, A2, A3 | `node rubric/install.mjs` follows the README in a new Phoenix app |
+| GA1, A1, A2, A3 | `node rubric/install.mjs` follows the README in a new Phoenix app. It also measures how much JavaScript that adds (A4) |
 | GA2, A12 | `mix test test/lantern_ui/package_test.exs` |
 | GA3 | the `test` job in `.github/workflows/ci.yml` |
 | A4 | `rubric/size.sh` |

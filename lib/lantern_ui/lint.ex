@@ -4,8 +4,8 @@ defmodule LanternUI.Lint do
   palette colors, page-local greys, banned grouped-list markup, hand-rolled
   tables/buttons/form controls, repeated page shells within one route region
   (see `single_page_shell`), deprecated components, and unknown component/attr
-  names with "did you mean" hints, and what `LanternUI.Lint.PageRules` finds in
-  how a page is put together. Used by `mix lantern.lint`.
+  names with "did you mean" hints, and mistakes in how a page is put together.
+  Used by `mix lantern.lint`.
   """
 
   @extensions MapSet.new(~w(.ex .exs .heex))

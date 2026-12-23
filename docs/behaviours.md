@@ -82,42 +82,18 @@ Popover, dropdown, select, menu, date picker, and autocomplete panels are
 positioned with `@floating-ui/dom` (flip + shift), bundled into the hooks
 file. Consumers do not add that dependency themselves.
 
-## On-demand Zag chunk (app build setup)
+## Scripts that load on demand
 
-Zag-driven widgets each run a `@zag-js/*` machine that ships as
-`priv/static/zag/<name>.js` — committed, minified, loaded only when a page
-mounts a `data-zag` root. One entry per widget: `select`, `tooltip`,
-`popover`, `switch`, `radio_group`, `dialog` (modal + alert_dialog),
-`sheet`, `menu` (dropdown + menu), `accordion`, `slider` and `tabs`.
-Larger hooks without a machine load the same way from
-`priv/static/hooks/`: `charts`, and `dates` (calendar, date field and date pickers).
-So do the components of `LanternUI.Agent`, from `priv/static/chunks/`. Shared code (Zag runtime,
-`@floating-ui/dom`) lives in `priv/static/chunks/`, imported by the main
-bundle and the entries — never duplicated. But an app only gets the
-on-demand behaviour if its own esbuild emits the dynamic `import()` as a
-separate chunk. With the default `iife` format esbuild inlines it: a
-minified app.js goes ~74KB → ~180KB for one widget, on every page.
-`iife` inlines, `esm` + `splitting` emits `app.js` + `chunks/` with zero Zag
-code in `app.js`, the chunk fetched only on `data-zag` pages (legacy
-pages work with the chunk file deleted).
+`lantern_ui_hooks.js` holds the small hooks. The rest is in files beside it, and the browser loads
+one when a page shows the component: a state machine from [Zag](https://zagjs.com) in `zag/`, larger
+hooks such as the charts and the dates in `hooks/`, and what several of them share in `chunks/`.
 
-Per app, two lines (no new dependency, no `Plug.Static` change —
-`priv/static` is already served, chunks land beside `app.js`):
+This needs the two last install steps of the README: `--format=esm --splitting` for esbuild and
+`type="module"` on the script tag. Without them esbuild puts all of it in `app.js`. A target older
+than `es2020` has no dynamic `import()`, so set at least `--target=es2020`.
 
-1. `config/config.exs`, esbuild args: add `--format=esm --splitting`.
-   A target older than `es2020` also needs `--target=es2020`: dynamic
-   `import()` does not exist before it.
-2. `root.html.heex`: `type="text/javascript"` → `type="module"` on the
-   `app.js` script tag (`defer` is then redundant — modules defer by
-   default — but harmless to keep).
-
-Fallback: `priv/static/lantern_ui_hooks.standalone.js` is the same code as
-a single file with the Zag runtime inlined (~340KB raw / ~95KB gzip
-minified, versus ~68KB / ~17KB for the main bundle without Zag; each
-widget entry adds ~7–35KB raw / ~3–10KB gzip on the pages that mount it,
-shared chunks cached). Take it only when the app cannot serve ESM —
-every iife consumer pays the Zag bytes on every page whether or not it
-renders a Zag widget.
+An app that cannot serve ES modules, or has no bundler, takes
+`priv/static/lantern_ui_hooks.standalone.js`: the same code in one file.
 
 ## Action bar promotion
 

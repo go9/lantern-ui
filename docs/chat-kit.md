@@ -1,19 +1,9 @@
 # Chat Kit
 
-Chat Kit (`avatar/1`, `message/1`, `message_scroller/1`, `message_scroller_item/1`
-and the `LanternMessageScroller` hook) has shipped on Hex since 0.9.0:
-
-```elixir
-{:lantern_ui, "~> 0.9"}
-```
-
-`on_seen` (below) is newer; check the CHANGELOG for the release that includes it.
-
-Chat Kit is a composed model for conversations. `Avatar`, `Message`, and
-`MessageScroller` are designed to work together: avatars provide identity,
-messages provide visual alignment and color, and the scroller provides the
-follow-aware transcript viewport. The host LiveView owns the messages, state,
-events, and content.
+Chat Kit is a composed model for conversations: `avatar/1`, `message/1`, `message_scroller/1` and
+`message_scroller_item/1`. Avatars provide identity, messages provide visual alignment and color, and
+the scroller provides the follow-aware transcript viewport. The host LiveView owns the messages,
+state, events, and content.
 
 ## Composed example
 

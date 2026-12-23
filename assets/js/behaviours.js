@@ -170,11 +170,29 @@ export function installBehaviours(doc = typeof document === "undefined" ? null :
   const Observer = doc.defaultView?.MutationObserver
   if (!Observer) return
   let timer = 0
-  const mo = new Observer(() => {
+  const mo = new Observer((records) => {
+    for (const { addedNodes } of records) for (const node of addedNodes) shieldAdded(node)
     clearTimeout(timer)
     timer = setTimeout(() => restoreAll(doc), 0)
   })
   mo.observe(doc.documentElement, { childList: true, subtree: true })
+}
+
+// `JS.ignore_attributes` in `phx-mounted` keeps what the browser sets through a patch. LiveView runs
+// it once, and in vain when the element comes while a parent is locked: it is in a copy then, outside
+// the page. So these commands, and no others, run again on the element that reaches the page.
+const SHIELDED = '[phx-mounted*="ignore_attrs"]'
+
+export function runShield(el, liveSocket) {
+  if (!liveSocket || !el.matches(SHIELDED)) return
+  const commands = JSON.parse(el.getAttribute("phx-mounted")).filter(([name]) => name === "ignore_attrs")
+  liveSocket.execJS(el, JSON.stringify(commands))
+}
+
+function shieldAdded(node) {
+  const { liveSocket } = globalThis // as `mix phx.new` sets it
+  if (!liveSocket || !node.isConnected || !node.querySelectorAll) return
+  for (const el of [node, ...node.querySelectorAll(SHIELDED)]) runShield(el, liveSocket)
 }
 
 // What people typed in a field with a `draft`, until `LanternUI.clear_field`.

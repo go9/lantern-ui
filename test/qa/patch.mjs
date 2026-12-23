@@ -1,6 +1,7 @@
 // Open widgets across a server patch, then a socket reconnect: node test/qa/patch.mjs [component]
 // BASE=http://127.0.0.1:4013 CHROME_PATH=/usr/bin/chromium (server: see server.exs)
-// Each component must stay open, keep its selection and keep focus on the same element.
+// Each component must stay open, keep its selection and keep focus on the same element. It must do so
+// too when it came while LiveView had its parent locked (`late`, see patch_live.ex).
 // What fails today is in test/known_failures/patch.txt, which may only get shorter.
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
@@ -325,39 +326,46 @@ const steps = {
 
 const failures = []
 let checks = 0
-async function run(browser, name) {
+async function run(browser, name, late) {
+  const label = late ? `${name} late` : name
   const component = components[name]
-  const page = await browser.newPage()
+  const context = await browser.createBrowserContext() // what one run stores is not for the next
+  const page = await context.newPage()
   const idle = watchNetwork(page)
   page.setDefaultTimeout(10000)
   const errors = []
   page.on("pageerror", (error) => errors.push(error.message))
-  await page.goto(`${BASE}/patch`)
-  await page.waitForSelector(".phx-connected")
+  await page.goto(`${BASE}/patch${late ? "?late" : ""}`)
+  await page.waitForSelector(".phx-connected #select")
   await idle()
 
   await component.open(page)
-  const before = await state(page, component)
+  let before = await state(page, component)
+  // A busy machine takes longer to open it.
+  for (let i = 0; i < 10 && component.selection && !new RegExp(component.selected).test(before.selection ?? ""); i++) {
+    await settle()
+    before = await state(page, component)
+  }
   assert.equal(before.open, true, `${name} did not open`)
   if (component.selection) assert.match(before.selection ?? "", new RegExp(component.selected), `${name} selected nothing`)
   assert.notEqual(before.focus, "BODY", `${name} has no focus`)
 
-  for (const [step, go] of Object.entries(steps)) {
+  for (const [step, go] of Object.entries(late ? { patch: steps.patch } : steps)) {
     await go(page)
     await settle()
     const after = await state(page, component)
     for (const what of Object.keys(before).filter((key) => before[key] !== undefined)) {
       checks++
       if (after[what] !== before[what])
-        failures.push({ id: `${name} ${step} ${what}`, detail: `${before[what]} became ${after[what]}` })
+        failures.push({ id: `${label} ${step} ${what}`, detail: `${before[what]} became ${after[what]}` })
     }
   }
   assert.deepEqual(errors, [], `${name} raised`)
-  await page.close()
+  await context.close()
 }
 
 const names = Object.keys(components).filter((name) => name.startsWith(process.argv[2] || ""))
-const queue = [...names]
+const queue = names.flatMap((name) => [[name, false], [name, true]])
 async function worker() {
   const browser = await puppeteer.launch({
     executablePath: process.env.CHROME_PATH || "/usr/bin/chromium",
@@ -366,15 +374,15 @@ async function worker() {
   })
   try {
     while (queue.length) {
-      const name = queue.shift()
-      await run(browser, name).catch(({ message }) => failures.push({ id: `${name} test`, detail: message.split("\n")[0] }))
+      const [name, late] = queue.shift()
+      await run(browser, name, late).catch(({ message }) => failures.push({ id: `${name}${late ? " late" : ""} test`, detail: message.split("\n")[0] }))
     }
   } finally {
     await browser.close()
   }
 }
 // Focus needs a front window, so each worker has a browser of its own.
-await Promise.all(names.slice(0, 3).map(worker))
+await Promise.all(names.slice(0, Number(process.env.QA_WORKERS || 3)).map(worker))
 
 const fresh = failures.filter(({ id }) => !known.includes(id))
 const fixed = known.filter((id) => names.includes(id.split(" ")[0]) && !failures.some((failure) => failure.id === id))

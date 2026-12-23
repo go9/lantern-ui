@@ -50,7 +50,7 @@ function followReadme() {
     "assets/js/app.js, in place": (code) => edit("assets/js/app.js", (s) => s.replace(/^  hooks: .*\n/m, code)),
     "config/config.exs, in place": (code) => edit("config/config.exs", (s) => s.replace(/^ *~w\(js\/app\.js .*\n/m, code)),
     "root.html.heex, in place": (code) => edit("lib/my_app_web/components/layouts/root.html.heex", (s) => s.replace(/^ *<script defer .*\n/m, code)),
-    "lib/my_app_web/live/signup_live.ex": (code) => writeFileSync(join(app, "lib/my_app_web/live/signup_live.ex"), code),
+    "lib/my_app_web/live/team_live.ex": (code) => writeFileSync(join(app, "lib/my_app_web/live/team_live.ex"), code),
     "lib/my_app_web/router.ex, below": (code) => edit("lib/my_app_web/router.ex", (s) => s.replace(/^ *get "\/", .*\n/m, `$&${code}`)),
   }
   for (const code of blocks) {
@@ -143,27 +143,34 @@ async function difference(one, two) {
   return result
 }
 
-async function signup() {
+async function team() {
   const page = await browser.newPage()
   await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "light" }])
   const errors = []
   page.on("pageerror", (error) => errors.push(error.message))
   page.on("console", (message) => message.type() === "error" && errors.push(message.text()))
   await page.setViewport({ width: 1280, height: 900 })
-  await page.goto(`${base}/signup`, { waitUntil: "networkidle2" })
-  const text = (wanted) => page.waitForFunction((wanted) => document.body.innerText.includes(wanted), { timeout: 5000 }, wanted)
+  await page.goto(`${base}/team`, { waitUntil: "networkidle2" })
+  const text = (wanted) => page.waitForFunction((wanted) => document.querySelector("main").innerText.includes(wanted), { timeout: 5000 }, wanted)
+  const first = (email) => page.waitForFunction((email) => document.querySelector("tbody td").innerText.trim() === email, { timeout: 5000 }, email)
 
-  await page.click('#signup button[type="submit"]')
+  await first("joe@example.com")
+  await page.click('th a[href*="email"]')
+  await first("kim@example.com")
+  await page.click('[phx-click*="invite"]')
+  await page.waitForSelector("#invite-form", { visible: true })
+  await page.click('button[form="invite-form"]')
   await text("can't be blank")
-  await page.screenshot({ path: join(shots, "signup-error.png") })
-  await page.type("#signup_email", "ada@example.com")
-  await page.click("#signup_plan")
-  await page.waitForSelector('[data-part="item"][data-value="team"]', { visible: true })
-  await page.click('[data-part="item"][data-value="team"]')
-  await page.waitForFunction(() => new FormData(document.querySelector("#signup")).get("signup[plan]") === "team")
-  await page.click('#signup button[type="submit"]')
-  await text("Saved ada@example.com")
-  await page.screenshot({ path: join(shots, "signup-saved.png") })
+  await page.screenshot({ path: join(shots, "team-error.png") })
+  await page.type("#invite_email", "ada@example.com")
+  await page.click("#invite_role")
+  await page.waitForSelector('[data-part="item"][data-value="member"]', { visible: true })
+  await page.click('[data-part="item"][data-value="member"]')
+  await page.waitForFunction(() => new FormData(document.querySelector("#invite-form")).get("invite[role]") === "member")
+  await page.click('button[form="invite-form"]')
+  await text("ada@example.com")
+  await page.waitForSelector("#invite-form", { hidden: true })
+  await page.screenshot({ path: join(shots, "team-saved.png") })
   assert.deepEqual(errors, [], "browser console errors")
   await page.close()
 }
@@ -227,8 +234,8 @@ try {
   console.log(`A4 JavaScript of the first page in a new app: ${bytes} B, with Lantern ${grown} B more, limit 24000 B -> ${grown <= 24000 ? "yes" : "no"}`)
 
   await withServer(async () => {
-    await signup()
-    console.log(`GA1 the README form shows an error and saves, 0 console errors -> yes (${shots}/signup-*.png)`)
+    await team()
+    console.log(`GA1 the README page sorts, its dialog shows an error, saves and closes, 0 console errors -> yes (${shots}/team-*.png)`)
     const after = await photograph()
     const changed = []
     for (const [name, image] of Object.entries(before)) {

@@ -259,3 +259,26 @@ test("the select of a settings page presses the link of the same place", () => {
   assert.deepEqual(pressed, ["B"])
   ctx.unmount()
 })
+
+// The browser half, with real locks, is `late` in test/qa/patch.mjs.
+test("what comes into the page runs its ignore_attrs again, and nothing else", async () => {
+  const ctx = withDoc(`<main></main>`)
+  const ran = []
+  globalThis.liveSocket = { execJS: (el, js) => ran.push([el.id, JSON.parse(js)]) }
+  try {
+    const ignore = ["ignore_attrs", { attrs: ["open"] }]
+    const add = (id, commands) => `<details id="${id}" phx-mounted='${JSON.stringify(commands)}'></details>`
+    ctx.document.querySelector("main").innerHTML =
+      `<section>${add("a", [ignore])}${add("b", [["show", {}], ignore])}${add("c", [["show", {}]])}</section>`
+    await sleep()
+    assert.deepEqual(ran, [["a", [ignore]], ["b", [ignore]]])
+
+    delete globalThis.liveSocket // an app may keep it to itself
+    ctx.document.querySelector("main").innerHTML = add("d", [ignore])
+    await sleep()
+    assert.equal(ran.length, 2)
+  } finally {
+    delete globalThis.liveSocket
+    ctx.unmount()
+  }
+})

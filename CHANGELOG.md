@@ -4,7 +4,7 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com), and the project adheres to
 [Semantic Versioning](https://semver.org).
 
-## [Unreleased]
+## [0.13.0] - Unreleased
 
 ### Added
 - `button`: `kbd` also shows on a button with text. It did nothing there.
@@ -101,6 +101,9 @@ All notable changes to this project are documented here. The format follows
 - The class `lui-link` for a link in text.
 
 ### Changed
+- Less JavaScript on the first page: what places a popup beside its button loads when a page has one.
+- Two new install steps, `--format=esm --splitting` for esbuild and `type="module"` on the script tag, so that the scripts of components load on demand. Without them all of them are in `app.js`. See the README.
+- Requires LiveView 1.1.18. Before that, a change on the server opened again what people had closed.
 - `button`: `color` shows in every variant. An `outline` or `ghost` `danger` button has red text, and the outline a red border; it looked like a neutral one.
 - `button`: `info` is blue. It used the accent color.
 - `button`: a pressed toggle has a tinted background in every variant. It was only colored text, unreadable on `solid`.
@@ -171,7 +174,7 @@ All notable changes to this project are documented here. The format follows
 - `menu`: use `dropdown`, which takes the same items. `controlled` and `on_change` on `popover` and `sheet`, `toggle_class` on `dropdown`, and `aria_label` and `aria_labelledby` on `modal` warn too.
 - `select`: `controlled`, `include_hidden` and `search_threshold`.
 - `sortable` `event`: use `on_drop`. `message` `tone`: use `color`. Atoms where a string is documented.
-- `page_heading`: use the title of `page_shell`. `mix lantern_ui.install_skills`: use `mix lantern.install_skills`; the old name goes in 0.14.
+- `page_heading`: use the title of `page_shell`. `lantern_ui.install_skills`: use `mix lantern.install_skills`; the old name goes in 0.14.
 - `media_tile`: `href` to a page of your app. Use `navigate`.
 
 ### Removed
@@ -187,6 +190,7 @@ All notable changes to this project are documented here. The format follows
 - Parts that no app we know of used: badges, glyphs and rails for one product, `icon_button`, `segmented`, `progress_ring`, `property_row`, `resource_list`, `matrix_table`, `topology_svg`, `date_range_popover`, `price_grid`, `inspector`, `scroll_area` and others. `docs/UPGRADING.md` says what to write for each.
 
 ### Fixed
+- What a person opened stays open after a patch, also in a part that appeared while its parent waited for the server.
 - `button`: text on a `soft` button, and on a hovered one of any variant, reaches 4.5:1.
 - `button`: text in a `span` ends in "…" when there is no room, instead of running out of its container.
 - `button`: a disabled link drops `phx-*` and `on*` attributes, so a scripted click does nothing either.

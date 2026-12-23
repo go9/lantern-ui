@@ -1,7 +1,7 @@
 defmodule LanternUI.MixProject do
   use Mix.Project
 
-  @version "0.12.0"
+  @version "0.13.0"
   @source_url "https://github.com/go9/lantern-ui"
 
   def project do
@@ -14,8 +14,8 @@ defmodule LanternUI.MixProject do
       deps: deps(),
       name: "LanternUI",
       description:
-        "Native Phoenix LiveView UI components — server-rendered SVG charts and more, " <>
-          "themeable via CSS variables. No React, no JS chart libraries.",
+        "Phoenix LiveView components for whole apps: forms, tables, overlays, charts, page layout " <>
+          "and the parts of an AI agent. Rendered on the server, plain CSS, no React.",
       package: package(),
       docs: docs(),
       source_url: @source_url
@@ -32,7 +32,7 @@ defmodule LanternUI.MixProject do
 
   defp deps do
     [
-      {:phoenix_live_view, "~> 1.1 and >= 1.1.1"},
+      {:phoenix_live_view, "~> 1.1 and >= 1.1.18"},
       {:jason, "~> 1.0"},
       {:floki, ">= 0.30.0", only: :test},
       # live_isolated/2 needs it
