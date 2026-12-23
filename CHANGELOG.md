@@ -6,6 +6,27 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- `button`: `kbd` also shows on a button with text. It did nothing there.
+- `button`: `popovertarget`, `popovertargetaction`, `command`, `commandfor`, `formaction`, `formnovalidate` and `replace` are accepted without a warning.
+- Tokens `--lantern-danger-fg` (now also per mode) and `--lantern-info-fg`: the text on a solid fill.
+
+### Changed
+- `button`: `color` shows in every variant. An outline or ghost `danger` button has red text; it looked like a neutral one.
+- `button`: `info` is blue. It used the accent color.
+- `button`: a pressed toggle has a tinted background in every variant. It was only colored text, unreadable on `solid`.
+- Text on a solid `danger` button or badge is dark on a dark theme (3.8:1 before, 5.3:1 now), also in the `shadcn` preset.
+- `button`: a disabled link has no `href`, so a screen reader cannot follow it either. It has `role="link"` instead of `tabindex="-1"`.
+- `button`: `href` is typed `:string`, like `navigate` and `patch`.
+- `button` no longer sets `data-part="button"`.
+
+### Fixed
+- `button`: text on a `soft` button, and on a hovered one of any variant, reaches 4.5:1.
+- `button`: text in a `span` ends in "…" when there is no room, instead of running out of its container.
+- `button_group` joins icon buttons, dropdowns and popovers. They kept their round corners.
+- Text and icon buttons side by side in running text line up.
+- A `tooltip` around a button or link is one tab stop, not two.
+
 ## [0.12.0] - 2026-12-22
 
 ### Changed
