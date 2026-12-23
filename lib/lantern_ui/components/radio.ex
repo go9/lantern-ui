@@ -1,23 +1,27 @@
 defmodule LanternUI.Components.Radio do
   @moduledoc """
-  Radio group for exclusive single selection. Called as `<.radio>`.
+  One choice out of a few, as a list or as cards. Called as `<.radio>`.
 
-      <.radio name="plan" value={@plan} label="Plan">
-        <:radio value="basic" label="Basic" />
-        <:radio value="pro" label="Pro" sublabel="Popular" />
-      </.radio>
-
-      <.radio field={@form[:tier]} variant="cards" label="Tier">
-        <:radio value="free" label="Free" description="Hobby projects" />
-        <:radio value="team" label="Team" description="Collaboration" />
-      </.radio>
+  When nothing is chosen the form sends `""`, so a required field shows its error on submit.
   """
   use Phoenix.Component
 
   alias LanternUI.Class
-  alias LanternUI.Components.Form
   alias LanternUI.Shared
 
+  @doc """
+  A form `field`, or `name` and `value`, with one `radio` slot for each option.
+
+      <.radio field={@form[:plan]} label="Plan">
+        <:radio value="basic" label="Basic" />
+        <:radio value="pro" label="Pro" sublabel="Popular" />
+      </.radio>
+
+      <.radio name="tier" value={@tier} variant="cards" label="Tier">
+        <:radio value="free" label="Free" description="Hobby projects" />
+        <:radio value="team" label="Team" description="Collaboration" />
+      </.radio>
+  """
   attr(:id, :any, default: nil, doc: "Element id; derived from field or name when omitted.")
   attr(:name, :string, default: nil, doc: "Shared radio name; derived from field when omitted.")
   attr(:value, :any, default: nil, doc: "Currently selected option value.")
@@ -58,7 +62,9 @@ defmodule LanternUI.Components.Radio do
 
   attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
 
-  slot :radio, required: true, doc: "One exclusive option in the group." do
+  slot :radio,
+    required: true,
+    doc: "One option. What you put inside it shows after the label." do
     attr(:value, :any, required: true, doc: "Option value submitted when selected.")
     attr(:label, :string, doc: "Primary label for this option.")
     attr(:sublabel, :string, doc: "Secondary label for this option.")
@@ -72,7 +78,9 @@ defmodule LanternUI.Components.Radio do
   def radio(assigns) do
     assigns =
       assigns
-      |> assign(:invalid?, assigns.errors != [])
+      |> Shared.assign_errors()
+      # References need an id that stays: a generated one changes when its text does.
+      |> assign(:ref, assigns.id || assigns.name)
       |> Shared.put_id(assigns.id || assigns.name, "radio")
 
     ~H"""
@@ -89,17 +97,23 @@ defmodule LanternUI.Components.Radio do
       data-zag
       data-name={@name}
       data-controlled={@controlled || nil}
-      data-value={if @controlled, do: to_string(@value || "")}
-      data-default-value={unless @controlled, do: to_string(@value || "")}
+      data-value={if @controlled, do: to_string(@value)}
+      data-default-value={unless @controlled, do: to_string(@value)}
       data-on-change={@on_change}
       data-on-change-client={@on_change_client}
+      aria-describedby={
+        Shared.describedby(@ref, @errors, @description, nil, @rest[:"aria-describedby"])
+      }
       {@rest}
     >
       <legend :if={@label} class="lui-radio-legend">
         {@label}
         <span :if={@sublabel} class="lui-sublabel">{@sublabel}</span>
       </legend>
-      <p :if={@description} class="lui-description">{@description}</p>
+      <p :if={@description} id={@ref && "#{@ref}-description"} class="lui-description">
+        {@description}
+      </p>
+      <input :if={@name} type="hidden" name={@name} value="" disabled={@disabled} />
 
       <label
         :for={{opt, index} <- Enum.with_index(@radio)}
@@ -112,7 +126,7 @@ defmodule LanternUI.Components.Radio do
       >
         <input
           type="radio"
-          id={@id && "#{@id}-#{index}"}
+          id={"#{@id}-#{index}"}
           name={@name}
           value={to_string(opt[:value])}
           checked={to_string(opt[:value]) == to_string(@value)}
@@ -133,10 +147,10 @@ defmodule LanternUI.Components.Radio do
           </span>
           <span :if={opt[:description]} class="lui-radio-desc">{opt[:description]}</span>
         </span>
-        <span :if={opt[:inner_block]} class="contents">{render_slot(opt)}</span>
+        {opt[:inner_block] && render_slot(opt)}
       </label>
 
-      <Form.error :for={msg <- @errors} id={@id && "#{@id}-error"}>{msg}</Form.error>
+      <Shared.field_footer id={@ref} errors={@errors} help_text={nil} />
     </fieldset>
     """
   end

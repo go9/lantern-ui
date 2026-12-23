@@ -164,3 +164,22 @@ test("server and DOM set-value events drive the machine and the native inputs", 
   await sleep()
   assert.equal(component().api.value, "basic")
 })
+
+// The radio group's arrows and Space are what native radios of one name do: the hook must
+// leave them alone, and follow the pick the browser then makes.
+test("keyboard: arrows and Space are left to the native radios", async () => {
+  const { el, component, window } = mount(fixture())
+  await sleep()
+  const pro = el.querySelector('input[value="pro"]')
+  pro.focus()
+
+  for (const key of ["ArrowDown", "ArrowRight", "ArrowUp", "ArrowLeft", " "]) {
+    const event = new window.KeyboardEvent("keydown", { key, bubbles: true, cancelable: true })
+    pro.dispatchEvent(event)
+    assert.equal(event.defaultPrevented, false, key)
+  }
+
+  el.querySelector('input[value="basic"]').click() // the browser's half of an arrow press
+  await sleep()
+  assert.equal(component().api.value, "basic")
+})
