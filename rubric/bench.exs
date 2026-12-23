@@ -20,7 +20,7 @@ defmodule Rubric.Bench do
     """
   end
 
-  def chart(assigns), do: ~H|<.time_series_chart id="ch" type={:line} series={@series} />|
+  def chart(assigns), do: ~H|<.time_series_chart id="ch" type="line" series={@series} />|
 
   # Prints the times and returns whether the median is allowed.
   def run(name, limit, component, assigns) do
