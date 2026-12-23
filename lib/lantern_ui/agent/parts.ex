@@ -4,6 +4,8 @@ defmodule LanternUI.Agent.Parts do
   use Phoenix.Component
 
   alias LanternUI.Class
+  alias LanternUI.Components.Button
+  alias LanternUI.Components.Icon
   alias LanternUI.Components.Tabs
   alias Phoenix.LiveView.JS
 
@@ -98,6 +100,7 @@ defmodule LanternUI.Agent.Parts do
   )
 
   attr(:class, :any, default: nil)
+  attr(:rest, :global)
 
   def stream_text(assigns) do
     ~H"""
@@ -108,9 +111,50 @@ defmodule LanternUI.Agent.Parts do
       phx-update="ignore"
       data-text={@text}
       data-streaming={@streaming}
+      {@rest}
     >{@text}</span>
     """
   end
+
+  @doc """
+  Copies the text of the element with the id `from`, or its `data-copy`, and shows a check for a
+  moment. Without a block it is only an icon.
+  """
+  attr(:id, :string, required: true)
+  attr(:label, :string, required: true)
+  attr(:from, :string, required: true)
+  attr(:class, :any, default: nil)
+  slot(:inner_block)
+
+  def copy(assigns) do
+    ~H"""
+    <Button.button
+      id={@id}
+      type="button"
+      size={if @inner_block == [], do: "icon-xs", else: "xs"}
+      variant="ghost"
+      aria-label={@label}
+      title={@inner_block == [] && @label}
+      class={["lui-agent-copy", @class]}
+      phx-hook="LanternAgentCopy"
+      phx-mounted={JS.ignore_attributes("data-copied")}
+      data-from={@from}
+    >
+      <Icon.icon name="square-2-stack" /><Icon.icon name="check" />{render_slot(@inner_block)}
+    </Button.button>
+    <span id={"#{@id}-status"} class="lui-sr-only" role="status"></span>
+    """
+  end
+
+  @doc """
+  What a `<.link>` needs for the `navigate`, `patch` or `href` in a slot or assigns, and `[]`
+  without any. An `href` opens in a new tab.
+  """
+  def link_to(%{href: href}) when is_binary(href),
+    do: [href: href, target: "_blank", rel: "noreferrer"]
+
+  def link_to(from),
+    do: for({key, to} when is_binary(to) <- Map.take(from, [:navigate, :patch]), do: {key, to})
 
   @doc """
   A list whose highlight glides to the row under the pointer or the focus. Each row has

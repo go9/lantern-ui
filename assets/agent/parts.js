@@ -39,6 +39,13 @@ export const moveMark = (mark, row) => {
   mark.style.opacity = row ? 1 : 0
 }
 
+// Lets `el` glide from the width it had to the one it has now.
+export const glideWidth = (el, from, ms) => {
+  const to = el.offsetWidth
+  if (from === to || calm()) return
+  el.animate([{ width: `${from}px` }, { width: `${to}px` }], { duration: ms, easing: "cubic-bezier(0.23, 1, 0.32, 1)" })
+}
+
 // `3.4s` and `1m 2.3s`, or `1:05`. LanternUI.Agent.Parts.clock/2 writes the same.
 export const clock = (ms, format) => {
   if (format === "clock") {
@@ -99,6 +106,39 @@ export const LanternAgentGlide = {
   },
   updated() {
     if (!this.el.matches(":hover, :focus-within")) this.rest()
+  },
+}
+
+export const LanternAgentCopy = {
+  mounted() {
+    this.el.addEventListener("click", async () => {
+      const source = document.getElementById(this.el.dataset.from)
+      try {
+        // `innerText` breaks lines as they are on screen, and code brings its own line breaks.
+        await navigator.clipboard.writeText(source.dataset.copy ?? (source.tagName === "PRE" ? source.textContent : source.innerText))
+      } catch {
+        return // The browser refused, so it does not say "Copied".
+      }
+      this.say(true)
+      clearTimeout(this.timer)
+      this.timer = setTimeout(() => this.say(false), 1500)
+    })
+  },
+  say(copied) {
+    this.el.toggleAttribute("data-copied", copied)
+    document.getElementById(`${this.el.id}-status`).textContent = copied ? "Copied" : ""
+  },
+  destroyed() {
+    clearTimeout(this.timer)
+  },
+}
+
+export const LanternAgentWidth = {
+  beforeUpdate() {
+    this.was = this.el.firstElementChild.offsetWidth
+  },
+  updated() {
+    glideWidth(this.el.firstElementChild, this.was, 200)
   },
 }
 
