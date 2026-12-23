@@ -3546,19 +3546,10 @@ const LanternTabs = lazyZag(() => import("./zag/tabs.js").then((m) => m.LanternZ
 
 const LanternSegmented = LanternTabs
 
-// Pager: Zag-driven (`@zag-js/pagination`, on-demand chunk). The `<nav>`
-// root carries `data-zag`; the machine owns the page value, arrow-key
-// navigation, and aria-current bookkeeping. Links keep their
-// server-rendered patch hrefs and the machine never intercepts activation,
-// so the URL stays the source of truth (controlled). No legacy path:
-// every pager renders `data-zag`.
-const LanternPagination = lazyZag(() => import("./zag/pagination.js").then((m) => m.LanternZagPagination))
-
 if (typeof document !== "undefined") installBehaviours(document)
 Hooks.LanternTabs = LanternTabs
 Hooks.LanternSegmented = LanternSegmented
-Hooks.LanternPagination = LanternPagination
-export { LanternTabs, LanternSegmented, LanternPagination }
+export { LanternTabs, LanternSegmented }
 
 // Width is local UI state. Delegate through the root so patched parts keep working.
 const LanternSplitPane = {

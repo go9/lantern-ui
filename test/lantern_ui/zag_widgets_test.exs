@@ -13,7 +13,6 @@ defmodule LanternUI.ZagWidgetsTest do
   import Phoenix.LiveViewTest, only: [rendered_to_string: 1]
 
   alias LanternUI.Components.Accordion
-  alias LanternUI.Components.Pagination
   alias LanternUI.Components.Radio
   alias LanternUI.Components.Slider
   alias LanternUI.Components.Switch
@@ -207,46 +206,6 @@ defmodule LanternUI.ZagWidgetsTest do
 
       assert html =~ ~s(phx-hook="LanternTabs")
       refute html =~ ~s(data-zag)
-    end
-  end
-
-  describe "pagination/1 zag markup" do
-    test "nav root carries data-zag with URL-truth attrs; links intact" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <Pagination.pagination
-            meta={%{current_page: 3, total_pages: 10, page_size: 10, total_count: 100}}
-            patch_fn={fn params -> "/orders?#{URI.encode_query(params)}" end}
-          />
-          """
-        end)
-
-      assert html =~ ~s(phx-hook="LanternPagination")
-      assert html =~ ~s(data-zag)
-      assert html =~ ~s(data-scope="pagination" data-part="root")
-      assert html =~ ~s(data-value="3")
-      assert html =~ ~s(data-total-pages="10")
-      assert html =~ ~s(aria-label="Pagination")
-      assert html =~ ~s(data-part="item")
-      assert html =~ ~s(href="/orders?page=4")
-    end
-
-    test "disabled prev exposes its name as text, not aria-label on a span" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <Pagination.pagination
-            meta={%{current_page: 1, total_pages: 3, page_size: 10, total_count: 30}}
-            patch_fn={fn params -> "/orders?#{URI.encode_query(params)}" end}
-          />
-          """
-        end)
-
-      assert html =~
-               ~r/<span[^>]*lui-pg-disabled[^>]*>.*?<span class="lui-sr-only">Previous page<\/span>/s
-
-      refute html =~ ~r/<span[^>]*lui-pg-disabled[^>]*aria-label/
     end
   end
 end

@@ -1802,10 +1802,11 @@ button.lui-breadcrumb-link { cursor: pointer; }
 .lui-invalid { border-color: var(--lantern-danger); }
 
 /* ── Pagination ── */
-.lui-pagination { display: flex; align-items: center; gap: 0.75rem; font-size: var(--lantern-text-sm); }
-.lui-pagination-count { color: var(--lantern-fg-muted); margin-right: auto;
+.lui-pagination { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; font-size: var(--lantern-text-sm); }
+.lui-pagination-count { color: var(--lantern-fg-muted); margin-right: auto; white-space: nowrap;
   font-variant-numeric: tabular-nums; }
-.lui-pager { display: inline-flex; gap: 3px; }
+.lui-pager { display: inline-flex; flex-wrap: wrap; gap: 3px; }
+.lui-pages { display: contents; }
 .lui-pg { display: inline-flex; align-items: center; justify-content: center; min-width: 1.75rem;
   height: 1.75rem; padding: 0 0.4rem; border: 1px solid var(--lantern-border);
   background: var(--lantern-surface); color: var(--lantern-fg);

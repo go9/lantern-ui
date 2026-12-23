@@ -34,7 +34,7 @@ defmodule LanternUI.SharedTest do
       """)
 
     mounted = html |> Floki.parse_fragment!() |> Floki.attribute("[phx-mounted]", "phx-mounted")
-    assert length(mounted) >= 13
+    assert length(mounted) >= 12
 
     for command <- mounted, [_kind, args] <- Jason.decode!(command), args["to"] do
       assert %{"to" => %{"inner" => _}} = args

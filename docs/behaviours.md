@@ -86,8 +86,8 @@ Zag-driven widgets each run a `@zag-js/*` machine that ships as
 `priv/static/zag/<name>.js` — committed, minified, loaded only when a page
 mounts a `data-zag` root. One entry per widget: `select`, `tooltip`,
 `popover`, `switch`, `radio_group`, `dialog` (modal + alert_dialog),
-`sheet`, `menu` (dropdown + menu), `accordion`, `slider`, `tabs`,
-`pagination`. Larger hooks without a machine load the same way from
+`sheet`, `menu` (dropdown + menu), `accordion`, `slider` and `tabs`.
+Larger hooks without a machine load the same way from
 `priv/static/hooks/`: `charts`, and `dates` (calendar, date field and date pickers). Shared code (Zag runtime,
 `@floating-ui/dom`) lives in `priv/static/chunks/`, imported by the main
 bundle and the entries — never duplicated. But an app only gets the
