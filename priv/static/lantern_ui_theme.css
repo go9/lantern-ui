@@ -1,34 +1,28 @@
 /*
  * LanternUI design tokens + default theme.
  *
- * Components read every value from a `--lantern-*` custom property. Here each
- * `--lantern-*` color chains through the matching FLUXON semantic token (the
- * same names a flicker theme is defined in) and then a hard fallback:
+ * Components read every value from a `--lantern-*` custom property. Each color
+ * reads a host token first, then its own default:
  *
  *     --lantern-fg: var(--foreground, var(--lantern-light-fg));
  *     --lantern-surface: var(--background-base, var(--lantern-light-surface));
  *     --lantern-accent: var(--primary, oklch(0.566 0.192 38));
  *
- * So a Fluxon/flicker theme — which sets `--primary`, `--foreground`,
- * `--background-base`, `--border-base`, … — flows straight into LanternUI with
- * NO bridge and NO component changes. The fallbacks preserve the standalone
- * look when those host tokens are absent.
+ * So an app that already sets `--primary`, `--foreground`, `--background-base`,
+ * `--border-base`, … keeps its own colors with no bridge.
  *
- * FLUXON TOKEN MAP (lantern ← fluxon):
+ * HOST TOKENS (lantern ← host):
  *   fg ← foreground · fg-muted ← foreground-soft · fg-subtle ← foreground-softer
  *   surface ← background-base · surface-raised ← surface
  *   surface-sunken/hover ← background-accent · border ← border-base
  *   primary/accent ← primary · primary-fg/accent-fg ← foreground-primary
  *   accent-soft ← primary-soft · danger/success/warning/info ← same
  *
- * COLOR MODEL (shadcn-style, standalone): `primary` is monochrome (near-black
- * light / white dark); `accent` is coral. Under a flicker theme both pick up
- * the brand `--primary`, matching flicker's single-brand look.
+ * COLOR MODEL: `primary` is monochrome (near-black light / white dark) and
+ * `accent` is coral. A host that sets `--primary` gives both its brand color.
  *
- * WHEN TO IMPORT: standalone / embedded tools / the demo — import for a full
- * light+dark theme. In a Fluxon host you MAY still import it; the host's tokens
- * win through the chain. Recolor by overriding any `--lantern-*` OR any Fluxon
- * token on `:root`/`.dark`/a subtree.
+ * Recolor by overriding any `--lantern-*` or host token on `:root`/`.dark`/a
+ * subtree.
  *
  * CONTRAST: every shipped text fallback is >= 4.5:1 on its surfaces (enforced
  * by test/js/theme_contrast_test.mjs). Host tokens (`--primary`, `--warning`,
@@ -72,12 +66,12 @@
   --lantern-dark-warning: #f59e0b;
   --lantern-dark-info: oklch(0.62 0.17 255);
 
-  /* ── Color · foreground ← fluxon foreground* ── */
+  /* ── Color · foreground ← host foreground* ── */
   --lantern-fg: var(--foreground, var(--lantern-light-fg));
   --lantern-fg-muted: var(--foreground-soft, var(--lantern-light-fg-muted));
   --lantern-fg-subtle: var(--foreground-softest, var(--foreground-softer, var(--lantern-light-fg-subtle)));
 
-  /* ── Color · surfaces ← fluxon background-base / surface / background-accent ── */
+  /* ── Color · surfaces ← host background-base / surface / background-accent ── */
   --lantern-surface: var(--background-base, var(--lantern-light-surface));
   --lantern-surface-raised: var(--surface, var(--lantern-light-surface-raised));
   --lantern-surface-sunken: var(--background-accent, var(--lantern-light-surface-sunken));
@@ -85,19 +79,19 @@
   /* App frame (`app_shell inset`): top bar + sidebar. */
   --lantern-chrome: var(--background-chrome, var(--background-accent, #f4f4f5));
 
-  /* ── Color · lines ← fluxon border-base ── */
+  /* ── Color · lines ← host border-base ── */
   --lantern-border: var(--border-base, var(--lantern-light-border));
   --lantern-border-strong: var(--border-base, #d4d4d8);
 
-  /* ── Color · primary ← fluxon primary (monochrome fallback standalone) ── */
+  /* ── Color · primary ← host primary (monochrome fallback standalone) ── */
   --lantern-primary: var(--primary, var(--lantern-light-primary));
   --lantern-primary-fg: var(--foreground-primary, var(--lantern-light-primary-fg));
 
-  /* ── Color · secondary ← fluxon background-accent ── */
+  /* ── Color · secondary ← host background-accent ── */
   --lantern-secondary: var(--background-accent, #f4f4f5);
   --lantern-secondary-fg: var(--foreground, #18181b);
 
-  /* ── Color · accent + status ← fluxon primary / status tokens ── */
+  /* ── Color · accent + status ← host primary / status tokens ── */
   --lantern-accent: var(--primary, oklch(0.566 0.192 38));
   --lantern-accent-fg: var(--foreground-primary, #ffffff);
   --lantern-accent-soft: var(--primary-soft, color-mix(in oklab, var(--lantern-accent) 12%, transparent));
@@ -271,9 +265,8 @@
   --lantern-shadow-md: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
 }
 
-/* Dark theme — explicit opt-in via `.dark`. Same Fluxon token names; their
-   dark-scoped values win when a flicker dark theme is present, else the dark
-   fallbacks apply. */
+/* Dark theme — explicit opt-in via `.dark`. The same host tokens; without
+   them the dark defaults apply. */
 .dark {
   color-scheme: dark;
   --lantern-fg: var(--foreground, var(--lantern-dark-fg));

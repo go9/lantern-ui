@@ -242,11 +242,11 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Menu
 
-- `menu/1` — Menu button and menubar — no Fluxon equivalent.
+- `menu/1` — Menu button and menubar, after the WAI-ARIA APG menu-button and menubar patterns.
 - `menu_item/1` — A menu item.
-- `menu_separator/1` — Menu button and menubar — no Fluxon equivalent.
-- `menubar/1` — Menu button and menubar — no Fluxon equivalent.
-- `menubar_menu/1` — Menu button and menubar — no Fluxon equivalent.
+- `menu_separator/1` — Menu button and menubar, after the WAI-ARIA APG menu-button and menubar patterns.
+- `menubar/1` — Menu button and menubar, after the WAI-ARIA APG menu-button and menubar patterns.
+- `menubar_menu/1` — Menu button and menubar, after the WAI-ARIA APG menu-button and menubar patterns.
 
 ### LanternUI.Components.Message
 

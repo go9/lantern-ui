@@ -6,7 +6,7 @@
  * Theming comes from `--lantern-*` custom properties, defined one of two ways:
  * - Standalone host: also import `lantern_ui_theme.css` (the default light/dark
  *   theme + density modes).
- * - Fluxon (or any token-bearing) host: DON'T import the theme — define a small
+ * - Host with its own color tokens: DON'T import the theme — define a small
  *   bridge mapping `--lantern-*` onto your host tokens instead, e.g.
  *
  *       :root {
@@ -29,7 +29,7 @@
 
 /* ═══ Components ══════════════════════════════════════════════════════════
  *
- * Namespaced (`lui-`) so LanternUI coexists with any host CSS (incl. Fluxon)
+ * Namespaced (`lui-`) so LanternUI coexists with any host CSS
  * with zero build step. Every value reads the tokens above; the consumer's
  * `class=` attribute merges on top via LanternUI.Class.
  */
@@ -1589,7 +1589,7 @@
      pinned pagination stops ~4rem short of the viewport). When main holds a fill
      table — as a direct child or nested in a page wrapper — match the bottom
      gutter to the sides so the table reaches the bottom. A child combinator
-     misses the nested case (flicker's `page_layout fill` wraps the table). */
+     misses the nested case (a page layout that wraps the table). */
   .lui-app-main:has(.lui-datatable-fill) { padding-bottom: 1.5rem; }
 }
 
@@ -1659,7 +1659,7 @@
 
 /* Expandable nav_item (`:subnav` slot): a toggle with a chevron over a
    grid-rows-based slide panel — client-side via JS.toggle_attribute on
-   data-expanded (Fluxon-parity nesting). */
+   data-expanded. */
 .lui-nav-sub-chevron { margin-left: auto; font-size: 0.75rem; flex-shrink: 0;
   color: var(--lantern-fg-subtle);
   transition: transform var(--lantern-duration) var(--lantern-ease); }
@@ -4352,7 +4352,7 @@ a.lui-waterfall-lane-inner:focus-visible {
   color: var(--lantern-success);
 }
 /* Active work gets its own token: hosts whose accent resolves near danger red
- * (flicker's orange-red) override it so "running" never reads as "failing".
+ * (an orange-red) override it so "running" never reads as "failing".
  * The accent stays the default for everyone else. */
 .lui-waterfall-lane[data-status="active"] .lui-waterfall-bar:not([data-queued]) {
   background: color-mix(

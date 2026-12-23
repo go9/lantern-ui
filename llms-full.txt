@@ -1607,11 +1607,11 @@ Slots:
 
 ### LanternUI.Components.Menu
 
-Menu button and menubar — no Fluxon equivalent.
+Menu button and menubar, after the WAI-ARIA APG menu-button and menubar patterns.
 
 #### `menu/1`
 
-Menu button and menubar — no Fluxon equivalent.
+Menu button and menubar, after the WAI-ARIA APG menu-button and menubar patterns.
 
 - `class` (:any) — Extra classes on the popup menu panel.
 - `container_class` (:any) — Extra classes on the menu root wrapper.
@@ -1644,14 +1644,14 @@ Slots:
 
 #### `menu_separator/1`
 
-Menu button and menubar — no Fluxon equivalent.
+Menu button and menubar, after the WAI-ARIA APG menu-button and menubar patterns.
 
 - `class` (:any) — Extra classes merged onto the root element.
 - `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
 
 #### `menubar/1`
 
-Menu button and menubar — no Fluxon equivalent.
+Menu button and menubar, after the WAI-ARIA APG menu-button and menubar patterns.
 
 - `class` (:any) — Extra classes merged onto the root element.
 - `id` (:string) — Stable DOM id for the menubar hook; auto-generated when omitted.
@@ -1662,7 +1662,7 @@ Slots:
 
 #### `menubar_menu/1`
 
-Menu button and menubar — no Fluxon equivalent.
+Menu button and menubar, after the WAI-ARIA APG menu-button and menubar patterns.
 
 - `class` (:any) — Extra classes on the popup menu panel.
 - `disabled` (:boolean, default false) — Render the entry disabled.

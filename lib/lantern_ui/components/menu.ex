@@ -1,7 +1,6 @@
 defmodule LanternUI.Components.Menu do
   @moduledoc """
-  Menu button and menubar — no Fluxon equivalent. Clean-room implementations
-  of the WAI-ARIA APG menu-button and menubar patterns.
+  Menu button and menubar, after the WAI-ARIA APG menu-button and menubar patterns.
 
       <.menu id="file-actions" label="File">
         <.menu_item phx-click="new">New</.menu_item>
@@ -177,8 +176,6 @@ defmodule LanternUI.Components.Menu do
   renders a `<.link>` instead, because a menu that cannot contain a link forces
   every caller with a navigating entry to fake one — and a menu item with
   neither a click handler nor an href is a dead control that fails silently.
-  (Found in flicker: overflow-menu entries that only carried a path rendered as
-  buttons with no target, so the whole dropdown looked broken.)
 
   Both variants keep `role="menuitem"` and `tabindex="-1"`, which is what the
   hooks' roving-focus model selects on — so the keyboard contract is identical

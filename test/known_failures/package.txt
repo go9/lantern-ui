@@ -1,8 +1,2 @@
 # Shipped files that still name a private app or another library. Fix one and delete its line; never add one.
 CHANGELOG.md
-lib/lantern_ui/components/menu.ex
-llms-full.txt
-llms.txt
-priv/static/lantern_ui.css
-priv/static/lantern_ui_preset_app.css
-priv/static/lantern_ui_theme.css

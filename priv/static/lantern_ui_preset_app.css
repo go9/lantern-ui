@@ -1,8 +1,7 @@
 /*
  * ── app preset (opt-in; pairs with the shadcn theme) ────────────────────
  * `<html data-lantern-theme="shadcn" data-lantern-preset="app">` reproduces a
- * dense, warm-accent shadcn app: the Flicker prototype's measured values, set
- * through tokens and component default CSS only (no markup, no forked
+ * dense, warm-accent shadcn app, set through tokens and component default CSS only (no markup, no forked
  * components). Ships as its own file, `lantern_ui_preset_app.css`, so a host that does
  * not import `lantern_ui_theme.css` can still take it. Calibrated for a 14px root (the preset sets `font-size: 14px` on
  * the element that carries it, so on `<html>` every rem follows). Needs `data-lantern-theme="shadcn"` for the vocabulary; this
@@ -101,7 +100,7 @@
   --lui-table-head-bg: transparent;
 }
 
-/* Fluxon-named aliases, so a host written against those names (bg-base,
+/* The host names that the default theme reads, so CSS written against them (bg-base,
    text-foreground-soft, border-base) follows the preset. `:root` adds the
    specificity to beat a host `:root.dark { ... }` theme block that comes later. */
 :root[data-lantern-theme="shadcn"][data-lantern-preset="app"] {
