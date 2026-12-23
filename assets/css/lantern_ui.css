@@ -288,8 +288,7 @@
 .lui-tags .lui-input-wrap[data-disabled] { opacity: 1; background: var(--lantern-surface-sunken); }
 .lui-tags button:disabled { opacity: 0.5; }
 .lui-tags ul { display: contents; }
-.lui-tags li { max-width: 100%; padding-inline-end: 0; border-radius: var(--lantern-radius-sm); }
-.lui-tags li span { overflow: hidden; text-overflow: ellipsis; }
+.lui-tags li { padding-inline-end: 0; border-radius: var(--lantern-radius-sm); }
 .lui-tags .lui-input { flex-basis: 6rem; }
 .lui-input {
   flex: 1;

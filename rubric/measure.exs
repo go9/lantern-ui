@@ -95,7 +95,7 @@ defmodule Rubric.Measure do
       {"thinking", 5, one_item: %{n: "two"}, state: %{v: "done"}},
       {"diff_viewer", 20, one_line: %{n: "two"}},
       {"copy_button", 0, value: %{n: "two"}},
-      {"tags_input", 0, value: %{n: "two"}},
+      {"tags_input", 2, value: %{n: "two"}},
       {"toggle_group", 0, value: %{n: "two"}},
       {"file_upload", 0, label: %{n: "two"}},
       {"shortcut", 0, value: %{n: "two"}},
