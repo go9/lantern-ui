@@ -8,7 +8,7 @@ library.
 ## Layout
 
 - `lib/lantern_ui/components/*.ex` — one module per component. `lib/lantern_ui.ex` is the registry (`use LanternUI`).
-- `assets/js/lantern_ui_hooks.js` and `assets/js/zag/*` — hooks. `priv/static/` holds the **committed** bundles; rebuild with `npm run build` and commit them.
+- `assets/js/lantern_ui_hooks.js` — hooks. `assets/js/zag/*` and `assets/js/hooks/*` load when a page first needs them. `priv/static/` holds the **committed** bundles; rebuild with `npm run build` and commit them.
 - `priv/static/lantern_ui.css`, `lantern_ui_theme.css` — all styling (`lui-*` classes, `--lantern-*` tokens).
 - `docs/` — recipes, behaviours, scale. `skills/` — agent skills for consumers. `eval/` — the AI-reliability eval harness.
 - `test/` — ExUnit; `test/js/` — jsdom hook tests (`npm test`).
@@ -37,7 +37,10 @@ BASE=http://127.0.0.1:4013 CHROME_PATH="/Applications/Brave Browser.app/Contents
 
 ## Rules
 
-- Public attrs are API. Add, don't rename; deprecate before removing and note it in `CHANGELOG.md`.
+- Public attrs and slots are API. Before 1.0 they may go without a deprecation, because Phoenix warns about an unknown one at compile time. Each needs a line in `docs/UPGRADING.md` that says what to write instead.
+- State has one rule: a value that changes on the server wins, and until then what the person did stays. No `controlled` option. `test/qa/forms.mjs` checks it for the form controls.
+- An `id` is the caller's, else the form field's, else a generated one (`Shared.put_id`). Never build it from `name`: two controls may share one.
+- An optional attr that is `nil` means its default.
 - Style with `lui-*` classes and `--lantern-*` tokens. No hardcoded colours, no arbitrary pixel values.
 - Grouped lists / group headers are banned. Lists are flat: a status column on each row, filter chips with counts.
 - Hooks must be safe to destroy at any time (`destroyed()` runs on every LiveView redirect, even if `mounted()` returned early).

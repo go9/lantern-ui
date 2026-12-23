@@ -1,5 +1,32 @@
 # Upgrade guide
 
+## Unreleased form controls
+
+Every form control has one rule now: a `value` or `checked` that changes on the server wins, and until
+then what the person did stays, also through a patch or a reconnect. A form reset undoes every edit.
+
+| Gone | Write instead |
+|---|---|
+| `controlled` on `switch`, `radio` and `slider` | Nothing. A new value from the server always arrives |
+| `<.input type="switch">`, `type="radio"`, `type="slider"` | `<.switch>`, `<.radio>`, `<.slider>`. These rendered a text box; now they raise |
+
+- To refuse a click on a switch, move it back:
+  `push_event(socket, "lantern:switch:set-checked", %{id: id, checked: false})`. For the others it is
+  `lantern:radio:set-value` and `lantern:slider:set-value`, with a `value`.
+- A checkbox whose name ends in `[]` posts its value when it is ticked and nothing when it is not.
+  Before, it also posted `"false"`. Drop the code that filtered those out, and add
+  `<input type="hidden" name="tags[]" value="">` so that the last one can be unticked.
+- `<.input type="checkbox" name="ids[]" value={42}>` posts 42, as in HTML. Use `checked` to tick it.
+- `color_input` with no value posts `""`, not `"#000000"`. Validate it if a colour is required.
+- Without an `id` or a `field`, a control gets a generated id. Before, a money, radio or slider id came
+  from the `name`. Give an `id` where a test or a script looks for one.
+- `slider` is a range input and `#id` is that input. The value posts from the hidden input beside it.
+- Gone from the markup: `data-zag`, `data-part` and `data-scope` on switch, radio and slider, and the
+  classes `lui-switch-row`, `lui-radio-legend`, `lui-slider-track`, `lui-slider-range`,
+  `lui-slider-thumb`, `lui-checkbox-desc`, `lui-radio-desc` and `lui-form-group-desc`. The last three
+  are `lui-description`.
+- `moneyEdit` is no longer exported by `lantern_ui_hooks.js`.
+
 ## Unreleased table View control
 
 `data_table` now presents column visibility, density, layout choices, and optional
