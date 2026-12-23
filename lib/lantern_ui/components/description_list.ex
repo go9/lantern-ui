@@ -1,44 +1,45 @@
 defmodule LanternUI.Components.DescriptionList do
   @moduledoc """
-  Label/value pairs for a record's detail view — the `<dl>` every show page
-  hand-rolls.
-
-      <.description_list>
-        <:item label="Created">Jan 4, 2026</:item>
-        <:item label="Host">Alex Smith</:item>
-        <:item label="Description" wide>Long free text…</:item>
-      </.description_list>
-
-      <.description_list layout="dense">
-        <:item label="Repo">my_app</:item>
-        <:item label="Status">{@status}</:item>
-      </.description_list>
-
-  `columns` sets how many pairs sit side by side on a wide viewport; it always
-  collapses to one column on narrow screens. `layout="inline"` puts the label
-  beside its value instead of above it. `layout="dense"` is the inspector-rail
-  grid (label column + value).
+  `description_list/1` lays out the labels and values of one record, as a `<dl>`.
   """
   use Phoenix.Component
 
   alias LanternUI.Class
 
-  attr(:columns, :integer, default: 2, values: [1, 2, 3], doc: "Pairs per row on wide viewports.")
+  @doc """
+  Pairs side by side, one column on a narrow screen.
+
+      <.description_list>
+        <:item label="Created">4 January 2026</:item>
+        <:item label="Owner">Ada Lovelace</:item>
+        <:item label="Notes" wide>Renews every year.</:item>
+      </.description_list>
+
+  `inline` puts each label beside its value. `dense` is the two-column list for a side panel.
+
+      <.description_list layout="dense">
+        <:item label="Status">{@status}</:item>
+      </.description_list>
+  """
+  attr(:columns, :integer,
+    default: 2,
+    values: [1, 2, 3],
+    doc: "Pairs per row on a wide screen. `dense` ignores it."
+  )
 
   attr(:layout, :string,
     default: "stacked",
     values: ~w(stacked inline dense),
-    doc:
-      "`stacked` puts the label above the value; `inline` puts it alongside; `dense` is the inspector rail."
+    doc: "Label above the value, beside it, or the side-panel list."
   )
 
-  attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
-  attr(:rest, :global, doc: "Arbitrary HTML attributes passed through.")
+  attr(:class, :any, default: nil, doc: "Extra classes.")
+  attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
 
-  slot :item, required: true, doc: "One label/value pair." do
-    attr(:label, :string, required: true, doc: "The pair's label.")
-    attr(:wide, :boolean, doc: "Span every column — for long free text.")
-    attr(:class, :any, doc: "Extra classes merged onto this pair.")
+  slot :item, required: true, doc: "One pair. Its content is the value." do
+    attr(:label, :string, required: true, doc: "What the value is.")
+    attr(:wide, :boolean, doc: "Take a whole row, for long text.")
+    attr(:class, :any, doc: "Extra classes on the pair.")
   end
 
   def description_list(assigns) do
@@ -50,8 +51,8 @@ defmodule LanternUI.Components.DescriptionList do
       class={
         Class.merge([
           "lui-dl",
-          "lui-dl-#{@layout}",
-          not @dense? && "lui-dl-cols-#{@columns}",
+          "lui-dl-#{@layout || "stacked"}",
+          !@dense? && @columns && "lui-dl-cols-#{@columns}",
           @dense? && "lui-inspector-list",
           @class
         ])

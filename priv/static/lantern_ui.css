@@ -4557,7 +4557,8 @@ a.lui-waterfall-lane-inner:focus-visible {
 .lui-dl-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .lui-dl-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .lui-dl-row { min-width: 0; }
-.lui-dl-wide { grid-column: 1 / -1; }
+/* A dense row has no box of its own, so its label and value take the whole row. */
+.lui-dl-wide, .lui-dl-dense .lui-dl-wide > * { grid-column: 1 / -1; }
 .lui-dl-label { font-size: var(--lantern-text-sm); font-weight: 500;
   color: var(--lantern-fg-muted); }
 .lui-dl-value { margin: 0.15rem 0 0; min-width: 0; font-size: var(--lantern-text);

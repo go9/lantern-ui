@@ -224,5 +224,23 @@ defmodule LanternUI.CardTest do
       assert html =~ "enventory_new"
       refute html =~ "lui-dl-cols-"
     end
+
+    test "a wide item takes the whole row in the dense list too" do
+      css = File.read!("priv/static/lantern_ui.css")
+      assert css =~ ".lui-dl-wide, .lui-dl-dense .lui-dl-wide > * { grid-column: 1 / -1; }"
+    end
+
+    test "nil layout and columns fall back to a plain stacked list" do
+      html =
+        render(fn assigns ->
+          ~H"""
+          <DescriptionList.description_list layout={nil} columns={nil}>
+            <:item label="A">1</:item>
+          </DescriptionList.description_list>
+          """
+        end)
+
+      assert html =~ ~s(class="lui-dl lui-dl-stacked")
+    end
   end
 end
