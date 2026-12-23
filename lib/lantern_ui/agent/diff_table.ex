@@ -18,7 +18,7 @@ defmodule LanternUI.Agent.DiffTable do
         <:col :let={row} label="Flavor">{row.name}</:col>
         <:col :let={row} label="Supplier" width="60%">{row.supplier}</:col>
         <:actions>
-          <.button size="sm" class="lui-agent-btn" color="accent" phx-click="apply">Apply</.button>
+          <.button size="sm" variant="solid" class="lui-agent-btn" phx-click="apply">Apply</.button>
         </:actions>
       </.diff_table>
 
@@ -38,6 +38,8 @@ defmodule LanternUI.Agent.DiffTable do
       >
         <:col :let={row} label="Flavor">{row.name}</:col>
       </.diff_table>
+
+  The event gets the `id`:
 
       def handle_event("toggle", %{"id" => id}, socket) do
         excluded = socket.assigns.excluded

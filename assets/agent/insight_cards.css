@@ -16,8 +16,8 @@
 .lui-agent-insights article > .lui-agent-btn { margin-top: 0.5rem; font-size: var(--lui-agent-text-xs); font-weight: 400; }
 
 /* In a finding, names and values are part of the sentence. */
-.lui-agent-insights p .lui-agent-entity { padding: 0; background: none; box-shadow: none; font-size: inherit; vertical-align: baseline; }
-.lui-agent-insights p .lui-agent-entity-mark { width: 0.625rem; height: 0.625rem; font-size: 0; }
+.lui-agent-insights p .lui-agent-entity { display: inline; padding: 0; background: none; box-shadow: none; font-size: inherit; vertical-align: baseline; }
+.lui-agent-insights p .lui-agent-entity > .lui-agent-entity-mark { display: inline-block; width: 0.625rem; height: 0.625rem; margin-inline-end: 0.25rem; overflow: hidden; background: var(--lui-agent-color); font-size: 0; }
 .lui-agent-insights :is(p, .lui-agent-insight-foot) .lui-agent-pill { margin: 0; padding: 0; background: none; box-shadow: none; font-family: var(--lantern-font-mono); font-size: var(--lui-agent-text-2xs); font-weight: 400; line-height: inherit; vertical-align: baseline; }
 
 .lui-agent-insight { padding: 0.75rem; border-radius: var(--lantern-radius-lg); background: var(--lantern-surface-raised); box-shadow: var(--lui-agent-shadow-hairline); color: var(--lantern-fg-muted); font: 400 var(--lui-agent-text-3xs) / 1.5 var(--lantern-font); font-variant-numeric: tabular-nums; }
@@ -59,7 +59,7 @@
 .lui-agent-split-amount b { font-size: 1.25rem; line-height: 1.5; }
 .lui-agent-split .lui-agent-insight-title { margin-bottom: 0.25rem; }
 .lui-agent-split :is(.lui-agent-split-amount, .lui-agent-split-text) > * { grid-area: 1 / 1; visibility: hidden; }
-.lui-agent-split :is(.lui-agent-split-amount, .lui-agent-split-text) > [data-on] { visibility: visible; }
+.lui-agent-split :is(.lui-agent-split-amount, .lui-agent-split-text) > [data-on] { visibility: inherit; }
 .lui-agent-split-bar { display: flex; gap: 2px; height: 2rem; margin-top: 0.75rem; padding: 2px; overflow: hidden; border-radius: 999px; background: var(--lantern-surface-sunken); }
 .lui-agent-split-bar label { position: relative; flex-basis: 0; border-radius: 999px; background: var(--lui-agent-color); opacity: 0.58; cursor: pointer; transition: opacity 300ms var(--lui-agent-ease-link), scale 300ms var(--lui-agent-ease-link); }
 .lui-agent-split-bar label:active { scale: 0.98; }

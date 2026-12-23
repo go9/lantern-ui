@@ -1,5 +1,5 @@
 /* Colors of tags, dots, lines and parts in the tables and charts: Lantern's names, or 1 to 6 of its chart palette. */
-:is(.lui-agent-tags, .lui-agent-filter, .lui-agent-insight) {
+:is(.lui-agent-tags, .lui-agent-filter, .lui-agent-insight, .lui-agent-insights p) {
   --lui-agent-color: var(--lui-agent-mark);
   [data-color="primary"] { --lui-agent-color: var(--lantern-primary); }
   [data-color="accent"] { --lui-agent-color: var(--lui-agent-accent); }

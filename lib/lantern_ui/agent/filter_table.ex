@@ -19,6 +19,8 @@ defmodule LanternUI.Agent.FilterTable do
         <:col label="Status" />
       </.filter_table>
 
+  The event gets the `status`, empty for All:
+
       def handle_event("filter", %{"status" => status}, socket),
         do: {:noreply, assign(socket, status: status)}
 
@@ -38,7 +40,7 @@ defmodule LanternUI.Agent.FilterTable do
 
   attr(:on_change, :any,
     required: true,
-    doc: "Event or `JS` command for a click on a chip. It gets the `status`, empty for All."
+    doc: "Event or `JS` command for a click on a chip. It gets the `status`."
   )
 
   attr(:class, :any, default: nil, doc: "Extra classes.")

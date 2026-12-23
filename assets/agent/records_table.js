@@ -117,7 +117,7 @@ export const LanternAgentRecords = {
     }
     const sizes = lists.map((list) => ({
       room: list.clientWidth,
-      ends: Array.from(list.children, (tag) => tag.offsetLeft + tag.offsetWidth),
+      ends: Array.from(list.children, (tag) => tag.offsetLeft + tag.offsetWidth - list.offsetLeft),
     }))
     for (const [i, { room, ends }] of sizes.entries()) {
       if (!ends.length || ends.at(-1) <= room) continue
