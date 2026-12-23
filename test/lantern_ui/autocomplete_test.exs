@@ -1,173 +1,170 @@
 defmodule LanternUI.AutocompleteTest do
   use ExUnit.Case, async: true
 
-  import Phoenix.Component
-  import Phoenix.LiveViewTest, only: [rendered_to_string: 1]
-
+  use Phoenix.Component
+  import LanternUI.Components.Autocomplete
+  import Phoenix.LiveViewTest, only: [render_component: 2, rendered_to_string: 1]
   alias LanternUI.Components.Autocomplete
 
-  defp render(fun, assigns \\ %{}) do
-    fun.(Map.put(assigns, :__changed__, nil)) |> rendered_to_string()
+  @hook "[phx-hook=LanternAutocomplete]"
+  @input "input[role=combobox]"
+  @control "input[type=hidden]"
+  @options [{"SKU One", "sku-1"}, {"SKU Two", 2}]
+
+  defp parse(rendered), do: rendered |> rendered_to_string() |> Floki.parse_fragment!()
+  defp html_attr(doc, selector, name), do: Floki.attribute(doc, selector, name)
+  defp text(doc, selector), do: doc |> Floki.find(selector) |> Floki.text() |> String.trim()
+
+  test "is a labelled text input over a hidden one that holds the value" do
+    assigns = %{options: @options}
+    doc = parse(~H|<.autocomplete name="sku" label="SKU" value="2" options={@options} />|)
+
+    assert html_attr(doc, "label", "for") == ["sku"]
+    assert html_attr(doc, @input, "id") == ["sku"]
+    assert html_attr(doc, @input, "value") == ["SKU Two"]
+    assert html_attr(doc, @input, "name") == []
+    assert html_attr(doc, @control, "name") == ["sku"]
+    assert html_attr(doc, @control, "value") == ["2"]
+    assert html_attr(doc, @hook, "data-value") == ["2"]
+    assert html_attr(doc, "[role=option]", "data-value") == ["sku-1", "2"]
+    assert html_attr(doc, "[role=option]", "aria-selected") == ["false", "true"]
+    assert [list] = html_attr(doc, @input, "aria-controls")
+    assert html_attr(doc, "##{list}", "role") == ["listbox"]
+    assert Floki.find(doc, "[role=listbox] [role=status]") == []
   end
 
-  test "keeps static form semantics and selected label" do
-    html =
-      render(fn assigns ->
-        ~H"""
-        <Autocomplete.autocomplete
-          id="sku"
-          name="sku"
-          value="sku-2"
-          options={[{"SKU One", "sku-1"}, {"SKU Two", "sku-2"}]}
-        />
-        """
-      end)
+  test "a field gives the id, name, value and errors" do
+    form = to_form(%{"sku" => "2"}, as: :item, errors: [sku: {"is sold out", []}])
+    assigns = %{form: form, options: @options}
+    doc = parse(~H|<.autocomplete field={@form[:sku]} options={@options} help_text="Help" />|)
 
-    assert html =~ ~s(phx-hook="LanternAutocomplete")
-    assert html =~ ~s(type="hidden" name="sku" value="sku-2")
-    assert html =~ ~s(role="combobox")
-    assert html =~ ~s(value="SKU Two")
-    assert html =~ ~s(data-value="sku-2")
-    assert html =~ ~s(aria-selected="true")
+    assert html_attr(doc, @input, "id") == ["item_sku"]
+    assert html_attr(doc, @control, "name") == ["item[sku]"]
+    assert html_attr(doc, @input, "value") == ["SKU Two"]
+    assert html_attr(doc, @input, "aria-invalid") == ["true"]
+    assert html_attr(doc, @input, "aria-describedby") == ["item_sku-error"]
+    assert text(doc, "#item_sku-error") == "is sold out"
+    refute Floki.text(doc) =~ "Help"
   end
 
-  test "FormField derives id, name, value, and disabled state remains native" do
-    form = Phoenix.Component.to_form(%{"status" => "active"}, as: :thing)
-
-    html =
-      render(
-        fn assigns ->
-          ~H"""
-          <Autocomplete.autocomplete
-            field={@form[:status]}
-            options={[{"Active", "active"}]}
-            disabled
-          />
-          """
-        end,
-        %{form: form}
-      )
-
-    assert html =~ ~s(id="thing_status-ac")
-    assert html =~ ~s(name="thing[status]")
-    assert html =~ ~s(value="active")
-
-    document = Floki.parse_document!(html)
-
-    assert [{"input", attrs, []}] =
-             Floki.find(document, ~s(input[type="hidden"][name="thing[status]"]))
-
-    assert {"disabled", "disabled"} in attrs
+  test "without errors nothing says invalid, and the help text shows" do
+    assigns = %{}
+    doc = parse(~H|<.autocomplete name="s" help_text="Help" />|)
+    assert Floki.find(doc, "[aria-invalid], .lui-invalid, [id$=-error], [aria-describedby]") == []
+    assert text(doc, ".lui-help") == "Help"
   end
 
-  test "renders async configuration and resolvable ARIA relationships" do
-    html =
-      render(fn assigns ->
-        ~H"""
-        <Autocomplete.autocomplete
-          id="user"
-          name="user_id"
-          options={[]}
-          autofocus
-          on_search="search_users"
-          debounce={350}
-          search_threshold={2}
-          search_mode="starts-with"
-          open_on_focus
-          clearable
-          animation="motion"
-          animation_enter="enter"
-          animation_leave="leave"
-        />
-        """
-      end)
+  test "label texts, size, placeholder and class" do
+    assigns = %{}
 
-    assert html =~ ~s(data-server-search="search_users")
-    assert html =~ ~s(data-debounce="350")
-    assert html =~ ~s(data-search-threshold="2")
-    assert html =~ ~s(data-search-mode="starts-with")
-    assert html =~ ~s(data-open-on-focus="true")
-    refute html =~ "motion"
-    refute html =~ ~s(data-animation-enter)
-    refute html =~ ~s(data-animation-leave)
-    assert html =~ ~s(autofocus)
-    assert html =~ ~s(data-part="clear")
-    assert html =~ ~s(data-part="loading")
-    assert html =~ ~s(aria-controls="user-listbox")
-    assert html =~ ~s(id="user-listbox")
+    doc =
+      parse(~H"""
+      <.autocomplete
+        name="s"
+        label="SKU"
+        sublabel="optional"
+        description="From the box"
+        placeholder="Scan it"
+        size="lg"
+        class={["wide", nil]}
+      />
+      """)
+
+    assert html_attr(doc, ".lui-field", "data-size") == ["lg"]
+    assert html_attr(doc, ".lui-field", "class") == ["lui-field wide"]
+    assert text(doc, "label") =~ ~r/SKU.*optional/s
+    assert text(doc, ".lui-description") == "From the box"
+    assert html_attr(doc, @input, "placeholder") == ["Scan it"]
+    assert html_attr(doc, "[role=listbox]", "aria-label") == ["SKU"]
+
+    doc = parse(~H|<.autocomplete name="s" placeholder="Scan it" />|)
+    assert html_attr(doc, "[role=listbox]", "aria-label") == ["Scan it"]
   end
 
-  test "renders grouped rich options, all affixes, header, footer, and custom empty state" do
-    html =
-      render(fn assigns ->
-        ~H"""
-        <Autocomplete.autocomplete
-          id="place"
-          name="place"
-          options={[{"Europe", [{"France", [{"Paris", 1}]}]}, {"Asia", [{"Tokyo", 2}]}]}
-        >
-          <:outer_prefix class="op">Outside before</:outer_prefix>
-          <:inner_prefix class="ip">Inside before</:inner_prefix>
-          <:inner_suffix class="is">Inside after</:inner_suffix>
-          <:outer_suffix class="os">Outside after</:outer_suffix>
-          <:header class="head">Suggested places</:header>
-          <:option :let={{label, value}} class="rich">{label} ({value})</:option>
-          <:empty_state class="empty">Nothing here</:empty_state>
-          <:footer class="foot">Keep typing</:footer>
-        </Autocomplete.autocomplete>
-        """
-      end)
+  test "without a value everything is empty, and the clear button is hidden" do
+    for value <- [nil, ""] do
+      assigns = %{value: value, options: @options}
+      doc = parse(~H|<.autocomplete name="s" value={@value} options={@options} clearable />|)
+      for selector <- [@input, @control], do: assert(html_attr(doc, selector, "value") == [])
+      assert html_attr(doc, "[data-part=clear]", "hidden") != []
+    end
 
-    assert html =~ ~s(data-part="group")
-    assert html =~ "Europe"
-    assert html =~ "France"
-    assert html =~ "Paris (1)"
-    for marker <- ~w(op ip is os head rich empty foot), do: assert(html =~ marker)
-    assert html =~ "Nothing here"
-    assert html =~ ~s(data-default-text="false")
+    assigns = %{options: @options}
+    doc = parse(~H|<.autocomplete name="s" value={2} options={@options} clearable />|)
+    assert html_attr(doc, "[data-part=clear]", "hidden") == []
+    doc = parse(~H|<.autocomplete name="s" value={2} options={@options} />|)
+    assert Floki.find(doc, "[data-part=clear]") == []
   end
 
-  test "restores the existing static placeholder and empty-state defaults" do
-    html =
-      render(fn assigns ->
-        ~H"""
-        <Autocomplete.autocomplete id="empty" name="empty" options={[]} />
-        """
-      end)
+  test "disabled reaches both inputs and the clear button" do
+    assigns = %{}
+    doc = parse(~H|<.autocomplete name="s" value="a" options={["a"]} disabled clearable />|)
 
-    assert html =~ ~s(placeholder="Search…")
-    assert html =~ ~s(data-empty-template="No results")
-    assert html =~ ~s(data-default-text="true")
-
-    assert Floki.find(Floki.parse_document!(html), ~s([data-part="no-results"])) |> Floki.text() =~
-             "No results"
+    for selector <- [@input, @control, "[data-part=clear]"],
+        do: assert(html_attr(doc, selector, "disabled") != [])
   end
 
-  test "preserves list-valued tuples and offers an explicit unambiguous group form" do
-    list_value =
-      render(fn assigns ->
-        ~H"""
-        <Autocomplete.autocomplete id="scope" name="scope" options={[{"Scopes", ["read", "write"]}]} />
-        """
-      end)
+  test "the search is told to the hook" do
+    assigns = %{}
 
-    assert Floki.find(Floki.parse_document!(list_value), ~s([data-part="group"])) == []
-    assert length(Floki.find(Floki.parse_document!(list_value), ~s([data-part="option"]))) == 1
+    doc =
+      parse(~H"""
+      <.autocomplete name="s" options={[]} on_search="find" debounce={350} search_threshold={2} />
+      """)
 
-    explicit_group =
-      render(fn assigns ->
-        ~H"""
-        <Autocomplete.autocomplete
-          id="scope-group"
-          name="scope-group"
-          options={[{:group, "Scopes", ["read", "write"]}]}
-        />
-        """
-      end)
+    assert html_attr(doc, @hook, "data-server-search") == ["find"]
+    assert html_attr(doc, @hook, "data-debounce") == ["350"]
+    assert html_attr(doc, @hook, "data-search-threshold") == ["2"]
+  end
 
-    assert length(Floki.find(Floki.parse_document!(explicit_group), ~s([data-part="group"]))) == 1
+  test "form and phx-change go to the form control, the rest to the text input" do
+    assigns = %{}
 
-    assert length(Floki.find(Floki.parse_document!(explicit_group), ~s([data-part="option"]))) ==
-             2
+    doc =
+      parse(~H|<.autocomplete name="s" form="f" phx-change="pick" aria-label="SKU" autofocus />|)
+
+    assert html_attr(doc, @control, "form") == ["f"]
+    assert html_attr(doc, @control, "phx-change") == ["pick"]
+    assert html_attr(doc, @input, "phx-change") == []
+    assert html_attr(doc, @input, "aria-label") == ["SKU"]
+    assert html_attr(doc, @input, "autofocus") != []
+  end
+
+  test "slots fill the control, the options and the empty state" do
+    assigns = %{options: @options}
+
+    doc =
+      parse(~H"""
+      <.autocomplete name="s" options={@options} value={2}>
+        <:inner_prefix>before</:inner_prefix>
+        <:inner_suffix>after</:inner_suffix>
+        <:option :let={{label, value}}><b>{label}</b> {value}</:option>
+        <:empty_state>Add one</:empty_state>
+      </.autocomplete>
+      """)
+
+    assert doc |> Floki.find(".lui-autocomplete-control") |> Floki.text() =~ ~r/before.*after/s
+    assert text(doc, "[role=option] b") == "SKU OneSKU Two"
+    # The label is what the input shows, not all the text of the option.
+    assert html_attr(doc, "[role=option]", "data-label") == ["SKU One", "SKU Two"]
+    assert text(doc, "[data-part=no-results]") == "Add one"
+    assert html_attr(doc, "[data-part=no-results]", "data-text") == []
+  end
+
+  test "the empty text is a template for the hook" do
+    assigns = %{}
+    doc = parse(~H|<.autocomplete name="s" no_results_text="No %{query}" />|)
+    assert html_attr(doc, "[data-part=no-results]", "data-text") == ["No %{query}"]
+  end
+
+  # Callers pass `disabled={@x && ...}`, which can be nil. The types do not stop that.
+  for %{required: false, type: type, name: attr} <-
+        Autocomplete.__components__().autocomplete.attrs,
+      type != :global do
+    test "renders with #{attr}={nil}" do
+      base = %{name: "s", label: "SKU", options: @options, value: 2, clearable: true}
+      assigns = Map.put(base, unquote(attr), nil)
+      assert render_component(&Autocomplete.autocomplete/1, assigns) =~ "lui-field"
+    end
   end
 end

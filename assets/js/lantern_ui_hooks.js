@@ -1651,397 +1651,204 @@ const LanternSidebar = {
 const LanternAutocomplete = {
   mounted() {
     this.open = false
-    this.activeIndex = -1
-    this.loading = false
-    this.dismissRelease = null
-    this.positionStop = null
-    this.pendingSearch = null
-    this.inFlightSearches = []
-    this.searchSequence = 0
-    this.captureElements()
+    this.active = null // value of the marked option, so that it survives a patch
+    this.typed = false // after typing, the first result is marked
+    this.search = null // the search that is waiting for its answer
+    this.capture()
+    this.label = this.input.value
 
-    this.onClick = (e) => {
-      const clear = e.target.closest('[data-part="clear"]')
-      if (clear) {
-        e.preventDefault()
-        e.stopPropagation()
-        this.clear()
-        return
-      }
-      const opt = e.target.closest('[data-part="option"]')
-      if (opt) {
-        this.select(opt)
-        return
-      }
-      if (!this.input?.disabled && e.target.closest(".lui-autocomplete-control")) {
+    // On the root, which outlives a patch of the parts.
+    this.el.addEventListener("click", (e) => {
+      const option = e.target.closest('[data-part="option"]')
+      if (option) this.choose(option.dataset.value, this.labelOf(option))
+      else if (e.target.closest('[data-part="clear"]')) {
+        this.choose("", "")
+        this.input.focus()
+      } else if (e.target.closest(".lui-autocomplete-control") && !this.input.disabled) {
         this.input.focus()
         this.show()
       }
+    })
+    for (const type of ["input", "change"]) {
+      this.el.addEventListener(type, (e) => {
+        if (e.target !== this.input) return
+        e.stopPropagation() // the text is not a field of the form, the value is
+        if (type === "input") this.query()
+      })
     }
-    this.onInput = (e) => {
-      if (e.target !== this.input || this.input.disabled) return
-      this.activeIndex = -1
-      this.show()
-      this.search()
-    }
-    this.onFocus = (e) => {
-      if (e.target === this.input && this.el.dataset.openOnFocus === "true") this.show()
-    }
-    this.onKeydown = (e) => this.onKey(e)
-
-    // These listeners stay on the hook root, which LiveView retains. Delegation
-    // means patched inputs/options never need their own listeners reattached.
-    this.el.addEventListener("click", this.onClick)
-    this.el.addEventListener("input", this.onInput)
-    this.el.addEventListener("focusin", this.onFocus)
-    this.el.addEventListener("keydown", this.onKeydown)
-    this.updateResults()
+    // A press in the list keeps the focus in the input.
+    this.el.addEventListener("mousedown", (e) => {
+      if (this.panel.contains(e.target)) e.preventDefault()
+    })
+    this.el.addEventListener("focusout", (e) => {
+      if (document.hasFocus() && !this.el.contains(e.relatedTarget)) this.leave()
+    })
+    this.el.addEventListener("keydown", (e) => this.onKey(e))
   },
 
-  captureElements() {
+  capture() {
     this.input = this.el.querySelector('[data-part="input"]')
     this.hidden = this.el.querySelector('[data-part="value"]')
     this.control = this.el.querySelector(".lui-autocomplete-control")
     this.panel = this.el.querySelector('[data-part="panel"]')
-    this.resultsContainer = this.el.querySelector('[data-part="options"]')
-    this.loadingEl = this.el.querySelector('[data-part="loading"]')
-    this.noResults = this.el.querySelector('[data-part="no-results"]')
-    this.clearButton = this.el.querySelector('[data-part="clear"]')
-  },
-
-  resultSignature() {
-    return JSON.stringify({
-      options: this.options().map((option) => [
-        option.id,
-        option.dataset.value,
-        this.optionLabel(option),
-        option.getAttribute("aria-selected"),
-      ]),
-      groups: [...this.el.querySelectorAll('[data-part="group"]')].map((group) => [
-        group.dataset.depth,
-        group.textContent.trim(),
-      ]),
-      empty: this.noResults?.textContent.trim() || "",
-    })
+    this.empty = this.el.querySelector('[data-part="no-results"]')
   },
 
   beforeUpdate() {
-    this.patchState = {
-      activeValue: this.activeOption()?.dataset.value,
+    this.before = {
+      server: this.el.dataset.value,
+      value: this.hidden.value,
+      text: this.input.value,
       focused: document.activeElement === this.input,
-      hiddenValue: this.hidden?.value || "",
-      inputValue: this.input?.value || "",
-      selectedLabel: this.selectedLabel(),
-      resultsContainer: this.resultsContainer,
-      noResults: this.noResults,
-      resultSignature: this.resultSignature(),
     }
-    // onDismiss closes over the old panel/control. Release it before morphdom
-    // can detach those nodes; updated() re-arms against the current pair.
-    if (this.open) this.releaseDismissal()
   },
 
   updated() {
-    const state = this.patchState || {}
-    this.captureElements()
-
-    const resultsPatched =
-      state.resultsContainer !== this.resultsContainer ||
-      state.noResults !== this.noResults ||
-      state.resultSignature !== this.resultSignature()
-
-    // A hook update can be caused by validation chrome or another unrelated
-    // patch. Record result-surface changes, but do not clear loading here: the
-    // exact pushEvent reply completes the matching token below, so an older or
-    // unrelated patch cannot acknowledge a newer query.
-    if (resultsPatched && this.inFlightSearches.length > 0) {
-      this.inFlightSearches[0].resultsPatched = true
+    const { server, value, text, focused } = this.before
+    const { panel, control } = this
+    this.capture()
+    if (this.el.dataset.value === server) this.hidden.value = value
+    const chosen = this.options().find((o) => o.dataset.value === this.hidden.value)
+    // The chosen option may have left the list. Its label stays.
+    if (chosen) this.label = this.labelOf(chosen)
+    else if (this.hidden.value !== value) this.label = this.input.defaultValue
+    const typing = (focused || this.open) && this.hidden.value === value
+    this.input.value = typing ? text : this.label
+    if (focused) this.input.focus()
+    if (this.open && (panel !== this.panel || control !== this.control)) {
+      this.close()
+      this.show()
     }
+    this.render()
+  },
 
-    if (state.hiddenValue && state.hiddenValue === (this.hidden?.value || "") && !this.selectedOption()) {
-      this.retainedValue = state.hiddenValue
-      this.retainedLabel = state.selectedLabel
-    } else if (this.selectedOption()) {
-      this.retainedValue = this.hidden.value
-      this.retainedLabel = this.optionLabel(this.selectedOption())
+  options() {
+    return [...this.el.querySelectorAll('[data-part="option"]')]
+  },
+
+  visible() {
+    return this.options().filter((option) => !option.hidden)
+  },
+
+  labelOf(option) {
+    return option.dataset.label || option.textContent.trim()
+  },
+
+  /** Writes everything the hook owns: a patch brings the server's copy of it. */
+  render() {
+    const query = this.input.value.trim()
+    const short = query.length < (parseInt(this.el.dataset.searchThreshold, 10) || 0)
+    // The label of the chosen option is not a search.
+    const filter = this.el.dataset.serverSearch || query === this.label ? "" : query.toLowerCase()
+    for (const option of this.options()) {
+      option.hidden = short || !this.labelOf(option).toLowerCase().includes(filter)
+      option.setAttribute("aria-selected", String(option.dataset.value === this.hidden.value))
     }
+    const visible = this.visible()
+    let active = visible.find((option) => option.dataset.value === this.active)
+    if (!active && this.typed && !this.search) active = visible[0]
+    this.active = active?.dataset.value ?? null
+    for (const option of this.options()) option.toggleAttribute("data-active", option === active)
+    if (active) this.input.setAttribute("aria-activedescendant", active.id)
+    else this.input.removeAttribute("aria-activedescendant")
+    active?.scrollIntoView?.({ block: "nearest" })
 
-    const pendingQuery = this.pendingSearch?.query
-    if (this.input && pendingQuery != null) this.input.value = pendingQuery
-    else if (state.focused && this.input) this.input.value = state.inputValue
-    else if (this.input && this.retainedValue === (this.hidden?.value || "")) {
-      this.input.value = this.retainedLabel || ""
-    }
-
-    // Server markup always renders loading/closed. Reapply client-owned state
-    // after capturing the replacement nodes without changing pending timers.
-    this.setLoading(this.loading)
-    if (this.open) {
-      this.panel.hidden = false
-      this.input?.setAttribute("aria-expanded", "true")
-      this.positionPanel()
-      this.armDismissal()
-    }
-    this.updateResults()
-
-    const byValue = this.options(true).find((option) => option.dataset.value === state.activeValue)
-    if (byValue) this.setActive(this.options(true).indexOf(byValue))
-    else this.setActive(Math.min(this.activeIndex, this.options(true).length - 1))
-    if (state.focused) this.input?.focus()
-  },
-
-  options(visibleOnly = false) {
-    const all = [...this.el.querySelectorAll('[data-part="option"]')]
-    return visibleOnly ? all.filter((option) => !option.hidden) : all
-  },
-
-  optionLabel(option) {
-    return option?.dataset.label || option?.textContent.trim() || ""
-  },
-
-  selectedOption() {
-    const value = this.hidden?.value || ""
-    return this.options().find((option) => option.dataset.value === value)
-  },
-
-  selectedLabel() {
-    const selected = this.selectedOption()
-    if (selected) return this.optionLabel(selected)
-    if (this.retainedValue === (this.hidden?.value || "")) return this.retainedLabel || ""
-    return ""
-  },
-
-  activeOption() {
-    return this.options(true)[this.activeIndex]
-  },
-
-  positionPanel() {
-    if (!this.panel || !this.input) return
-    position(this.control || this.input, this.panel, { placement: "bottom-start" })
-    this.panel.style.minWidth = TRIGGER_WIDTH
-  },
-
-  armDismissal() {
-    this.releaseDismissal()
-    if (!this.panel || !this.control) return
-    this.dismissRelease = onDismiss(
-      this.panel,
-      (reason) => this.hide({ refocus: reason === "escape", restore: true }),
-      { anchor: this.control }
-    )
-  },
-
-  releaseDismissal() {
-    this.dismissRelease?.()
-    this.dismissRelease = null
+    this.el.querySelector('[data-part="loading"]').hidden = !this.search
+    this.empty.hidden = short || !!this.search || visible.length > 0
+    if (this.empty.dataset.text) this.empty.textContent = this.empty.dataset.text.replaceAll("%{query}", query)
+    this.input.setAttribute("aria-expanded", String(this.open))
+    const clear = this.el.querySelector('[data-part="clear"]')
+    if (clear) clear.hidden = !this.hidden.value
   },
 
   show() {
-    if (!this.input || !this.panel || this.input.disabled) return
     if (!this.open) {
       this.open = true
-      this.armDismissal()
-      this.positionStop?.()
-      this.positionStop = trackPosition(this.control || this.input, this.panel, { placement: "bottom-start" })
-    } else if (!this.dismissRelease) {
-      this.armDismissal()
+      this.panel.hidden = false
+      this.panel.style.minWidth = TRIGGER_WIDTH
+      const stop = trackPosition(this.control, this.panel)
+      const release = onDismiss(this.panel, (reason) => this.leave(reason), { anchor: this.control })
+      this.stop = () => (stop(), release())
     }
-    this.panel.hidden = false
-    this.input.setAttribute("aria-expanded", "true")
-    this.positionPanel()
-    this.updateResults()
+    this.render()
   },
 
-  hide({ refocus = true, restore = false } = {}) {
+  close() {
     if (!this.open) return
     this.open = false
-    this.positionStop?.()
-    this.positionStop = null
-    this.releaseDismissal()
+    this.stop()
     this.panel.hidden = true
-    this.input?.setAttribute("aria-expanded", "false")
-    this.setActive(-1)
-    if (restore && this.input) this.input.value = this.selectedLabel()
-    if (refocus) this.input?.focus()
   },
 
-  search() {
-    const query = (this.input?.value || "").trim()
-    const threshold = Math.max(0, parseInt(this.el.dataset.searchThreshold || "0", 10))
-    clearTimeout(this.searchTimer)
-
-    if (this.input?.disabled) {
-      this.pendingSearch = null
-      this.setLoading(false)
-      return
-    }
-
-    if (query.length < threshold) {
-      this.pendingSearch = null
-      this.setLoading(false)
-      this.updateResults()
-      return
-    }
-
-    const event = this.el.dataset.serverSearch
-    if (!event) {
-      this.pendingSearch = null
-      this.updateResults()
-      return
-    }
-
-    const request = { query, token: ++this.searchSequence, phase: "debouncing" }
-    this.pendingSearch = request
-    this.setLoading(true)
-    const debounce = Math.max(0, parseInt(this.el.dataset.debounce || "200", 10))
-    this.searchTimer = setTimeout(() => {
-      if (this.input?.disabled || this.pendingSearch?.token !== request.token) return
-      request.phase = "waiting"
-      this.inFlightSearches.push(request)
-      this.pushEvent(event, { query }, () => {
-        // LiveView applies the event reply's diff in the same turn. Defer one
-        // task so loading remains visible through that result patch; this also
-        // completes identical/empty results whose DOM signature cannot change.
-        setTimeout(() => this.completeSearch(request), 0)
-      })
-    }, debounce)
+  /** Closes without a choice. The text goes back to the chosen label. */
+  leave(reason) {
+    const emptied = !this.input.value && this.hidden.value && this.el.querySelector('[data-part="clear"]')
+    if (emptied && reason !== "escape") return this.choose("", "")
+    this.choose(this.hidden.value, this.label)
   },
 
-  completeSearch(request) {
-    this.inFlightSearches = this.inFlightSearches.filter((item) => item.token !== request.token)
-    if (this.pendingSearch?.token !== request.token) return
-    this.pendingSearch = null
-    this.setLoading(false)
-    this.updateResults()
+  cancel() {
+    clearTimeout(this.timer)
+    this.search = null
   },
 
-  matches(label, query) {
-    const candidate = label.toLocaleLowerCase()
-    const needle = query.toLocaleLowerCase()
-    if (this.el.dataset.searchMode === "exact") return candidate === needle
-    if (this.el.dataset.searchMode === "starts-with") return candidate.startsWith(needle)
-    return candidate.includes(needle)
-  },
-
-  updateResults() {
-    if (!this.input) return
+  query() {
+    this.cancel()
     const query = this.input.value.trim()
-    const threshold = Math.max(0, parseInt(this.el.dataset.searchThreshold || "0", 10))
-    const server = !!this.el.dataset.serverSearch
-
-    this.options().forEach((option) => {
-      option.hidden = query.length < threshold || (!server && !this.matches(this.optionLabel(option), query))
-    })
-    this.updateGroups()
-
-    const any = this.options(true).length > 0
-    if (this.noResults) {
-      this.noResults.hidden = this.loading || query.length < threshold || any
-      if (!this.noResults.hidden && this.noResults.dataset.defaultText !== "false") {
-        const template = this.el.dataset.emptyTemplate || "No results"
-        if (!this.noResults.querySelector("*")) this.noResults.textContent = template.replaceAll("%{query}", query)
-      }
+    this.active = null
+    this.typed = query !== ""
+    const event = this.el.dataset.serverSearch
+    if (event && query.length >= (parseInt(this.el.dataset.searchThreshold, 10) || 0)) {
+      const search = (this.search = {})
+      this.timer = setTimeout(() => {
+        this.pushEvent(event, { query }, () => {
+          // LiveView patches the options in the same turn. A newer search keeps waiting.
+          setTimeout(() => {
+            if (this.search !== search) return
+            this.search = null
+            this.render()
+          })
+        })
+      }, parseInt(this.el.dataset.debounce, 10) || 0)
     }
-    this.setActive(Math.min(this.activeIndex, this.options(true).length - 1))
+    this.show()
   },
 
-  updateGroups() {
-    const children = [...(this.resultsContainer?.children || [])]
-    children.forEach((item, index) => {
-      if (item.dataset.part !== "group") return
-      const depth = parseInt(item.dataset.depth || "0", 10)
-      let any = false
-      for (let i = index + 1; i < children.length; i++) {
-        const child = children[i]
-        const childDepth = parseInt(child.dataset.depth || "0", 10)
-        if (child.dataset.part === "group" && childDepth <= depth) break
-        if (child.dataset.part === "option" && !child.hidden) any = true
-      }
-      item.hidden = !any
-    })
-  },
-
-  setLoading(loading) {
-    this.loading = loading
-    if (this.loadingEl) this.loadingEl.hidden = !loading
-    this.el.toggleAttribute("data-loading", loading)
-    if (loading && this.noResults) this.noResults.hidden = true
-  },
-
-  setActive(index) {
-    const options = this.options(true)
-    this.activeIndex = options.length === 0 ? -1 : Math.max(-1, Math.min(index, options.length - 1))
-    options.forEach((option, optionIndex) => option.toggleAttribute("data-active", optionIndex === this.activeIndex))
-    const active = options[this.activeIndex]
-    if (active) {
-      this.input?.setAttribute("aria-activedescendant", active.id)
-      active.scrollIntoView?.({ block: "nearest" })
-    } else {
-      this.input?.removeAttribute("aria-activedescendant")
-    }
-  },
-
-  select(option) {
-    const value = option.dataset.value || ""
-    const label = this.optionLabel(option)
-    if (this.hidden) {
+  choose(value, label) {
+    this.cancel()
+    this.label = this.input.value = label
+    this.active = null
+    this.typed = false
+    this.close()
+    if (this.hidden.value !== value) {
       this.hidden.value = value
-      this.hidden.dispatchEvent(new Event("input", { bubbles: true }))
-      this.hidden.dispatchEvent(new Event("change", { bubbles: true }))
+      for (const type of ["input", "change"]) this.hidden.dispatchEvent(new Event(type, { bubbles: true }))
     }
-    this.retainedValue = value
-    this.retainedLabel = label
-    this.options().forEach((item) => item.setAttribute("aria-selected", String(item === option)))
-    if (this.input) this.input.value = label
-    if (this.clearButton) this.clearButton.hidden = false
-    this.hide()
-  },
-
-  clear() {
-    clearTimeout(this.searchTimer)
-    this.pendingSearch = null
-    this.inFlightSearches = []
-    this.setLoading(false)
-    if (this.hidden) {
-      this.hidden.value = ""
-      this.hidden.dispatchEvent(new Event("input", { bubbles: true }))
-      this.hidden.dispatchEvent(new Event("change", { bubbles: true }))
-    }
-    this.retainedValue = ""
-    this.retainedLabel = ""
-    this.options().forEach((option) => option.setAttribute("aria-selected", "false"))
-    if (this.input) this.input.value = ""
-    if (this.clearButton) this.clearButton.hidden = true
-    this.hide()
+    this.render()
   },
 
   onKey(e) {
-    if (e.target !== this.input || !this.input || this.input.disabled) return
-    if (!["ArrowDown", "ArrowUp", "Enter"].includes(e.key)) return
-    if (!this.open) this.show()
-
-    const options = this.options(true)
-    if (e.key === "ArrowDown") {
+    if (e.target !== this.input || e.isComposing) return
+    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key]
+    if (step) {
       e.preventDefault()
-      this.setActive(options.length ? (this.activeIndex + 1) % options.length : -1)
-    } else if (e.key === "ArrowUp") {
+      this.show()
+      const options = this.visible()
+      if (!options.length) return
+      const from = options.findIndex((option) => option.dataset.value === this.active)
+      const to = from < 0 && step < 0 ? options.length - 1 : (from + step + options.length) % options.length
+      this.active = options[to]?.dataset.value ?? null
+      this.render()
+    } else if (e.key === "Enter" && this.open) {
       e.preventDefault()
-      this.setActive(options.length ? (this.activeIndex <= 0 ? options.length - 1 : this.activeIndex - 1) : -1)
-    } else if (e.key === "Enter" && this.activeOption()) {
-      e.preventDefault()
-      this.select(this.activeOption())
+      const option = this.visible().find((o) => o.dataset.value === this.active)
+      if (option) this.choose(option.dataset.value, this.labelOf(option))
     }
   },
 
   destroyed() {
-    clearTimeout(this.searchTimer)
-    this.positionStop?.()
-    this.positionStop = null
-    this.releaseDismissal()
-    this.el.removeEventListener("click", this.onClick)
-    this.el.removeEventListener("input", this.onInput)
-    this.el.removeEventListener("focusin", this.onFocus)
-    this.el.removeEventListener("keydown", this.onKeydown)
+    this.cancel()
+    this.close()
   },
 }
 

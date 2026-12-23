@@ -48,6 +48,14 @@ defmodule LanternUI.GeneratedIdTest do
       <section data-case="native select">
         <.select native options={["a", "b"]} label={"N #{@tick}"} />
       </section>
+      <section data-case="select">
+        <.select options={["a", "b"]} label={"L #{@tick}"} />
+        <.select options={["a", "b"]} label={"M #{@tick}"} searchable />
+      </section>
+      <section data-case="autocomplete">
+        <.autocomplete options={["a", "b"]} label={"L #{@tick}"} />
+        <.autocomplete options={["a", "b"]} label={"M #{@tick}"} />
+      </section>
       <section data-case="accordion">
         <.accordion class={"c-#{@tick}"}>
           <.accordion_item expanded={@tick > 0}>
@@ -84,6 +92,8 @@ defmodule LanternUI.GeneratedIdTest do
   test "generated ids survive patches, and references keep pointing at them" do
     {:ok, view, html} = live_isolated(Phoenix.ConnTest.build_conn(), Live)
     before = ids(html)
+    generated = for {_, attrs} <- before, {"id", ids} <- attrs, id <- ids, do: id
+    assert generated == Enum.uniq(generated)
     view |> element("button", "Tick") |> render_click()
     now = view |> render_click("tick") |> ids()
     assert for({name, ids} <- now, ids != before[name], do: name) == []
