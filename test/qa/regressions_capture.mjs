@@ -66,7 +66,7 @@ for (const width of [1440, 1100, 390]) {
         const style = getComputedStyle(panel)
         return { offset: bounds.left >= thumb.right ? bounds.left - thumb.right : bounds.right <= thumb.left ? thumb.left - bounds.right : bounds.top >= thumb.bottom ? bounds.top - thumb.bottom : thumb.top - bounds.bottom, border: style.borderWidth, shadow: style.boxShadow }
       })
-      assert.equal(preview.offset, 8, "thumbnail preview offset differs from 8px")
+      assert.equal(preview.offset, 6, "thumbnail preview is not at the distance of the other popups")
       assert.notEqual(preview.border, "0px", "thumbnail preview has no border")
       assert.notEqual(preview.shadow, "none", "thumbnail preview has no shadow")
       await shot("thumbnail-hover")

@@ -119,22 +119,21 @@ defmodule LanternUI.Components.MediaTile do
       </button>
 
       <div class="lui-media-tile-well" style={"--lui-media-tile-aspect: #{@aspect_ratio}"}>
-        <%= cond do %>
-          <% @inner_block != [] -> %>
-            {render_slot(@inner_block)}
-          <% @image_src -> %>
-            <img
-              src={@image_src}
-              alt={if @link? || @selectable, do: "", else: @image_alt}
-              class="lui-media-tile-image"
-              data-fit={@image_fit}
-              loading="lazy"
-            />
-          <% true -> %>
-            <div class="lui-media-tile-empty">
-              <Icon.icon name="photo" />
-              {@empty_text || Shared.translate("No image")}
-            </div>
+        <%= if @image_src do %>
+          <img
+            src={@image_src}
+            alt={if @link? || @selectable, do: "", else: @image_alt}
+            class="lui-media-tile-image"
+            data-fit={@image_fit}
+            loading="lazy"
+          />
+        <% else %>
+          {render_slot(@inner_block)}
+          <%!-- With any other slot the inner block is not [], so the CSS hides this after a picture. --%>
+          <div class="lui-media-tile-empty">
+            <Icon.icon name="photo" />
+            {@empty_text || Shared.translate("No image")}
+          </div>
         <% end %>
         <div :if={@banner != []} class="lui-media-tile-banner">{render_slot(@banner)}</div>
         <div :if={@overlay != []} class="lui-media-tile-overlay">{render_slot(@overlay)}</div>

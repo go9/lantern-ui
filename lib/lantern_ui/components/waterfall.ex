@@ -139,6 +139,7 @@ defmodule LanternUI.Components.Waterfall do
           <span
             class="lui-waterfall-bar"
             data-queued={@queued && "true"}
+            data-late={is_number(@left) and @left > 75}
             style={!@queued && "left: #{@left}%; width: #{max(@width, 0.4)}%;"}
             title={@bar_label}
           >

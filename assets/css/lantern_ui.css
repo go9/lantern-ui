@@ -774,7 +774,7 @@ button.lui-breadcrumb-link { cursor: pointer; }
   height: var(--lantern-top-shell-h); border-bottom: 1px solid var(--lantern-border);
   background: color-mix(in oklab, var(--lantern-surface) 86%, transparent);
   -webkit-backdrop-filter: saturate(1.4) blur(14px); backdrop-filter: saturate(1.4) blur(14px); }
-.lui-top-bar-inner, .lui-top-sub-inner, .lui-top-main { width: 100%; margin: 0 auto;
+.lui-top-bar-inner, .lui-top-sub-inner, .lui-top-main { box-sizing: border-box; width: 100%; margin: 0 auto;
   padding-left: var(--lantern-space-lg, 1.5rem); padding-right: var(--lantern-space-lg, 1.5rem); }
 .lui-top-bar-inner { height: 100%; display: flex; align-items: center; gap: 1rem; }
 .lui-top[data-width="prose"] :is(.lui-top-sub-inner, .lui-top-main) { max-width: 46rem; }
@@ -1126,7 +1126,7 @@ a.lui-settings-nav-item:hover { background: var(--lui-nav-fill, var(--lantern-su
 }
 .lui-action-bar-notice,
 .lui-action-bar-actions { pointer-events: auto; }
-.lui-action-bar-notice {
+.lui-action-bar > .lui-action-bar-notice {
   box-sizing: border-box;
   display: flex;
   align-items: center;
@@ -1160,7 +1160,7 @@ a.lui-settings-nav-item:hover { background: var(--lui-nav-fill, var(--lantern-su
 }
 .lui-action-bar-notice .lui-alert-title { flex: none; }
 .lui-action-bar-notice .lui-alert-subtitle { flex: 1 1 auto; }
-.lui-action-bar-notice .lui-alert-close { flex: none; width: 1.5rem; height: 1.5rem; }
+.lui-action-bar-notice .lui-alert-close { flex: none; width: 1.5rem; height: 1.5rem; margin-block: 0; }
 .lui-action-bar-actions {
   display: flex;
   align-items: center;
@@ -1180,7 +1180,7 @@ a.lui-settings-nav-item:hover { background: var(--lui-nav-fill, var(--lantern-su
 @container lui-action-bar (max-width: 739.999px) {
   .lui-action-bar-inline > :nth-child(n + 2) { display: none; }
   .lui-action-bar-inline .lui-icon + .lui-action-bar-label { display: none; }
-  .lui-action-bar-notice { width: auto; min-width: 0; max-width: min(55%, 16rem); padding: 0.25rem 0.45rem; }
+  .lui-action-bar > .lui-action-bar-notice { max-width: min(55%, 16rem); }
   .lui-action-bar-notice .lui-alert-title { flex: 1 1 auto; }
   .lui-action-bar-notice .lui-alert-subtitle { display: none; }
   .lui-action-bar-notice .lui-alert-close { margin-left: auto; }
@@ -2519,6 +2519,7 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
   gap: 0.6rem;
   padding: 0.4rem 0.5rem;
   border-radius: var(--lantern-radius-sm);
+  font-family: inherit;
   font-size: var(--lantern-text-sm, 0.8125rem);
   font-weight: var(--lui-nav-weight, 500);
   line-height: 1.3;
@@ -2783,7 +2784,7 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
   background: var(--lantern-accent);
   color: var(--lantern-on-accent, var(--lantern-primary-fg, #fff));
 }
-.lui-price-cell[data-selected] .lui-price-cell-price { color: inherit; opacity: 0.85; }
+.lui-price-cell[data-selected] .lui-price-cell-price { color: inherit; }
 /* Held copies: an outline and a corner count, readable on the selected fill too. */
 .lui-price-cell[data-counted]:not([data-selected]) { border-color: var(--lantern-success); box-shadow: inset 0 0 0 1px var(--lantern-success); }
 .lui-price-cell-count {
@@ -3316,13 +3317,14 @@ a.lui-waterfall-row:focus-visible {
   font-family: var(--lantern-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 0.6875rem;
   line-height: calc(var(--lui-waterfall-lane-h) - 0.5rem);
-  text-overflow: ellipsis;
+  /* A label wider than its bar goes past it, towards the middle of the axis. */
+  display: flex;
   white-space: nowrap;
   border-radius: var(--lantern-radius-sm);
   background: var(--lantern-surface-sunken);
-  color: var(--lantern-fg-muted);
-  overflow: hidden;
+  color: var(--lantern-fg);
 }
+.lui-waterfall-bar[data-late] { justify-content: flex-end; }
 
 /* Queued: pinned to the right edge, dashed, no position claimed on the axis. */
 .lui-waterfall-bar[data-queued="true"] {
@@ -3330,12 +3332,11 @@ a.lui-waterfall-row:focus-visible {
   left: auto;
   border: 1px dashed var(--lantern-border-strong);
   background: transparent;
-  color: var(--lantern-fg-subtle);
+  color: var(--lantern-fg-muted);
 }
 
 .lui-waterfall-lane[data-status="done"] .lui-waterfall-bar:not([data-queued]) {
   background: color-mix(in oklab, var(--lantern-success) 22%, transparent);
-  color: var(--lantern-success);
 }
 /* Active work gets its own token: hosts whose accent resolves near danger red
  * (an orange-red) override it so "running" never reads as "failing".
@@ -3346,15 +3347,12 @@ a.lui-waterfall-row:focus-visible {
     var(--lui-waterfall-active, var(--lantern-accent)) 22%,
     transparent
   );
-  color: var(--lui-waterfall-active, var(--lantern-accent));
 }
 .lui-waterfall-lane[data-status="danger"] .lui-waterfall-bar:not([data-queued]) {
   background: color-mix(in oklab, var(--lantern-danger) 22%, transparent);
-  color: var(--lantern-danger);
 }
 .lui-waterfall-lane[data-status="warning"] .lui-waterfall-bar:not([data-queued]) {
   background: color-mix(in oklab, var(--lantern-warning) 25%, transparent);
-  color: var(--lantern-warning);
 }
 .lui-waterfall-lane[data-status="pending"] .lui-waterfall-bar:not([data-queued]) {
   background: var(--lantern-surface-sunken);
@@ -3369,6 +3367,7 @@ a.lui-waterfall-row:focus-visible {
   inset-block: 0;
   right: 0;
   width: 1.5rem;
+  border-radius: inherit;
   background: linear-gradient(
     to right,
     transparent,
@@ -4088,10 +4087,12 @@ a.lui-waterfall-row:focus-visible {
   display: flex; flex-direction: column; align-items: center; gap: var(--lantern-space-xs);
   padding: var(--lantern-space-md); color: var(--lantern-fg-muted); font-size: var(--lantern-text-xs); text-align: center;
 }
+.lui-media-tile-empty:not(:first-child) { display: none; }
 .lui-media-tile-empty .lui-icon { width: 2rem; height: 2rem; }
-.lui-media-tile-banner { position: absolute; inset: 0 0 auto; z-index: 1; }
+/* No z-index on these two: it would hold the controls in them under the link. */
+.lui-media-tile-banner { position: absolute; inset: 0 0 auto; }
 .lui-media-tile-overlay {
-  position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: space-between;
+  position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between;
   align-items: flex-start; padding: var(--lantern-space-xs); pointer-events: none;
 }
 .lui-media-tile-select ~ .lui-media-tile-well .lui-media-tile-overlay { align-items: flex-end; }

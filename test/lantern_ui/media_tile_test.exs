@@ -30,12 +30,12 @@ defmodule LanternUI.MediaTileTest do
     assert Floki.text(tile(empty_text: "No photo yet")) =~ "No photo yet"
   end
 
-  test "slots go in their places, and your own picture replaces the image" do
+  test "slots go in their places, and your own picture goes in the well" do
     assigns = %{__changed__: nil}
 
     doc =
       ~H"""
-      <.media_tile image_src="/unused.jpg">
+      <.media_tile>
         <video src="/clip.mp4"></video>
         <:banner>Sale</:banner>
         <:overlay>New</:overlay>
@@ -47,11 +47,25 @@ defmodule LanternUI.MediaTileTest do
       |> Floki.parse_fragment!()
 
     assert [_] = Floki.find(doc, ".lui-media-tile-well > video")
-    assert Floki.find(doc, "img") == []
 
     for {part, text} <- [banner: "Sale", overlay: "New", caption: "Mug", footer: "In stock"] do
       assert doc |> Floki.find(".lui-media-tile-#{part}") |> Floki.text() =~ text
     end
+  end
+
+  test "the image stays when the tile has several slots" do
+    assigns = %{__changed__: nil}
+
+    html =
+      rendered_to_string(~H"""
+      <.media_tile image_src="/mug.jpg" image_alt="Blue mug">
+        <:overlay>New</:overlay>
+        <:caption>Mug</:caption>
+      </.media_tile>
+      """)
+
+    assert html =~ ~s(<img src="/mug.jpg")
+    refute html =~ "No image"
   end
 
   test "navigate, patch and href make one link with the name of the picture" do
