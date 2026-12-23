@@ -2035,17 +2035,18 @@ const LanternTableChrome = {
       if (renameCancel) { renameCancel.closest('dialog')?.close(); return }
       const reset = e.target.closest('[data-part="reset-filters"], [data-part="clear-filters"]')
       if (!reset) return
-      // Each rich filter clears through its own control, so it can reset its
-      // label and aria state; that fires a change we do not want to act on
-      // once per filter, hence the suspend.
+      // Clearing a rich filter fires a change, which must not act once per filter.
       this.suspended = true
       this.el.querySelectorAll('[data-part="filter"]').forEach((sel) => (sel.value = ""))
       this.el
         .querySelectorAll('[data-part="filter-rich"] input[data-part="value"]')
         .forEach((i) => i.remove())
-      this.el
-        .querySelectorAll('[data-part="filter-rich"] [data-part="clear"]')
-        .forEach((btn) => btn.click())
+      this.el.querySelectorAll('[data-part="filter-rich"] select[data-part="hidden-select"]').forEach((select) => {
+        select.value = ""
+        select
+          .closest("[data-zag]")
+          ?.dispatchEvent(new CustomEvent("lantern:select:set-value", { detail: { value: [] } }))
+      })
       this.suspended = false
       this.apply("*")
     }
@@ -2172,7 +2173,7 @@ const LanternTableChrome = {
       // A rich filter keeps its value on the hidden <select> the select
       // component drives, whether it is single or multiple. The hidden-input
       // form is what the datetime and autocomplete controls use.
-      const native = wrap.querySelector('select[data-part="native"]')
+      const native = wrap.querySelector('select[data-part="hidden-select"]')
       const values = native
         ? [...native.selectedOptions].map((o) => o.value).filter((v) => v !== "")
         : [...wrap.querySelectorAll('input[data-part="value"]')]

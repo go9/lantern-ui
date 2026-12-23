@@ -54,15 +54,14 @@ function apply(mount) {
 
 const richSelect = (field, options, { op = "==", multiple = false } = {}) => `
   <div data-part="filter-rich" data-field="${field}" data-op="${op}">
-    <select data-part="native" ${multiple ? "multiple" : ""} hidden>
+    <select data-part="hidden-select" ${multiple ? "multiple" : ""} hidden>
       ${options.map((o) => `<option value="${o}">${o}</option>`).join("")}
     </select>
-    <button type="button" data-part="clear">Clear</button>
   </div>`
 
 test("a rich filter applies the value on its native select", () => {
   const mount = mountChrome(richSelect("user_id", ["", "7", "15"]))
-  const native = mount.el.querySelector('select[data-part="native"]')
+  const native = mount.el.querySelector('select[data-part="hidden-select"]')
 
   native.value = "15"
   change(native)
@@ -78,7 +77,7 @@ test("a rich filter applies the value on its native select", () => {
 
 test("a multiple rich filter sends every selected value under op=in", () => {
   const mount = mountChrome(richSelect("status", ["new", "active", "completed"], { op: "in", multiple: true }))
-  const native = mount.el.querySelector('select[data-part="native"]')
+  const native = mount.el.querySelector('select[data-part="hidden-select"]')
 
   native.options[0].selected = true
   native.options[2].selected = true
@@ -99,7 +98,7 @@ test("an unset rich filter contributes nothing", () => {
     `<input data-part="search" data-field="search" data-op="ilike" value="" />` +
       richSelect("user_id", ["", "7"])
   )
-  const native = mount.el.querySelector('select[data-part="native"]')
+  const native = mount.el.querySelector('select[data-part="hidden-select"]')
 
   native.value = ""
   change(native)
@@ -114,7 +113,7 @@ test("filters the row does not own survive a rich filter change", () => {
     params: { "order_by[]": "inserted_at", page: "3" },
     keepFilters: [{ field: "status", op: "==", value: "completed" }],
   })
-  const native = mount.el.querySelector('select[data-part="native"]')
+  const native = mount.el.querySelector('select[data-part="hidden-select"]')
 
   native.value = "15"
   change(native)
@@ -132,26 +131,27 @@ test("filters the row does not own survive a rich filter change", () => {
   mount.unmount()
 })
 
-test("clear-filters resets rich filters through their own control, and patches once", () => {
+test("clear-filters empties rich filters and their selects, and patches once", () => {
+  const rich = richSelect("user_id", ["", "15"]) + richSelect("tag", ["a", "b"], { op: "in", multiple: true })
   const mount = mountChrome(
-    richSelect("user_id", ["", "15"]) + `<button type="button" data-part="clear-filters">Clear</button>`
+    rich.replaceAll("<select", '<div data-zag><select').replaceAll("</select>", "</select></div>") +
+      `<button type="button" data-part="clear-filters">Clear</button>`
   )
-  const native = mount.el.querySelector('select[data-part="native"]')
-
-  native.value = "15"
-  change(native)
-  assert.equal(mount.patched.length, 0)
-
-  // The clear button each rich filter owns resets its own label and aria state;
-  // the hook clicks it rather than reaching past it. That fires a change per
-  // filter, which must not each become a patch of its own.
-  mount.el.querySelector('[data-part="clear"]').addEventListener("click", () => {
-    native.value = ""
-    change(native)
-  })
+  const [one, many] = mount.el.querySelectorAll('select[data-part="hidden-select"]')
+  const cleared = []
+  for (const select of [one, many]) {
+    select.options[1].selected = true
+    // The select answers with a change, which must not become a patch of its own.
+    select.closest("[data-zag]").addEventListener("lantern:select:set-value", (e) => {
+      cleared.push(e.detail.value)
+      change(select)
+    })
+  }
 
   mount.el.querySelector('[data-part="clear-filters"]').click()
 
+  assert.deepEqual(cleared, [[], []])
+  assert.equal(many.selectedOptions.length, 0)
   assert.equal(mount.patched.length, 1)
   assert.deepEqual(query(mount.last()), [])
   mount.unmount()
