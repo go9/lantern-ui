@@ -259,6 +259,20 @@ defmodule LanternUI.StatTest do
     assert log =~ "use navigate instead"
   end
 
+  test "id and color reach the card, linked or not" do
+    html =
+      render(fn assigns ->
+        ~H"""
+        <Stat.stat_card id="plain" color="info" label="A" value="1" />
+        <Stat.stat_card id="linked" color="danger" label="B" value="2" patch="/b" />
+        """
+      end)
+
+    doc = Floki.parse_fragment!(html)
+    assert Floki.find(doc, "div#plain[data-color=info]") != []
+    assert Floki.find(doc, "a#linked[data-color=danger]") != []
+  end
+
   test "global attributes reach the card, linked or not" do
     html =
       render(fn assigns ->

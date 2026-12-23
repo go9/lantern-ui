@@ -126,6 +126,20 @@ defmodule LanternUI.CardTest do
     end
   end
 
+  test "a description alone draws the head, and a Lantern icon name draws its icon" do
+    html =
+      render(fn assigns ->
+        ~H"""
+        <Card.card description="Only this">body</Card.card>
+        <Card.card title="T" icon="folder">body</Card.card>
+        """
+      end)
+
+    doc = Floki.parse_fragment!(html)
+    assert Floki.find(doc, ".lui-card-head .lui-card-desc") |> Floki.text() == "Only this"
+    assert Floki.find(doc, ".lui-card-title svg.lui-card-icon path") != []
+  end
+
   test "a nil min leaves the grid's own default" do
     html =
       render(fn assigns ->
