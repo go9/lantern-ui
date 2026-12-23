@@ -26,7 +26,9 @@ async function visit(path, scheme, work) {
     await page.setViewport({ width: 1280, height: 900 })
     const response = await page.goto(base + path, { waitUntil: "load", timeout: 60000 })
     if (!response.ok()) throw new Error(`${path} answers ${response.status()}`)
-    // A tab in the background draws no frames, so poll on a timer.
+    // A tab in the background draws no frames. There even the shortest transition stays at its
+    // start, such as a button that was disabled, and a wait has to poll on a timer.
+    await page.addStyleTag({ content: "*, ::before, ::after { transition: none !important }" })
     await page.waitForFunction(() => !document.querySelector("[data-phx-main]:not(.phx-connected)"), { polling: 100 })
     await idle(300) // hooks that load on demand
     return await work(page)
