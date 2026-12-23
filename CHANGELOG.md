@@ -189,6 +189,8 @@ All notable changes to this project are documented here. The format follows
 - Parts that no app we know of used: badges, glyphs and rails for one product, `icon_button`, `segmented`, `progress_ring`, `property_row`, `resource_list`, `matrix_table`, `topology_svg`, `date_range_popover`, `price_grid`, `inspector`, `scroll_area` and others. `docs/UPGRADING.md` says what to write for each.
 
 ### Fixed
+- `modal`, `alert_dialog`, `sheet` and `command` give the focus back to the button that opened them, also with an `autofocus` field inside. Before, it went to the top of the page.
+- `list_row` in a narrow list: a short title no longer pushes the end of the row to a second line, and an icon button is never alone on one.
 - `app_shell`: with the menu of a phone closed, the links of an open group cannot get the focus any more.
 - `tooltip`: in Safari on a touch screen, a tap that opens a popover no longer shows the tip of its first button.
 - What a person opened stays open after a patch, also in a part that appeared while its parent waited for the server.

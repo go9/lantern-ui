@@ -14,6 +14,7 @@ export class LanternSheet extends LanternDialog {
   constructor(el, props) {
     super(el, props)
     this._closeTimer = undefined
+    this.opener = document.activeElement // of one that comes open; otherwise see `onOpenChange`
   }
 
   render() {
