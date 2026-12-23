@@ -21,7 +21,7 @@ const findPreviews = (slug) => {
   return own.length ? own : [...document.querySelectorAll(`section[id="${slug}"] .docs-demo`)]
 }
 
-// Measures the marked preview and every overlay that opened since `closed` ran.
+// Measures `window.preview` and every overlay that opened since `closed` ran.
 const measure = async (closed) => {
   const all = (selector) => [...document.querySelectorAll(selector)]
   const visible = (el) =>
@@ -31,7 +31,7 @@ const measure = async (closed) => {
     all("[data-was-open]").forEach((el) => el.removeAttribute("data-was-open"))
     overlays.forEach((el) => el.setAttribute("data-was-open", ""))
   }
-  const preview = document.querySelector("[data-preview]")
+  const { preview } = window
   const opened = overlays.filter((el) => !el.hasAttribute("data-was-open"))
   const roots = [preview, ...opened.filter((el) => !preview.contains(el))]
   all("[data-measured]").forEach((el) => el.removeAttribute("data-measured"))
@@ -93,8 +93,7 @@ async function walk(scheme) {
       const preview = handle.asElement()
       const name = `${slug}-${scheme}-${++found.previews}`
       await page.evaluate((el) => {
-        document.querySelector("[data-preview]")?.removeAttribute("data-preview")
-        el.setAttribute("data-preview", "")
+        window.preview = el // not an attribute: a LiveView patch would remove it
         el.scrollIntoView({ block: "center" })
       }, preview)
 
