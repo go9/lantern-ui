@@ -5449,7 +5449,6 @@ a.lui-waterfall-lane-inner:focus-visible {
 
 .lui-dt-addfilter { display:flex; flex-direction:column; gap:.4rem; }
 .lui-dt-filterpanel-inner [hidden] { display:none; }
-.lui-command-item { text-align:left; border:0; border-radius:var(--lantern-radius-sm); background:transparent; padding:0 .5rem; min-height:var(--lui-control-h-lg); color:var(--lantern-fg); font:inherit; font-size:var(--lantern-text-sm); cursor:pointer; }
 .lui-command-item:hover,.lui-command-item[data-active],.lui-command-item[aria-selected="true"],.lui-command-item:focus-visible { background:var(--lantern-surface-hover); }
 .lui-dt-filterhead { display:flex; align-items:center; justify-content:space-between; gap:.5rem; }
 .lui-dt-operator { max-width:11rem; border:0; background:transparent; color:var(--lantern-fg-muted); font:inherit; font-size:var(--lantern-text-sm); }
