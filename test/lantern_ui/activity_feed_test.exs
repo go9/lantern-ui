@@ -1,0 +1,45 @@
+defmodule LanternUI.ActivityFeedTest do
+  use ExUnit.Case, async: true
+  use Phoenix.Component
+  use LanternUI
+
+  import Phoenix.LiveViewTest, only: [rendered_to_string: 1]
+
+  defp feed(extra) do
+    assigns = %{extra: extra, at: DateTime.add(DateTime.utc_now(), -200), __changed__: nil}
+
+    ~H"""
+    <.activity_feed id="f" label="Activity" {@extra}>
+      <.activity_section label="Pack">
+        <:trailing>2m so far</:trailing>
+        <.activity_item id="a" icon="document" at={@at}>Read</.activity_item>
+        <.activity_item color="danger" icon="x-mark" code="mix test" at="now">Failed</.activity_item>
+        <.activity_item muted highlighted>Said</.activity_item>
+      </.activity_section>
+      <:empty>Nothing yet</:empty>
+    </.activity_feed>
+    """
+    |> rendered_to_string()
+    |> Floki.parse_document!()
+  end
+
+  test "speaks and follows only while new lines come in" do
+    doc = feed(follow: true)
+    assert Floki.attribute(doc, "#f", "aria-live") == ["polite"]
+    assert Floki.attribute(doc, "#f", "data-follow") == ["data-follow"]
+    assert Floki.attribute(feed([]), "#f", "aria-live") == ["off"]
+    assert Floki.attribute(feed([]), "#f", "data-follow") == []
+    assert LanternUI.ARIAConformance.audit(Floki.raw_html(doc)) == []
+  end
+
+  test "a line has its words, its command and its time" do
+    doc = feed([])
+    assert doc |> Floki.find(".lui-activity-heading span") |> Floki.text() == "2m so far"
+    assert Floki.attribute(doc, ".lui-activity-section > ol", "aria-label") == ["Pack"]
+    assert doc |> Floki.find("#a-at") |> Floki.text() =~ "3 min ago"
+    assert Floki.attribute(doc, "[data-color=danger] code", "title") == ["mix test"]
+    assert doc |> Floki.find("[data-color=danger] .lui-sr-only") |> Floki.text() == "Error:"
+    assert doc |> Floki.find("[data-color=danger] > time") |> Floki.text() == "now"
+    assert [_] = Floki.find(doc, "[data-muted][data-highlighted]")
+  end
+end

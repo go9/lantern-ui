@@ -102,6 +102,7 @@ defmodule Rubric.Measure do
       {"flow_canvas", 39, one_box: %{n: "two"}, selected: %{v: "n3"}},
       {"copy_button", 0, value: %{n: "two"}},
       {"tags_input", 2, value: %{n: "two"}},
+      {"activity_feed", 20, one_item: %{n: "two"}},
       {"gantt", 40, one_item: %{n: "two"}, now: %{page: 2}},
       {"filter_bar", 21, value: %{n: "two"}},
       {"toggle_group", 0, value: %{n: "two"}},
@@ -521,6 +522,16 @@ defmodule Rubric.Measure do
 
   defp html("tags_input", assigns),
     do: ~H|<.tags_input name="tags" label="Tags" value={["bug", @n]} />|
+
+  defp html("activity_feed", assigns) do
+    ~H"""
+    <.activity_feed id="f" label="Activity" follow>
+      <.activity_item :for={i <- 1..20} id={"a-#{i}"} icon="check" at={~U[2026-12-01 10:00:00Z]}>
+        {if i == 5, do: @n, else: "Packed box #{i}"}
+      </.activity_item>
+    </.activity_feed>
+    """
+  end
 
   defp html("gantt", assigns) do
     ~H"""
