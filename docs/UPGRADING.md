@@ -58,6 +58,7 @@ CSS and tests of an app that reach inside a chart have to follow.
 |---|---|
 | `display_format` on `date_picker`, `date_time_picker` and `date_range_picker` | `format="dd.mm.yyyy"`, or `config :lantern_ui, date_format: "dd.mm.yyyy 24h"` for the whole app |
 | `time_format` on `date_time_picker` | `format="24h"` |
+| `precision={:second}` and other atoms | still work, with a warning when you compile: `precision="second"` |
 | `nullable` on `datetime_field` | Nothing. A field can always be cleared; `required` refuses an empty one |
 | `navigation` on `date_range_picker` | Nothing. The calendar has lists of months and years |
 | `placeholder` on `date_range_picker` | Nothing. The fields show their format |
