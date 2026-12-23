@@ -84,8 +84,19 @@ defmodule LanternUI.ListRowTest do
     assert text(doc, "id") == "#1"
     assert text(doc, "parent") == "Billing ›"
     assert text(doc, "subtitle") == "mail"
-    assert render_row(selected: true) |> att("aria-current") == ["true"]
-    assert render_row(selected: true, click: "o") |> att("aria-current") == ["true"]
+  end
+
+  test "a link, a button and plain content all show selected and a second line" do
+    for as <- [[href: "/a"], [click: "open"], []] do
+      doc = render_row([selected: true, subtitle: "mail"] ++ as)
+      assert att(doc, "aria-current") == ["true"], inspect(as)
+      assert att(doc, "data-selected") == ["data-selected"], inspect(as)
+      assert att(doc, "data-lines") == ["2"], inspect(as)
+      doc = render_row(as)
+      assert att(doc, "aria-current") == [], inspect(as)
+      assert att(doc, "data-selected") == [], inspect(as)
+      assert att(doc, "data-lines") == [], inspect(as)
+    end
   end
 
   test "slots land in their columns" do

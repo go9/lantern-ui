@@ -4610,6 +4610,10 @@ a.lui-waterfall-lane-inner:focus-visible {
 .lui-list-row-id {
   flex-shrink: 0;
   min-width: 2.75rem;
+  max-width: 35%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-family: var(--lantern-font-mono);
   font-size: var(--lantern-text-sm);
   font-variant-numeric: tabular-nums;
