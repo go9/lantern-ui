@@ -70,7 +70,7 @@ defmodule LanternUI.Agent.AgentScreenTest do
 
   test "a clock runs while it is recorded" do
     html = screen(since: DateTime.add(DateTime.utc_now(), -65))
-    assert text(html, ".lui-agent-screen-rec") =~ "01:05"
+    assert text(html, ".lui-agent-screen-rec") =~ ~r"01:0[5-9]"
     assert text(html, ~s([role="status"])) == "Recording"
     assert Floki.find(screen([]), ".lui-agent-screen-rec") == []
   end

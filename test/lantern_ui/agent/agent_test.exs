@@ -88,7 +88,8 @@ defmodule LanternUI.AgentTest do
     now = DateTime.utc_now()
     from = DateTime.add(now, -65)
     assert [_] = Floki.find(html.(from, nil), ~s(#e[phx-hook="LanternAgentTimer"]))
-    assert Floki.text(html.(from, nil)) =~ "1:05"
+    # A busy computer may be some seconds late.
+    assert Floki.text(html.(from, nil)) =~ ~r"1:0[5-9]"
     assert Floki.find(html.(from, now), "[phx-hook]") == []
     assert Floki.text(html.(from, now)) =~ "1:05"
     assert Parts.took(now, from) == "0:00"
