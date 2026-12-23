@@ -308,6 +308,11 @@ for (const theme of ["light", "dark"]) {
   }, os(theme))
 }
 
+check("time_series_chart: the hidden data table takes no space", async (page) => {
+  const [content, box] = await page.$eval("#long-chart", (el) => [el.scrollHeight, el.clientHeight])
+  assert.ok(content <= box + 1, `${content}px of content in a ${box}px box`)
+})
+
 check("pressed buttons fill a bookmark, not every icon", async (page) => {
   const fill = (id) => page.$eval(`#${id} .lui-icon`, (el) => getComputedStyle(el).fill)
   assert.equal(await fill("panel-toggle"), "none")

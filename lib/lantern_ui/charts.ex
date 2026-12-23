@@ -990,31 +990,31 @@ defmodule LanternUI.Charts do
           </tfoot>
         </table>
       </details>
-      <table
-        :if={@has_data && @data_table == :hidden}
-        class="lui-sr-only lui-time-series-chart__data-table"
-      >
-        <caption>{@aria_label} data table</caption>
-        <thead>
-          <tr>
-            <th scope="col">Date / category</th><th :for={label <- @interaction_labels} scope="col">
-              {label}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr :for={point <- @interaction_points}>
-            <th scope="row">{point.label}</th><td :for={value <- point.values}>{value || "—"}</td>
-          </tr>
-        </tbody>
-        <tfoot :if={@reference_lines != []}>
-          <tr :for={reference <- @reference_lines}>
-            <th scope="row">{reference.label}</th><td colspan={max(length(@interaction_labels), 1)}>
-              {reference.value_label}
-            </td>
-          </tr>
-        </tfoot>
-      </table>
+      <%!-- A table ignores a 1px size and keeps its full height, so a box around it hides it. --%>
+      <div :if={@has_data && @data_table == :hidden} class="lui-sr-only">
+        <table>
+          <caption>{@aria_label} data table</caption>
+          <thead>
+            <tr>
+              <th scope="col">Date / category</th><th :for={label <- @interaction_labels} scope="col">
+                {label}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr :for={point <- @interaction_points}>
+              <th scope="row">{point.label}</th><td :for={value <- point.values}>{value || "—"}</td>
+            </tr>
+          </tbody>
+          <tfoot :if={@reference_lines != []}>
+            <tr :for={reference <- @reference_lines}>
+              <th scope="row">{reference.label}</th><td colspan={max(length(@interaction_labels), 1)}>
+                {reference.value_label}
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
       <div
         :if={@has_data}
         class="lui-time-series-chart__tooltip"

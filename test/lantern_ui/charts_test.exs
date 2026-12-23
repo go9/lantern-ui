@@ -377,7 +377,7 @@ defmodule LanternUI.ChartsTest do
       assert html =~ ~s(aria-label="Portfolio value")
       assert html =~ ~s(phx-hook="ChartInteraction")
       refute html =~ "View chart data"
-      assert html =~ "lui-sr-only lui-time-series-chart__data-table"
+      assert [_] = html |> Floki.parse_fragment!() |> Floki.find(".lui-sr-only > table")
       assert html =~ "<caption>Portfolio value data table</caption>"
       assert html =~ ~s(aria-live="polite")
       assert html =~ "Collection"
@@ -458,7 +458,7 @@ defmodule LanternUI.ChartsTest do
 
       assert html =~ "View chart data"
       assert html =~ "lui-time-series-chart__table-details"
-      refute html =~ "lui-sr-only lui-time-series-chart__data-table"
+      refute html =~ "lui-sr-only"
     end
 
     test "chart SSR keeps a uniform aspect ratio and accepts a caller width and height" do
