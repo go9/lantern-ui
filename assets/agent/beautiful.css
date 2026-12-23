@@ -135,9 +135,9 @@
   .lui-badge[data-size="md"] { height: 1.25rem; font-size: 0.75rem; font-weight: 500; }
   .lui-badge[data-variant="outline"] { border-color: var(--lantern-border); background: transparent; }
   /* A card with a mark. Only danger has colored words. */
-  .lui-alert { --lui-alert-bg: var(--lantern-surface-raised); padding: 0.75rem 1rem; border-color: var(--lantern-border); border-radius: var(--lantern-radius-lg); }
+  .lui-alert:not([data-variant]) { --lui-alert-bg: var(--lantern-surface-raised); padding: 0.75rem 1rem; border-color: var(--lantern-border); border-radius: var(--lantern-radius-lg); }
   .lui-alert-body { font-size: var(--lantern-text); }
-  .lui-alert[data-color="danger"] :is(.lui-alert-title, .lui-alert-body) { color: var(--lantern-danger); }
+  .lui-alert[data-color="danger"]:not([data-variant]) :is(.lui-alert-title, .lui-alert-body) { color: var(--lantern-danger); }
   .lui-tabs-list[data-variant="segmented"] { border: 0; border-radius: var(--lantern-radius-md); }
   .lui-tabs-list[data-variant="segmented"] .lui-tab-active { box-shadow: var(--lantern-shadow-sm), 0 0 0 1px light-dark(transparent, var(--lantern-border)); }
   .lui-field[data-size="md"] .lui-textarea { padding: 0.5rem 0.75rem; }

@@ -21,10 +21,29 @@ defmodule LanternUI.Components.Alert do
       <.alert color="warning" title="Trial ends Friday" closable>
         Add a card to keep your projects.
       </.alert>
+
+  `variant="edge"` is a card with a colored edge, for something that holds up a whole page. It has
+  no icon. Its text can be long, and `:actions` hold what to do about it:
+
+      <.alert variant="edge" color="danger" title="Why it stopped" subtitle="Nothing was sent.">
+        The address is not complete.
+        <:actions><.button size="sm">Change the address</.button></:actions>
+      </.alert>
   """
   attr(:id, :string, default: nil, doc: "Element id. Generated when omitted.")
+
+  attr(:variant, :string,
+    default: "soft",
+    values: ~w(soft edge),
+    doc: "A tinted box, or a card with a colored edge."
+  )
+
   attr(:title, :string, default: nil, doc: "The message in a few words.")
-  attr(:subtitle, :string, default: nil, doc: "A second line under the title.")
+
+  attr(:subtitle, :string,
+    default: nil,
+    doc: "A second line under the title. With `edge`, a small one under the text."
+  )
 
   attr(:color, :string,
     default: "neutral",
@@ -64,6 +83,7 @@ defmodule LanternUI.Components.Alert do
   attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
   slot(:icon, doc: "Your own icon in place of the color's.")
   slot(:inner_block, doc: "The message.")
+  slot(:actions, doc: "Buttons under the message.")
 
   def alert(assigns) do
     if assigns.hide_close != nil do
@@ -85,10 +105,11 @@ defmodule LanternUI.Components.Alert do
       role={@role || if(@color == "danger", do: "alert", else: "status")}
       class={Class.merge(["lui-alert", @class])}
       data-color={@color}
+      data-variant={@variant == "edge" && "edge"}
       data-tone-slots={@tone_slots || nil}
       {@rest}
     >
-      <div :if={!@hide_icon} class="lui-alert-icon">
+      <div :if={!@hide_icon && (@variant != "edge" || @icon != [])} class="lui-alert-icon">
         <%= if @icon != [] do %>
           {render_slot(@icon)}
         <% else %>
@@ -100,6 +121,7 @@ defmodule LanternUI.Components.Alert do
         <strong :if={@title} class="lui-alert-title">{@title}</strong>
         <p :if={@subtitle} class="lui-alert-subtitle">{@subtitle}</p>
         {render_slot(@inner_block)}
+        <div :if={@actions != []} class="lui-alert-actions">{render_slot(@actions)}</div>
       </div>
 
       <button

@@ -710,6 +710,24 @@ a:is(.lui-gantt-bar, .lui-gantt-pin):focus-visible { outline: 2px solid var(--la
 .lui-activity-empty { padding-block: 1.5rem; color: var(--lantern-fg-muted); text-align: center; }
 .lui-activity-lines:has(> li) + .lui-activity-empty { display: none; }
 
+/* ── Steps ── */
+.lui-steps { display: flex; flex-wrap: wrap; gap: 0.25rem 0; margin: 0; padding: 0; list-style: none; font-size: 0.75rem; line-height: 1rem; }
+.lui-steps > li { position: relative; display: flex; align-items: center; gap: 0.375rem; color: var(--lantern-fg); }
+.lui-steps > li:not(:last-child)::after { content: ""; width: 0.625rem; height: 1px; margin-inline: 0.375rem 0.75rem; background: var(--lantern-border-strong, var(--lantern-border)); }
+.lui-steps > li[aria-current] { font-weight: 500; }
+.lui-steps > li[data-state="todo"] { color: var(--lantern-fg-muted); }
+.lui-steps > li[data-state="failed"] { color: var(--lantern-danger); }
+.lui-steps-mark { --lui-c: var(--lantern-border-strong, var(--lantern-border)); display: grid; place-items: center; flex: none; box-sizing: border-box; width: 0.875rem; height: 0.875rem; border: 1px solid var(--lui-c); border-radius: 50%; font-size: 0.5625rem; font-weight: 600; line-height: 1; }
+.lui-steps-mark .lui-icon { width: 0.625rem; height: 0.625rem; stroke-width: 3; }
+[data-state="current"] > .lui-steps-mark { --lui-c: var(--lantern-primary); }
+[data-state="done"] > .lui-steps-mark { --lui-c: var(--lantern-success); background: var(--lui-c); color: var(--lantern-success-fg, #ffffff); }
+[data-state="waiting"] > .lui-steps-mark { --lui-c: var(--lantern-warning); background: var(--lui-c); }
+[data-state="failed"] > .lui-steps-mark { --lui-c: var(--lantern-danger); background: var(--lui-c); color: var(--lantern-danger-fg, #ffffff); }
+[data-state="stopped"] > .lui-steps-mark { --lui-c: var(--lantern-fg-muted); background: var(--lui-c); }
+.lui-steps-mark[data-pulse] { animation: lui-skeleton-pulse 2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .lui-steps-mark[data-pulse] { animation: none; } }
+@media (forced-colors: active) { .lui-steps-mark { forced-color-adjust: none; } }
+
 /* ── Alert dialog ── */
 .lui-alert-dialog { max-width: 26rem; }
 .lui-alert-dialog-description { margin-top: 0.5rem; color: var(--lantern-fg-muted);
@@ -2466,6 +2484,12 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
 .lui-alert[data-color="danger"] { --lui-alert-c: var(--lantern-danger); --lui-slot: var(--lantern-tone-danger-bg); }
 .lui-alert[data-color="promo"] { --lui-alert-c: var(--lantern-accent-text, var(--lantern-promo)); --lui-slot: var(--lantern-tone-promo-bg); }
 .lui-alert[data-tone-slots], .lui-alert[data-color="promo"] { --lui-alert-bg: var(--lui-slot); }
+.lui-alert[data-variant="edge"] { padding: var(--lantern-space-lg); border-color: var(--lantern-border); border-inline-start: 3px solid var(--lui-alert-c); --lui-alert-bg: var(--lantern-surface-raised); }
+.lui-alert[data-variant="edge"][data-color="danger"] { --lui-alert-bg: color-mix(in oklab, var(--lui-alert-c) 5%, var(--lantern-surface-raised)); }
+.lui-alert[data-variant="edge"] > .lui-alert-body { gap: 0.25rem; font-size: 0.875rem; line-height: 1.25rem; color: var(--lantern-fg); }
+.lui-alert[data-variant="edge"] .lui-alert-title { font-size: inherit; font-weight: 500; }
+.lui-alert[data-variant="edge"] .lui-alert-subtitle { order: 1; font-size: 0.75rem; line-height: 1rem; color: var(--lantern-fg-muted); }
+.lui-alert-actions { order: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.5rem; }
 .lui-alert[hidden] { display: none !important; }
 .lui-alert-icon { display: inline-flex; color: var(--lui-alert-c); line-height: 0; margin-top: 0.1rem; }
 .lui-alert-icon .lui-icon { width: 1.15rem; height: 1.15rem; }
@@ -3131,6 +3155,11 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
 }
 
 .lui-accordion-title { flex: 1; min-width: 0; }
+.lui-accordion-title:has(+ .lui-accordion-subtitle) { flex: none; max-width: 70%; }
+.lui-accordion-title > .lui-icon { width: 1rem; height: 1rem; margin-inline-end: 0.5rem; vertical-align: -0.1875rem; color: var(--lantern-fg-muted); }
+.lui-accordion-subtitle { flex: 1; min-width: 0; overflow: hidden; color: var(--lantern-fg-muted); font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+.lui-accordion-trailing { flex: none; }
+.lui-accordion-trigger:has(> .lui-accordion-subtitle) + .lui-accordion-body { padding-top: 0.75rem; border-top: 1px solid var(--lantern-border); }
 
 .lui-accordion-icon {
   width: 0.4em;

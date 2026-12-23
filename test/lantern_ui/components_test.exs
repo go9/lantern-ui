@@ -177,7 +177,7 @@ defmodule LanternUI.ComponentsTest do
     test "solid text tokens newer than an app's own theme fall back to white" do
       css = File.read!("assets/css/lantern_ui.css")
       uses = Regex.scan(~r/var\(--lantern-(?:success|warning)-fg[^)]*\)/, css) |> List.flatten()
-      assert length(uses) == 5
+      assert length(uses) == 6
       assert Enum.reject(uses, &(&1 =~ "-fg, #ffffff)")) == []
     end
 
@@ -290,6 +290,7 @@ defmodule LanternUI.ComponentsTest do
                :status_dot,
                :status_trail,
                :step_glyph,
+               :steps,
                :switch,
                :table,
                :tabs,

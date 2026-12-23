@@ -149,6 +149,7 @@ defmodule LanternUI do
     shortcut: LanternUI.Components.Shortcut,
     tags_input: LanternUI.Components.TagsInput,
     activity_feed: LanternUI.Components.ActivityFeed,
+    steps: LanternUI.Components.Steps,
     gantt: LanternUI.Components.Gantt,
     file_upload: LanternUI.Components.FileUpload,
     filter_bar: LanternUI.Components.FilterBar,
