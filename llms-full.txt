@@ -177,6 +177,110 @@ Slots:
 - `:link` — Where the keys are found.
   - `href` — The page of the service.
 
+### LanternUI.Agent.DiffTable
+
+`diff_table/1` shows what an agent wants to change in a table: the rows it takes out in red, the rows it adds in green, and the decision below.
+
+#### `diff_table/1`
+
+Each row is a map or a struct with an `id`.
+
+- `applied` (:boolean, default false) — The changes are made.
+- `class` (:any) — Extra classes.
+- `excluded` (:list, default []) — Ids of the changes that are left out.
+- `hint` (:string) — A short note opposite the title.
+- `id` (:string) — Element id.
+- `on_toggle` (:any) — Event or `JS` command for a click on a changed row.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `rows` (:list, required) — Maps or structs with `id` and `change`.
+- `title` (:string, required) — What the change is about.
+Slots:
+- `:actions` — Buttons to decide with.
+- `:col` (required) — One column.
+  - `label` — The heading.
+  - `width` — CSS width, such as `34%`.
+- `:summary` — Replaces the count of changes below the table.
+
+### LanternUI.Agent.FilterTable
+
+`filter_table/1` is a small table with a chip for each status above it.
+
+#### `filter_table/1`
+
+Each row is a map or a struct with an `id` and a `status`.
+
+- `class` (:any) — Extra classes.
+- `id` (:string) — Element id.
+- `label` (:string, required) — What the rows are, for screen readers.
+- `on_change` (:any, required) — Event or `JS` command for a click on a chip.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `rows` (:list, required) — Maps or structs with `id` and `status`.
+- `value` (:string) — The status that shows.
+Slots:
+- `:col` (required) — One column.
+  - `label` — The heading.
+  - `width` — A width for a CSS grid, such as `1.3fr` or `6rem`.
+- `:empty` — What to show when there are no rows with the status.
+- `:filter` (required) — One status.
+  - `value` — The status as the rows have it.
+  - `color` — A color of Lantern, `cyan`, or 1 to 6 from its charts, for the dot and the tag.
+  - `count` — How many rows have it.
+
+### LanternUI.Agent.InsightCards
+
+`insight_cards/1` shows what an agent found, one finding at a time: a sentence, a small chart and a question to go on with.
+
+#### `insight_cards/1`
+
+Each `:card` is a finding.
+
+- `class` (:any) — Extra classes.
+- `id` (:string) — Element id.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `title` (:string) — The heading.
+Slots:
+- `:card` (required) — One finding: a paragraph and a chart.
+  - `id` — Element id, to stay on it when cards come and go.
+  - `ask` — A question the person can send with one click.
+  - `on_ask` — Event or `JS` command for that click.
+
+#### `insight_chart/1`
+
+Lines to run a finger or a pointer along.
+
+- `class` (:any) — Extra classes.
+- `format` (:any) — Function that turns a value into text.
+- `id` (:string) — Element id.
+- `label` (:string, required) — What the lines show.
+- `labels` (:list) — A name for each point, for instance the month.
+- `rest` (:global) — HTML and `phx-*` attributes.
+Slots:
+- `:actions` — Opposite the `label`, for instance `tabs_list/1` to change the metric.
+- `:inner_block` — What is below the chart.
+- `:series` (required) — One line.
+  - `name` — 
+  - `values` — Numbers, from old to new.
+  - `color` — A color of Lantern, `cyan`, or 1 to 6 from its charts.
+  - `value` — What to show above the chart in large type.
+  - `tone` — `success` or `danger`: the color of that value.
+- `:title` — A line above the chart.
+
+#### `insight_split/1`
+
+How a total is divided.
+
+- `class` (:any) — Extra classes.
+- `id` (:string) — Element id.
+- `label` (:string, required) — What is divided.
+- `rest` (:global) — HTML and `phx-*` attributes.
+Slots:
+- `:part` (required) — One part.
+  - `name` — 
+  - `percent` — Its share, as a number.
+  - `amount` — What that is, in large type while it is chosen.
+  - `color` — A color of Lantern, `cyan`, or 1 to 6 from its charts.
+- `:title` — Replaces the `label` as the line above.
+
 ### LanternUI.Agent.LoadingState
 
 `loading_state/1` shows that an agent is working: a grid of nine cells in motion, what it is doing, and for how long.
@@ -193,6 +297,70 @@ Render it while the work goes on, and remove it when the result is there.
 - `variant` (:string, values: drive, dots, orbit, default "drive") — `drive` sweeps to the right, `dots` does it with round cells, `orbit` runs in circles.
 Slots:
 - `:inner_block` — A picture or a video to look at meanwhile.
+
+### LanternUI.Agent.RecordsTable
+
+`records_table/1` is a spreadsheet of records where a column can be something an agent works out: sorting, selection, a menu for each column, and a calculation below it.
+
+#### `records_action/1`
+
+One thing to do in the menu of a column.
+
+- `class` (:any) — Extra classes.
+- `icon` (:string) — Icon before the text.
+- `rest` (:global) — HTML and `phx-*` attributes.
+Slots:
+- `:inner_block` (required) — The text.
+
+#### `records_setting/1`
+
+One line in the menu of a column: a name, and what it is set to.
+
+- `class` (:any) — Extra classes.
+- `label` (:string, required) — The name.
+- `rest` (:global) — HTML and `phx-*` attributes.
+Slots:
+- `:inner_block` (required) — The value: text, a switch, a dropdown.
+
+#### `records_table/1`
+
+Each row is a map or a struct with an `id` and a `name`:
+
+- `class` (:any) — Extra classes.
+- `fill` (:boolean, default false) — Fill the box around it, without a border.
+- `id` (:string) — Element id.
+- `label` (:string, required) — What the rows are, for screen readers.
+- `on_select` (:any) — Event or `JS` command for the checkboxes.
+- `on_sort` (:any) — Event or `JS` command.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `rows` (:list, required) — Maps or structs with `id` and `name`, in order.
+- `selected` (:list, default []) — Ids of the selected rows.
+- `sort_by` (:string) — The `key` of the column the rows are sorted by.
+- `sort_dir` (:string, values: asc, desc, default "asc") — `desc` turns the arrow around.
+Slots:
+- `:col` (required) — One column.
+  - `label` — The heading.
+  - `key` — Its name for `sort_by`, `:menu` and `:foot`.
+  - `icon` — Icon before the heading.
+  - `width` — Pixels to start with.
+  - `sortable` — Show the arrow that sorts.
+  - `pending` — Function that says for a row whether its value is still to come.
+- `:empty` — What to show when there are no rows.
+- `:foot` — A calculation below the column with this `key`.
+  - `key` — 
+- `:menu` — What opens from the heading of the column with this `key`.
+  - `key` — 
+- `:new_col` — One kind of column that can be added, in the menu behind the plus.
+  - `icon` — Icon before the name.
+  - `on_click` — Event or `JS` command.
+
+#### `tags/1`
+
+Tags in one line.
+
+- `class` (:any) — Extra classes.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `tags` (:list, required) — Names, or `{name, color}`.
 
 ### LanternUI.Agent.Text
 

@@ -54,9 +54,30 @@ their replacement. Full attribute tables are in llms-full.txt. The
 
 - `credential_setup/1` — The keys go to `on_submit` once, as params with the names of the fields.
 
+### LanternUI.Agent.DiffTable
+
+- `diff_table/1` — Each row is a map or a struct with an `id`.
+
+### LanternUI.Agent.FilterTable
+
+- `filter_table/1` — Each row is a map or a struct with an `id` and a `status`.
+
+### LanternUI.Agent.InsightCards
+
+- `insight_cards/1` — Each `:card` is a finding.
+- `insight_chart/1` — Lines to run a finger or a pointer along.
+- `insight_split/1` — How a total is divided.
+
 ### LanternUI.Agent.LoadingState
 
 - `loading_state/1` — Render it while the work goes on, and remove it when the result is there.
+
+### LanternUI.Agent.RecordsTable
+
+- `records_action/1` — One thing to do in the menu of a column.
+- `records_setting/1` — One line in the menu of a column: a name, and what it is set to.
+- `records_table/1` — Each row is a map or a struct with an `id` and a `name`:
+- `tags/1` — Tags in one line.
 
 ### LanternUI.Agent.Text
 
