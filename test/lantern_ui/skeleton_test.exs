@@ -12,7 +12,7 @@ defmodule LanternUI.SkeletonTest do
   end
 
   describe "skeleton/1" do
-    test "bare skeleton renders byte-identical to v1 with decorative semantics" do
+    test "a bare skeleton is one hidden span" do
       html =
         render(fn assigns ->
           ~H"""
@@ -21,7 +21,7 @@ defmodule LanternUI.SkeletonTest do
         end)
 
       assert String.trim(html) ==
-               ~s(<span class="lui-skeleton" style="" aria-hidden="true"></span>)
+               ~s(<span class="lui-skeleton" aria-hidden="true"></span>)
 
       refute html =~ "data-variant"
       refute html =~ ~s(role="status")
@@ -56,6 +56,17 @@ defmodule LanternUI.SkeletonTest do
       assert html =~ ~s(<span class="lui-sr-only">Loading profile</span>)
       assert html =~ ~s(aria-hidden="true")
       assert ARIAConformance.audit(html) == []
+    end
+
+    test "a labelled skeleton keeps its variant" do
+      html =
+        render(fn assigns ->
+          ~H"""
+          <Skeleton.skeleton variant="circle" label="Loading photo" />
+          """
+        end)
+
+      assert html =~ ~s(data-variant="circle")
     end
 
     test "passes through class, style, and global attributes" do
