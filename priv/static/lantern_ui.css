@@ -5492,9 +5492,6 @@ a.lui-waterfall-lane-inner:focus-visible {
 [data-lui-control-scale="legacy"] .lui-field[data-size] .lui-select-native { height: var(--lantern-control-h); }
 [data-lui-control-scale="legacy"] .lui-field[data-size="lg"] .lui-select-native { height: 32px; min-height: 32px; }
 [data-lui-control-scale="legacy"] .lui-field[data-size] .lui-autocomplete-control { box-sizing: border-box; height: var(--lantern-control-h); min-height: var(--lantern-control-h); }
-[data-lui-control-scale="legacy"] .lui-switch[data-size="sm"] .lui-switch-track { height: 1.1rem; }
-[data-lui-control-scale="legacy"] .lui-switch[data-size="md"] .lui-switch-track { height: 1.35rem; }
-[data-lui-control-scale="legacy"] .lui-switch[data-size="lg"] .lui-switch-track { height: 1.6rem; }
 [data-lui-control-scale="legacy"] .lui-action-bar-menu .lui-menu-trigger .lui-action-bar-more-trigger { height: var(--lantern-control-h); }
 [data-lui-control-scale="legacy"] .lui-pg:not(.lui-pg-size) { box-sizing: content-box; }
 [data-lui-control-scale="legacy"] .lui-kbd[data-size="xs"] { height: auto; min-height: 1.15rem; padding: 0 0.25rem; font-size: 0.65rem; }
