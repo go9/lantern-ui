@@ -200,8 +200,7 @@ defmodule LanternUI.FormControlsTest do
   test "switch: the label and the description are tied to it" do
     assigns = %{}
     doc = parse(~H|<.switch id="s" name="s" checked description="D" />|)
-    assert values(doc, ".lui-switch-field", "data-default-value") == ["true"]
-    assert values(doc, ".lui-switch-field", "data-value") == []
+    assert values(doc, "input[type=checkbox]", "role") == ["switch"]
     assert values(doc, "input[type=checkbox]", "aria-describedby") == ["s-description"]
     assert values(doc, "input[type=checkbox]", "aria-labelledby") == []
 
@@ -209,11 +208,49 @@ defmodule LanternUI.FormControlsTest do
     doc = parse(~H|<.switch id="s" name="s" label="Dark" />|)
     assert values(doc, "input[type=checkbox]", "aria-labelledby") == ["s-label"]
     assert values(doc, ".lui-switch-label", "id") == ["s-label"]
+  end
 
-    doc = parse(~H|<.switch name="s" value="true" controlled disabled />|)
-    assert values(doc, ".lui-switch-field", "data-value") == ["true"]
-    assert values(doc, ".lui-switch-field", "data-default-value") == []
-    assert values(doc, ".lui-switch-field", "data-disabled") != []
+  # An id made by the component changes when its text does, so nothing may point at it.
+  test "without an id the texts are in the control itself" do
+    assigns = %{}
+
+    doc =
+      parse(~H"""
+      <.switch name="n" description="D" errors={["no"]} />
+      <.checkbox name="n" errors={["no"]} />
+      <.input name="n" description="D" help_text="H" />
+      <.input type="money" name="n" description="D" help_text="H" />
+      <.textarea name="n" description="D" errors={["no", "nope"]} />
+      <.radio name="n" description="D"><:radio value="a" /></.radio>
+      <.slider name="n" description="D" />
+      <.color_input name="n" help_text="H" />
+      """)
+
+    assert values(doc, "[aria-describedby]", "aria-describedby") == []
+
+    assert values(doc, "[aria-description]", "aria-description") ==
+             ["D no", "no", "D H", "D H", "D no nope", "D", "D", "H"]
+  end
+
+  test "two controls with one name and no id share no id" do
+    assigns = %{}
+
+    doc =
+      parse(~H"""
+      <%= for _ <- 1..2 do %>
+        <.input name="n" label="L" />
+        <.input type="money" name="n" label="L" submit="raw" errors={["no"]} />
+        <.textarea name="n" label="L" />
+        <.checkbox name="n" label="L" errors={["no"]} />
+        <.switch name="n" label="L" errors={["no"]} />
+        <.radio name="n" label="L" errors={["no"]}><:radio value="a" /></.radio>
+        <.slider name="n" label="L" errors={["no"]} />
+        <.color_input name="n" label="L" errors={["no"]} />
+      <% end %>
+      """)
+
+    ids = values(doc, "[id]", "id")
+    assert ids == Enum.uniq(ids)
   end
 
   test "checkbox: a description shows without a label" do
@@ -236,7 +273,6 @@ defmodule LanternUI.FormControlsTest do
           """)
 
         assert values(doc, "input[type=radio][checked]", "value") == checked
-        assert values(doc, "fieldset", "data-default-value") == [to_string(value)]
       end
     end
 
@@ -247,16 +283,22 @@ defmodule LanternUI.FormControlsTest do
       assert values(doc, "input[type=hidden]", "value") == [""]
     end
 
-    test "controlled and disabled" do
+    test "a stored value that is not an option stays until the person picks one" do
       assigns = %{}
+      doc = parse(~H|<.radio name="r" value="old"><:radio value="a" /></.radio>|)
+      assert values(doc, "input[type=hidden]", "value") == ["old"]
+      assert values(doc, "input[checked]", "value") == []
+    end
 
-      doc =
-        parse(~H"""
-        <.radio name="r" value="a" controlled disabled><:radio value="a" /></.radio>
-        """)
+    test "without a name the options are still one group" do
+      assigns = %{}
+      doc = parse(~H|<.radio id="r"><:radio value="a" /><:radio value="b" /></.radio>|)
+      assert values(doc, "input", "name") == ["r", "r"]
+    end
 
-      assert values(doc, "fieldset", "data-value") == ["a"]
-      assert values(doc, "fieldset", "data-default-value") == []
+    test "disabled, all or one" do
+      assigns = %{}
+      doc = parse(~H|<.radio name="r" value="a" disabled><:radio value="a" /></.radio>|)
       assert length(values(doc, "input", "disabled")) == 2
 
       doc =
@@ -298,40 +340,7 @@ defmodule LanternUI.FormControlsTest do
       doc = parse(~H|<.color_input name="c" value="#123456" label="C" disabled />|)
       assert values(doc, "input", "disabled") != []
       assert values(doc, ".lui-color-wrap", "aria-disabled") == ["true"]
-      assert values(doc, "input", "aria-label") == ["C"]
-    end
-  end
-
-  test "slider: a label names the thumb, with an id or without" do
-    assigns = %{}
-    doc = parse(~H|<.slider name="v" label="Volume" />|)
-    assert values(doc, "[role=slider]", "aria-labelledby") == ["v-label"]
-
-    doc = parse(~H|<.slider label="Volume" />|)
-    assert values(doc, "[role=slider]", "aria-label") == ["Volume"]
-  end
-
-  describe "slider" do
-    test "the value is clamped and drives the thumb and the posted input" do
-      assigns = %{}
-      doc = parse(~H|<.slider name="v" value="130" min={nil} max={nil} />|)
-      assert values(doc, "input", "value") == ["100"]
-      assert values(doc, "[role=slider]", "aria-valuenow") == ["100"]
-      assert values(doc, "[role=slider]", "aria-valuemin") == ["0"]
-      assert values(doc, ".lui-slider", "data-default-value") == ["100"]
-    end
-
-    test "disabled leaves the tab order and posts nothing" do
-      assigns = %{}
-      doc = parse(~H|<.slider name="v" disabled />|)
-      assert values(doc, "[role=slider]", "tabindex") == ["-1"]
-      assert values(doc, "input", "disabled") != []
-    end
-
-    test "aria-label names a slider without a label" do
-      assigns = %{}
-      doc = parse(~H|<.slider name="f[v]" aria-label="Volume" />|)
-      assert values(doc, "[role=slider]", "aria-label") == ["Volume"]
+      assert values(doc, "input", "aria-label") == ["C", "C"]
     end
   end
 
@@ -363,12 +372,10 @@ defmodule LanternUI.FormControlsTest do
             "#it[disabled]",
             ".lui-checkbox-row[data-disabled]",
             ".lui-switch-field[data-disabled]",
-            "label.lui-switch[data-disabled]",
             "fieldset[data-disabled]",
             "label.lui-radio[data-disabled]",
-            "label.lui-radio[data-disabled-item]",
             ".lui-color-wrap[data-disabled]",
-            ".lui-slider[data-disabled]"
+            ".lui-slider[disabled]"
           ] do
         assert has?(doc, selector) == on?, selector
       end
@@ -383,19 +390,6 @@ defmodule LanternUI.FormControlsTest do
         assert has?(doc, selector) == on?, selector
       end
     end
-  end
-
-  test "slider: the server owns the value only when controlled" do
-    assigns = %{}
-    doc = parse(~H|<.slider name="v" value={30} controlled />|)
-    assert values(doc, ".lui-slider", "data-controlled") != []
-    assert values(doc, ".lui-slider", "data-value") == ["30"]
-    assert values(doc, ".lui-slider", "data-default-value") == []
-
-    doc = parse(~H|<.slider name="v" value={30} />|)
-    assert values(doc, ".lui-slider", "data-controlled") == []
-    assert values(doc, ".lui-slider", "data-value") == []
-    assert values(doc, ".lui-slider", "data-default-value") == ["30"]
   end
 
   defmodule Patched do

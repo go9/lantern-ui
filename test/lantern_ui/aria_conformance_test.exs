@@ -125,14 +125,13 @@ defmodule LanternUI.ARIAConformanceTest do
         <Radio.radio id="r" name="r" label="R" description="D" errors={["no"]}>
           <:radio value="a" label="A" />
         </Radio.radio>
+        <Switch.switch id="s" name="s" label="S" description="D" errors={["no"]} checked />
         """
       end)
       |> assert_conformant()
     end
 
-    test "slider: role=slider carries valuenow/min/max and a resolvable label" do
-      # aria-valuenow/valuetext are server-rendered literals the LanternSlider
-      # hook rewrites on drag/keys — nothing is hook-exclusive, so no exemptions.
+    test "slider: the range input has a label and reads out its text" do
       render(fn assigns ->
         ~H"""
         <Slider.slider name="volume" value={40} label="Volume" value_text="{value}%" />
@@ -251,18 +250,6 @@ defmodule LanternUI.ARIAConformanceTest do
 
       assert Enum.any?(found, &(&1.kind == :missing_accessible_name and &1.role == "dialog")),
              "modal now names its dialog — promote it into the conformant block"
-    end
-
-    test "switch: no role=switch, so no aria-checked state is exposed" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <Switch.switch name="dark" checked={true} label="Dark mode" />
-          """
-        end)
-
-      refute html =~ ~s(role="switch"),
-             "switch now declares role=switch — promote it into the conformant block"
     end
 
     test "select: trigger controls the listbox; the zag hook owns the idref at runtime" do

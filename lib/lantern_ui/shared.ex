@@ -93,6 +93,35 @@ defmodule LanternUI.Shared do
   end
 
   @doc """
+  Spread on a control: ties its description, help and errors to it. Without an id of its own a
+  control names no ids, because a generated one changes when the text does; the text itself goes
+  in `aria-description` then.
+  """
+  def described(nil, errors, description, help, rest) do
+    lines = if errors == [], do: [help], else: errors
+
+    text =
+      case Enum.filter([description | lines], & &1) do
+        [] -> nil
+        texts -> Enum.join(texts, " ")
+      end
+
+    ["aria-describedby": rest[:"aria-describedby"], "aria-description": text]
+  end
+
+  def described(id, errors, description, help, rest),
+    do: [
+      "aria-describedby": describedby(id, errors, description, help, rest[:"aria-describedby"])
+    ]
+
+  @doc """
+  Adds the hook that keeps what the person typed or ticked when a patch arrives. A hook needs an
+  id, and an element has one hook, so the caller's own comes first.
+  """
+  def keep_edits(rest, nil), do: rest
+  def keep_edits(rest, _id), do: Map.put_new(rest, :"phx-hook", "LanternField")
+
+  @doc """
   `aria-describedby` of a control: the caller's own ids, the description, and then the errors
   or, without errors, the help line.
   """

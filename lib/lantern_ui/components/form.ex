@@ -19,6 +19,10 @@ defmodule LanternUI.Components.Form do
         <.input field={@form[:admin]} type="checkbox" label="Admin" />
       </.form>
 
+  A value that changes on the server replaces what is in the field. Until then the field keeps
+  what the person typed, also through a patch or a reconnect, if it has an `id` or a `field`.
+  While someone types in a field, LiveView leaves its text alone.
+
   A field shows its errors once it was used. `type="textarea"` and `type="checkbox"` render
   `textarea/1` and `checkbox/1`; for a select, call `select/1`. To translate errors with
   your gettext function:
@@ -240,7 +244,6 @@ defmodule LanternUI.Components.Form do
 
   def input(%{type: "money"} = assigns) do
     opts = Map.take(assigns, [:separator, :decimal_mark, :decimals, :max_digits])
-    id = assigns.id || money_id(assigns.name)
 
     money_rest = %{
       :inputmode => if(assigns.decimals == 2, do: "decimal", else: "numeric"),
@@ -248,14 +251,10 @@ defmodule LanternUI.Components.Form do
       :"phx-hook" => "LanternMoney",
       :"data-separator" => assigns.separator,
       :"data-decimal-mark" => assigns.decimal_mark,
-      :"data-decimals" => assigns.decimals,
+      :"data-decimals" => assigns.decimals || 0,
       :"data-max-digits" => assigns.max_digits,
-      :"data-raw-input" => assigns.submit == "raw" && "#{id}-raw"
+      :"data-raw" => assigns.submit == "raw"
     }
-
-    raw =
-      assigns.submit == "raw" &&
-        %{id: "#{id}-raw", value: LanternUI.Money.parse(assigns.value, opts)}
 
     assigns
     |> assign(:type, "text")
@@ -263,7 +262,7 @@ defmodule LanternUI.Components.Form do
     |> Shared.put_id(assigns.id, "money")
     |> assign(:value, LanternUI.Money.format(assigns.value, opts))
     |> assign(:currency, if(is_nil(assigns.currency), do: "$", else: assigns.currency))
-    |> assign(:money_raw, raw)
+    |> assign(:raw, assigns.submit == "raw" && (LanternUI.Money.parse(assigns.value, opts) || ""))
     |> assign(:rest, Map.merge(money_rest, assigns.rest))
     |> render_input()
   end
@@ -274,17 +273,24 @@ defmodule LanternUI.Components.Form do
     """
   end
 
-  def input(assigns), do: assigns |> assign(:money_raw, false) |> render_input()
+  def input(assigns) do
+    rest =
+      if assigns.type == "file",
+        do: assigns.rest,
+        else: Shared.keep_edits(assigns.rest, assigns.id)
 
-  # Private so the money clause can hand over `money_raw`: re-entering the
-  # public `input/1` would drop it as an undeclared assign.
+    assigns |> assign(ref: assigns.id, raw: false, rest: rest) |> render_input()
+  end
+
+  # Private so the money clause can hand over `raw` and `ref`: re-entering the
+  # public `input/1` would drop them as undeclared assigns.
   defp render_input(assigns) do
     assigns = Shared.assign_errors(assigns)
 
     ~H"""
     <div class={Class.merge(["lui-field", @class])} data-size={@size || "md"}>
       <.label :if={@label} for={@id} sublabel={@sublabel}>{@label}</.label>
-      <p :if={@description} id={@id && "#{@id}-description"} class="lui-description">
+      <p :if={@description} id={@ref && "#{@ref}-description"} class="lui-description">
         {@description}
       </p>
 
@@ -301,37 +307,22 @@ defmodule LanternUI.Components.Form do
             value={Phoenix.HTML.Form.normalize_value(@type, @value)}
             disabled={@disabled}
             class="lui-input"
-            aria-label={!@id && @label}
+            aria-label={!@ref && @label}
             aria-invalid={@invalid? && "true"}
-            aria-describedby={
-              Shared.describedby(@id, @errors, @description, @help_text, @rest[:"aria-describedby"])
-            }
+            {Shared.described(@ref, @errors, @description, @help_text, @rest)}
             {@rest}
           />
-          <input
-            :if={@money_raw}
-            type="hidden"
-            id={@money_raw.id}
-            name={@name}
-            value={@money_raw.value}
-            phx-update="ignore"
-          />
+          <input :if={@raw} type="hidden" name={@name} value={@raw} disabled={@disabled} />
           <span :for={slot <- @inner_suffix} class="lui-inner-affix">{render_slot(slot)}</span>
         </div>
 
         <span :for={slot <- @outer_suffix} class="lui-outer-affix">{render_slot(slot)}</span>
       </div>
 
-      <Shared.field_footer id={@id} errors={@errors} help_text={@help_text} />
+      <Shared.field_footer id={@ref} errors={@errors} help_text={@help_text} />
     </div>
     """
   end
-
-  # The hook needs an id; a bare `name="deal[amount]"` still gets a stable one.
-  defp money_id(nil),
-    do: raise(ArgumentError, ~s(<.input type="money"> needs an id, name or field))
-
-  defp money_id(name), do: "money-" <> String.replace(to_string(name), ~r/[^A-Za-z0-9_-]+/, "_")
 
   @doc """
   A group of related fields: a legend, one description line, fields on one gap.
@@ -352,7 +343,7 @@ defmodule LanternUI.Components.Form do
     ~H"""
     <fieldset class={Class.merge(["lui-form-group", @class])} data-columns={@columns || 1} {@rest}>
       <legend :if={@legend} class="lui-form-group-legend">{@legend}</legend>
-      <p :if={@description} class="lui-form-group-desc">{@description}</p>
+      <p :if={@description} class="lui-description">{@description}</p>
       <div class="lui-form-group-fields">{render_slot(@inner_block)}</div>
     </fieldset>
     """

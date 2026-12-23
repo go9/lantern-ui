@@ -146,11 +146,11 @@ defmodule LanternUI.QA.FoundationLive do
     <.button id="pressed-other" pressed><.icon name="funnel" /></.button>
     <.button id="pressed-bookmark" pressed><.icon name="bookmark" /></.button>
     <button id="other" phx-click="other">Server changes every value</button>
-    <.radio id="radio" name="radio" value={if @other?, do: "b", else: "a"} controlled>
+    <.radio id="radio" name="radio" value={if @other?, do: "b", else: "a"}>
       <:radio value="a" label="A" />
       <:radio value="b" label={"B #{@tick}"} />
     </.radio>
-    <.slider id="slider" name="slider" value={if @other?, do: 70, else: 20} controlled />
+    <.slider id="slider" name="slider" value={if @other?, do: 70, else: 20} />
     <.slider id="free-slider" name="free" value={20} label={"Free #{@tick}"} />
     <.tabs_list id="tabs" active_tab={if @other?, do: "b", else: "a"} controlled>
       <:tab name="a">A</:tab>

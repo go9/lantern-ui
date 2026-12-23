@@ -3,6 +3,10 @@ defmodule LanternUI.Components.Radio do
   One choice out of a few, as a list or as cards. Called as `<.radio>`.
 
   When nothing is chosen the form sends `""`, so a required field shows its error on submit.
+  A stored value that is not one of the options is sent as it is until the person picks one.
+
+  A new `value` from the server moves the choice. Until then it stays where the person put it,
+  also through a patch or a reconnect.
   """
   use Phoenix.Component
 
@@ -22,7 +26,7 @@ defmodule LanternUI.Components.Radio do
         <:radio value="team" label="Team" description="Collaboration" />
       </.radio>
   """
-  attr(:id, :any, default: nil, doc: "Element id; derived from field or name when omitted.")
+  attr(:id, :any, default: nil, doc: "Element id; derived from field when omitted.")
   attr(:name, :string, default: nil, doc: "Shared radio name; derived from field when omitted.")
   attr(:value, :any, default: nil, doc: "Currently selected option value.")
   attr(:label, :string, default: nil, doc: "Group label above the options.")
@@ -45,14 +49,9 @@ defmodule LanternUI.Components.Radio do
 
   attr(:disabled, :boolean, default: false, doc: "Render disabled and non-interactive.")
 
-  attr(:controlled, :boolean,
-    default: false,
-    doc: "Server-driven value: `value` is truth, patches flow into the machine."
-  )
-
   attr(:on_change, :string,
     default: nil,
-    doc: "Server event pushed on pick (`lantern:radio:set-value` replies)."
+    doc: "Server event sent on each pick, with `id` and `value`."
   )
 
   attr(:on_change_client, :string,
@@ -76,76 +75,65 @@ defmodule LanternUI.Components.Radio do
     do: assigns |> Shared.assign_field() |> radio()
 
   def radio(assigns) do
+    value = to_string(assigns.value)
+
     assigns =
       assigns
       |> Shared.assign_errors()
       # References need an id that stays: a generated one changes when its text does.
-      |> assign(:ref, assigns.id || assigns.name)
-      |> Shared.put_id(assigns.id || assigns.name, "radio")
+      |> assign(:ref, assigns.id)
+      |> Shared.put_id(assigns.id, "radio")
+      |> assign(:value, value)
+      # Posted while no option is picked. A stored value that is not offered any more is kept.
+      |> assign(
+        :unlisted,
+        if(Enum.all?(assigns.radio, &(to_string(&1[:value]) != value)), do: value)
+      )
 
     ~H"""
     <fieldset
       id={@id}
       class={Class.merge(["lui-radio-group", @class])}
-      data-scope="radio-group"
-      data-part="root"
-      data-variant={@variant}
+      data-variant={@variant || "list"}
       data-disabled={@disabled || nil}
       data-invalid={@invalid? || nil}
       phx-hook="LanternRadio"
-      phx-mounted={Shared.ignore_zag_attrs("radio-group")}
-      data-zag
-      data-name={@name}
-      data-controlled={@controlled || nil}
-      data-value={if @controlled, do: to_string(@value)}
-      data-default-value={unless @controlled, do: to_string(@value)}
       data-on-change={@on_change}
       data-on-change-client={@on_change_client}
-      aria-describedby={
-        Shared.describedby(@ref, @errors, @description, nil, @rest[:"aria-describedby"])
-      }
+      {Shared.described(@ref, @errors, @description, nil, @rest)}
       {@rest}
     >
-      <legend :if={@label} class="lui-radio-legend">
+      <legend :if={@label} class="lui-label">
         {@label}
         <span :if={@sublabel} class="lui-sublabel">{@sublabel}</span>
       </legend>
       <p :if={@description} id={@ref && "#{@ref}-description"} class="lui-description">
         {@description}
       </p>
-      <input :if={@name} type="hidden" name={@name} value="" disabled={@disabled} />
+      <input :if={@name} type="hidden" name={@name} value={@unlisted || ""} disabled={@disabled} />
 
       <label
         :for={{opt, index} <- Enum.with_index(@radio)}
         class="lui-radio"
-        data-scope="radio-group"
-        data-part="item"
-        data-value={to_string(opt[:value])}
-        data-disabled-item={@disabled || opt[:disabled] || nil}
         data-disabled={@disabled || opt[:disabled] || nil}
       >
         <input
           type="radio"
-          id={"#{@id}-#{index}"}
-          name={@name}
+          id={@ref && "#{@ref}-#{index}"}
+          name={@name || @id}
           value={to_string(opt[:value])}
-          checked={to_string(opt[:value]) == to_string(@value)}
+          checked={to_string(opt[:value]) == @value}
           disabled={@disabled || opt[:disabled]}
           class="lui-radio-input"
           aria-invalid={@invalid? && "true"}
         />
-        <span
-          class="lui-radio-dot"
-          data-scope="radio-group"
-          data-part="item-control"
-          aria-hidden="true"
-        ></span>
+        <span class="lui-radio-dot" aria-hidden="true"></span>
         <span :if={opt[:label]} class="lui-radio-texts">
           <span class="lui-radio-label">
             {opt[:label]}
             <span :if={opt[:sublabel]} class="lui-sublabel">{opt[:sublabel]}</span>
           </span>
-          <span :if={opt[:description]} class="lui-radio-desc">{opt[:description]}</span>
+          <span :if={opt[:description]} class="lui-description">{opt[:description]}</span>
         </span>
         {opt[:inner_block] && render_slot(opt)}
       </label>

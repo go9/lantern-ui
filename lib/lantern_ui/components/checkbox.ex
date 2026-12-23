@@ -98,13 +98,13 @@ defmodule LanternUI.Components.Checkbox do
           disabled={@disabled}
           class="lui-checkbox"
           aria-invalid={@invalid? && "true"}
-          aria-describedby={Shared.describedby(@id, @errors, nil, nil, @rest[:"aria-describedby"])}
-          {@rest}
+          {Shared.described(@id, @errors, nil, nil, @rest)}
+          {Shared.keep_edits(@rest, @id)}
         />
         <span :if={@label || @description} class="lui-checkbox-label">
           {@label}
           <span :if={@sublabel} class="lui-sublabel">{@sublabel}</span>
-          <span :if={@description} class="lui-checkbox-desc">{@description}</span>
+          <span :if={@description} class="lui-description">{@description}</span>
         </span>
       </label>
       <Shared.field_footer id={@id} errors={@errors} help_text={nil} />

@@ -4,15 +4,15 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 
-import { hooks, mountHook } from "./helpers/dom.mjs"
+import { mountHook } from "./helpers/dom.mjs"
+import { LanternMoney } from "../../assets/js/hooks/forms.js"
 
 const fixture = (value = "", data = "") =>
   `<form><input id="amt" name="amount" type="text" value="${value}" phx-hook="LanternMoney" ${data}>` +
   `<input type="hidden" id="amt-raw" name="amount" value=""></form>`
 
 function mount(value, data) {
-  const m = mountHook(hooks.LanternMoney, fixture(value, data), { rootId: "amt" })
-  globalThis.Event = m.window.Event
+  const m = mountHook(LanternMoney, fixture(value, data), { rootId: "amt" })
   m.el.focus()
   m.inputs = 0
   m.el.addEventListener("input", () => m.inputs++)
@@ -179,7 +179,7 @@ test("leading zeros collapse", () => {
 })
 
 test("the raw hidden input mirrors the plain number", () => {
-  const m = mount("1,000", 'data-raw-input="amt-raw" data-decimals="2"')
+  const m = mount("1,000", 'data-raw data-decimals="2"')
   const hidden = m.document.getElementById("amt-raw")
   assert.equal(hidden.value, "1000", "synced on mount")
   caret(m, 5)
@@ -191,11 +191,17 @@ test("the raw hidden input mirrors the plain number", () => {
 
 test("a server patch is formatted only while the input is not focused", () => {
   const m = mount("4,000")
-  m.el.value = "123456" // what a patch would write
-  m.hook.updated()
+  const patch = () => {
+    m.hook.beforeUpdate()
+    m.el.setAttribute("value", "123456") // what a patch would write
+    m.el.value = "123456"
+    m.hook.updated()
+  }
+  patch()
   assert.equal(m.el.value, "123456", "focused: the user's text is left alone")
   m.el.blur()
-  m.hook.updated()
+  m.el.setAttribute("value", "1")
+  patch()
   assert.equal(m.el.value, "123,456")
   m.unmount()
 })

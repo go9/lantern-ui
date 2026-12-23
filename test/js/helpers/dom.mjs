@@ -74,11 +74,17 @@ export function mountHook(hook, html, { rootId } = {}) {
     window: globalThis.window,
     localStorage: globalThis.localStorage,
     CustomEvent: globalThis.CustomEvent,
+    Event: globalThis.Event,
+    AbortController: globalThis.AbortController,
+    MutationObserver: globalThis.MutationObserver,
   }
   globalThis.document = window.document
   globalThis.window = window
   if (typeof globalThis.localStorage === "undefined") globalThis.localStorage = window.localStorage
   globalThis.CustomEvent = window.CustomEvent
+  globalThis.Event = window.Event
+  globalThis.AbortController = window.AbortController // jsdom takes only its own signals
+  globalThis.MutationObserver = window.MutationObserver
 
   const el = rootId ? window.document.getElementById(rootId) : window.document.body.firstElementChild
   if (!el) throw new Error("mountHook: fixture has no root element")
@@ -122,6 +128,9 @@ export function mountHook(hook, html, { rootId } = {}) {
       globalThis.window = previous.window
       globalThis.localStorage = previous.localStorage
       globalThis.CustomEvent = previous.CustomEvent
+      globalThis.Event = previous.Event
+      globalThis.AbortController = previous.AbortController
+      globalThis.MutationObserver = previous.MutationObserver
       window.close()
     },
   }

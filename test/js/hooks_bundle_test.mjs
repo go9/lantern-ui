@@ -6,7 +6,9 @@ import test from "node:test"
 
 import { hooks } from "./helpers/dom.mjs"
 
-const source = await readFile(new URL("../../assets/js/lantern_ui_hooks.js", import.meta.url), "utf8")
+const sources = await Promise.all(
+  ["lantern_ui_hooks.js", "hooks/forms.js"].map((file) => readFile(new URL(`../../assets/js/${file}`, import.meta.url), "utf8"))
+)
 const standalone = await import("../../priv/static/lantern_ui_hooks.standalone.js")
 
 test("no hook defines the same method twice", () => {
@@ -20,8 +22,8 @@ test("no hook defines the same method twice", () => {
   let hook = null
   let seen = null
 
-  source.split("\n").forEach((line, index) => {
-    const start = line.match(/^const (\w+) = \{$/)
+  sources.join("\n").split("\n").forEach((line, index) => {
+    const start = line.match(/^(?:export )?const (\w+) = \{$/)
     if (start) {
       hook = start[1]
       seen = new Map()
