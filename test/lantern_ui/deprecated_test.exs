@@ -13,7 +13,7 @@ defmodule LanternUI.DeprecatedTest do
       end)
 
     # Count only this component's line: async tests share the log capture, so
-    # another component's deprecation (e.g. <.segmented>) can land in it too.
+    # another component's deprecation (e.g. <.menu>) can land in it too.
     assert log =~ "#{name}/1 is deprecated"
     assert log =~ "<.button>"
     assert length(Regex.scan(~r/#{name}\/1 is deprecated/, log)) == 1

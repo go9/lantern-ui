@@ -17,7 +17,7 @@
   <:col :let={entity} label="Kind">{entity.kind}</:col>
   <:col :let={entity} label="Status">
     <.status_glyph status={entity.status} />
-    <span>{entity.status |> Atom.to_string() |> String.replace("_", " ")}</span>
+    <span>{entity.status |> String.replace("_", " ")}</span>
   </:col>
   <:card :let={entity}>
     <.list_row identifier={entity.name} title={entity.name} navigate={entity.href}>

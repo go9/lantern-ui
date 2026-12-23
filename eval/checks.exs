@@ -6,18 +6,18 @@
 # `SCORE: <total>/100` line. Exit 0 always (a zero score is data, not a crash).
 
 defmodule EvalChecks do
-  # Step-2 inventory (flicker #3415): deprecated names (icon_button,
-  # segmented, progress_ring, property_row — see LanternUI.Deprecated) and the
+  # Names that are gone (icon_button, segmented, progress_ring, property_row,
+  # see LanternUI.Deprecated.confusables/0) and the
   # never-existent donut_chart no longer score; the prompts steer to the
   # replacements. Baseline results/baseline-2026-10-03.md keep the old list.
   @lantern_components ~w(
-    button badge card table data_table resource_list modal alert_dialog
+    button badge card table data_table modal alert_dialog
     toast_group form input select checkbox radio switch textarea command dropdown menu
     popover calendar date_picker datetime_field breadcrumb empty_state
     description_list layout tabs pagination list_row status_glyph priority_glyph
-    progress state_glyph icon avatar loading skeleton
-    sheet side_panel inspector navlist tooltip accordion autocomplete
-    color_input log_view message message_scroller meter scroll_area slider
+    progress icon avatar loading skeleton
+    sheet side_panel navlist tooltip accordion autocomplete
+    color_input log_view message message_scroller meter slider
     timeline waterfall stat_card stat_grid time_series_chart sparkline
   )
 
@@ -33,8 +33,8 @@ defmodule EvalChecks do
   @block_components %{
     "breadcrumb" => ~w(breadcrumb page_header page_shell),
     "filter-chips" => ~w(tabs_list),
-    "flat-list" => ~w(data_table resource_list list_row table),
-    "detail-inspector" => ~w(inspector side_panel description_list),
+    "flat-list" => ~w(data_table list_row table),
+    "detail-inspector" => ~w(side_panel description_list),
     "form-card" => ~w(form input select textarea checkbox switch),
     "stat-row" => ~w(stat_card stat_grid),
     "chart" => ~w(time_series_chart sparkline),
@@ -129,7 +129,7 @@ defmodule EvalChecks do
 
   defp no_hand_table(all) do
     raw = Regex.scan(~r/<table[\s>]/, all) |> length()
-    lantern = Regex.scan(~r/<\.(table|data_table|resource_list)\b/, all) |> length()
+    lantern = Regex.scan(~r/<\.(table|data_table)\b/, all) |> length()
 
     cond do
       raw == 0 -> {:no_hand_table, 15, 15, "no raw <table>"}
@@ -184,7 +184,7 @@ defmodule EvalChecks do
       !has_inputs or
         Regex.match?(~r/<label[\s>]|label=/, all)
 
-    icon_buttons = Regex.scan(~r/<\.icon_button\b([^>]*?)>/s, all)
+    icon_buttons = Regex.scan(~r/<\.button\b([^>]*?size="icon[^>]*?)>/s, all)
 
     unlabeled_icon_buttons =
       Enum.count(icon_buttons, fn [_, attrs] ->
@@ -193,7 +193,7 @@ defmodule EvalChecks do
 
     cond do
       !labelled -> {:a11y, 0, 10, "inputs without labels"}
-      unlabeled_icon_buttons > 0 -> {:a11y, 5, 10, "#{unlabeled_icon_buttons} icon_button without label"}
+      unlabeled_icon_buttons > 0 -> {:a11y, 5, 10, "#{unlabeled_icon_buttons} icon buttons without label"}
       true -> {:a11y, 10, 10, "ok"}
     end
   end

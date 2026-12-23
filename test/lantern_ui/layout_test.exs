@@ -1051,7 +1051,7 @@ defmodule LanternUI.LayoutTest do
       assert css =~ ~r/\.lui-btn\s*\{[^}]*text-decoration:\s*none/s
       # Glyph + label pairs sit in flex rows that used to butt together.
       assert css =~ ~r/\.lui-list-row-leading\s*\{[^}]*gap:/s
-      assert css =~ ~r/\.lui-property-value\s*\{[^}]*gap:/s
+      assert css =~ ~r/\.lui-dl-value\s*\{[^}]*gap:/s
       # Card footers lay status text and actions on one row.
       assert css =~ ~r/\.lui-card-foot\s*\{[^}]*justify-content:\s*space-between/s
     end

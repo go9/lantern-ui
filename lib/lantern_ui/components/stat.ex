@@ -6,8 +6,7 @@ defmodule LanternUI.Components.Stat do
   """
   use Phoenix.Component
 
-  alias LanternUI.Class
-  alias LanternUI.Deprecated
+  alias LanternUI.{Class, Shared}
 
   @colors ~w(neutral info success warning danger promo)
 
@@ -65,7 +64,7 @@ defmodule LanternUI.Components.Stat do
   slot(:sparkline, doc: "Your own chart, instead of `sparkline_series`.")
 
   def stat_card(assigns) do
-    assigns = legacy_href(assigns)
+    assigns = Shared.legacy_href(assigns, "stat_card")
     # The plain card carries no color at all.
     assigns = assign(assigns, :color, assigns.color != "neutral" && assigns.color)
 
@@ -131,23 +130,6 @@ defmodule LanternUI.Components.Stat do
     </.link>
     """
   end
-
-  # Until 1.0, a `href` with an app path keeps navigating inside the LiveView, as it always did.
-  # A download or another tab is the browser's work.
-  defp legacy_href(%{href: "/" <> path, navigate: nil, patch: nil} = assigns) do
-    if String.starts_with?(path, "/") || assigns.rest[:download] || assigns.rest[:target] do
-      assigns
-    else
-      Deprecated.once(
-        :stat_href,
-        ~s|stat_card/1: href="/#{path}" navigates inside the LiveView only until 1.0; use navigate instead|
-      )
-
-      assign(assigns, navigate: assigns.href, href: nil)
-    end
-  end
-
-  defp legacy_href(assigns), do: assigns
 
   @doc """
   Metrics in a row that wraps. It draws nothing when it has no `:stat`.

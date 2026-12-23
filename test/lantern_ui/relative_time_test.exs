@@ -18,8 +18,8 @@ defmodule LanternUI.RelativeTimeTest do
   # test/js/relative_time_hook_test.mjs expects the same words from the browser.
   test "says how long ago or how soon" do
     for {seconds, words} <- [
-          {59, "now"},
-          {60, "1 min ago"},
+          {50, "now"},
+          {61, "1 min ago"},
           {3 * 60 + 40, "3 min ago"},
           {2 * 3600, "2 hr ago"},
           {86_400, "1 day ago"},

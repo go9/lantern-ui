@@ -100,6 +100,8 @@ defmodule LanternUI.InstallSkillsTest do
   end
 
   test "the old task name warns and runs the new one with the same options" do
+    Mix.Task.reenable("lantern.install_skills")
+
     warning =
       ExUnit.CaptureIO.capture_io(:stderr, fn ->
         assert_raise Mix.Error, ~r/--nope/, fn ->

@@ -115,14 +115,19 @@ All notable changes to this project are documented here. The format follows
 - `data_table`: a `:tab` replaces only the filters on the fields that the tabs use, and the others stay.
 - `action_bar` and `page_shell` with one action have no "…" menu.
 - `settings_page` needs no `title`, because `page_shell` shows it.
+- The words that a component writes itself are no longer the default of an attribute, so the translator gets every one of them.
+- `side_panel` starts open; `open={false}` hides it. `side_panel_section` replaces the inspector.
+- `thumbnail` has `size="md"` by default.
+- `action_bar` measures its own width with CSS, so its buttons are right before the script runs. A notice that a person closed stays closed.
+- `navlist` marks the current page with `aria-current` alone.
 
 ### Deprecated
 - `area_chart` and `line_chart`: use `time_series_chart`. `alert` `hide_close`, `stat_card` `href` inside the app, `sparkline` `color` and the chart's `select_event` and `hover_event` also warn; `docs/UPGRADING.md` says what to write.
 - `menu`: use `dropdown`, which takes the same items. `controlled` and `on_change` on `popover` and `sheet`, `toggle_class` on `dropdown`, and `aria_label` and `aria_labelledby` on `modal` warn too.
 - `select`: `controlled`, `include_hidden` and `search_threshold`.
 - `sortable` `event`: use `on_drop`. `message` `tone`: use `color`. Atoms where a string is documented.
-- `topology_svg`: use `flow_canvas`, which finds the columns itself and also draws lines that go back.
 - `page_heading`: use the title of `page_shell`. `mix lantern_ui.install_skills`: use `mix lantern.install_skills`; the old name goes in 0.14.
+- `media_tile`: `href` to a page of your app. Use `navigate`.
 
 ### Removed
 - `bar_chart`, `chart_settings`, `kbd_group`, and the hooks `ChartHover` and `LineHover`. See `docs/UPGRADING.md`.
@@ -134,6 +139,7 @@ All notable changes to this project are documented here. The format follows
 - `completed` and `scope` on `progress`, `label_position` on `timeline_item`, and `optimistic` on `sortable`. See `docs/UPGRADING.md`.
 - `controlled` on `accordion` and `tabs_list`, `animation_duration`, and the hook `LanternPagination`. See `docs/UPGRADING.md`.
 - `docs/page-recipes.md`, and the dashboard, index, detail and settings blocks. See `docs/UPGRADING.md`.
+- Parts that no app we know of used: badges, glyphs and rails for one product, `icon_button`, `segmented`, `progress_ring`, `property_row`, `resource_list`, `matrix_table`, `topology_svg`, `date_range_popover`, `price_grid`, `inspector`, `scroll_area` and others. `docs/UPGRADING.md` says what to write for each.
 
 ### Fixed
 - `button`: text on a `soft` button, and on a hovered one of any variant, reaches 4.5:1.
@@ -181,6 +187,9 @@ All notable changes to this project are documented here. The format follows
 - `tabs` with links no longer reload the page, and each tab is tied to its panel.
 - `data-lantern-list-nav`: Enter on a button in a row presses that button.
 - A remembered `<details>` keeps its state after a reload.
+- `media_tile` keeps its picture after a patch, and its buttons can be clicked.
+- `top_shell` fits a narrow screen.
+- `price_cell` and `waterfall`: small text reaches 4.5:1.
 
 ## [0.12.0] - 2026-12-22
 

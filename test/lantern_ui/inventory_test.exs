@@ -6,7 +6,7 @@ defmodule LanternUI.InventoryTest do
   test "lists an app's components with attributes and slots, then Lantern's" do
     [app, lantern, agent] = :lantern_ui |> Inventory.render() |> String.split("## In ") |> tl()
     assert app =~ "`LanternUI.Components.Card` in `lib/lantern_ui/components/card.ex`"
-    assert app =~ ~r/^- `side_panel` · attrs: .*id!.* · slots: inner_block!$/mu
+    assert app =~ ~r/^- `side_panel` · .*attrs: .*id!.* · slots: inner_block!$/mu
     assert lantern =~ ~r/^- `card` · /m
     assert agent =~ ~r/^- `thinking` · /m
     refute lantern =~ "`thinking`"

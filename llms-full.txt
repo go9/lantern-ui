@@ -106,9 +106,9 @@ Charts the server draws as SVG.
 
 Deprecated: `time_series_chart/1` with `type="area"` draws the same.
 
-- `aria_label` (:string, default "Area chart") — What the chart shows.
+- `aria_label` (:string) — What the chart shows.
 - `class` (:any) — Extra classes.
-- `empty_message` (:string, default "No data") — Shown when there are no points.
+- `empty_message` (:string) — Shown when there are no points.
 - `gap_after_days` (:integer) — Break the line where more days are missing.
 - `height` (:integer, default 250) — Height of the plot in pixels.
 - `id` (:string) — Generated when left out.
@@ -138,9 +138,9 @@ Slots:
 
 Deprecated: `time_series_chart/1` draws the same.
 
-- `aria_label` (:string, default "Line chart") — What the chart shows.
+- `aria_label` (:string) — What the chart shows.
 - `class` (:any) — Extra classes.
-- `empty_message` (:string, default "No data") — Shown when there are no points.
+- `empty_message` (:string) — Shown when there are no points.
 - `height` (:integer, default 200) — Height of the plot in pixels.
 - `id` (:string) — Generated when left out.
 - `rest` (:global) — HTML and `phx-*` attributes for the outer element.
@@ -162,14 +162,14 @@ The shape of a trend, without axes.
 Lines, areas, bars or points, for one series or several.
 
 - `annotations` (:list, default []) — Lines that mark a moment, such as a release: `%{label, x}`.
-- `aria_label` (:string, default "Chart") — What the chart shows, for screen readers.
+- `aria_label` (:string) — What the chart shows, for screen readers.
 - `axes` (:boolean, default true) — Show the labels of both axes.
 - `baseline` (:string, values: zero, auto, default "zero") — `auto` fits the axis to the values, for prices that change little.
 - `class` (:any) — Extra classes.
 - `comparison` (:list, default []) — Series of an earlier period, drawn as dashed lines at the same `x`.
 - `curve` (:string, values: linear, monotone, step, cardinal, default "linear") — Line between two points.
 - `data_table` (:string, values: hidden, disclosure, default "hidden") — The values as a table: for screen readers only, or also under a button for everyone.
-- `empty_message` (:string, default "No data") — Shown when there is nothing to draw.
+- `empty_message` (:string) — Shown when there is nothing to draw.
 - `glyphs` (:boolean, default false) — Put a dot on every point of a line.
 - `grid` (:boolean, default true) — Show the grid lines.
 - `height` (:integer, default 240) — Height of the plot in pixels, without the labels.
@@ -221,43 +221,21 @@ Slots:
 
 ### LanternUI.Components.ActionBar
 
-Floating page actions with inline promotion and a complete overflow menu.
+The buttons of a page.
 
 #### `action_bar/1`
 
-Renders each action inline and in the Zag `More actions` menu.
+The most important actions as buttons, and all of them in a "…" menu.
 
-- `actions` (:list, default []) — Page actions as descriptor maps.
-- `class` (:any) — Extra classes merged onto the root element.
-- `dismiss_label` (:string, default "Dismiss notice") — Accessible label for the notice dismiss control.
-- `dismissed` (:boolean, default false) — Server-owned notice dismissal state.
-- `id` (:string, required) — Stable id for the promotion and dismissal hook.
-- `more_actions_label` (:string, default "More actions") — Accessible label for the overflow action menu.
-- `notice` (:map) — Optional dismissible notice map.
-- `on_dismiss` (:string) — LiveView event for notice dismissal; receives the notice id.
-- `rest` (:global) — Arbitrary HTML and LiveView attributes passed through.
-
-### LanternUI.Components.AgentRail
-
-Slim right rail of agent bubbles.
-
-#### `agent_rail/1`
-
-Slim right rail of agent bubbles.
-
-- `agents` (:list, required) — 
-- `class` (:any) — 
-- `id` (:string, required) — 
-- `max` (:integer, default 8) — 
-- `on_ask` (:string, default "ask") — 
-- `on_more` (:string, default "rail_more") — 
-- `on_select` (:string, default "select_agent") — 
-- `on_toggle` (:string, default "toggle_rail") — 
-- `open` (:boolean, default true) — 
-- `rest` (:global) — 
-- `target` (:any) — 
-- `total` (:integer) — the toggle's number; default the agent count
-- `variant` (:string, values: rail, top_bar, default "rail") —
+- `actions` (:list, default []) — The actions, as maps.
+- `class` (:any) — Extra classes.
+- `dismiss_label` (:string) — Name of the button that closes the notice.
+- `dismissed` (:boolean, default false) — Hides the notice.
+- `id` (:string, required) — Element id.
+- `more_actions_label` (:string) — Name of the menu button.
+- `notice` (:map) — A map with `id`, `color`, `title` and `body`.
+- `on_dismiss` (:string) — Event sent with `%{"id" => id}` when a person closes the notice.
+- `rest` (:global) — HTML and `phx-*` attributes.
 
 ### LanternUI.Components.Alert
 
@@ -270,7 +248,7 @@ An icon, a title and a message.
 - `class` (:any) — Extra classes.
 - `closable` (:boolean, default false) — Show the dismiss button.
 - `color` (:string, values: neutral, info, success, warning, danger, promo, default "neutral") — What it means.
-- `dismiss_label` (:string, default "Close") — Name of the dismiss button.
+- `dismiss_label` (:string) — Name of the dismiss button.
 - `hide_close` (:boolean) — Deprecated: use `closable`.
 - `hide_icon` (:boolean, default false) — Leave out the icon.
 - `id` (:string) — Element id.
@@ -325,10 +303,10 @@ Finds an option by typing, and submits its value.
 - `id` (:any) — Id of the text input.
 - `label` (:string) — Label above it.
 - `name` (:any) — Input name.
-- `no_results_text` (:string, default "No results") — Shown when nothing matches.
+- `no_results_text` (:string) — Shown when nothing matches.
 - `on_search` (:string) — Event that asks the server for options, with `%{"query" => text}`.
 - `options` (:list, default []) — Values, `{label, value}` tuples, or `%{label, value}` maps.
-- `placeholder` (:string, default "Search…") — Shown in the empty input.
+- `placeholder` (:string) — Shown in the empty input.
 - `rest` (:global) — `form` and `phx-change` go to the form control, the rest to the text input.
 - `search_threshold` (:integer, default 0) — Characters to type before options show.
 - `size` (:string, values: xs, sm, md, lg, xl, default "md") — Height: `xs` 24px, `sm` 28px, `md` 32px, `lg` 36px, `xl` 40px, like a button.
@@ -380,10 +358,10 @@ Slots:
 
 The trail to the current page.
 
-- `aria_label` (:string, default "Breadcrumb") — Accessible name for the nav landmark.
+- `aria_label` (:string) — Accessible name for the nav landmark.
 - `class` (:any) — Extra classes merged onto the root element.
 - `home` (:string) — When set, renders a leading home-icon crumb linking here (product chrome).
-- `home_label` (:string, default "Home") — Accessible name for the `home` crumb.
+- `home_label` (:string) — Name of the `home` step for screen readers.
 - `home_title` (:string) — Tooltip (native `title`) for the `home` crumb.
 - `items` (:list, default []) — `%{label: ..., path: ...
 - `rest` (:global) — Arbitrary HTML/phx-* attributes passed through.
@@ -504,41 +482,6 @@ A form `field`, or `name` and `checked`.
 - `unchecked_value` (:any, default "false") — Sent when the box is off.
 - `value` (:any) — Current value used to derive checked state.
 
-### LanternUI.Components.CiteChip
-
-Inline citation button for evidence in prose or attached context.
-
-#### `cite_chip/1`
-
-Inline citation button for evidence in prose or attached context.
-
-- `active` (:boolean, default false) — Whether this source is shown in the preview rail.
-- `class` (:any) — Extra classes merged onto the button.
-- `label` (:string, required) — Full accessible name, including the source location.
-- `number` (:integer) — Optional citation number within the answer.
-- `rest` (:global) — HTML/ARIA and phx-* attrs, including id and preview click events.
-Slots:
-- `:inner_block` (required) — Compact source label; no interactive descendants.
-
-### LanternUI.Components.CockpitDock
-
-Right-hand conversation dock: a `side_panel/1` with a header, a conversation list and one open thread.
-
-#### `cockpit_dock/1`
-
-Render a collapsible right dock that switches between a list and a thread.
-
-- `class` (:any) — Extra root classes.
-- `id` (:string, required) — Root id; part ids derive from it.
-- `label` (:string, required) — Accessible name of the complementary landmark.
-- `open` (:boolean, default true) — Whether the dock is shown (host-owned).
-- `rest` (:global) — Global attributes passed to the root.
-- `view` (:string, values: list, thread, default "list") — Visible view; `thread` falls back to the list when no `:thread` slot is given.
-Slots:
-- `:header` — Title and controls, always visible.
-- `:list` (required) — Conversation list.
-- `:thread` — The open conversation, e.g.
-
 ### LanternUI.Components.Collapsible
 
 `collapsible/1` is one section that opens and closes.
@@ -594,12 +537,12 @@ A dialog with a search input above a list of items.
 - `debounce` (:integer, default 200) — Milliseconds without a key before `on_search` is sent.
 - `hotkey` (:any, default "k") — Key that opens and closes it with ⌘ or Ctrl.
 - `id` (:string, required) — Id, for `LanternUI.open_dialog/1` and `close_dialog/1`.
-- `label` (:string, default "Command palette") — Accessible name.
+- `label` (:string) — Accessible name.
 - `loading` (:boolean, default false) — Shows a spinner above the items.
 - `on_search` (:any, default "command_search") — Event with `%{"query" => text}`, sent on open and while people type.
 - `on_select` (:any, default "command_select") — Event with `%{"value" => value}` when an item without a `phx-click` is chosen.
 - `open` (:boolean, default false) — Opens or closes it when it changes.
-- `placeholder` (:string, default "Type a command or search…") — Shown in the empty input.
+- `placeholder` (:string) — Shown in the empty input.
 - `rest` (:global) — HTML attributes for the overlay.
 - `target` (:any) — `@myself`, when a LiveComponent renders it and handles the events.
 Slots:
@@ -658,7 +601,7 @@ Copies `value`, and says "Copied" for two seconds, also to a screen reader.
 
 - `class` (:any) — Extra classes on the element around the button.
 - `id` (:string) — DOM id.
-- `label` (:string, default "Copy") — Name and tooltip of the button without text.
+- `label` (:string) — Name and tooltip of the button without text.
 - `rest` (:global) — HTML attributes for the element around the button.
 - `size` (:string, values: xs, sm, md, lg, xl, default "md") — Height, as for `button`.
 - `value` (:string, required) — The text to copy.
@@ -686,12 +629,12 @@ Shows a text with a button to copy it.
 
 Shows one page of rows, with the controls that the slots and attributes ask for.
 
-- `active_filters_label` (:string, default "Active filters") — Name of the row of applied filters for screen readers.
+- `active_filters_label` (:string) — Name of the row of applied filters for screen readers.
 - `active_view` (:string) — Layout to show: `table`, `list` or `cards`.
 - `all_matching?` (:boolean, default false) — Every result is selected, on all pages, except `excluded_ids`.
 - `card_layout` (:string, values: row, tile, default "row") — `tile` puts the checkbox and the row actions on top of the card, for cards with a picture.
 - `class` (:any) — Extra classes.
-- `clear_label` (:string, default "Clear") — Text of the button that selects nothing.
+- `clear_label` (:string) — Text of the button that selects nothing.
 - `column_settings` (:boolean, default false) — Adds a button to show and hide every column but the first.
 - `current_id` (:any) — Id of the row that the page is about.
 - `density` (:string, values: compact, comfortable, default "comfortable") — Height of the rows.
@@ -699,7 +642,7 @@ Shows one page of rows, with the controls that the slots and attributes ask for.
 - `expandable` (:boolean, default false) — Adds a button, and Shift+E, that give the table the whole window (`expand=1`).
 - `expanded` (:boolean, default false) — The query has `expand=1`.
 - `fill` (:boolean, default false) — Fills the height of a flex column, and only the rows scroll.
-- `filters_label` (:string, default "Filters") — Text of the filter button.
+- `filters_label` (:string) — Text of the filter button.
 - `flush` (:boolean, default false) — No border and no side padding, for a table that is the page.
 - `group` (:list) — Rows in labelled bands, instead of `rows`: `[{"Pinned", @pinned}, {"Others", @others}]`.
 - `id` (:string, required) — Id of the table.
@@ -707,7 +650,7 @@ Shows one page of rows, with the controls that the slots and attributes ask for.
 - `page_size_options` (:list, default [10, 25, 50, 100]) — Page sizes to choose from.
 - `pagination` (:boolean, default true) — The bar with the number of results, the page size and the pages.
 - `path` (:string, required) — Path that sorting, filtering and paging patch.
-- `quick_filters_label` (:string, default "Quick filters") — Name of the `:tab` row for screen readers.
+- `quick_filters_label` (:string) — Name of the `:tab` row for screen readers.
 - `rest` (:global) — HTML and `phx-*` attributes for the outer element.
 - `row_click` (:any) — Function from a row to a `JS` command, run on click and Enter, for rows without a link.
 - `row_expanded` (:any) — Function from a row to whether its `:row_detail` is open.
@@ -718,10 +661,10 @@ Shows one page of rows, with the controls that the slots and attributes ask for.
 - `rows` (:any, default []) — The rows of this page: a list or a stream.
 - `search_field` (:atom) — Adds a search box that filters on this field.
 - `search_op` (:string, default "ilike") — Flop operator of the search.
-- `search_placeholder` (:string, default "Search…") — Placeholder and name of the box.
-- `select_all_label` (:string, default "Select all %{count}") — Text of the button that selects every result, with `%{count}`.
+- `search_placeholder` (:string) — Placeholder and name of the box.
+- `select_all_label` (:string) — Text of the button that selects every result, with `%{count}`.
 - `selected_ids` (:any, default []) — Ids of the selected rows, a `MapSet` or a list.
-- `selection_label` (:string, default "%{count} selected") — Text of the selection bar, with `%{count}`.
+- `selection_label` (:string) — Text of the selection bar, with `%{count}`.
 - `show_checkboxes` (:boolean) — Checkboxes to select rows, in every layout.
 - `subtitle` (:string) — One line under the title.
 - `target` (:any) — `phx-target` of the selection, bulk and placeholder events.
@@ -785,7 +728,7 @@ A menu with the actions of one row, behind a button at its end.
 
 - `class` (:any) — Extra classes for the menu.
 - `id` (:string, required) — Id of the menu, different in each row.
-- `label` (:string, default "Row actions") — Name of the button for screen readers.
+- `label` (:string) — Name of the button for screen readers.
 - `rest` (:global) — HTML and `phx-*` attributes for the outer element.
 Slots:
 - `:inner_block` (required) — The items: `dropdown_button` and `dropdown_link`.
@@ -877,38 +820,6 @@ A time of day, without a calendar.
 - `sublabel` (:string) — Quieter text next to the label.
 - `value` (:any) — A `Time`, or text such as `08:45`.
 
-### LanternUI.Components.DateRangePopover
-
-Anchored popover for date-range selection with standard presets and comparison toggling.
-
-#### `date_range_popover/1`
-
-Renders a date range popover with presets and comparison toggling.
-
-- `apply_button` (:boolean, default false) — Whether to render an explicit Apply submit button.
-- `class` (:any) — Extra classes merged onto the popover panel.
-- `compare_label` (:string, default "Compare with previous period") — Label for the comparison checkbox.
-- `compare_previous` (:boolean, default false) — Whether comparison with previous period is checked.
-- `disabled` (:boolean, default false) — Whether the control is disabled.
-- `editable_dates` (:boolean, default true) — Whether date inputs are editable even when a non-custom preset is selected.
-- `end_date` (:any) — Current end date (ISO string or Date struct).
-- `error` (:string) — Optional validation error message to display in the panel.
-- `id` (:string, required) — Stable popover DOM id.
-- `max` (:any) — Optional latest selectable date.
-- `min` (:any) — Optional earliest selectable date.
-- `name_prefix` (:string, default "date_range") — Form parameter namespace.
-- `placement` (:string, values: bottom-start, bottom-end, top-start, top-end, default "bottom-start") — Popover anchor placement.
-- `preset` (:string, default "30D") — Active preset code; one of 7D, 30D, 90D, MTD, QTD, YTD, or custom.
-- `presets` (:list, default ["7D", "30D", "90D", "MTD", "QTD", "YTD", "custom"]) — List of preset codes offered.
-- `rest` (:global) — Global form event attributes.
-- `show_compare` (:boolean, default true) — Whether to render the comparison toggle checkbox.
-- `start_date` (:any) — Current start date (ISO string or Date struct).
-- `time_zone` (:string, default "Etc/UTC") — Time zone used to determine today's date when `today` is not supplied.
-- `today` (:any) — Date or DateTime used as the current day for preset ranges; defaults to the selected time zone's date.
-- `trigger_label` (:string) — Optional custom label on the trigger button; auto-generated when omitted.
-Slots:
-- `:trigger` — Optional custom trigger element.
-
 ### LanternUI.Components.DatetimeField
 
 `datetime_field/1` edits a date, a time or both, one part at a time.
@@ -928,29 +839,6 @@ A field with one box for each part of a date or time.
 - `value` (:any) — A `Date`, `Time`, `NaiveDateTime` or `DateTime`, or its ISO 8601 text.
 Slots:
 - `:suffix` — Something at the end of the field, such as a button.
-
-### LanternUI.Components.DecisionRow
-
-One open decision: the question, what it decides, and an inline answer.
-
-#### `decision_row/1`
-
-One open decision: the question, what it decides, and an inline answer.
-
-- `answered` (:string) — Recorded answer; replaces the form/link.
-- `class` (:any) — 
-- `decides` (:string) — What the answer decides.
-- `href` (:string) — 
-- `id` (:string, required) — 
-- `link_label` (:string, default "Answer") — 
-- `navigate` (:string) — 
-- `on_answer` (:string, default "answer_decision") — phx-submit event (form variant).
-- `options` (:list, default []) — `%{value: string, label: string}` choices.
-- `patch` (:string) — 
-- `question` (:string, required) — 
-- `rest` (:global) — 
-- `target` (:any) — phx-target for the form.
-- `variant` (:string, values: form, pointer, default "form") —
 
 ### LanternUI.Components.DescriptionList
 
@@ -983,9 +871,9 @@ The changes from `old` to `new`.
 - `id` (:string) — DOM id.
 - `mode` (:string, values: unified, split, default "unified") — One column, or `split`: the old text beside the new one, for a wide page.
 - `new` (:string, required) — The text after.
-- `new_label` (:string, default "After") — Name of the new text.
+- `new_label` (:string) — Name of the new text.
 - `old` (:string, required) — The text before.
-- `old_label` (:string, default "Before") — Name of the old text.
+- `old_label` (:string) — Name of the old text.
 - `rest` (:global) — HTML and `phx-*` attributes.
 
 ### LanternUI.Components.Dropdown
@@ -1078,18 +966,6 @@ An icon, a title, a sentence and one action.
 Slots:
 - `:action` — A button or link.
 - `:inner_block` — One sentence under the title.
-
-### LanternUI.Components.EvidenceBadge
-
-Who vouches for a statement: CI, the run's own report, or only the agent.
-
-#### `evidence_badge/1`
-
-Who vouches for a statement: CI, the run's own report, or only the agent.
-
-- `class` (:any) — 
-- `kind` (:string, values: ci, run, claim, default "claim") — 
-- `rest` (:global) —
 
 ### LanternUI.Components.FileUpload
 
@@ -1215,40 +1091,18 @@ The label of a control.
 Slots:
 - `:inner_block` (required) — Primary label text.
 
-### LanternUI.Components.FunnelLine
-
-A compact sequence of counted filters, with optional overflow stages.
-
-#### `funnel_line/1`
-
-Renders a named line of counted, server-controlled filter buttons.
-
-- `class` (:any) — Extra classes merged onto the line.
-- `id` (:string, required) — Stable root id; button ids derive from stage values.
-- `label` (:string, required) — Accessible name for the filter group.
-- `on_change` (:any, required) — Click event or JS command; sends params["value"].
-- `rest` (:global) — HTML attributes passed through to the group.
-- `target` (:any) — Optional LiveComponent target for the click event.
-- `value` (:string, required) — Selected stage value, owned by the server.
-Slots:
-- `:stage` (required) — One counted filter; primary stages precede overflow stages.
-  - `value` — Unique stable filter key.
-  - `label` — Visible stage name.
-  - `count` — Non-negative bucket count, formatted by the component.
-  - `overflow` — Hide an empty stage unless selected; default false.
-
 ### LanternUI.Components.HostBadge
 
-Noninteractive host identity, built on `badge/1`.
+`host_badge/1` names the service that runs an app or a database.
 
 #### `host_badge/1`
 
-Noninteractive host identity, built on `badge/1`.
+The name of a host, in a small `badge/1`.
 
-- `class` (:any) — Extra classes merged onto the badge.
-- `coming_soon` (:boolean, default false) — Unavailable host; adds Coming soon text.
-- `host` (:string, required) — Host display name.
-- `rest` (:global) — HTML attributes passed through to the noninteractive span.
+- `class` (:any) — Extra classes.
+- `coming_soon` (:boolean, default false) — Adds `Coming soon`, in a quiet color.
+- `host` (:string, required) — Name of the host.
+- `rest` (:global) — HTML and `phx-*` attributes.
 
 ### LanternUI.Components.Icon
 
@@ -1261,61 +1115,6 @@ An icon as big as the text around it, in the text's color.
 - `class` (:any) — Extra classes.
 - `name` (:string, required, values: adjustments-horizontal, arrow-down-tray, arrow-path, arrow-right, arrow-trending-up, arrow-up-tray, arrows-pointing-in, arrows-pointing-out, bars-3, bookmark, calendar, calendar-days, chart-bar, check, check-circle, chevron-down, chevron-left, chevron-right, chevron-up, chevron-up-down, circle-stack, clock, cloud, cursor-arrow-rays, document, ellipsis-horizontal, ellipsis-vertical, exclamation-circle, eye, eye-slash, folder, folder-open, funnel, globe-alt, inbox, information-circle, magnifying-glass, map-pin, minus, pencil-square, photo, plus, presentation-chart-line, printer, sparkles, square-2-stack, squares-2x2, trash, view-columns, window, x-mark) — One of the names above.
 - `rest` (:global) — HTML and `phx-*` attributes.
-
-### LanternUI.Components.IconButton
-
-Deprecated alias of `LanternUI.Components.Button.button/1` with `label` on an `icon-*` size.
-
-#### `icon_button/1`
-
-Deprecated alias of `LanternUI.Components.Button.button/1` with `label` on an `icon-*` size.
-
-- `class` (:any) — Extra classes merged onto the button.
-- `disabled` (:boolean, default false) — Render disabled and non-interactive.
-- `href` (:any) — External/full-page href; renders as a link.
-- `kbd` (:string) — Optional keyboard hint shown in the tooltip after the label.
-- `label` (:string, required) — Accessible name and tooltip copy.
-- `navigate` (:string) — LiveView navigate target; renders as a link.
-- `patch` (:string) — LiveView patch target; renders as a link.
-- `rest` (:global) — HTML/`phx-*` attrs on the button.
-- `size` (:string, values: sm, md, lg, default "md") — Maps onto button icon sizes (sm/md/lg).
-- `tooltip` (:boolean, default true) — Wrap with `tooltip/1`.
-- `variant` (:string, values: ghost, outline, primary, default "ghost") — ghost is transparent; outline has a hairline; primary is solid.
-Slots:
-- `:inner_block` (required) — The icon.
-
-### LanternUI.Components.Inspector
-
-Sticky right-rail inspector: optional section headings and a dense `description_list`.
-
-#### `inspector/1`
-
-Sticky right-rail inspector: optional section headings and a dense `description_list`.
-
-- `class` (:any) — Extra classes merged onto the rail.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-Slots:
-- `:inner_block` (required) — `inspector_section/1` and `description_list` / `property_row/1` children.
-
-#### `inspector_section/1`
-
-Sticky right-rail inspector: optional section headings and a dense `description_list`.
-
-- `class` (:any) — Extra classes merged onto the section.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `title` (:string) — Optional uppercase section heading.
-Slots:
-- `:inner_block` (required) — Section body, usually a dense `description_list`.
-
-#### `property_row/1`
-
-Sticky right-rail inspector: optional section headings and a dense `description_list`.
-
-- `class` (:any) — Extra classes merged onto the row.
-- `label` (:string, required) — Row label (left column).
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-Slots:
-- `:inner_block` (required) — Value: text or any inline control.
 
 ### LanternUI.Components.Kbd
 
@@ -1347,7 +1146,7 @@ The frame of an app: a top bar, a sidebar of `nav_item/1`s and the page.
 - `compact` (:boolean, default false) — Opt in to the slim shell topline height.
 - `id` (:string, required) — Stable id.
 - `inset` (:boolean, default false) — Inset frame: the top bar and sidebar share one chrome colour (`--lantern-chrome`) and the main column is one bordered, rounded content panel on it.
-- `nav_label` (:string, default "Navigation") — Accessible name of the sidebar, and of the mobile drawer dialog.
+- `nav_label` (:string) — Accessible name of the sidebar, and of the mobile drawer dialog.
 - `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
 Slots:
 - `:actions` — top-right of the bar (user menu, etc.)
@@ -1459,19 +1258,19 @@ Slots:
 The header of a page and the page below it.
 
 - `actions` (:list, default []) — Action descriptor maps rendered by action_bar/1.
-- `breadcrumb_label` (:string, default "Breadcrumb") — Accessible name for the breadcrumb navigation.
+- `breadcrumb_label` (:string) — Accessible name for the breadcrumb navigation.
 - `breadcrumbs` (:list, default []) — Ancestor crumb maps with a label and optional navigation target.
 - `class` (:any) — Extra classes merged onto the page shell.
 - `content_class` (:any) — Extra classes merged onto the content region.
-- `dismiss_label` (:string, default "Dismiss notice") — Accessible label for the notice dismiss control.
+- `dismiss_label` (:string) — Accessible label for the notice dismiss control.
 - `dismissed` (:boolean, default false) — Server-owned notice dismissal state.
 - `home` (:string) — When set, a leading home-icon crumb links here.
-- `home_label` (:string, default "Home") — Accessible name for the home crumb.
+- `home_label` (:string) — Accessible name for the home crumb.
 - `home_title` (:string) — Tooltip for the home crumb.
 - `id` (:string, required) — Stable id for the page shell and action hook.
 - `layout` (:string, values: strip, stacked, bare, default "strip") — `"strip"`: one solid row with the trail on the left and the actions on the right.
-- `more_actions_label` (:string, default "More actions") — Accessible label for the overflow action menu.
-- `more_breadcrumbs_label` (:string, default "More breadcrumbs") — Accessible label for the menu of folded breadcrumbs.
+- `more_actions_label` (:string) — Accessible label for the overflow action menu.
+- `more_breadcrumbs_label` (:string) — Accessible label for the strip's folded breadcrumb menu (`layout="strip"`).
 - `notice` (:map) — Optional dismissible notice descriptor.
 - `on_dismiss` (:string) — LiveView event for notice dismissal.
 - `rest` (:global) — Arbitrary HTML and LiveView attributes passed through.
@@ -1521,7 +1320,7 @@ Slots:
 A spinner the color of the text around it.
 
 - `class` (:any) — Extra classes.
-- `label` (:string, default "Loading") — What is loading.
+- `label` (:string) — What is loading.
 - `rest` (:global) — HTML and `phx-*` attributes.
 - `size` (:string, values: xs, sm, md, lg, xl, default "md") — 12, 16, 20, 24 or 32px.
 - `variant` (:string, values: ring, dots, default "ring") — A ring, or three dots.
@@ -1563,104 +1362,46 @@ Slots:
 - `:actions` — Controls at the end of the header, such as a filter.
 - `:inner_block` (required) — The `log_line/1` lines.
 
-### LanternUI.Components.MatrixTable
-
-Environment-by-component grid: rows are things (environments), columns are components, every cell is one state.
-
-#### `matrix_cell/1`
-
-Environment-by-component grid: rows are things (environments), columns are components, every cell is one state.
-
-- `add_label` (:string) — Accessible name of the add button, e.g.
-- `class` (:any) — Extra classes merged onto the cell.
-- `col_selected` (:boolean, default false) — This cell sits in the selected column.
-- `href` (:any) — External/full-page href; the cell reads as a link.
-- `label` (:string) — Visible words; defaults to the state name.
-- `navigate` (:string) — LiveView navigate target; the cell reads as a link.
-- `patch` (:string) — LiveView patch target; the cell reads as a link.
-- `rest` (:global) — `phx-*` attrs passed to the add button (absent + add_label).
-- `select_event` (:string) — phx-click event; a non-absent cell becomes a select button (instead of a link).
-- `select_values` (:map, default %{}) — phx-value-* pairs sent with `select_event`.
-- `selected` (:boolean, default false) — This cell is the current selection.
-- `state` (:string, required, values: present, degraded, failed, in_rule, absent) — present, degraded, failed, in_rule or absent.
-
-#### `matrix_row/1`
-
-Environment-by-component grid: rows are things (environments), columns are components, every cell is one state.
-
-- `class` (:any) — Extra classes merged onto the row.
-- `depth` (:integer, default 0) — Nesting level; indents the row head (fork parent -> child).
-- `href` (:any) — External/full-page href for the row head.
-- `label` (:string, required) — Row name, e.g.
-- `last` (:boolean, default false) — Last child of its parent: the elbow closes there.
-- `navigate` (:string) — LiveView navigate target for the row head.
-- `patch` (:string) — LiveView patch target for the row head.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through to the row.
-- `select_event` (:string) — phx-click event; the row head becomes a select button (instead of a link).
-- `select_values` (:map, default %{}) — phx-value-* pairs sent with `select_event`.
-- `selected` (:boolean, default false) — Marks the row as the current selection.
-- `trail` (:list, default []) — Tree guides for a nested row: one boolean per ancestor level below the root (`depth - 1` of them); true draws that ancestor's vertical line through this row.
-Slots:
-- `:inner_block` (required) — matrix_cell children in column order.
-- `:meta` — Quiet line under the name: production, expiry, flags.
-
-#### `matrix_table/1`
-
-Environment-by-component grid: rows are things (environments), columns are components, every cell is one state.
-
-- `caption` (:string, required) — Screen-reader caption describing the grid and what the cell states mean.
-- `class` (:any) — Extra classes merged onto the wrap.
-- `corner` (:string) — Visible header of the pinned first column.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through to the wrap.
-Slots:
-- `:col` (required) — One component column header, in cell order.
-  - `kind` — Quiet second line, e.g.
-  - `class` — Extra classes on this header cell.
-  - `selected` — Marks the column as the current selection (header + cells via `col_selected`).
-  - `select_event` — phx-click event; the header becomes a select button.
-  - `select_values` — phx-value-* pairs sent with `select_event`, e.g.
-- `:inner_block` (required) — matrix_row children (and an optional placeholder row).
-
 ### LanternUI.Components.MediaTile
 
-A generic, domain-agnostic media container cell for visual grids and cards.
+A picture with a caption under it, for a gallery, a catalog or a shop.
 
 #### `media_tile/1`
 
-Renders a generic media tile cell.
+One picture, with what belongs to it.
 
-- `aspect_ratio` (:string, default "5/7") — Aspect ratio of the media well (e.g.
-- `class` (:any) — Extra classes merged onto the root element.
-- `empty` (:boolean, default false) — Display empty state placeholder.
-- `empty_text` (:string, default "No image") — Accessible text and message when empty.
-- `href` (:string) — Optional navigation target making the tile interactive.
-- `id` (:string) — Stable DOM id for the tile root.
-- `image_alt` (:string, default "") — Accessible alt text for the image.
-- `image_fit` (:string, values: cover, contain, fill, none, default "cover") — CSS object-fit behavior.
-- `image_src` (:string) — Source URL for the media image.
-- `loading` (:boolean, default false) — Display skeleton loading state.
-- `on_select` (:string) — LiveView event to emit when selection changes.
-- `rest` (:global) — Arbitrary HTML or LiveView attributes passed through.
-- `selectable` (:boolean, default false) — Whether the tile can be selected.
-- `selected` (:boolean, default false) — Whether the tile is currently selected.
+- `aspect_ratio` (:string, default "5/7") — Width by height of the picture's box.
+- `class` (:any) — Extra classes.
+- `empty_text` (:string) — Text of a tile without a picture.
+- `href` (:string) — Load a page.
+- `id` (:string) — Element id.
+- `image_alt` (:string, default "") — What the picture shows.
+- `image_fit` (:string, values: cover, contain, fill, none, default "cover") — How the picture fills its box, as in CSS `object-fit`.
+- `image_src` (:string) — Address of the picture.
+- `navigate` (:string) — Go to another LiveView.
+- `on_select` (:string) — Event sent with `%{"id" => id, "selected" => selected?}`, the new state.
+- `patch` (:string) — Patch the current LiveView.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `selectable` (:boolean, default false) — Makes the tile a checkbox.
+- `selected` (:boolean, default false) — Marks the tile, and checks the checkbox.
 Slots:
-- `:banner` — Top overlay banner across the media well.
-- `:caption` — Structured text content below the media well.
-- `:footer` — Bottom strip below caption.
-- `:inner_block` — Custom media content inside the well (replaces image).
-- `:overlay` — Floating overlays inside the media well (chips, badges, quick actions).
+- `:banner` — A strip over the top of the picture.
+- `:caption` — Text under the picture.
+- `:footer` — A quiet strip under the caption.
+- `:inner_block` — Your own `<img>`, video or drawing, instead of `image_src`.
+- `:overlay` — Badges and buttons over the picture.
 
 #### `media_tile_grid/1`
 
-Responsive grid container for `media_tile/1` components.
+Tiles in rows, as many in a row as fit.
 
-- `class` (:any) — Extra classes merged onto the grid container.
-- `columns` (:integer) — Explicit column count.
-- `gap` (:string) — Custom grid gap (e.g.
-- `min` (:string, default "160px") — Minimum tile width when auto-filling columns.
-- `rest` (:global) — Arbitrary HTML attributes passed through.
+- `class` (:any) — Extra classes.
+- `columns` (:integer) — A fixed number of columns, also on a phone.
+- `gap` (:string) — Space between the tiles, as a CSS length.
+- `min` (:string, default "160px") — Smallest width of a tile, as a CSS length.
+- `rest` (:global) — HTML and `phx-*` attributes.
 Slots:
-- `:inner_block` (required) — Media tiles to render.
+- `:inner_block` (required) — The `media_tile/1`s.
 
 ### LanternUI.Components.Menu
 
@@ -1688,6 +1429,7 @@ An item.
 - `class` (:any) — Extra classes.
 - `color` (:string, values: neutral, danger, default "neutral") — `danger` for what cannot be undone.
 - `disabled` (:boolean, default false) — Dims it, and the arrow keys skip it.
+- `disabled_reason` (:string) — Why it is `disabled`, under the text.
 - `href` (:string) — Load a page, here or on another site.
 - `navigate` (:string) — Go to another LiveView.
 - `patch` (:string) — Change the URL of this LiveView.
@@ -1778,23 +1520,23 @@ Slots:
 
 ### LanternUI.Components.Meter
 
-Meter — a scalar measurement within a known range (`role="meter"`, WAI-ARIA APG Meter pattern).
+`meter/1` shows how much of something there is: storage in use, battery left, a score.
 
 #### `meter/1`
 
-Meter — a scalar measurement within a known range (`role="meter"`, WAI-ARIA APG Meter pattern).
+A bar that is as full as the value.
 
-- `class` (:any) — Extra classes merged onto the root element.
-- `high` (:any) — Lower bound of the high region; enables optimum-based state coloring.
-- `label` (:string, default "Meter") — Accessible name for aria-label.
-- `low` (:any) — Upper bound of the low region; enables optimum-based state coloring.
-- `max` (:any, default 100) — Upper bound of the range.
-- `min` (:any, default 0) — Lower bound of the range.
-- `optimum` (:any) — Optimal value; region distance drives data-state (optimal/suboptimal/critical).
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `size` (:string, values: sm, md, lg, default "md") — Track height (sm ~0.375rem … lg ~0.75rem).
-- `value` (:any, required) — Current measurement (number).
-- `value_text` (:string) — Human-readable value for aria-valuetext (e.g.
+- `class` (:any) — Extra classes.
+- `high` (:any) — Numbers over this are in the high part.
+- `label` (:string) — Name for screen readers.
+- `low` (:any) — Numbers under this are in the low part.
+- `max` (:any, default 100) — Number of a full bar.
+- `min` (:any, default 0) — Number of an empty bar.
+- `optimum` (:any) — The best number.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `size` (:string, values: sm, md, lg, default "md") — Height of the bar.
+- `value` (:any, required) — The number to show.
+- `value_text` (:string) — The value in words for screen readers, when the bare number says too little.
 
 ### LanternUI.Components.Modal
 
@@ -1821,46 +1563,37 @@ Slots:
 
 ### LanternUI.Components.Navlist
 
-Vertical nav list — heading + links.
-
-#### `navheading/1`
-
-A section heading inside a navlist.
-
-- `class` (:any) — Extra classes merged onto the root element.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-Slots:
-- `:inner_block` (required) — Heading label content.
+Links in a column, for a sidebar or beside a settings page.
 
 #### `navlink/1`
 
-A nav list item.
+One link, or a button when it has no address.
 
-- `active` (:boolean, default false) — Highlight as the current page.
-- `class` (:any) — Extra classes merged onto the root element.
-- `expanded` (:boolean, default false) — Render an `:item` group open even when no child is active.
-- `href` (:string) — External or full-page href; renders as a link.
-- `icon` (:string) — Leading icon name from the icon set.
-- `navigate` (:string) — LiveView navigate target; renders as a link.
-- `patch` (:string) — LiveView patch target; renders as a link.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
+- `active` (:boolean, default false) — Marks the current page.
+- `class` (:any) — Extra classes.
+- `expanded` (:boolean, default false) — Starts a group open when none of its items is active.
+- `href` (:string) — Load a page.
+- `icon` (:string) — Icon before the text: a Lantern icon name, or a `hero-*` class from your app.
+- `navigate` (:string) — Go to another LiveView.
+- `patch` (:string) — Patch the current LiveView.
+- `rest` (:global) — HTML and `phx-*` attributes.
 Slots:
-- `:inner_block` (required) — Link or button label content.
-- `:item` — Child links; when present the navlink becomes a collapsible group.
-  - `navigate` — LiveView navigate target.
-  - `patch` — LiveView patch target.
-  - `href` — External or full-page href.
-  - `active` — Highlight as the current page; opens the group.
+- `:inner_block` (required) — The text.
+- `:item` — Links of the group.
+  - `navigate` — Go to another LiveView.
+  - `patch` — Patch the current LiveView.
+  - `href` — Load a page.
+  - `active` — Marks the current page, and opens the group.
 
 #### `navlist/1`
 
-Vertical nav list — heading + links.
+A list of links with a heading.
 
-- `class` (:any) — Extra classes merged onto the root element.
-- `heading` (:string) — Optional top heading rendered above the links.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
+- `class` (:any) — Extra classes.
+- `heading` (:string) — Heading over the links.
+- `rest` (:global) — HTML and `phx-*` attributes.
 Slots:
-- `:inner_block` (required) — navlink / navheading children.
+- `:inner_block` (required) — The `navlink/1`s.
 
 ### LanternUI.Components.Page
 
@@ -1868,20 +1601,20 @@ What goes in the body of a page, under the title that `page_shell/1` shows: a wi
 
 #### `detail_layout/1`
 
-Main column plus an optional right rail; the rail is a sibling, not a second page.
+A main column, and a narrow one at the side that goes under it on a small screen.
 
-- `class` (:any) — Extra classes merged onto the root element.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
+- `class` (:any) — Extra classes.
+- `rest` (:global) — HTML and `phx-*` attributes.
 Slots:
 - `:inner_block` (required) — Main column: `page_section`s.
 - `:rail` — Optional right rail (properties).
 
 #### `index_toolbar/1`
 
-One toolbar row: search, view toggle, filters, then actions pushed right.
+One row of controls over a list that is not a `data_table/1`, which has its own.
 
-- `class` (:any) — Extra classes merged onto the root element.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
+- `class` (:any) — Extra classes.
+- `rest` (:global) — HTML and `phx-*` attributes.
 Slots:
 - `:actions` — More controls, at the right.
 - `:filters` — Filter controls; keep to one button or chip row.
@@ -1890,10 +1623,10 @@ Slots:
 
 #### `page_container/1`
 
-The page container: left-aligned, named max width, page gutters, one section gap.
+Gives the body of a page its width, its edges and the space between its parts.
 
-- `class` (:any) — Extra classes merged onto the root element.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
+- `class` (:any) — Extra classes.
+- `rest` (:global) — HTML and `phx-*` attributes.
 - `width` (:string, values: narrow, default, wide, full, default "default") — Named max width; `full` removes the cap.
 Slots:
 - `:inner_block` (required) — Page content: toolbar, sections, a form.
@@ -1902,21 +1635,21 @@ Slots:
 
 A title in the body of a page.
 
-- `class` (:any) — Extra classes merged onto the root element.
+- `class` (:any) — Extra classes.
 - `lead` (:string) — One supporting sentence under the title.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `title` (:string, required) — Body heading (an `h2`).
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `title` (:string, required) — The heading, an `h2`.
 Slots:
 - `:actions` — The page's primary action(s), right-aligned.
 
 #### `page_section/1`
 
-A titled section for detail pages: small heading, one line of description, content.
+A part of a page under its own small heading.
 
-- `class` (:any) — Extra classes merged onto the root element.
+- `class` (:any) — Extra classes.
 - `description` (:string) — One supporting line.
 - `id` (:string) — Element id; also labels the section.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
+- `rest` (:global) — HTML and `phx-*` attributes.
 - `title` (:string, required) — Section heading.
 Slots:
 - `:actions` — Quiet actions beside the heading.
@@ -1938,24 +1671,6 @@ The count, page size menu and pager of a paged list.
 - `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
 - `show_page_size` (:boolean, default true) — Show the page size menu.
 - `sibling_count` (:integer, default 1) — Page numbers on each side of the current one.
-
-### LanternUI.Components.Passage
-
-A commentable passage of prose with a stable id and its comment counts.
-
-#### `passage/1`
-
-A commentable passage of prose with a stable id and its comment counts.
-
-- `class` (:any) — 
-- `id` (:string, required) — Stable passage id; also the `passage` event value.
-- `on_comment` (:string) — 
-- `open` (:integer, default 0) — 
-- `resolved` (:integer, default 0) — 
-- `rest` (:global) — 
-- `target` (:any) — 
-Slots:
-- `:inner_block` (required) —
 
 ### LanternUI.Components.Popover
 
@@ -1979,46 +1694,32 @@ Slots:
 - `:content` (required) — The panel.
 - `:inner_block` (required) — The button.
 
-### LanternUI.Components.PriceGrid
+### LanternUI.Components.PriceCell
 
-Priced, selectable permutation cells: the price matrix a holding picks its condition, grade or contents from.
+A button with a name over its price, for picking one of several priced options: the condition of a card, the size of a shirt.
 
 #### `price_cell/1`
 
-Renders one priced, selectable cell.
+One option with its price.
 
-- `class` (:any) — Extra classes merged onto the cell.
-- `count` (:integer) — Copies held at this permutation: a corner `×N` badge and an outline.
-- `disabled` (:boolean, default false) — Not pickable.
-- `label` (:string, required) — Permutation name (condition, grade, contents).
-- `price` (:string) — Formatted price; nil renders an em dash.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `selected` (:boolean, default false) — The picked permutation (accent fill).
-- `show_price` (:boolean, default true) — Hide the price line (e.g.
+- `class` (:any) — Extra classes on the button.
+- `count` (:integer) — How many you already have, as `×2` in the corner.
+- `disabled` (:boolean, default false) — The option cannot be picked.
+- `label` (:string, required) — Name of the option.
+- `price` (:string) — The price as text.
+- `rest` (:global) — `phx-click`, `phx-value-*` and any other attribute of the button.
+- `selected` (:boolean, default false) — Marks the picked option.
+- `show_price` (:boolean, default true) — Set to `false` for an option that has no price at all.
 
 #### `price_cell_group/1`
 
-Renders a captioned, wrapping row of price cells.
+Price cells in a row that wraps, with a caption.
 
-- `class` (:any) — Extra classes merged onto the group.
-- `label` (:string) — Caption above the row; also the group's name.
-- `rest` (:global) — Arbitrary HTML attributes passed through.
+- `class` (:any) — Extra classes on the group.
+- `label` (:string) — Caption above the row, and the name of the group.
+- `rest` (:global) — Any other HTML attribute of the group.
 Slots:
 - `:inner_block` (required) — The `price_cell/1`s.
-
-#### `price_grid/1`
-
-Renders a rows x columns table of price cells.
-
-- `cells` (:map, required) — `%{{row_key, column_key} => %{price, disabled, count}}`; a missing key is an empty slot.
-- `class` (:any) — Extra classes merged onto the wrapper.
-- `columns` (:list, required) — Column headers: `%{key, label}` (e.g.
-- `label` (:string) — Caption above the grid; also the table's name.
-- `on_pick` (:any) — `phx-click` for every cell; sends `row` and `column` as phx-values.
-- `rest` (:global) — Arbitrary HTML attributes passed through.
-- `rows` (:list, required) — Row headers: `%{key, label}` (e.g.
-- `selected` (:any) — `{row_key, column_key}` of the picked cell.
-- `target` (:any) — `phx-target` for the pick event.
 
 ### LanternUI.Components.Progress
 
@@ -2047,41 +1748,6 @@ Slots:
   - `navigate` — Go to another LiveView.
   - `patch` — Change the URL of this LiveView.
   - `href` — Load a page.
-
-### LanternUI.Components.ProgressRing
-
-Deprecated alias of `LanternUI.Components.Progress.progress/1` with `shape="ring"`.
-
-#### `progress_ring/1`
-
-Deprecated alias of `LanternUI.Components.Progress.progress/1` with `shape="ring"`.
-
-- `class` (:any) — Extra classes merged onto the root element.
-- `color` (:string, values: success, accent, primary, danger, warning, info, default "success") — Semantic colour of the progress stroke.
-- `completed` (:integer) — Alias of `value`; used with `scope`.
-- `label` (:string) — Accessible name.
-- `max` (:integer) — Total amount.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `scope` (:integer) — Alias of `max`.
-- `size` (:string, values: sm, md, default "md") — sm is 28px; md is 40px.
-- `value` (:integer) — Completed amount.
-Slots:
-- `:inner_block` — Optional caption beside the ring (counts, short copy).
-
-### LanternUI.Components.ProvenanceBadge
-
-Provenance labels for inherited configuration and temporal retrieval evidence.
-
-#### `provenance_badge/1`
-
-Provenance labels for inherited configuration and temporal retrieval evidence.
-
-- `class` (:any) — Extra classes merged onto the root.
-- `rest` (:global) — HTML and phx attributes on the root.
-- `source` (:string) — Parent name for inherited/override labels; ignored for other states.
-- `state` (:string, values: own, inherited, override, current, historical, unknown, default "unknown") — Configuration origin or temporal evidence state; defaults safely to unknown.
-Slots:
-- `:revert` — Optional caller-owned revert button, rendered only when state is override.
 
 ### LanternUI.Components.Radio
 
@@ -2124,76 +1790,6 @@ Shows "3 min ago", "in 2 hr" or "now".
 - `id` (:string) — DOM id.
 - `rest` (:global) — HTML attributes.
 
-### LanternUI.Components.ResourceList
-
-Resource list: a simple index of resources (projects, apps, databases, buckets).
-
-#### `resource_list/1`
-
-Resource list: a simple index of resources (projects, apps, databases, buckets).
-
-- `class` (:any) — Extra classes merged onto the root element.
-- `layout` (:atom, values: list, grid, default :list) — List (full-width rows) or grid (card layout).
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-Slots:
-- `:inner_block` (required) — One or more `resource_list_item/1` children.
-
-#### `resource_list_item/1`
-
-Resource list: a simple index of resources (projects, apps, databases, buckets).
-
-- `class` (:any) — Extra classes merged onto the item root.
-- `href` (:string) — External or full-page href; whole row is a link.
-- `navigate` (:string) — LiveView navigate target; whole row is a link.
-- `patch` (:string) — LiveView patch target; whole row is a link.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `subtitle` (:string) — Optional secondary line (e.g.
-- `subtitle_mono` (:boolean, default false) — Render the subtitle in the mono face.
-- `title` (:string, required) — Primary line (resource name).
-Slots:
-- `:inner_block` — Trailing meta (badges, counts).
-
-### LanternUI.Components.ScrollArea
-
-ScrollArea — themed scrollbar wrapper around native overflow scrolling.
-
-#### `scroll_area/1`
-
-ScrollArea — themed scrollbar wrapper around native overflow scrolling.
-
-- `class` (:any) — Extra classes merged onto the root element.
-- `label` (:string) — Accessible name; when set the wrapper becomes a focusable, keyboard-scrollable `role="region"`.
-- `orientation` (:string, values: vertical, horizontal, both, default "vertical") — Which axis may scroll; the other axis hides its overflow.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-Slots:
-- `:inner_block` (required) — Scrolled content.
-
-### LanternUI.Components.Segmented
-
-Deprecated alias of `LanternUI.Components.Tabs.tabs_list/1` with `variant="segmented"`.
-
-#### `segmented/1`
-
-Deprecated alias of `LanternUI.Components.Tabs.tabs_list/1` with `variant="segmented"`.
-
-- `class` (:any) — Extra classes merged onto the group.
-- `id` (:string, required) — Stable id for the `LanternSegmented` hook.
-- `label` (:string) — Accessible name of the group (aria-label).
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `size` (:string, values: sm, md, lg, default "sm") — Control density.
-- `value` (:any) — Value of the active segment (atom or string).
-Slots:
-- `:segment` (required) — One segment; link via patch/navigate/href or button via phx-click.
-  - `value` — 
-  - `patch` — 
-  - `navigate` — 
-  - `href` — 
-  - `disabled` — 
-  - `class` — 
-  - `phx-click` — 
-  - `phx-value` — 
-  - `phx-target` —
-
 ### LanternUI.Components.Select
 
 `select/1` picks one option, or several, from a list.
@@ -2219,11 +1815,11 @@ Picks from a list of options.
 - `on_change` (:string) — Event sent on a pick with `%{"id" => id, "value" => values}`, always a list.
 - `on_change_client` (:string) — Name of a bubbling DOM event with the same content in `detail`.
 - `options` (:list, default []) — Values, `{label, value}` tuples, or `%{label, value, keywords}` maps.
-- `placeholder` (:string, default "Select…") — Shown while nothing is chosen.
+- `placeholder` (:string) — Shown while nothing is chosen.
 - `prompt` (:string) — First, empty option of a `native` select.
 - `rest` (:global) — `form`, `required` and `phx-change` go to the form control, the rest to the button.
-- `search_input_placeholder` (:string, default "Search…") — Placeholder and accessible name of the search box.
-- `search_no_results_text` (:string, default "No results") — Shown when the search finds nothing.
+- `search_input_placeholder` (:string) — Placeholder and accessible name of the search box.
+- `search_no_results_text` (:string) — Shown when the search finds nothing.
 - `search_threshold` (:integer) — Deprecated.
 - `searchable` (:boolean, default false) — Adds a search box to the list.
 - `size` (:string, values: xs, sm, md, lg, xl, default "md") — Height: `xs` 24px, `sm` 28px, `md` 32px, `lg` 36px, `xl` 40px, like a button.
@@ -2255,7 +1851,7 @@ The last section of a settings page: a bordered list of actions that destroy thi
 - `description` (:string) — Optional line under the title.
 - `id` (:string) — Element id; also labels the section for assistive tech.
 - `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `title` (:string, default "Danger zone") — Section title.
+- `title` (:string) — Section title.
 Slots:
 - `:inner_block` (required) — danger_zone_item rows.
 
@@ -2294,11 +1890,11 @@ A section that is its own form, with one Save that stays off until `dirty`.
 - `class` (:any) — Extra classes merged onto the section.
 - `description` (:string) — One-line description under the title.
 - `dirty` (:boolean, default false) — Server-owned: true once the fields differ from what is saved.
-- `dirty_label` (:string, default "Unsaved changes") — Shown beside Save while dirty.
+- `dirty_label` (:string) — Shown beside Save while dirty.
 - `for` (:any, required) — The form (`to_form/2`) or params map.
 - `id` (:string, required) — Id of the `form` element, unique on the page.
 - `rest` (:global) — Form attributes.
-- `save_label` (:string, default "Save") — The form's one Save button.
+- `save_label` (:string) — The form's one Save button.
 - `title` (:string, required) — Section title.
 Slots:
 - `:actions` — Extra buttons left of Save (e.g.
@@ -2310,7 +1906,7 @@ The page: sections one under another.
 
 - `class` (:any) — Extra classes merged onto the root element.
 - `layout` (:string, values: split, stacked, default "split") — `"split"` puts each section's title beside its fields; `"stacked"` puts it above, left-aligned at the form width.
-- `nav_label` (:string, default "Settings sections") — Accessible name for `:nav`.
+- `nav_label` (:string) — Accessible name for `:nav`.
 - `panel` (:string, values: narrow, full, default "narrow") — `"narrow"` (default) caps the stacked panel at the form measure; `"full"` lets a list or table fill the width beside `:nav`.
 - `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
 - `subtitle` (:string) — One supporting line under the title.
@@ -2380,37 +1976,28 @@ A hidden button that the key presses, so `phx-click` takes everything it takes o
 
 ### LanternUI.Components.SidePanel
 
-Collapsible right-hand panel plus a toggle that remembers open/closed in `localStorage`.
+A panel beside the content, for the properties of what is on the page.
 
 #### `side_panel/1`
 
-Collapsible right-hand panel plus a toggle that remembers open/closed in `localStorage`.
+The panel.
 
-- `class` (:any) — Extra classes merged onto the panel.
-- `id` (:string, required) — DOM id; referenced by the toggle's aria-controls.
-- `open` (:boolean, default false) — Whether the panel is shown.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
+- `class` (:any) — Extra classes.
+- `id` (:string, required) — Id, also for `aria-controls` of the button.
+- `open` (:boolean, default true) — Set to `false` to hide the panel.
+- `rest` (:global) — `aria-label` first of all, and any HTML or `phx-*` attribute.
 Slots:
-- `:inner_block` (required) — Panel body.
+- `:inner_block` (required) — The `side_panel_section/1`s, or your own content.
 
-#### `side_panel_toggle/1`
+#### `side_panel_section/1`
 
-Collapsible right-hand panel plus a toggle that remembers open/closed in `localStorage`.
+One part of the panel, with a line under it.
 
-- `class` (:any) — Extra classes merged onto the button.
-- `event` (:string, default "set_panel") — LiveView event the hook pushes on restore: `%{open: boolean}`.
-- `id` (:string, required) — DOM id for the hook.
-- `kbd` (:string) — Optional keyboard hint in the tooltip.
-- `label` (:string, default "Toggle panel") — Accessible name and tooltip.
-- `open` (:boolean, default false) — Current open state; mirrored to aria-pressed.
-- `panel_id` (:string, required) — id of the `side_panel/1` this toggle controls.
-- `panel_key` (:string, required) — localStorage key suffix, e.g.
-- `persist_event` (:string, default "side_panel") — Optional server event name the hook listens to for an explicit persist.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `size` (:string, values: sm, md, lg, default "md") — 
-- `variant` (:string, values: ghost, outline, primary, default "outline") — 
+- `class` (:any) — Extra classes.
+- `rest` (:global) — Any HTML or `phx-*` attribute.
+- `title` (:string) — Heading, an `h2`.
 Slots:
-- `:inner_block` — Override the default panel-split glyph.
+- `:inner_block` (required) — The content, often a dense `description_list`.
 
 ### LanternUI.Components.Skeleton
 
@@ -2501,18 +2088,6 @@ Slots:
 - `:primary` (required) — Inline-start content, whose width the separator controls.
 - `:secondary` (required) — Content filling the remaining column space.
 
-### LanternUI.Components.StageStrip
-
-Compact, ordered stage pips for a workflow summary.
-
-#### `stage_strip/1`
-
-Compact, ordered stage pips for a workflow summary.
-
-- `class` (:any) — Extra classes merged onto the root.
-- `rest` (:global) — HTML/`phx-*` attrs.
-- `stages` (:list, required) — Nonempty ordered list of `%{label: string, state: atom}`.
-
 ### LanternUI.Components.Stat
 
 `stat_card/1` is one number with its label, and `stat_grid/1` is a row of them.
@@ -2558,98 +2133,29 @@ Slots:
   - `href` — Load a page.
   - `class` — Extra classes.
 
-### LanternUI.Components.StateGlyph
+### LanternUI.Components.StatusGlyph
 
-Status circles, priority signal bars, run-pipeline, sync, and source glyphs for dense lists.
+Small drawings for the two things every list of work shows: how far an item is, with `status_glyph/1`, and how urgent it is, with `priority_glyph/1`.
 
 #### `priority_glyph/1`
 
-Alias of `state_glyph/1` with `kind="priority"`.
+The priority of a piece of work, as bars that fill up.
 
-- `class` (:any) — Extra classes merged onto the svg.
-- `label` (:string) — Accessible name; decorative when omitted.
-- `priority` (:any, required) — Priority (atom or string).
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `size` (:string, values: sm, md, default "md") — sm is 12px; md is 14px.
-
-#### `run_glyph/1`
-
-Alias of `state_glyph/1` with `kind="run"`.
-
-- `class` (:any) — Extra classes merged onto the svg.
-- `label` (:string) — Accessible name; decorative when omitted.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `size` (:string, values: sm, md, default "md") — sm is 12px; md is 14px.
-- `state` (:any, required) — Run-pipeline state (atom or string).
-
-#### `source_glyph/1`
-
-Alias of `state_glyph/1` with `kind="source"`.
-
-- `class` (:any) — Extra classes merged onto the svg.
-- `label` (:string) — Accessible name; decorative when omitted.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `size` (:string, values: sm, md, default "md") — sm is 12px; md is 14px.
-- `source` (:any, required) — Source kind (atom or string).
-
-#### `state_glyph/1`
-
-Status circles, priority signal bars, run-pipeline, sync, and source glyphs for dense lists.
-
-- `class` (:any) — Extra classes merged onto the svg.
-- `kind` (:string, required, values: status, priority, run, sync, source) — Glyph set: status circles, priority bars, run-pipeline, sync, or source-kind states.
-- `label` (:string) — Accessible name.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `size` (:string, values: sm, md, default "md") — sm is 12px; md is 14px.
-- `value` (:any, required) — Set value (atom or string).
+- `class` (:any) — Extra classes.
+- `label` (:string) — Name for screen readers, when no text says it.
+- `priority` (:string, required, values: urgent, high, medium, low, none) — What to draw.
+- `rest` (:global) — Any HTML or `phx-*` attribute.
+- `size` (:string, values: sm, md, default "md") — `sm` is 12px, `md` is 14px.
 
 #### `status_glyph/1`
 
-Alias of `state_glyph/1` with `kind="status"`.
+The status of a piece of work, as a circle that fills up.
 
-- `class` (:any) — Extra classes merged onto the svg.
-- `label` (:string) — Accessible name; decorative when omitted.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `size` (:string, values: sm, md, default "md") — sm is 12px; md is 14px.
-- `status` (:any, required) — Workflow status (atom or string).
-
-#### `sync_glyph/1`
-
-Alias of `state_glyph/1` with `kind="sync"`.
-
-- `class` (:any) — Extra classes merged onto the svg.
-- `label` (:string) — Accessible name; decorative when omitted.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `size` (:string, values: sm, md, default "md") — sm is 12px; md is 14px.
-- `state` (:any, required) — Sync state (atom or string).
-
-### LanternUI.Components.StatusTrail
-
-Lifecycle trail: Backlog > Selected for dev > In development > Done, with the current step and an optional waiting/paused word after the current status.
-
-#### `status_trail/1`
-
-Lifecycle trail: Backlog > Selected for dev > In development > Done, with the current step and an optional waiting/paused word after the current status.
-
-- `class` (:any) — 
-- `modifier` (:string, values: , waiting, paused) — 
-- `rest` (:global) — 
-- `status` (:string, required, values: backlog, selected_for_dev, in_progress, done) — 
-- `step` (:string) — Current step label, shown after the current status.
-
-### LanternUI.Components.StepGlyph
-
-One labelled workflow step (Plan, Implement, Test, Review, Release) with a state glyph.
-
-#### `step_glyph/1`
-
-One labelled workflow step (Plan, Implement, Test, Review, Release) with a state glyph.
-
-- `class` (:any) — 
-- `label` (:string) — Override of the visible label.
-- `rest` (:global) — 
-- `state` (:string, values: not_started, running, done, failed, needs_you, skipped, default "not_started") — 
-- `step` (:string, required, values: plan, implement, test, review, release) —
+- `class` (:any) — Extra classes.
+- `label` (:string) — Name for screen readers, when no text says it.
+- `rest` (:global) — Any HTML or `phx-*` attribute.
+- `size` (:string, values: sm, md, default "md") — `sm` is 12px, `md` is 14px.
+- `status` (:string, required, values: backlog, todo, in_progress, done, cancelled) — What to draw.
 
 ### LanternUI.Components.Switch
 
@@ -2779,7 +2285,6 @@ Slots:
   - `class` — Extra classes on this tab.
   - `phx-click` — LiveView event of a button tab.
   - `phx-value-tab` — Value sent as `params["tab"]`; defaults to `name`.
-  - `phx-value-segment` — Sent as `params["segment"]` instead, for the deprecated `segmented/1`.
   - `phx-target` — LiveView target for the click event.
   - `on_close` — Event that closes the tab.
 
@@ -2851,17 +2356,18 @@ An invisible element that applies the theme.
 
 ### LanternUI.Components.Thumbnail
 
-Fixed square image for dense rows.
+A small square image for a table row, larger on hover and focus.
 
 #### `thumbnail/1`
 
-Fixed square image for dense rows.
+An image of one fixed size, so that every row lines up.
 
-- `alt` (:string, default "") — Image description and preview button label.
-- `class` (:any) — Extra classes on the thumbnail.
-- `id` (:string, required) — Stable DOM id for the preview hook.
-- `size` (:string, values: sm, md, default "sm") — Square thumbnail size.
-- `src` (:string) — Image URL, or nil for a neutral placeholder.
+- `alt` (:string) — What the image shows.
+- `class` (:any) — Extra classes.
+- `id` (:string, required) — Element id.
+- `rest` (:global) — HTML attributes.
+- `size` (:string, values: sm, md, default "md") — Size.
+- `src` (:string) — The image.
 
 ### LanternUI.Components.Timeline
 
@@ -2954,68 +2460,51 @@ Slots:
 
 ### LanternUI.Components.TopShell
 
-Top-navigation app shell: a sticky top bar (brand, primary nav, a search slot, actions) over a content column, with no sidebar.
+A page frame with the navigation in a bar at the top, for an app with a few sections.
 
 #### `command_trigger/1`
 
-A search field look-alike that opens a `command/1` palette.
+A button that looks like a search field and opens a `command/1` palette.
 
-- `class` (:any) — Extra classes merged onto the button.
-- `id` (:string) — Optional DOM id.
-- `label` (:string, default "Search") — Visible placeholder text and accessible name.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `shortcut` (:string, default "⌘K") — Hint shown at the end.
-- `target` (:string, required) — Id of the `command/1` palette to open.
+- `class` (:any) — Extra classes.
+- `id` (:string) — Element id.
+- `label` (:string) — Text of the button.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `shortcut` (:any, default "⌘K") — Text at the end.
+- `target` (:string, required) — Id of the `command/1` to open.
 
 #### `top_nav_item/1`
 
-A primary link in `top_shell/1`'s `:nav`.
+A link in the bar.
 
-- `active` (:boolean, default false) — Current section.
-- `class` (:any) — Extra classes merged onto the link.
-- `href` (:any) — Plain href.
-- `icon` (:string) — Optional leading icon.
-- `label` (:string, required) — Visible link text.
-- `navigate` (:string) — LiveView navigate target.
-- `patch` (:string) — LiveView patch target.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
+- `active` (:boolean, default false) — Marks the current section.
+- `class` (:any) — Extra classes.
+- `href` (:string) — Load a page.
+- `icon` (:string) — Icon before the text: a Lantern icon name, or a `hero-*` class from your app.
+- `label` (:string, required) — Text of the link.
+- `navigate` (:string) — Go to another LiveView.
+- `patch` (:string) — Patch the current LiveView.
+- `rest` (:global) — HTML and `phx-*` attributes.
 
 #### `top_shell/1`
 
-Top-navigation app shell: a sticky top bar (brand, primary nav, a search slot, actions) over a content column, with no sidebar.
+The bar and the page under it.
 
-- `class` (:any) — Extra classes merged onto the root.
-- `id` (:string, required) — Stable id; child ids derive from it.
-- `main_class` (:any) — Extra classes merged onto `<main>`.
-- `main_id` (:string) — Id for `<main>` (skip-link target).
-- `menu_label` (:string, default "Menu") — Accessible name of the narrow-screen nav button.
-- `nav_label` (:string, default "Main") — Accessible name of the nav landmark.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through to the root.
-- `width` (:string, values: prose, wide, full, default "wide") — Content column cap: `prose`, `wide` (default) or `full`.
+- `class` (:any) — Extra classes.
+- `id` (:string, required) — Element id.
+- `main_class` (:any) — Extra classes on the `<main>` element.
+- `main_id` (:string) — Id of the `<main>` element, for a skip link.
+- `menu_label` (:string) — Name of the menu button on a narrow screen.
+- `nav_label` (:string) — Name of the navigation for screen readers.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `width` (:string, values: prose, wide, full, default "wide") — Widest the page gets: a column to read, a workspace, or no limit.
 Slots:
-- `:actions` — Right side: primary action, user menu.
-- `:brand` (required) — Logo and name, top-left.
-- `:inner_block` (required) — Page content.
-- `:nav` — Primary links: `top_nav_item/1`s.
-- `:search` — Centred search, usually `command_trigger/1`.
-- `:subheader` — Optional sticky toolbar row under the bar.
-
-### LanternUI.Components.TopologySvg
-
-Deprecated: use `LanternUI.Components.FlowCanvas.flow_canvas/1`, which finds the columns itself and draws every graph.
-
-#### `topology_svg/1`
-
-Deprecated: use `LanternUI.Components.FlowCanvas.flow_canvas/1`, which finds the columns itself and draws every graph.
-
-- `class` (:any) — Extra classes merged onto the root.
-- `edges` (:list, default []) — `[%{from, to, label?}]`, lower column to higher.
-- `id` (:string, required) — DOM id of the scroll region.
-- `label` (:string, required) — Accessible name for the graph.
-- `nodes` (:list, required) — Nonempty `[%{id, label, detail?, column?, state?}]`.
-- `on_select` (:string, required) — Event pushed with `phx-value-node` on click/Enter/Space.
-- `rest` (:global) — HTML/`phx-*` attrs for the root.
-- `selected` (:string) — Selected node id; sets `aria-pressed`.
+- `:actions` — At the end: a button, the user menu.
+- `:brand` (required) — Logo and name, often a link home.
+- `:inner_block` (required) — The page.
+- `:nav` — The `top_nav_item/1`s.
+- `:search` — In the middle, usually a `command_trigger/1`.
+- `:subheader` — A second row that stays at the top, such as a toolbar.
 
 ### LanternUI.Components.Tree
 
@@ -3055,40 +2544,41 @@ Slots:
 
 ### LanternUI.Components.Waterfall
 
-Waterfall: horizontal spans laid out on ONE shared time axis, with a ruler.
+`waterfall/1` shows how long things took and when, as bars on one axis: the steps of a build, the calls of a request.
 
 #### `waterfall/1`
 
-Waterfall: horizontal spans laid out on ONE shared time axis, with a ruler.
+The axis, with a `waterfall_lane/1` for each thing.
 
-- `class` (:any) — Extra classes merged onto the root element.
-- `id` (:string) — DOM id for the root element.
-- `label` (:string) — Heading for the label column, rendered above the lane labels.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `ticks` (:list, default []) — Shared axis ruler marks: a list of `%{label: string, pct: number}`, where `pct` is a percentage of the same axis lanes position against.
+- `class` (:any) — Extra classes.
+- `id` (:string) — Element id.
+- `label` (:string) — What the lanes are.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `ticks` (:list, default []) — Marks on the axis: `%{label: "30s", pct: 50}`, each with a line behind the bars.
 Slots:
-- `:inner_block` (required) — One or more `waterfall_lane/1` children.
+- `:inner_block` (required) — The `waterfall_lane/1`s.
 
 #### `waterfall_lane/1`
 
-Waterfall: horizontal spans laid out on ONE shared time axis, with a ruler.
+One name with its bar.
 
-- `at` (:string) — Optional preformatted secondary line under the label; not formatted by the component.
-- `bar_label` (:string) — Text inside (or beside) the bar, typically a preformatted duration.
-- `class` (:any) — Extra classes merged onto the lane root.
-- `label` (:string) — Lane name, shown in the fixed label column.
-- `left` (:float, default 0.0) — Bar start as a percentage of the shared axis.
-- `navigate` (:string) — When set, the whole lane is a navigation link.
-- `patch` (:string) — When set, the whole lane is a patch link.
-- `queued` (:boolean, default false) — Lane has no position on the axis yet.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `selected` (:boolean, default false) — Marks this lane as the current selection.
-- `state_label` (:string) — State word (e.g.
-- `status` (:atom, values: done, active, pending, danger, warning, neutral, default :neutral) — Bar status, rendered as data-status for CSS coloring.
-- `width` (:float, default 0.0) — Bar length as a percentage of the shared axis.
+- `at` (:string) — A quiet line under the name, such as the start time.
+- `bar_label` (:string) — Text in the bar, such as how long it took.
+- `class` (:any) — Extra classes.
+- `href` (:string) — Load a page.
+- `label` (:string, required) — Name of the lane.
+- `left` (:any, default 0) — Where the bar starts, as a percentage of the axis.
+- `navigate` (:string) — Go to another LiveView.
+- `patch` (:string) — Patch the current LiveView.
+- `queued` (:boolean, default false) — It has not started, so it has no place on the axis.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `selected` (:boolean, default false) — Marks the lane that is shown elsewhere.
+- `status` (:string, values: done, active, pending, danger, warning, neutral, default "neutral") — Color of the bar.
+- `status_label` (:string) — The status in words, for screen readers.
+- `width` (:any, default 0) — Length of the bar, as a percentage of the axis.
 Slots:
-- `:icon` — Optional glyph rendered before the label.
-- `:inner_block` — Optional trailing content in the label column (badges, counts).
+- `:icon` — Icon before the name.
+- `:inner_block` — More after the name, such as a badge.
 
 ## Copy-paste recipes
 
@@ -3130,20 +2620,6 @@ From `docs/recipes.md` (Metric cards with trends):
     sparkline_label={metric.trend_label}
   />
 </.stat_grid>
-```
-
-From `docs/recipes.md` (Date range filter):
-
-```heex
-<.date_range_popover
-  id="activity-range"
-  preset={@range["preset"]}
-  start_date={@range["start_date"]}
-  end_date={@range["end_date"]}
-  today={@today}
-  time_zone="Etc/UTC"
-  phx-change="range_changed"
-/>
 ```
 
 From `docs/recipes.md` (Keyboard shortcut hint):
@@ -3206,7 +2682,7 @@ From `docs/recipes.md` (Ticket list):
     >
       <:leading>
         <.status_glyph status={ticket.status} />
-        <span>{ticket.status |> Atom.to_string() |> String.replace("_", " ")}</span>
+        <span>{ticket.status |> String.replace("_", " ")}</span>
       </:leading>
       <:meta>
         <.badge size="sm">{ticket.tag}</.badge>
@@ -3257,7 +2733,7 @@ From `docs/recipes.md` (Flat table with placeholder row):
   <:col :let={entity} label="Kind">{entity.kind}</:col>
   <:col :let={entity} label="Status">
     <.status_glyph status={entity.status} />
-    <span>{entity.status |> Atom.to_string() |> String.replace("_", " ")}</span>
+    <span>{entity.status |> String.replace("_", " ")}</span>
   </:col>
   <:card :let={entity}>
     <.list_row identifier={entity.name} title={entity.name} navigate={entity.href}>
@@ -3281,7 +2757,7 @@ From `docs/recipes.md` (Three-column inbox):
         <.icon name="funnel" />
       </.button>
     </:actions>
-    <.scroll_area label="Inbox" data-lantern-list-nav>
+    <div data-lantern-list-nav>
       <.list_row
         :for={item <- @inbox_items}
         identifier={item.identifier}
@@ -3295,20 +2771,20 @@ From `docs/recipes.md` (Three-column inbox):
           <.badge size="sm">{item.kind}</.badge>
         </:meta>
       </.list_row>
-    </.scroll_area>
+    </div>
   </.card>
   <.card title={@selected.title} description={@selected.meta}>
     {@selected.body}
   </.card>
   <.card flush title="Properties">
-    <.inspector aria-label="Suggestion">
-      <.inspector_section title="Properties">
+    <.side_panel id="suggestion-panel" aria-label="Suggestion">
+      <.side_panel_section title="Properties">
         <.description_list layout="dense">
           <:item label="Status">{@selected.status}</:item>
           <:item label="Source">{@selected.source}</:item>
         </.description_list>
-      </.inspector_section>
-    </.inspector>
+      </.side_panel_section>
+    </.side_panel>
   </.card>
 </.card_grid>
 ```
@@ -3392,7 +2868,7 @@ From `docs/recipes.md` (Conversation thread):
 ```heex
 <.card_grid>
   <.card flush title="Inbox">
-    <.scroll_area label="Threads" data-lantern-list-nav style="max-height: 24rem;">
+    <div data-lantern-list-nav style="max-height: 24rem; overflow-y: auto;">
       <.list_row
         :for={thread <- @threads}
         identifier={thread.identifier}
@@ -3408,7 +2884,7 @@ From `docs/recipes.md` (Conversation thread):
         </:meta>
         <:trailing>{thread.date}</:trailing>
       </.list_row>
-    </.scroll_area>
+    </div>
   </.card>
   <.card title={@thread.title} description={@thread.meta}>
     <.message_scroller
@@ -3758,15 +3234,7 @@ From `docs/recipes.md` (Row thumbnails):
 </:col>
 ```
 
-From `docs/recipes.md` (Provenance beside an existing editor):
-
-```heex
-<.provenance_badge state="inherited" source="Production" />
-<.provenance_badge state="historical" />
-<.provenance_badge />
-```
-
-From `docs/recipes.md` (Resizable list/detail or main/cockpit):
+From `docs/recipes.md` (Resizable list and detail):
 
 ```heex
 <.split_pane id="suggestions" label="Suggestions list width"
@@ -3775,19 +3243,6 @@ From `docs/recipes.md` (Resizable list/detail or main/cockpit):
   <:primary>{render_slot(@reports)}</:primary>
   <:secondary>{render_slot(@detail)}</:secondary>
 </.split_pane>
-```
-
-From `docs/recipes.md` (Compact stage summary):
-
-```heex
-<.stage_strip stages={[
-  %{label: "Triaged", state: :done},
-  %{label: "Drafted", state: :skipped},
-  %{label: "Decided", state: :waiting},
-  %{label: "In work", state: :pending},
-  %{label: "Shipped", state: :pending},
-  %{label: "Told", state: :pending}
-]} />
 ```
 
 From `docs/recipes.md` (Dependency topology):
@@ -3807,48 +3262,11 @@ From `docs/recipes.md` (Dependency topology):
 </.flow_canvas>
 ```
 
-From `docs/recipes.md` (Inline citations):
-
-```heex
-<.cite_chip number={1} label="Open citation: lib/search.ex, lines 12–18"
-  phx-click="preview" phx-value-source="search">
-  search.ex:12–18
-</.cite_chip>
-<.cite_chip label="Open citation: ticket 212" phx-click="preview" phx-value-source="212">
-  #212
-</.cite_chip>
-<.cite_chip label="Open citation: memory 167" phx-click="preview" phx-value-source="167">
-  memory
-</.cite_chip>
-```
-
-From `docs/recipes.md` (Host identity in resource lists and creation):
-
-```heex
-<.host_badge host="Fly" />
-<.host_badge host="Neon" coming_soon />
-```
-
 From `docs/recipes.md` (Reviewing a text change):
 
 ```heex
 <.diff_viewer id="contract-diff" old={@server} new={@draft} old_label="Server" new_label="Draft" />
 <.button phx-click="adopt">Adopt draft</.button>
-```
-
-From `docs/recipes.md` (Cockpit dock (right conversation panel)):
-
-```heex
-<.cockpit_dock id="cockpit" label="Cockpit" open={@cockpit_open} view={@cockpit_view}>
-  <:header><h2>Cockpit</h2></:header>
-  <:list>
-    <.list_row :for={c <- @conversations} title={c.title} phx-click="open" phx-value-id={c.id} />
-  </:list>
-  <:thread>
-    <.button phx-click="back">Back</.button>
-    <.message_scroller id="cockpit-messages">…</.message_scroller>
-  </:thread>
-</.cockpit_dock>
 ```
 
 From `docs/components.md` (Summary stats):
@@ -3944,21 +3362,20 @@ Deprecated (warn at render; each entry names its planned removal version):
 - `area_chart/1` is deprecated since 0.13; removal planned for 1.0; use <.time_series_chart type="area">. Evidence: drew the same chart with an engine, a tooltip and a color of its own.
 - `line_chart/1` is deprecated since 0.13; removal planned for 1.0; use <.time_series_chart>. Evidence: drew the same chart with an engine, a tooltip and a color of its own.
 - `menu/1` is deprecated since 0.13; removal planned for 1.0; use <.dropdown>. Evidence: the same button with a list as dropdown/1; it takes the same items.
-- `icon_button/1` is deprecated since 0.8.2; removal planned for 1.0; use <.button size="icon" label="...">. Evidence: eval tasks 01/05 steer models to icon_button; same chrome as button/1.
-- `segmented/1` is deprecated since 0.8.2; removal planned for 1.0; use <.tabs_list variant="segmented">. Evidence: eval tasks 01 + brief steer models to segmented; duplicate filter-chip API.
-- `progress_ring/1` is deprecated since 0.8.2; removal planned for 1.0; use <.progress shape="ring" ...>. Evidence: duplicate of progress/1 shape="ring"; both in eval inventory.
-- `property_row/1` is deprecated since 0.8.2; removal planned for 1.0; use <.description_list layout="dense"> with <:item>. Evidence: eval task 03 steers models to property_row; same rows as dense description_list.
 - `page_heading/1` is deprecated since 0.13; removal planned for 1.0; use title and actions of page_shell. Evidence: repeats in the body the title that page_shell already shows.
-- `topology_svg/1` is deprecated since 0.13; removal planned for 1.0; use <.flow_canvas> (edges take source and target, on_select sends id, a node's state goes in the :node slot). Evidence: fixed columns, raises on a backward edge; flow_canvas draws every graph.
 - `page_header/1` is deprecated since 0.10; removal planned for 1.0; use <.page_shell>. Evidence: shell contract 0.10: page_header draws a second visible title row under the breadcrumb; page_shell makes the breadcrumb the one title.
 
-Names models guess that never existed (the lint answers these with
+Names models guess that do not exist (the lint answers these with
 did-you-mean):
 
 - `stat` does not exist; use <.stat_card> for one metric, <.stat_grid> for a group. Evidence: baseline 2026-10-03 run notes (stat→stat_card prompt fix).
 - `toast` does not exist; use <.toast_group> on the page + LanternUI.send_toast/3. Evidence: baseline 2026-10-03 run notes; eval tasks 02/05/08/09.
+- `icon_button` does not exist; use <.button size="icon" label="...">. Evidence: a component until 0.13; eval tasks 01/05 steered models to it.
+- `segmented` does not exist; use <.tabs_list variant="segmented"> with <:tab>. Evidence: a component until 0.13; eval task 01 steered models to it.
+- `progress_ring` does not exist; use <.progress shape="ring">. Evidence: a component until 0.13.
+- `property_row` does not exist; use <.description_list layout="dense"> with <:item>. Evidence: a component until 0.13; eval task 03 steered models to it.
 
-Not duplicates, do not merge: table/1 vs data_table/1 vs resource_list/1
+Not duplicates, do not merge: table/1 vs data_table/1 vs list_row/1
 are tiers (plain table, full list machinery, small index); modal/1 vs alert_dialog/1 vs sheet/1 are purposes
 (general dialog, destructive confirm, edge panel); progress/1 covers bar
 and ring via shape; tabs_list/1 covers segmented via variant.

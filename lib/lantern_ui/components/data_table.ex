@@ -133,16 +133,20 @@ defmodule LanternUI.Components.DataTable do
   attr(:excluded_ids, :any, default: [], doc: "Ids left out of `all_matching?`.")
 
   attr(:selection_label, :string,
-    default: "%{count} selected",
-    doc: "Text of the selection bar, with `%{count}`."
+    default: nil,
+    doc: "Text of the selection bar, with `%{count}`. Without it: `%{count} selected`."
   )
 
   attr(:select_all_label, :string,
-    default: "Select all %{count}",
-    doc: "Text of the button that selects every result, with `%{count}`."
+    default: nil,
+    doc:
+      "Text of the button that selects every result, with `%{count}`. Without it: `Select all %{count}`."
   )
 
-  attr(:clear_label, :string, default: "Clear", doc: "Text of the button that selects nothing.")
+  attr(:clear_label, :string,
+    default: nil,
+    doc: "Text of the button that selects nothing. Without it: `Clear`."
+  )
 
   attr(:target, :any,
     default: nil,
@@ -158,17 +162,25 @@ defmodule LanternUI.Components.DataTable do
   attr(:subtitle, :string, default: nil, doc: "One line under the title.")
   attr(:search_field, :atom, default: nil, doc: "Adds a search box that filters on this field.")
   attr(:search_op, :string, default: "ilike", doc: "Flop operator of the search.")
-  attr(:search_placeholder, :string, default: "Search…", doc: "Placeholder and name of the box.")
-  attr(:filters_label, :string, default: "Filters", doc: "Text of the filter button.")
+
+  attr(:search_placeholder, :string,
+    default: nil,
+    doc: "Placeholder and name of the box. Without it: `Search…`."
+  )
+
+  attr(:filters_label, :string,
+    default: nil,
+    doc: "Text of the filter button. Without it: `Filters`."
+  )
 
   attr(:quick_filters_label, :string,
-    default: "Quick filters",
-    doc: "Name of the `:tab` row for screen readers."
+    default: nil,
+    doc: "Name of the `:tab` row for screen readers. Without it: `Quick filters`."
   )
 
   attr(:active_filters_label, :string,
-    default: "Active filters",
-    doc: "Name of the row of applied filters for screen readers."
+    default: nil,
+    doc: "Name of the row of applied filters for screen readers. Without it: `Active filters`."
   )
 
   attr(:column_settings, :boolean,
@@ -440,7 +452,7 @@ defmodule LanternUI.Components.DataTable do
           id={"#{@id}-tabs"}
           active_tab={@active_tab}
           role="radiogroup"
-          aria-label={@quick_filters_label}
+          aria-label={@quick_filters_label || Shared.translate("Quick filters")}
         >
           <:tab
             :for={{tab, i} <- Enum.with_index(@tab)}
@@ -459,7 +471,12 @@ defmodule LanternUI.Components.DataTable do
         </Tabs.tabs_list>
       </div>
 
-      <div :if={@chips != []} class="lui-dt-chips" role="group" aria-label={@active_filters_label}>
+      <div
+        :if={@chips != []}
+        class="lui-dt-chips"
+        role="group"
+        aria-label={@active_filters_label || Shared.translate("Active filters")}
+      >
         <.link
           :for={chip <- @chips}
           patch={chip_url(@path, @params, chip.index)}
@@ -479,13 +496,13 @@ defmodule LanternUI.Components.DataTable do
         <Icon.icon name="magnifying-glass" />
         <input
           type="text"
-          placeholder={@search_placeholder}
+          placeholder={@search_placeholder || Shared.translate("Search…")}
           value={search_value(@params, @search_field, @search_op)}
           form=""
           data-part="search"
           data-field={@search_field}
           data-op={@search_op}
-          aria-label={@search_placeholder}
+          aria-label={@search_placeholder || Shared.translate("Search…")}
         />
       </div>
 
@@ -588,7 +605,7 @@ defmodule LanternUI.Components.DataTable do
       placement="bottom-end"
     >
       <Button.button type="button">
-        <Icon.icon name="funnel" /> {@filters_label}
+        <Icon.icon name="funnel" /> {@filters_label || Shared.translate("Filters")}
       </Button.button>
       <:content>
         <div id={"#{@id}-filters-#{@draft}"} class="lui-dt-filterpanel-inner" phx-update="ignore">
@@ -825,7 +842,10 @@ defmodule LanternUI.Components.DataTable do
   defp selection_bar(assigns) do
     ~H"""
     <div :if={@selected > 0 && !@empty?} class="lui-dt-bulkbar">
-      <span class="lui-dt-bulkcount" role="status">{count(@selection_label, @selected)}</span>
+      <span class="lui-dt-bulkcount" role="status">{count(
+        @selection_label || Shared.translate("%{count} selected"),
+        @selected
+      )}</span>
       <button
         :if={!@all_matching? && @selected < total(@meta)}
         type="button"
@@ -834,7 +854,7 @@ defmodule LanternUI.Components.DataTable do
         phx-value-table={@id}
         phx-target={@target}
       >
-        {count(@select_all_label, total(@meta))}
+        {count(@select_all_label || Shared.translate("Select all %{count}"), total(@meta))}
       </button>
       <Button.button
         type="button"
@@ -844,7 +864,7 @@ defmodule LanternUI.Components.DataTable do
         phx-value-table={@id}
         phx-target={@target}
       >
-        {@clear_label}
+        {@clear_label || Shared.translate("Clear")}
       </Button.button>
       <div class="lui-dt-bulkactions">
         <Button.button
@@ -1171,8 +1191,8 @@ defmodule LanternUI.Components.DataTable do
   attr(:id, :string, required: true, doc: "Id of the menu, different in each row.")
 
   attr(:label, :string,
-    default: "Row actions",
-    doc: "Name of the button for screen readers. Say which row it is."
+    default: nil,
+    doc: "Name of the button for screen readers. Say which row it is. Without it: `Row actions`."
   )
 
   attr(:class, :any, default: nil, doc: "Extra classes for the menu.")
@@ -1180,12 +1200,15 @@ defmodule LanternUI.Components.DataTable do
   slot(:inner_block, required: true, doc: "The items: `dropdown_button` and `dropdown_link`.")
 
   def row_menu(assigns) do
-    assigns = Shared.put_defaults(assigns, __MODULE__, :row_menu)
-
     ~H"""
     <Dropdown.dropdown id={@id} placement="bottom-end" class={@class} {@rest}>
       <:toggle>
-        <Button.button variant="ghost" size="sm" label={@label} class="lui-row-menu-trigger">
+        <Button.button
+          variant="ghost"
+          size="sm"
+          label={@label || Shared.translate("Row actions")}
+          class="lui-row-menu-trigger"
+        >
           <Icon.icon name="ellipsis-vertical" />
         </Button.button>
       </:toggle>
