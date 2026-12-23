@@ -62,7 +62,7 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.AlertDialog
 
-- `alert_dialog/1` — Semantic confirmation dialog composed on the shared modal runtime.
+- `alert_dialog/1` — A question with two answers.
 
 ### LanternUI.Components.Autocomplete
 
@@ -153,12 +153,12 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Dropdown
 
-- `dropdown/1` — Dropdown menu on the shared overlay runtime (anchored placement, focus return, Escape/outside dismissal, arrow-key item navigation).
-- `dropdown_button/1` — Dropdown menu on the shared overlay runtime (anchored placement, focus return, Escape/outside dismissal, arrow-key item navigation).
-- `dropdown_custom/1` — Dropdown menu on the shared overlay runtime (anchored placement, focus return, Escape/outside dismissal, arrow-key item navigation).
-- `dropdown_header/1` — Dropdown menu on the shared overlay runtime (anchored placement, focus return, Escape/outside dismissal, arrow-key item navigation).
-- `dropdown_link/1` — Dropdown menu on the shared overlay runtime (anchored placement, focus return, Escape/outside dismissal, arrow-key item navigation).
-- `dropdown_separator/1` — Dropdown menu on the shared overlay runtime (anchored placement, focus return, Escape/outside dismissal, arrow-key item navigation).
+- `dropdown/1` — Opens a list of actions.
+- `dropdown_button/1` — An item that runs an action.
+- `dropdown_custom/1` — Something to read between the items.
+- `dropdown_header/1` — A title above a group of items.
+- `dropdown_link/1` — An item that goes somewhere.
+- `dropdown_separator/1` — A line between groups of items.
 
 ### LanternUI.Components.EmptyState
 
@@ -239,11 +239,11 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Menu
 
-- `menu/1` — Menu button and menubar, after the WAI-ARIA APG menu-button and menubar patterns.
-- `menu_item/1` — A menu item.
-- `menu_separator/1` — Menu button and menubar, after the WAI-ARIA APG menu-button and menubar patterns.
-- `menubar/1` — Menu button and menubar, after the WAI-ARIA APG menu-button and menubar patterns.
-- `menubar_menu/1` — Menu button and menubar, after the WAI-ARIA APG menu-button and menubar patterns.
+- `menu/1` — Deprecated.
+- `menu_item/1` — An item.
+- `menu_separator/1` — A line between groups of items.
+- `menubar/1` — A row of menus.
+- `menubar_menu/1` — One menu of a `menubar`.
 
 ### LanternUI.Components.Message
 
@@ -260,7 +260,7 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Modal
 
-- `modal/1` — Modal dialog on the shared overlay runtime (focus trap, Escape/outside dismissal, `prefers-reduced-motion`-aware fade).
+- `modal/1` — A window over the page.
 
 ### LanternUI.Components.Navlist
 
@@ -286,7 +286,7 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Popover
 
-- `popover/1` — Click-triggered floating panel holding arbitrary content.
+- `popover/1` — Opens a panel beside a button.
 
 ### LanternUI.Components.PriceGrid
 
@@ -341,7 +341,7 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Sheet
 
-- `sheet/1` — Slide-over panel (drawer) that enters from a screen edge.
+- `sheet/1` — A panel at an edge.
 
 ### LanternUI.Components.SidePanel
 
@@ -432,7 +432,7 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Tooltip
 
-- `tooltip/1` — Tooltip shown on hover and focus of its trigger.
+- `tooltip/1` — Shows a hint beside the control inside it.
 
 ### LanternUI.Components.TopShell
 

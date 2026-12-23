@@ -222,24 +222,22 @@ Slots:
 
 ### LanternUI.Components.AlertDialog
 
-Semantic confirmation dialog composed on the shared modal runtime.
+`alert_dialog/1` asks before something that cannot be undone.
 
 #### `alert_dialog/1`
 
-Semantic confirmation dialog composed on the shared modal runtime.
+A question with two answers.
 
-- `backdrop_class` (:any) — Extra classes on the dimmed backdrop.
-- `class` (:any) — Extra classes on the dialog panel.
-- `close_on_esc` (:boolean, default true) — Close when Escape is pressed.
-- `container_class` (:any) — Extra classes on the overlay root.
-- `id` (:string, required) — Stable DOM id used by open_dialog/close_dialog.
-- `open` (:boolean, default false) — Render already open.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
+- `class` (:any) — Extra classes on the window.
+- `id` (:string, required) — DOM id, for `open_dialog` and `close_dialog`.
+- `on_close` ({:struct, Phoenix.LiveView.JS}) — Runs when it closes, unless the server closed it with `open`.
+- `open` (:boolean, default false) — Whether it is open.
+- `rest` (:global) — HTML attributes for the element around the window.
 Slots:
-- `:action` (required) — Confirmation control for the destructive action.
-- `:cancel` (required) — Safe cancellation control; receives initial focus.
-- `:description` (required) — Explanation of the irreversible action.
-- `:title` (required) — Concise statement of the consequence.
+- `:action` (required) — The button that does it.
+- `:cancel` (required) — The button that does nothing.
+- `:description` (required) — What happens, and that it cannot be undone.
+- `:title` (required) — The question.
 
 ### LanternUI.Components.Autocomplete
 
@@ -925,78 +923,72 @@ Renders the changes from `old` to `new`.
 
 ### LanternUI.Components.Dropdown
 
-Dropdown menu on the shared overlay runtime (anchored placement, focus return, Escape/outside dismissal, arrow-key item navigation).
+`dropdown/1` is a button that opens a list of actions and links.
 
 #### `dropdown/1`
 
-Dropdown menu on the shared overlay runtime (anchored placement, focus return, Escape/outside dismissal, arrow-key item navigation).
+Opens a list of actions.
 
-- `animation` (:string) — Accepted; has no effect.
-- `animation_enter` (:string) — Accepted; has no effect.
-- `animation_leave` (:string) — Accepted; has no effect.
-- `class` (:any) — classes for the menu panel
-- `container_class` (:any) — Extra classes on the dropdown root wrapper.
-- `controlled` (:boolean, default false) — Server-driven open state: `open` is truth, patches flow into the machine.
-- `disabled` (:boolean, default false) — Render disabled and non-interactive.
-- `hover_close_delay` (:integer) — Accepted; has no effect.
-- `hover_open_delay` (:integer) — Accepted; has no effect.
-- `id` (:string) — Stable DOM id for the dropdown hook; auto-generated when omitted.
-- `label` (:string) — default toggle button text when no :toggle slot
-- `on_change` (:string) — Server event pushed on open change (`lantern:menu:set-open` replies).
-- `on_change_client` (:string) — Bubbling DOM CustomEvent dispatched on open change.
-- `open` (:boolean) — Open state for `controlled` mode (client mode ignores it).
-- `open_on_hover` (:boolean, default false) — Accepted; has no effect, the menu opens by click or keyboard.
-- `placement` (:string, values: bottom-start, bottom-end, top-start, top-end, default "bottom-start") — Where the menu anchors relative to the toggle.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `toggle_class` (:any) — Classes on the default toggle button.
+- `class` (:any) — Extra classes on the list.
+- `disabled` (:boolean, default false) — Disables the button with the `label`.
+- `id` (:string) — DOM id.
+- `label` (:string) — Text of the button.
+- `placement` (:string, values: bottom-start, bottom-end, top-start, top-end, default "bottom-start") — Side of the button, and the edge they share.
+- `rest` (:global) — HTML attributes for the element around the button.
+- `toggle_class` (:any) — Deprecated.
 Slots:
-- `:inner_block` (required) — Menu items (buttons, links, separators).
-- `:toggle` — Custom trigger; defaults to a button using label.
+- `:inner_block` (required) — The items.
+- `:toggle` — Your own `button`, instead of `label`.
 
 #### `dropdown_button/1`
 
-Dropdown menu on the shared overlay runtime (anchored placement, focus return, Escape/outside dismissal, arrow-key item navigation).
+An item that runs an action.
 
-- `class` (:any) — Extra classes merged onto the root element.
-- `disabled` (:boolean, default false) — Render disabled and non-interactive.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
+- `class` (:any) — Extra classes.
+- `color` (:string, values: neutral, danger, default "neutral") — `danger` for what cannot be undone.
+- `disabled` (:boolean, default false) — Dims it, and the arrow keys skip it.
+- `rest` (:global) — HTML and `phx-*` attributes for the button.
 Slots:
-- `:inner_block` (required) — Button menu item label.
+- `:inner_block` (required) — Text, or an icon and text.
 
 #### `dropdown_custom/1`
 
-Dropdown menu on the shared overlay runtime (anchored placement, focus return, Escape/outside dismissal, arrow-key item navigation).
+Something to read between the items.
 
-- `class` (:any) — Extra classes merged onto the root element.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
+- `class` (:any) — Extra classes.
+- `rest` (:global) — HTML attributes.
 Slots:
-- `:inner_block` (required) — Custom non-item content inside the menu.
+- `:inner_block` (required) — The content.
 
 #### `dropdown_header/1`
 
-Dropdown menu on the shared overlay runtime (anchored placement, focus return, Escape/outside dismissal, arrow-key item navigation).
+A title above a group of items.
 
-- `class` (:any) — Extra classes merged onto the root element.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
+- `class` (:any) — Extra classes.
+- `rest` (:global) — HTML attributes.
 Slots:
-- `:inner_block` (required) — Header label content.
+- `:inner_block` (required) — The title.
 
 #### `dropdown_link/1`
 
-Dropdown menu on the shared overlay runtime (anchored placement, focus return, Escape/outside dismissal, arrow-key item navigation).
+An item that goes somewhere.
 
-- `class` (:any) — Extra classes merged onto the root element.
-- `disabled` (:boolean, default false) — Render disabled and non-interactive.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
+- `class` (:any) — Extra classes.
+- `color` (:string, values: neutral, danger, default "neutral") — `danger` for what cannot be undone.
+- `disabled` (:boolean, default false) — Dims it, takes its target away, and the arrow keys skip it.
+- `href` (:string) — Load a page, here or on another site.
+- `navigate` (:string) — Go to another LiveView.
+- `patch` (:string) — Change the URL of this LiveView.
+- `rest` (:global) — HTML and `phx-*` attributes for the link.
 Slots:
-- `:inner_block` (required) — Link menu item label.
+- `:inner_block` (required) — Text, or an icon and text.
 
 #### `dropdown_separator/1`
 
-Dropdown menu on the shared overlay runtime (anchored placement, focus return, Escape/outside dismissal, arrow-key item navigation).
+A line between groups of items.
 
-- `class` (:any) — Extra classes merged onto the root element.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
+- `class` (:any) — Extra classes.
+- `rest` (:global) — HTML attributes.
 
 ### LanternUI.Components.EmptyState
 
@@ -1546,71 +1538,66 @@ Slots:
 
 ### LanternUI.Components.Menu
 
-Menu button and menubar, after the WAI-ARIA APG menu-button and menubar patterns.
+`menubar/1` is a row of menus, as at the top of a text editor.
 
 #### `menu/1`
 
-Menu button and menubar, after the WAI-ARIA APG menu-button and menubar patterns.
+Deprecated.
 
-- `class` (:any) — Extra classes on the popup menu panel.
-- `container_class` (:any) — Extra classes on the menu root wrapper.
-- `controlled` (:boolean, default false) — Server-driven open state: `open` is truth, patches flow into the machine.
-- `disabled` (:boolean, default false) — Render the trigger disabled.
-- `id` (:string) — Stable DOM id for the menu hook; auto-generated when omitted.
-- `label` (:string) — Trigger button text when no :trigger slot.
-- `on_change` (:string) — Server event pushed on open change (`lantern:menu:set-open` replies).
-- `on_change_client` (:string) — Bubbling DOM CustomEvent dispatched on open change.
-- `open` (:boolean) — Open state for `controlled` mode (client mode ignores it).
-- `placement` (:string, values: bottom-start, bottom-end, top-start, top-end, default "bottom-start") — Where the menu anchors relative to the trigger.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `trigger_class` (:any) — Extra classes on the trigger button.
+- `class` (:any) — Extra classes on the list.
+- `disabled` (:boolean, default false) — Disables the button.
+- `id` (:string) — DOM id.
+- `label` (:string) — Text of the button.
+- `placement` (:string, values: bottom-start, bottom-end, top-start, top-end, default "bottom-start") — Side of the button, and the edge they share.
+- `rest` (:global) — HTML attributes for the element around the button.
+- `trigger_class` (:any) — Extra classes on the button.
 Slots:
-- `:inner_block` (required) — Menu items and separators.
-- `:trigger` — Custom trigger content, rendered inside the component-owned button.
+- `:inner_block` (required) — The items.
+- `:trigger` — Content of the button, instead of `label`.
 
 #### `menu_item/1`
 
-A menu item.
+An item.
 
-- `class` (:any) — Extra classes merged onto the root element.
-- `disabled` (:boolean, default false) — Render disabled and skipped by arrow keys.
-- `href` (:any) — Plain href.
-- `navigate` (:string) — Live-navigate here on activation.
-- `patch` (:string) — Live-patch here on activation.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
+- `class` (:any) — Extra classes.
+- `color` (:string, values: neutral, danger, default "neutral") — `danger` for what cannot be undone.
+- `disabled` (:boolean, default false) — Dims it, and the arrow keys skip it.
+- `href` (:string) — Load a page, here or on another site.
+- `navigate` (:string) — Go to another LiveView.
+- `patch` (:string) — Change the URL of this LiveView.
+- `rest` (:global) — HTML and `phx-*` attributes for the button or link.
 Slots:
-- `:inner_block` (required) — Menu item label.
+- `:inner_block` (required) — Text, or an icon and text.
 
 #### `menu_separator/1`
 
-Menu button and menubar, after the WAI-ARIA APG menu-button and menubar patterns.
+A line between groups of items.
 
-- `class` (:any) — Extra classes merged onto the root element.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
+- `class` (:any) — Extra classes.
+- `rest` (:global) — HTML attributes.
 
 #### `menubar/1`
 
-Menu button and menubar, after the WAI-ARIA APG menu-button and menubar patterns.
+A row of menus.
 
-- `class` (:any) — Extra classes merged onto the root element.
-- `id` (:string) — Stable DOM id for the menubar hook; auto-generated when omitted.
-- `label` (:string, required) — Accessible name for the menubar (`aria-label`); required by the APG.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
+- `class` (:any) — Extra classes.
+- `id` (:string) — DOM id.
+- `label` (:string, required) — Name for screen readers.
+- `rest` (:global) — HTML attributes.
 Slots:
-- `:inner_block` (required) — `menubar_menu` entries.
+- `:inner_block` (required) — The menus.
 
 #### `menubar_menu/1`
 
-Menu button and menubar, after the WAI-ARIA APG menu-button and menubar patterns.
+One menu of a `menubar`.
 
-- `class` (:any) — Extra classes on the popup menu panel.
-- `disabled` (:boolean, default false) — Render the entry disabled.
-- `id` (:string) — Stable DOM id for this entry; auto-generated when omitted.
-- `label` (:string, required) — Top-level menubar item text.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `trigger_class` (:any) — Extra classes on the top-level item button.
+- `class` (:any) — Extra classes on the list.
+- `disabled` (:boolean, default false) — Dims it, and the arrow keys skip it.
+- `id` (:string) — DOM id.
+- `label` (:string, required) — Text in the row.
+- `rest` (:global) — HTML attributes for the element around the menu.
 Slots:
-- `:inner_block` (required) — Menu items and separators.
+- `:inner_block` (required) — The items.
 
 ### LanternUI.Components.Message
 
@@ -1684,38 +1671,26 @@ Meter — a scalar measurement within a known range (`role="meter"`, WAI-ARIA AP
 
 ### LanternUI.Components.Modal
 
-Modal dialog on the shared overlay runtime (focus trap, Escape/outside dismissal, `prefers-reduced-motion`-aware fade).
+`modal/1` is a window over the page that keeps the focus until it is closed.
 
 #### `modal/1`
 
-Modal dialog on the shared overlay runtime (focus trap, Escape/outside dismissal, `prefers-reduced-motion`-aware fade).
+A window over the page.
 
-- `animation` (:string) — Accepted; has no effect, the fade is token-driven.
-- `animation_enter` (:string) — Accepted; has no effect.
-- `animation_leave` (:string) — Accepted; has no effect.
-- `aria_describedby` (:string) — Id of the dialog description element.
-- `aria_label` (:string) — Accessible name for the dialog panel.
-- `aria_labelledby` (:string) — Id of the dialog title element.
-- `backdrop_class` (:any) — Extra classes on the dimmed backdrop.
-- `class` (:any) — Extra classes on the dialog panel.
-- `close_on_esc` (:boolean, default true) — Close when Escape is pressed.
-- `close_on_outside_click` (:boolean, default true) — Close when the backdrop is clicked.
-- `container_class` (:any) — Extra classes on the overlay root.
-- `controlled` (:boolean, default false) — Strict server-driven open state: `open` is truth, patches flow into the machine.
-- `hide_close_button` (:boolean, default false) — Hide the built-in close control.
-- `id` (:string, required) — Stable DOM id used by open_dialog/close_dialog.
-- `initial_focus` (:string) — Selector for the element or region that receives focus when opened.
-- `on_change` (:string) — Server event pushed on open change (`lantern:dialog:open/close` replies).
-- `on_change_client` (:string) — Bubbling DOM CustomEvent dispatched on open change.
-- `on_close` ({:struct, Phoenix.LiveView.JS}) — JS command run when the modal closes.
-- `on_open` ({:struct, Phoenix.LiveView.JS}) — JS command run when the modal opens.
-- `open` (:boolean, default false) — render already open (server-driven modals)
-- `placement` (:string, values: center, top, default "center") — Vertical panel placement within the viewport.
-- `prevent_closing` (:boolean, default false) — Block Escape and outside-click close.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `role` (:string, default "dialog") — ARIA role for the dialog panel.
+- `aria_label` (:string) — Deprecated.
+- `aria_labelledby` (:string) — Deprecated.
+- `class` (:any) — Extra classes on the window.
+- `close_on_outside_click` (:boolean, default true) — Close with a click outside.
+- `hide_close_button` (:boolean, default false) — Leave out the button in the corner.
+- `id` (:string, required) — DOM id, for `open_dialog` and `close_dialog`.
+- `on_close` ({:struct, Phoenix.LiveView.JS}) — Runs when it closes, unless the server closed it with `open`.
+- `open` (:boolean, default false) — Whether it is open.
+- `placement` (:string, values: center, top, default "center") — `top` keeps the top edge still when the content changes height.
+- `prevent_closing` (:boolean, default false) — Only your own button closes it: no Escape, no click outside, no close button.
+- `rest` (:global) — HTML attributes.
+- `title` (:string) — Heading, and the name for screen readers.
 Slots:
-- `:inner_block` (required) — Dialog body content.
+- `:inner_block` (required) — The content.
 
 ### LanternUI.Components.Navlist
 
@@ -1859,28 +1834,25 @@ Slots:
 
 ### LanternUI.Components.Popover
 
-Click-triggered floating panel holding arbitrary content.
+`popover/1` shows a panel beside the button that opens it.
 
 #### `popover/1`
 
-Click-triggered floating panel holding arbitrary content.
+Opens a panel beside a button.
 
-- `class` (:any) — Extra classes merged onto the panel.
-- `container_class` (:any) — Extra classes on the popover root wrapper.
-- `controlled` (:boolean, default false) — Server-driven open state: `open` is truth, patches flow into the machine.
-- `id` (:string) — Stable DOM id for the overlay hook; auto-generated when omitted.
-- `modal` (:boolean, default false) — Trap focus inside the open popover and make it modal.
-- `on_change` (:string) — Server event pushed on open change (`lantern:popover:set-open` replies).
-- `on_change_client` (:string) — Bubbling DOM CustomEvent dispatched on open change.
-- `open` (:boolean) — Open state for `controlled` mode (client mode ignores it).
-- `open_on_focus` (:boolean, default false) — Accepted; has no effect, the popover opens on click.
-- `open_on_hover` (:boolean, default false) — Accepted; has no effect, the popover opens on click.
-- `placement` (:string, values: bottom-start, bottom-end, top-start, top-end, default "bottom-start") — Where the panel anchors relative to the trigger.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `target` (:string) — Accepted; has no effect.
+- `class` (:any) — Extra classes on the panel.
+- `container_class` (:any) — Extra classes on the element around the button.
+- `controlled` (:boolean, default false) — Deprecated.
+- `id` (:string) — DOM id.
+- `modal` (:boolean, default false) — Keep the focus inside while it is open.
+- `on_change` (:string) — Deprecated.
+- `on_close` ({:struct, Phoenix.LiveView.JS}) — Runs when it closes, unless the server closed it with `open`.
+- `open` (:boolean, default false) — Whether it is open.
+- `placement` (:string, values: bottom-start, bottom-end, top-start, top-end, default "bottom-start") — Side of the button, and the edge they share.
+- `rest` (:global) — HTML attributes for the element around the button.
 Slots:
-- `:content` (required) — Panel content.
-- `:inner_block` (required) — The trigger element.
+- `:content` (required) — The panel.
+- `:inner_block` (required) — The button.
 
 ### LanternUI.Components.PriceGrid
 
@@ -2212,36 +2184,28 @@ Slots:
 
 ### LanternUI.Components.Sheet
 
-Slide-over panel (drawer) that enters from a screen edge.
+`sheet/1` is a panel that slides in from an edge of the screen.
 
 #### `sheet/1`
 
-Slide-over panel (drawer) that enters from a screen edge.
+A panel at an edge.
 
-- `animation` (:string) — Accepted; has no effect, the slide is token-driven.
-- `animation_enter` (:string) — Accepted; has no effect.
-- `animation_leave` (:string) — Accepted; has no effect.
-- `backdrop_class` (:any) — Extra classes on the dimmed backdrop.
-- `class` (:any) — Extra classes on the sliding panel.
-- `close_on_esc` (:boolean, default true) — Close when Escape is pressed.
-- `close_on_outside_click` (:boolean, default true) — Close when the backdrop is clicked.
-- `container_class` (:any) — Extra classes on the overlay root.
-- `controlled` (:boolean, default false) — Strict server-driven open state: `open` is truth, patches flow into the machine.
-- `hide_close_button` (:boolean, default false) — Hide the built-in close control.
-- `id` (:string, required) — Stable DOM id used by open_dialog/close_dialog.
-- `on_change` (:string) — Server event pushed on open change (`lantern:dialog:open/close` replies).
-- `on_change_client` (:string) — Bubbling DOM CustomEvent dispatched on open change.
-- `on_close` ({:struct, Phoenix.LiveView.JS}) — JS command run when the sheet closes.
-- `on_open` ({:struct, Phoenix.LiveView.JS}) — JS command run when the sheet opens.
-- `open` (:boolean, default false) — render already open (server-driven sheets)
-- `placement` (:string, values: left, right, top, bottom, default "right") — Screen edge the panel slides in from.
-- `prevent_closing` (:boolean, default false) — Block Escape and outside-click close.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `title` (:string) — optional header title beside the close button
+- `class` (:any) — Extra classes on the panel.
+- `close_on_outside_click` (:boolean, default true) — Close with a click outside.
+- `controlled` (:boolean, default false) — Deprecated.
+- `hide_close_button` (:boolean, default false) — Leave out the button in the corner.
+- `id` (:string, required) — DOM id, for `open_dialog` and `close_dialog`.
+- `on_change` (:string) — Deprecated.
+- `on_close` ({:struct, Phoenix.LiveView.JS}) — Runs when it closes, unless the server closed it with `open`.
+- `open` (:boolean, default false) — Whether it is open.
+- `placement` (:string, values: left, right, top, bottom, default "right") — The edge it slides in from.
+- `prevent_closing` (:boolean, default false) — Only your own button closes it: no Escape, no click outside, no close button.
+- `rest` (:global) — HTML attributes.
+- `title` (:string) — Heading, and the name for screen readers.
 Slots:
-- `:footer` — sticky footer (action buttons)
-- `:header` — custom header content (replaces `title`)
-- `:inner_block` (required) — Sheet body content.
+- `:footer` — Buttons that stay in view.
+- `:header` — Your own header.
+- `:inner_block` (required) — The content.
 
 ### LanternUI.Components.SidePanel
 
@@ -2757,26 +2721,21 @@ Toast notification stack.
 
 ### LanternUI.Components.Tooltip
 
-Tooltip shown on hover and focus of its trigger.
+`tooltip/1` shows a short hint when people hover over a control or move the focus to it.
 
 #### `tooltip/1`
 
-Tooltip shown on hover and focus of its trigger.
+Shows a hint beside the control inside it.
 
-- `arrow` (:boolean, default true) — Show the small pointer arrow toward the trigger.
-- `class` (:any) — Extra classes merged onto the root element.
-- `controlled` (:boolean, default false) — Server-driven open state: `open` is truth, patches flow into the machine.
-- `delay` (:integer, default 200) — Milliseconds before the tip appears on hover/focus.
-- `id` (:string) — Stable DOM id for the tooltip hook; auto-generated when omitted.
-- `on_change` (:string) — Server event pushed on open change (`lantern:tooltip:set-open` replies).
-- `on_change_client` (:string) — Bubbling DOM CustomEvent dispatched on open change.
-- `open` (:boolean) — Open state for `controlled` mode (client mode ignores it).
-- `placement` (:string, values: top, bottom, left, right, default "top") — Preferred side of the trigger; may flip for viewport fit.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `value` (:string) — Plain-text tip when no :content slot is given.
+- `class` (:any) — Extra classes on the element around the control.
+- `delay` (:integer, default 200) — Milliseconds of hovering before it shows.
+- `id` (:string) — DOM id.
+- `placement` (:string, values: top, bottom, left, right, default "top") — Side of the control.
+- `rest` (:global) — HTML attributes for the element around the control.
+- `value` (:string) — The hint, as plain text.
 Slots:
-- `:content` — Rich tip body; overrides `value` when present.
-- `:inner_block` (required) — Trigger element that shows the tip.
+- `:content` — The hint, when it is more than text.
+- `:inner_block` (required) — The control.
 
 ### LanternUI.Components.TopShell
 
@@ -4080,6 +4039,7 @@ Deprecated (warn at render; each entry names its planned removal version):
 
 - `area_chart/1` is deprecated since 0.13; removal planned for 1.0; use <.time_series_chart type="area">. Evidence: drew the same chart with an engine, a tooltip and a color of its own.
 - `line_chart/1` is deprecated since 0.13; removal planned for 1.0; use <.time_series_chart>. Evidence: drew the same chart with an engine, a tooltip and a color of its own.
+- `menu/1` is deprecated since 0.13; removal planned for 1.0; use <.dropdown>. Evidence: the same button with a list as dropdown/1; it takes the same items.
 - `icon_button/1` is deprecated since 0.8.2; removal planned for 1.0; use <.button size="icon" label="...">. Evidence: eval tasks 01/05 steer models to icon_button; same chrome as button/1.
 - `segmented/1` is deprecated since 0.8.2; removal planned for 1.0; use <.tabs_list variant="segmented">. Evidence: eval tasks 01 + brief steer models to segmented; duplicate filter-chip API.
 - `progress_ring/1` is deprecated since 0.8.2; removal planned for 1.0; use <.progress shape="ring" ...>. Evidence: duplicate of progress/1 shape="ring"; both in eval inventory.
