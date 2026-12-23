@@ -121,6 +121,32 @@ defmodule LanternUI.DropdownTest do
       assert item(doc, "data-method") == ["delete"]
     end
 
+    test "disabled with a reason: reachable, says why, does nothing" do
+      assigns = %{nothing: nil}
+
+      for doc <- [
+            parse(
+              ~H|<.dropdown_button disabled disabled_reason="Only owners." phx-click="x">Go</.dropdown_button>|
+            ),
+            parse(
+              ~H|<.dropdown_link disabled disabled_reason="Only owners." href="/x">Go</.dropdown_link>|
+            )
+          ] do
+        assert item(doc, "aria-disabled") == ["true"]
+        assert Floki.text(doc) =~ "Only owners."
+        for name <- ~w(disabled data-disabled phx-click href), do: assert(item(doc, name) == [])
+      end
+
+      doc =
+        parse(
+          ~H|<.dropdown_button disabled={@nothing} disabled_reason="No.">Go</.dropdown_button>|
+        )
+
+      refute Floki.text(doc) =~ "No."
+      doc = parse(~H|<.dropdown_button disabled disabled_reason={@nothing}>Go</.dropdown_button>|)
+      assert item(doc, "disabled") != []
+    end
+
     test "disabled" do
       assigns = %{}
       doc = parse(~H|<.dropdown_button disabled>Go</.dropdown_button>|)

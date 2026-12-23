@@ -917,6 +917,8 @@
 .lui-dropdown-item[data-highlighted] { background: var(--lantern-surface-sunken); }
 .lui-dropdown-item:is([disabled], [data-disabled]) { opacity: 0.5; pointer-events: none; }
 .lui-dropdown-item[data-danger] { color: var(--lantern-danger); }
+.lui-dropdown-item:has(small) { flex-wrap: wrap; row-gap: 0; color: var(--lantern-fg-muted); cursor: default; }
+.lui-dropdown-item small { flex-basis: 100%; font-size: var(--lantern-text-xs); }
 
 /* ── Menu / menubar (APG menu-button + menubar patterns) ── */
 .lui-menu { display: inline-block; position: relative; }

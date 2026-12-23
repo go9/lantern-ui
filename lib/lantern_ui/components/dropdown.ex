@@ -106,6 +106,12 @@ defmodule LanternUI.Components.Dropdown do
 
       <.dropdown_button phx-click="archive"><.icon name="folder" /> Archive</.dropdown_button>
       <.dropdown_button color="danger" phx-click="delete">Delete</.dropdown_button>
+
+  An item that is off can say why:
+
+      <.dropdown_button disabled={!@owner?} disabled_reason="Only owners can." phx-click="transfer">
+        Transfer
+      </.dropdown_button>
   """
   attr(:color, :string,
     default: "neutral",
@@ -114,22 +120,33 @@ defmodule LanternUI.Components.Dropdown do
   )
 
   attr(:disabled, :boolean, default: false, doc: "Dims it, and the arrow keys skip it.")
+
+  attr(:disabled_reason, :string,
+    default: nil,
+    doc: "Why it is `disabled`, under the text. The arrow keys then stop there."
+  )
+
   attr(:class, :any, default: nil, doc: "Extra classes.")
   attr(:rest, :global, doc: "HTML and `phx-*` attributes for the button.")
   slot(:inner_block, required: true, doc: "Text, or an icon and text.")
 
   def dropdown_button(assigns) do
+    assigns = assign_reason(assigns)
+
     ~H"""
     <button
       type="button"
       class={Class.merge(["lui-dropdown-item", @class])}
       role="menuitem"
       data-danger={@color == "danger"}
-      disabled={@disabled}
+      disabled={@disabled && !@reason}
+      aria-disabled={@reason && "true"}
+      data-keep-open={!!@reason}
       tabindex="-1"
       {@rest}
     >
       {render_slot(@inner_block)}
+      <small :if={@reason}>{@reason}</small>
     </button>
     """
   end
@@ -155,6 +172,11 @@ defmodule LanternUI.Components.Dropdown do
     doc: "Dims it, takes its target away, and the arrow keys skip it."
   )
 
+  attr(:disabled_reason, :string,
+    default: nil,
+    doc: "Why it is `disabled`, under the text. The arrow keys then stop there."
+  )
+
   attr(:class, :any, default: nil, doc: "Extra classes.")
 
   attr(:rest, :global,
@@ -165,6 +187,8 @@ defmodule LanternUI.Components.Dropdown do
   slot(:inner_block, required: true, doc: "Text, or an icon and text.")
 
   def dropdown_link(assigns) do
+    assigns = assign_reason(assigns)
+
     ~H"""
     <.link
       :if={!@disabled}
@@ -184,14 +208,22 @@ defmodule LanternUI.Components.Dropdown do
       class={Class.merge(["lui-dropdown-item", @class])}
       role="menuitem"
       data-danger={@color == "danger"}
-      data-disabled
+      data-disabled={!@reason}
       aria-disabled="true"
+      data-keep-open={!!@reason}
       tabindex="-1"
       {@rest}
     >
       {render_slot(@inner_block)}
+      <small :if={@reason}>{@reason}</small>
     </a>
     """
+  end
+
+  defp assign_reason(assigns) do
+    reason = if assigns.disabled, do: assigns.disabled_reason
+    rest = if reason, do: Shared.inert(assigns.rest), else: assigns.rest
+    assign(assigns, reason: reason, rest: rest)
   end
 
   @doc """

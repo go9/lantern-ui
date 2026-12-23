@@ -70,7 +70,9 @@ export class LanternMenuMachine extends Component {
       // keep its own copy after the server enables it.
       if ("disabled" in itemEl) itemEl.toggleAttribute("data-disabled", itemEl.disabled)
       const disabled = itemEl.hasAttribute("data-disabled")
-      const { "aria-disabled": _aria, "data-disabled": _data, ...props } = this.api.getItemProps({ value, disabled })
+      const closeOnSelect = !itemEl.hasAttribute("data-keep-open")
+      const { role, "aria-disabled": _aria, "data-disabled": _data, ...props } =
+        this.api.getItemProps({ value, disabled, closeOnSelect })
       this.spreadProps(itemEl, props)
     })
   }
@@ -181,7 +183,7 @@ function wireMenuHook(key, componentKey, setEvent) {
       // fire phx-click — the machine also closes on select; this covers
       // items Zag does not track).
       dom.add("click", (event) => {
-        const item = event.target?.closest?.('[role="menuitem"]')
+        const item = event.target?.closest?.('[role="menuitem"]:not([data-keep-open])')
         if (item && el.contains(item) && component.api.open) applyOpen(false)
       })
 

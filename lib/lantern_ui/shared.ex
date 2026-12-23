@@ -56,4 +56,15 @@ defmodule LanternUI.Shared do
       errors: Enum.map(errors, &LanternUI.Components.Form.translate_error/1)
     )
   end
+
+  @doc """
+  What is left of a control's attributes when it stays in the tab order but may not act:
+  nothing LiveView, a form or a popover listens to.
+  """
+  def inert(rest) do
+    Map.filter(rest, fn {name, _} ->
+      name = to_string(name)
+      name in ~w(id style title role tabindex) or String.starts_with?(name, ["data-", "aria-"])
+    end)
+  end
 end

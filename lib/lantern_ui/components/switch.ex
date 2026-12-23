@@ -50,6 +50,8 @@ defmodule LanternUI.Components.Switch do
 
   attr(:disabled, :boolean, default: false, doc: "Render disabled and non-interactive.")
 
+  attr(:disabled_reason, :string, default: nil, doc: "Why it is `disabled`, under the label.")
+
   attr(:controlled, :boolean,
     default: false,
     doc: "Server-driven checked state: `checked` is truth, patches flow into the machine."
@@ -77,6 +79,7 @@ defmodule LanternUI.Components.Switch do
     assigns =
       assigns
       |> assign(:invalid?, assigns.errors != [])
+      |> assign(:reason, if(assigns.disabled, do: assigns.disabled_reason))
       |> then(fn a ->
         if is_nil(a.checked),
           do: assign(a, :checked, to_string(a.value) == to_string(a.checked_value)),
@@ -120,7 +123,14 @@ defmodule LanternUI.Components.Switch do
             disabled={@disabled}
             class="lui-switch-input"
             aria-invalid={@invalid? && "true"}
-            aria-describedby={@invalid? && @input_id && "#{@input_id}-error"}
+            aria-describedby={
+              case {@reason, @invalid?} do
+                {nil, false} -> nil
+                {nil, true} -> "#{@input_id}-error"
+                {_, false} -> "#{@input_id}-reason"
+                {_, true} -> "#{@input_id}-reason #{@input_id}-error"
+              end
+            }
             {@rest}
           />
           <span class="lui-switch-track" data-scope="switch" data-part="control" aria-hidden="true">
@@ -132,6 +142,7 @@ defmodule LanternUI.Components.Switch do
         </Form.label>
       </div>
       <p :if={@description} class="lui-description">{@description}</p>
+      <p :if={@reason} id={"#{@input_id}-reason"} class="lui-description">{@reason}</p>
       <Form.error :for={msg <- @errors} id={@input_id && "#{@input_id}-error"}>{msg}</Form.error>
     </div>
     """
