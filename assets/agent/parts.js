@@ -146,13 +146,21 @@ export const LanternAgentGlide = {
   },
 }
 
+function saveText(text, name) {
+  const href = URL.createObjectURL(new Blob([text], { type: "text/plain" }))
+  Object.assign(document.createElement("a"), { href, download: name }).click()
+  setTimeout(() => URL.revokeObjectURL(href), 1000)
+  return true
+}
+
 export const LanternAgentCopy = {
   mounted() {
     this.el.addEventListener("click", async () => {
       const source = document.getElementById(this.el.dataset.from)
       // `innerText` breaks lines as they are on screen, and code brings its own line breaks.
       const text = source.dataset.luiCopy ?? (source.tagName === "PRE" ? source.textContent : source.innerText)
-      const copied = await copyText(text, this.el)
+      const { download } = this.el.dataset
+      const copied = download ? saveText(text, download) : await copyText(text, this.el)
       if (this.gone) return
       this.say(copied, copied ? "copiedText" : "failedText")
       clearTimeout(this.timer)
