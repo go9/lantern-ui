@@ -11,8 +11,8 @@ defmodule LanternUI.QA.FlowCanvasLive do
     %{id: "logs", label: "logs", accepts: ["app"]}
   ]
   @edges [
-    %{source: "repo", target: "web"},
-    %{source: "web", target: "main", label: "DATABASE_URL"}
+    %{source: "repo", target: "web", line: "live"},
+    %{source: "web", target: "main", label: "DATABASE_URL", line: "dashed"}
   ]
 
   def mount(params, _session, socket) do

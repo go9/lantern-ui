@@ -76,6 +76,8 @@ defmodule LanternUI.QA.Router do
   import Phoenix.LiveView.Router
 
   pipeline :browser do
+    # Without it the first render, over HTTP, does not see what is after the question mark.
+    plug(:fetch_query_params)
     plug(:fetch_session)
     plug(:put_root_layout, html: {LanternUI.QA.Layouts, :root})
     plug(:protect_from_forgery)

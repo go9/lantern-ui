@@ -13,6 +13,7 @@ defmodule LanternUI.Components.FlowCanvas do
   alias LanternUI.Class
   alias LanternUI.Components.{Button, Icon}
   alias LanternUI.{FlowLayout, Shared}
+  alias Phoenix.LiveView.JS
 
   @pad 32
 
@@ -142,7 +143,8 @@ defmodule LanternUI.Components.FlowCanvas do
 
   attr(:storage_key, :string,
     default: nil,
-    doc: "Keep moved boxes in this browser, under this name, for the next visit."
+    doc:
+      "Without `on_move`: keep moved boxes in this browser, under this name, for the next visit."
   )
 
   attr(:readonly, :boolean,
@@ -201,7 +203,11 @@ defmodule LanternUI.Components.FlowCanvas do
         tabindex="0"
         style={@view}
       >
-        <div class="lui-flow-world" data-part="world">
+        <div
+          class="lui-flow-world"
+          data-part="world"
+          phx-mounted={JS.ignore_attributes("data-ready")}
+        >
           <svg class="lui-flow-lines" marker-end={"url(##{@id}-arrow)"} aria-hidden="true">
             <marker
               id={"#{@id}-arrow"}
@@ -276,27 +282,7 @@ defmodule LanternUI.Components.FlowCanvas do
           </Button.button>
         </div>
       </div>
-      <div class="lui-flow-tools">
-        <Button.button
-          size="sm"
-          variant="surface"
-          type="button"
-          data-part="reset"
-          hidden={!(@on_reset && !@readonly && Enum.any?(@boxes, & &1.placed))}
-        >
-          {say("Reset layout")}
-        </Button.button>
-        <Button.button
-          :for={{part, label, icon} <- tools()}
-          size="icon-sm"
-          variant="surface"
-          type="button"
-          data-part={part}
-          aria-label={say(label)}
-        >
-          <Icon.icon name={icon} />
-        </Button.button>
-      </div>
+      <.tools reset={@on_reset && !@readonly && Enum.any?(@boxes, & &1.placed)} />
       <.spoken
         id={@id}
         lines={@lines}
@@ -307,12 +293,38 @@ defmodule LanternUI.Components.FlowCanvas do
     """
   end
 
-  defp tools,
-    do: [
-      {"zoom-out", "Zoom out", "minus"},
-      {"zoom-in", "Zoom in", "plus"},
-      {"fit", "Fit to view", "arrows-pointing-out"}
-    ]
+  defp tools(assigns) do
+    assigns =
+      assign(assigns, :views, [
+        {"zoom-out", "Zoom out", "minus"},
+        {"zoom-in", "Zoom in", "plus"},
+        {"fit", "Fit to view", "arrows-pointing-out"}
+      ])
+
+    ~H"""
+    <div class="lui-flow-tools">
+      <Button.button
+        size="sm"
+        variant="surface"
+        type="button"
+        data-part="reset"
+        hidden={!@reset}
+      >
+        {say("Reset layout")}
+      </Button.button>
+      <Button.button
+        :for={{part, label, icon} <- @views}
+        size="icon-sm"
+        variant="surface"
+        type="button"
+        data-part={part}
+        aria-label={say(label)}
+      >
+        <Icon.icon name={icon} />
+      </Button.button>
+    </div>
+    """
+  end
 
   # The live region, which is also the note at the top, and what only a screen reader gets.
   defp spoken(assigns) do

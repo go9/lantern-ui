@@ -139,7 +139,12 @@ export const LanternFlowCanvas = {
       this.observer = new this.win.ResizeObserver(() => this.fitted && this.view && !this.gesture && !this.link && this.show(this.best()))
       this.observer.observe(this.el)
     }
+    this.direct()
     this.updated()
+  },
+
+  direct() {
+    this.rtl = this.win.getComputedStyle(this.el).direction === "rtl"
   },
 
   destroyed() {
@@ -154,11 +159,15 @@ export const LanternFlowCanvas = {
 
   beforeUpdate() {
     this.focused = this.el.contains(this.el.ownerDocument.activeElement)
+    this.direct()
     this.view ??= this.now() // the style sheet would follow the new layout
   },
 
   updated() {
     const before = this.boxes
+    // First everything back in place, and nothing that measures: the browser would draw the
+    // places of the server, and slide from there.
+    if (this.view) this.show(this.view)
     this.read()
     this.arrange()
     const { gesture } = this
@@ -199,7 +208,6 @@ export const LanternFlowCanvas = {
 
   // What the server rendered. Its places are in --x and --y; the hook writes `translate`.
   read() {
-    this.rtl = this.win.getComputedStyle(this.el).direction === "rtl"
     this.lines = [...this.el.querySelectorAll("[data-source]")].map((el) => {
       const { source: from, target: to } = el.dataset
       return { el, from, to, key: keyOf(from, to) }
@@ -255,7 +263,9 @@ export const LanternFlowCanvas = {
       else delete box.el.dataset.can
     }
     const placed = this.el.dataset.onReset && this.el.querySelector("[data-placed]")
-    this.part("reset").hidden = this.fixed() || (!placed && !Object.keys(this.moved).some((id) => this.boxes.has(id)))
+    // Somebody moved a box, or the layout has a better place for one since there are other lines.
+    const untidy = [...this.boxes.values()].some(({ x, y, given }) => x !== given.x || y !== given.y)
+    this.part("reset").hidden = this.fixed() || (!placed && !untidy)
     this.drawLink()
     this.drawPicked()
   },
@@ -265,6 +275,7 @@ export const LanternFlowCanvas = {
   /** Puts a view on the page and keeps it. */
   show(view) {
     this.view = view
+    this.part("world").toggleAttribute("data-ready", true) // from here on it moves smoothly; the first view is just there
     const { style } = this.part("view")
     style.setProperty("--x", `${view.x}px`)
     style.setProperty("--y", `${view.y}px`)
@@ -365,7 +376,7 @@ export const LanternFlowCanvas = {
     this.drawPicked()
   },
 
-  /** After a move: keep the place in the browser, on the server, or both. */
+  /** After a move: keep the place on the server, or else in the browser. */
   save(id) {
     const { onMove } = this.el.dataset
     this.keep()
@@ -381,9 +392,7 @@ export const LanternFlowCanvas = {
     this.unsaved.delete(id)
     const { live, kind, box } = this.gesture ?? {}
     if (live && kind === "move" && box === id) return // held again, and saved again after that
-    if (this.el.dataset.storageKey && !this.boxes.get(id)?.placed) return
     delete this.moved[id]
-    this.keep()
     this.refresh()
   },
 
@@ -404,9 +413,9 @@ export const LanternFlowCanvas = {
   },
 
   storage(use) {
-    const key = this.el.dataset.storageKey
+    const { storageKey: key, onMove } = this.el.dataset
     try {
-      return key ? use(this.win.localStorage, `lui-flow:${key}`) : null
+      return key && !onMove ? use(this.win.localStorage, `lui-flow:${key}`) : null
     } catch {
       return null // blocked, full or not ours: moving still works
     }

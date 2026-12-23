@@ -12,11 +12,12 @@ const browser = await puppeteer.launch({
 })
 
 // One open page with short names for what every test does.
-async function visit(query = "", { width = 1000, height = 700, touch = false, script = true, motion = "reduce" } = {}) {
+async function visit(query = "", { width = 1000, height = 700, touch = false, script = true, motion = "reduce", early } = {}) {
   const page = await browser.newPage()
   const errors = []
   page.on("pageerror", (error) => errors.push(error.message))
   await page.setJavaScriptEnabled(script)
+  if (early) await page.evaluateOnNewDocument(early)
   await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: motion }])
   await page.setViewport({ width, height, hasTouch: touch, isMobile: touch })
   await page.goto(`${BASE}/flow_canvas?${query}`)
@@ -80,6 +81,28 @@ const tests = {
       await sleep(100)
       for (const id of ["repo", "main"]) same(await t.box(id), await plain.box(id), `${id} after a resize from ${width}`)
       await plain.page.close()
+      await t.page.close()
+    }
+  },
+
+  "nothing slides or jumps while the page loads": async () => {
+    // The place of the canvas in every frame, read after the frame has been drawn.
+    const early = () => {
+      window.places = []
+      const { port1, port2 } = new MessageChannel()
+      port1.onmessage = () => {
+        const world = document.querySelector('#flow [data-part="world"]')
+        const at = world && getComputedStyle(world).transform
+        if (at && window.places.at(-1) !== at) window.places.push(at)
+        requestAnimationFrame(() => port2.postMessage(0))
+      }
+      port2.postMessage(0)
+    }
+    for (let i = 0; i < 3; i++) {
+      const t = await visit("many=1", { motion: "no-preference", early })
+      await sleep(250)
+      const places = await t.page.evaluate(() => window.places)
+      assert.equal(places.length, 1, places.join("  "))
       await t.page.close()
     }
   },
@@ -417,8 +440,17 @@ const tests = {
         await sleep(16)
       }
       await touchscreen.touchEnd()
-      await sleep(400)
+      await sleep(100)
+      await still()
     }
+    // A quick swipe rolls on after the finger is gone, for as long as it likes, also through a scrollTo.
+    const still = () =>
+      t.page.evaluate(async () => {
+        for (let same = 0, last = scrollY; same < 15; last = scrollY) {
+          await new Promise(requestAnimationFrame)
+          same = scrollY === last ? same + 1 : 0
+        }
+      })
     const repo = await t.box("repo")
     await slide(repo, { x: repo.x, y: repo.y - 120 })
     assert.ok((await t.page.evaluate(() => scrollY)) > 60, "a swipe on a box scrolls the page")
@@ -699,6 +731,20 @@ const tests = {
     assert.equal(await plain.page.$("#flow [data-picked]"), null)
     assert.equal(await plain.page.$('#flow [data-part="line"]'), null)
     await plain.page.close()
+    return t
+  },
+
+  "a dashed or live line can be hit anywhere": async () => {
+    const t = await visit("cut=1")
+    const missed = await t.page.$$eval("#flow [data-source]", (lines) => lines.flatMap((line) => {
+      const path = line.querySelector(".lui-flow-hit")
+      const [length, screen] = [path.getTotalLength(), path.getScreenCTM()]
+      // Not at the ends: the handles are there.
+      return Array.from({ length: 60 }, (_, i) => path.getPointAtLength(20 + ((length - 40) * i) / 59).matrixTransform(screen))
+        .filter(({ x, y }) => document.elementFromPoint(x, y)?.closest("[data-source]") !== line)
+        .map(({ x }) => `${line.dataset.line} at ${Math.round(x)}`)
+    }))
+    assert.deepEqual(missed, [])
     return t
   },
 

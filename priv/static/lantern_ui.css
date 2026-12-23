@@ -6099,7 +6099,7 @@ a.lui-matrix-state:focus-visible, a.lui-matrix-name:focus-visible {
 .lui-flow-world { position: absolute; top: 0; inset-inline-start: 0; transform-origin: 0 0; transform: translate(calc(var(--x) * var(--d)), var(--y)) scale(var(--z)); }
 .lui-flow-lines { position: absolute; width: 1px; height: 1px; overflow: visible; transform-origin: 0 0; scale: var(--d) 1; pointer-events: none; fill: none; stroke: var(--lantern-fg-subtle); stroke-width: 1.5; }
 .lui-flow-lines marker { stroke: context-stroke; }
-.lui-flow-lines :is([data-line="dashed"], [data-line="live"]) path { stroke-dasharray: 6 4; }
+.lui-flow-lines :is([data-line="dashed"], [data-line="live"]) path:first-child { stroke-dasharray: 6 4; }
 .lui-flow-lines :is([data-lit], [data-picked], g:has(.lui-flow-hit:hover), [data-part="draft"]) { stroke: var(--lantern-accent); stroke-width: 2; }
 .lui-flow-lines text { fill: var(--lantern-fg-muted); stroke: var(--lantern-surface-sunken); stroke-width: 9; paint-order: stroke; font-size: var(--lantern-text-sm); text-anchor: middle; dominant-baseline: central; transform-box: fill-box; transform-origin: center; scale: var(--d) 1; }
 .lui-flow-lines .lui-flow-hit { stroke: transparent; stroke-width: 16; marker: none; pointer-events: stroke; cursor: pointer; }
@@ -6130,8 +6130,8 @@ a.lui-matrix-state:focus-visible, a.lui-matrix-name:focus-visible {
 .lui-flow[data-linking] .lui-flow-view { cursor: crosshair; }
 @keyframes lui-flow { to { stroke-dashoffset: -10; } }
 @media (prefers-reduced-motion: no-preference) {
-  .lui-flow-lines [data-line="live"] path { animation: lui-flow 0.6s linear infinite; }
-  .lui-flow:not([data-busy]) :is(.lui-flow-world, .lui-flow-node, .lui-flow-lines [data-line] path) { transition: transform 0.2s, translate 0.2s, d 0.2s; }
+  .lui-flow-lines [data-line="live"] path:first-child { animation: lui-flow 0.6s linear infinite; }
+  .lui-flow:not([data-busy]) :is(.lui-flow-world[data-ready], [data-ready] .lui-flow-node, [data-ready] [data-line] path) { transition: transform 0.2s, translate 0.2s, d 0.2s; }
 }
 
 /* Epic loop pieces: status trail, step glyph, decision row, passage, agent rail. */

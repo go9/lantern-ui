@@ -217,6 +217,18 @@ test("on_move: when the server has answered, its place counts", async () => {
   assert.equal(t.find('[data-part="status"]').textContent, "No.")
 })
 
+test("on_move with storage_key: the browser keeps nothing the server refused", async () => {
+  const attrs = 'data-on-move="move" data-storage-key="places"'
+  const t = mount(page(attrs), { stored: '{"worker":{"x":5,"y":6}}' })
+  assert.equal(t.find('[data-node="worker"]').style.translate, "", "an old place in the browser is not above the server")
+  keydown(t.box("web"), "ArrowRight")
+  await wait(300)
+  t.reply({ error: "Boxes are locked." })
+  assert.equal(t.find('[data-node="web"]').style.translate, "")
+  const kept = t.window.localStorage.getItem("lui-flow:places")
+  assert.equal(mount(page(attrs), { stored: kept }).find('[data-node="web"]').style.translate, "", "also after a reload")
+})
+
 test("two boxes moved one after the other are both saved", async () => {
   const t = mount(page('data-on-move="move"'))
   keydown(t.box("web"), "ArrowDown")
@@ -232,10 +244,11 @@ test("boxes that people have seen stay when the layout changes", () => {
   const at = (id) => t.find(`[data-node="${id}"]`).style.translate
   assert.equal(at("web"), "300px 0px")
   assert.equal(at("new"), "560px 0px", "as far from its neighbour as in the layout")
+  assert.equal(t.find('[data-part="reset"]').hidden, false, "the layout has a tidier place for web")
   t.patch(page("", 340))
-  keydown(t.box("web"), "ArrowDown")
   t.find('[data-part="reset"]').click()
   assert.equal(at("web"), "", "Reset layout takes the new layout")
+  assert.equal(t.find('[data-part="reset"]').hidden, true)
 })
 
 test("readonly: no box moves", () => {
