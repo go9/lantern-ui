@@ -1833,6 +1833,7 @@
   font-size: var(--lui-table-head-font, var(--lantern-text-sm)); font-weight: 550; text-align: left;
   height: var(--lui-table-head-h, auto);
   padding: var(--lui-table-cell-py, 0.35rem) var(--lui-table-cell-px, 0.7rem); border-bottom: 1px solid var(--lantern-border); white-space: nowrap; }
+.lui-td time { white-space: nowrap; }
 .lui-td { padding: var(--lui-table-cell-py, 0.35rem) var(--lui-table-cell-px, 0.7rem); border-bottom: 1px solid var(--lantern-border);
   color: var(--lantern-fg); }
 .lui-tr:last-child .lui-td { border-bottom: none; }
