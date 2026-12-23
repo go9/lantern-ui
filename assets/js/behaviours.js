@@ -131,6 +131,7 @@ function restoreAll(doc) {
   try {
     doc.querySelectorAll("[data-lantern-persist]").forEach(restorePersist)
     doc.querySelectorAll("[data-lantern-list-nav]").forEach(initList)
+    doc.querySelectorAll("[data-lantern-draft]").forEach(restoreDraft)
   } finally {
     applying = false
   }
@@ -158,6 +159,8 @@ export function installBehaviours(doc = typeof document === "undefined" ? null :
   doc.addEventListener("keydown", onListNavKey, true)
   doc.addEventListener("click", onPersistClick)
   doc.addEventListener("input", onColor)
+  doc.addEventListener("input", onDraft)
+  doc.defaultView?.addEventListener("phx:lantern:clear-field", ({ detail }) => clearField(doc, detail.id))
   doc.addEventListener("change", onColor)
   doc.addEventListener("change", onSettingsNav)
   restoreAll(doc)
@@ -171,6 +174,28 @@ export function installBehaviours(doc = typeof document === "undefined" ? null :
     timer = setTimeout(() => restoreAll(doc), 0)
   })
   mo.observe(doc.documentElement, { childList: true, subtree: true })
+}
+
+// What people typed in a field with a `draft`, until `LanternUI.clear_field`.
+const draftKey = (field) => `draft:${field.dataset.lanternDraft}`
+
+function onDraft({ target }) {
+  if (target.matches?.("[data-lantern-draft]")) writePersist(target, draftKey(target), target.value)
+}
+
+function restoreDraft(field) {
+  const draft = readPersist(field, draftKey(field))
+  // Only over what the server sent. What people typed since then stays.
+  if (!draft || field.value !== field.defaultValue || draft === field.value) return
+  field.value = draft
+  field.dispatchEvent(new field.ownerDocument.defaultView.Event("input", { bubbles: true }))
+}
+
+function clearField(doc, id) {
+  const field = doc.getElementById(id)
+  if (!field) return
+  field.value = ""
+  if (field.dataset.lanternDraft) writePersist(field, draftKey(field), "")
 }
 
 // The areas of a settings page as one select, for a phone: it presses the link of the same place.

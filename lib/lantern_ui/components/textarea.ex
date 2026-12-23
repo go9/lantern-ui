@@ -19,6 +19,12 @@ defmodule LanternUI.Components.Textarea do
       <.textarea field={@form[:bio]} label="Bio" help_text="A short intro." rows={5} />
       <.textarea name="notes" value={@notes} aria-label="Notes" />
       <.textarea name="reply" aria-label="Reply" rows={2} max_rows={8} />
+
+  With a `draft` the browser keeps a text that was not sent, over a reload or a crash. The name
+  says what it is about. `LanternUI.clear_field(socket, "reply")` empties the field and forgets
+  the draft, once you have saved it:
+
+      <.textarea id="reply" name="reply" label="Reply" draft={"reply-\#{@order.id}"} />
   """
   attr(:id, :any, default: nil, doc: "Element id; derived from field when omitted.")
   attr(:name, :any, default: nil, doc: "Form input name; derived from field when omitted.")
@@ -36,6 +42,13 @@ defmodule LanternUI.Components.Textarea do
   attr(:rows, :integer, default: 4, doc: "Visible row count for the textarea.")
   attr(:max_rows, :integer, default: nil, doc: "Grow with the text up to this many rows.")
   attr(:size, :string, default: "md", values: @sizes, doc: "Control density / type scale.")
+  attr(:mono, :boolean, default: false, doc: "Fixed-width text in the field, for code.")
+
+  attr(:draft, :string,
+    default: nil,
+    doc: "Name under which the browser keeps the text. Not for secrets."
+  )
+
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
 
   attr(:field, Phoenix.HTML.FormField,
@@ -58,7 +71,7 @@ defmodule LanternUI.Components.Textarea do
     assigns = Shared.assign_errors(assigns)
 
     ~H"""
-    <div class={Class.merge(["lui-field", @class])} data-size={@size || "md"}>
+    <div class={Class.merge(["lui-field", @class])} data-size={@size || "md"} data-mono={@mono}>
       <Form.label :if={@label} for={@id} sublabel={@sublabel}>{@label}</Form.label>
       <p :if={@description} id={@id && "#{@id}-description"} class="lui-description">
         {@description}
@@ -70,6 +83,7 @@ defmodule LanternUI.Components.Textarea do
         rows={@rows || 4}
         disabled={@disabled}
         class="lui-textarea"
+        data-lantern-draft={@draft}
         data-invalid={@invalid? || nil}
         aria-label={!@id && @label}
         aria-invalid={@invalid? && "true"}

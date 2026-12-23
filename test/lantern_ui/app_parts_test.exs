@@ -260,4 +260,69 @@ defmodule LanternUI.AppPartsTest do
       assert text(doc, "##{id}") =~ "Task 1"
     end
   end
+
+  describe "select" do
+    defp status(assigns) do
+      ~H"""
+      <.select
+        id="s"
+        name="s"
+        value="todo"
+        native={@native}
+        variant="text"
+        options={[
+          {"Open", [%{label: "To do", value: "todo", mark: "!"}, "Doing"]},
+          {"Closed", [{"Done", "done"}]}
+        ]}
+      >
+        <:option :let={option}><b>{option[:mark]}</b>{option.label}</:option>
+      </.select>
+      """
+    end
+
+    test "groups, content of its own in the list and on the button" do
+      doc = doc(&status/1, native: false)
+      assert Floki.attribute(doc, "[role=group]", "aria-label") == ["Open", "Closed"]
+      assert text(doc, "[role=group]:first-child [aria-selected=true] b") == "!"
+      assert text(doc, ".lui-select-value b") == "!"
+      assert Floki.attribute(doc, "[role=option]", "data-label") == ["To do", "Doing", "Done"]
+      assert Floki.attribute(doc, "select option[selected]", "value") == ["todo"]
+      assert Floki.find(doc, ".lui-field[data-variant=text]") != []
+    end
+
+    test "native has optgroups" do
+      doc = doc(&status/1, native: true)
+      assert Floki.attribute(doc, "optgroup", "label") == ["Open", "Closed"]
+      assert Floki.attribute(doc, "optgroup option", "value") == ["todo", "Doing", "done"]
+    end
+  end
+
+  describe "editable" do
+    test "a text with a button, and a closed field with the same value" do
+      doc = doc(&editable/1, value: "Lamp", label: "Title", on_save: "rename", tag: "h1")
+      assert text(doc, "h1 > button") == "Lamp"
+      assert Floki.attribute(doc, "input[hidden]", "value") == ["Lamp"]
+      assert Floki.attribute(doc, "input", "aria-label") == ["Title"]
+    end
+
+    test "empty it has a name and an invitation, disabled it is only text" do
+      empty = doc(&editable/1, value: nil, label: "Parent", on_save: "x")
+      assert text(empty, "button") =~ ~r/Parent\s*Add/
+      off = doc(&editable/1, value: "Lamp", label: "Title", on_save: "x", disabled: true)
+      assert Floki.find(off, "button, input, [phx-hook]") == []
+      assert text(off, ".lui-editable-text") == "Lamp"
+    end
+
+    test "an error is tied to the field" do
+      doc = doc(&editable/1, id: "t", value: "x", label: "Title", on_save: "x", error: "Taken")
+      assert Floki.attribute(doc, "input", "aria-describedby") == ["t-error"]
+      assert text(doc, "#t-error") == "Taken"
+    end
+  end
+
+  test "input gives a textarea its draft and its font" do
+    doc = doc(fn assigns -> ~H|<.input type="textarea" name="a" draft="a-1" mono />| end)
+    assert Floki.attribute(doc, "textarea", "data-lantern-draft") == ["a-1"]
+    assert Floki.find(doc, ".lui-field[data-mono]") != []
+  end
 end

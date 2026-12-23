@@ -150,6 +150,7 @@ defmodule LanternUI.Components.Form do
   attr(:description, :string, default: nil, doc: "Helper text under the label stack.")
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
   attr(:size, :string, default: "md", values: @sizes, doc: "Control density / type scale.")
+  attr(:mono, :boolean, default: false, doc: "Fixed-width text in the field, for code and keys.")
   attr(:disabled, :boolean, default: false, doc: "Render disabled and non-interactive.")
 
   attr(:field, Phoenix.HTML.FormField,
@@ -196,7 +197,7 @@ defmodule LanternUI.Components.Form do
 
   attr(:rest, :global,
     include:
-      ~w(accept autocomplete autofocus capture checked cols form inputmode list max max_rows
+      ~w(accept autocomplete autofocus capture checked cols draft form inputmode list max max_rows
                 maxlength min minlength multiple pattern placeholder readonly required rows step),
     doc: "Arbitrary HTML/`phx-*` attributes passed through."
   )
@@ -245,6 +246,7 @@ defmodule LanternUI.Components.Form do
       help_text={@help_text}
       errors={@errors}
       size={@size}
+      mono={@mono}
       disabled={@disabled}
       class={@class}
       rows={@rest[:rows] || 4}
@@ -303,7 +305,7 @@ defmodule LanternUI.Components.Form do
     assigns = Shared.assign_errors(assigns)
 
     ~H"""
-    <div class={Class.merge(["lui-field", @class])} data-size={@size || "md"}>
+    <div class={Class.merge(["lui-field", @class])} data-size={@size || "md"} data-mono={@mono}>
       <.label :if={@label} for={@id} sublabel={@sublabel}>{@label}</.label>
       <p :if={@description} id={@ref && "#{@ref}-description"} class="lui-description">
         {@description}

@@ -79,6 +79,7 @@ defmodule LanternUI do
     table: LanternUI.Components.Table,
     matrix_table: LanternUI.Components.MatrixTable,
     tabs: LanternUI.Components.Tabs,
+    prose: LanternUI.Components.Prose,
     secret_dialog: LanternUI.Components.SecretDialog,
     select: LanternUI.Components.Select,
     pagination: LanternUI.Components.Pagination,
@@ -89,6 +90,7 @@ defmodule LanternUI do
     slider: LanternUI.Components.Slider,
     radio: LanternUI.Components.Radio,
     textarea: LanternUI.Components.Textarea,
+    editable: LanternUI.Components.Editable,
     color_input: LanternUI.Components.ColorInput,
     alert: LanternUI.Components.Alert,
     autocomplete: LanternUI.Components.Autocomplete,
@@ -195,6 +197,16 @@ defmodule LanternUI do
   """
   def show_secret(%Phoenix.LiveView.Socket{} = socket, id, value) when is_binary(value),
     do: Phoenix.LiveView.push_event(socket, "lantern:secret", %{id: id, value: value})
+
+  @doc """
+  Empties a field by its id, also while people are in it, and forgets its `draft`.
+
+      {:noreply, socket |> assign(comments: comments) |> LanternUI.clear_field("reply")}
+
+  Without it a field that has the focus keeps its text, because LiveView does not touch it.
+  """
+  def clear_field(%Phoenix.LiveView.Socket{} = socket, id) when is_binary(id),
+    do: Phoenix.LiveView.push_event(socket, "lantern:clear-field", %{id: id})
 
   @doc """
   Push a toast notification to a `LanternUI.Components.Toast.toast_group/1`.

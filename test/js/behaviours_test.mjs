@@ -209,3 +209,38 @@ test("split bundle shares floating-ui in one chunk and keeps the public import s
   assert.match(bundle, /export\s*\{[^}]*\bHooks\b/)
   assert.match(bundle, /export\s*\{[^}]*installBehaviours/)
 })
+
+test("a draft comes back after a reload, and clear_field forgets it", () => {
+  const html = `<form><textarea id="reply" data-lantern-draft="r-1"></textarea></form>`
+  const first = withDoc(html)
+  const typed = first.document.getElementById("reply")
+  typed.value = "Half a"
+  typed.dispatchEvent(new first.window.Event("input", { bubbles: true }))
+  const kept = first.window.localStorage.getItem("lantern:persist:draft:r-1")
+  assert.equal(kept, "Half a")
+  // The same page again: only what is kept in the browser is there.
+  typed.form.innerHTML = typed.outerHTML
+  const field = first.document.getElementById("reply")
+  let heard = 0
+  field.addEventListener("input", () => heard++)
+  first.window.dispatchEvent(new first.window.Event("phx:page-loading-stop"))
+  assert.equal(field.value, "Half a")
+  assert.equal(heard, 1)
+  first.window.dispatchEvent(new first.window.CustomEvent("phx:lantern:clear-field", { detail: { id: "reply" } }))
+  assert.equal(field.value, "")
+  first.window.dispatchEvent(new first.window.Event("phx:page-loading-stop"))
+  assert.equal(field.value, "")
+  first.unmount()
+})
+
+test("the select of a settings page presses the link of the same place", () => {
+  const ctx = withDoc(`<div class="lui-settings-page"><nav><a class="lui-settings-nav-item">A</a><a class="lui-settings-nav-item">B</a></nav>
+    <select data-lantern-settings-nav><option>A</option><optgroup label="G"><option>B</option></optgroup></select></div>`)
+  const pressed = []
+  ctx.document.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => pressed.push(a.textContent)))
+  const select = ctx.document.querySelector("select")
+  select.selectedIndex = 1
+  select.dispatchEvent(new ctx.window.Event("change", { bubbles: true }))
+  assert.deepEqual(pressed, ["B"])
+  ctx.unmount()
+})

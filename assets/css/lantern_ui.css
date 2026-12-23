@@ -5695,6 +5695,21 @@ a.lui-matrix-state:focus-visible, a.lui-matrix-name:focus-visible {
 .lui-select-group-label { padding: 0.5rem 0.6rem 0.25rem; font-size: var(--lantern-text-caption, 0.75rem); font-weight: 500; color: var(--lantern-fg-muted); }
 .lui-select-group:not(:has(> .lui-select-option:not([hidden]))) { display: none; }
 
+/* ── Editable: the text and its field have the same place and size ── */
+.lui-editable { min-width: 0; font-size: var(--lantern-text); color: var(--lantern-fg); }
+.lui-editable-text { display: block; margin: 0; font: inherit; letter-spacing: inherit; }
+.lui-editable-text[hidden], .lui-editable-input[hidden] { display: none; }
+.lui-editable :is(button, input) { box-sizing: border-box; margin: 0 -0.375rem; padding: 0.125rem 0.375rem; border: 1px solid transparent; border-radius: var(--lantern-radius-sm); background: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: start; }
+.lui-editable-text > button { max-width: calc(100% + 0.75rem); overflow-wrap: anywhere; white-space: normal; cursor: text; }
+.lui-editable-text > button:hover { background: var(--lui-hover, var(--lantern-surface-sunken)); }
+.lui-editable-text > [data-empty] { color: var(--lantern-fg-subtle, var(--lantern-fg-muted)); }
+.lui-editable-input { width: calc(100% + 0.75rem); }
+.lui-editable .lui-editable-input { border-color: var(--lui-control-border, var(--lantern-border)); background: var(--lantern-surface-raised); }
+.lui-editable .lui-editable-input[aria-invalid] { border-color: var(--lantern-danger); }
+.lui-editable-input[aria-busy] { opacity: 0.6; }
+.lui-editable :is(button, input):focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: 0; }
+.lui-editable > .lui-error { margin-top: 0.25rem; font-weight: 400; letter-spacing: normal; }
+
 /* ── Empty state in a frame ── */
 .lui-empty[data-framed] { padding-block: 3rem; border: 1px dashed var(--lantern-border-strong, var(--lantern-border)); border-radius: var(--lantern-radius); }
 
