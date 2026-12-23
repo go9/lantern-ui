@@ -27,8 +27,7 @@ Every page is `<Layouts.app>` around one `<.page_shell layout="strip">`, which h
 | a few rows inside a page | `table`, or `list_row` when a row is one line | `data_table` |
 | the status filter of a list, up to five values | `:tab` of `data_table` with `count` | `:filter` for the same field as well |
 | other filters | `:filter` of `data_table` | your own selects above the table |
-| the facts of one record | `description_list`, in the `:rail` of `detail_layout` | a `card` per fact, a table |
-| a panel that people fold away and that stays so | `side_panel` with `side_panel_toggle` | `sheet`, a `div` you hide |
+| a side panel with the facts of one record | `:rail` of `detail_layout`, with a `description_list` | `side_panel`, a `card` per fact, a table |
 | a part of a page | `page_section` | `card` |
 | one thing among others like it, or a chart | `card`, `chart_card` | a card around the whole page |
 | views of one thing | `tabs_list` with `patch` | tabs over different things |

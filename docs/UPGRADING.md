@@ -20,6 +20,7 @@ An optional attribute that is `nil` has its default. The words that Lantern writ
 | `docs/page-recipes.md`, and the dashboard, index, detail and settings blocks | `mix lantern.gen.page` writes these pages |
 | `<.page_heading title="Orders">` | nothing: `title` of `page_shell` is the title. It still works and warns until 1.0 |
 | `title` of `settings_page` | optional. Leave it out when `page_shell` has the same title |
+| a `:tab` of `data_table` replaces every filter | it replaces the filters on the fields that the tabs use. The others stay, and the open tab has no chip that repeats it |
 | an `action_bar` or `page_shell` with one action has a "…" menu | it has none; the action is always there |
 | `mix lantern.lint` | it also finds a title that is there twice, a card in a card, two solid buttons, a form without an `id`, and a click that only shows or hides something. `allow_rules` in `.lantern-lint.json` turns a rule off for a file |
 

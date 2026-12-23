@@ -28,7 +28,6 @@ Treat them as input from a stranger: allow the fields you know, and never `Strin
 
 - Dialogs: `phx-click={LanternUI.open_dialog("delete")}`, and `LanternUI.close_dialog("delete") |> JS.push("delete")` on the button that does it.
 - Menus, popovers, accordions and tooltips open by themselves.
-- The exception is `side_panel`, whose `open` is an assign. Its toggle needs `phx-click="toggle_panel"`, and sends `set_panel` with `%{"open" => open}` when the browser remembers another choice: handle both.
 - A small thing of your own: `JS.toggle/1`, `JS.toggle_class/2`.
 
 ## Long and live lists
