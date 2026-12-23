@@ -103,6 +103,8 @@
   --lantern-danger-fg: #ffffff;
   --lantern-success: var(--success, var(--lantern-light-success));
   --lantern-warning: var(--warning, var(--lantern-light-warning));
+  --lantern-success-fg: #ffffff;
+  --lantern-warning-fg: #ffffff;
   /* info is blue, not the brand colour: accent-as-info read as an error next to danger */
   --lantern-info: var(--info, var(--lantern-light-info));
 
@@ -238,6 +240,8 @@
   --lantern-danger: var(--danger, var(--lantern-light-danger));
   --lantern-success: var(--success, var(--lantern-light-success));
   --lantern-warning: var(--warning, var(--lantern-light-warning));
+  --lantern-success-fg: #ffffff;
+  --lantern-warning-fg: #ffffff;
   --lantern-info: var(--info, var(--lantern-light-info));
   --lantern-chart-1: var(--chart-1, oklch(0.646 0.222 41.116));
   --lantern-chart-2: var(--chart-2, oklch(0.6 0.118 184.704));
@@ -290,6 +294,8 @@
   --lantern-danger: var(--danger, var(--lantern-dark-danger));
   --lantern-success: var(--success, var(--lantern-dark-success));
   --lantern-warning: var(--warning, var(--lantern-dark-warning));
+  --lantern-success-fg: #09090b;
+  --lantern-warning-fg: #09090b;
   --lantern-info: var(--info, var(--lantern-dark-info));
   --lantern-chart-1: var(--chart-1, oklch(0.7 0.18 41.116));
   --lantern-chart-2: var(--chart-2, oklch(0.7 0.12 184.704));
@@ -337,6 +343,8 @@
     --lantern-danger: var(--danger, var(--lantern-dark-danger));
     --lantern-success: var(--success, var(--lantern-dark-success));
     --lantern-warning: var(--warning, var(--lantern-dark-warning));
+    --lantern-success-fg: #09090b;
+    --lantern-warning-fg: #09090b;
     --lantern-info: var(--info, var(--lantern-dark-info));
     --lantern-chart-1: var(--chart-1, oklch(0.7 0.18 41.116));
     --lantern-chart-2: var(--chart-2, oklch(0.7 0.12 184.704));

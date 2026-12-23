@@ -12,6 +12,7 @@ All notable changes to this project are documented here. The format follows
 - `icon_button`, `segmented`, `progress_ring` and `property_row` go away in 1.0. The warnings said 0.9.0, which is out.
 - A sheet that the server closes disappears at once instead of sliding out. Closing it in the browser still animates.
 - Generated ids start with `lui-` everywhere (accordion ids did not), and a `command_group` names itself with `aria-label`.
+- Solid success and warning buttons and solid badges take their text color from tokens (new: `--lantern-success-fg`, `--lantern-warning-fg`), so it is dark on a dark theme. It was always white.
 
 ### Fixed
 - `select`: the first pick on an empty select stayed empty when its form had no `phx-change`, and a multi-select lost the `[]` in its name. 0.9.0 and 0.10.0 have this bug; in 0.9.0 it hits every form.
