@@ -108,6 +108,7 @@ All notable changes to this project are documented here. The format follows
 - `button`: `info` is blue. It used the accent color.
 - `button`: a pressed toggle has a tinted background in every variant. It was only colored text, unreadable on `solid`.
 - Text on a solid `danger` button or badge is dark on a dark theme (3.8:1 before, 5.3:1 now), also in the `shadcn` preset.
+- `button` with `phx-click` and no `type` is `type="button"`, so a "Cancel" in a form no longer submits it. Write `type="submit"` for one that does both.
 - `button`: a disabled link has no `href`, so a screen reader cannot follow it either. It has `role="link"` instead of `tabindex="-1"`.
 - `button`: `href` is typed `:string`, like `navigate` and `patch`.
 - `button` and form fields have five heights: `xs` 24px, `sm` 28px, `md` 32px, `lg` 36px, `xl` 40px. `xs` was as tall as `sm` and `xl` as `lg`. New tokens `--lui-control-h-xl`, `--lui-control-px-xl`; `--lui-control-h-xs` and `--lui-control-px-xs` have a value now.
