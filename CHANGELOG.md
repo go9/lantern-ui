@@ -40,6 +40,22 @@ All notable changes to this project are documented here. The format follows
 - The preset `beautiful` for a whole app, light and dark: `data-lantern-theme="beautiful"`. It is in the CSS of `LanternUI.Agent`.
 - 21 variables for the look of buttons, fields, panels, navigation and labels, such as `--lui-button-radius`. See `docs/theming.md`.
 - `flow_canvas`: boxes with lines between them, and people join two by dragging, by touch or with the keyboard. Your server decides what may be joined, and the layout is done for you.
+- `copy_button` and `copy_field`: copy an icon, a text, a command or a secret, also on a page without HTTPS.
+- `relative_time`: "5 minutes ago", kept right in the browser.
+- `file_upload`: a drop area and a row for each file, with progress, cancel and try again.
+- `tags_input`: Enter or a comma adds a tag, Backspace removes one, and a paste splits.
+- `toggle_group`: buttons that are on or off, one or several.
+- `collapsible`: one section that opens and closes, and can remember it.
+- `shortcut`: a key that counts only while nobody types and nothing lies on top.
+- `setting`: a row that saves by itself and says so.
+- `alert_dialog`: `confirm` asks people to type a text before the action unlocks.
+- `sheet`: `modal={false}` leaves the page in use.
+- `tabs`: tabs that close, and tabs that the browser switches without the server.
+- `dropdown`: items that hold a choice (`checked`, `radio`), and `keep_open`.
+- `progress`: named parts in one bar.
+- `button`, items of a `dropdown` and `switch`: `disabled_reason` says why it is off.
+- `checkbox`: a dash when only some of its list is on.
+- `data-lantern-list-nav="page"`: `j` and `k` work from anywhere on the page.
 
 ### Changed
 - `button`: `color` shows in every variant. An `outline` or `ghost` `danger` button has red text, and the outline a red border; it looked like a neutral one.
@@ -152,6 +168,8 @@ All notable changes to this project are documented here. The format follows
 - `settings_form` keeps what was typed after a lost connection.
 - `split_pane` fills its box without running over it.
 - `tabs` with links no longer reload the page, and each tab is tied to its panel.
+- `data-lantern-list-nav`: Enter on a button in a row presses that button.
+- A remembered `<details>` keeps its state after a reload.
 
 ## [0.12.0] - 2026-12-22
 
