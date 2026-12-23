@@ -59,4 +59,23 @@ defmodule LanternUI.BadgeTest do
   test "text in a span ends in an ellipsis instead of overflowing" do
     assert css() =~ ~r/\.lui-badge > span \{[^}]*text-overflow: ellipsis/
   end
+
+  test "neutral, primary and promo each have a soft fill of their own" do
+    fill = fn color ->
+      ~r/\.lui-badge\[data-color="#{color}"\] \{[^}]*--lui-badge-c-soft: ([^;]+);/
+      |> Regex.run(css(), capture: :all_but_first)
+      |> hd()
+    end
+
+    assert fill.("primary") =~ "--lantern-primary"
+    assert fill.("promo") =~ "--lui-badge-c"
+    refute fill.("promo") =~ "--lantern-surface-sunken"
+  end
+
+  test "promo is one color on a badge, an alert and a stat card" do
+    for component <- ~w(badge alert dt-stat) do
+      assert css() =~
+               ~r/\.lui-#{component}\[data-color="promo"\] \{[^}]*var\(--lantern-accent-text, var\(--lantern-chart-6\)\)/
+    end
+  end
 end

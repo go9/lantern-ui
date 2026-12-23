@@ -1815,13 +1815,13 @@
 /* Neutral's soft fill is the sunken surface, so on a plain row the pill needs a hairline.
    box-shadow, so the box does not change size. */
 .lui-badge[data-color="neutral"][data-variant="soft"] { box-shadow: inset 0 0 0 1px var(--lantern-border); }
-.lui-badge[data-color="primary"] { --lui-badge-c-fg: var(--lantern-primary-fg); --lui-badge-c: var(--lantern-primary); }
+.lui-badge[data-color="primary"] { --lui-badge-c-fg: var(--lantern-primary-fg); --lui-badge-c: var(--lantern-primary); --lui-badge-c-soft: color-mix(in oklab, var(--lantern-primary) 18%, transparent); }
 .lui-badge[data-color="accent"] { --lui-badge-c-fg: var(--lantern-accent-fg); --lui-badge-c: var(--lantern-accent); --lui-badge-c-soft: var(--lantern-accent-soft); }
 .lui-badge[data-color="info"] { --lui-badge-c-fg: var(--lantern-info-fg, #ffffff); --lui-badge-c: var(--lantern-info); --lui-badge-c-soft: color-mix(in oklab, var(--lantern-info) 13%, transparent); }
 .lui-badge[data-color="success"] { --lui-badge-c-fg: var(--lantern-success-fg, #ffffff); --lui-badge-c: var(--lantern-success); --lui-badge-c-soft: color-mix(in oklab, var(--lantern-success) 13%, transparent); }
 .lui-badge[data-color="warning"] { --lui-badge-c-fg: var(--lantern-warning-fg, #ffffff); --lui-badge-c: var(--lantern-warning); --lui-badge-c-soft: color-mix(in oklab, var(--lantern-warning) 14%, transparent); }
 .lui-badge[data-color="danger"] { --lui-badge-c-fg: var(--lantern-danger-fg); --lui-badge-c: var(--lantern-danger); --lui-badge-c-soft: color-mix(in oklab, var(--lantern-danger) 12%, transparent); }
-.lui-badge[data-color="promo"] { --lui-badge-c-fg: var(--lantern-surface-raised); --lui-badge-c: var(--lantern-accent-text, var(--lantern-fg)); --lui-badge-c-soft: var(--lantern-tone-promo-bg, var(--lantern-surface-sunken)); }
+.lui-badge[data-color="promo"] { --lui-badge-c-fg: var(--lantern-surface-raised); --lui-badge-c: var(--lantern-accent-text, var(--lantern-chart-6)); --lui-badge-c-soft: var(--lantern-tone-promo-bg, color-mix(in oklab, var(--lui-badge-c) 13%, transparent)); }
 
 /* ── Table ── */
 .lui-table-wrap { border: 1px solid var(--lantern-border); border-radius: var(--lui-table-radius, var(--lantern-radius));
@@ -2088,7 +2088,7 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
 .lui-dt-stat[data-color="success"] { --lui-stat-c: var(--lantern-success); --lui-stat-bg: var(--lantern-tone-success-bg); }
 .lui-dt-stat[data-color="warning"] { --lui-stat-c: var(--lantern-warning); --lui-stat-bg: var(--lantern-tone-warning-bg); }
 .lui-dt-stat[data-color="danger"] { --lui-stat-c: var(--lantern-danger); --lui-stat-bg: var(--lantern-tone-danger-bg); }
-.lui-dt-stat[data-color="promo"] { --lui-stat-c: var(--lantern-accent-text, var(--lantern-accent)); --lui-stat-bg: var(--lantern-tone-promo-bg); }
+.lui-dt-stat[data-color="promo"] { --lui-stat-c: var(--lantern-accent-text, var(--lantern-chart-6)); --lui-stat-bg: var(--lantern-tone-promo-bg); }
 .lui-dt-stat[data-color] { background: var(--lui-stat-bg, color-mix(in oklab, var(--lui-stat-c) 8%, var(--lantern-surface-raised))); }
 .lui-dt-stat[data-color] .lui-dt-stat-icon { color: var(--lui-stat-c); }
 .lui-dt-search { display: flex; align-items: center; gap: 0.45rem; height: var(--lantern-control-h);
@@ -2730,7 +2730,7 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
 }
 
 /* ── Alert ── Neutral is the first rule. `--lui-slot` is the app's own background for the color,
-   used only with `data-tone-slots`. */
+   used with `data-tone-slots`, and always for promo. */
 .lui-alert {
   --lui-alert-c: var(--lantern-fg-muted);
   --lui-slot: var(--lantern-tone-neutral-bg);
@@ -2740,7 +2740,7 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
   padding: 0.7rem 0.85rem;
   border-radius: var(--lantern-radius);
   border: 1px solid color-mix(in oklab, var(--lui-alert-c) 40%, var(--lantern-border));
-  background: color-mix(in oklab, var(--lui-alert-c) 14%, var(--lantern-surface-raised));
+  background: var(--lui-alert-bg, color-mix(in oklab, var(--lui-alert-c) 14%, var(--lantern-surface-raised)));
   color: var(--lantern-fg);
   font-family: var(--lantern-font);
   font-size: var(--lantern-text);
@@ -2749,8 +2749,8 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
 .lui-alert[data-color="success"] { --lui-alert-c: var(--lantern-success); --lui-slot: var(--lantern-tone-success-bg); }
 .lui-alert[data-color="warning"] { --lui-alert-c: var(--lantern-warning); --lui-slot: var(--lantern-tone-warning-bg); }
 .lui-alert[data-color="danger"] { --lui-alert-c: var(--lantern-danger); --lui-slot: var(--lantern-tone-danger-bg); }
-.lui-alert[data-color="promo"] { --lui-alert-c: var(--lantern-accent-text, var(--lantern-fg)); --lui-slot: var(--lantern-tone-promo-bg, var(--lantern-surface-sunken)); background: var(--lui-slot); }
-.lui-alert[data-tone-slots] { background: var(--lui-slot, color-mix(in oklab, var(--lui-alert-c) 14%, var(--lantern-surface-raised))); }
+.lui-alert[data-color="promo"] { --lui-alert-c: var(--lantern-accent-text, var(--lantern-chart-6)); --lui-slot: var(--lantern-tone-promo-bg); }
+.lui-alert[data-tone-slots], .lui-alert[data-color="promo"] { --lui-alert-bg: var(--lui-slot); }
 .lui-alert[hidden] { display: none !important; }
 .lui-alert-icon { display: inline-flex; color: var(--lui-alert-c); line-height: 0; margin-top: 0.1rem; }
 .lui-alert-icon .lui-icon { width: 1.15rem; height: 1.15rem; }

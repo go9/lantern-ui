@@ -114,8 +114,8 @@
   --lantern-chart-6: oklch(0.58 0.16 300);
 
   /* Optional --lantern-tone-*-bg and --lantern-accent-text slots are undefined
-     by default. Alerts keep their original element-scoped color-mix background,
-     and promo text falls back to the local neutral foreground. */
+     by default. Alerts then mix their background from their color, and promo
+     is --lantern-chart-6. */
 
   /* ── Focus ring ── */
   --lantern-ring: var(--lantern-accent);
