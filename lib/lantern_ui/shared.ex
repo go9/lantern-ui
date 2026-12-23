@@ -1,6 +1,9 @@
 defmodule LanternUI.Shared do
   @moduledoc false
 
+  use Phoenix.Component
+
+  alias LanternUI.Components.Form
   alias Phoenix.Component
   alias Phoenix.HTML.FormField
   alias Phoenix.LiveView.JS
@@ -38,16 +41,73 @@ defmodule LanternUI.Shared do
 
   def put_id(assigns, key, given, _prefix), do: Component.assign(assigns, key, given)
 
-  @doc "Unwraps a form field into `id`, `name`, `value` and translated `errors`."
+  @doc """
+  Unwraps a form field into `id`, `name`, `value` and `errors`. Errors show once the field was
+  used, translated by the app's `config :lantern_ui, :translate_error, {Module, :function}`.
+  """
   def assign_field(%{field: %FormField{} = field} = assigns) do
     errors = if Component.used_input?(field), do: field.errors, else: []
+
+    {module, function} =
+      Application.get_env(
+        :lantern_ui,
+        :translate_error,
+        {LanternUI.Components.Form, :translate_error}
+      )
 
     Component.assign(assigns,
       field: nil,
       id: assigns.id || field.id,
       name: assigns.name || field.name,
-      value: assigns.value || field.value,
-      errors: Enum.map(errors, &LanternUI.Components.Form.translate_error/1)
+      value: if(is_nil(assigns.value), do: field.value, else: assigns.value),
+      errors: Enum.map(errors, &apply(module, function, [&1]))
     )
+  end
+
+  @doc "Makes `errors={nil}` an empty list and assigns `invalid?`."
+  def assign_errors(assigns) do
+    errors = assigns.errors || []
+    Component.assign(assigns, errors: errors, invalid?: errors != [])
+  end
+
+  @doc "`checked` when given, else whether `value` is the `checked_value`."
+  def checked?(nil, nil, _checked_value), do: false
+  def checked?(nil, value, checked_value), do: to_string(value) == to_string(checked_value)
+  def checked?(checked, _value, _checked_value), do: checked
+
+  @doc "The id of the error at `index`: `<id>-error`, then `<id>-error-2`."
+  def error_id(nil, _index), do: nil
+  def error_id(id, 0), do: "#{id}-error"
+  def error_id(id, index), do: "#{id}-error-#{index + 1}"
+
+  # Here and not in `Form`: `use LanternUI` imports every public function there, and an app
+  # may well have a `footer` or `field_footer` of its own.
+  @doc "Under a control: the errors, or else the help line. `describedby/5` names them."
+  def field_footer(assigns) do
+    ~H"""
+    <p :if={@help_text && @errors == []} id={@id && "#{@id}-help"} class="lui-help">{@help_text}</p>
+    <Form.error :for={{message, index} <- Enum.with_index(@errors)} id={error_id(@id, index)}>
+      {message}
+    </Form.error>
+    """
+  end
+
+  @doc """
+  `aria-describedby` of a control: the caller's own ids, the description, and then the errors
+  or, without errors, the help line.
+  """
+  def describedby(id, errors, description, help, own) do
+    lines =
+      case errors do
+        [] -> [help && "#{id}-help"]
+        errors -> Enum.map(0..(length(errors) - 1), &error_id(id, &1))
+      end
+
+    texts = if id, do: [description && "#{id}-description" | lines], else: []
+
+    case Enum.filter([own | texts], & &1) do
+      [] -> nil
+      ids -> Enum.join(ids, " ")
+    end
   end
 end
