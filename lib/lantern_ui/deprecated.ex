@@ -17,18 +17,31 @@ defmodule LanternUI.Deprecated do
   """
   def warn(component, replacement, removed_in \\ "1.0")
       when is_atom(component) and is_binary(replacement) and is_binary(removed_in) do
-    key = {__MODULE__, component}
+    once(
+      component,
+      "#{component}/1 is deprecated and will be removed in #{removed_in}; use #{replacement} instead"
+    )
+  end
 
-    unless :persistent_term.get(key, false) do
-      :persistent_term.put(key, true)
-
-      Logger.warning(
-        "LanternUI #{component}/1 is deprecated and will be removed in #{removed_in}; use #{replacement} instead"
-      )
+  @doc false
+  # For a renamed attr or value: one warning per `key` per node.
+  def once(key, message) do
+    unless :persistent_term.get({__MODULE__, key}, false) do
+      :persistent_term.put({__MODULE__, key}, true)
+      Logger.warning("LanternUI " <> message)
     end
 
     :ok
   end
+
+  @doc false
+  # Enum attrs are strings. An atom, the old form, still works until 1.0 and warns.
+  def string(value, attr) when is_atom(value) and not is_nil(value) do
+    once({attr, value}, "#{attr}={#{inspect(value)}} is deprecated; write #{attr}=\"#{value}\"")
+    Atom.to_string(value)
+  end
+
+  def string(value, _attr), do: value
 
   @doc """
   Deprecated components: `%{component, replacement, since, removed_in, evidence}`.
