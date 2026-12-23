@@ -18,6 +18,26 @@ defmodule LanternUI.PageTest do
     assert Floki.attribute(narrow, "data-page-width") == ["narrow"]
   end
 
+  test "a page without the app has one main and one h1" do
+    assigns = %{}
+
+    doc =
+      parse(~H"""
+      <.auth_shell title="Sign in" description="Your work email" class="mine" data-x="1">
+        <:logo>Acme</:logo>
+        Form
+        <:footer>New here?</:footer>
+      </.auth_shell>
+      """)
+
+    assert text(doc, "main.mine[data-x] h1") == "Sign in"
+    assert text(doc, ".lui-auth-shell-logo") == "Acme"
+    assert text(doc, ".lui-auth-shell-foot") == "New here?"
+
+    bare = parse(~H|<.auth_shell title="Not found">Go home</.auth_shell>|)
+    assert Floki.find(bare, "p, .lui-auth-shell-logo, .lui-auth-shell-foot") == []
+  end
+
   test "a small section counts what it holds" do
     assigns = %{}
     doc = parse(~H|<.page_section size="sm" title="Waiting" count={0}>None</.page_section>|)

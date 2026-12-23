@@ -1,7 +1,7 @@
 defmodule LanternUI.Components.Page do
   @moduledoc """
   What goes in the body of a page, under the title that `page_shell/1` shows: a width, sections,
-  a toolbar and a column at the side.
+  a toolbar and a column at the side. `auth_shell/1` is a whole page without the app around it.
 
       <.page_shell id="order" title={@order.name} breadcrumbs={@crumbs}>
         <.detail_layout>
@@ -181,6 +181,42 @@ defmodule LanternUI.Components.Page do
       <div class="lui-detail-main">{render_slot(@inner_block)}</div>
       <aside :if={@rail != []} class="lui-detail-rail">{render_slot(@rail)}</aside>
     </div>
+    """
+  end
+
+  attr(:title, :string, required: true, doc: "The page's `h1`.")
+  attr(:description, :string, default: nil, doc: "One line under the title.")
+  attr(:class, :any, default: nil, doc: "Extra classes.")
+  attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
+  slot(:logo, doc: "Your mark, above the title.")
+  slot(:inner_block, required: true, doc: "The form, or a few links.")
+  slot(:footer, doc: "A small line under a rule, such as who is signed in.")
+
+  @doc """
+  A whole page without the app around it: a narrow column with your mark, a title and a form.
+  For signing in, an invitation, the first steps or a page that was not found. It is the page's
+  `<main>`.
+
+      <.auth_shell title="Sign in" description="Use your work email.">
+        <:logo><img src="/images/logo.svg" alt="Acme" height="32" /></:logo>
+        <.form for={@form} phx-submit="sign-in">
+          <.input field={@form[:email]} type="email" label="Email" />
+          <.button variant="solid">Continue</.button>
+        </.form>
+        <:footer>New here? <.link navigate="/register">Create an account</.link></:footer>
+      </.auth_shell>
+  """
+  def auth_shell(assigns) do
+    ~H"""
+    <main class={Class.merge(["lui-auth-shell", @class])} {@rest}>
+      <div class="lui-auth-shell-head">
+        <div :if={@logo != []} class="lui-auth-shell-logo">{render_slot(@logo)}</div>
+        <h1 class="lui-page-heading-title">{@title}</h1>
+        <p :if={@description} class="lui-page-heading-lead">{@description}</p>
+      </div>
+      {render_slot(@inner_block)}
+      <div :if={@footer != []} class="lui-auth-shell-foot">{render_slot(@footer)}</div>
+    </main>
     """
   end
 end
