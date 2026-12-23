@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import { hooks } from "./helpers/dom.mjs"
-import { mountZag, sleep } from "./helpers/zag_mount.mjs"
+import { mountZag, sleep, waitFor } from "./helpers/zag_mount.mjs"
 
 const ZAG_HOOKS = [
   "LanternOverlay", "LanternSlider", "LanternSelect", "LanternModal", "LanternSheet",
@@ -32,5 +32,19 @@ test("a hook destroyed while its chunk is loading never starts a machine", async
   ctx.hook.destroyed()
   await sleep(200)
   assert.equal(ctx.el.__lanternSheet, undefined)
+  ctx.unmount()
+})
+
+test("a patch that lands while the chunk is loading is not lost", async () => {
+  const ctx = mountZag(hooks.LanternSheet, `
+    <div id="s" data-zag data-default-value="false" hidden>
+      <div data-scope="dialog" data-part="content" role="dialog"></div>
+    </div>`, { rootId: "s", componentKey: "__lanternSheet" })
+  ctx.patch((el) => {
+    el.dataset.open = ""
+    el.hidden = false
+  })
+  assert.equal(ctx.component(), undefined)
+  await waitFor(() => ctx.component()?.api.open)
   ctx.unmount()
 })

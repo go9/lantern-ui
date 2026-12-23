@@ -50,3 +50,17 @@ test("destroyed() removes the window listener", () => {
   assert.equal(ctx.document.documentElement.getAttribute("data-lantern-density"), "compact")
   ctx.unmount()
 })
+
+test("removing one of two themes keeps the overrides and the other one working", () => {
+  const ctx = mount({ light: { primary: "red" } })
+  const primary = () => ctx.document.adoptedStyleSheets[0].cssRules[0].style.getPropertyValue("--lantern-primary")
+  const second = Object.create(ctx.hook)
+  second.mounted = hooks.LanternTheme.mounted
+  second.mounted()
+  second.destroyed()
+  assert.equal(primary(), "red")
+  ctx.set({ light: { primary: "green" } })
+  assert.equal(primary(), "green")
+  assert.equal(ctx.document.adoptedStyleSheets.length, 1)
+  ctx.unmount()
+})
