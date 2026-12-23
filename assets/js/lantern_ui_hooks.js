@@ -1816,11 +1816,7 @@ function setThemeOverrides(light, dark) {
 const LanternTheme = {
   mounted() {
     this.key = this.el.dataset.storageKey || "lui-theme"
-    try {
-      this.config = JSON.parse(localStorage.getItem(this.key) || "null")
-    } catch (_) {
-      this.config = null
-    }
+    this.config = storedJson(this.key)
     this.apply()
     this.applyPreset()
 
@@ -1830,17 +1826,8 @@ const LanternTheme = {
   },
 
   set(config) {
-    if (!config || config.reset) {
-      this.config = null
-      try {
-        localStorage.removeItem(this.key)
-      } catch (_) {}
-    } else {
-      this.config = { ...(this.config || {}), ...config }
-      try {
-        localStorage.setItem(this.key, JSON.stringify(this.config))
-      } catch (_) {}
-    }
+    this.config = !config || config.reset ? null : { ...this.config, ...config }
+    stored(this.key, this.config && JSON.stringify(this.config))
     this.apply()
   },
 
@@ -1862,9 +1849,8 @@ const LanternTheme = {
   // <html> that the preset scope in lantern_ui_theme.css keys off. Independent
   // of persisted overrides; a nil preset removes only the value it set, so
   // attributes written by hand stay.
-  applyPreset() {
+  applyPreset(preset = this.el.dataset.preset) {
     const html = document.documentElement
-    const preset = this.el.dataset.preset
     if (!preset && !this.preset) return
     this.preset = preset
     // "shadcn-app" = the shadcn theme plus its dense app overlay.
@@ -1877,6 +1863,13 @@ const LanternTheme = {
 
   destroyed() {
     window.removeEventListener("lantern:set-theme", this.onSet)
+    // A live navigation takes this down before the next page is there: wait for
+    // that one, so the colours do not flash.
+    const clear = () => {
+      if (!document.querySelector('[phx-hook="LanternTheme"][data-preset]')) this.applyPreset("")
+    }
+    if (this.el.isConnected) window.addEventListener("phx:page-loading-stop", clear, { once: true })
+    else clear()
   },
 }
 

@@ -82,3 +82,35 @@ test("the preset follows a patch, and no preset leaves hand-set attributes alone
   assert.equal(html.hasAttribute("data-lantern-preset"), false)
   ctx.unmount()
 })
+
+test("a removed theme takes its preset along, in a patch at once and in a navigation after it", () => {
+  for (const navigates of [false, true]) {
+    const ctx = mount(null)
+    const html = ctx.document.documentElement
+    ctx.el.dataset.preset = "shadcn-app"
+    ctx.hook.updated()
+    if (navigates) {
+      ctx.hook.destroyed()
+      assert.equal(html.getAttribute("data-lantern-theme"), "shadcn", "no flash while the next page loads")
+      ctx.el.remove()
+      ctx.window.dispatchEvent(new ctx.window.Event("phx:page-loading-stop"))
+    } else {
+      ctx.el.remove()
+      ctx.hook.destroyed()
+    }
+    assert.equal(html.hasAttribute("data-lantern-theme"), false)
+    assert.equal(html.hasAttribute("data-lantern-preset"), false)
+    ctx.unmount()
+  }
+})
+
+test("a theme on the next page keeps its preset", () => {
+  const ctx = mount(null)
+  ctx.el.dataset.preset = "shadcn"
+  ctx.hook.updated()
+  ctx.hook.destroyed()
+  ctx.el.replaceWith(ctx.el.cloneNode(true))
+  ctx.window.dispatchEvent(new ctx.window.Event("phx:page-loading-stop"))
+  assert.equal(ctx.document.documentElement.getAttribute("data-lantern-theme"), "shadcn")
+  ctx.unmount()
+})
