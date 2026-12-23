@@ -5,6 +5,7 @@ defmodule LanternUI.Agent.ToolChips do
   use Phoenix.Component
 
   import LanternUI.Components.Icon
+  import LanternUI.Components.RelativeTime
 
   alias LanternUI.Agent.Parts
   alias LanternUI.Class
@@ -39,8 +40,12 @@ defmodule LanternUI.Agent.ToolChips do
     doc: "What was done, in a few words. Screen readers hear it when it changes."
   )
 
-  attr(:started_at, DateTime, default: nil, doc: "Shows a clock that runs from here, in UTC.")
-  attr(:finished_at, DateTime, default: nil, doc: "Stops the clock and folds up the list.")
+  attr(:started_at, DateTime,
+    default: nil,
+    doc: "Shows how long it takes since then, such as `1m 5s`. In UTC."
+  )
+
+  attr(:finished_at, DateTime, default: nil, doc: "Stops the time and folds up the list.")
 
   attr(:open, :boolean,
     default: nil,
@@ -93,7 +98,15 @@ defmodule LanternUI.Agent.ToolChips do
       >
         <.icon name="chevron-down" />
         <span>{@label}</span>
-        <Parts.elapsed id={"#{@id}-timer"} started_at={@started_at} finished_at={@finished_at} />
+        <.relative_time
+          :if={@started_at}
+          id={"#{@id}-timer"}
+          class="lui-agent-timer"
+          datetime={@started_at}
+          until={@finished_at}
+          format="elapsed"
+          aria-hidden={!@finished_at && "true"}
+        />
       </button>
       <%!-- A status inside a button is not announced. --%>
       <span class="lui-sr-only" role="status">{@label}</span>

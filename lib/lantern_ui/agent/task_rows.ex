@@ -6,6 +6,7 @@ defmodule LanternUI.Agent.TaskRows do
   use Phoenix.Component
 
   import LanternUI.Components.Icon
+  import LanternUI.Components.RelativeTime
 
   alias LanternUI.Agent.Parts
   alias LanternUI.Class
@@ -56,7 +57,7 @@ defmodule LanternUI.Agent.TaskRows do
   One task. Its name goes in the block.
 
   With steps the row is a button that opens them. When the person opens or closes it, it stays
-  that way, whatever the server sends. The clock runs in the browser from `started_at` and
+  that way, whatever the server sends. The time counts in the browser from `started_at` and
   stops at `finished_at`:
 
       <.task_row
@@ -87,8 +88,13 @@ defmodule LanternUI.Agent.TaskRows do
   )
 
   attr(:rank, :integer, default: nil, doc: "The number in the ring.")
-  attr(:started_at, DateTime, default: nil, doc: "Shows a clock that runs from here, in UTC.")
-  attr(:finished_at, DateTime, default: nil, doc: "Stops the clock.")
+
+  attr(:started_at, DateTime,
+    default: nil,
+    doc: "Shows how long it takes since then, such as `1m 5s`. In UTC."
+  )
+
+  attr(:finished_at, DateTime, default: nil, doc: "Stops the time.")
 
   attr(:open, :boolean,
     default: false,
@@ -134,7 +140,15 @@ defmodule LanternUI.Agent.TaskRows do
           <div :if={@meta != []} class="lui-agent-task-meta">{render_slot(@meta)}</div>
         </div>
         <div :if={@right != []} class="lui-agent-task-end">{render_slot(@right)}</div>
-        <Parts.elapsed id={"#{@id}-timer"} started_at={@started_at} finished_at={@finished_at} />
+        <.relative_time
+          :if={@started_at}
+          id={"#{@id}-timer"}
+          class="lui-agent-timer"
+          datetime={@started_at}
+          until={@finished_at}
+          format="elapsed"
+          aria-hidden={!@finished_at && "true"}
+        />
         <Badge.badge
           :if={@state in ~w(retrying failed done)}
           color={if @state == "done", do: "success", else: "danger"}

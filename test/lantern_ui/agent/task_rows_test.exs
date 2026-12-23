@@ -116,9 +116,8 @@ defmodule LanternUI.Agent.TaskRowsTest do
       )
     end
 
-    assert [_] = Floki.find(clock.(nil), ~s([phx-hook="LanternAgentTimer"]))
-    assert text(clock.(~U[2026-12-01 09:01:05Z]), "#r") =~ "1:05"
-    assert Floki.find(clock.(~U[2026-12-01 09:01:05Z]), "[phx-hook]") == []
+    assert [_] = Floki.find(clock.(nil), ~s|time[aria-hidden="true"]:not([data-until])|)
+    assert text(clock.(~U[2026-12-01 09:01:05Z]), "#r time:not([aria-hidden])") == "1m 5s"
   end
 
   test "rows stand apart, or share one card" do

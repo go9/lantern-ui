@@ -885,12 +885,12 @@ Slots:
 One task.
 
 - `class` (:any) — Extra classes.
-- `finished_at` ({:struct, DateTime}) — Stops the clock.
+- `finished_at` ({:struct, DateTime}) — Stops the time.
 - `id` (:string) — Element id.
 - `open` (:boolean, default false) — Show the steps, until the person opens or closes them.
 - `rank` (:integer) — The number in the ring.
 - `rest` (:global) — HTML and `phx-*` attributes.
-- `started_at` ({:struct, DateTime}) — Shows a clock that runs from here, in UTC.
+- `started_at` ({:struct, DateTime}) — Shows how long it takes since then, such as `1m 5s`.
 - `state` (:string, values: todo, running, retrying, failed, done, default "todo") — `running` turns the ring, the last three have a badge and a pill.
 Slots:
 - `:end` — At the right: an amount, a link, a button.
@@ -981,14 +981,14 @@ Slots:
 Add a tool when the agent uses it, and the files at the end.
 
 - `class` (:any) — Extra classes.
-- `finished_at` ({:struct, DateTime}) — Stops the clock and folds up the list.
+- `finished_at` ({:struct, DateTime}) — Stops the time and folds up the list.
 - `id` (:string) — Element id.
 - `label` (:string, required) — What was done, in a few words.
 - `more` (:integer) — How many files are left out: `+2 more` after them.
 - `on_more` (:any) — Event or `JS` command.
 - `open` (:boolean) — Show the list.
 - `rest` (:global) — HTML and `phx-*` attributes.
-- `started_at` ({:struct, DateTime}) — Shows a clock that runs from here, in UTC.
+- `started_at` ({:struct, DateTime}) — Shows how long it takes since then, such as `1m 5s`.
 Slots:
 - `:file` — A changed file.
   - `name` — The name.
