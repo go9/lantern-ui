@@ -35,6 +35,10 @@ All notable changes to this project are documented here. The format follows
 - `sortable`: moves by touch and by keyboard, and says each move to a screen reader.
 - `log_view`: `follow` stays with new lines, and `copy` copies them all. `log_line` takes its `text`.
 - `diff_viewer` marks the words that changed, and folded parts open.
+- `LanternUI.Agent`, an optional part for apps with AI agents, with its own CSS and script: `use LanternUI.Agent`. An app that does not use it loads nothing more.
+- Agent: `loading_state` and `thinking` show what goes on, with the texts `shimmer`, `entity_chip` and `pill`.
+- Agent: `approval_card`, `choices`, `approval_expired`, `agent_ask`, `agent_asks` and `credential_setup` ask a person for an answer, a permission or a key.
+- The preset `beautiful` for the whole of Lantern: `data-lantern-theme="beautiful"`. It is in the CSS of `LanternUI.Agent`.
 
 ### Changed
 - `button`: `color` shows in every variant. An `outline` or `ghost` `danger` button has red text, and the outline a red border; it looked like a neutral one.
