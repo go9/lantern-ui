@@ -53,8 +53,8 @@ defmodule LanternUI.Agent.SidebarNav do
     doc: "Element id. With your own, its folded state is remembered."
   )
 
-  attr(:label, :string, default: "Workspace", doc: "Name for screen readers.")
-  attr(:list_label, :string, default: "Chats", doc: "Heading of the list.")
+  attr(:label, :string, default: nil, doc: "Name for screen readers. `Workspace` without it.")
+  attr(:list_label, :string, default: nil, doc: "Heading of the list. `Chats` without it.")
   attr(:search, :boolean, default: true, doc: "Let people search in the list.")
 
   attr(:on_search, :any,
@@ -101,17 +101,20 @@ defmodule LanternUI.Agent.SidebarNav do
   slot(:footer, doc: "At the bottom: one button, or the person who is signed in.")
 
   def sidebar_nav(assigns) do
+    list_label = assigns.list_label || Shared.translate("Chats")
+    search = Shared.translate("Search %{list}", list: String.downcase(list_label))
+
     assigns =
       assigns
       |> assign(:remember, assigns.id)
       |> Shared.put_id(assigns.id, "sidebar")
-      |> assign(:list_label, assigns.list_label || "Chats")
+      |> assign(list_label: list_label, search_label: search)
 
     ~H"""
     <nav
       id={@id}
       class={Class.merge(["lui-agent-sidebar", @class])}
-      aria-label={@label || "Workspace"}
+      aria-label={@label || Shared.translate("Workspace")}
       phx-hook="LanternAgentSidebar"
       phx-mounted={JS.ignore_attributes(["data-collapsed", "data-searching"])}
       data-remember={@remember}
@@ -140,10 +143,10 @@ defmodule LanternUI.Agent.SidebarNav do
             <% end %>
           </div>
           <button
-            :for={part <- if(@collapsible, do: ~w(collapse expand), else: [])}
+            :for={part <- if(@collapsible, do: ~w(Collapse Expand), else: [])}
             type="button"
-            data-part={part}
-            aria-label={String.capitalize(part) <> " sidebar"}
+            data-part={String.downcase(part)}
+            aria-label={Shared.translate(part <> " sidebar")}
           >
             <svg class="lui-icon" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M5.5 4h13A2.5 2.5 0 0 1 21 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5v-11A2.5 2.5 0 0 1 5.5 4zM8.5 4v16M16 9.5 13.5 12l2.5 2.5" />
@@ -174,7 +177,7 @@ defmodule LanternUI.Agent.SidebarNav do
               :if={@search}
               type="button"
               data-part="search"
-              aria-label={"Search #{String.downcase(@list_label)}"}
+              aria-label={@search_label}
             >
               <.icon name="magnifying-glass" />
             </button>
@@ -191,13 +194,13 @@ defmodule LanternUI.Agent.SidebarNav do
                 <input
                   type="text"
                   name="query"
-                  aria-label={"Search #{String.downcase(@list_label)}"}
-                  placeholder={"Search #{String.downcase(@list_label)}"}
+                  aria-label={@search_label}
+                  placeholder={@search_label}
                   autocomplete="off"
                   phx-debounce="200"
                 />
               </div>
-              <button type="button" data-part="close" aria-label="Close search">
+              <button type="button" data-part="close" aria-label={Shared.translate("Close search")}>
                 <.icon name="x-mark" />
               </button>
             </form>
@@ -213,7 +216,7 @@ defmodule LanternUI.Agent.SidebarNav do
               id={"#{@id}-empty"}
               role="status"
               phx-update="ignore"
-              data-text={"No #{String.downcase(@list_label)} found"}
+              data-text={Shared.translate("No %{list} found", list: String.downcase(@list_label))}
             >
             </p>
           </Parts.reveal>
