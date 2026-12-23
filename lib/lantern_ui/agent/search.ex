@@ -31,10 +31,16 @@ defmodule LanternUI.Agent.Search do
   In the LiveView:
 
       def handle_event("find", %{"query" => query}, socket), do: ...
+
+  It is a form itself, so put it outside of others.
   """
   attr(:id, :string, default: nil, doc: "Element id. One is generated without it.")
   attr(:label, :string, default: nil, doc: "Name for screen readers. The placeholder without it.")
-  attr(:placeholder, :string, default: "Search…", doc: "Shown in the empty field.")
+
+  attr(:placeholder, :string,
+    default: nil,
+    doc: "Shown in the empty field. `Search…` without it."
+  )
 
   attr(:on_select, :any,
     default: nil,
@@ -51,11 +57,14 @@ defmodule LanternUI.Agent.Search do
     doc: "How many show before anything is typed. Without effect with `on_search`."
   )
 
-  attr(:empty, :string, default: "No results found", doc: "Shown when nothing matches.")
+  attr(:empty, :string,
+    default: nil,
+    doc: "Shown when nothing matches. `No results found` without it."
+  )
 
   attr(:hint, :string,
-    default: "Adjust your search to try again",
-    doc: "What to do then, on a second line."
+    default: nil,
+    doc: "What to do then, on a second line. `Adjust your search to try again` without it."
   )
 
   attr(:class, :any, default: nil, doc: "Extra classes.")
@@ -73,13 +82,15 @@ defmodule LanternUI.Agent.Search do
   end
 
   def search(assigns) do
+    placeholder = assigns.placeholder || Shared.translate("Search…")
+
     assigns =
       assigns
       |> Shared.put_id(assigns.id, "search")
-      |> assign(
-        label: assigns.label || assigns.placeholder || "Search",
-        limit: assigns.limit || 5
-      )
+      |> assign(placeholder: placeholder, label: assigns.label || placeholder)
+      |> assign(empty: assigns.empty || Shared.translate("No results found"))
+      |> assign(hint: assigns.hint || Shared.translate("Adjust your search to try again"))
+      |> assign(limit: assigns.limit || 5)
 
     ~H"""
     <form
@@ -109,22 +120,27 @@ defmodule LanternUI.Agent.Search do
             phx-debounce="200"
           />
         </div>
-        <button type="button" data-part="clear" aria-label="Clear search" hidden>
+        <button type="button" data-part="clear" aria-label={Shared.translate("Clear search")} hidden>
           <.icon name="x-mark" />
         </button>
       </div>
-      <div class="lui-agent-glide">
+      <%!-- Chrome makes what scrolls a tab stop of its own, unless it is told otherwise. --%>
+      <div
+        id={"#{@id}-list"}
+        class="lui-agent-glide"
+        role="listbox"
+        aria-label={@label}
+        tabindex="-1"
+      >
         <span class="lui-agent-glide-mark" aria-hidden="true"></span>
-        <div id={"#{@id}-list"} role="listbox" aria-label={@label}>
-          <.row
-            :for={{result, i} <- Enum.with_index(@result)}
-            :key={result[:id] || i}
-            id={result[:id] || "#{@id}-#{i}"}
-            result={result}
-            hidden={!@on_search && i >= @limit}
-            on_select={@on_select}
-          />
-        </div>
+        <.row
+          :for={{result, i} <- Enum.with_index(@result)}
+          :key={result[:id] || i}
+          id={result[:id] || "#{@id}-#{i}"}
+          result={result}
+          hidden={!@on_search && i >= @limit}
+          on_select={@on_select}
+        />
       </div>
       <div class="lui-agent-search-empty" data-part="empty" hidden={@result != []}>
         <span aria-hidden="true"><.icon name="magnifying-glass" /></span>

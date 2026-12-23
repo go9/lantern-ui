@@ -129,7 +129,7 @@ defmodule LanternUI.Agent.SearchTest do
       end)
 
     assert [_] = Floki.find(html, "form[data-limit=5] div[role=option]:not([hidden])")
-    assert [_] = Floki.find(html, ~s(input[aria-label="Search"]))
+    assert [_] = Floki.find(html, ~s(input[aria-label="Search…"]))
   end
 
   test "two of them without an id do not share one" do
