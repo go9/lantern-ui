@@ -121,3 +121,36 @@
   transform: translateX(calc(var(--i) * 100%));
   transition: transform 200ms var(--lui-agent-ease);
 }
+
+/* <.dropdown class="lui-agent-menu"> and <.select class="lui-agent-menu">: the highlight glides from
+ * row to row. A browser without anchor positioning lights up the row itself. */
+.lui-dropdown-menu.lui-agent-menu,
+.lui-agent-menu .lui-select-listbox { border-color: transparent; border-radius: var(--lantern-radius-lg); box-shadow: var(--lui-agent-shadow-raised); transform-origin: var(--transform-origin, top left); }
+.lui-dropdown-menu.lui-agent-menu:not([hidden]),
+.lui-agent-menu .lui-select-listbox:not([hidden]) { animation: lui-agent-pop 180ms var(--lui-agent-ease); }
+[data-lantern-positioning] > .lui-dropdown-menu.lui-agent-menu,
+.lui-agent-menu [data-lantern-positioning] > .lui-select-listbox { animation: none; }
+.lui-agent-menu :is(.lui-dropdown-item, .lui-select-option) { position: relative; height: 1.875rem; padding: 0 0.5rem; font-size: var(--lui-agent-text-sm); font-weight: 500; }
+.lui-agent-menu .lui-dropdown-item, .lui-dropdown-menu.lui-agent-menu .lui-dropdown-header { white-space: nowrap; }
+.lui-agent-menu .lui-dropdown-header { padding: 0.25rem 0.5rem; font-size: var(--lui-agent-text-3xs); font-weight: 500; color: var(--lantern-fg-subtle); }
+.lui-agent-menu .lui-dropdown-separator { margin: 0.25rem; }
+.lui-agent-menu .lui-select-check { color: inherit; }
+.lui-agent-menu :is(.lui-dropdown-item, .lui-select-option):is(:hover, [data-highlighted]) { background: var(--lantern-surface-hover); }
+@supports (anchor-scope: --lui-agent-row) {
+  .lui-dropdown-menu.lui-agent-menu, .lui-agent-menu .lui-select-options { position: relative; anchor-scope: --lui-agent-row; }
+  .lui-agent-menu :is(.lui-dropdown-item, .lui-select-option):is(:hover, [data-highlighted]) { background: none; }
+  .lui-agent-menu :is(.lui-dropdown-item, .lui-select-option)[data-highlighted] { anchor-name: --lui-agent-row; }
+  .lui-dropdown-menu.lui-agent-menu::before,
+  .lui-agent-menu .lui-select-options::before {
+    content: "";
+    position: absolute;
+    position-anchor: --lui-agent-row;
+    inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
+    border-radius: var(--lantern-radius-sm);
+    background: var(--lantern-surface-hover);
+    pointer-events: none;
+    transition: top 220ms var(--lui-agent-ease), bottom 220ms var(--lui-agent-ease), opacity 150ms ease;
+  }
+  .lui-dropdown-menu.lui-agent-menu:not(:has([data-highlighted]))::before,
+  .lui-agent-menu .lui-select-options:not(:has([data-highlighted]))::before { opacity: 0; }
+}
