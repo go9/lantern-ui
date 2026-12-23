@@ -286,6 +286,19 @@ export const LanternZagSlider = createZagLiveHook({
       component.api.setValue([next])
     })
 
+    // APG: Up and Down step too. Zag's horizontal slider swallows them.
+    dom.add(
+      "keydown",
+      (event) => {
+        const step = { ArrowUp: "increment", ArrowDown: "decrement" }[event.key]
+        if (!step || getBoolean(el, "disabled") || !event.target.closest(part("thumb"))) return
+        event.preventDefault()
+        event.stopPropagation()
+        component.api[step](0)
+      },
+      true
+    )
+
     dom.add("lantern:slider:set-value", (event) => {
       if (event.detail?.value !== undefined) applyValue(event.detail.value)
     })

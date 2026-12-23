@@ -183,3 +183,26 @@ test("server and DOM set-value events drive the machine and commit", async () =>
   await sleep(30)
   assert.deepEqual(component().api.value, [10])
 })
+
+test("keyboard: the APG slider keys", async () => {
+  const { el, component, window } = mount(fixture())
+  await sleep()
+  thumb(el).focus()
+
+  const press = async (key) => {
+    thumb(el).dispatchEvent(new window.KeyboardEvent("keydown", { key, bubbles: true }))
+    await sleep(30)
+    return component().api.value[0]
+  }
+
+  // fixture: value 80, min 0, max 100, step 5
+  assert.equal(await press("Home"), 0)
+  assert.equal(await press("ArrowRight"), 5)
+  assert.equal(await press("ArrowUp"), 10)
+  assert.equal(await press("ArrowLeft"), 5)
+  assert.equal(await press("ArrowDown"), 0)
+  assert.equal(await press("PageUp"), 50)
+  assert.equal(await press("PageDown"), 0)
+  assert.equal(await press("End"), 100)
+  assert.equal(hidden(el).value, "100")
+})
