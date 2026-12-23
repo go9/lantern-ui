@@ -81,7 +81,9 @@ defmodule Rubric.Measure do
       {"message_scroller", 10, one_item: %{n: "two"}},
       {"avatar", 0, initials: %{n: "two"}},
       {"theme", 0, preset: %{n: "two"}},
-      {"tree", 20, one_item: %{n: "two"}}
+      {"tree", 20, one_item: %{n: "two"}},
+      # 20 boxes and 19 lines
+      {"flow_canvas", 39, one_box: %{n: "two"}, selected: %{v: "n3"}}
     ]
   end
 
@@ -339,6 +341,28 @@ defmodule Rubric.Measure do
     <.tree id="tr" label="Files">
       <.tree_item :for={i <- 1..20} id={"tr-#{i}"} label={if i == 5, do: @n, else: "Node #{i}"} />
     </.tree>
+    """
+  end
+
+  defp html("flow_canvas", assigns) do
+    ~H"""
+    <.flow_canvas
+      id="fc"
+      label="Services"
+      on_connect="connect"
+      on_select="select"
+      selected={@v}
+      nodes={
+        for i <- 1..20,
+            do: %{
+              id: "n#{i}",
+              label: if(i == 5, do: @n, else: "Box #{i}"),
+              output: "x",
+              accepts: ["x"]
+            }
+      }
+      edges={for i <- 2..20, do: %{source: "n#{div(i, 2)}", target: "n#{i}"}}
+    />
     """
   end
 

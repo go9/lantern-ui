@@ -2100,14 +2100,7 @@
 .lui-dt-search input { flex: 1; border: none; background: none; outline: none;
   font-size: var(--lantern-text); font-family: inherit; color: var(--lantern-fg); }
 .lui-dt-search input::placeholder { color: var(--lantern-fg-subtle); }
-/* Grid view. The tile keeps its border — it is the thing being bounded — but
-   loses the raised fill and shadow so it reads as an index entry rather than
-   a floating panel. The wrapper's own outline is dropped in the [data-view]
-   rules below, so there is one box per item instead of a box around boxes.
-   align-content: start is load-bearing. In fill mode the grid gets a definite
-   height from the page, and grid's default `normal` align-content behaves as
-   `stretch` — which inflates the auto rows to fill it, so a 107px tile became
-   244px and any mt-auto footer floated ~114px below its content. */
+/* Grid view. align-content: start keeps fill mode from stretching the tiles. */
 .lui-dt-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
   gap: 0.5rem; align-content: start; }
 .lui-dt-card { border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius-md);
@@ -2377,16 +2370,9 @@
 .lui-datatable-fill[data-view="cards"] {
   overflow: hidden;
 }
-/* In fill mode the wrap is the scroll region, so the column header would scroll
-   away with the rows. Pin it. `.lui-table` uses border-collapse: collapse, and a
-   collapsed border belongs to the TABLE rather than to the cell, so it does not
-   travel with a sticky th — the hairline is redrawn as an inset shadow, which
-   does. The cell's own bottom border has to go with it: left in place it kept
-   painting one pixel below the shadow, and the header ended up underlined at
-   twice the weight of every row divider beneath it. It is zeroed by colour
-   rather than by `none` so collapsed-border resolution still picks this edge
-   and a neighbour's border cannot surface in its place. The th carries an
-   opaque surface, so rows cannot show through it. */
+/* In fill mode the column header is pinned. A collapsed border does not travel with a sticky
+   cell, so an inset shadow draws the line, and the border goes by color, not `none`, or a
+   neighbour's border would show. */
 .lui-datatable-fill > .lui-table-wrap .lui-th {
   position: sticky;
   top: 0;
@@ -2398,16 +2384,8 @@
 .lui-datatable .lui-dt-pagination { margin-top: 0; padding: 0.55rem 0.9rem;
   border-top: 1px solid var(--lantern-border); }
 
-/* Flush (`<.data_table flush>`): the de-panelling the list and card views get
-   from their data-view, for the TABLE view, which has no such hook. Border,
-   radius, shadow and raised surface go; the header, toolbar, bulk bar, cells and
-   pagination come out to the page gutter, so the table reads as the page rather
-   than as a card sitting on it. The rows have to move with the chrome, or the
-   first column starts 0.7rem inside a header that starts at 0 and the left edge
-   reads as a misprint — but only the OUTER edges are zeroed, since the padding
-   between columns is doing real work. Every selector is doubled up on
-   `.lui-datatable` because it has to outrank the panel rules above, which are
-   written against that class and come later in this sheet. */
+/* Flush (`<.data_table flush>`): the table without its panel. Only the outer edges lose
+   their padding. `.lui-datatable` is doubled to outrank the panel rules below. */
 .lui-datatable.lui-datatable-flush { border: none; border-radius: 0;
   background: transparent; box-shadow: none; overflow: visible; }
 .lui-datatable.lui-datatable-flush .lui-dt-header,
@@ -3659,12 +3637,7 @@
   border-radius: 9999px;
 }
 
-/* ── Timeline ──
- * Vertical event sequence: fixed marker rail on the left, content column with
- * min-width: 0 so long titles truncate. Connector is a real element; CSS hides
- * it on the last item (no caller flag). Status colors the marker only; the
- * label text carries state for grayscale legibility. Optional leading `at`
- * column, custom marker slot, and native details disclosure for :detail. */
+/* ── Timeline ── Status colors only the marker; the label says it in words. */
 .lui-timeline {
   --lui-timeline-label-w: 5.5rem;
   list-style: none;
@@ -4096,15 +4069,8 @@ a.lui-resource-list-row:focus-visible {
   margin-left: 0;
 }
 
-/* ── Waterfall ──
- * Horizontal spans on ONE shared axis. Two columns: a fixed label column and a
- * track column whose width is identical on the ruler, on the gridline layer,
- * and on every lane — that identity is the component's whole claim, so all
- * three use the same grid template. Gridlines are ONE layer stacked under the
- * lanes (same grid cell, lower z-index), not per-lane copies: copies can drift,
- * a shared layer cannot. Percentages come from the caller; this file never does
- * time math. Queued lanes are pinned right and dashed, never given a fake
- * position. */
+/* ── Waterfall ── The ruler, the gridlines and every lane share one grid template, so
+ * they cannot drift apart. */
 .lui-waterfall {
   --lui-waterfall-label-w: 11rem;
   --lui-waterfall-lane-h: 1.75rem;
@@ -4550,14 +4516,7 @@ a.lui-waterfall-lane-inner:focus-visible {
   }
 }
 
-/* ═══ Dense type scale (see docs/scale.md) ═══
- *
- * Named replacements for `text-[11px]` on ticket rows, inspectors, and rails.
- * Pixel values on purpose: rem would shrink under a 14px density root, which
- * is exactly why hosts were writing arbitrary px. Comfortable density bumps
- * the tokens; these classes follow. Grey roles live in lantern_ui_tailwind.css
- * (`text-foreground` / `-soft` / `-softest` / `text-muted-foreground`).
- */
+/* ═══ Dense type scale (see docs/scale.md) ═══ In px: rem shrinks under a 14px root. */
 .text-meta {
   font-size: var(--lantern-text-meta, 11px);
   line-height: var(--lantern-text-meta-leading, 1.25);
@@ -6121,6 +6080,57 @@ a.lui-matrix-state:focus-visible, a.lui-matrix-name:focus-visible {
 .lui-topology-node[data-state="absent"] { border-style: dashed; opacity: 0.6; }
 .lui-topology-node-label { font-family: var(--lantern-font-mono, monospace); font-size: 0.8125rem; }
 .lui-topology-node-detail { font-size: 0.6875rem; color: var(--lantern-fg-muted); }
+
+/* ── Flow canvas ── The first view is CSS: --z fits all boxes but stays readable, --x and --y
+ * centre them or start at the first ones. Later the hook sets all three. */
+.lui-flow { --d: 1; position: relative; height: 26rem; container-type: size; contain-intrinsic-width: 60rem; overflow: clip; font-size: var(--lantern-text);
+  background: var(--lantern-surface-sunken); border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius-md); }
+.lui-flow:dir(rtl) { --d: -1; }
+.lui-flow-view {
+  --z: clamp(0.8, min(tan(atan2(100cqw, var(--gw) * 1px)), tan(atan2(100cqh, var(--gh) * 1px))), 1);
+  --u: var(--z) * 1px;
+  --rx: (100cqw - var(--gw) * var(--u));
+  --ry: (100cqh - var(--gh) * var(--u));
+  --x: calc(max(var(--rx) / 2, 0px) + clamp(min(var(--rx), 0px), (var(--gx) - var(--sx)) * var(--u), 0px) - var(--gx) * var(--u));
+  --y: calc(max(var(--ry) / 2, 0px) + clamp(min(var(--ry), 0px), (var(--gy) - var(--sy)) * var(--u), 0px) - var(--gy) * var(--u));
+  position: absolute; inset: 0; overflow: clip; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  background: radial-gradient(var(--lantern-border-strong) 1px, transparent 0) calc(var(--x) * var(--d)) var(--y) / calc(24 * var(--u)) calc(24 * var(--u));
+}
+.lui-flow-world { position: absolute; top: 0; inset-inline-start: 0; transform-origin: 0 0; transform: translate(calc(var(--x) * var(--d)), var(--y)) scale(var(--z)); }
+.lui-flow-lines { position: absolute; width: 1px; height: 1px; overflow: visible; transform-origin: 0 0; scale: var(--d) 1; pointer-events: none; fill: none; stroke: var(--lantern-fg-subtle); stroke-width: 1.5; }
+.lui-flow-lines marker { stroke: context-stroke; }
+.lui-flow-lines :is([data-line="dashed"], [data-line="live"]) path { stroke-dasharray: 6 4; }
+.lui-flow-lines :is([data-lit], [data-part="draft"]) { stroke: var(--lantern-accent); stroke-width: 2; }
+.lui-flow-lines text { fill: var(--lantern-fg-muted); stroke: var(--lantern-surface-sunken); stroke-width: 5; paint-order: stroke; font-size: var(--lantern-text-sm); text-anchor: middle; dominant-baseline: central; transform-box: fill-box; transform-origin: center; scale: var(--d) 1; }
+.lui-flow-node { position: absolute; inset-inline-start: 0; box-sizing: border-box; display: grid; align-items: center; width: calc(var(--w) * 1px); min-height: calc(var(--h) * 1px); padding: 0.5rem 0.875rem; translate: calc(var(--x) * var(--d) * 1px) calc(var(--y) * 1px);
+  background: var(--lantern-surface-raised); border: 1px solid var(--lantern-border-strong); border-radius: var(--lantern-radius-md); box-shadow: var(--lantern-shadow); }
+.lui-flow-node:is(:hover, [data-selected], [data-can="true"]) { border-color: var(--lantern-accent); }
+.lui-flow-node:is([data-selected], [data-can="true"]) { box-shadow: 0 0 0 1px var(--lantern-accent); }
+.lui-flow-node[data-aim] { box-shadow: 0 0 0 3px var(--lantern-accent); }
+.lui-flow-node[data-held] { z-index: 1; box-shadow: 0 8px 20px rgb(0 0 0 / 0.2); }
+.lui-flow-node[data-can="false"] { opacity: 0.6; filter: grayscale(1); }
+.lui-flow-node[data-can="false"] * { color: var(--lantern-fg); }
+.lui-flow-box { position: absolute; inset: -1px; background: none; border: 0; border-radius: inherit; cursor: inherit; }
+.lui-flow :is(button, .lui-flow-view):focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: -2px; }
+.lui-flow-content { position: relative; min-width: 0; overflow-wrap: anywhere; pointer-events: none; }
+.lui-flow-content :is(a, button, input, select, textarea) { pointer-events: auto; }
+.lui-flow-in, .lui-flow-out { position: absolute; top: calc(var(--h) * 0.5px - 1px); translate: 0 -50%; }
+.lui-flow-in { inset-inline-start: -3px; width: 5px; height: 14px; border-radius: 2px; background: var(--lantern-fg-subtle); }
+.lui-flow-out { --s: 24px; inset-inline-end: calc(var(--s) / -2); width: var(--s); height: var(--s); background: none; border: 0; border-radius: 50%; cursor: crosshair; touch-action: none; }
+.lui-flow-out::before { content: ""; position: absolute; inset: calc(50% - 6px); border: 2px solid var(--lantern-surface-raised); border-radius: 50%; background: var(--lantern-fg-subtle); }
+.lui-flow-out:hover::before { inset: calc(50% - 8px); }
+.lui-flow-out:hover::before, [data-from] .lui-flow-out::before, [data-can="true"] .lui-flow-in { background: var(--lantern-accent); }
+@media (pointer: coarse) { .lui-flow-out { --s: calc(44px / var(--z)); } }
+.lui-flow-tools { position: absolute; bottom: 0.5rem; inset-inline-end: 0.5rem; display: flex; gap: 0.25rem; }
+.lui-flow [hidden], .lui-flow-status:empty { display: none; }
+.lui-flow-status { position: absolute; top: 0.5rem; inset-inline: 0.5rem; width: fit-content; margin: 0 auto; padding: 0.25rem 0.75rem; pointer-events: none; background: var(--lantern-primary); color: var(--lantern-primary-fg); border-radius: 1rem; }
+.lui-flow[data-busy] .lui-flow-view { cursor: grabbing; }
+.lui-flow[data-linking] .lui-flow-view { cursor: crosshair; }
+@keyframes lui-flow { to { stroke-dashoffset: -10; } }
+@media (prefers-reduced-motion: no-preference) {
+  .lui-flow-lines [data-line="live"] path { animation: lui-flow 0.6s linear infinite; }
+  .lui-flow:not([data-busy]) :is(.lui-flow-world, .lui-flow-node, .lui-flow-lines [data-line] path) { transition: transform 0.2s, translate 0.2s, d 0.2s; }
+}
 
 /* Epic loop pieces: status trail, step glyph, decision row, passage, agent rail. */
 .lui-status-trail { display: flex; flex-wrap: wrap; align-items: center; gap: var(--lantern-space-xs); margin: 0; padding: 0; list-style: none; font-size: var(--lantern-text-sm, 0.8125rem); color: var(--lantern-fg-muted); }
