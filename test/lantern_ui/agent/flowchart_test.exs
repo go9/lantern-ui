@@ -27,6 +27,25 @@ defmodule LanternUI.Agent.FlowchartTest do
     |> Floki.parse_fragment!()
   end
 
+  test "nothing to draw, or a step with little to say, is no error" do
+    html = fn steps ->
+      assigns = %{__changed__: nil, steps: steps}
+
+      ~H"""
+      <.flowchart id="f" label="Orders">
+        <:step :for={{id, title, kind, from} <- @steps} id={id} title={title} kind={kind} from={from} />
+      </.flowchart>
+      """
+      |> rendered_to_string()
+      |> Floki.parse_fragment!()
+    end
+
+    assert Floki.find(html.([]), "[data-node]") == []
+    html = html.([{"a", nil, "Trigger", nil}, {"b", nil, nil, "gone"}])
+    assert Floki.attribute(html, "[data-part=box]", "aria-label") == ["Trigger", "b"]
+    assert Floki.find(html, "g[data-source]") == []
+  end
+
   defp step(html, id), do: Floki.find(html, ~s([data-node="#{id}"]))
   defp text(html), do: html |> Floki.text() |> String.split() |> Enum.join(" ")
 

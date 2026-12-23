@@ -21,7 +21,7 @@ defmodule LanternUI.Agent.Flowchart do
         <:step id="size" kind="If / Else" title="Size of the order" color="#f09a2f" height={56}>
           <.flowchart_rule id="total" word="If" subject="total" on_change="rule">
             is over
-            <.select name="total" label="Total" value="100" options={["100", "500"]} />
+            <.select id="total-value" name="total" label="Total" value="100" options={["100", "500"]} />
           </.flowchart_rule>
         </:step>
         <:step id="review" title="Ask for a review" from="size" from_label="Yes" />
@@ -65,7 +65,10 @@ defmodule LanternUI.Agent.Flowchart do
       doc: "Id or ids of the steps before it, `[]` for none. Without it, the last."
     )
 
-    attr(:from_label, :string, doc: "Words on the line to it, such as `Yes`.")
+    attr(:from_label, :string,
+      doc: "Words on the line to it, such as `Yes`. Cut after 27 letters."
+    )
+
     attr(:x, :any, doc: "Its place, from `on_move`. Goes with `y`.")
     attr(:y, :any, doc: "Its place, from `on_move`. Goes with `x`.")
     attr(:width, :integer, doc: "Width in pixels, 300 without it.")
@@ -94,6 +97,7 @@ defmodule LanternUI.Agent.Flowchart do
         on_move={@on_move}
         on_reset={@on_reset}
         phx-target={@rest[:"phx-target"]}
+        data-follow
       >
         <:node :let={%{step: step}}>
           <div class="lui-agent-flow-card" style={step[:color] && "--lui-agent-hue: #{step.color}"}>
@@ -102,7 +106,7 @@ defmodule LanternUI.Agent.Flowchart do
             <div :if={!step[:inner_block]} class="lui-agent-flow-step">
               <span :if={step[:icon]} class="lui-agent-flow-icon"><.icon name={step.icon} /></span>
               <div>
-                <p>{step.title}</p>
+                <p>{step[:title]}</p>
                 <p :if={step[:caption]}>{step.caption}</p>
               </div>
             </div>
@@ -118,9 +122,9 @@ defmodule LanternUI.Agent.Flowchart do
   between the lists. The last list holds the value and has a dot in the color of the step.
 
       <.flowchart_rule id="flavor" word="If" subject="order" icon="inbox" on_change="rule">
-        <.select name="property" label="Property" value={@property} options={["flavor", "size"]} />
+        <.select id="property" name="property" label="Property" value={@property} options={["flavor", "size"]} />
         is
-        <.select name="value" label="Value" value={@value} options={["Mint", "Pistachio"]} />
+        <.select id="value" name="value" label="Value" value={@value} options={["Mint", "Pistachio"]} />
       </.flowchart_rule>
 
   It is a form of its own. `on_change` gets the values by name. The `label` of a list is only
@@ -159,7 +163,11 @@ defmodule LanternUI.Agent.Flowchart do
   defp box(step) do
     %{
       id: step.id,
-      label: if(step[:kind], do: "#{step.kind}: #{step.title}", else: step.title),
+      label:
+        if(step[:title],
+          do: Enum.join(List.wrap(step[:kind]) ++ [step.title], ": "),
+          else: step[:kind] || step.id
+        ),
       step: step,
       x: step[:x],
       y: step[:y],
@@ -171,7 +179,11 @@ defmodule LanternUI.Agent.Flowchart do
   defp edges(steps) do
     for {step, last} <- Enum.zip(steps, [nil | steps]),
         source <- List.wrap(step[:from] || last[:id]) do
-      %{source: source, target: step.id, label: step[:from_label]}
+      %{source: source, target: step.id, label: short(step[:from_label])}
     end
   end
+
+  # A line has no room for more, and a text on it does not wrap.
+  defp short(<<_::binary-size(28), _::binary>> = label), do: String.slice(label, 0, 27) <> "…"
+  defp short(label), do: label
 end
