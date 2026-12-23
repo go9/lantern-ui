@@ -4333,6 +4333,7 @@ summary.lui-list-row::-webkit-details-marker, .lui-show-more > summary::-webkit-
 .lui-time-series-chart__table :is(th, td) { padding: 5px 8px; border-bottom: 1px solid var(--lantern-border); text-align: right; }
 .lui-time-series-chart__table th:first-child { text-align: left; }
 .lui-sparkline { display: block; width: 100%; overflow: visible; color: var(--lantern-chart-1); fill: currentColor; }
+.lui-sparkline rect { fill-opacity: 0.85; }
 .lui-sparkline path { fill-opacity: .12; stroke: currentColor; stroke-width: 1.5; }
 :is(.lui-sparkline, .lui-time-series-chart__svg) path { vector-effect: non-scaling-stroke; }
 .lui-chart-card { gap: var(--lantern-space-md); overflow-wrap: anywhere; padding: var(--lantern-space-lg); }
@@ -4950,7 +4951,7 @@ a.lui-tree-label::after { content: ""; position: absolute; inset: 0; }
 
 /* ── Flow canvas ── The first view is CSS: --z fits all boxes but stays readable, --x and --y
  * centre them or start at the first ones. Later the hook sets all three. */
-.lui-flow { --d: 1; position: relative; height: 26rem; container-type: size; contain-intrinsic-width: 60rem; overflow: clip; font-size: var(--lantern-text);
+.lui-flow { --d: 1; position: relative; height: clamp(18rem, var(--lui-flow-h, 26rem), 35rem); container-type: size; contain-intrinsic-width: 60rem; overflow: clip; font-size: var(--lantern-text);
   background: var(--lantern-surface-sunken); border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius-md); }
 .lui-flow:dir(rtl) { --d: -1; }
 .lui-flow-view {
@@ -4973,6 +4974,10 @@ a.lui-tree-label::after { content: ""; position: absolute; inset: 0; }
 .lui-flow-cut { position: absolute; inset-inline-start: 0; translate: calc((var(--x) * 1px - 50%) * var(--d)) calc(var(--y) * 1px - 50%); scale: calc(1 / var(--z)); }
 .lui-flow-node { position: absolute; inset-inline-start: 0; box-sizing: border-box; display: grid; align-items: center; width: calc(var(--w) * 1px); min-height: calc(var(--h) * 1px); padding: 0.5rem 0.875rem; translate: calc(var(--x) * var(--d) * 1px) calc(var(--y) * 1px);
   background: var(--lantern-surface-raised); border: 1px solid var(--lantern-border-strong); border-radius: var(--lantern-radius-md); box-shadow: var(--lantern-shadow); }
+.lui-flow-node[data-muted] { border-style: dashed; box-shadow: none; }
+.lui-flow-node[data-muted] > .lui-flow-content { opacity: 0.65; }
+.lui-flow-node:has(> .lui-flow-title) { align-content: start; row-gap: 0.5rem; }
+.lui-flow-title { margin: 0 -0.875rem; padding: 0 0.875rem 0.5rem; border-bottom: 1px solid var(--lantern-border); font-weight: var(--lui-weight-strong, 550); }
 .lui-flow-node:is(:hover, [data-selected], [data-can="true"]) { border-color: var(--lantern-accent); }
 .lui-flow-node:is([data-selected], [data-can="true"]) { box-shadow: 0 0 0 1px var(--lantern-accent); }
 .lui-flow-node[data-aim] { box-shadow: 0 0 0 3px var(--lantern-accent); }

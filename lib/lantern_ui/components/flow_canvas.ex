@@ -50,6 +50,7 @@ defmodule LanternUI.Components.FlowCanvas do
     * `x` and `y` - its place. Boxes without one are placed for you, from left to right.
     * `width` and `height` - 200 by 64 unless you say so, and higher for a long label. A box
       grows with what you put in it, so give a taller one its height and the layout leaves room.
+    * `muted` - `true` for something that is not there yet, or not here: a dashed, quiet box.
 
   A line is a map with a `source` and a `target`, and an optional `label` and `line`: `"solid"`,
   `"dashed"` or `"live"`, which moves. Lines to boxes that are not there are left out. Keys may
@@ -68,7 +69,8 @@ defmodule LanternUI.Components.FlowCanvas do
         on_connect="connect"
         on_connect_empty="new_from"
       >
-        <:node :let={node}><.badge>{node.kind}</.badge> {node.label}</:node>
+        <:title :let={node}>{node.label}</:title>
+        <:node :let={node}><.badge>{node.kind}</.badge></:node>
       </.flow_canvas>
 
   The LiveView, or the component named in `phx-target`, answers:
@@ -85,7 +87,8 @@ defmodule LanternUI.Components.FlowCanvas do
   put the new `x` and `y` in `nodes`, or the box goes back. `readonly` leaves only the view and
   the selection.
 
-  The canvas is 26rem high. Give it another height with `class`.
+  The canvas is as high as its boxes need, between 18rem and 35rem. Give it a height of its own
+  with `class`.
   """
   attr(:id, :string, required: true, doc: "DOM id.")
   attr(:label, :string, required: true, doc: "What the canvas shows, for screen readers.")
@@ -156,6 +159,10 @@ defmodule LanternUI.Components.FlowCanvas do
 
   attr(:rest, :global, doc: "HTML and `phx-*` attributes. Events go to `phx-target`.")
 
+  slot(:title,
+    doc: "Head of a box, with a line under it. `:let` as in `:node`, which is then the rest."
+  )
+
   slot(:node, doc: "What is in a box: `:let` is the map from `nodes`. Without it, the label.")
 
   def flow_canvas(assigns) do
@@ -169,18 +176,21 @@ defmodule LanternUI.Components.FlowCanvas do
     by_id = Map.new(boxes, &{&1.id, &1})
     selected = assigns.selected && to_string(assigns.selected)
     cuts = !!(assigns.on_disconnect && !assigns.readonly)
+    {view, height} = view(boxes, Enum.map(assigns.start_at || [], fn id -> to_string(id) end))
+    {style, rest} = Map.pop(assigns.rest, :style)
 
     assigns =
       assigns
       |> assign(:boxes, Enum.map(boxes, &Map.put(&1, :selected, &1.id == selected)))
       |> assign(:lines, Enum.map(lines, &Map.put(trace(&1, by_id, selected), :cut, cuts)))
-      |> assign(:view, view(boxes, Enum.map(assigns.start_at || [], fn id -> to_string(id) end)))
+      |> assign(view: view, style: "--lui-flow-h:#{height}px;#{style}", rest: rest)
       |> assign(joins: !!(assigns.on_connect && !assigns.readonly), cuts: cuts)
 
     ~H"""
     <div
       id={@id}
       class={Class.merge(["lui-flow", @class])}
+      style={@style}
       phx-hook="LanternFlowCanvas"
       data-on-select={@on_select}
       data-on-connect={unless_readonly(@on_connect, @readonly)}
@@ -243,6 +253,7 @@ defmodule LanternUI.Components.FlowCanvas do
             data-accepts={box.accepts}
             data-placed={box.placed}
             data-selected={box.selected}
+            data-muted={box.muted}
             style={"--x:#{box.x};--y:#{box.y};--w:#{box.w};--h:#{box.h}"}
           >
             <button
@@ -252,8 +263,11 @@ defmodule LanternUI.Components.FlowCanvas do
               aria-label={box.label}
               aria-pressed={@on_select && to_string(box.selected)}
             />
+            <div :if={@title != []} class="lui-flow-content lui-flow-title">
+              {render_slot(@title, box.node)}
+            </div>
             <div class="lui-flow-content">
-              {if @node == [], do: box.label, else: render_slot(@node, box.node)}
+              {if @node == [], do: if(@title == [], do: box.label), else: render_slot(@node, box.node)}
             </div>
             <i :if={@joins && box.accepts} class="lui-flow-in" data-part="input" />
             <button
@@ -377,7 +391,8 @@ defmodule LanternUI.Components.FlowCanvas do
         y: if(placed, do: round(y)),
         w: width,
         h: size(get(node, :height), max(64, text_height(label, width))),
-        placed: placed
+        placed: placed,
+        muted: get(node, :muted) == true
       }
     end
   end
@@ -433,7 +448,8 @@ defmodule LanternUI.Components.FlowCanvas do
 
   # What the style sheet needs to show everything, or else the corner with the first boxes:
   # the area of all boxes and the corner to start at.
-  defp view([], _start_at), do: "--gx:0;--gy:0;--gw:1;--gh:1;--sx:0;--sy:0"
+  # And the height of it all.
+  defp view([], _start_at), do: {"--gx:0;--gy:0;--gw:1;--gh:1;--sx:0;--sy:0", 1}
 
   defp view(boxes, start_at) do
     {x, y} = corner(boxes)
@@ -447,7 +463,7 @@ defmodule LanternUI.Components.FlowCanvas do
     width = (boxes |> Enum.map(&(&1.x + &1.w)) |> Enum.max()) + @pad - x
     height = (boxes |> Enum.map(&(&1.y + &1.h)) |> Enum.max()) + @pad - y
 
-    "--gx:#{x};--gy:#{y};--gw:#{width};--gh:#{height};--sx:#{start_x};--sy:#{start_y}"
+    {"--gx:#{x};--gy:#{y};--gw:#{width};--gh:#{height};--sx:#{start_x};--sy:#{start_y}", height}
   end
 
   defp corner(boxes) do
