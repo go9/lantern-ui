@@ -6,9 +6,9 @@
 // on the page again after each patch. Places are in canvas units, with x from the start edge,
 // so right-to-left differs only where the screen is read or written.
 
-const READABLE = 0.8 // the smallest zoom to fit at; the style sheet has the same number
+const READABLE = 0.8 // the smallest zoom of the first view; the style sheet has the same number
 const [ZOOM_MIN, ZOOM_MAX] = [0.25, 2]
-const PAD = 32
+const [PAD, GAP] = [32, 40] // around all boxes, and between two
 const TURN = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
 
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value))
@@ -17,14 +17,14 @@ const clamp = (value, low, high) => Math.min(high, Math.max(low, value))
 
 /** The view after a zoom that leaves the canvas under `point` where it is. */
 export const zoomAt = (view, point, zoom) => {
-  const z = clamp(zoom, ZOOM_MIN, ZOOM_MAX)
+  const z = clamp(zoom, Math.min(ZOOM_MIN, view.z), ZOOM_MAX)
   const k = z / view.z
   return { x: point.x - (point.x - view.x) * k, y: point.y - (point.y - view.y) * k, z }
 }
 
-/** The view that shows all of `area`, or its readable part from `start` on. */
-export const fit = (area, size, start = area) => {
-  const z = clamp(Math.min(size.w / area.w, size.h / area.h), READABLE, 1)
+/** The view that shows all of `area`, or the part from `start` on when that needs less than `least`. */
+export const fit = (area, size, start = area, least = READABLE) => {
+  const z = clamp(Math.min(size.w / area.w, size.h / area.h), least, 1)
   const along = (origin, length, room, from) => {
     const free = room - length * z
     return (free > 0 ? free / 2 : Math.max(free, (origin - from) * z)) - origin * z
@@ -44,21 +44,34 @@ export const areaOf = (boxes) => {
   }
 }
 
-/** A line between two boxes: `[path, x, y]`. `FlowLayout.curve/2` in Elixir is the same sum. */
-export const curve = (from, to) => {
+/**
+ * A line between two boxes: `[path, x, y]`, with the place of a label of that many letters.
+ * `FlowLayout.curve/3` in Elixir is the same sum.
+ */
+export const curve = (from, to, letters = 0) => {
   const [x1, y1] = [Math.round(from.x + from.w), Math.round(from.y + from.h / 2)]
   const [x2, y2] = [Math.round(to.x) - 3, Math.round(to.y + to.h / 2)]
-  const x = Math.round((x1 + x2) / 2)
-  if (x2 >= x1) return [bend(x1, y1, x2, y2, Math.max(Math.round((x2 - x1) / 2), 32)), x, Math.round((y1 + y2) / 2)]
+  const bottom = Math.round(Math.max(from.y + from.h, to.y + to.h))
+  if (x2 >= x1) return [bend(x1, y1, x2, y2, Math.max(Math.round((x2 - x1) / 2), 32)), ...labelAt(x1, y1, x2, y2, letters)]
+  // To the box itself: out at the side and in from below.
+  if (from.x === to.x && from.y === to.y)
+    return [`M${x1} ${y1}C${x1 + 56} ${y1} ${x1 - 48} ${bottom + 72} ${x1 - 48} ${bottom + 3}`, x1 - 28, bottom + 26]
 
   const top = Math.max(from.y, to.y)
   const between = top - Math.min(from.y + from.h, to.y + to.h)
-  const y = Math.round(between >= 24 ? top - between / 2 : Math.max(from.y + from.h, to.y + to.h) + 12 + Math.min((x1 - x2) / 25, 26))
+  const y = between >= 24 ? Math.round(top - between / 2) : bottom + 12 + Math.round(Math.min((x1 - x2) / 25, 26))
   return [
     `M${x1} ${y1}C${x1 + 32} ${y1} ${x1 + 32} ${y} ${x1} ${y}L${x2} ${y}C${x2 - 32} ${y} ${x2 - 32} ${y2} ${x2} ${y2}`,
-    x,
+    Math.round((x1 + x2) / 2),
     y,
   ]
+}
+
+// In the middle, but on a line past other columns in the first gap, where no box covers it.
+const labelAt = (x1, y1, x2, y2, letters) => {
+  const part = letters ? Math.min((letters * 3.5 + 28) / Math.max(x2 - x1, 1), 0.5) : 0.5
+  const t = (part * (1 + part)) / 1.5
+  return [Math.round(x1 + (x2 - x1) * (1.5 * t * (1 - t) + t ** 3)), Math.round(y1 + (y2 - y1) * (3 * t ** 2 - 2 * t ** 3))]
 }
 
 const bend = (x1, y1, x2, y2, by) => `M${x1} ${y1}C${x1 + by} ${y1} ${x2 - by} ${y2} ${x2} ${y2}`
@@ -73,8 +86,16 @@ export const loose = (from, point) => {
 /** Why a line may not go from one box to the other, or null when it may. */
 export const refusal = (from, to, joined) => {
   if (from.id === to.id) return "self"
-  if (!from.output || !to.accepts.includes(from.output)) return "cannot connect to"
-  return joined(from.id, to.id) ? "is already connected to" : null
+  if (!from.output || !to.accepts.includes(from.output)) return "no"
+  return joined.has(keyOf(from.id, to.id)) ? "joined" : null
+}
+
+const keyOf = (from, to) => `${from}\n${to}`
+
+/** Moves a new box down until it covers none of the others. */
+export const makeRoom = (box, others) => {
+  const covers = (o) => o.x < box.x + box.w && box.x < o.x + o.w && o.y < box.y + box.h && box.y < o.y + o.h
+  for (let other; (other = others.find(covers)); ) box.y = other.y + other.h + GAP
 }
 
 // ── The hook ──
@@ -85,12 +106,14 @@ export const LanternFlowCanvas = {
   mounted() {
     this.win = this.el.ownerDocument.defaultView
     this.view = null // null: the style sheet decides
-    this.fitted = true // nobody has moved the view or a box yet
+    this.fitted = "first" // or "all", until somebody moves the view or a box
     this.moved = this.load()
-    this.unsaved = new Set()
+    this.seen = new Map() // where the layout put each box when it came
+    this.unsaved = new Map() // id: whether the server has been told
     this.pointers = new Map()
     this.gesture = null // the drag that is going on
     this.link = null // the line that is being drawn
+    this.picked = null // the line that is selected
 
     this.stop = new this.win.AbortController()
     const { signal } = this.stop
@@ -107,7 +130,8 @@ export const LanternFlowCanvas = {
     on(this.el, "dragstart contextmenu", (event) => this.gesture && event.preventDefault())
     on(this.el, "keydown", this.onKey)
     on(this.el, "focusin", this.onFocus)
-    on(this.el, "focusout", (event) => this.link?.keyboard && event.relatedTarget && !this.el.contains(event.relatedTarget) && this.endLink())
+    on(this.el, "focusout", ({ relatedTarget }) => relatedTarget && this.leave(relatedTarget))
+    on(this.win, "pointerdown", ({ target }) => this.leave(target), { capture: true })
     // On the window, so that a dialog around the canvas does not see an Escape meant for it.
     on(this.win, "keydown", this.onEscape, { capture: true })
 
@@ -130,18 +154,23 @@ export const LanternFlowCanvas = {
 
   beforeUpdate() {
     this.focused = this.el.contains(this.el.ownerDocument.activeElement)
+    this.view ??= this.now() // the style sheet would follow the new layout
   },
 
   updated() {
     const before = this.boxes
     this.read()
-    if (this.link && !this.boxes.get(this.link.from)?.output) this.endLink()
-    if (this.gesture?.box && !this.boxes.has(this.gesture.box)) this.endGesture()
+    this.arrange()
+    const { gesture } = this
+    if (this.link && !this.handle(this.link.from)) this.endLink()
+    if (gesture?.box && (!this.boxes.has(gesture.box) || (gesture.kind === "move" && this.fixed()))) this.endGesture()
     if (this.link && !this.boxes.has(this.link.to)) this.link.to = null
     // Until people move something themselves, the view keeps showing everything.
     if (this.fitted && this.view && !this.gesture && !this.link && changed(before, this.boxes)) this.view = this.best()
     this.paint()
-    if (this.focused && this.el.ownerDocument.activeElement === this.el.ownerDocument.body) this.part("view").focus({ preventScroll: true })
+    // What had the focus is gone, or is the button of another line now.
+    const { activeElement: active, body } = this.el.ownerDocument
+    if (this.focused && (active === body || (active.dataset.part === "line" && !this.picked))) this.part("view").focus({ preventScroll: true })
   },
 
   disconnected() {
@@ -149,7 +178,19 @@ export const LanternFlowCanvas = {
   },
 
   reconnected() {
-    for (const id of this.unsaved) this.save(id)
+    // What the server was told before the connection broke, it has in its places by now.
+    for (const [id, told] of [...this.unsaved]) told ? this.release(id) : this.save(id)
+  },
+
+  /** People went elsewhere on the page: nothing here waits for them. */
+  leave(target) {
+    if (this.gesture || this.el.contains(target)) return
+    if (this.link && !this.link.sent) this.endLink()
+    this.pick(null)
+  },
+
+  fixed() {
+    return this.el.dataset.readonly !== undefined
   },
 
   part(name) {
@@ -158,22 +199,47 @@ export const LanternFlowCanvas = {
 
   // What the server rendered. Its places are in --x and --y; the hook writes `translate`.
   read() {
+    this.rtl = this.win.getComputedStyle(this.el).direction === "rtl"
+    this.lines = [...this.el.querySelectorAll("[data-source]")].map((el) => {
+      const { source: from, target: to } = el.dataset
+      return { el, from, to, key: keyOf(from, to) }
+    })
+    this.joined = new Set(this.lines.map(({ key }) => key))
+    if (!this.joined.has(this.picked)) this.picked = null
+
     this.boxes = new Map()
+    const fresh = []
     for (const el of this.el.querySelectorAll("[data-node]")) {
       const { node: id, label, output, accepts, placed } = el.dataset
       const [x, y, w, h] = ["--x", "--y", "--w", "--h"].map((name) => Number(el.style.getPropertyValue(name)))
-      const box = { id, el, label, output, accepts: accepts?.split("\n") ?? [], x, y, w, h }
+      const box = { id, el, label, output, accepts: accepts?.split("\n") ?? [], x, y, w, h, given: { x, y }, placed: placed !== undefined }
       const moved = this.moved[id]
       if (moved) {
         moved.was ??= `${x} ${y}`
         // The server gave the box another place since: that one counts.
-        if (placed !== undefined && moved.was !== `${x} ${y}` && !this.unsaved.has(id)) delete this.moved[id]
-        else Object.assign(box, { x: moved.x, y: moved.y })
+        if (box.placed && moved.was !== `${x} ${y}` && !this.unsaved.has(id)) delete this.moved[id]
       }
-      this.boxes.set(id, box)
+      const kept = this.moved[id] ?? (box.placed ? null : this.seen.get(id))
+      if (kept) Object.assign(box, { x: kept.x, y: kept.y })
+      else if (!box.placed && this.seen.size) fresh.push(box)
+      if (!fresh.includes(box)) this.boxes.set(id, box)
     }
-    this.lines = [...this.el.querySelectorAll("[data-source]")].map((el) => ({ el, from: el.dataset.source, to: el.dataset.target }))
-    this.rtl = this.win.getComputedStyle(this.el).direction === "rtl"
+    // The layout moves boxes for a new line or box, but people know where the old ones are.
+    // So only new ones get a place: as in the layout, seen from a box they are joined to.
+    for (const box of fresh) {
+      const line = this.lines.find(({ from, to }) => (from === box.id && this.boxes.has(to)) || (to === box.id && this.boxes.has(from)))
+      const mate = line && this.boxes.get(line.from === box.id ? line.to : line.from)
+      if (mate) Object.assign(box, { x: box.x + mate.x - mate.given.x, y: box.y + mate.y - mate.given.y })
+      makeRoom(box, [...this.boxes.values()])
+      this.boxes.set(box.id, box)
+    }
+    for (const { id, placed, x, y } of this.boxes.values()) if (!placed && !this.moved[id]) this.seen.set(id, { x, y })
+  },
+
+  /** Puts every box and line where the hook has it. */
+  arrange() {
+    for (const box of this.boxes.values()) this.put(box)
+    this.route(() => true)
   },
 
   paint() {
@@ -181,7 +247,6 @@ export const LanternFlowCanvas = {
     el.toggleAttribute("data-busy", !!(gesture?.live || this.calming))
     el.toggleAttribute("data-linking", !!link && !link.sent)
     if (this.view) this.show(this.view)
-    for (const id of Object.keys(this.moved)) if (this.boxes.has(id)) this.place(id)
     for (const [id, box] of this.boxes) {
       box.el.toggleAttribute("data-held", gesture?.kind === "move" && gesture.live && gesture.box === id)
       box.el.toggleAttribute("data-from", link?.from === id)
@@ -189,10 +254,10 @@ export const LanternFlowCanvas = {
       if (link && !link.sent && link.from !== id) box.el.dataset.can = !this.refuses(id)
       else delete box.el.dataset.can
     }
-    const reset = this.part("reset")
     const placed = this.el.dataset.onReset && this.el.querySelector("[data-placed]")
-    reset.hidden = !placed && !Object.keys(this.moved).some((id) => this.boxes.has(id))
+    this.part("reset").hidden = this.fixed() || (!placed && !Object.keys(this.moved).some((id) => this.boxes.has(id)))
     this.drawLink()
+    this.drawPicked()
   },
 
   // ── The view ──
@@ -218,6 +283,8 @@ export const LanternFlowCanvas = {
     if (!boxes.length) return { x: 0, y: 0, z: 1 }
     const [x, y] = ["--sx", "--sy"].map((name) => Number(this.part("view").style.getPropertyValue(name)))
     const area = areaOf(boxes)
+    // All of it, however small. The least zoom only keeps the sums finite.
+    if (this.fitted === "all") return fit(area, this.size(), area, 0.02)
     return fit(area, this.size(), Object.keys(this.moved).length ? area : { x, y })
   },
 
@@ -228,7 +295,7 @@ export const LanternFlowCanvas = {
   zoom(by, point) {
     const { w, h } = this.size()
     const view = this.view ?? this.now()
-    this.fitted = false
+    this.fitted = null
     this.show(zoomAt(view, point ?? { x: w / 2, y: h / 2 }, view.z * by))
   },
 
@@ -240,6 +307,11 @@ export const LanternFlowCanvas = {
       this.paint()
     }, 150)
     this.el.toggleAttribute("data-busy", true)
+  },
+
+  /** Whether a place on the screen is on the canvas, and not under something else. */
+  inside({ x, y }) {
+    return this.part("view").contains(this.el.ownerDocument.elementFromPoint(x, y))
   },
 
   /** A place on the screen, in pixels from the start corner of the canvas. */
@@ -254,59 +326,76 @@ export const LanternFlowCanvas = {
     return { x: (x - this.view.x) / this.view.z, y: (y - this.view.y) / this.view.z }
   },
 
-  /** Pans just enough to show a box. */
-  reveal(id) {
+  /** Pans just enough to show a box or the middle of a line. */
+  reveal(box) {
     const { x, y, z } = this.now()
-    const box = this.boxes.get(id)
     const size = this.size()
     const shift = (from, length, room) => (from < 16 ? 16 - from : Math.min(0, Math.max(room - 16 - from - length, 16 - from)))
-    const by = { x: shift(x + box.x * z, box.w * z, size.w), y: shift(y + box.y * z, box.el.offsetHeight * z, size.h) }
+    const by = { x: shift(x + box.x * z, box.w * z, size.w), y: shift(y + box.y * z, (box.el?.offsetHeight ?? box.h) * z, size.h) }
     if (!by.x && !by.y) return
-    this.fitted = false
+    this.fitted = null
     this.show({ x: x + by.x, y: y + by.y, z })
   },
 
   // ── Boxes ──
 
-  /** Draws a box and its lines where the hook has it. */
-  place(id) {
-    const box = this.boxes.get(id)
-    box.el.style.translate = `${this.rtl ? -box.x : box.x}px ${box.y}px`
-    this.route(({ from, to }) => from === id || to === id)
+  put(box) {
+    const { x, y, given } = box
+    box.el.style.translate = x === given.x && y === given.y ? "" : `${this.rtl ? -x : x}px ${y}px`
   },
 
   route(which) {
     for (const line of this.lines.filter(which)) {
-      const [path, x, y] = curve(this.boxes.get(line.from), this.boxes.get(line.to))
-      line.el.querySelector("path").setAttribute("d", path)
       const text = line.el.querySelector("text")
+      const [path, x, y] = curve(this.boxes.get(line.from), this.boxes.get(line.to), text?.textContent.length)
+      for (const el of line.el.querySelectorAll("path")) el.setAttribute("d", path)
       text?.setAttribute("x", x)
       text?.setAttribute("y", y)
+      Object.assign(line, { x, y, wide: text?.getBBox?.().width ?? 0 })
     }
   },
 
   move(id, x, y) {
     const box = this.boxes.get(id)
-    const was = this.moved[id]?.was ?? `${box.x} ${box.y}`
+    const was = this.moved[id]?.was ?? `${box.given.x} ${box.given.y}`
     Object.assign(box, { x: Math.round(x), y: Math.round(y) })
     this.moved[id] = { x: box.x, y: box.y, was }
-    this.place(id)
+    this.put(box)
+    this.route(({ from, to }) => from === id || to === id)
+    this.drawPicked()
   },
 
   /** After a move: keep the place in the browser, on the server, or both. */
   save(id) {
-    const { onMove, storageKey } = this.el.dataset
-    if (storageKey) {
-      const places = Object.entries(this.moved).map(([key, { x, y }]) => [key, { x, y }])
-      this.storage((store, key) => store.setItem(key, JSON.stringify(Object.fromEntries(places))))
-    }
+    const { onMove } = this.el.dataset
+    this.keep()
     const { x, y } = this.moved[id] ?? {}
     if (!onMove || x === undefined) return
-    this.unsaved.add(id)
-    this.push(onMove, { id, x, y }, () => {
-      const now = this.moved[id]
-      if (now?.x === x && now.y === y) this.unsaved.delete(id)
-    })
+    const told = this.liveSocket?.isConnected?.() !== false
+    this.unsaved.set(id, told)
+    if (told) this.push(onMove, { id, x, y }, () => this.moved[id]?.x === x && this.moved[id].y === y && this.release(id))
+  },
+
+  /** The server has answered a move: from now on its place counts, also when it is another. */
+  release(id) {
+    this.unsaved.delete(id)
+    const { live, kind, box } = this.gesture ?? {}
+    if (live && kind === "move" && box === id) return // held again, and saved again after that
+    if (this.el.dataset.storageKey && !this.boxes.get(id)?.placed) return
+    delete this.moved[id]
+    this.keep()
+    this.refresh()
+  },
+
+  refresh() {
+    this.read()
+    this.arrange()
+    this.paint()
+  },
+
+  keep() {
+    const places = Object.entries(this.moved).map(([key, { x, y }]) => [key, { x, y }])
+    this.storage((store, key) => store.setItem(key, JSON.stringify(Object.fromEntries(places))))
   },
 
   load() {
@@ -327,21 +416,22 @@ export const LanternFlowCanvas = {
     this.moved = {}
     this.unsaved.clear()
     this.storage((store, key) => store.removeItem(key))
-    for (const { el } of this.boxes.values()) el.style.translate = ""
-    this.read()
-    this.route(() => true)
-    if (this.el.dataset.onReset) this.push(this.el.dataset.onReset, {})
-    this.fitted = true
-    this.show(this.best())
-    this.paint()
+    const layout = () => {
+      this.seen.clear()
+      this.refresh()
+      if (this.fitted) this.show(this.best())
+    }
+    this.fitted = "first"
+    layout()
+    // Without the places it kept, the server has another layout.
+    if (this.el.dataset.onReset) this.push(this.el.dataset.onReset, {}, layout)
     this.part("view").focus({ preventScroll: true }) // the button is gone
   },
 
   // ── The line that is being drawn ──
 
   refuses(id) {
-    const joined = (from, to) => this.lines.some((line) => line.from === from && line.to === to)
-    return refusal(this.boxes.get(this.link.from), this.boxes.get(id), joined)
+    return refusal(this.boxes.get(this.link.from), this.boxes.get(id), this.joined)
   },
 
   targets() {
@@ -353,20 +443,17 @@ export const LanternFlowCanvas = {
 
   startLink(from, how = {}) {
     this.endLink()
+    this.pick(null)
     this.show(this.now())
     this.link = { from, to: null, point: null, ...how }
-    const count = this.targets().length
-    const { label } = this.boxes.get(from)
-    if (!count && !this.el.dataset.onConnectEmpty) {
+    const { onConnectEmpty } = this.el.dataset
+    if (!this.targets().length && !onConnectEmpty) {
+      const text = this.words("none")
       this.link = null
-      this.say(`Nothing here can take ${label}.`)
-      return
+      return this.say(text, 4000)
     }
-    if (how.keyboard) {
-      const boxes = count === 1 ? "1 box" : `${count} boxes`
-      const more = this.el.dataset.onConnectEmpty ? " Enter now for a new one." : ""
-      this.say(`Connect ${label}: Tab goes through ${boxes}, Enter connects, Escape stops.${more}`)
-    } else if (how.tapped) this.say(`Connect ${label} to…`)
+    if (how.keyboard) this.say(this.words("keys") + (onConnectEmpty ? ` ${this.words("new")}` : ""))
+    else if (how.tapped) this.say(this.words("to"))
     this.paint()
   },
 
@@ -377,29 +464,33 @@ export const LanternFlowCanvas = {
     this.paint()
   },
 
-  /** Points the line at whatever is under the pointer, or near a handle that takes it. */
+  /** Points the line at the box under the pointer, or at the nearest handle that takes it. */
   aim(client) {
     const { link } = this
-    link.point = this.world(client)
-    const under = this.el.ownerDocument.elementFromPoint(client.x, client.y)?.closest("[data-node]")
-    let to = this.el.contains(under) ? under.dataset.node : null
-    if (!to || to === link.from) {
-      const near = this.targets().filter((id) => {
-        const box = this.boxes.get(id)
-        return Math.hypot(box.x - link.point.x, box.y + box.h / 2 - link.point.y) * this.view.z < 28
-      })
-      to = near[0] ?? to
+    const inside = this.inside(client)
+    link.point = inside || this.gesture ? this.world(client) : null
+    let to = null
+    if (inside) {
+      to = this.el.ownerDocument.elementFromPoint(client.x, client.y).closest("[data-node]")?.dataset.node ?? null
+      if (!to || to === link.from) {
+        const away = ({ x, y, h }) => Math.hypot(x - link.point.x, y + h / 2 - link.point.y) * this.view.z
+        const near = this.targets().map((id) => [away(this.boxes.get(id)), id]).filter(([by]) => by < 28)
+        to = near.sort(([a], [b]) => a - b)[0]?.[1] ?? to
+      }
     }
     if (to === link.to) return this.drawLink()
     link.to = to
     const no = to && to !== link.from && this.refuses(to)
-    if (no) this.say(this.sentence(no, to))
+    if (no) this.say(this.words(no, to))
     else if (!link.tapped) this.say("")
     this.paint()
   },
 
-  sentence(verb, to) {
-    return `${this.boxes.get(this.link.from).label} ${verb} ${this.boxes.get(to).label}.`
+  /** A sentence about the line, in the language of the page. */
+  words(name, to, more) {
+    const label = (id) => this.boxes.get(id)?.label
+    const values = { from: label(this.link?.from), to: label(to), ...more }
+    return (JSON.parse(this.el.dataset.words || "{}")[name] ?? "").replace(/{(\w+)}/g, (whole, key) => values[key] ?? whole)
   },
 
   drawLink() {
@@ -417,9 +508,9 @@ export const LanternFlowCanvas = {
     const { from } = this.link
     const { onConnect, onRefuse } = this.el.dataset
     const no = this.refuses(to)
-    if (!no && onConnect) return this.send(onConnect, { source: from, target: to }, to)
+    if (!no) return this.send(onConnect, { source: from, target: to }, to)
     if (no === "self") return this.endLink()
-    const text = this.sentence(no ?? "cannot connect to", to)
+    const text = this.words(no, to)
     if (onRefuse) this.push(onRefuse, { source: from, target: to })
     if (this.link.keyboard) return this.say(text)
     this.endLink()
@@ -441,9 +532,10 @@ export const LanternFlowCanvas = {
     const { link } = this
     if (this.liveSocket?.isConnected?.() === false) {
       this.endLink()
-      return this.say("Not connected. Try again in a moment.", 4000)
+      return this.say(this.words("offline"), 4000)
     }
     Object.assign(link, { to, sent: true })
+    this.fitted = null // a new box moves nothing on the screen
     this.say("")
     // A dialog gives the focus back to where it was: the handle, not the box.
     if (link.keyboard) this.handle(link.from)?.focus({ preventScroll: true })
@@ -457,8 +549,12 @@ export const LanternFlowCanvas = {
 
   push(event, payload, onReply = () => {}) {
     const target = this.el.getAttribute("phx-target")
-    if (target) this.pushEventTo(target, event, payload, onReply)
-    else this.pushEvent(event, payload, onReply)
+    const answered = (reply) => {
+      onReply(reply)
+      if (reply?.error) this.say(String(reply.error), 6000)
+    }
+    if (target) this.pushEventTo(target, event, payload, answered)
+    else this.pushEvent(event, payload, answered)
   },
 
   /** The live region, which is also the note at the top of the canvas. */
@@ -473,6 +569,36 @@ export const LanternFlowCanvas = {
     if (onSelect && (id || this.el.querySelector("[data-selected]"))) this.push(onSelect, { id })
   },
 
+  // ── The selected line ──
+
+  pick(key) {
+    if (this.picked === key) return
+    this.picked = key
+    this.drawPicked()
+  },
+
+  drawPicked() {
+    const cut = this.part("cut")
+    if (!cut) return
+    for (const { el, key } of this.lines) el.toggleAttribute("data-picked", key === this.picked)
+    const line = this.lines.find(({ key }) => key === this.picked)
+    cut.hidden = !line
+    if (!line) return
+    cut.style.setProperty("--x", line.x + (line.wide && line.wide / 2 + 16))
+    cut.style.setProperty("--y", line.y)
+  },
+
+  /** The button of a line in the list for screen readers. It has the focus while the line is selected. */
+  entry(key) {
+    return [...this.el.querySelectorAll('[data-part="line"]')].find((el) => el.value === key)
+  },
+
+  cut() {
+    const { from, to, key } = this.lines.find((line) => line.key === this.picked)
+    this.entry(key)?.focus({ preventScroll: true }) // the × goes away
+    this.push(this.el.dataset.onDisconnect, { source: from, target: to })
+  },
+
   // ── Pointers ──
 
   onDown(event) {
@@ -482,17 +608,19 @@ export const LanternFlowCanvas = {
     const part = target.closest(CONTROLS)?.dataset.part
     if (target.closest(CONTROLS) && part !== "box" && part !== "output") return // the caller's own
 
+    // A palm or a second finger does not end what the first one holds.
+    if (this.gesture?.live && /move|link/.test(this.gesture.kind)) return
     const at = { x: event.clientX, y: event.clientY }
     this.pointers.set(pointerId, at)
     if (this.pointers.size === 2) return this.startPinch()
     if (this.pointers.size > 2 || this.gesture) return
 
     const touch = event.pointerType === "touch"
-    const kind = button === 1 ? "pan" : part === "output" ? "link" : box && !touch ? "move" : "pan"
+    const kind = button === 1 ? "pan" : part === "output" ? "link" : box && !touch && !this.fixed() ? "move" : "pan"
     this.gesture = { kind, box, pointerId, start: at, at, slack: touch ? 8 : 4 }
     if (button === 1) event.preventDefault()
     // A finger scrolls the page or pans; held still on a box, it picks the box up.
-    if (touch && box && kind === "pan")
+    if (touch && box && kind === "pan" && !this.fixed())
       this.holding = setTimeout(() => {
         this.gesture.kind = "move"
         this.begin()
@@ -507,7 +635,7 @@ export const LanternFlowCanvas = {
     gesture.from = this.world(gesture.start)
     if (gesture.kind !== "pan") this.edgePan()
     if (gesture.kind === "move") {
-      this.fitted = false
+      this.fitted = null
       const { x, y } = this.boxes.get(gesture.box)
       Object.assign(gesture, { origin: { x, y }, was: this.moved[gesture.box] })
     }
@@ -540,7 +668,7 @@ export const LanternFlowCanvas = {
   follow() {
     const { kind, at, start, view, origin, from, box } = this.gesture
     if (kind === "pan") {
-      this.fitted = false
+      this.fitted = null
       this.show({ ...view, x: view.x + (this.rtl ? start.x - at.x : at.x - start.x), y: view.y + at.y - start.y })
     } else if (kind === "link") {
       if (this.link && !this.link.sent) this.aim(at)
@@ -560,7 +688,7 @@ export const LanternFlowCanvas = {
       const push = (at, room) => clamp((36 - at) / 3, 0, 12) - clamp((at - room + 36) / 3, 0, 12)
       const by = { x: push(x, w), y: push(y, h) }
       if (by.x || by.y) {
-        this.fitted = false
+        this.fitted = null
         this.show({ ...this.view, x: this.view.x + by.x, y: this.view.y + by.y })
         this.follow()
       }
@@ -571,23 +699,30 @@ export const LanternFlowCanvas = {
 
   onUp(event) {
     this.pointers.delete(event.pointerId)
+    if (this.over === event.pointerId) {
+      this.over = null
+      this.ignoreClick()
+    }
     const { gesture } = this
     if (!gesture || (gesture.pointerId !== event.pointerId && gesture.kind !== "pinch")) return
     if (event.type === "pointercancel") return this.endGesture({ undo: true })
     const { kind, live, box, at } = gesture
     this.endGesture()
     if (!live) return
-    // The browser sends a click after this. It belongs to the drag.
-    this.dragged = true
-    setTimeout(() => (this.dragged = false))
+    this.ignoreClick()
     if (kind === "move") this.save(box)
     if (kind === "link" && this.link) {
       this.aim(at)
-      const inside = this.part("view").contains(this.el.ownerDocument.elementFromPoint(at.x, at.y))
       if (this.link.to) this.join(this.link.to)
-      else if (inside) this.drop()
+      else if (this.inside(at)) this.drop()
       else this.endLink()
     }
+  },
+
+  /** The browser sends a click after a drag. It belongs to the drag. */
+  ignoreClick() {
+    this.dragged = true
+    setTimeout(() => (this.dragged = false))
   },
 
   endGesture({ undo } = {}) {
@@ -596,12 +731,15 @@ export const LanternFlowCanvas = {
     const { gesture } = this
     this.gesture = null
     if (!gesture) return
+    // Ended before the pointer went up, by Escape or a patch.
+    if (gesture.live && this.pointers.has(gesture.pointerId)) this.over = gesture.pointerId
     // Settle the last move first, or it would run as an animation.
     void this.part("world").offsetWidth
     if (undo && gesture.kind === "link") this.endLink()
     if (undo && gesture.live && gesture.kind === "move" && this.boxes.has(gesture.box)) {
       this.move(gesture.box, gesture.origin.x, gesture.origin.y)
       if (!gesture.was) delete this.moved[gesture.box]
+      else if (this.el.dataset.onMove && !this.unsaved.has(gesture.box)) this.release(gesture.box)
     }
     this.paint()
   },
@@ -610,7 +748,7 @@ export const LanternFlowCanvas = {
     this.endGesture({ undo: true })
     this.show(this.now())
     this.gesture = { kind: "pinch", live: true, view: this.view, ...this.fingers() }
-    this.fitted = false
+    this.fitted = null
     this.paint()
   },
 
@@ -659,19 +797,26 @@ export const LanternFlowCanvas = {
     else if (part === "zoom-out") this.zoom(0.8)
     else if (part === "fit") this.showAll()
     else if (part === "reset") this.reset()
-    else if (part === "output" && link?.from !== box) {
+    else if (part === "cut") this.cut()
+    else if (part === "output" && link?.from === box) {
+      if (link.sent) return // Enter twice: the server has not answered yet
+      link.keyboard ? this.drop() : this.endLink()
+    } else if (part === "output") {
       if (link && !link.sent) this.join(box)
       // `detail` is 0 when a key pressed it.
       else this.startLink(box, event.detail ? { tapped: true } : { keyboard: true })
-    } else if (part === "output") link.keyboard ? this.drop() : this.endLink()
-    else if (control && part !== "box") return // the caller's own
-    else if (link && !link.sent && box) this.join(box)
-    else if (link && !link.sent) this.endLink()
-    else if (this.part("view").contains(target)) this.select(box ?? null)
+    } else if (control && part !== "box") return // the caller's own
+    else if (link && !link.sent) box ? this.join(box) : this.endLink()
+    else if (this.part("view").contains(target)) {
+      const line = this.el.dataset.onDisconnect && target.closest("[data-source]")
+      this.pick(line ? keyOf(line.dataset.source, line.dataset.target) : null)
+      if (line) this.entry(this.picked)?.focus({ preventScroll: true })
+      this.select(box ?? null)
+    }
   },
 
   showAll() {
-    this.fitted = true
+    this.fitted = "all"
     this.show(this.best())
   },
 
@@ -679,12 +824,17 @@ export const LanternFlowCanvas = {
 
   onEscape(event) {
     if (event.key !== "Escape" || event.isComposing) return
-    const { gesture, link } = this
+    const { gesture, link, picked } = this
+    const { target } = event
+    // With the focus nowhere, or on a dialog around the canvas, an Escape is for the canvas too.
     if (gesture?.live) this.endGesture({ undo: true })
-    else if (link && !link.sent) {
+    else if (link && !link.sent && (this.el.contains(target) || target.contains?.(this.el))) {
       this.endLink()
       if (link.keyboard) this.handle(link.from)?.focus()
-    } else if (this.el.dataset.onSelect && this.el.contains(event.target) && this.el.querySelector("[data-selected]")) this.select(null)
+    } else if (picked && this.el.contains(target)) {
+      this.pick(null)
+      this.part("view").focus({ preventScroll: true })
+    } else if (this.el.dataset.onSelect && this.el.contains(target) && this.el.querySelector("[data-selected]")) this.select(null)
     else return
     event.preventDefault()
     event.stopImmediatePropagation()
@@ -697,19 +847,26 @@ export const LanternFlowCanvas = {
     const turn = TURN[key]
     const box = target.closest("[data-node]")?.dataset.node
 
+    if (key === "Enter") return event.repeat && event.preventDefault() // held down, it is still one Enter
     if (this.link?.keyboard && (key === "Tab" || turn)) this.nextTarget(key === "Tab" ? !shiftKey : turn[0] + turn[1] > 0)
-    else if (turn && part === "box") {
+    else if ((key === "Delete" || key === "Backspace") && this.picked) this.cut()
+    else if (turn && part === "box" && !this.fixed()) {
       const { x, y } = this.boxes.get(box)
       const by = shiftKey ? 50 : 10
       this.move(box, x + turn[0] * by * (this.rtl ? -1 : 1), y + turn[1] * by)
-      this.reveal(box)
+      this.reveal(this.boxes.get(box))
       this.paint()
       clearTimeout(this.saving)
-      this.saving = setTimeout(() => this.save(box), 250)
-    } else if (turn && part === "view") {
+      if (this.waiting && this.waiting !== box) this.save(this.waiting)
+      this.waiting = box
+      this.saving = setTimeout(() => {
+        this.waiting = null
+        this.save(box)
+      }, 250)
+    } else if (turn && (part === "view" || part === "box")) {
       const by = shiftKey ? 200 : 50
       const view = this.view ?? this.now()
-      this.fitted = false
+      this.fitted = null
       this.show({ ...view, x: view.x - turn[0] * by * (this.rtl ? -1 : 1), y: view.y - turn[1] * by })
     } else if (key === "+" || key === "=") this.zoom(1.25)
     else if (key === "-") this.zoom(0.8)
@@ -725,14 +882,18 @@ export const LanternFlowCanvas = {
     const next = ids[forward ? (at + 1) % ids.length : at <= 0 ? ids.length - 1 : at - 1]
     this.link.to = next
     this.boxes.get(next).el.querySelector('[data-part="box"]').focus({ preventScroll: true })
-    this.say(`${this.boxes.get(next).label}, ${ids.indexOf(next) + 1} of ${ids.length}. Enter connects.`)
-    this.reveal(next)
+    this.say(this.words("target", next, { at: ids.indexOf(next) + 1, count: ids.length }))
+    this.reveal(this.boxes.get(next))
     this.paint()
   },
 
   onFocus({ target }) {
-    const box = target.closest("[data-node]")?.dataset.node
-    if (box && !this.gesture && !this.link && target.matches(":focus-visible")) this.reveal(box)
+    const { part } = target.dataset
+    if (part === "line") this.pick(target.value)
+    else if (part !== "cut") this.pick(null)
+    const line = this.lines.find(({ key }) => key === this.picked)
+    const at = this.boxes.get(target.closest("[data-node]")?.dataset.node) ?? (line && { ...line, w: 0, h: 0, el: null })
+    if (at && !this.gesture && !this.link && target.matches(":focus-visible")) this.reveal(at)
   },
 }
 

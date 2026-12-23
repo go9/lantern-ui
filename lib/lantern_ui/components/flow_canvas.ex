@@ -12,9 +12,22 @@ defmodule LanternUI.Components.FlowCanvas do
 
   alias LanternUI.Class
   alias LanternUI.Components.{Button, Icon}
-  alias LanternUI.FlowLayout
+  alias LanternUI.{FlowLayout, Shared}
 
   @pad 32
+
+  # What the hook says while a line is drawn. It fills in the braces.
+  @words %{
+    none: "Nothing here can take {from}.",
+    keys:
+      "Connect {from}: Tab goes through the boxes that can take it, Enter connects, Escape stops.",
+    new: "Enter now makes a new one.",
+    to: "Connect {from} to…",
+    target: "{to}, {at} of {count}. Enter connects.",
+    no: "{from} cannot connect to {to}.",
+    joined: "{from} is already connected to {to}.",
+    offline: "Not connected. Try again in a moment."
+  }
 
   @doc """
   Boxes on a canvas, with lines between them.
@@ -34,11 +47,12 @@ defmodule LanternUI.Components.FlowCanvas do
     * `output` - what a line from this box carries, such as `"app"`. Gives it an output handle.
     * `accepts` - the outputs this box takes, such as `["app"]`. Gives it an input handle.
     * `x` and `y` - its place. Boxes without one are placed for you, from left to right.
-    * `width` and `height` - 200 by 64 unless you say so. A box grows with its text, so give a
-      taller one its height and the layout leaves room.
+    * `width` and `height` - 200 by 64 unless you say so, and higher for a long label. A box
+      grows with what you put in it, so give a taller one its height and the layout leaves room.
 
   A line is a map with a `source` and a `target`, and an optional `label` and `line`: `"solid"`,
-  `"dashed"` or `"live"`, which moves. Lines to boxes that are not there are left out.
+  `"dashed"` or `"live"`, which moves. Lines to boxes that are not there are left out. Keys may
+  be atoms or strings.
 
   With `on_connect`, a line can be drawn from an output to every box that accepts it. Nothing is
   added until you add the edge, so you can ask for a name first:
@@ -61,6 +75,14 @@ defmodule LanternUI.Components.FlowCanvas do
       def handle_event("connect", %{"source" => source, "target" => target}, socket) do
         {:noreply, update(socket, :edges, &[%{source: source, target: target} | &1])}
       end
+
+  To say no with a reason, answer `{:reply, %{error: "main is read-only."}, socket}`. The canvas
+  shows it, for any of its events.
+
+  Boxes that people have seen stay where they are when others come, until they reload the page
+  or press Reset layout. People can move them too. With `on_move` the server has the last word:
+  put the new `x` and `y` in `nodes`, or the box goes back. `readonly` leaves only the view and
+  the selection.
 
   The canvas is 26rem high. Give it another height with `class`.
   """
@@ -86,12 +108,19 @@ defmodule LanternUI.Components.FlowCanvas do
 
   attr(:on_connect, :string,
     default: nil,
-    doc: "Event with `source` and `target` when two boxes are joined."
+    doc: "Event with `source` and `target` when two boxes are joined. Without it no handles."
+  )
+
+  attr(:on_disconnect, :string,
+    default: nil,
+    doc:
+      "Event with `source` and `target` when a line is removed. Without it lines cannot be selected."
   )
 
   attr(:on_connect_empty, :string,
     default: nil,
-    doc: "Event with `source`, `x` and `y` when a line ends on the empty canvas."
+    doc:
+      "With `on_connect`: event with `source`, `x` and `y` when a line ends on the empty canvas."
   )
 
   attr(:on_refuse, :string,
@@ -103,7 +132,7 @@ defmodule LanternUI.Components.FlowCanvas do
   attr(:on_move, :string,
     default: nil,
     doc:
-      "Event with `id`, `x` and `y` after a box moved. Without it the browser remembers the place."
+      "Event with `id`, `x` and `y` after a box moved. Without it the place lasts for this visit."
   )
 
   attr(:on_reset, :string,
@@ -114,6 +143,11 @@ defmodule LanternUI.Components.FlowCanvas do
   attr(:storage_key, :string,
     default: nil,
     doc: "Keep moved boxes in this browser, under this name, for the next visit."
+  )
+
+  attr(:readonly, :boolean,
+    default: false,
+    doc: "No moving, joining or removing. Selecting, panning and zooming still work."
   )
 
   attr(:class, :any, default: nil, doc: "Extra classes.")
@@ -138,7 +172,8 @@ defmodule LanternUI.Components.FlowCanvas do
       |> assign(:boxes, Enum.map(boxes, &Map.put(&1, :selected, &1.id == selected)))
       |> assign(:lines, Enum.map(lines, &trace(&1, by_id, selected)))
       |> assign(:view, view(boxes, Enum.map(assigns.start_at || [], fn id -> to_string(id) end)))
-      |> assign(:joins, !!(assigns.on_connect || assigns.on_connect_empty))
+      |> assign(:joins, !!(assigns.on_connect && !assigns.readonly))
+      |> assign(:cuts, !!(assigns.on_disconnect && !assigns.readonly))
 
     ~H"""
     <div
@@ -146,12 +181,15 @@ defmodule LanternUI.Components.FlowCanvas do
       class={Class.merge(["lui-flow", @class])}
       phx-hook="LanternFlowCanvas"
       data-on-select={@on_select}
-      data-on-connect={@on_connect}
+      data-on-connect={!@readonly && @on_connect}
       data-on-connect-empty={@on_connect_empty}
+      data-on-disconnect={!@readonly && @on_disconnect}
       data-on-refuse={@on_refuse}
       data-on-move={@on_move}
       data-on-reset={@on_reset}
       data-storage-key={@storage_key}
+      data-readonly={@readonly}
+      data-words={@on_connect && !@readonly && words()}
       {@rest}
     >
       <div
@@ -184,13 +222,14 @@ defmodule LanternUI.Components.FlowCanvas do
               data-lit={line.lit}
             >
               <path d={line.path} />
+              <path :if={@cuts} class="lui-flow-hit" d={line.path} />
               <text :if={line.label} x={line.x} y={line.y}>{line.label}</text>
             </g>
           </svg>
           <div
             :for={box <- @boxes}
             :key={box.id}
-            id={"#{@id}-#{box.id}"}
+            id={"#{@id}-node-#{box.id}"}
             class="lui-flow-node"
             data-node={box.id}
             data-label={box.label}
@@ -216,12 +255,25 @@ defmodule LanternUI.Components.FlowCanvas do
               type="button"
               class="lui-flow-out"
               data-part="output"
-              aria-label={"Connect #{box.label}"}
+              aria-label={say("Connect {from}", from: box.label)}
             />
           </div>
           <svg id={"#{@id}-draft"} class="lui-flow-lines" phx-update="ignore" aria-hidden="true">
             <path data-part="draft" />
           </svg>
+          <Button.button
+            :if={@cuts}
+            size="icon-xs"
+            variant="surface"
+            type="button"
+            class="lui-flow-cut"
+            data-part="cut"
+            tabindex="-1"
+            aria-label={say("Remove connection")}
+            hidden
+          >
+            <Icon.icon name="x-mark" />
+          </Button.button>
         </div>
       </div>
       <div class="lui-flow-tools">
@@ -230,9 +282,9 @@ defmodule LanternUI.Components.FlowCanvas do
           variant="surface"
           type="button"
           data-part="reset"
-          hidden={!(@on_reset && Enum.any?(@boxes, & &1.placed))}
+          hidden={!(@on_reset && !@readonly && Enum.any?(@boxes, & &1.placed))}
         >
-          Reset layout
+          {say("Reset layout")}
         </Button.button>
         <Button.button
           :for={{part, label, icon} <- tools()}
@@ -240,7 +292,7 @@ defmodule LanternUI.Components.FlowCanvas do
           variant="surface"
           type="button"
           data-part={part}
-          aria-label={label}
+          aria-label={say(label)}
         >
           <Icon.icon name={icon} />
         </Button.button>
@@ -254,10 +306,15 @@ defmodule LanternUI.Components.FlowCanvas do
         phx-no-format
       ></p>
       <p id={"#{@id}-keys"} hidden>
-        Arrow keys pan, plus and minus zoom, zero fits everything. On a box, arrow keys move it.
+        {say("Arrow keys pan, plus and minus zoom, zero fits everything.")}
+        {if !@readonly, do: say("On a box, arrow keys move it.")}
+        {if @on_disconnect && !@readonly, do: say("On a connection, Delete removes it.")}
       </p>
-      <ul :if={@lines != []} class="lui-sr-only" aria-label="Connections">
-        <li :for={line <- @lines} :key={line.key}>{line.words}</li>
+      <ul :if={@lines != []} class="lui-sr-only" aria-label={say("Connections")}>
+        <li :for={line <- @lines} :key={line.key}>
+          <button :if={@cuts} type="button" data-part="line" value={line.key}>{line.words}</button>
+          {if !@cuts, do: line.words}
+        </li>
       </ul>
     </div>
     """
@@ -270,21 +327,34 @@ defmodule LanternUI.Components.FlowCanvas do
       {"fit", "Fit to view", "arrows-pointing-out"}
     ]
 
+  defp words, do: Jason.encode!(Map.new(@words, fn {name, text} -> {name, say(text)} end))
+
+  # A text of the canvas itself, in the language of the app.
+  defp say(text, values \\ []) do
+    Regex.replace(~r/{(\w+)}/, Shared.translate(text), fn whole, name ->
+      Enum.find_value(values, whole, fn {key, value} -> to_string(key) == name && value end)
+    end)
+  end
+
+  defp get(map, key), do: Map.get(map, key) || Map.get(map, to_string(key))
+
   defp boxes(nodes) do
-    for node <- Enum.uniq_by(nodes, &to_string(Map.get(&1, :id))) do
-      {id, x, y} = {to_string(Map.get(node, :id)), Map.get(node, :x), Map.get(node, :y)}
+    for node <- Enum.uniq_by(nodes, &to_string(get(&1, :id))) do
+      {id, x, y} = {to_string(get(node, :id)), get(node, :x), get(node, :y)}
       placed = is_number(x) and is_number(y)
+      label = to_string(get(node, :label) || id)
+      width = size(get(node, :width), 200)
 
       %{
         id: id,
         node: node,
-        label: to_string(Map.get(node, :label) || id),
-        output: (output = Map.get(node, :output)) && to_string(output),
-        accepts: accepts(List.wrap(Map.get(node, :accepts))),
+        label: label,
+        output: (output = get(node, :output)) && to_string(output),
+        accepts: accepts(List.wrap(get(node, :accepts))),
         x: if(placed, do: round(x)),
         y: if(placed, do: round(y)),
-        w: size(Map.get(node, :width), 200),
-        h: size(Map.get(node, :height), 64),
+        w: width,
+        h: size(get(node, :height), max(64, text_height(label, width))),
         placed: placed
       }
     end
@@ -296,20 +366,24 @@ defmodule LanternUI.Components.FlowCanvas do
   defp size(value, _default) when is_number(value) and value > 0, do: round(value)
   defp size(_value, default), do: default
 
+  # About what a label takes with the padding of a box: wide letters, 21px a line.
+  defp text_height(label, width),
+    do: 18 + 21 * ceil(String.length(label) * 8 / max(width - 30, 8))
+
   # One line for each pair of boxes that are there; the labels of a pair share it.
   defp lines(edges, by_id) do
     edges
-    |> Enum.group_by(&{to_string(Map.get(&1, :source)), to_string(Map.get(&1, :target))})
+    |> Enum.group_by(&{to_string(get(&1, :source)), to_string(get(&1, :target))})
     |> Enum.filter(fn {{source, target}, _} -> by_id[source] && by_id[target] end)
     |> Enum.sort()
     |> Enum.map(fn {{source, target}, [first | _] = same} ->
-      labels = for edge <- same, label = Map.get(edge, :label), do: to_string(label)
+      labels = for edge <- same, label = get(edge, :label), do: to_string(label)
 
       %{
         key: "#{source}\n#{target}",
         source: source,
         target: target,
-        line: Map.get(first, :line) || "solid",
+        line: get(first, :line) || "solid",
         label: if(labels != [], do: Enum.join(labels, ", "))
       }
     end)
@@ -322,8 +396,9 @@ defmodule LanternUI.Components.FlowCanvas do
 
   defp trace(line, by_id, selected) do
     {from, to} = {by_id[line.source], by_id[line.target]}
-    {path, x, y} = FlowLayout.curve(from, to)
-    words = "#{from.label} connects to #{to.label}#{line.label && ": " <> line.label}"
+    {path, x, y} = FlowLayout.curve(from, to, String.length(line.label || ""))
+    words = say("{from} connects to {to}", from: from.label, to: to.label)
+    words = if line.label, do: "#{words}: #{line.label}", else: words
 
     Map.merge(line, %{
       path: path,

@@ -6100,8 +6100,11 @@ a.lui-matrix-state:focus-visible, a.lui-matrix-name:focus-visible {
 .lui-flow-lines { position: absolute; width: 1px; height: 1px; overflow: visible; transform-origin: 0 0; scale: var(--d) 1; pointer-events: none; fill: none; stroke: var(--lantern-fg-subtle); stroke-width: 1.5; }
 .lui-flow-lines marker { stroke: context-stroke; }
 .lui-flow-lines :is([data-line="dashed"], [data-line="live"]) path { stroke-dasharray: 6 4; }
-.lui-flow-lines :is([data-lit], [data-part="draft"]) { stroke: var(--lantern-accent); stroke-width: 2; }
+.lui-flow-lines :is([data-lit], [data-picked], g:has(.lui-flow-hit:hover), [data-part="draft"]) { stroke: var(--lantern-accent); stroke-width: 2; }
 .lui-flow-lines text { fill: var(--lantern-fg-muted); stroke: var(--lantern-surface-sunken); stroke-width: 9; paint-order: stroke; font-size: var(--lantern-text-sm); text-anchor: middle; dominant-baseline: central; transform-box: fill-box; transform-origin: center; scale: var(--d) 1; }
+.lui-flow-lines .lui-flow-hit { stroke: transparent; stroke-width: 16; marker: none; pointer-events: stroke; cursor: pointer; }
+.lui-flow-lines [data-picked] path:first-child { stroke-width: 3; }
+.lui-flow-cut { position: absolute; inset-inline-start: 0; translate: calc((var(--x) * 1px - 50%) * var(--d)) calc(var(--y) * 1px - 50%); scale: calc(1 / var(--z)); }
 .lui-flow-node { position: absolute; inset-inline-start: 0; box-sizing: border-box; display: grid; align-items: center; width: calc(var(--w) * 1px); min-height: calc(var(--h) * 1px); padding: 0.5rem 0.875rem; translate: calc(var(--x) * var(--d) * 1px) calc(var(--y) * 1px);
   background: var(--lantern-surface-raised); border: 1px solid var(--lantern-border-strong); border-radius: var(--lantern-radius-md); box-shadow: var(--lantern-shadow); }
 .lui-flow-node:is(:hover, [data-selected], [data-can="true"]) { border-color: var(--lantern-accent); }
@@ -6116,11 +6119,11 @@ a.lui-matrix-state:focus-visible, a.lui-matrix-name:focus-visible {
 .lui-flow-content :is(a, button, input, select, textarea) { pointer-events: auto; }
 .lui-flow-in, .lui-flow-out { position: absolute; top: calc(var(--h) * 0.5px - 1px); translate: 0 -50%; }
 .lui-flow-in { inset-inline-start: -3px; width: 5px; height: 14px; border-radius: 2px; background: var(--lantern-fg-subtle); }
-.lui-flow-out { --s: 24px; inset-inline-end: calc(var(--s) / -2); width: var(--s); height: var(--s); background: none; border: 0; border-radius: 50%; cursor: crosshair; touch-action: none; }
+.lui-flow-out { --s: min(24px / var(--z), 64px); inset-inline-end: calc(var(--s) / -2); width: var(--s); height: var(--s); background: none; border: 0; border-radius: 50%; cursor: crosshair; touch-action: none; }
 .lui-flow-out::before { content: ""; position: absolute; inset: calc(50% - 6px); border: 2px solid var(--lantern-surface-raised); border-radius: 50%; background: var(--lantern-fg-subtle); }
 .lui-flow-out:hover::before { inset: calc(50% - 8px); }
 .lui-flow-out:hover::before, [data-from] .lui-flow-out::before, [data-can="true"] .lui-flow-in { background: var(--lantern-accent); }
-@media (pointer: coarse) { .lui-flow-out { --s: calc(44px / var(--z)); } }
+@media (pointer: coarse) { .lui-flow-out { --s: min(44px / var(--z), 96px); } .lui-flow-lines .lui-flow-hit { stroke-width: 32; } }
 .lui-flow-tools { position: absolute; bottom: 0.5rem; inset-inline-end: 0.5rem; display: flex; gap: 0.25rem; }
 .lui-flow [hidden], .lui-flow-status:empty { display: none; }
 .lui-flow-status { position: absolute; top: 0.5rem; inset-inline: 0.5rem; width: fit-content; margin: 0 auto; padding: 0.25rem 0.75rem; pointer-events: none; background: var(--lantern-primary); color: var(--lantern-primary-fg); border-radius: 1rem; }

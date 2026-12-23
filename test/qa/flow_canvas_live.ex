@@ -26,6 +26,11 @@ defmodule LanternUI.QA.FlowCanvasLive do
        many: params["many"],
        ask: params["ask"],
        keep: params["keep"],
+       snap: params["snap"],
+       stuck: params["stuck"],
+       deny: params["deny"],
+       cut: params["cut"],
+       readonly: params["readonly"] == "1",
        selected: nil,
        log: [],
        ticks: 0,
@@ -45,6 +50,8 @@ defmodule LanternUI.QA.FlowCanvasLive do
         on_select="select"
         on_connect="connect"
         on_connect_empty="empty"
+        on_disconnect={@cut && "disconnect"}
+        readonly={@readonly}
         on_refuse="refuse"
         on_move={@keep && "move"}
         on_reset={@keep && "reset"}
@@ -61,6 +68,7 @@ defmodule LanternUI.QA.FlowCanvasLive do
           phx-click={what}
         >{what} {what == "tick" && @ticks}</button>
       </p>
+      <input id="other" aria-label="Somewhere else" />
       <pre id="log">{Enum.join(@log, "\n")}</pre>
       <div :if={!@many}>
         <.flow_canvas
@@ -91,6 +99,15 @@ defmodule LanternUI.QA.FlowCanvasLive do
   def handle_event("select", %{"id" => id}, socket),
     do: {:noreply, socket |> assign(selected: id) |> log("select #{inspect(id)}")}
 
+  def handle_event("connect", _params, %{assigns: %{deny: "1"}} = socket),
+    do: {:reply, %{error: "logs is read-only."}, socket}
+
+  def handle_event("disconnect", %{"source" => source, "target" => target}, socket) do
+    gone = &(&1.source == source and &1.target == target)
+    socket = log(socket, "disconnect #{source} #{target}")
+    {:noreply, update(socket, :edges, &Enum.reject(&1, gone))}
+  end
+
   def handle_event("connect", %{"source" => source, "target" => target}, socket) do
     socket = log(socket, "connect #{source} #{target}")
 
@@ -99,8 +116,13 @@ defmodule LanternUI.QA.FlowCanvasLive do
       else: {:noreply, update(socket, :edges, &(&1 ++ [%{source: source, target: target}]))}
   end
 
-  def handle_event("move", %{"id" => id, "x" => x, "y" => y}, socket),
-    do: {:noreply, socket |> put(id, %{x: x, y: y}) |> log("move #{id} #{x} #{y}")}
+  def handle_event("move", %{"id" => id}, %{assigns: %{stuck: "1"}} = socket),
+    do: {:noreply, log(socket, "stuck #{id}")}
+
+  def handle_event("move", %{"id" => id, "x" => x, "y" => y}, socket) do
+    place = if socket.assigns.snap, do: %{x: round(x / 100) * 100, y: 200}, else: %{x: x, y: y}
+    {:noreply, socket |> put(id, place) |> log("move #{id} #{x} #{y}")}
+  end
 
   def handle_event("reset", _params, socket) do
     nodes = Enum.map(socket.assigns.nodes, &Map.drop(&1, [:x, :y]))

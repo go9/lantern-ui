@@ -112,7 +112,7 @@ export function mountHook(hook, html, { rootId } = {}) {
     pushEvent,
     pushEventTo,
     /** Answer the pushes so far, as LiveView does once it has applied the patch. */
-    reply: () => replies.splice(0).forEach((onReply) => onReply({})),
+    reply: (answer = {}) => replies.splice(0).forEach((onReply) => onReply(answer)),
     /** Fire a server-pushed event the way `LanternUI.open_dialog/2` would. */
     serverPush: (event, payload) => serverEvents.get(event)?.(payload),
     /** Run `destroyed()` and restore the globals this mount replaced. */

@@ -50,4 +50,12 @@ defmodule LanternUI.Shared do
       errors: Enum.map(errors, &LanternUI.Components.Form.translate_error/1)
     )
   end
+
+  @doc "A text of the library itself, through the app's `config :lantern_ui, :translate`."
+  def translate(text) do
+    case Application.get_env(:lantern_ui, :translate) do
+      {module, function} -> apply(module, function, [text])
+      nil -> text
+    end
+  end
 end
