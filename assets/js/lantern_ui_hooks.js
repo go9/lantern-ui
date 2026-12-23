@@ -568,7 +568,7 @@ const LanternSidebar = {
         storageKey ||
         btn.getAttribute("aria-controls") ||
         own ||
-        `${i}:${btn.getAttribute("aria-label") || btn.textContent.trim()}`
+        `${i}:${btn.getAttribute("aria-label") || btn.querySelector(".lui-nav-item-label")?.textContent}`
       const known = this.page.open[key]
       if (own === key && known?.[0] === server) return
       btn.__lanternNavKey = key

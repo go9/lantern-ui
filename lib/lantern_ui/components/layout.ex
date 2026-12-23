@@ -11,7 +11,7 @@ defmodule LanternUI.Components.Layout do
   after a reload and with Back, and the list only scrolls when the current page's item
   is out of view. Under a Content-Security-Policy that forbids inline scripts, allow
   them by their hashes: `'sha256-RPCWHlgsKepiDNmzz0NmkPnW9bpp2cRWAu/L8PT4ms4='` and
-  `'sha256-NJv+/u3OrOhmdZmK6Y78+QF6QoD6EjbDYuM3GwvJZ1M='`.
+  `'sha256-SXvhF6gp47katvoOgc6WNPjcXrHk4GHTOqq0RMkYA+E='`.
 
   On a narrow screen the sidebar is a drawer, opened by the button in the bar. It
   behaves as a modal dialog named by `nav_label`: focus moves into it and stays
@@ -215,7 +215,7 @@ defmodule LanternUI.Components.Layout do
           </div>
           <%!-- What the hook does in restoreDisclosures and showActive, before the first paint.
                 Last, so that the list has its height. --%>
-          <script phx-no-format>{let n=document.currentScript.parentElement.querySelector(".lui-app-nav"),p,v=n.getBoundingClientRect(),x;try{p=JSON.parse(sessionStorage.getItem("lui-sidebar-page:"+n.closest(".lui-app").id))}catch(e){}n.querySelectorAll("[data-part=nav-disclosure]").forEach((b,i)=>{let d=b.dataset,a=c=>b.getAttribute("aria-"+c),s=d.defaultExpanded==="true",k=p?.open[d.storageKey||a("controls")||i+":"+(a("label")||b.textContent.trim())],o=k&&(k[0]===s||!s)?k[1]:s;b.setAttribute("aria-expanded",o);b.toggleAttribute("data-expanded",o)});n.scrollTop=p?.top||0;n.onscroll=()=>n.top=n.scrollTop;for(let a of n.querySelectorAll(".lui-nav-item-active")){a=a.getBoundingClientRect();if(a.height)x=a}if(x&&(x.top<v.top||x.bottom>v.bottom))n.scrollTop+=x.top-v.top-(v.height-x.height)/2;n.top=n.scrollTop}</script>
+          <script phx-no-format>{let n=document.currentScript.parentElement.querySelector(".lui-app-nav"),p,v=n.getBoundingClientRect(),x;try{p=JSON.parse(sessionStorage.getItem("lui-sidebar-page:"+n.closest(".lui-app").id))}catch(e){}n.querySelectorAll("[data-part=nav-disclosure]").forEach((b,i)=>{let d=b.dataset,a=c=>b.getAttribute("aria-"+c),s=d.defaultExpanded==="true",k=p?.open[d.storageKey||a("controls")||i+":"+(a("label")||b.querySelector(".lui-nav-item-label")?.textContent)],o=k&&(k[0]===s||!s)?k[1]:s;b.setAttribute("aria-expanded",o);b.toggleAttribute("data-expanded",o)});n.scrollTop=p?.top||0;n.onscroll=()=>n.top=n.scrollTop;for(let a of n.querySelectorAll(".lui-nav-item-active")){a=a.getBoundingClientRect();if(a.height)x=a}if(x&&(x.top<v.top||x.bottom>v.bottom))n.scrollTop+=x.top-v.top-(v.height-x.height)/2;n.top=n.scrollTop}</script>
         </aside>
 
         <main class="lui-app-main">

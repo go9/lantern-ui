@@ -507,18 +507,18 @@ test("the restore script applies a kept choice as the page is parsed", async () 
 
 // ── the next page ───────────────────────────────────────────────────────────
 
-const GROUPS = (open, active) => `
+const GROUPS = (open, active, badge = "") => `
 <div id="shell">
   <aside data-part="sidebar"><div class="lui-app-nav">
     ${["Forms", "Dates", "Charts"].map((name) => `
       <button class="lui-nav-item" data-part="nav-disclosure" aria-expanded="${name === open}"
-        data-default-expanded="${name === open}">${name}</button>
+        data-default-expanded="${name === open}"><span class="lui-nav-item-label">${name}</span>${badge}</button>
       <a class="lui-nav-item ${name === active ? "lui-nav-item-active" : ""}" href="/${name}">${name}</a>`).join("")}
   </div></aside>
 </div>`
 
 const openGroups = (m) =>
-  [...m.el.querySelectorAll('[data-part="nav-disclosure"][aria-expanded="true"]')].map((b) => b.textContent)
+  [...m.el.querySelectorAll('[data-part="nav-disclosure"][aria-expanded="true"]')].map((b) => b.querySelector(".lui-nav-item-label").textContent)
 
 // A live navigation: the old shell goes, a new one comes, the tab's storage stays.
 function navigate(pages) {
@@ -552,6 +552,14 @@ test("open groups and the scroll position are there on the next page", () => {
         assert.equal($(m, ".lui-app-nav").scrollTop, 700)
       },
     },
+  ])
+})
+
+test("a group whose badge changes is the same group on the next page", () => {
+  const badge = (n) => `<span class="lui-nav-item-badge">${n}</span>`
+  navigate([
+    { html: GROUPS("", "", badge(3)), act: (m) => click($(m, "[data-part=nav-disclosure]")) },
+    { html: GROUPS("", "", badge(4)), act: (m) => assert.deepEqual(openGroups(m), ["Forms"]) },
   ])
 })
 
