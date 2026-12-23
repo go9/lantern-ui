@@ -98,4 +98,15 @@ defmodule LanternUI.InstallSkillsTest do
     assert text =~ "CLAUDE.md:2 names phoenix-page-design, which lantern-page replaces"
     assert text =~ "skills/lantern-recipes is replaced by lantern-page; delete it"
   end
+
+  test "the old task name warns and runs the new one with the same options" do
+    warning =
+      ExUnit.CaptureIO.capture_io(:stderr, fn ->
+        assert_raise Mix.Error, ~r/--nope/, fn ->
+          Mix.Task.rerun("lantern_ui.install_skills", ["--nope"])
+        end
+      end)
+
+    assert warning =~ "is now mix lantern.install_skills"
+  end
 end

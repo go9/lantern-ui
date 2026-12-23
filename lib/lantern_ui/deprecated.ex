@@ -128,6 +128,14 @@ defmodule LanternUI.Deprecated do
         evidence: "repeats in the body the title that page_shell already shows"
       },
       %{
+        component: :topology_svg,
+        replacement:
+          "<.flow_canvas> (edges take source and target, on_select sends id, a node's state goes in the :node slot)",
+        since: "0.13",
+        removed_in: "1.0",
+        evidence: "fixed columns, raises on a backward edge; flow_canvas draws every graph"
+      },
+      %{
         component: :page_header,
         replacement: "<.page_shell>",
         since: "0.10",

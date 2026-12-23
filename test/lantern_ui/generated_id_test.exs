@@ -8,6 +8,7 @@ defmodule LanternUI.GeneratedIdTest do
   defmodule Live do
     use Phoenix.LiveView
     use LanternUI
+    use LanternUI.Agent
 
     def mount(_params, _session, socket), do: {:ok, assign(socket, :tick, 0)}
     def handle_event("tick", _params, socket), do: {:noreply, update(socket, :tick, &(&1 + 1))}
@@ -89,6 +90,32 @@ defmodule LanternUI.GeneratedIdTest do
           </.command_group>
         </.command>
       </section>
+      <section data-case="relative time">
+        <.relative_time datetime={~U[2026-12-22 14:03:00Z]} class={"c-#{@tick}"} />
+      </section>
+      <section data-case="copy button">
+        <.copy_button value={"V #{@tick}"} />
+        <.copy_field label={"L #{@tick}"} value={"V #{@tick}"} secret />
+      </section>
+      <section data-case="shortcut"><.shortcut key="c" phx-value-n={@tick} /></section>
+      <section data-case="tags input">
+        <.tags_input name="t" label={"T #{@tick}"} value={["#{@tick}"]} />
+      </section>
+      <section data-case="file upload">
+        <.file_upload
+          upload={%Phoenix.LiveView.UploadConfig{name: :f, ref: "f-ref"}}
+          on_cancel="tick"
+          label={"F #{@tick}"}
+        />
+      </section>
+      <section data-case="checkbox">
+        <.checkbox name="c" label={"C #{@tick}"} indeterminate={@tick == 0} />
+      </section>
+      <section data-case="stat">
+        <.stat_grid>
+          <:stat label={"S #{@tick}"} value={@tick} sparkline_series={[1, 2, @tick]} />
+        </.stat_grid>
+      </section>
       <section data-case="breadcrumb">
         <.breadcrumb_bar>
           {@tick}
@@ -97,6 +124,15 @@ defmodule LanternUI.GeneratedIdTest do
         <.breadcrumb_bar>
           <:actions label="Edit">{@tick}</:actions>
         </.breadcrumb_bar>
+      </section>
+      <section data-case="loading_state"><.loading_state label={"L #{@tick}"} /></section>
+      <section data-case="thinking">
+        <.thinking label={"T #{@tick}"}>
+          <:step>{@tick}</:step>
+        </.thinking>
+        <.thinking label={"T #{@tick}"}>
+          <:step>{@tick}</:step>
+        </.thinking>
       </section>
       """
     end
@@ -124,7 +160,10 @@ defmodule LanternUI.GeneratedIdTest do
     again = live_isolated(Phoenix.ConnTest.build_conn(), Live)
     [first, second] = for {:ok, _view, html} <- [view, again], do: ids(html)
 
-    for name <- ~w(tooltip popover dropdown menubar alert chart) do
+    names = ~w(tooltip popover dropdown menubar alert chart shortcut checkbox thinking)
+    more = ["relative time", "copy button", "tags input"]
+
+    for name <- names ++ more do
       {"id", ids} = List.keyfind(first[name], "id", 0)
       {"id", others} = List.keyfind(second[name], "id", 0)
       generated = Enum.filter(ids, &(&1 =~ "lui-"))
@@ -138,5 +177,24 @@ defmodule LanternUI.GeneratedIdTest do
       [name] = Floki.attribute(section, "data-case")
       {name, for(attr <- @idrefs, do: {attr, Floki.attribute(section, "[#{attr}]", attr)})}
     end
+  end
+
+  import Phoenix.Component, only: [sigil_H: 2]
+  import LanternUI.Components.FileUpload
+
+  test "two upload areas take the ids of their uploads" do
+    assigns = %{}
+
+    html =
+      rendered_to_string(~H"""
+      <.file_upload
+        :for={ref <- ~w(a b)}
+        upload={%Phoenix.LiveView.UploadConfig{name: :f, ref: ref}}
+        on_cancel="x"
+      />
+      """)
+
+    ids = html |> Floki.parse_fragment!() |> Floki.attribute("[id]", "id")
+    assert ids == ~w(a-upload a b-upload b)
   end
 end

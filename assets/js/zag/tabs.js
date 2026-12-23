@@ -52,6 +52,11 @@ export class LanternTabsMachine extends Component {
     return this.zagConnect(connect)
   }
 
+  /** `tabs/1` with `panel`: all panels are on the page, and nobody asks the server. */
+  get inBrowser() {
+    return this.el.dataset.defaultValue !== undefined
+  }
+
   /** The list is the hook root itself (single div, both parts). */
   listEl() {
     return this.el.querySelector(part("list")) ?? this.el
@@ -94,6 +99,12 @@ export class LanternTabsMachine extends Component {
       }
       this.setSticky(panel, "aria-labelledby", trigger.id)
       trigger.setAttribute("aria-controls", panel.id)
+
+      if (!this.inBrowser) continue
+      const selected = value === this.api.value
+      panel.hidden = !selected
+      trigger.classList.toggle("lui-tab-active", selected)
+      trigger.classList.toggle("lui-segmented-item-active", selected && trigger.matches(".lui-segmented-item"))
     }
   }
 
@@ -115,7 +126,7 @@ export class LanternTabsMachine extends Component {
 function tabsLayoutProps(el) {
   return {
     id: el.id,
-    activationMode: "manual",
+    activationMode: el.dataset.defaultValue === undefined ? "manual" : "automatic",
     // Links navigate on their own click. Zag's default clicks a selected link
     // again, which loaded the whole page after the patch.
     navigate() {},
@@ -188,6 +199,18 @@ export const LanternZagTabs = createZagLiveHook({
       else component.api.setValue(value)
     }
 
+    // A tab with `on_close`: Delete presses its cross, and the focus goes to the tab that takes its place.
+    const closeOf = (target) => target.closest?.(".lui-tab-closable")?.querySelector(".lui-tab-close")
+    dom.add("keydown", (event) => {
+      if (event.key === "Delete" && event.target.matches("[role=tab]")) closeOf(event.target)?.click()
+    })
+    dom.add("click", (event) => {
+      if (!event.target.closest(".lui-tab-close")) return
+      const tabs = component.ownedTriggers()
+      const index = tabs.findIndex((tab) => closeOf(tab) === closeOf(event.target))
+      component.closing = { index, count: tabs.length }
+    })
+
     dom.add("lantern:tabs:set-value", (event) => {
       if (event.detail?.value !== undefined) applyValue(event.detail.value)
     })
@@ -218,5 +241,11 @@ export const LanternZagTabs = createZagLiveHook({
     // the machine holds newer client state.
     tabs.render()
     el.removeAttribute("data-loading")
+
+    const left = tabs.ownedTriggers()
+    if (tabs.closing && left.length < tabs.closing.count) {
+      ;(left[tabs.closing.index] ?? left.at(-1))?.focus()
+      tabs.closing = null
+    }
   },
 })

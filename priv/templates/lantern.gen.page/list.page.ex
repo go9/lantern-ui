@@ -21,7 +21,7 @@ defmodule <%= @module %> do
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash}<%= @current %>>
-      <.page_shell id="<%= @id %>-page" title="<%= @title %>" layout="strip">
+      <.page_shell id="<%= @id %>-page" title="<%= @title %>">
         <.skeleton :if={!@page.ok? and !@page.failed} label="Loading" style="height: 20rem" />
 
         <.empty_state :if={@page.failed} kind="error" title="This list did not load">

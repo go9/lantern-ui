@@ -137,4 +137,54 @@ defmodule LanternUI.ProgressTest do
       refute html =~ "progressbar"
     end
   end
+
+  describe "parts" do
+    test "share the bar, and the legend says and links what they are" do
+      doc =
+        render(fn assigns ->
+          ~H"""
+          <Progress.progress label="Import" size="lg">
+            <:part label="Imported" value={75} color="success" />
+            <:part label="Failed" value={25} color="danger" navigate="/failed" />
+            <:part label="Waiting" value={0} />
+          </Progress.progress>
+          """
+        end)
+        |> Floki.parse_fragment!()
+
+      assert Floki.attribute(doc, "[role=group]", "aria-label") == ["Import"]
+      assert Floki.attribute(doc, ".lui-progress", "aria-hidden") == ["true"]
+
+      assert Floki.attribute(doc, ".lui-progress-fill", "style") == [
+               "width: 75.0%",
+               "width: 25.0%"
+             ]
+
+      assert Floki.attribute(doc, "li", "data-color") == ["success", "danger", "accent"]
+
+      assert doc |> Floki.find("li") |> Enum.map(&(&1 |> Floki.text() |> String.split())) ==
+               [["Imported", "75"], ["Failed", "25"], ["Waiting", "0"]]
+
+      assert Floki.attribute(doc, "li a", "href") == ["/failed"]
+    end
+
+    test "leave room up to max, and take nil" do
+      html =
+        render(
+          fn assigns ->
+            ~H"""
+            <Progress.progress max={@max} label={@nothing}>
+              <:part label="Done" value={5} color={@nothing} href={@nothing} />
+              <:part label="Broken" value={@nothing} />
+            </Progress.progress>
+            """
+          end,
+          %{max: 20, nothing: nil}
+        )
+
+      assert html =~ "width: 25.0%"
+      assert html =~ ~s(aria-label="Progress")
+      refute html =~ "<a"
+    end
+  end
 end

@@ -25,10 +25,15 @@ roving tabindex, `Home` / `End` jump, `Enter` activates the item's own link
 </ul>
 ```
 
-Do not bind `j`/`k` on a typing target (`input`, `textarea`, `select`,
-`contenteditable`) — those keys stay characters there.
+With `data-lantern-list-nav="page"`, `j` and `k` also work when focus is elsewhere on the
+page. The first press returns to the row people left. Use it on one list per page, the one the
+page is about.
 
-Enter on a focused `data-lantern-list-item` activates that item.
+The keys stay out of the way while people type, hold Ctrl, Alt or Cmd, or have a dialog or menu
+open. `<.shortcut key="c" phx-click="compose" />` gives any other key the same treatment.
+
+Enter on a focused `data-lantern-list-item` activates that item. On a button inside the row it
+presses that button.
 
 ## Tree keyboard
 
@@ -155,7 +160,6 @@ to tear down on any redirect.
 ```heex
 <.page_shell
   id="tickets-shell"
-  layout="strip"
   title="Tickets"
   breadcrumbs={@crumbs}
   actions={@actions}
@@ -167,20 +171,18 @@ to tear down on any redirect.
 </.page_shell>
 ```
 
-## Page layouts: stacked and strip
+## Page layouts: strip and stacked
 
-`page_shell/1` has two layouts, chosen by `layout`. Write `layout="strip"` in a new
-page. The default is `"stacked"`, so that existing pages stay as they are.
-`"stacked"` renders the breadcrumb topline, then the floating action row. Both
-rows are sticky under the app bar, and the floating row stays transparent. This is
-the 0.10 markup.
-
-`layout="strip"` renders one row instead: the trail on the left, then the notice
+`page_shell/1` renders one row, the strip: the trail on the left, then the notice
 and the actions on the right. The row has a solid surface and a bottom hairline. It
 is sticky at `--lui-shell-appbar-offset` and is `--lui-strip-h` tall. Inside
 `app_shell` the strip bleeds to the main column's edges. The page's sticky table
 headers sit below it, and the strip is never covered by the app bar. The strip
 keeps one `h1`, one trail and one actions region, and it is `display: none` in print.
+
+`layout="stacked"` is the older header, and it was the default before 0.13: the
+breadcrumb topline, then the floating action row. Both rows are sticky under the app
+bar, and the floating row stays transparent.
 
 - Trail: at strip widths of 40rem and below, only the back crumb and the current
   page show. The other ancestors move to a `…` menu, whose trigger is labelled by
@@ -211,7 +213,7 @@ markup is the 0.10 markup.
     <span class="lui-brand-name">Acme workspace</span>
   </:sidebar_header>
   <:sidebar>...</:sidebar>
-  <.page_shell id="inventory" layout="strip" title="Inventory" breadcrumbs={@crumbs} actions={@actions}>
+  <.page_shell id="inventory" title="Inventory" breadcrumbs={@crumbs} actions={@actions}>
     ...
   </.page_shell>
 </.app_shell>

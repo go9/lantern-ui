@@ -69,7 +69,7 @@ defmodule LanternUI.Llms do
   # `[%{module: mod, summary: binary, components: [%{name:, doc:, attrs:, slots:}]}]`,
   # modules and components sorted. Only components with public docs.
   def catalog(_root \\ File.cwd!()) do
-    LanternUI.__components__()
+    LanternUI.__all__()
     |> Enum.map(fn {_key, mod} -> mod end)
     |> Enum.uniq()
     |> Enum.sort_by(&inspect/1)

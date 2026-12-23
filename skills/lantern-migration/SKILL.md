@@ -36,7 +36,7 @@ Use function-and-arity exclusions only for real local collisions. Leave comment 
 |---|---|
 | bespoke shell/sidebar | `app_shell`, `nav_group`, `nav_item` |
 | raw table/rows | `data_table` or `resource_list` |
-| hand-built breadcrumb, page title, page buttons | `page_shell layout="strip"`, once in each page |
+| hand-built breadcrumb, page title, page buttons | `page_shell`, once in each page |
 | metric cards | `stat_card`, `stat_grid`, or data-table stats |
 | empty/loading state | `empty_state`, `loading`, `skeleton` |
 | hardcoded colors | semantic Lantern tokens |

@@ -65,6 +65,25 @@ let openLayers = []
 export const topLayer = () =>
   openLayers.filter((el) => el.isConnected && el.checkVisibility?.() !== false).at(-1)
 
+// Whether a single key press is a shortcut for `el`, and not typing or meant for what lies on top.
+const TAKES_KEYS =
+  'input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"]), textarea, select, ' +
+  '[contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="combobox"], [role="listbox"], [role="menu"], [role="tree"]'
+
+export function keyIsFree(e, el) {
+  if (e.defaultPrevented || e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return false
+  const taker = e.composedPath()[0].closest?.(TAKES_KEYS)
+  if (taker && !taker.contains(el)) return false
+  return isReachable(el)
+}
+
+// Whether `el` is not in something closed, and not behind something that is open on top of the page.
+export function isReachable(el) {
+  if (el.parentElement?.closest("[hidden]")) return false
+  const modals = [...document.querySelectorAll('[aria-modal="true"]')].filter((m) => m.checkVisibility?.() !== false)
+  return [topLayer(), ...modals].every((layer) => !layer || layer.dataset.modal === "false" || layer.contains(el))
+}
+
 export function claimEscape(el) {
   openLayers = [...openLayers.filter((other) => other !== el && other.isConnected), el]
 }

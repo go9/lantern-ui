@@ -251,7 +251,7 @@ defmodule LanternUI.FormFeedbackTest do
 
   describe "separator/1" do
     test "a long text wraps between its lines" do
-      css = File.read!("priv/static/lantern_ui.css")
+      css = File.read!("assets/css/lantern_ui.css")
       [rule] = Regex.run(~r/\n\.lui-separator-text \{[^}]*\}/, css)
       assert rule =~ "overflow-wrap: anywhere;"
       refute rule =~ "nowrap"
@@ -308,7 +308,7 @@ defmodule LanternUI.FormFeedbackTest do
     end
 
     test "a vertical line has a height outside a flex row" do
-      assert File.read!("priv/static/lantern_ui.css") =~
+      assert File.read!("assets/css/lantern_ui.css") =~
                ~r/\.lui-separator\[data-vertical\] \{[^}]*min-height: 1em;/
     end
   end

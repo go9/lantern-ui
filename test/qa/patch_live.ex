@@ -4,6 +4,7 @@ defmodule LanternUI.QA.PatchLive do
   # A reconnect mounts again, with a new `mount` id and none of the state.
   use Phoenix.LiveView
   use LanternUI
+  use LanternUI.Agent
 
   @options [{"Active", "active"}, {"Archived", "archived"}, {"Deleted", "deleted"}]
 
@@ -51,6 +52,10 @@ defmodule LanternUI.QA.PatchLive do
         <:header>Two</:header><:panel>2 {@tick}</:panel>
       </.accordion_item>
     </.accordion>
+    <.collapsible id="collapsible">
+      <:header>Section {@tick}</:header>
+      <input id="collapsible-input" aria-label="Section text" />
+    </.collapsible>
     <.tabs id="tabs-root">
       <.tabs_list id="tabs" aria-label={"Tabs #{@tick}"}>
         <:tab name="a">A</:tab>
@@ -73,6 +78,9 @@ defmodule LanternUI.QA.PatchLive do
       <.command_item id="command-one" value="one">One</.command_item>
       <.command_item id="command-two" value="two">Two</.command_item>
     </.command>
+    <.thinking id="thinking" state="done" label={"Thought #{@tick}"}>
+      <:step on_click="look">Step {@tick}</:step>
+    </.thinking>
     <.data_table
       id="table"
       rows={@options}

@@ -175,14 +175,14 @@ defmodule LanternUI.ComponentsTest do
     end
 
     test "solid text tokens newer than an app's own theme fall back to white" do
-      css = File.read!("priv/static/lantern_ui.css")
+      css = File.read!("assets/css/lantern_ui.css")
       uses = Regex.scan(~r/var\(--lantern-(?:success|warning)-fg[^)]*\)/, css) |> List.flatten()
       assert length(uses) == 5
       assert Enum.reject(uses, &(&1 =~ "-fg, #ffffff)")) == []
     end
 
     test "panel fades and scales from the trigger over the duration token" do
-      css = File.read!("priv/static/lantern_ui.css")
+      css = File.read!("assets/css/lantern_ui.css")
 
       assert css =~ "lui-popover-in"
       assert css =~ "lui-popover-out"
@@ -216,8 +216,10 @@ defmodule LanternUI.ComponentsTest do
                :checkbox,
                :cite_chip,
                :cockpit_dock,
+               :collapsible,
                :color_input,
                :command,
+               :copy_button,
                :data_table,
                :date_picker,
                :date_range_popover,
@@ -228,6 +230,8 @@ defmodule LanternUI.ComponentsTest do
                :dropdown,
                :empty_state,
                :evidence_badge,
+               :file_upload,
+               :flow_canvas,
                :form,
                :funnel_line,
                :host_badge,
@@ -259,6 +263,7 @@ defmodule LanternUI.ComponentsTest do
                :progress_ring,
                :provenance_badge,
                :radio,
+               :relative_time,
                :resource_list,
                :scroll_area,
                :segmented,
@@ -266,6 +271,7 @@ defmodule LanternUI.ComponentsTest do
                :separator,
                :settings,
                :sheet,
+               :shortcut,
                :side_panel,
                :skeleton,
                :slider,
@@ -279,11 +285,13 @@ defmodule LanternUI.ComponentsTest do
                :switch,
                :table,
                :tabs,
+               :tags_input,
                :textarea,
                :theme,
                :thumbnail,
                :timeline,
                :toast,
+               :toggle_group,
                :tooltip,
                :top_shell,
                :topology_svg,

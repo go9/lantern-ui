@@ -23,7 +23,7 @@ defmodule <%= @module %> do
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash}<%= @current %>>
-      <.page_shell id="<%= @id %>-page" title="<%= @title %>" layout="strip">
+      <.page_shell id="<%= @id %>-page" title="<%= @title %>">
         <.stack gap="lg">
           <.index_toolbar>
             <:views>

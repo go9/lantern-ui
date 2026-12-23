@@ -37,6 +37,7 @@ Code.require_file("foundation_live.ex", __DIR__)
 Code.require_file("patch_live.ex", __DIR__)
 Code.require_file("forms_live.ex", __DIR__)
 Code.require_file("navigation_live.ex", __DIR__)
+Code.require_file("flow_canvas_live.ex", __DIR__)
 
 defmodule LanternUI.QA.Layouts do
   use Phoenix.Component
@@ -53,6 +54,7 @@ defmodule LanternUI.QA.Layouts do
         <link rel="stylesheet" href="/lantern_ui_theme.css" />
         <link rel="stylesheet" href="/lantern_ui_preset_app.css" />
         <link rel="stylesheet" href="/lantern_ui.css" />
+        <link rel="stylesheet" href="/lantern_ui_agent.css" />
         <style>
           body { margin: 0; background: var(--lantern-bg); color: var(--lantern-fg); font-family: var(--lantern-font); }
         </style>
@@ -60,8 +62,9 @@ defmodule LanternUI.QA.Layouts do
           import { Socket } from "/js/phoenix.mjs"
           import { LiveSocket } from "/js/phoenix_live_view.esm.js"
           import Hooks from "/lantern_ui_hooks.js"
+          import AgentHooks from "/lantern_ui_agent.js"
           const csrf = document.querySelector("meta[name=csrf-token]").content
-          const ls = new LiveSocket("/live", Socket, { params: { _csrf_token: csrf }, hooks: Hooks })
+          const ls = new LiveSocket("/live", Socket, { params: { _csrf_token: csrf }, hooks: { ...Hooks, ...AgentHooks } })
           ls.connect()
           window.liveSocket = ls
         </script>
@@ -77,6 +80,8 @@ defmodule LanternUI.QA.Router do
   import Phoenix.LiveView.Router
 
   pipeline :browser do
+    # Without it the first render, over HTTP, does not see what is after the question mark.
+    plug(:fetch_query_params)
     plug(:fetch_session)
     plug(:put_root_layout, html: {LanternUI.QA.Layouts, :root})
     plug(:protect_from_forgery)
@@ -116,6 +121,7 @@ defmodule LanternUI.QA.Router do
     live("/patch", LanternUI.QA.PatchLive)
     live("/forms", LanternUI.QA.FormsLive)
     live("/navigation", LanternUI.QA.NavigationLive)
+    live("/flow_canvas", LanternUI.QA.FlowCanvasLive)
   end
 end
 

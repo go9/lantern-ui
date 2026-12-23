@@ -52,7 +52,7 @@ defmodule <%= @module %> do
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash}<%= @current %>>
-      <.page_shell id="<%= @id %>-page" title="<%= @title %>" layout="strip">
+      <.page_shell id="<%= @id %>-page" title="<%= @title %>">
         <.settings_page layout="stacked">
           <:nav patch={~p"<%= @path %>"} active={@area == "general"}>General</:nav>
           <:nav patch={~p"<%= @path %>?area=notifications"} active={@area == "notifications"}>

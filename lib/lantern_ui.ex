@@ -129,6 +129,7 @@ defmodule LanternUI do
     message_scroller: LanternUI.Components.MessageScroller,
     message_scroller_item: LanternUI.Components.MessageScroller,
     kbd: LanternUI.Components.Kbd,
+    flow_canvas: LanternUI.Components.FlowCanvas,
     topology_svg: LanternUI.Components.TopologySvg,
     tree: LanternUI.Components.Tree,
     status_trail: LanternUI.Components.StatusTrail,
@@ -136,11 +137,22 @@ defmodule LanternUI do
     evidence_badge: LanternUI.Components.EvidenceBadge,
     decision_row: LanternUI.Components.DecisionRow,
     passage: LanternUI.Components.Passage,
-    agent_rail: LanternUI.Components.AgentRail
+    agent_rail: LanternUI.Components.AgentRail,
+    relative_time: LanternUI.Components.RelativeTime,
+    collapsible: LanternUI.Components.Collapsible,
+    copy_button: LanternUI.Components.CopyButton,
+    shortcut: LanternUI.Components.Shortcut,
+    tags_input: LanternUI.Components.TagsInput,
+    file_upload: LanternUI.Components.FileUpload,
+    toggle_group: LanternUI.Components.ToggleGroup
   }
 
   @doc false
   def __components__, do: @components
+
+  # Every public component, with those of the optional parts.
+  @doc false
+  def __all__, do: Map.merge(@components, LanternUI.Agent.__components__())
 
   @doc """
   Opens a `modal`, `alert_dialog`, `sheet` or `popover` by id, in the browser or from the server.
@@ -201,7 +213,10 @@ defmodule LanternUI do
     Phoenix.LiveView.push_event(socket, "lantern:set-theme", %{reset: true})
   end
 
-  defmacro __using__(opts) do
+  defmacro __using__(opts), do: __imports__(@components, opts)
+
+  @doc false
+  def __imports__(registry, opts) do
     only = List.wrap(Keyword.get(opts, :only, []))
     except = List.wrap(Keyword.get(opts, :except, []))
 
@@ -212,7 +227,7 @@ defmodule LanternUI do
     {only_keys, only_funs} = Enum.split_with(only, &is_atom/1)
     {except_keys, except_funs} = Enum.split_with(except, &is_atom/1)
 
-    for {_key, module} <- LanternUI.__filter_components__(only_keys, except_keys) do
+    for {_key, module} <- filter_components(registry, only_keys, except_keys) do
       components = LanternUI.__component_imports__(module)
       mod_only = Enum.filter(only_funs, &(&1 in components))
       mod_except = Enum.filter(except_funs, &(&1 in components))
@@ -244,8 +259,11 @@ defmodule LanternUI do
   end
 
   @doc false
-  def __filter_components__(only_keys, except_keys) do
-    @components
+  def __filter_components__(only_keys, except_keys),
+    do: filter_components(@components, only_keys, except_keys)
+
+  defp filter_components(registry, only_keys, except_keys) do
+    registry
     |> Enum.filter(fn {key, _module} ->
       cond do
         only_keys != [] -> key in only_keys

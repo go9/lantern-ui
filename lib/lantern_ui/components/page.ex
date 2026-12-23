@@ -3,7 +3,7 @@ defmodule LanternUI.Components.Page do
   What goes in the body of a page, under the title that `page_shell/1` shows: a width, sections,
   a toolbar and a column at the side.
 
-      <.page_shell id="order" layout="strip" title={@order.name} breadcrumbs={@crumbs}>
+      <.page_shell id="order" title={@order.name} breadcrumbs={@crumbs}>
         <.detail_layout>
           <.page_section id="about" title="About">{@order.about}</.page_section>
           <:rail>

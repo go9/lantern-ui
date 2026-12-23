@@ -111,7 +111,7 @@ export function mountHook(hook, html, { rootId } = {}) {
     pushEvent,
     pushEventTo,
     /** Answer the pushes so far, as LiveView does once it has applied the patch. */
-    reply: () => replies.splice(0).forEach((onReply) => onReply({})),
+    reply: (answer = {}) => replies.splice(0).forEach((onReply) => onReply(answer)),
     /** Fire a server-pushed event the way `LanternUI.open_dialog/2` would. */
     serverPush: (event, payload) => serverEvents.get(event)?.(payload),
     /** Run `destroyed()` and restore the globals this mount replaced. */
@@ -129,6 +129,15 @@ export function keydown(target, key, init = {}) {
   const event = new window.KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...init })
   target.dispatchEvent(event)
   return event
+}
+
+/** Press Enter or Space on a focused button or box: the browser clicks it, unless a hook took the key. */
+export function press(target, key) {
+  target.focus()
+  const window = target.ownerDocument.defaultView
+  const up = new window.KeyboardEvent("keyup", { key, bubbles: true, cancelable: true })
+  const free = !keydown(target, key).defaultPrevented
+  if (target.dispatchEvent(up) && free) target.click()
 }
 
 /** Type into an input the way a user does: set the value, then fire `input`. */

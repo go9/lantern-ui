@@ -14,11 +14,12 @@ An optional attribute that is `nil` has its default. The words that Lantern writ
 
 | Before | Now |
 |---|---|
-| `mix lantern_ui.install_skills` | `mix lantern.install_skills`. It installs one skill, `lantern-page`, in `.claude/skills` and `.agents/skills`, and fails when your `AGENTS.md` or `CLAUDE.md` names a skill that is not there |
+| `mix lantern_ui.install_skills` | `mix lantern.install_skills`. The old name works in 0.13 and warns, then it goes. It installs one skill, `lantern-page`, in `.claude/skills` and `.agents/skills`, and fails when your `AGENTS.md` or `CLAUDE.md` names a skill that is not there |
 | the skills `phoenix-page-design` and `lantern-recipes` | `lantern-page`. Delete the two folders |
 | the table of all components in `AGENTS.md` | `mix lantern.inventory` writes `COMPONENTS.md`: your own components, then those of Lantern |
 | `docs/page-recipes.md`, and the dashboard, index, detail and settings blocks | `mix lantern.gen.page` writes these pages |
 | `<.page_heading title="Orders">` | nothing: `title` of `page_shell` is the title. It still works and warns until 1.0 |
+| `<.page_shell>` without `layout` has two rows, the trail and a floating row of actions | it has one solid row, with the trail on the left and the actions on the right (`layout="strip"`, which you can now leave out). Write `layout="stacked"` to keep the old header |
 | `title` of `settings_page` | optional. Leave it out when `page_shell` has the same title |
 | a `:tab` of `data_table` replaces every filter | it replaces the filters on the fields that the tabs use. The others stay, and the open tab has no chip that repeats it |
 | an `action_bar` or `page_shell` with one action has a "…" menu | it has none; the action is always there |
@@ -273,6 +274,8 @@ What works differently:
 | your own code that keeps the sidebar's scroll position and open groups | delete it: `app_shell` does it. It has a second inline script, so a Content-Security-Policy with hashes needs the new one from the `LanternUI.Components.Layout` docs |
 | a breadcrumb of more than four steps shows them all | the middle ones are in a "…" menu |
 | `.lui-nav-link-label`, `.lui-nav-link-out` | `.lui-nav-item-label`; the arrow is CSS. The links stay on the folded sidebar |
+| `<.topology_svg>` | deprecated: `<.flow_canvas>`. Its `edges` take `source` and `target`, `on_select` sends `id`, and a node's state goes in the `:node` slot |
+| code that patches or searches the text of `priv/static/lantern_ui*.css` | those files are minified. Set a variable from `docs/theming.md`, or write a rule of your own |
 | `data-state` in the HTML of an accordion item | `data-expanded` |
 
 ## 0.9.x to 0.10.x

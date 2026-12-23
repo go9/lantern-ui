@@ -1125,7 +1125,7 @@ defmodule LanternUI.DataTableTest do
 
   # The space for the bars of a page would push the header over the first rows of such a box.
   test "in a box that clips, the header leaves no space for the bars of the page" do
-    css = File.read!("priv/static/lantern_ui.css")
+    css = File.read!("assets/css/lantern_ui.css")
     assert css =~ "top: var(--lui-table-top, 0px)"
 
     assert [_, parents] =
@@ -1360,7 +1360,7 @@ defmodule LanternUI.DataTableTest do
   # The Tailwind file declares these for apps that had them. In the plain theme they would turn
   # the chips into pills and put a shadow under the active tab.
   test "the plain theme leaves chips and tabs as they are" do
-    theme = File.read!("priv/static/lantern_ui_theme.css")
+    theme = File.read!("assets/css/lantern_ui_theme.css")
     refute theme =~ ~r/--lantern-(radius-full|shadow-sm|shadow-lg):/
   end
 end

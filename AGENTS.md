@@ -9,7 +9,8 @@ library.
 
 - `lib/lantern_ui/components/*.ex` — one module per component. `lib/lantern_ui.ex` is the registry (`use LanternUI`).
 - `assets/js/lantern_ui_hooks.js` — hooks. `assets/js/zag/*` and `assets/js/hooks/*` load when a page first needs them. `priv/static/` holds the **committed** bundles; rebuild with `npm run build` and commit them.
-- `priv/static/lantern_ui.css`, `lantern_ui_theme.css` — all styling (`lui-*` classes, `--lantern-*` tokens).
+- `assets/css/lantern_ui.css`, `lantern_ui_theme.css` — all styling (`lui-*` classes, `--lantern-*` tokens). `npm run build` makes the shipped files in `priv/static/`, minified; never edit those. The Tailwind and preset files are only in `priv/static/`.
+- `lib/lantern_ui/agent/*.ex` and `assets/agent/` — `LanternUI.Agent`, an optional part with its own registry (`lib/lantern_ui/agent.ex`) and bundles. Read `assets/agent/README.md` first.
 - `docs/` — recipes, behaviours, scale. `skills/lantern-page` — how an app builds a page; `mix lantern.install_skills` copies it there, and `llms.txt` starts with its `references/pages.md`. `priv/templates/` — the pages of `mix lantern.gen.page`. `eval/` — the AI-reliability eval harness.
 - `test/` — ExUnit; `test/js/` — jsdom hook tests (`npm test`).
 

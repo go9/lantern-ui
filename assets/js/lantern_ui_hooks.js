@@ -39,6 +39,7 @@ const lazyZag = (load, legacy) => {
           pushEventTo: this.pushEventTo?.bind(this),
           handleEvent: this.handleEvent.bind(this),
           removeHandleEvent: this.removeHandleEvent?.bind(this),
+          upload: this.upload?.bind(this),
           js: this.js?.bind(this),
           liveSocket: this.liveSocket,
         })
@@ -658,6 +659,24 @@ function onAnswer(hook, list, mark) {
     hook.old = null
     mark()
   }, 2000)
+}
+
+const LanternRelativeTime = lazyZag(() => import("./hooks/relative_time.js").then((m) => m.LanternRelativeTime))
+const LanternCopy = lazyZag(() => import("./hooks/copy_button.js").then((m) => m.LanternCopy))
+const LanternSecret = lazyZag(() => import("./hooks/copy_button.js").then((m) => m.LanternSecret))
+const LanternConfirm = lazyZag(() => import("./hooks/confirm.js").then((m) => m.LanternConfirm))
+const LanternTags = lazyZag(() => import("./hooks/tags_input.js").then((m) => m.LanternTags))
+const LanternFileUpload = lazyZag(() => import("./hooks/file_upload.js").then((m) => m.LanternFileUpload))
+const LanternShortcut = lazyZag(() => import("./hooks/shortcut.js").then((m) => m.LanternShortcut))
+
+// Only a script can set the third state of a checkbox.
+const LanternCheckbox = {
+  mounted() {
+    this.updated()
+  },
+  updated() {
+    this.el.indeterminate = "indeterminate" in this.el.dataset
+  },
 }
 
 // The focus stays in the input. This is how people see and hear which item Enter picks.
@@ -2434,6 +2453,14 @@ export const Hooks = {
   LanternLogView,
   LanternTree,
   LanternMoney,
+  LanternRelativeTime,
+  LanternCopy,
+  LanternSecret,
+  LanternConfirm,
+  LanternShortcut,
+  LanternTags,
+  LanternCheckbox,
+  LanternFileUpload,
 }
 export {
   ChartInteraction,
@@ -2464,6 +2491,14 @@ export {
   LanternLogView,
   LanternTree,
   LanternMoney,
+  LanternRelativeTime,
+  LanternCopy,
+  LanternSecret,
+  LanternConfirm,
+  LanternShortcut,
+  LanternTags,
+  LanternCheckbox,
+  LanternFileUpload,
 }
 export default Hooks
 
@@ -2788,3 +2823,8 @@ const LanternSplitPane = {
 }
 Hooks.LanternSplitPane = LanternSplitPane
 export { LanternSplitPane }
+
+// Canvas of boxes and lines: gestures, on demand. The server renders the picture.
+const LanternFlowCanvas = lazyZag(() => import("./hooks/flow_canvas.js").then((m) => m.LanternFlowCanvas))
+Hooks.LanternFlowCanvas = LanternFlowCanvas
+export { LanternFlowCanvas }

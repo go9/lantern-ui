@@ -8,7 +8,7 @@ Swap the fixture assigns (`@ticket`, `@paths`, …) for the host's LiveView assi
 
 A whole list, detail, settings or dashboard page is not here: `mix lantern.gen.page` writes it. Which page to start from, and what to use for what, is in [the lantern-page skill](https://github.com/go9/lantern-ui/blob/main/skills/lantern-page/references/pages.md).
 
-Every page of an app but the sign-in page renders one `<.page_shell layout="strip">`, with the way back in `breadcrumbs` and the page's buttons in `actions`.
+Every page of an app but the sign-in page renders one `<.page_shell>`, with the way back in `breadcrumbs` and the page's buttons in `actions`.
 
 - The title of a page is in its header, once: `title` of `page_shell`. Nothing in the body repeats it.
 - Tabs switch between views of one thing, and the address holds the open tab. Different things are different pages. What fits on one page has no tabs.
@@ -290,7 +290,6 @@ Live demo: run the QA host and open `/table_bands`. Browser coverage:
 ```heex
 <.page_shell
   id="project-shell"
-  layout="strip"
   title={@project.name}
   breadcrumbs={[%{label: "Projects", navigate: "/projects"}]}
 >
@@ -555,7 +554,6 @@ Live demo: run the QA host and open `/table_bands`. Browser coverage:
   </:sidebar_footer>
   <.page_shell
     id="tickets-shell"
-    layout="strip"
     title="Tickets"
     breadcrumbs={@shell_crumbs}
     actions={[
@@ -612,7 +610,6 @@ end
 ```heex
 <.page_shell
   id="ticket-new-shell"
-  layout="strip"
   title="New ticket"
   breadcrumbs={[%{label: "Tickets", navigate: "/tickets"}]}
 >
@@ -686,7 +683,7 @@ end
 **When to use:** The page ends something — the danger card carries the trigger, an `alert_dialog` states the consequence, and the same page shows the empty, loading, and error states so none of them ships unstyled.
 
 ```heex
-<.page_shell id="danger-shell" layout="strip" title="Danger zone" breadcrumbs={@shell_crumbs}>
+<.page_shell id="danger-shell" title="Danger zone" breadcrumbs={@shell_crumbs}>
   <.stack gap="lg" style="max-width: 1120px; margin: 0 auto;">
     <.card
       title="Delete workspace"
@@ -853,28 +850,29 @@ on the report link and trace controls. Use `timeline` for the detailed trace;
 
 ## Dependency topology
 
-Use `topology_svg` for a project's apps, databases and buckets and the env vars that
-wire them. The app owns the graph: build `nodes` for the chosen environment lens
-(`state: :absent` for a component that is not on it, `:degraded`/`:failed` for health)
-and re-render when the lens select changes. Put the selected node's detail in an
-`inspector` (or `split_pane`) next to it, driven by the same `selected` id and
-`on_select` event; Open/Add actions live in that panel, not in the graph.
+Use `flow_canvas` for a project's apps, databases and buckets and what joins them. Columns
+follow the edges, so any graph draws, also one with a cycle. Build `nodes` for the chosen
+environment and render again when it changes. The `:node` slot shows the state in words, not
+only in color. Put the detail of the selected box in a panel next to the canvas.
 
 ```heex
-<.topology_svg
-  id="topology"
-  label={"#{@project.name} resources on #{@env.name}"}
-  on_select="pick_node"
-  selected={@picked}
+<.flow_canvas
+  id="services"
+  label={"#{@project.name} on #{@env.name}"}
   nodes={@nodes}
   edges={@edges}
-/>
+  selected={@picked}
+  on_select="pick"
+>
+  <:node :let={node}>
+    {node.label} <.badge :if={node.state != :ok} color="warning">{node.state}</.badge>
+  </:node>
+</.flow_canvas>
 ```
 
-Nodes are buttons, edges are decorative with a screen-reader list, and the graph pans by
-native scroll in a focusable region (no drag hook). Absent nodes stay selectable so the
-panel can offer Add. Use `empty_state` for a project with no components, and
-`matrix_table` for the environment × component grid. See the `/topology_svg` QA demo.
+With `on_connect` people draw the lines themselves: give a box an `output` and list in
+`accepts` what it takes. Use `empty_state` for a project without components, and
+`matrix_table` for components by environment.
 
 ## Inline citations
 

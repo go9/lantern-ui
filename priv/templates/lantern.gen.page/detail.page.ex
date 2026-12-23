@@ -35,7 +35,7 @@ defmodule <%= @module %> do
   def render(%{record: nil} = assigns) do
     ~H"""
     <Layouts.app flash={@flash}<%= @current %>>
-      <.page_shell id="<%= @id %>-detail" title={@page_title} breadcrumbs={crumbs()} layout="strip">
+      <.page_shell id="<%= @id %>-detail" title={@page_title} breadcrumbs={crumbs()}>
         <.empty_state kind="no_match" title="This page does not exist or was removed">
           <:action><.button navigate={~p"<%= @path %>"}>Back to <%= String.downcase(@title) %></.button></:action>
         </.empty_state>
@@ -51,7 +51,6 @@ defmodule <%= @module %> do
         id="<%= @id %>-detail"
         title={@record.name}
         breadcrumbs={crumbs()}
-        layout="strip"
         actions={[
           %{
             id: "archive",

@@ -16,7 +16,7 @@
 
 The recipes are in `deps/lantern_ui/docs/recipes.md`, each under its name.
 
-Every page is `<Layouts.app>` around one `<.page_shell layout="strip">`, which has the title, the way back (`breadcrumbs`) and the `actions`.
+Every page is `<Layouts.app>` around one `<.page_shell>`, which has the title, the way back (`breadcrumbs`) and the `actions`.
 
 ## Use this, not that
 
@@ -35,11 +35,20 @@ Every page is `<Layouts.app>` around one `<.page_shell layout="strip">`, which h
 | a period or a layout to choose | `tabs_list variant="segmented" role="radiogroup"` in `index_toolbar` | a row of buttons |
 | a choice from a short list | `select` | `autocomplete`, which is for long or remote lists |
 | on or off, saved with a form | `switch` | `checkbox`, which is for choosing several and for "I agree" |
+| one setting that saves at once | `setting` in a `settings_section` | a Save button beside one field |
+| several of a few choices, all in view | `toggle_group` | `select multiple`, which is for long lists |
+| words that people make up, such as labels | `tags_input` | an `input` with commas in it |
+| files | `file_upload` | `live_file_input` with your own drop area |
 | a short task over the page | `modal` | `sheet`, which is for reading beside the page |
 | "are you sure?" | `alert_dialog` | `modal`; `data-confirm` is enough for what can be undone |
 | "it worked" | `LanternUI.send_toast/3`, or a flash when you leave the page | an `alert` in the page |
 | something is wrong on this page | `alert color="danger"`, `empty_state kind="error"` | a toast, which goes away |
 | nothing to show | `empty_state` with `kind` | a sentence in grey |
 | content that loads | `skeleton` of about its size | `loading`, which is for inside a control |
+| how long ago | `relative_time` | text that you format on the server |
+| a text to copy | `copy_button`, `copy_field` | a hook of your own |
+| what few people need | `collapsible` | a click that shows and hides it |
+| boxes with lines between them | `flow_canvas` | a drawing library |
+| what an AI agent does or asks | `LanternUI.Agent`; its module doc has the setup | parts of your own |
 | a status | `badge` with `color` and a word | color alone |
 | actions of a row | `row_menu` in `:row_action` | three icon buttons on each row |

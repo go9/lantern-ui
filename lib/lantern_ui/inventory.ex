@@ -6,6 +6,9 @@ defmodule LanternUI.Inventory do
 
   # The function components of `app`, then those of Lantern.
   def render(app) do
+    agent_modules = Map.values(LanternUI.Agent.__components__())
+    {agent, lantern} = Enum.split_with(Llms.catalog(), &(&1.module in agent_modules))
+
     """
     # Components
 
@@ -18,7 +21,13 @@ defmodule LanternUI.Inventory do
 
     ## In Lantern
 
-    #{Enum.map_join(Llms.catalog(), "\n", &lantern_lines/1)}
+    #{Enum.map_join(lantern, "\n", &lantern_lines/1)}
+
+    ## In `LanternUI.Agent`
+
+    For work with an AI agent. An optional part: its module doc says how to add it.
+
+    #{Enum.map_join(agent, "\n", &lantern_lines/1)}
     """
   end
 

@@ -3,34 +3,100 @@
 > Complete model reference. Start with the rules, then the per-module
 > component sections. No React, no JS UI libraries — server-rendered HEEx.
 
-## Rules for AI assistants
+## Pages are built with Lantern
 
-1. Never switch to React or a JS component library. Build with LanternUI
-   components in HEEx.
-2. Grouped lists and group headers are banned. One flat list: a status
-   column on each row, rows ordered by status then recency, counts in the
-   rows or in filter chips. Whatever a group header would have said stays
-   visible per row or in the chips.
-3. Never hand-roll a table or button element where a component exists:
-   table/1, data_table/1, resource_list/1 for tables; button/1
-   (size="icon" for icon-only) or dialog action slots for buttons.
-4. Never use palette color classes (red-500, slate-200) or hex-in-class
-   (bg-[#fff]). Use semantic tokens: text-foreground, -soft, -softest,
-   text-muted-foreground, text-danger, bg-success, and friends.
-5. Never use arbitrary pixel values (text-[11px], w-[320px]). Dense chrome
-   is text-meta (11px), text-caption (12px), text-mono-meta. The
-   text-foreground-softer alias is deprecated; use text-foreground-soft.
-6. Copy the recipe HEEx below wherever a recipe fits. Never hand-roll
-   rows, glyphs, rings, or rails.
-7. Page layout: title and actions live in the breadcrumb bar; no tabs as a
-   default grouping mechanism; data_table fill only inside a bounded-height
-   parent; row click opens the record's own route; disable checkboxes when
-   there is no bulk action.
-8. Run `mix lantern.lint` on new code. Unknown component or attribute
-   names get a did-you-mean hint — trust it over a guess.
+**Before you write or change a page, read `.agents/skills/lantern-page/SKILL.md`.** Lantern (`lantern_ui`) is a set of Phoenix LiveView components. No React and no other UI library.
 
+These rules win over what Phoenix wrote in this file about Tailwind, design and `core_components.ex`: here `button`, `input` and `icon` are Lantern's, and nobody writes components by hand for "a unique design".
+
+- Look first: `mix lantern.inventory` writes `COMPONENTS.md`, with the parts of this app and those of Lantern. `mix lantern.inventory button` prints one in full.
+- Start a page with `mix lantern.gen.page list Orders`, or `detail`, `settings` or `dashboard`.
+- The title of a page is in its header, once: `title` of `page_shell`. Nothing in the body repeats it.
+- A list is flat: status is a column and a filter, never a heading above rows. Only rows that the reader pinned get a band, with `group` of `data_table`.
+- Tabs switch between views of one thing, and the address holds the open tab. Different things are different pages. What fits on one page has no tabs.
+- No `<button>`, `<input>`, `<select>` or `<table>` of your own, no hex, no palette class such as `gray-500`, no `text-[13px]`.
+- Done means: `mix lantern.lint` finds nothing, and you looked at the page at 1440 and 390 wide, light and dark.
 
 ## Components by module
+
+### LanternUI.Agent.LoadingState
+
+`loading_state/1` shows that an agent is working: a grid of nine cells in motion, what it is doing, and for how long.
+
+#### `loading_state/1`
+
+Render it while the work goes on, and remove it when the result is there.
+
+- `class` (:any) — Extra classes.
+- `id` (:string) — Element id.
+- `label` (:string) — What it is doing.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `started_at` ({:struct, DateTime}) — When the work started, in UTC.
+- `variant` (:string, values: drive, dots, orbit, default "drive") — `drive` sweeps to the right, `dots` does it with round cells, `orbit` runs in circles.
+Slots:
+- `:inner_block` — A picture or a video to look at meanwhile.
+
+### LanternUI.Agent.Text
+
+Small pieces for running text: a label that shimmers while work goes on, the name of a person or record, and a value that stands out.
+
+#### `entity_chip/1`
+
+Names a person, company or record in a sentence.
+
+- `class` (:any) — Extra classes.
+- `color` (:string, values: neutral, accent, success, warning, danger, default "neutral") — Color of the mark.
+- `name` (:string, required) — The name.
+- `rest` (:global) — HTML and `phx-*` attributes.
+
+#### `pill/1`
+
+Sets off a value in a sentence.
+
+- `class` (:any) — Extra classes.
+- `color` (:string, values: neutral, accent, success, warning, danger, default "neutral") — How good or bad it is.
+- `dot` (:boolean, default false) — Show it as a status: larger, with a dot.
+- `rest` (:global) — HTML and `phx-*` attributes.
+Slots:
+- `:inner_block` (required) — The value.
+
+#### `shimmer/1`
+
+Text that shimmers while work goes on.
+
+- `class` (:any) — Extra classes.
+- `rest` (:global) — HTML and `phx-*` attributes.
+Slots:
+- `:inner_block` (required) — The text, without other elements.
+
+### LanternUI.Agent.Thinking
+
+`thinking/1` shows what an agent did to get to its answer: a line that says what goes on, and under it the steps, one by one.
+
+#### `thinking/1`
+
+Add a step when the agent takes it, and set `state="done"` at the end.
+
+- `class` (:any) — Extra classes.
+- `id` (:string) — Element id.
+- `label` (:string) — What goes on, or what was done.
+- `more` (:integer) — How many steps are left out: `+7 more` below the rest.
+- `open` (:boolean) — Show the steps.
+- `query` (:string) — What was searched for, above the steps.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `state` (:string, values: working, done, default "working") — `working` shimmers, and the last step is under way.
+- `variant` (:string, values: steps, reasoning, search, coding, default "steps") — What the steps are: things to do, sentences, web pages, or files and commands.
+Slots:
+- `:icon` — Replaces the star before the label.
+- `:step` — One step.
+  - `state` — Without it the last one is `working` until all is done, and the others are `done`.
+  - `detail` — A file, a site or a result, in grey after the text.
+  - `href` — Makes the step a link.
+  - `image` — URL of a site's icon, for `search`.
+  - `added` — Lines added.
+  - `removed` — Lines removed.
+  - `on_click` — Event or `JS` command.
+  - `selected` — Marks the button whose output is shown.
 
 ### LanternUI.Charts
 
@@ -227,8 +293,11 @@ Slots:
 A question with two answers.
 
 - `class` (:any) — Extra classes on the window.
+- `confirm` (:string) — What people must type before the action unlocks.
+- `error` (:string) — Why it did not work.
 - `id` (:string, required) — DOM id, for `open_dialog` and `close_dialog`.
 - `on_close` ({:struct, Phoenix.LiveView.JS}) — Runs when it closes, unless the server closed it with `open`.
+- `on_confirm` (:any) — Event of the action when there is a `confirm`.
 - `open` (:boolean, default false) — Whether it is open.
 - `rest` (:global) — HTML attributes for the element around the window.
 Slots:
@@ -340,6 +409,7 @@ Runs an action, or follows a link when it has `navigate`, `patch` or `href`.
 - `class` (:any) — Extra classes.
 - `color` (:string, values: primary, danger, warning, success, info, default "primary") — What the action means.
 - `disabled` (:boolean, default false) — Dims it and blocks clicks.
+- `disabled_reason` (:string) — Why it is `disabled`, as a tooltip.
 - `href` (:string) — Load a page, here or on another site.
 - `kbd` (:string) — Shortcut shown after the text, or in the tooltip.
 - `label` (:string) — Accessible name (`aria-label`).
@@ -426,6 +496,7 @@ A form `field`, or `name` and `checked`.
 - `errors` (:list, default []) — Validation messages; derived from field when used.
 - `field` ({:struct, Phoenix.HTML.FormField}) — Form field; derives id, name, value, and errors.
 - `id` (:any) — Element id; derived from field when omitted.
+- `indeterminate` (:boolean) — Show a dash, for a box that stands for a list of which some are on.
 - `label` (:string) — Primary label text beside the control.
 - `name` (:string) — Form input name; derived from field when omitted.
 - `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
@@ -467,6 +538,22 @@ Slots:
 - `:header` — Title and controls, always visible.
 - `:list` (required) — Conversation list.
 - `:thread` — The open conversation, e.g.
+
+### LanternUI.Components.Collapsible
+
+`collapsible/1` is one section that opens and closes.
+
+#### `collapsible/1`
+
+A line that shows or hides what is below it.
+
+- `class` (:any) — Extra classes.
+- `open` (:boolean, default false) — Start open.
+- `remember` (:string) — Name under which the browser remembers whether it is open.
+- `rest` (:global) — HTML attributes for the `<details>`.
+Slots:
+- `:header` (required) — The line that is always there.
+- `:inner_block` (required) — What it shows or hides.
 
 ### LanternUI.Components.ColorInput
 
@@ -561,6 +648,36 @@ A line between items or groups.
 - `class` (:any) — Extra classes.
 - `rest` (:global) — HTML attributes.
 
+### LanternUI.Components.CopyButton
+
+`copy_button/1` puts a text on the clipboard.
+
+#### `copy_button/1`
+
+Copies `value`, and says "Copied" for two seconds, also to a screen reader.
+
+- `class` (:any) — Extra classes on the element around the button.
+- `id` (:string) — DOM id.
+- `label` (:string, default "Copy") — Name and tooltip of the button without text.
+- `rest` (:global) — HTML attributes for the element around the button.
+- `size` (:string, values: xs, sm, md, lg, xl, default "md") — Height, as for `button`.
+- `value` (:string, required) — The text to copy.
+- `variant` (:string, values: solid, soft, surface, outline, dashed, ghost, default "ghost") — How loud it is, as for `button`.
+Slots:
+- `:inner_block` — Text of the button.
+
+#### `copy_field/1`
+
+Shows a text with a button to copy it.
+
+- `class` (:any) — Extra classes.
+- `id` (:string) — DOM id.
+- `label` (:string) — What it is.
+- `prompt` (:string) — Sign before a command, such as `$`.
+- `rest` (:global) — HTML attributes.
+- `secret` (:boolean, default false) — Hide it until people press the eye.
+- `value` (:string, required) — The text to show and copy.
+
 ### LanternUI.Components.DataTable
 
 `data_table/1` shows rows that people sort, search, filter, select and page through.
@@ -608,7 +725,7 @@ Shows one page of rows, with the controls that the slots and attributes ask for.
 - `show_checkboxes` (:boolean) — Checkboxes to select rows, in every layout.
 - `subtitle` (:string) — One line under the title.
 - `target` (:any) — `phx-target` of the selection, bulk and placeholder events.
-- `title` (:string) — Heading of the table.
+- `title` (:string) — Heading of the table, on a page with more than the table.
 - `views` (:list) — Layouts to offer.
 Slots:
 - `:bulk_action` — A button for the selected rows.
@@ -894,9 +1011,13 @@ Slots:
 
 An item that runs an action.
 
+- `checked` (:boolean) — Whether the choice is on.
 - `class` (:any) — Extra classes.
 - `color` (:string, values: neutral, danger, default "neutral") — `danger` for what cannot be undone.
 - `disabled` (:boolean, default false) — Dims it, and the arrow keys skip it.
+- `disabled_reason` (:string) — Why it is `disabled`, under the text.
+- `keep_open` (:boolean, default false) — Leave the list open after choosing it.
+- `radio` (:boolean, default false) — Only one of the items with `checked` is on.
 - `rest` (:global) — HTML and `phx-*` attributes for the button.
 Slots:
 - `:inner_block` (required) — Text, or an icon and text.
@@ -926,6 +1047,7 @@ An item that goes somewhere.
 - `class` (:any) — Extra classes.
 - `color` (:string, values: neutral, danger, default "neutral") — `danger` for what cannot be undone.
 - `disabled` (:boolean, default false) — Dims it, takes its target away, and the arrow keys skip it.
+- `disabled_reason` (:string) — Why it is `disabled`, under the text.
 - `href` (:string) — Load a page, here or on another site.
 - `navigate` (:string) — Go to another LiveView.
 - `patch` (:string) — Change the URL of this LiveView.
@@ -968,6 +1090,54 @@ Who vouches for a statement: CI, the run's own report, or only the agent.
 - `class` (:any) — 
 - `kind` (:string, values: ci, run, claim, default "claim") — 
 - `rest` (:global) —
+
+### LanternUI.Components.FileUpload
+
+A drop area and a row per file, for an upload from `Phoenix.LiveView.allow_upload/3`.
+
+#### `file_upload/1`
+
+Goes in a form with a `phx-change`, as `live_file_input` does:
+
+- `class` (:any) — Extra classes.
+- `disabled` (:boolean, default false) — Takes no more files.
+- `error_text` (:any) — Function from an error, such as `:too_large`, to text.
+- `help_text` (:string) — Line in the area.
+- `id` (:string) — DOM id.
+- `label` (:string) — Label above the area.
+- `on_cancel` (:any, required) — Event name, or a `JS.push/2`, for the button that takes a file away.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `upload` ({:struct, Phoenix.LiveView.UploadConfig}, required) — One of `@uploads`.
+Slots:
+- `:inner_block` — Text in the area, in place of “Drop files here, or choose”.
+
+### LanternUI.Components.FlowCanvas
+
+`flow_canvas/1` draws boxes and the lines between them, and people join two boxes by dragging from one to the other.
+
+#### `flow_canvas/1`
+
+Boxes on a canvas, with lines between them.
+
+- `class` (:any) — Extra classes.
+- `edges` (:list, default []) — The lines: maps with `source` and `target`, see above.
+- `id` (:string, required) — DOM id.
+- `label` (:string, required) — What the canvas shows, for screen readers.
+- `nodes` (:list, required) — The boxes: maps with `id` and `label`, see above.
+- `on_connect` (:string) — Event with `source` and `target` when two boxes are joined.
+- `on_connect_empty` (:string) — With `on_connect`: event with `source`, `x` and `y` when a line ends on the empty canvas.
+- `on_disconnect` (:string) — Event with `source` and `target` when a line is removed.
+- `on_move` (:string) — Event with `id`, `x` and `y` after a box moved.
+- `on_refuse` (:string) — Event with `source` and `target` when the box does not accept the line.
+- `on_reset` (:string) — Event for Reset layout.
+- `on_select` (:string) — Event with the `id` of the box that was pressed, or `nil` when nothing is selected.
+- `readonly` (:boolean, default false) — No moving, joining or removing.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `selected` (:string) — Id of the selected box.
+- `start_at` (:list, default []) — Ids of the boxes to show first when the canvas is too small for all of them.
+- `storage_key` (:string) — Without `on_move`: keep moved boxes in this browser, under this name, for the next visit.
+Slots:
+- `:node` — What is in a box: `:let` is the map from `nodes`.
 
 ### LanternUI.Components.Form
 
@@ -1089,7 +1259,7 @@ Noninteractive host identity, built on `badge/1`.
 An icon as big as the text around it, in the text's color.
 
 - `class` (:any) — Extra classes.
-- `name` (:string, required, values: adjustments-horizontal, arrow-down-tray, arrow-path, arrow-right, arrow-trending-up, arrow-up-tray, arrows-pointing-in, arrows-pointing-out, bars-3, bookmark, calendar, calendar-days, chart-bar, check, check-circle, chevron-down, chevron-left, chevron-right, chevron-up, chevron-up-down, circle-stack, clock, cloud, cursor-arrow-rays, document, ellipsis-horizontal, ellipsis-vertical, exclamation-circle, folder, folder-open, funnel, globe-alt, inbox, information-circle, magnifying-glass, map-pin, minus, pencil-square, photo, plus, presentation-chart-line, printer, sparkles, squares-2x2, trash, view-columns, window, x-mark) — One of the names above.
+- `name` (:string, required, values: adjustments-horizontal, arrow-down-tray, arrow-path, arrow-right, arrow-trending-up, arrow-up-tray, arrows-pointing-in, arrows-pointing-out, bars-3, bookmark, calendar, calendar-days, chart-bar, check, check-circle, chevron-down, chevron-left, chevron-right, chevron-up, chevron-up-down, circle-stack, clock, cloud, cursor-arrow-rays, document, ellipsis-horizontal, ellipsis-vertical, exclamation-circle, eye, eye-slash, folder, folder-open, funnel, globe-alt, inbox, information-circle, magnifying-glass, map-pin, minus, pencil-square, photo, plus, presentation-chart-line, printer, sparkles, square-2-stack, squares-2x2, trash, view-columns, window, x-mark) — One of the names above.
 - `rest` (:global) — HTML and `phx-*` attributes.
 
 ### LanternUI.Components.IconButton
@@ -1286,7 +1456,7 @@ Slots:
 
 #### `page_shell/1`
 
-Page shell with breadcrumb-owned page identity, a visually hidden semantic title, a floating action bar, and the page content region.
+The header of a page and the page below it.
 
 - `actions` (:list, default []) — Action descriptor maps rendered by action_bar/1.
 - `breadcrumb_label` (:string, default "Breadcrumb") — Accessible name for the breadcrumb navigation.
@@ -1295,13 +1465,13 @@ Page shell with breadcrumb-owned page identity, a visually hidden semantic title
 - `content_class` (:any) — Extra classes merged onto the content region.
 - `dismiss_label` (:string, default "Dismiss notice") — Accessible label for the notice dismiss control.
 - `dismissed` (:boolean, default false) — Server-owned notice dismissal state.
-- `home` (:string) — When set, a leading home-icon crumb links here (`layout="strip"` keeps it when folding).
+- `home` (:string) — When set, a leading home-icon crumb links here.
 - `home_label` (:string, default "Home") — Accessible name for the home crumb.
 - `home_title` (:string) — Tooltip for the home crumb.
 - `id` (:string, required) — Stable id for the page shell and action hook.
-- `layout` (:string, values: stacked, strip, bare, default "stacked") — `"stacked"` (default): a breadcrumb topline above a floating action row.
+- `layout` (:string, values: strip, stacked, bare, default "strip") — `"strip"`: one solid row with the trail on the left and the actions on the right.
 - `more_actions_label` (:string, default "More actions") — Accessible label for the overflow action menu.
-- `more_breadcrumbs_label` (:string, default "More breadcrumbs") — Accessible label for the strip's folded breadcrumb menu (`layout="strip"`).
+- `more_breadcrumbs_label` (:string, default "More breadcrumbs") — Accessible label for the menu of folded breadcrumbs.
 - `notice` (:map) — Optional dismissible notice descriptor.
 - `on_dismiss` (:string) — LiveView event for notice dismissal.
 - `rest` (:global) — Arbitrary HTML and LiveView attributes passed through.
@@ -1694,7 +1864,7 @@ Slots:
 
 ### LanternUI.Components.Page
 
-Page-body geometry shared by the index, detail and settings recipes: one container (named width, gutters), one body heading, one section, the index toolbar and the detail layout.
+What goes in the body of a page, under the title that `page_shell/1` shows: a width, sections, a toolbar and a column at the side.
 
 #### `detail_layout/1`
 
@@ -1713,7 +1883,7 @@ One toolbar row: search, view toggle, filters, then actions pushed right.
 - `class` (:any) — Extra classes merged onto the root element.
 - `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
 Slots:
-- `:actions` — Secondary actions, right-aligned.
+- `:actions` — More controls, at the right.
 - `:filters` — Filter controls; keep to one button or chip row.
 - `:search` — The search input (a fixed, compact width).
 - `:views` — A view toggle (`tabs_list variant="segmented"`).
@@ -1726,11 +1896,11 @@ The page container: left-aligned, named max width, page gutters, one section gap
 - `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
 - `width` (:string, values: narrow, default, wide, full, default "default") — Named max width; `full` removes the cap.
 Slots:
-- `:inner_block` (required) — Page content: heading, toolbar, sections.
+- `:inner_block` (required) — Page content: toolbar, sections, a form.
 
 #### `page_heading/1`
 
-Body heading with an optional lead and the page's primary action.
+A title in the body of a page.
 
 - `class` (:any) — Extra classes merged onto the root element.
 - `lead` (:string) — One supporting sentence under the title.
@@ -1870,6 +2040,13 @@ A bar.
 - `value` (:any) — Amount done, a number from 0 to `max`.
 Slots:
 - `:inner_block` — Ring only: text beside it.
+- `:part` — A named part of the bar, with its number in the legend.
+  - `label` — What it is.
+  - `value` — How many.
+  - `color` — As `color`.
+  - `navigate` — Go to another LiveView.
+  - `patch` — Change the URL of this LiveView.
+  - `href` — Load a page.
 
 ### LanternUI.Components.ProgressRing
 
@@ -1933,6 +2110,19 @@ Slots:
   - `sublabel` — Secondary label for this option.
   - `description` — Helper text under this option's labels.
   - `disabled` — Disable this option only.
+
+### LanternUI.Components.RelativeTime
+
+`relative_time/1` shows how long ago something was, or how soon it is.
+
+#### `relative_time/1`
+
+Shows "3 min ago", "in 2 hr" or "now".
+
+- `class` (:any) — Extra classes.
+- `datetime` (:any, required) — A `DateTime`, or a `NaiveDateTime` in UTC as Ecto gives you.
+- `id` (:string) — DOM id.
+- `rest` (:global) — HTML attributes.
 
 ### LanternUI.Components.ResourceList
 
@@ -2055,7 +2245,7 @@ A line between two parts of a page.
 
 ### LanternUI.Components.Settings
 
-The blocks of a settings page: `settings_page/1`, `settings_section/1` (a title and its fields), `settings_form/1` (a section that saves on its own) and `danger_zone/1` with `danger_zone_item/1`.
+The blocks of a settings page: `settings_page/1`, `settings_section/1` (a title and its fields), `settings_form/1` (a section that saves on its own), `setting/1` (one row that saves at once) and `danger_zone/1` with `danger_zone_item/1`.
 
 #### `danger_zone/1`
 
@@ -2080,6 +2270,23 @@ One row of a `danger_zone/1`: what happens on the left, the button on the right.
 Slots:
 - `:action` (required) — The destructive control (e.g.
 
+#### `setting/1`
+
+One setting that saves by itself: a label, a line of help and the control, in its own form.
+
+- `class` (:any) — Extra classes.
+- `disabled` (:boolean, default false) — People can see the value but not change it.
+- `disabled_reason` (:string) — Why they cannot.
+- `error` (:string) — Why it was not saved.
+- `for` (:string, required) — The `id` of the control inside.
+- `help` (:string) — One line under the label.
+- `label` (:string, required) — What the setting is.
+- `on_change` (:any, required) — Event for a change, with `for` in `"setting"`.
+- `rest` (:global) — Form attributes, such as `phx-target`.
+- `saved` (:boolean, default false) — True for the row that was just saved.
+Slots:
+- `:inner_block` (required) — One control, with `for` as its `id`.
+
 #### `settings_form/1`
 
 A section that is its own form, with one Save that stays off until `dirty`.
@@ -2099,7 +2306,7 @@ Slots:
 
 #### `settings_page/1`
 
-The page: a heading, then sections one under another.
+The page: sections one under another.
 
 - `class` (:any) — Extra classes merged onto the root element.
 - `layout` (:string, values: split, stacked, default "split") — `"split"` puts each section's title beside its fields; `"stacked"` puts it above, left-aligned at the form width.
@@ -2107,7 +2314,7 @@ The page: a heading, then sections one under another.
 - `panel` (:string, values: narrow, full, default "narrow") — `"narrow"` (default) caps the stacked panel at the form measure; `"full"` lets a list or table fill the width beside `:nav`.
 - `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
 - `subtitle` (:string) — One supporting line under the title.
-- `title` (:string, required) — Page heading.
+- `title` (:string) — A heading, for a page without `page_shell/1`, which already shows its title.
 Slots:
 - `:actions` — Right-side page actions (rarely needed: sections own their Save).
 - `:inner_block` (required) — settings_section / danger_zone children.
@@ -2117,7 +2324,7 @@ Slots:
   - `href` — Address of the area, for a full page load.
   - `active` — Marks the area being shown.
   - `id` — Element id of the link.
-- `:tabs` — A `tabs_list` for related settings groups (patch tabs keep state in the URL).
+- `:tabs` — A `tabs_list` for views of one area.
 
 #### `settings_section/1`
 
@@ -2145,6 +2352,7 @@ A panel at an edge.
 - `controlled` (:boolean, default false) — Deprecated.
 - `hide_close_button` (:boolean, default false) — Leave out the button in the corner.
 - `id` (:string, required) — DOM id, for `open_dialog` and `close_dialog`.
+- `modal` (:boolean, default true) — `false` leaves the page beside it in use.
 - `on_change` (:string) — Deprecated.
 - `on_close` ({:struct, Phoenix.LiveView.JS}) — Runs when it closes, unless the server closed it with `open`.
 - `open` (:boolean, default false) — Whether it is open.
@@ -2156,6 +2364,19 @@ Slots:
 - `:footer` — Buttons that stay in view.
 - `:header` — Your own header.
 - `:inner_block` (required) — The content.
+
+### LanternUI.Components.Shortcut
+
+One key that does something from anywhere on the page.
+
+#### `shortcut/1`
+
+A hidden button that the key presses, so `phx-click` takes everything it takes on a button:
+
+- `class` (:any) — Extra classes.
+- `id` (:string) — DOM id.
+- `key` (:string, required) — The key: `"c"`, `"?"`, `"ArrowLeft"`.
+- `rest` (:global) — `phx-click`, `phx-value-*` and `phx-target`, as on a button.
 
 ### LanternUI.Components.SidePanel
 
@@ -2444,6 +2665,7 @@ A form `field`, or `name` and `checked`.
 - `color` (:string, values: primary, accent, info, success, warning, danger, default "accent") — Color of the track when on.
 - `description` (:string) — Helper text under the label stack.
 - `disabled` (:boolean, default false) — Render disabled and non-interactive.
+- `disabled_reason` (:string) — Why it is `disabled`.
 - `errors` (:list, default []) — Validation messages; derived from field when used.
 - `field` ({:struct, Phoenix.HTML.FormField}) — Form field; derives id, name, value, and errors.
 - `id` (:any) — Element id; derived from field when omitted.
@@ -2526,9 +2748,13 @@ Wraps a `tabs_list/1` and the panels it switches.
 
 - `class` (:any) — Extra classes merged onto the root element.
 - `id` (:string) — Element id for the tabs root.
+- `label` (:string) — Name of the list of tabs, with `panel`.
 - `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
+- `variant` (:string, values: segmented, underline, default "segmented") — Look of the list of tabs, with `panel`.
 Slots:
-- `:inner_block` (required) — tabs_list and tabs_panel children.
+- `:inner_block` — tabs_list and tabs_panel children, when the server switches them.
+- `:panel` — A tab and its panel, both on the page.
+  - `label` — Text of the tab.
 
 #### `tabs_list/1`
 
@@ -2555,6 +2781,7 @@ Slots:
   - `phx-value-tab` — Value sent as `params["tab"]`; defaults to `name`.
   - `phx-value-segment` — Sent as `params["segment"]` instead, for the deprecated `segmented/1`.
   - `phx-target` — LiveView target for the click event.
+  - `on_close` — Event that closes the tab.
 
 #### `tabs_panel/1`
 
@@ -2566,6 +2793,25 @@ The content of one tab.
 - `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
 Slots:
 - `:inner_block` (required) — Panel content.
+
+### LanternUI.Components.TagsInput
+
+A field for a list of short texts, such as labels or email addresses.
+
+#### `tags_input/1`
+
+A form `field` that holds a list of strings:
+
+- `class` (:any) — Extra classes.
+- `disabled` (:boolean, default false) — Dims it, and sends nothing.
+- `errors` (:list, default []) — Error messages.
+- `field` ({:struct, Phoenix.HTML.FormField}) — Form field; derives id, name, value, and errors.
+- `help_text` (:string) — Line under the field, when there are no errors.
+- `id` (:any) — DOM id.
+- `label` (:string) — Label above the field.
+- `name` (:string) — Name in the form, without `[]`.
+- `rest` (:global) — Attributes for the text field, such as `placeholder`, or `list` for suggestions.
+- `value` (:list) — The list of strings.
 
 ### LanternUI.Components.Textarea
 
@@ -2600,7 +2846,7 @@ Runtime theming — persisted `--lantern-*` token overrides.
 An invisible element that applies the theme.
 
 - `id` (:string) — Element id.
-- `preset` (:string, values: shadcn, shadcn-app, ) — Built-in theme preset.
+- `preset` (:string, values: shadcn, shadcn-app, beautiful, ) — Built-in theme preset.
 - `storage_key` (:string, default "lui-theme") — localStorage key for persisted token overrides.
 
 ### LanternUI.Components.Thumbnail
@@ -2663,6 +2909,30 @@ Toast messages in one stack.
 - `max` (:integer, default 3) — Cards visible while the stack is closed, 1 to 10.
 - `placement` (:string, values: top-left, top-center, top-right, bottom-left, bottom-center, bottom-right, default "top-right") — Corner or edge of the screen.
 - `rest` (:global) — HTML attributes for the stack.
+
+### LanternUI.Components.ToggleGroup
+
+Buttons in a form that people turn on and off, as many as they like.
+
+#### `toggle_group/1`
+
+A form `field` that holds a list:
+
+- `class` (:any) — Extra classes.
+- `disabled` (:boolean, default false) — Dims all of them, and sends nothing.
+- `errors` (:list, default []) — Error messages.
+- `field` ({:struct, Phoenix.HTML.FormField}) — Form field; derives id, name, value, and errors.
+- `help_text` (:string) — Line under them, when there are no errors.
+- `id` (:any) — DOM id.
+- `label` (:string) — Label above the buttons, and name of the group.
+- `name` (:string) — Name in the form, without `[]`.
+- `rest` (:global) — HTML attributes, `aria-label` when there is no `label`.
+- `size` (:string, values: sm, md, lg, default "md") — As for `button`.
+- `value` (:list) — The values that are on.
+Slots:
+- `:toggle` (required) — One button.
+  - `value` — Sent when it is on.
+  - `disabled` — Dims this one.
 
 ### LanternUI.Components.Tooltip
 
@@ -2732,11 +3002,11 @@ Slots:
 
 ### LanternUI.Components.TopologySvg
 
-Server-rendered dependency graph: nodes in columns, labelled edges between them.
+Deprecated: use `LanternUI.Components.FlowCanvas.flow_canvas/1`, which finds the columns itself and draws every graph.
 
 #### `topology_svg/1`
 
-Server-rendered dependency graph: nodes in columns, labelled edges between them.
+Deprecated: use `LanternUI.Components.FlowCanvas.flow_canvas/1`, which finds the columns itself and draws every graph.
 
 - `class` (:any) — Extra classes merged onto the root.
 - `edges` (:list, default []) — `[%{from, to, label?}]`, lower column to higher.
@@ -2906,7 +3176,7 @@ From `docs/recipes.md` (Linear-style list row):
 </.list_row>
 ```
 
-From `docs/recipes.md` (Flat ticket list with toolbar):
+From `docs/recipes.md` (Ticket list):
 
 ```heex
 <.data_table
@@ -2914,7 +3184,6 @@ From `docs/recipes.md` (Flat ticket list with toolbar):
   rows={@tickets}
   meta={@meta}
   path="/tickets"
-  title="Tickets"
   fill
   views={["list"]}
   search_field={:title}
@@ -2948,7 +3217,7 @@ From `docs/recipes.md` (Flat ticket list with toolbar):
 </.data_table>
 ```
 
-From `docs/recipes.md` (Pinned project bands with shared table/grid sorting):
+From `docs/recipes.md` (Pinned rows above the others):
 
 ```heex
 <.data_table id="projects" group={[{"Pinned", @pinned}, {"All projects", @others}]}
@@ -2974,7 +3243,6 @@ From `docs/recipes.md` (Flat table with placeholder row):
   rows={@entities}
   meta={@meta}
   path="/entities"
-  title="Entities"
   fill
   row_navigate={& &1.href}
   search_field={:name}
@@ -3001,38 +3269,6 @@ From `docs/recipes.md` (Flat table with placeholder row):
   </:card>
   <:placeholder label="Add entity" event="add_entity" />
 </.data_table>
-```
-
-From `docs/recipes.md` (Record page with inspector rail):
-
-```heex
-<.page_shell id="ticket-shell" title={@ticket.title} breadcrumbs={@crumbs}>
-  <.card title="Description" description={@ticket.identifier}>
-    <:actions>
-      <.side_panel_toggle
-        id="ticket-panel-toggle"
-        panel_id="ticket-panel"
-        panel_key="ticket"
-        open={@panel_open}
-        kbd="]"
-      />
-    </:actions>
-    {@ticket.body}
-  </.card>
-  <.side_panel id="ticket-panel" open={@panel_open} aria-label="Ticket properties">
-    <.inspector aria-label="Ticket">
-      <.inspector_section title="Properties">
-        <.description_list layout="dense">
-          <:item label="Status">{@ticket.status}</:item>
-          <:item label="Priority">{@ticket.priority}</:item>
-          <:item label="Tags">
-            <.badge size="sm">{@ticket.tag}</.badge>
-          </:item>
-        </.description_list>
-      </.inspector_section>
-    </.inspector>
-  </.side_panel>
-</.page_shell>
 ```
 
 From `docs/recipes.md` (Three-column inbox):
@@ -3204,7 +3440,9 @@ From `docs/recipes.md` (Conversation thread):
         id={"action-#{@action.id}"}
         message_id={"action-#{@action.id}"}
       >
-        <.card title={@action.title} description={@action.summary}>
+        <.message>
+          <:header>{@action.title}</:header>
+          <p>{@action.summary}</p>
           {@action.body}
           <:footer>
             <.button
@@ -3225,13 +3463,13 @@ From `docs/recipes.md` (Conversation thread):
               Reject
             </.button>
           </:footer>
-        </.card>
+        </.message>
       </.message_scroller_item>
     </.message_scroller>
     <:footer>
       <.stack gap="sm">
         <.alert :if={@send_error} color="danger" title="Message not sent">{@send_error}</.alert>
-        <form phx-change="draft" phx-submit="send">
+        <form id="reply-form" phx-change="draft" phx-submit="send">
           <.stack gap="sm">
             <.textarea
               id="composer"
@@ -3300,7 +3538,7 @@ From `docs/recipes.md` (Run trace):
 </.card>
 ```
 
-From `docs/recipes.md` (Block 1: app shell with sidebar and page shell):
+From `docs/recipes.md` (App shell):
 
 ```heex
 <LanternUI.Components.Layout.app_shell id="demo-app" compact>
@@ -3334,7 +3572,6 @@ From `docs/recipes.md` (Block 1: app shell with sidebar and page shell):
   </:sidebar_footer>
   <.page_shell
     id="tickets-shell"
-    layout="strip"
     title="Tickets"
     breadcrumbs={@shell_crumbs}
     actions={[
@@ -3349,46 +3586,6 @@ From `docs/recipes.md` (Block 1: app shell with sidebar and page shell):
     </.card>
   </.page_shell>
 </LanternUI.Components.Layout.app_shell>
-```
-
-From `docs/recipes.md` (Block 2: dashboard with stats, chart, and activity):
-
-```heex
-<.page_shell
-  id="dashboard-shell"
-  title="Dashboard"
-  breadcrumbs={@shell_crumbs}
-  actions={[
-    %{id: "export", label: "Export", icon: "arrow-down-tray", priority: 1, "phx-click": "export"},
-    %{id: "new", label: "New ticket", icon: "plus", priority: 10, navigate: "/tickets/new"}
-  ]}
->
-  <.stack gap="lg" style="max-width: 1120px; margin: 0 auto;">
-    <.stat_grid>
-      <:stat :for={stat <- @stats} label={stat.label} value={stat.value} subtitle={stat.subtitle} />
-    </.stat_grid>
-    <.card title="Merged per day" description="Last 14 days across 4 repos.">
-      <.time_series_chart
-        id="dashboard-merged"
-        type="area"
-        series={@series}
-        height={220}
-        aria_label="Merged tickets per day"
-      />
-    </.card>
-    <.card flush title="Recent activity" description="Latest updates, most recent first.">
-      <.list_row
-        :for={item <- @activity}
-        identifier={item.identifier}
-        title={item.title}
-        navigate={item.href}
-      >
-        <:leading><.status_glyph status={item.status} /></:leading>
-        <:trailing>{item.date}</:trailing>
-      </.list_row>
-    </.card>
-  </.stack>
-</.page_shell>
 ```
 
 From `docs/recipes.md` (Chart in a card):
@@ -3411,259 +3608,42 @@ From `docs/recipes.md` (Chart in a card):
 </.chart_card>
 ```
 
-From `docs/recipes.md` (Block 3: flat index table with filter chips):
+From `docs/recipes.md` (Form page):
 
 ```heex
 <.page_shell
-  id="tickets-shell"
-  title="Tickets"
-  breadcrumbs={@shell_crumbs}
-  actions={[
-    %{id: "new", label: "New ticket", icon: "plus", priority: 10, navigate: "/tickets/new"}
-  ]}
+  id="ticket-new-shell"
+  title="New ticket"
+  breadcrumbs={[%{label: "Tickets", navigate: "/tickets"}]}
 >
-  <.stack gap="lg" style="max-width: 1120px; margin: 0 auto;">
-    <.data_table
-      id="tickets"
-      rows={@tickets}
-      meta={@meta}
-      path="/tickets"
-      fill
-      views={["list"]}
-      search_field={:title}
-      row_navigate={& &1.href}
-      data-lantern-list-nav
+  <.page_container width="narrow">
+    <.form
+      for={@form}
+      id="ticket-form"
+      class="lui-form-stack"
+      phx-change="validate"
+      phx-submit="save"
     >
-      <:tab label="All" count={24} />
-      <:tab label="In progress" count={9} filters={[%{field: "status", value: "in_progress"}]} />
-      <:tab label="To do" count={11} filters={[%{field: "status", value: "todo"}]} />
-      <:tab label="Done" count={4} filters={[%{field: "status", value: "done"}]} />
-      <:filter
-        field={:status}
-        label="Status"
-        options={[
-          {"In progress (9)", "in_progress"},
-          {"To do (11)", "todo"},
-          {"Done (4)", "done"}
-        ]}
-        prompt="All statuses"
-      />
-      <:list_item :let={ticket}>
-        <.list_row
-          identifier={ticket.identifier}
-          title={ticket.title}
-          parent={ticket.parent}
-          selected={ticket.selected}
-        >
-          <:leading>
-            <.status_glyph status={ticket.status} />
-            <span class="lui-list-row-status">
-              {ticket.status |> Atom.to_string() |> String.replace("_", " ")}
-            </span>
-          </:leading>
-          <:meta>
-            <.badge size="sm">{ticket.tag}</.badge>
-          </:meta>
-          <:trailing>{ticket.date}</:trailing>
-        </.list_row>
-      </:list_item>
-      <:empty>
-        <.empty_state icon="document" title="No tickets match">
-          Try a different search, or create the first ticket.
-          <:action>
-            <.button size="sm" variant="solid" navigate="/tickets/new">New ticket</.button>
-          </:action>
-        </.empty_state>
-      </:empty>
-    </.data_table>
-  </.stack>
-</.page_shell>
-```
-
-From `docs/recipes.md` (Block 4: detail page with inspector panel):
-
-```heex
-<.page_shell
-  id="ticket-shell"
-  title={@ticket.title}
-  breadcrumbs={@detail_crumbs}
-  actions={[
-    %{
-      id: "edit",
-      label: "Edit",
-      icon: "pencil-square",
-      priority: 10,
-      navigate: "/tickets/241/edit"
-    }
-  ]}
->
-  <.stack gap="lg" style="max-width: 1120px; margin: 0 auto;">
-    <div style="display: flex; gap: 1.25rem; align-items: flex-start;">
-      <.card title="Description" description={@ticket.identifier} style="flex: 1; min-width: 0;">
-        <:actions>
-          <.side_panel_toggle
-            id="ticket-panel-toggle"
-            panel_id="ticket-panel"
-            panel_key="ticket"
-            open={@panel_open}
-            kbd="]"
-          />
-        </:actions>
-        {@ticket.body}
-        <:footer>
-          <.progress
-            shape="ring"
-            value={@ticket.completed}
-            max={@ticket.scope}
-            size="sm"
-            label="Completion"
-          >
-            {@ticket.completed} / {@ticket.scope}
-          </.progress>
-        </:footer>
-      </.card>
-      <.side_panel id="ticket-panel" open={@panel_open} aria-label="Ticket properties">
-        <.inspector aria-label="Ticket">
-          <.inspector_section title="Properties">
-            <.description_list layout="dense">
-              <:item label="Status">
-                <.status_glyph status={@ticket.status} /> in progress
-              </:item>
-              <:item label="Priority">
-                <.priority_glyph priority={@ticket.priority} /> high
-              </:item>
-              <:item label="Tags">
-                <.badge size="sm">{@ticket.tag}</.badge>
-              </:item>
-            </.description_list>
-          </.inspector_section>
-          <.inspector_section title="People">
-            <.description_list layout="dense">
-              <:item label="Owner">Ada Lovelace</:item>
-              <:item label="Reviewer">Grace Hopper</:item>
-            </.description_list>
-          </.inspector_section>
-        </.inspector>
-      </.side_panel>
-    </div>
-  </.stack>
-</.page_shell>
-```
-
-From `docs/recipes.md` (Block 5: settings with one form per section):
-
-```heex
-<.page_shell id="settings-shell" title="Settings" breadcrumbs={@shell_crumbs}>
-  <.stack gap="lg" style="max-width: 760px; margin: 0 auto;">
-    <.card title="Profile" description="How your name appears on tickets and reviews.">
-      <.stack gap="md">
-        <.input id="settings-name" name="name" label="Display name" value="Ada Lovelace" />
-        <.input
-          id="settings-email"
-          name="email"
-          type="email"
-          label="Email"
-          value="ada@acme.test"
-          help_text="Receipts and review requests land here."
-        />
-      </.stack>
-      <:footer>
-        <span>Saved 2m ago</span>
-        <.button size="sm" variant="solid">Save profile</.button>
-      </:footer>
-    </.card>
-    <.card title="Notifications" description="Pick which pings are worth interrupting you.">
-      <.stack gap="sm">
-        <.switch id="settings-mentions" name="mentions" label="Mentions" checked value="true" />
-        <.switch
-          id="settings-review"
-          name="review_requests"
-          label="Review requests"
-          checked
-          value="true"
-        />
-        <.switch id="settings-weekly" name="weekly_digest" label="Weekly digest" value="false" />
-      </.stack>
-      <:footer>
-        <span>Saved 1h ago</span>
-        <.button size="sm" variant="solid">Save notifications</.button>
-      </:footer>
-    </.card>
-    <.card title="Appearance" description="Density and theme for this workspace.">
-      <.stack gap="md">
+      <.form_group>
+        <.input field={@form[:title]} label="Title" />
+        <.textarea field={@form[:body]} label="Description" help_text="Markdown works here." />
         <.select
-          native
-          id="settings-theme"
-          name="theme"
-          label="Theme"
-          options={[{"System", "system"}, {"Light", "light"}, {"Dark", "dark"}]}
-          value="system"
-          prompt="Pick a theme"
-        />
-        <.textarea
-          id="settings-signature"
-          name="signature"
-          label="Review signature"
-          value="Ship it."
-          help_text="Appended to approvals you write."
-        />
-      </.stack>
-      <:footer>
-        <span>Saved yesterday</span>
-        <.button size="sm" variant="solid">Save appearance</.button>
-      </:footer>
-    </.card>
-  </.stack>
-</.page_shell>
-```
-
-From `docs/recipes.md` (Block 6: create/edit form with validation errors):
-
-```heex
-<.page_shell id="ticket-new-shell" title="New ticket" breadcrumbs={@form_crumbs}>
-  <.stack gap="lg" style="max-width: 760px; margin: 0 auto;">
-    <.card title="Details" description="Small, sharp titles get picked up fastest.">
-      <.stack gap="md">
-        <.alert color="danger" title="2 problems need attention">
-          Title can't be blank. Pick a status so the ticket lands in the right list.
-        </.alert>
-        <.input
-          id="ticket-title"
-          name="title"
-          label="Title"
-          placeholder="Visible progress ring"
-          value=""
-          errors={["can't be blank"]}
-        />
-        <.textarea
-          id="ticket-body"
-          name="body"
-          label="Description"
-          placeholder="What changes, and how will the reviewer see it?"
-          value=""
-          help_text="Markdown welcome. Screenshots beat paragraphs."
-        />
-        <.select
-          native
-          id="ticket-status"
-          name="status"
+          field={@form[:status]}
           label="Status"
-          options={[{"To do", "todo"}, {"In progress", "in_progress"}, {"Done", "done"}]}
-          value=""
+          options={[{"To do", "todo"}, {"In progress", "in_progress"}]}
           prompt="Pick a status"
-          errors={["can't be blank"]}
         />
-      </.stack>
-      <:footer>
-        <.button size="sm" variant="ghost" navigate="/tickets">Cancel</.button>
-        <.button size="sm" variant="solid">Create ticket</.button>
-      </:footer>
-    </.card>
-  </.stack>
+      </.form_group>
+      <.form_actions>
+        <.button variant="ghost" navigate="/tickets">Cancel</.button>
+        <.button variant="solid" type="submit">Create ticket</.button>
+      </.form_actions>
+    </.form>
+  </.page_container>
 </.page_shell>
 ```
 
-From `docs/recipes.md` (Block 7: login page):
+From `docs/recipes.md` (Sign-in page):
 
 ```heex
 <div style="max-width: 400px; margin: 3rem auto 0;">
@@ -3699,7 +3679,7 @@ From `docs/recipes.md` (Block 7: login page):
 </div>
 ```
 
-From `docs/recipes.md` (Block 8: confirm-destructive dialog plus empty/loading/error states):
+From `docs/recipes.md` (Destructive action, and the empty, loading and error states):
 
 ```heex
 <.page_shell id="danger-shell" title="Danger zone" breadcrumbs={@shell_crumbs}>
@@ -3764,7 +3744,7 @@ From `docs/recipes.md` (Environment tree):
 </.tree>
 ```
 
-From `docs/recipes.md` (Environment tree):
+From `docs/recipes.md` (Row thumbnails):
 
 ```heex
 <:col :let={row} label="Item">
@@ -3813,14 +3793,18 @@ From `docs/recipes.md` (Compact stage summary):
 From `docs/recipes.md` (Dependency topology):
 
 ```heex
-<.topology_svg
-  id="topology"
-  label={"#{@project.name} resources on #{@env.name}"}
-  on_select="pick_node"
-  selected={@picked}
+<.flow_canvas
+  id="services"
+  label={"#{@project.name} on #{@env.name}"}
   nodes={@nodes}
   edges={@edges}
-/>
+  selected={@picked}
+  on_select="pick"
+>
+  <:node :let={node}>
+    {node.label} <.badge :if={node.state != :ok} color="warning">{node.state}</.badge>
+  </:node>
+</.flow_canvas>
 ```
 
 From `docs/recipes.md` (Inline citations):
@@ -3964,7 +3948,9 @@ Deprecated (warn at render; each entry names its planned removal version):
 - `segmented/1` is deprecated since 0.8.2; removal planned for 1.0; use <.tabs_list variant="segmented">. Evidence: eval tasks 01 + brief steer models to segmented; duplicate filter-chip API.
 - `progress_ring/1` is deprecated since 0.8.2; removal planned for 1.0; use <.progress shape="ring" ...>. Evidence: duplicate of progress/1 shape="ring"; both in eval inventory.
 - `property_row/1` is deprecated since 0.8.2; removal planned for 1.0; use <.description_list layout="dense"> with <:item>. Evidence: eval task 03 steers models to property_row; same rows as dense description_list.
-- `page_header/1` is deprecated since 0.10; removal planned for 1.0; use <.page_shell>. Evidence: shell contract 0.10: page_header draws a second visible title row under the breadcrumb; page_shell makes the breadcrumb the one title (docs/recipes.md Block 1).
+- `page_heading/1` is deprecated since 0.13; removal planned for 1.0; use title and actions of page_shell. Evidence: repeats in the body the title that page_shell already shows.
+- `topology_svg/1` is deprecated since 0.13; removal planned for 1.0; use <.flow_canvas> (edges take source and target, on_select sends id, a node's state goes in the :node slot). Evidence: fixed columns, raises on a backward edge; flow_canvas draws every graph.
+- `page_header/1` is deprecated since 0.10; removal planned for 1.0; use <.page_shell>. Evidence: shell contract 0.10: page_header draws a second visible title row under the breadcrumb; page_shell makes the breadcrumb the one title.
 
 Names models guess that never existed (the lint answers these with
 did-you-mean):
@@ -3973,8 +3959,7 @@ did-you-mean):
 - `toast` does not exist; use <.toast_group> on the page + LanternUI.send_toast/3. Evidence: baseline 2026-10-03 run notes; eval tasks 02/05/08/09.
 
 Not duplicates, do not merge: table/1 vs data_table/1 vs resource_list/1
-are tiers (plain table, full list machinery, small index — see the page
-design skill); modal/1 vs alert_dialog/1 vs sheet/1 are purposes
+are tiers (plain table, full list machinery, small index); modal/1 vs alert_dialog/1 vs sheet/1 are purposes
 (general dialog, destructive confirm, edge panel); progress/1 covers bar
 and ring via shape; tabs_list/1 covers segmented via variant.
 

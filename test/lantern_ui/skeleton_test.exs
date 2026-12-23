@@ -92,7 +92,7 @@ defmodule LanternUI.SkeletonTest do
     end
 
     test "bundled CSS provides standalone geometry, color, pulse, and reduced motion" do
-      css = File.read!("priv/static/lantern_ui.css")
+      css = File.read!("assets/css/lantern_ui.css")
 
       assert css =~ ".lui-skeleton {"
       assert css =~ "width: 100%;"
@@ -106,14 +106,14 @@ defmodule LanternUI.SkeletonTest do
     end
 
     test "bundled CSS styles the text and circle variants" do
-      css = File.read!("priv/static/lantern_ui.css")
+      css = File.read!("assets/css/lantern_ui.css")
 
       assert css =~ ~s(.lui-skeleton[data-variant="text"])
       assert css =~ ~s(.lui-skeleton[data-variant="circle"])
     end
 
     test "bundled CSS gives the status wrapper a neutral display (not display: contents)" do
-      css = File.read!("priv/static/lantern_ui.css")
+      css = File.read!("assets/css/lantern_ui.css")
 
       assert css =~ ~r/\.lui-skeleton-status \{\s*display: block;/
       refute css =~ ~r/\.lui-skeleton-status \{\s*display: contents/

@@ -685,8 +685,8 @@ defmodule LanternUI.LintTest do
   end
 
   test "ships named type utilities and tokens" do
-    css = File.read!(Path.expand("../../priv/static/lantern_ui.css", __DIR__))
-    theme = File.read!(Path.expand("../../priv/static/lantern_ui_theme.css", __DIR__))
+    css = File.read!(Path.expand("../../assets/css/lantern_ui.css", __DIR__))
+    theme = File.read!(Path.expand("../../assets/css/lantern_ui_theme.css", __DIR__))
 
     assert css =~ ".text-meta"
     assert css =~ ".text-caption"
