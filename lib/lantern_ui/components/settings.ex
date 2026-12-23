@@ -122,16 +122,17 @@ defmodule LanternUI.Components.Settings do
   @doc """
   A section that is its own form, with one Save that stays off until `dirty`. Keep
   `dirty` on the server: compare the form's params with the record on change. After a
-  lost connection LiveView sends that change again, so what was typed can still be saved.
+  lost connection LiveView finds the form by its `id` and sends that change again, so what was
+  typed can still be saved.
 
-      <.settings_form for={@form} title="Profile" dirty={@dirty} phx-change="edit" phx-submit="save">
+      <.settings_form id="profile" for={@form} title="Profile" dirty={@dirty} phx-change="edit" phx-submit="save">
         <.input field={@form[:name]} label="Name" />
       </.settings_form>
   """
   attr(:for, :any, required: true, doc: "The form (`to_form/2`) or params map.")
   attr(:title, :string, required: true, doc: "Section title.")
   attr(:description, :string, default: nil, doc: "One-line description under the title.")
-  attr(:id, :string, default: nil, doc: "Id of the `form` element. Without it, the id in `for`.")
+  attr(:id, :string, required: true, doc: "Id of the `form` element, unique on the page.")
 
   attr(:dirty, :boolean,
     default: false,
@@ -147,13 +148,10 @@ defmodule LanternUI.Components.Settings do
   slot(:actions, doc: "Extra buttons left of Save (e.g. Cancel). Never a second Save.")
 
   def settings_form(assigns) do
-    # Nothing generated here: after a reconnect LiveView finds the form by its id.
-    assigns = assign(assigns, :id, assigns.id || to_form(assigns.for || %{}).id)
-
     ~H"""
     <.form for={@for} id={@id} {@rest}>
       <.settings_section
-        id={@id && "#{@id}-section"}
+        id={"#{@id}-section"}
         title={@title}
         description={@description}
         class={@class}

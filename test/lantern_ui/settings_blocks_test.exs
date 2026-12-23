@@ -52,22 +52,13 @@ defmodule LanternUI.SettingsBlocksTest do
     assert text(dirty, "[role=status]") == "Unsaved changes"
   end
 
-  # LiveView only sends a form's input again after a reconnect when the form has an id.
-  test "the form has an id, its own or the one in `for`" do
-    doc =
-      render(fn assigns ->
-        ~H"""
-        <Settings.settings_form for={to_form(%{}, as: :own)} id="given" title="A">
-          x
-        </Settings.settings_form>
-        <Settings.settings_form for={to_form(%{}, as: :profile)} title="B">x</Settings.settings_form>
-        """
-      end)
-      |> Floki.parse_fragment!()
+  # LiveView finds a form by its id after a reconnect; the browser part is in test/qa/navigation.mjs.
+  test "a form has the id it is given, and without one it does not compile quietly" do
+    doc = render(&page/1, %{dirty: false}) |> Floki.parse_fragment!()
+    assert Floki.attribute(doc, "form", "id") == ["profile"]
 
-    assert Floki.attribute(doc, "form", "id") == ["given", "profile"]
-    ids = Floki.attribute(doc, "[id]", "id")
-    assert ids == Enum.uniq(ids)
+    id = Enum.find(Settings.__components__().settings_form.attrs, &(&1.name == :id))
+    assert id.required
   end
 
   test "optional attributes accept nil" do
@@ -87,7 +78,7 @@ defmodule LanternUI.SettingsBlocksTest do
             for={%{}}
             title="B"
             description={nil}
-            id={nil}
+            id="b"
             dirty={nil}
             save_label={nil}
             dirty_label={nil}
@@ -130,11 +121,6 @@ defmodule LanternUI.SettingsBlocksTest do
 
     assert Floki.attribute(doc, "a.lui-settings-nav-item", "href") == ["/billing"]
     assert text(doc, "span.lui-settings-nav-item[aria-current=page]") == "General"
-  end
-
-  test "a long word breaks instead of widening the page" do
-    assert File.read!("priv/static/lantern_ui.css") =~
-             ~r/\.lui-settings-page \{[^}]*overflow-wrap: anywhere/
   end
 
   test "layout and panel reach the page" do

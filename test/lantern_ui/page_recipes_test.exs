@@ -81,7 +81,7 @@ defmodule LanternUI.PageRecipesTest do
 
         ~H"""
         <.settings_page layout="stacked" title="Settings">
-          <.settings_form for={@form} dirty={@dirty} title="Project" phx-submit="save">
+          <.settings_form id="project" for={@form} dirty={@dirty} title="Project" phx-submit="save">
             <.input field={@form[:name]} label="Name" />
             <:actions><button type="button">Cancel</button></:actions>
           </.settings_form>
