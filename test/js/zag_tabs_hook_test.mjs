@@ -117,19 +117,6 @@ test("link tabs keep navigating: machine never preventDefaults activation", asyn
   assert.equal(component().api.value, "pending")
 })
 
-test("a link tab that the server made active is not clicked again", async () => {
-  const { el, component, patch } = mount(linkFixture(), "orders")
-  await sleep()
-  let clicks = 0
-  el.querySelector('[data-value="all"]').addEventListener("click", () => clicks++)
-  patch(() => {
-    el.dataset.activeTab = "all"
-  })
-  await sleep()
-  assert.equal(component().api.value, "all")
-  assert.equal(clicks, 0)
-})
-
 test("selection pushes a server event and dispatches a client event", async () => {
   const { el, pushEvent, clientEvents, component, patch } = mount(
     fixture({ extraRoot: `data-on-change="scope_changed" data-on-change-client="tab-picked"` }),
@@ -184,4 +171,69 @@ test("panels on the page: the browser switches them, also with the arrows", asyn
   assert.ok(tabs[1].classList.contains("lui-tab-active"))
   assert.ok(!tabs[0].classList.contains("lui-tab-active"))
   assert.equal(tabs[1].getAttribute("aria-controls"), panels[1].id)
+})
+
+const stops = (el) =>
+  [...el.querySelectorAll('[data-part="trigger"]')].map((t) => t.getAttribute("tabindex"))
+
+test("keyboard: Home, End and arrows skip disabled tabs; the list is one tab stop", async () => {
+  const { el, window, document } = mount(
+    `<div id="keys" data-zag data-active-tab="a" data-scope="tabs" role="tablist">
+      ${tab("a", "A", { active: true })}
+      ${tab("b", "B").replace("data-value", "data-disabled-item disabled data-value")}
+      ${tab("c", "C")}
+    </div>`,
+    "keys"
+  )
+  await sleep()
+
+  const [a, , c] = el.querySelectorAll('[data-part="trigger"]')
+  assert.deepEqual(stops(el), ["0", "-1", "-1"])
+
+  const press = async (key, expected) => {
+    document.activeElement.dispatchEvent(new window.KeyboardEvent("keydown", { key, bubbles: true }))
+    await waitFor(() => document.activeElement === expected)
+  }
+  a.focus()
+  await press("ArrowRight", c)
+  await press("ArrowRight", a)
+  await press("End", c)
+  await press("Home", a)
+})
+
+test("the open panel is tied to its tab and no tab points at a missing panel", async () => {
+  const ctx = mount(
+    `<div class="lui-tabs">
+      <div id="p" data-zag data-active-tab="a" data-scope="tabs" role="tablist">
+        ${tab("a", "A", { active: true })}${tab("b", "B")}
+      </div>
+      <div data-scope="tabs" data-part="content" data-value="a" role="tabpanel">first</div>
+    </div>`,
+    "p"
+  )
+  await sleep()
+
+  const { el, document } = ctx
+  const [a, b] = el.querySelectorAll('[data-part="trigger"]')
+  const panel = document.querySelector('[role="tabpanel"]')
+  assert.equal(a.getAttribute("aria-controls"), panel.id)
+  assert.equal(panel.getAttribute("aria-labelledby"), a.id)
+  assert.equal(b.hasAttribute("aria-controls"), false)
+})
+
+test("a patch that moves active_tab never clicks a link tab", async () => {
+  const ctx = mount(linkFixture(), "orders")
+  await sleep()
+
+  let clicks = 0
+  // Zag's synthetic click does not bubble: listen on the way down.
+  const count = (e) => {
+    clicks += 1
+    e.preventDefault()
+  }
+  ctx.el.addEventListener("click", count, true)
+  ctx.patch((root) => root.setAttribute("data-active-tab", "all"))
+  await sleep(50)
+
+  assert.equal(clicks, 0)
 })

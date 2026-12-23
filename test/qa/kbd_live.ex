@@ -26,7 +26,7 @@ defmodule LanternUI.QA.KbdLive do
             Keyboard Shortcut Badge (&lt;.kbd&gt;) QA Matrix
           </h1>
           <p style="margin: 0; color: var(--lantern-fg-muted); font-size: 0.875rem;">
-            Verifying sizes (xs/sm/md/lg), variants (outline/subtle/solid/ghost), composite keys, and groups
+            Verifying sizes (xs/sm/md/lg), variants (outline/ghost) and composite keys
           </p>
         </div>
         <button
@@ -48,14 +48,6 @@ defmodule LanternUI.QA.KbdLive do
             <div style="display: flex; align-items: center; gap: 0.5rem;">
               <span style="font-size: 0.875rem; color: var(--lantern-fg-muted);">Outline:</span>
               <.kbd variant="outline" keys={[:command, "K"]} />
-            </div>
-            <div style="display: flex; align-items: center; gap: 0.5rem;">
-              <span style="font-size: 0.875rem; color: var(--lantern-fg-muted);">Subtle:</span>
-              <.kbd variant="subtle" keys={[:command, "K"]} />
-            </div>
-            <div style="display: flex; align-items: center; gap: 0.5rem;">
-              <span style="font-size: 0.875rem; color: var(--lantern-fg-muted);">Solid:</span>
-              <.kbd variant="solid" keys={[:command, "K"]} />
             </div>
             <div style="display: flex; align-items: center; gap: 0.5rem;">
               <span style="font-size: 0.875rem; color: var(--lantern-fg-muted);">Ghost:</span>
@@ -114,29 +106,7 @@ defmodule LanternUI.QA.KbdLive do
 
         <section style="background: var(--lantern-surface); border: 1px solid var(--lantern-border); border-radius: 8px; padding: 1.5rem;">
           <h2 style="font-size: 1.1rem; font-weight: 600; margin-top: 0; margin-bottom: 1rem;">
-            4. Keyboard Groups with Separator
-          </h2>
-          <div style="display: flex; align-items: center; gap: 2rem; flex-wrap: wrap;">
-            <.kbd_group>
-              <.kbd keys={:command} />
-              <span class="lui-kbd-sep">+</span>
-              <.kbd>Shift</.kbd>
-              <span class="lui-kbd-sep">+</span>
-              <.kbd>E</.kbd>
-            </.kbd_group>
-            <.kbd_group>
-              <.kbd>Ctrl</.kbd>
-              <span class="lui-kbd-sep">+</span>
-              <.kbd>Alt</.kbd>
-              <span class="lui-kbd-sep">+</span>
-              <.kbd>Del</.kbd>
-            </.kbd_group>
-          </div>
-        </section>
-
-        <section style="background: var(--lantern-surface); border: 1px solid var(--lantern-border); border-radius: 8px; padding: 1.5rem;">
-          <h2 style="font-size: 1.1rem; font-weight: 600; margin-top: 0; margin-bottom: 1rem;">
-            5. In-Context Usage (Command palette triggers and shortcuts)
+            4. In-Context Usage (Command palette triggers and shortcuts)
           </h2>
           <div style="display: flex; flex-direction: column; gap: 0.75rem; max-width: 420px;">
             <div style="display: flex; align-items: center; justify-content: space-between; padding: 0.6rem 0.85rem; background: var(--lantern-surface-raised); border: 1px solid var(--lantern-border); border-radius: 6px;">

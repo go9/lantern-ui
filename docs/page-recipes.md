@@ -92,7 +92,7 @@ Add `<:nav>` (a vertical section list) only for genuinely separate, large areas.
 ```heex
 <.page_container>
   <.settings_page layout="stacked" title="Settings" subtitle="Project identity and defaults.">
-    <.settings_form for={@form} dirty={@dirty} title="Project" description="How it appears across the app."
+    <.settings_form id="project" for={@form} dirty={@dirty} title="Project" description="How it appears across the app."
       phx-change="validate" phx-submit="save">
       <.input field={@form[:name]} label="Name" size="sm" />
     </.settings_form>

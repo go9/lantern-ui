@@ -5,6 +5,8 @@ defmodule Rubric.Bench do
   use LanternUI
 
   @runs 2000
+  # GitHub's machines differ: the same code took 609 to 1066 us there. The limit itself is for a laptop.
+  @slack if System.get_env("CI"), do: 1.5, else: 1
   @known "test/known_failures/bench.txt" |> File.read!() |> String.split("\n", trim: true)
 
   def table(assigns) do
@@ -20,7 +22,7 @@ defmodule Rubric.Bench do
     """
   end
 
-  def chart(assigns), do: ~H|<.time_series_chart id="ch" type={:line} series={@series} />|
+  def chart(assigns), do: ~H|<.time_series_chart id="ch" type="line" series={@series} />|
 
   # Prints the times and returns whether the median is allowed.
   def run(name, limit, component, assigns) do
@@ -32,7 +34,7 @@ defmodule Rubric.Bench do
 
     result =
       cond do
-        median <= limit -> "yes"
+        median <= limit * @slack -> "yes"
         name in @known -> "no, a known failure"
         true -> "NO"
       end

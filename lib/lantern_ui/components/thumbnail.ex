@@ -9,6 +9,7 @@ defmodule LanternUI.Components.Thumbnail do
 
   alias LanternUI.Class
   alias LanternUI.Components.Icon
+  alias LanternUI.Shared
 
   attr(:id, :string, required: true, doc: "Stable DOM id for the preview hook.")
   attr(:src, :string, default: nil, doc: "Image URL, or nil for a neutral placeholder.")
@@ -38,7 +39,7 @@ defmodule LanternUI.Components.Thumbnail do
       class={Class.merge(["lui-thumbnail", "lui-thumbnail-empty", @class])}
       data-size={@size}
       role="img"
-      aria-label="No image"
+      aria-label={Shared.translate("No image")}
     >
       <Icon.icon name="photo" />
     </span>

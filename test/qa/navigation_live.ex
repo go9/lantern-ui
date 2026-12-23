@@ -1,0 +1,180 @@
+defmodule LanternUI.QA.NavigationLive do
+  @moduledoc false
+  use Phoenix.LiveView
+  use LanternUI
+
+  def mount(_params, _session, socket),
+    do: {:ok, assign(socket, folded: false, count: 3, got: [])}
+
+  def handle_params(params, _uri, socket),
+    do: {:noreply, assign(socket, case: params["case"], folded: params["folded"] == "1")}
+
+  def handle_event("fold", _, socket), do: {:noreply, update(socket, :folded, &(!&1))}
+
+  def handle_event("change", params, socket),
+    do: {:noreply, update(socket, :got, &[params["user"] | &1])}
+
+  def handle_event(_, _, socket), do: {:noreply, socket}
+
+  def render(%{case: "header-" <> brand} = assigns) do
+    assigns = assign(assigns, brand: brand)
+
+    ~H"""
+    <.app_shell id="qa-header">
+      <:brand :if={@brand == "icon"}>
+        <.icon name="sparkles" /> <span>Acme International</span>
+      </:brand>
+      <:brand :if={@brand == "short"}><.icon name="sparkles" /> <span>Acme</span></:brand>
+      <:brand :if={@brand == "link"}>
+        <a href="/" style="display: flex; align-items: center; gap: 8px">
+          <svg viewBox="0 0 20 20" width="20" height="20"><circle cx="10" cy="10" r="10" /></svg>
+          Lantern
+        </a>
+      </:brand>
+      <:brand :if={@brand == "text"}>Acme International Holdings</:brand>
+      <:brand :if={@brand == "span"}><span>Acme</span></:brand>
+      <:header>
+        <.dropdown label="Production workspace">Staging</.dropdown>
+      </:header>
+      <:actions>
+        <.button size="sm">New ticket</.button>
+        <.dropdown>
+          <:toggle>
+            <button type="button" aria-label="Account" style="all: unset">
+              <.avatar size="sm" initials="AL" />
+            </button>
+          </:toggle>
+          Sign out
+        </.dropdown>
+      </:actions>
+      <:sidebar><.nav_item label="First" icon="folder" navigate="/navigation" /></:sidebar>
+      Page
+    </.app_shell>
+    """
+  end
+
+  # Plain buttons, one more action and a badge that sticks out of its button.
+  def render(%{case: "crowd"} = assigns) do
+    ~H"""
+    <.app_shell id="qa-crowd">
+      <:brand><.icon name="sparkles" /> <span>Acme</span></:brand>
+      <:header><button type="button">Production workspace</button></:header>
+      <:actions>
+        <button type="button">Invite people</button>
+        <.button size="sm">New ticket</.button>
+        <.dropdown>
+          <:toggle>
+            <button type="button" aria-label="Inbox" style="all: unset; position: relative">
+              <.icon name="inbox" />
+              <i
+                id="dot"
+                style="position: absolute; top: -6px; right: -6px; width: 12px; height: 12px; background: red"
+              ></i>
+            </button>
+          </:toggle>
+          Empty
+        </.dropdown>
+        <.dropdown>
+          <:toggle>
+            <button type="button" aria-label="Account" style="all: unset">
+              <.avatar size="sm" initials="AL" />
+            </button>
+          </:toggle>
+          Sign out
+        </.dropdown>
+      </:actions>
+      <:sidebar><.nav_item label="First" icon="folder" navigate="/navigation" /></:sidebar>
+      Page
+    </.app_shell>
+    """
+  end
+
+  def render(%{case: "compact"} = assigns) do
+    ~H"""
+    <.app_shell id="qa-compact" compact>
+      <:brand><.icon name="sparkles" /> <span>Acme</span></:brand>
+      <:header>
+        <.breadcrumb items={for i <- 1..4, do: %{label: "A step with a long name #{i}", path: "/"}} />
+      </:header>
+      <:actions><.button size="sm">New ticket</.button></:actions>
+      <:sidebar><.nav_item label="First" icon="folder" navigate="/navigation" /></:sidebar>
+      Page
+    </.app_shell>
+    """
+  end
+
+  def render(%{case: "split"} = assigns) do
+    ~H"""
+    <div id="alone" style="height: 300px"><.pane id="p1" /></div>
+    <div id="column" style="height: 300px; display: flex; flex-direction: column">
+      <h2 style="margin: 0 0 16px">Tickets</h2>
+      <.pane id="p2" />
+    </div>
+    <div id="block" style="height: 300px">
+      <h2 style="margin: 0 0 16px">Tickets</h2>
+      <.pane id="p3" />
+    </div>
+    """
+  end
+
+  def render(%{case: "settings"} = assigns) do
+    ~H"""
+    <.settings_page
+      title={"Workspace" <> String.duplicate("x", 80)}
+      subtitle={String.duplicate("y", 80)}
+    >
+      <.settings_section title={String.duplicate("z", 80)} description={String.duplicate("d", 80)}>
+        <.table>
+          <.table_body>
+            <.table_row :for={name <- ["Priya Shah", "Tom Green"]}>
+              <:cell>{name}</:cell>
+              <:cell>{String.downcase(String.replace(name, " ", "."))}@example.com</:cell>
+              <:cell>Administrator</:cell>
+              <:cell><.button size="sm">Remove</.button></:cell>
+            </.table_row>
+          </.table_body>
+        </.table>
+      </.settings_section>
+      <.danger_zone title={String.duplicate("g", 80)}>
+        <.danger_zone_item title={String.duplicate("t", 80)} description={String.duplicate("e", 80)}>
+          <:action><.button>Delete</.button></:action>
+        </.danger_zone_item>
+      </.danger_zone>
+    </.settings_page>
+    """
+  end
+
+  def render(%{case: "forms"} = assigns) do
+    ~H"""
+    <.settings_form
+      :for={field <- ~w(email password)}
+      id={field}
+      for={to_form(%{}, as: :user)}
+      title={field}
+      phx-change="change"
+    >
+      <input type="text" name={"user[#{field}]"} value={Enum.find_value(@got, & &1[field])} />
+    </.settings_form>
+    <pre id="got">{Jason.encode!(@got)}</pre>
+    """
+  end
+
+  def render(assigns) do
+    ~H"""
+    <.app_shell id="qa-fold" collapsed={@folded}>
+      <:brand>Acme</:brand>
+      <:sidebar><.nav_item label="First" icon="folder" navigate="/navigation" /></:sidebar>
+      <button id="fold" phx-click="fold">fold</button>
+    </.app_shell>
+    """
+  end
+
+  defp pane(assigns) do
+    ~H"""
+    <.split_pane id={@id} label="Width">
+      <:primary>List</:primary>
+      <:secondary>Detail</:secondary>
+    </.split_pane>
+    """
+  end
+end

@@ -44,8 +44,8 @@ const isOpen = (el) => {
   }
 }
 
-// Re-stack toasts above a layer that just opened.
-function raiseToasts() {
+// Re-stack toasts above a layer that just opened, and a first toast above the layers before it.
+export function raiseToasts() {
   for (const t of document.querySelectorAll(".lui-toasts[popover]")) {
     if (!isOpen(t) || !t.querySelector(".lui-toast")) continue
     try {
@@ -54,6 +54,10 @@ function raiseToasts() {
     } catch (_) {}
   }
 }
+
+// The key belongs to the text an input method is composing. Safari sends the Enter that ends it
+// after the composition, with this key code.
+export const isComposing = (event) => event.isComposing || event.keyCode === 229
 
 // Open panels in opening order, so one Escape closes only the last one.
 // Tooltips and toasts never own the key.

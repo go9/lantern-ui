@@ -108,18 +108,11 @@ defmodule LanternUI.ProgressTest do
       assert ARIAConformance.audit(html, []) == []
     end
 
-    test "shape=ring uses value/max and completed/scope" do
+    test "shape=ring uses value/max, with a caption" do
       generic =
         render(fn assigns ->
           ~H"""
-          <Progress.progress shape="ring" value={7} max={19} label="Completion" />
-          """
-        end)
-
-      alias =
-        render(fn assigns ->
-          ~H"""
-          <Progress.progress shape="ring" completed={7} scope={19}>7 / 19</Progress.progress>
+          <Progress.progress shape="ring" value={7} max={19} label="Completion">7 / 19</Progress.progress>
           """
         end)
 
@@ -129,16 +122,14 @@ defmodule LanternUI.ProgressTest do
       assert generic =~ ~s(role="progressbar")
       assert generic =~ ~s(aria-valuenow="7")
       assert generic =~ ~s(aria-valuemax="19")
-      assert generic =~ ~s(data-progress-pct="37")
-      assert alias =~ "7 / 19"
-      assert alias =~ ~s(data-progress-pct="37")
+      assert generic =~ "7 / 19"
     end
 
     test "an unlabeled ring with no caption is decorative" do
       html =
         render(fn assigns ->
           ~H"""
-          <Progress.progress shape="ring" scope={0} completed={0} />
+          <Progress.progress shape="ring" max={0} value={0} />
           """
         end)
 

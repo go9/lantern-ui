@@ -104,6 +104,7 @@ defmodule LanternUI.Components.AlertDialog do
       </div>
       <div
         id={"#{@id}-answer"}
+        class="lui-alert-dialog-answer"
         phx-hook={@confirm && "LanternConfirm"}
         data-confirm={@confirm}
       >

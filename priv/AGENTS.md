@@ -42,8 +42,7 @@ theming section and docs/scale.md.
 
 The page shell owns the title and actions (`<.page_shell>`); no tabs as a default grouping
 mechanism; data_table fill only inside a bounded-height parent; row click
-opens the record's own route; disable checkboxes when there is no bulk
-action; records get routes, not inline expansion. Full checklist: the
+opens the record's own route; records get routes, not inline expansion. Full checklist: the
 phoenix-page-design skill.
 
 ### Recipes first
@@ -68,7 +67,6 @@ column, never a group):
   title="Tickets"
   fill
   views={["list"]}
-  show_checkboxes={false}
   search_field={:title}
   data-lantern-list-nav
 >

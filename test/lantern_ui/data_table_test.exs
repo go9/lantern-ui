@@ -1,851 +1,1352 @@
 defmodule LanternUI.DataTableTest do
   use ExUnit.Case, async: true
 
-  import Phoenix.Component
-  import Phoenix.LiveViewTest, only: [rendered_to_string: 1]
+  use Phoenix.Component
+  import LanternUI.Components.DataTable
+  import Phoenix.LiveViewTest
 
   alias LanternUI.Components.DataTable
+  alias Phoenix.LiveView.{Diff, JS, Socket}
 
-  @meta %{
-    flop: %{page_size: 25, order_by: [:name], order_directions: [:asc]},
-    params: %{"filters" => %{"0" => %{"field" => "status", "value" => "active"}}},
-    current_page: 2,
-    total_pages: 4,
-    page_size: 25,
-    total_count: 100
-  }
-
-  defp render(fun, assigns) do
-    fun.(Map.put(assigns, :__changed__, nil)) |> rendered_to_string()
+  defmodule Meta do
+    # The shape of `Flop.Meta`: a struct, which has no `meta[:key]`.
+    defstruct [:flop, :params, :current_page, :total_pages, :page_size, :total_count]
   end
 
-  defp rows, do: [%{id: 1, name: "Ada"}, %{id: 2, name: "Alan"}]
+  @rows [%{id: 1, name: "Ada", age: 36}, %{id: 2, name: "Alan", age: 41}]
 
-  defp table(assigns) do
-    ~H"""
-    <DataTable.data_table
-      id="t"
-      rows={@rows}
-      meta={@meta}
-      path="/orders"
-      selected_ids={@selected}
-      title="Orders"
-    >
-      <:col :let={r} label="Name" field={:name} sortable>{r.name}</:col>
-      <:col :let={r} label="ID">{r.id}</:col>
-      <:bulk_action label="Delete" icon="trash" event="bulk-delete" color="danger" />
-      <:row_action :let={r}>ACT-{r.id}</:row_action>
-      <:empty>NOTHING</:empty>
-    </DataTable.data_table>
-    """
+  defp meta(params \\ %{}, more \\ %{}) do
+    Map.merge(
+      %{
+        flop: %{page_size: 25, order_by: [:name], order_directions: [:asc]},
+        params: params,
+        current_page: 2,
+        total_pages: 4,
+        page_size: 25,
+        total_count: 100
+      },
+      more
+    )
   end
 
-  test "pagination={false} drops the pagination bar, keeping the rows" do
-    html =
-      render(
-        fn assigns ->
-          ~H"""
-          <DataTable.data_table id="t" rows={@rows} meta={@meta} path="/orders" pagination={false}>
-            <:col :let={r} label="Name">{r.name}</:col>
-          </DataTable.data_table>
-          """
-        end,
-        %{rows: rows(), meta: @meta}
+  defp by(filters) do
+    %{"filters" => Map.new(Enum.with_index(filters), fn {f, i} -> {to_string(i), f} end)}
+  end
+
+  defp filter(field, value, op \\ nil) do
+    filter = %{"field" => field, "value" => value}
+    if op, do: Map.put(filter, "op", op), else: filter
+  end
+
+  # Slots as the compiler builds them, so a test names only what it is about.
+  defp entry(name, attrs \\ [], fun \\ fn _ -> nil end),
+    do: Map.merge(%{__slot__: name, inner_block: fn _, row -> fun.(row) end}, Map.new(attrs))
+
+  defp name_col(attrs \\ []),
+    do:
+      entry(:col, Keyword.merge([label: "Name", field: :name, sortable: true], attrs), & &1.name)
+
+  defp age_col,
+    do: entry(:col, [label: "Age", field: :age, sortable: true, numeric: true], & &1.age)
+
+  defp html(attrs) do
+    defaults = %{
+      id: "t",
+      rows: @rows,
+      meta: meta(),
+      path: "/people",
+      col: [name_col(), age_col()]
+    }
+
+    render_component(&data_table/1, Map.merge(defaults, Map.new(attrs)))
+  end
+
+  defp doc(attrs \\ []), do: attrs |> html() |> Floki.parse_document!()
+
+  defp text(doc, selector),
+    do: doc |> Floki.find(selector) |> Enum.map(&(&1 |> Floki.text(sep: " ") |> squish()))
+
+  defp squish(text), do: text |> String.split() |> Enum.join(" ")
+
+  # The path of an icon, which tells it from the others.
+  defp icon(name) do
+    [path] =
+      Regex.run(~r/ d="[^"]+"/, render_component(&LanternUI.Components.Icon.icon/1, name: name))
+
+    path
+  end
+
+  defp query(url),
+    do: url |> URI.parse() |> Map.get(:query) |> to_string() |> Plug.Conn.Query.decode()
+
+  defp href(doc, selector) do
+    assert [url] = Floki.attribute(doc, selector, "href")
+    query(url)
+  end
+
+  describe "the table" do
+    test "shows a header for each column and a cell for each value" do
+      doc =
+        doc(
+          title: "People",
+          subtitle: "All of them",
+          header_action: [entry(:header_action, [], fn _ -> "Invite" end)]
+        )
+
+      assert text(doc, "h2") == ["People"]
+      assert text(doc, ".lui-dt-header p") == ["All of them"]
+      assert text(doc, ".lui-dt-header-actions") == ["Invite"]
+      assert text(doc, "th") == ["Name ↑", "Age ↕"]
+      assert text(doc, "tbody tr") == ["Ada 36", "Alan 41"]
+
+      assert text(doc, "td.lui-td-num") == ["36", "41"]
+    end
+
+    test "is only the rows when it is given nothing else" do
+      doc = doc(pagination: false)
+      assert [{"div", _, [{"div", _, [{"table", _, _}]}]}] = doc
+      assert Floki.find(doc, "input") == []
+    end
+
+    test "class, flush, fill, density and other attributes reach the element" do
+      doc =
+        doc(class: "mine", flush: true, fill: true, density: "compact", rest: %{"data-x": "1"})
+
+      assert Floki.attribute(doc, "#t", "class") == [
+               "lui-datatable lui-datatable-fill lui-datatable-flush mine"
+             ]
+
+      assert Floki.attribute(doc, "#t", "data-density") == ["compact"]
+      assert Floki.attribute(doc, "#t", "data-x") == ["1"]
+      assert Floki.attribute(doc(), "#t", "class") == ["lui-datatable"]
+    end
+
+    test "a column has its own classes and a width to disappear at" do
+      doc = doc(col: [name_col(class: "head", td_class: "cell", hide_below: "md")])
+
+      assert Floki.attribute(doc, "th", "class") == ["lui-th head"]
+      assert Floki.attribute(doc, "td", "class") == ["lui-td cell", "lui-td cell"]
+      assert Floki.attribute(doc, "[data-hide-below=md]", "class") |> length() == 3
+    end
+
+    test "every column has a name for screen readers, also those without a title" do
+      doc =
+        doc(
+          show_checkboxes: true,
+          row_toggle: fn _ -> JS.push("open") end,
+          row_action: [entry(:row_action, [], &"menu #{&1.id}")]
+        )
+
+      assert ["Details", "", "Name ↑", "Age ↕", "Actions"] = text(doc, "th")
+      assert Floki.attribute(doc, "th input", "aria-label") == ["Select all on page"]
+      assert text(doc, "td.lui-td-actions") == ["menu 1", "menu 2"]
+    end
+
+    test "works with a struct as meta, and with a map that has almost nothing" do
+      struct = struct!(Meta, meta())
+
+      assert text(doc(meta: struct, search_field: :name), ".lui-pagination-count") == [
+               "100 results"
+             ]
+
+      assert text(doc(meta: %{current_page: 1, total_pages: 1}), "tbody tr") == [
+               "Ada 36",
+               "Alan 41"
+             ]
+    end
+  end
+
+  describe "empty" do
+    test "says so under the header and leaves out the pages" do
+      for view <- ["table", "list", "cards"] do
+        layout = [
+          active_view: view,
+          list_item: (view == "list" && [entry(:list_item)]) || [],
+          card: (view == "cards" && [entry(:card)]) || []
+        ]
+
+        doc = doc([rows: []] ++ layout)
+        assert text(doc, ".lui-dt-empty") == ["Nothing here yet"]
+        assert Floki.find(doc, ".lui-pagination") == []
+
+        doc = doc([rows: [], empty: [entry(:empty, [], fn _ -> "No people" end)]] ++ layout)
+        assert text(doc, "#t > .lui-dt-empty") == ["No people"]
+      end
+
+      assert Floki.find(doc(), ".lui-dt-empty") == []
+    end
+
+    test "nil is no rows" do
+      assert text(doc(rows: nil), ".lui-dt-empty") == ["Nothing here yet"]
+    end
+
+    test "a placeholder row is enough to say what to do" do
+      doc = doc(rows: [], placeholder: [entry(:placeholder, label: "Add person", event: "add")])
+      assert Floki.find(doc, ".lui-dt-empty") == []
+      assert text(doc, "tr.lui-tr-placeholder") == ["Add person"]
+    end
+  end
+
+  test "a placeholder row spans every column and passes on its event, link and icon" do
+    doc =
+      doc(
+        show_checkboxes: true,
+        target: "#here",
+        row_action: [entry(:row_action)],
+        placeholder: [
+          entry(:placeholder, label: "Add", event: "add", kbd: "A"),
+          entry(:placeholder, label: "Import", navigate: "/import", icon: "arrow-path")
+        ]
       )
 
-    assert html =~ "Ada"
-    refute html =~ "t-pagination"
-
-    assert render(&table/1, %{rows: rows(), meta: @meta, selected: MapSet.new()}) =~
-             "t-pagination"
+    assert Floki.attribute(doc, ".lui-tr-placeholder td", "colspan") == ["4", "4"]
+    assert Floki.attribute(doc, ".lui-tr-placeholder button", "phx-click") == ["add"]
+    assert Floki.attribute(doc, ".lui-tr-placeholder button", "phx-target") == ["#here"]
+    assert Floki.attribute(doc, ".lui-tr-placeholder a", "href") == ["/import"]
   end
 
-  test "current_id marks that one row as current, apart from the selection" do
-    html =
-      render(
-        fn assigns ->
-          ~H"""
-          <DataTable.data_table id="t" rows={@rows} meta={@meta} path="/orders" current_id="2">
-            <:col :let={r} label="Name">{r.name}</:col>
-          </DataTable.data_table>
-          """
-        end,
-        %{rows: rows(), meta: @meta}
+  describe "sorting" do
+    test "the header says the direction, and its link turns it around" do
+      for {direction, name, arrow, next} <- [
+            {:asc, "ascending", "↑", "desc"},
+            {:desc, "descending", "↓", "asc"}
+          ] do
+        flop = %{page_size: 25, order_by: [:name], order_directions: [direction]}
+        doc = doc(meta: meta(by([filter("age", "36")]), %{flop: flop}))
+
+        assert Floki.attribute(doc, "th", "aria-sort") == [name, "none"]
+        assert text(doc, "th:first-child [aria-hidden=true]") == [arrow]
+
+        assert %{
+                 "order_by" => ["name"],
+                 "order_directions" => [^next],
+                 "filters" => %{"0" => %{"field" => "age"}}
+               } =
+                 query = href(doc, "th:first-child a")
+
+        refute query["page"]
+
+        assert %{"order_by" => ["age"], "order_directions" => ["asc"]} =
+                 href(doc, "th:last-child a")
+      end
+    end
+
+    test "the query wins over the default order of flop" do
+      doc = doc(meta: meta(%{"order_by" => ["age"], "order_directions" => ["desc_nulls_last"]}))
+      assert Floki.attribute(doc, "th", "aria-sort") == ["none", "descending"]
+    end
+
+    test "a column needs both a field and sortable" do
+      doc = doc(col: [name_col(sortable: false), name_col(field: nil)])
+      assert Floki.attribute(doc, "th", "aria-sort") == []
+      assert Floki.find(doc, "th a") == []
+    end
+
+    test "cards and lists have no headers, so they get a select" do
+      cards = [
+        active_view: "cards",
+        card: [entry(:card, [], & &1.name)],
+        meta: meta(%{"page" => "3"})
+      ]
+
+      doc = doc(cards)
+
+      assert Floki.attribute(doc, "label", "for") == ["t-sort"]
+      assert text(doc, "select#t-sort option") == ["Name", "Age"]
+      assert Floki.attribute(doc, "#t-sort option[selected]", "value") == ["name"]
+      [_name, path] = Floki.attribute(doc, "#t-sort option", "data-sort-path")
+
+      assert query(path) == %{
+               "order_by" => ["age"],
+               "order_directions" => ["asc"],
+               "view" => "cards"
+             }
+
+      assert %{"order_directions" => ["desc"]} = href(doc, "a[aria-label='Sort descending']")
+
+      unsorted = doc(cards ++ [meta: meta(%{}, %{flop: %{}})])
+      assert text(unsorted, "#t-sort option[selected]") == ["Choose field"]
+      assert Floki.find(unsorted, "a[aria-label^=Sort]") == []
+
+      assert Floki.find(doc(), "[data-part=sort]") == []
+
+      assert Floki.find(doc(cards ++ [col: [name_col(sortable: false)]]), "[data-part=sort]") ==
+               []
+    end
+  end
+
+  describe "pages" do
+    test "each link keeps the sort, the filters and the size" do
+      doc = doc(meta: meta(by([filter("age", "36")])), page_size_options: [10, 25])
+
+      assert %{"page" => "3", "page_size" => "25", "filters" => %{"0" => %{"value" => "36"}}} =
+               href(doc, "a[aria-label='Next page']")
+
+      assert text(doc, "[role=menuitem]") == ["10 / page", "25 / page"]
+      assert Floki.attribute(doc, "#t-pagination", "id") == ["t-pagination"]
+    end
+
+    test "one page still says how many results there are, unless it is turned off" do
+      one = meta(%{}, %{current_page: 1, total_pages: 1, total_count: 2})
+      assert text(doc(meta: one), ".lui-pagination-count") == ["2 results"]
+      assert Floki.find(doc(meta: one, pagination: false), ".lui-pagination") == []
+    end
+  end
+
+  describe "the toolbar" do
+    test "is there only when something is in it" do
+      for attrs <- [
+            [search_field: :name],
+            [filter: [entry(:filter, field: :age)]],
+            [tab: [entry(:tab, label: "All")]],
+            [toolbar: [entry(:toolbar)]],
+            [column_settings: true],
+            [expandable: true],
+            [card: [entry(:card)]],
+            [meta: meta(by([filter("age", "36")]))]
+          ] do
+        assert [_] = Floki.find(doc(attrs), "#t-chrome"), inspect(attrs)
+      end
+
+      for attrs <- [[], [column_settings: true, col: [name_col()]], [column_settings: nil]],
+          do: assert(Floki.find(doc(attrs), "#t-chrome") == [])
+    end
+
+    test "gives the hook what a search needs to build the next URL" do
+      params =
+        Map.merge(
+          by([filter("name", "a", "ilike"), filter("age", "36"), filter("role", "admin")]),
+          %{"page" => "2", "order_by" => ["age"]}
+        )
+
+      doc =
+        doc(
+          meta: meta(params),
+          search_field: :name,
+          filter: [entry(:filter, field: :age)],
+          card: [entry(:card)],
+          active_view: "cards"
+        )
+
+      assert Floki.attribute(doc, "#t-chrome", "data-path") == ["/people"]
+      [params] = Floki.attribute(doc, "#t-chrome", "data-params")
+      assert Jason.decode!(params) == %{"order_by" => ["age"], "view" => "cards"}
+
+      [kept] = Floki.attribute(doc, "#t-chrome", "data-keep-filters")
+
+      assert Jason.decode!(kept) == [
+               %{"field" => "age", "value" => "36", "owned" => true},
+               %{"field" => "role", "value" => "admin", "owned" => false}
+             ]
+
+      assert Floki.attribute(doc, "[data-part=search]", "value") == ["a"]
+      assert Floki.attribute(doc, "[data-part=search]", "data-op") == ["ilike"]
+      assert Floki.attribute(doc, "[data-part=search]", "aria-label") == ["Search…"]
+    end
+
+    test "a tab replaces the filters and keeps the search" do
+      tabs = [
+        entry(:tab, [label: "All", count: 100], fn _ -> nil end),
+        entry(:tab, label: "Admins", count: 3, filters: [%{field: "role", value: "admin"}])
+      ]
+
+      doc =
+        doc(
+          meta: meta(by([filter("role", "admin"), filter("name", "a", "ilike")])),
+          search_field: :name,
+          tab: tabs
+        )
+
+      # The number under the table already says 100.
+      assert text(doc, "#t-tabs [role=radio]") == ["All", "Admins 3"]
+      assert Floki.attribute(doc, "#t-tabs", "aria-label") == ["Quick filters"]
+      assert Floki.attribute(doc, "#t-tabs [role=radio]", "aria-checked") == ["false", "true"]
+      assert Floki.attribute(doc, "#t-tabs [role=radio]", "tabindex") == ["-1", "0"]
+      [all, admins] = Floki.attribute(doc, "#t-tabs a", "href")
+      assert %{"filters" => filters} = query(all)
+      assert Map.values(filters) == [filter("name", "a", "ilike")]
+      assert %{"filters" => filters} = query(admins)
+      assert Map.values(filters) == [filter("role", "admin"), filter("name", "a", "ilike")]
+
+      doc = doc(tab: tabs)
+      assert Floki.attribute(doc, "#t-tabs [role=radio]", "aria-checked") == ["true", "false"]
+    end
+
+    test "a tab is on only when its operators are the current ones too" do
+      on = fn filters, preset ->
+        doc = doc(meta: meta(by(filters)), tab: [entry(:tab, label: "Paid", filters: preset)])
+        Floki.attribute(doc, "#t-tabs [role=radio]", "aria-checked") == ["true"]
+      end
+
+      paid = [%{field: :status, value: :paid}]
+      assert on.([filter("status", "paid")], paid)
+      assert on.([filter("status", "paid", "==")], paid)
+      refute on.([filter("status", "paid", "!=")], paid)
+      assert on.([filter("status", "paid", "!=")], [%{field: :status, op: :!=, value: :paid}])
+      refute on.([filter("status", "paid"), filter("status", "new", "!=")], paid)
+
+      assert on.([filter("status", ["a", "b"], "in")], [
+               %{field: :status, op: :in, value: [:a, :b]}
+             ])
+    end
+
+    test "a filter on the field of the search is not the search" do
+      filters = [filter("name", "b", "not_ilike"), filter("name", "a", "ilike")]
+
+      doc =
+        doc(
+          meta: meta(by(filters)),
+          search_field: :name,
+          filter: [entry(:filter, field: :name, type: :text)]
+        )
+
+      assert Floki.attribute(doc, "[data-part=search]", "value") == ["a"]
+      assert Floki.attribute(doc, "#t-filter-name", "value") == ["b"]
+      assert text(doc, ".lui-dt-chip") == ["name does not contain b"]
+      [kept] = Floki.attribute(doc, "#t-chrome", "data-keep-filters")
+      assert [%{"value" => "b", "owned" => true}] = Jason.decode!(kept)
+
+      only_search =
+        doc(
+          meta: meta(by(tl(filters))),
+          search_field: :name,
+          filter: [entry(:filter, field: :name, type: :text)]
+        )
+
+      assert Floki.attribute(only_search, "#t-filter-name", "value") == [""]
+    end
+
+    # Enter would submit it, and every change would reach its phx-change.
+    test "no control belongs to a form around the table" do
+      doc =
+        doc(
+          card: [entry(:card)],
+          active_view: "cards",
+          search_field: :name,
+          show_checkboxes: true,
+          filter: [
+            entry(:filter, field: :a),
+            entry(:filter, field: :b, type: :text),
+            entry(:filter, field: :c, type: :range),
+            entry(:filter, field: :d, type: :date_range),
+            entry(:filter, field: :e, searchable: true)
+            | for(i <- 1..5, do: entry(:filter, field: :"f#{i}"))
+          ]
+        )
+
+      table =
+        doc(
+          column_settings: true,
+          show_checkboxes: true,
+          selected_ids: [1],
+          bulk_action: [entry(:bulk_action, label: "Go")]
+        )
+
+      for page <- [doc, table] do
+        # The search inside a select has no name and handles Enter itself.
+        assert Floki.find(
+                 page,
+                 "input:not([form], [type=hidden], [data-part=search-input]), select:not([form])"
+               ) == []
+
+        assert Floki.find(page, "button:not([type=button])") == []
+      end
+    end
+
+    test "a chip names a filter and removes only that one" do
+      filters = [
+        filter("role", ["admin", "x"], "in"),
+        filter("age", "36", ">="),
+        filter("role", "admin", "!="),
+        filter("note", "vip", "not_ilike"),
+        filter("name", "a", "ilike"),
+        filter("team", "")
+      ]
+
+      doc =
+        doc(
+          meta: meta(by(filters)),
+          search_field: :name,
+          filter: [entry(:filter, field: :role, label: "Role", options: [{"Admin", :admin}])]
+        )
+
+      assert text(doc, ".lui-dt-chip") == [
+               "Role: Admin, x",
+               "age >= 36",
+               "Role is not Admin",
+               "note does not contain vip"
+             ]
+
+      assert Floki.attribute(doc, "[aria-label='Active filters'] a", "aria-label") |> hd() ==
+               "Remove filter: Role: Admin, x"
+
+      [_, age | _] = Floki.attribute(doc, ".lui-dt-chip", "href")
+      assert %{"filters" => left} = query(age)
+      assert left |> Map.values() |> Enum.map(& &1["field"]) == ~w(role role note name team)
+    end
+
+    test "ten filters stay in order, and a list of filters is as good as a map" do
+      many = for i <- 0..11, do: filter("f#{i}", "v")
+      labels = for i <- 0..11, do: "f#{i}: v"
+      assert text(doc(meta: meta(by(many))), ".lui-dt-chip") == labels
+      assert text(doc(meta: meta(%{"filters" => many})), ".lui-dt-chip") == labels
+    end
+
+    test "labels are the caller's" do
+      doc =
+        doc(
+          quick_filters_label: "Schnellfilter",
+          active_filters_label: "Aktive Filter",
+          filters_label: "Filtern",
+          search_placeholder: "Suchen",
+          search_field: :name,
+          tab: [entry(:tab, label: "Alle")],
+          meta: meta(by([filter("age", "36")])),
+          filter: [entry(:filter, field: :age)]
+        )
+
+      assert [_] = Floki.find(doc, "[aria-label=Schnellfilter]")
+      assert [_] = Floki.find(doc, "[aria-label='Aktive Filter']")
+      assert text(doc, "#t-filters [data-part=trigger]") == ["Filtern"]
+      assert Floki.attribute(doc, "[data-part=search]", "placeholder") == ["Suchen"]
+    end
+  end
+
+  describe "the filter panel" do
+    test "lists the fields, and shows the only one at once" do
+      two = doc(filter: [entry(:filter, field: :age, label: "Age"), entry(:filter, field: :role)])
+      assert text(two, "[data-part=add-filter]") == ["Age", "role"]
+
+      assert Floki.attribute(two, "[data-filter-editor][hidden]", "data-filter-editor") == [
+               "age",
+               "role"
+             ]
+
+      assert [_] = Floki.find(two, "[data-part=apply-filters][hidden]")
+      assert Floki.find(two, "[data-part=filter-search]") == []
+
+      one = doc(filter: [entry(:filter, field: :age)])
+      assert [_] = Floki.find(one, ".lui-dt-addfilter[hidden]")
+
+      assert Floki.find(one, "[data-filter-editor][hidden], [data-part=apply-filters][hidden]") ==
+               []
+
+      many = doc(filter: for(i <- 1..8, do: entry(:filter, field: :"f#{i}")))
+      assert [_] = Floki.find(many, "[data-part=filter-search]")
+    end
+
+    test "a select, a text and a range show the filter that is on" do
+      filters = [
+        filter("role", "admin", "!="),
+        filter("note", "vip"),
+        filter("age", "18", ">="),
+        filter("age", "65", "<=")
+      ]
+
+      doc =
+        doc(
+          meta: meta(by(filters)),
+          filter: [
+            entry(:filter,
+              field: :role,
+              label: "Role",
+              options: [{"Admin", "admin"}, {"Guest", "guest"}],
+              prompt: "Anyone"
+            ),
+            entry(:filter, field: :note, type: :text, placeholder: "Word"),
+            entry(:filter, field: :age, type: :range, label: "Age")
+          ]
+        )
+
+      assert Floki.attribute(doc, "label[for=t-filter-role]", "for") == ["t-filter-role"]
+      assert text(doc, "select#t-filter-role option") == ["Anyone", "Admin", "Guest"]
+      assert Floki.attribute(doc, "#t-filter-role option[selected]", "value") == ["admin"]
+      assert Floki.attribute(doc, "#t-filter-role", "data-op") == ["!="]
+
+      assert text(doc, "select[data-field=role][data-part=filter-op] option[selected]") == [
+               "is not"
+             ]
+
+      assert Floki.attribute(doc, "input#t-filter-note", "value") == ["vip"]
+      assert Floki.attribute(doc, "input#t-filter-note", "data-op") == ["ilike"]
+      assert Floki.attribute(doc, "input#t-filter-note", "placeholder") == ["Word"]
+      assert Floki.attribute(doc, "input[data-field=age]", "value") == ["18", "65"]
+      assert Floki.attribute(doc, "input[data-field=age]", "data-op") == [">=", "<="]
+
+      assert Floki.attribute(doc, "input[data-field=age]", "aria-label") == [
+               "Age, min",
+               "Age, max"
+             ]
+    end
+
+    test "a date range is two date inputs with visible names" do
+      doc =
+        doc(
+          meta: meta(by([filter("day", "2026-01-05", ">=")])),
+          filter: [entry(:filter, field: :day, type: :date_range, label: "Day")]
+        )
+
+      assert Floki.attribute(doc, "input[type=date]", "value") == ["2026-01-05", ""]
+      assert Floki.attribute(doc, "input[type=date]", "data-op") == [">=", "<="]
+      assert Floki.attribute(doc, "input[type=date]", "aria-label") == ["Day, from", "Day, to"]
+      assert text(doc, ".lui-dt-filterrange label") == ["From", "To"]
+      assert text(doc, ".lui-dt-chip") == ["Day >= 2026-01-05"]
+    end
+
+    test "several choices, or a search in them, need the select with a list of its own" do
+      doc =
+        doc(
+          meta: meta(by([filter("role", ["admin", "guest"], "in"), filter("team", "b")])),
+          filter: [
+            entry(:filter, field: :role, multiple: true, options: ~w(admin guest owner)),
+            entry(:filter, field: :team, searchable: true, options: ~w(a b))
+          ]
+        )
+
+      assert Floki.attribute(doc, "[data-part=filter-rich]", "data-op") == ["in", "=="]
+
+      assert Floki.attribute(doc, "[data-field=role] select option[selected]", "value") == [
+               "admin",
+               "guest"
+             ]
+
+      assert Floki.attribute(doc, "[data-field=team] select option[selected]", "value") == ["b"]
+      assert [_] = Floki.find(doc, "[data-field=team] [data-part=search-input]")
+    end
+
+    # LiveView leaves an ignored element alone while its id is the same.
+    test "is a draft that lasts until the filters in the query change" do
+      id = fn attrs ->
+        [id] =
+          doc([filter: [entry(:filter, field: :age, label: "Age")]] ++ attrs)
+          |> Floki.attribute(".lui-dt-filterpanel-inner[phx-update=ignore]", "id")
+
+        id
+      end
+
+      assert id.([]) == id.(rows: [], meta: meta(%{"page" => "3"}))
+      assert id.([]) != id.(meta: meta(by([filter("age", "36")])))
+      assert id.([]) != id.(filter: [entry(:filter, field: :age, label: "Years")])
+    end
+  end
+
+  describe "columns" do
+    test "every column but the first can be hidden, by its place in the row" do
+      doc =
+        doc(
+          column_settings: true,
+          show_checkboxes: true,
+          col: [name_col(), age_col(), entry(:col, label: "Note"), entry(:col)]
+        )
+
+      assert text(doc, "#t-columns label") == ["Age", "Note", "Column 5"]
+
+      assert Floki.attribute(doc, "[data-part=column-toggle]", "data-column") == [
+               "age",
+               "Note",
+               "5"
+             ]
+
+      cells = Floki.attribute(doc, "[data-part=column-toggle]", "data-cell")
+      assert cells == ["3", "4", "5"]
+      assert text(doc, "tbody tr:first-child td:nth-child(#{hd(cells)})") == ["36"]
+    end
+
+    test "cards have no columns to hide" do
+      doc = doc(column_settings: true, active_view: "cards", card: [entry(:card)])
+      assert Floki.find(doc, "#t-columns") == []
+    end
+  end
+
+  describe "layouts" do
+    @card [card: [%{__slot__: :card, inner_block: &__MODULE__.card/2}]]
+    @list [list_item: [%{__slot__: :list_item, inner_block: &__MODULE__.list/2}]]
+
+    def card(_, row), do: "card #{row.name}"
+    def list(_, row), do: "line #{row.name}"
+
+    test "one slot is one layout, and two have a switch" do
+      for {attrs, switch, rows} <- [
+            {[], [], ["Ada 36", "Alan 41"]},
+            {@card, ["Table", "Grid"], ["Ada 36", "Alan 41"]},
+            {@list, ["List", "Table"], ["line Ada", "line Alan"]},
+            {@card ++ @list, ["List", "Grid"], ["line Ada", "line Alan"]},
+            {[col: []] ++ @card, [], ["card Ada", "card Alan"]},
+            {[col: []] ++ @list, [], ["line Ada", "line Alan"]},
+            {[views: ["cards"]] ++ @card, [], ["card Ada", "card Alan"]},
+            {[views: ["unknown"]] ++ @card, ["Table", "Grid"], ["Ada 36", "Alan 41"]}
+          ] do
+        doc = doc(attrs)
+        assert text(doc, "#t-layout [role=radio]") == switch
+        assert text(doc, "tbody tr, .lui-dt-card, .lui-dt-list-row") == rows
+      end
+    end
+
+    test "active_view picks one, and its links keep the query" do
+      doc = doc([active_view: "cards", meta: meta(%{"order_by" => ["age"]})] ++ @card)
+
+      assert Floki.attribute(doc, "#t", "data-view") == ["cards"]
+      assert Floki.attribute(doc, "#t-layout [role=radio]", "aria-checked") == ["false", "true"]
+      assert Floki.attribute(doc, "#t-layout [role=radio]", "tabindex") == ["-1", "0"]
+
+      assert [%{"view" => "table", "order_by" => ["age"]}, %{"view" => "cards"}] =
+               doc |> Floki.attribute("#t-layout a", "href") |> Enum.map(&query/1)
+
+      assert %{"view" => "cards"} = href(doc, "a[aria-label='Next page']")
+      assert Floki.find(doc, "table") == []
+
+      assert Floki.attribute(doc([active_view: "nonsense"] ++ @card), "#t", "data-view") == [
+               "table"
+             ]
+    end
+
+    test "cards and lines have the actions of the row" do
+      action = [row_action: [entry(:row_action, [], &"menu #{&1.id}")]]
+      doc = doc([active_view: "cards"] ++ @card ++ action)
+      assert Floki.attribute(doc, ".lui-dt-card-band > div", "role") == ["listitem", "listitem"]
+      assert text(doc, ".lui-dt-card-actions") == ["menu 1", "menu 2"]
+
+      assert text(doc([active_view: "list"] ++ @list ++ action), ".lui-dt-list-actions") == [
+               "menu 1",
+               "menu 2"
+             ]
+    end
+
+    test "a tile has the checkbox and the link of the row" do
+      doc =
+        doc(
+          [
+            active_view: "cards",
+            card_layout: "tile",
+            show_checkboxes: true,
+            selected_ids: [2],
+            current_id: 1,
+            row_navigate: &"/p/#{&1.id}"
+          ] ++ @card
+        )
+
+      assert Floki.attribute(doc, ".lui-dt-cards", "data-card-layout") == ["tile"]
+      assert Floki.attribute(doc, ".lui-dt-card a", "href") == ["/p/1", "/p/2"]
+      assert Floki.attribute(doc, ".lui-dt-card input", "phx-value-id") == ["1", "2"]
+      assert Floki.attribute(doc, ".lui-dt-card input[checked]", "phx-value-id") == ["2"]
+      assert text(doc, ".lui-row-selected") == ["card Alan"]
+      assert text(doc, "[aria-current=true]:not(.lui-dropdown-item)") == ["card Ada"]
+    end
+  end
+
+  describe "bands" do
+    defp banded(attrs),
+      do: doc([group: [{"Pinned", [hd(@rows)]}, {"None", []}, {"Others", tl(@rows)}]] ++ attrs)
+
+    test "each band with rows is a named group" do
+      doc = banded(show_checkboxes: true)
+      assert Floki.attribute(doc, "tbody", "aria-label") == ["Pinned", "Others"]
+      assert text(doc, "tbody tr") == ["Pinned", "Ada 36", "Others", "Alan 41"]
+      assert Floki.attribute(doc, "th[scope=rowgroup]", "colspan") == ["3", "3"]
+
+      cards = banded([active_view: "cards"] ++ @card)
+      assert Floki.attribute(cards, "[role=list]", "aria-label") == ["Pinned", "Others"]
+      assert text(cards, "[role=listitem]") == ["card Ada", "card Alan"]
+
+      assert text(banded(@list), ".lui-dt-list-row") == ["line Ada", "line Alan"]
+    end
+
+    test "one band alone needs no name, and none is empty" do
+      doc = doc(group: [{"Pinned", @rows}, {"None", []}])
+      assert text(doc, "tbody tr") == ["Ada 36", "Alan 41"]
+      assert Floki.attribute(doc, "tbody", "aria-label") == []
+      assert text(doc(group: []), ".lui-dt-empty") == ["Nothing here yet"]
+    end
+  end
+
+  describe "selecting" do
+    defp selecting(attrs),
+      do:
+        doc(
+          [
+            bulk_action: [
+              entry(:bulk_action,
+                label: "Delete",
+                event: "delete",
+                icon: "trash",
+                color: "danger"
+              )
+            ]
+          ] ++ attrs
+        )
+
+    test "a bulk action brings the checkboxes, and show_checkboxes decides otherwise" do
+      assert length(Floki.find(selecting([]), "input[type=checkbox]")) == 3
+      assert Floki.find(selecting(show_checkboxes: false), "input") == []
+      assert length(Floki.find(doc(show_checkboxes: true), "input[type=checkbox]")) == 3
+    end
+
+    test "the server is told which row, and marks what is selected" do
+      for ids <- [[1], MapSet.new([1])] do
+        doc = selecting(selected_ids: ids, target: "#here")
+        assert Floki.attribute(doc, "td input", "phx-value-id") == ["1", "2"]
+        assert Floki.attribute(doc, "td input", "phx-click") == ["toggle_select", "toggle_select"]
+        assert Floki.attribute(doc, "td input[checked]", "phx-value-id") == ["1"]
+        assert text(doc, ".lui-tr-selected") == ["Ada 36"]
+        assert Floki.find(doc, "th input[checked]") == []
+        assert Floki.attribute(doc, "th input", "phx-click") == ["select_all_page"]
+
+        assert text(doc, ".lui-dt-bulkcount") == ["1 selected"]
+        assert text(doc, ".lui-dt-bulkbar button") == ["Select all 100", "Clear", "Delete"]
+
+        assert Floki.attribute(doc, ".lui-dt-bulkbar button", "phx-click") == [
+                 "select_all_matching",
+                 "clear_selection",
+                 "delete"
+               ]
+
+        assert Floki.find(doc, "[phx-click]:not([phx-target='#here'])") == []
+      end
+
+      assert [_] = Floki.find(selecting(selected_ids: [1, 2]), "th input[checked]")
+      assert Floki.find(selecting([]), ".lui-dt-bulkbar") == []
+      assert Floki.find(selecting(selected_ids: nil), ".lui-dt-bulkbar") == []
+    end
+
+    test "the header box says when some rows are selected" do
+      state = fn attrs ->
+        doc = selecting(attrs)
+        {Floki.find(doc, "th input[checked]") != [], Floki.find(doc, "th input[data-some]") != []}
+      end
+
+      assert state.(selected_ids: []) == {false, false}
+      assert state.(selected_ids: [1]) == {false, true}
+      assert state.(selected_ids: [1, 2]) == {true, false}
+      # Another page has the selected row.
+      assert state.(selected_ids: [9]) == {false, false}
+      assert state.(all_matching?: true, excluded_ids: [1]) == {false, true}
+      assert state.(rows: [], selected_ids: [1]) == {false, false}
+      assert Floki.attribute(selecting([]), "#t", "phx-hook") == ["LanternRowClick"]
+    end
+
+    test "every checkbox is named by its row, and every event says which table" do
+      for layout <- [[], [active_view: "list"] ++ @list, [active_view: "cards"] ++ @card] do
+        doc =
+          selecting(
+            [selected_ids: [1], placeholder: [entry(:placeholder, label: "Add", event: "add")]] ++
+              layout
+          )
+
+        names =
+          for id <- Floki.attribute(doc, ".lui-dt-check", "aria-labelledby"),
+              do: text(doc, "##{id}")
+
+        assert [[ada], [alan]] = names
+        assert ada =~ "Ada"
+        assert alan =~ "Alan"
+        assert Floki.find(doc, "[phx-click]:not([phx-value-table=t])") == []
+      end
+    end
+
+    test "the bar comes after the rows, and not when a filter hides them all" do
+      doc = selecting(selected_ids: [1])
+      assert [_] = Floki.find(doc, ".lui-table-wrap ~ .lui-dt-bulkbar")
+      assert Floki.find(selecting(rows: [], selected_ids: [1]), ".lui-dt-bulkbar") == []
+    end
+
+    test "everything can be selected, except some" do
+      doc =
+        selecting(
+          all_matching?: true,
+          excluded_ids: [2],
+          selection_label: "%{count} gewählt",
+          clear_label: "Keine"
+        )
+
+      assert Floki.attribute(doc, "td input[checked]", "phx-value-id") == ["1"]
+      assert text(doc, ".lui-dt-bulkcount") == ["99 gewählt"]
+      assert text(doc, ".lui-dt-bulkbar button") == ["Keine", "Delete"]
+      assert Floki.find(doc, "th input[checked]") == []
+      assert [_] = Floki.find(selecting(all_matching?: true), "th input[checked]")
+
+      none =
+        selecting(all_matching?: true, excluded_ids: [1, 2], meta: meta(%{}, %{total_count: 2}))
+
+      assert Floki.find(none, ".lui-dt-bulkbar") == []
+    end
+
+    test "cards, tiles and lines are marked like a row, with the same events" do
+      for {layout, attrs} <- [
+            {"cards", [card: [entry(:card, [], & &1.name)], card_layout: "tile"]},
+            {"cards", [card: [entry(:card, [], & &1.name)]]},
+            {"list", [list_item: [entry(:list_item, [], & &1.name)]]}
+          ] do
+        doc = selecting([active_view: layout, target: "#here", selected_ids: [1]] ++ attrs)
+        assert Floki.find(doc, "[phx-click]:not([phx-target='#here'])") == []
+
+        doc =
+          selecting(
+            [active_view: layout, all_matching?: true, excluded_ids: [2], current_id: 2] ++ attrs
+          )
+
+        assert text(doc, "[aria-current=true].lui-row-current") == ["Alan"]
+
+        assert text(doc, ".lui-row-selected") == ["Ada"]
+        assert Floki.attribute(doc, ".lui-dt-check[checked]", "phx-value-id") == ["1"]
+      end
+    end
+
+    test "every row is marked when everything but one is selected" do
+      doc = selecting(all_matching?: true, excluded_ids: [2])
+      assert text(doc, ".lui-tr-selected") == ["Ada 36"]
+    end
+
+    test "the header box of a stream follows all_matching?, as its rows are not known" do
+      stream = Phoenix.LiveView.LiveStream.new(:rows, 0, @rows, [])
+      assert [_] = Floki.find(selecting(rows: stream, all_matching?: true), "th input[checked]")
+      assert Floki.find(selecting(rows: stream, selected_ids: [1, 2]), "th input[checked]") == []
+    end
+
+    test "row_id names a row that has no id" do
+      doc =
+        selecting(
+          rows: [%{name: "Ada", age: 1}],
+          row_id: & &1.name,
+          selected_ids: ["Ada"],
+          current_id: "Ada"
+        )
+
+      assert Floki.attribute(doc, "td input[checked]", "phx-value-id") == ["Ada"]
+      assert text(doc, "tr[aria-current=true]:not(.lui-dropdown-item)") == ["Ada 1"]
+    end
+  end
+
+  describe "a row" do
+    test "current_id marks one, whatever type the id has" do
+      doc = doc(current_id: "2")
+      assert text(doc, "tr[aria-current=true].lui-row-current") == ["Alan 41"]
+      assert Floki.find(doc, ".lui-tr-selected") == []
+
+      for layout <- [@list, [active_view: "cards"] ++ @card] do
+        doc = doc([current_id: 2] ++ layout)
+
+        assert [_] =
+                 Floki.find(doc, ".lui-row-current[aria-current=true]:not(.lui-dropdown-item)")
+
+        assert [_] = Floki.find(doc, "[aria-current=true]:not(.lui-dropdown-item)")
+      end
+    end
+
+    test "row_navigate and row_patch are one real link, named by the first cell" do
+      for {attrs, kind} <- [
+            {[
+               row_navigate: &"/p/#{&1.id}",
+               row_patch: &"/x/#{&1.id}",
+               row_click: fn _ -> JS.push("x") end
+             ], "redirect"},
+            {[row_patch: &"/p/#{&1.id}"], "patch"}
+          ],
+          layout <- [[], @list] do
+        doc = doc(attrs ++ layout)
+        assert Floki.attribute(doc, "a.lui-row-link", "href") == ["/p/1", "/p/2"]
+        assert doc |> Floki.attribute("a.lui-row-link", "data-phx-link") |> Enum.uniq() == [kind]
+        [first, _] = Floki.attribute(doc, "a.lui-row-link", "aria-labelledby")
+        assert [name] = text(doc, "##{first}")
+        assert name =~ "Ada"
+        assert Floki.find(doc, "[data-row-click], [tabindex='0'][data-lantern-list-item]") == []
+        assert Floki.find(doc, "[phx-hook=LanternRowClick]") == []
+      end
+    end
+
+    test "row_click runs a command from the row, which is then a tab stop" do
+      doc = doc(row_click: &(&1.id == 1 && JS.push("open", value: %{id: &1.id})))
+      assert Floki.attribute(doc, "#t", "phx-hook") == ["LanternRowClick"]
+      assert text(doc, "tr[tabindex='0'].lui-row-linked") == ["Ada 36"]
+      assert [command] = Floki.attribute(doc, "tr", "data-row-click")
+      assert command =~ "open"
+      assert Floki.find(doc, "a.lui-row-link") == []
+
+      for layout <- [@list, [active_view: "cards", card_layout: "tile"] ++ @card] do
+        doc = doc([row_click: &(&1.id == 1 && JS.push("open"))] ++ layout)
+
+        assert [_] =
+                 Floki.find(doc, "[data-row-click][tabindex='0'].lui-row-linked")
+
+        assert [_] = Floki.find(doc, "[data-row-click]")
+
+        assert length(Floki.find(doc, "[data-lantern-list-item]")) ==
+                 if(layout == @list, do: 1, else: 0)
+      end
+    end
+
+    test "nothing about a plain row says that it can be clicked" do
+      assert Floki.find(doc(), "#t[phx-hook], .lui-row-linked, .lui-row-link, tr[tabindex]") == []
+    end
+
+    test "row_toggle opens a detail across the table" do
+      doc =
+        doc(
+          row_toggle: &JS.push("toggle", value: %{id: &1.id}),
+          row_expanded: &(&1.id == 2),
+          row_detail: [entry(:row_detail, [], &"about #{&1.name}")],
+          group: [{"One", [hd(@rows)]}, {"Two", tl(@rows)}],
+          placeholder: [entry(:placeholder, label: "Add", event: "add")],
+          column_settings: true,
+          target: "#here"
+        )
+
+      assert Floki.attribute(doc, "[scope=rowgroup], .lui-tr-placeholder td", "colspan") ==
+               ["3", "3", "3"]
+
+      # The button is the first cell, so the second column is the third one.
+      assert Floki.attribute(doc, "[data-part=column-toggle]", "data-cell") == ["3"]
+      assert Floki.find(doc, "[phx-click=add]:not([phx-target='#here'])") == []
+
+      assert [closed, open] = Floki.find(doc, "button[aria-label=Details]")
+      assert Floki.raw_html(closed) =~ icon("chevron-right")
+      assert Floki.raw_html(open) =~ icon("chevron-down")
+
+      assert Floki.attribute(doc, "button[aria-label=Details]", "aria-expanded") == [
+               "false",
+               "true"
+             ]
+
+      # The other detail is not on the page, so nothing may point at it.
+      assert Floki.attribute(doc, "button[aria-label=Details]", "aria-controls") == [
+               "t-row-2-detail"
+             ]
+
+      assert text(doc, "tr#t-row-2-detail > td[colspan='3']") == ["about Alan"]
+      assert Floki.find(doc, "#t-row-1-detail") == []
+    end
+  end
+
+  test "the overview folds, and shows numbers and content of your own" do
+    doc =
+      doc(
+        overview: [entry(:overview, [], fn _ -> "A chart" end)],
+        stat: [
+          entry(:stat,
+            label: "Open",
+            value: 18,
+            subtitle: "Today",
+            href: "/open",
+            inner_block: nil
+          ),
+          entry(:stat, [label: "Own", value: 1], fn _ -> "two" end)
+        ]
       )
 
-    [current] = Regex.scan(~r/<tr[^>]*aria-current="true"[^>]*>/, html)
-    assert hd(current) =~ "lui-row-current"
-    refute hd(current) =~ "lui-tr-selected"
-    assert [_] = Regex.scan(~r/lui-row-current/, html)
+    assert Floki.attribute(doc, "#t-overview", "phx-hook") == ["LanternCollapse"]
+    assert Floki.attribute(doc, "#t-overview button", "aria-controls") == ["t-overview-body"]
+    assert [body] = text(doc, "#t-overview-body")
+    assert body =~ "A chart"
+    assert body =~ "18"
+    assert body =~ "two"
+    assert Floki.attribute(doc, "#t-overview a", "href") == ["/open"]
+    assert Floki.find(doc(), "#t-overview") == []
   end
 
-  test "renders title, sortable header, rows, row actions, pagination" do
-    html = render(&table/1, %{rows: rows(), meta: @meta, selected: MapSet.new()})
+  describe "expandable" do
+    test "a button goes to the whole window and back, and keeps the query" do
+      for {expanded, name, param} <- [
+            {false, "Expand table", "1"},
+            {true, "Exit expand", nil},
+            {nil, "Expand table", "1"}
+          ] do
+        doc =
+          doc(
+            expandable: true,
+            expanded: expanded,
+            overview: [entry(:overview)],
+            meta: meta(%{"order_by" => ["age"]})
+          )
 
-    assert html =~ "Orders"
-    # sortable header toggles :name asc -> desc, keeps filters, drops page
-    assert html =~ "order_directions[]=desc"
-    assert html =~ "filters[0][field]=status"
-    refute html =~ ~r/lui-th-sort[^>]*href="[^"]*page=/
-    # sort indicator on the active column
-    assert html =~ "↑"
-    assert html =~ "Ada"
-    assert html =~ "ACT-1"
-    # pagination present with meta paging
-    assert html =~ "100 results"
-    assert html =~ "page=3"
+        query = href(doc, "a[aria-label='#{name}']")
+        assert query["expand"] == param
+        assert [link] = Floki.find(doc, "[data-part=expand]")
+        name = if expanded, do: "arrows-pointing-in", else: "arrows-pointing-out"
+        assert Floki.raw_html(link) =~ icon(name)
+        assert text(doc, "[role=tooltip] kbd") == [if(expanded, do: "Esc", else: "⇧E")]
+        assert Floki.attribute(doc, "#t-chrome", "data-expandable") == ["true"]
+        assert query["order_by"] == ["age"]
+
+        assert length(Floki.find(doc, "#t.lui-datatable-expanded")) ==
+                 if(expanded, do: 1, else: 0)
+
+        assert length(Floki.find(doc, "#t-overview[hidden]")) == if(expanded, do: 1, else: 0)
+
+        assert Floki.attribute(doc, "#t-chrome", "data-expanded") ==
+                 if(expanded, do: ["true"], else: [])
+      end
+    end
+
+    test "paging stays expanded" do
+      assert %{"expand" => "1"} =
+               href(doc(expandable: true, expanded: true), "a[aria-label='Next page']")
+    end
+
+    test "expanded alone does nothing" do
+      doc = doc(expanded: true, search_field: :name)
+      assert Floki.find(doc, ".lui-datatable-expanded, [data-expandable], [data-expanded]") == []
+    end
   end
 
-  # ── aria-sort contract ────────────────────────────────────────────────────
-  # ARIA puts the sort state on the header *cell*, not on the inner control, and
-  # only on columns that actually sort. The glyph alone told a sighted user which
-  # column was sorted and told a screen-reader user nothing.
+  test "row_menu is a named button that opens the actions" do
+    assigns = %{}
 
-  defp sorted_table(assigns) do
-    ~H"""
-    <DataTable.data_table
-      id="s"
-      rows={@rows}
-      meta={@meta}
-      path="/orders"
-      selected_ids={@selected}
-      show_checkboxes={false}
-    >
-      <:col :let={r} label="Name" field={:name} sortable>{r.name}</:col>
-      <:col :let={r} label="ID" field={:id} sortable>{r.id}</:col>
-      <:col :let={r} label="Plain">{r.name}</:col>
-    </DataTable.data_table>
-    """
-  end
+    doc =
+      ~H"""
+      <.row_menu id="m" label="Actions for Ada" class="wide" data-x="1">
+        <button>Edit</button>
+      </.row_menu>
+      <.row_menu id="n"><button>Edit</button></.row_menu>
+      """
+      |> rendered_to_string()
+      |> Floki.parse_document!()
 
-  defp header_aria_sorts(meta) do
-    render(&sorted_table/1, %{rows: rows(), meta: meta, selected: MapSet.new()})
-    |> Floki.parse_fragment!()
-    |> Floki.find("th.lui-th")
-    |> Enum.map(&(Floki.attribute(&1, "aria-sort") |> List.first()))
-  end
-
-  defp meta_ordered(dirs) do
-    %{@meta | flop: %{page_size: 25, order_by: [:name], order_directions: dirs}}
-  end
-
-  test "sortable headers expose aria-sort; plain headers expose none at all" do
-    # Name is the active asc sort, ID is sortable but inactive, Plain is not sortable.
-    assert header_aria_sorts(meta_ordered([:asc])) == ["ascending", "none", nil]
-    assert header_aria_sorts(meta_ordered([:desc])) == ["descending", "none", nil]
-  end
-
-  test "aria-sort lives on the th, never on the inner sort link" do
-    html = render(&sorted_table/1, %{rows: rows(), meta: @meta, selected: MapSet.new()})
-    doc = Floki.parse_fragment!(html)
-
-    assert Floki.find(doc, "a.lui-th-sort[aria-sort]") == []
-    assert Floki.find(doc, "th[aria-sort]") != []
-  end
-
-  test "sort_direction/2 is the single source the glyph indicator derives from" do
-    assert DataTable.sort_direction(meta_ordered([:asc]), :name) == "ascending"
-    assert DataTable.sort_direction(meta_ordered([:desc]), :name) == "descending"
-    assert DataTable.sort_direction(meta_ordered([:asc]), :id) == "none"
-
-    assert DataTable.sort_indicator(meta_ordered([:asc]), :name) == "↑"
-    assert DataTable.sort_indicator(meta_ordered([:desc]), :name) == "↓"
-    assert DataTable.sort_indicator(meta_ordered([:asc]), :id) == ""
-  end
-
-  test "fill mode adds lui-datatable-fill; default does not" do
-    off = render(&table/1, %{rows: rows(), meta: @meta, selected: MapSet.new()})
-    refute off =~ "lui-datatable-fill"
-
-    on =
-      render(
-        fn assigns ->
-          ~H"""
-          <DataTable.data_table id="t" fill rows={@rows} meta={@meta} path="/o" selected_ids={@selected}>
-            <:col :let={r} label="Name">{r.name}</:col>
-          </DataTable.data_table>
-          """
-        end,
-        %{rows: rows(), meta: @meta, selected: MapSet.new()}
-      )
-
-    assert on =~ "lui-datatable-fill"
-  end
-
-  test "the table wrap contains absolutely placed cell content" do
-    css = File.read!("priv/static/lantern_ui.css")
-
-    # An sr-only cell label is position:absolute; an unpositioned scroller does not
-    # clip it, so a sideways-scrolling table widened the whole page on a phone.
-    assert css =~ ~r/\.lui-table-wrap \{ container-type: inline-size; position: relative; \}/
-  end
-
-  test "the compact app bar clips its breadcrumb instead of running under the actions" do
-    css = File.read!("priv/static/lantern_ui.css")
-
-    assert css =~
-             ~r/\.lui-app\[data-compact\] \.lui-appbar-header \.lui-breadcrumb \{ overflow: hidden; \}/
-
-    assert css =~
-             ~r/@media \(max-width: 40rem\) \{\n  \.lui-app\[data-compact\] \.lui-appbar-header \.lui-breadcrumb-item:not\(:last-child\)/
-  end
-
-  test "fill CSS scrolls list and cards, not only the table wrap" do
-    css = File.read!("priv/static/lantern_ui.css")
-
-    # All three row surfaces share the remaining-height + internal-scroll contract.
-    assert css =~ ~r/\.lui-datatable-fill > \.lui-table-wrap,/
-    assert css =~ ~r/\.lui-datatable-fill > \.lui-dt-list,/
-    assert css =~ ~r/\.lui-datatable-fill > \.lui-dt-cards \{/
-
-    # Pagination and chrome must not shrink when the rows area claims remaining height.
-    assert css =~ ~r/\.lui-datatable-fill > \.lui-dt-pagination \{/
-
-    # Nested fill tables (page_layout wrapping the table) still drop the 4rem
-    # main gutter; a child combinator would miss them.
-    assert css =~ ~r/\.lui-app-main:has\(\.lui-datatable-fill\) \{ padding-bottom: 1\.5rem; \}/
-    refute css =~ ~r/\.lui-app-main:has\(> \.lui-datatable-fill\)/
-  end
-
-  test "selection: checkboxes, selected row class, bulk bar + events" do
-    html = render(&table/1, %{rows: rows(), meta: @meta, selected: MapSet.new([1])})
-
-    assert html =~ ~s(phx-click="toggle_select")
-    assert html =~ ~s(phx-value-id="1")
-    assert html =~ ~s(phx-click="select_all_page")
-    assert html =~ "lui-tr-selected"
-    assert html =~ "1 selected"
-    assert html =~ ~s(phx-click="bulk-delete")
-    assert html =~ ~s(phx-click="clear_selection")
-    assert html =~ "data-indeterminate"
-
-    all = MapSet.new(rows(), & &1.id)
-    refute render(&table/1, %{rows: rows(), meta: @meta, selected: all}) =~ "data-indeterminate"
-  end
-
-  test "no bulk bar when nothing selected" do
-    html = render(&table/1, %{rows: rows(), meta: @meta, selected: MapSet.new()})
-    refute html =~ "lui-dt-bulkbar"
-    refute html =~ "data-indeterminate"
-  end
-
-  test "empty slot renders outside the scrolling table wrap" do
-    html = render(&table/1, %{rows: [], meta: @meta, selected: MapSet.new()})
-    doc = Floki.parse_fragment!(html)
-    assert doc |> Floki.find(".lui-dt-empty") |> Floki.text() =~ "NOTHING"
-    refute doc |> Floki.find(".lui-table-wrap") |> Floki.text() =~ "NOTHING"
-  end
-
-  test "placeholder row spans checkbox, columns, and row actions" do
-    html =
-      render(
-        fn assigns ->
-          ~H"""
-          <DataTable.data_table id="t" rows={@rows} meta={@meta} path="/orders">
-            <:col :let={r} label="Name">{r.name}</:col>
-            <:col :let={r} label="ID">{r.id}</:col>
-            <:row_action :let={r}>ACT-{r.id}</:row_action>
-            <:placeholder label="Add order" kbd="A" event="add_order" />
-          </DataTable.data_table>
-          """
-        end,
-        %{rows: rows(), meta: @meta}
-      )
-
-    doc = Floki.parse_fragment!(html)
-    [cell] = Floki.find(doc, "tr[data-placeholder] td")
-    assert Floki.attribute(cell, "colspan") == ["4"]
-    [button] = Floki.find(doc, "tr[data-placeholder] button")
-    assert Floki.attribute(button, "phx-click") == ["add_order"]
-    assert Floki.attribute(button, "phx-window-keydown") == ["add_order"]
-    assert Floki.attribute(button, "phx-key") == ["a"]
-    assert Floki.attribute(button, "disabled") == []
-    assert Floki.attribute(button, "aria-disabled") == []
-    assert html =~ "Ada"
-    assert html =~ "Add order"
-  end
-
-  test "placeholder without an empty slot is the empty-add intent" do
-    html =
-      render(
-        fn assigns ->
-          ~H"""
-          <DataTable.data_table id="t" rows={[]} meta={@meta} path="/orders" show_checkboxes={false}>
-            <:col :let={r} label="Name">{r.name}</:col>
-            <:placeholder label="Add order" event="add_order" />
-          </DataTable.data_table>
-          """
-        end,
-        %{meta: @meta}
-      )
-
-    refute html =~ "Nothing here yet"
-    refute html =~ "lui-dt-empty"
-    assert html =~ "lui-tr-placeholder"
-    assert html =~ "Add order"
-  end
-
-  test "sort_path toggles and resets direction" do
-    assert DataTable.sort_path("/x", @meta, :name) =~ "order_directions[]=desc"
-    assert DataTable.sort_path("/x", @meta, :other) =~ "order_directions[]=asc"
-    assert DataTable.sort_path("/x", @meta, :other) =~ "order_by[]=other"
-  end
-
-  test "page_path preserves filters and page_size" do
-    path = DataTable.page_path("/x", @meta, %{page: 3})
-    assert path =~ "page=3"
-    assert path =~ "page_size=25"
-    assert path =~ "filters[0][value]=active"
-  end
-
-  defp stat_table(assigns) do
-    ~H"""
-    <DataTable.data_table id="s" rows={@rows} meta={@meta} path="/orders" selected_ids={@selected}>
-      <:stat label="Total" value="42" icon="hero-check-circle" subtitle="Last 24 hours" />
-      <:stat label="Linked" href="/orders/linked" class="custom-stat">{@linked_value}</:stat>
-      <:col :let={r} label="Name">{r.name}</:col>
-    </DataTable.data_table>
-    """
-  end
-
-  test "stat slot preserves its appearance classes, attributes, and inner content" do
-    html =
-      render(&stat_table/1, %{
-        rows: rows(),
-        meta: @meta,
-        selected: MapSet.new(),
-        linked_value: "custom value"
-      })
-
-    doc = Floki.parse_fragment!(html)
-
-    assert Floki.attribute(Floki.find(doc, ".lui-dt-overview-body"), "data-part") == [
-             "collapse-body"
+    assert Floki.attribute(doc, "button.lui-row-menu-trigger", "aria-label") == [
+             "Actions for Ada",
+             "Row actions"
            ]
 
-    assert Floki.attribute(Floki.find(doc, ".lui-dt-stats"), "class") == ["lui-dt-stats"]
-    assert html =~ "lui-dt-stat-static"
-    assert html =~ "custom-stat"
-    assert html =~ "42"
-    assert html =~ "Last 24 hours"
-    assert html =~ "custom value"
-    assert html =~ "/orders/linked"
+    assert Floki.attribute(doc, "#m", "data-x") == ["1"]
+    assert text(doc, "#m [data-part=content] button") == ["Edit"]
   end
 
-  test "meta without flop/params still works (plain maps)" do
-    meta = %{current_page: 1, total_pages: 1, page_size: nil, total_count: 0}
+  # The space for the bars of a page would push the header over the first rows of such a box.
+  test "in a box that clips, the header leaves no space for the bars of the page" do
+    css = File.read!("priv/static/lantern_ui.css")
+    assert css =~ "top: var(--lui-table-top, 0px)"
 
-    html =
-      render(&table/1, %{rows: [], meta: meta, selected: MapSet.new()})
+    assert [_, parents] =
+             Regex.run(~r/:where\((.*)\) > \.lui-datatable \{\s*--lui-table-top/, css)
 
-    assert html =~ "lui-datatable"
-    assert DataTable.sort_path("/x", meta, :name) =~ "order_by[]=name"
+    refute parents =~ "card"
+    assert length(String.split(css, "--lui-table-top:")) == 3
   end
 
-  # Frozen baseline for the no-:list_item path. Captured from the pre-list-view
-  # markup so additive list work cannot change default table rendering.
-  @baseline_meta %{
-    flop: %{page_size: 25, order_by: [:name], order_directions: [:asc]},
-    params: %{},
-    current_page: 1,
-    total_pages: 1,
-    page_size: 25,
-    total_count: 2
-  }
-
-  defp baseline_table(assigns) do
-    ~H"""
-    <DataTable.data_table
-      id="baseline"
-      rows={@rows}
-      meta={@meta}
-      path="/orders"
-      selected_ids={@selected}
-      show_checkboxes={false}
-    >
-      <:col :let={r} label="Name" field={:name} sortable>{r.name}</:col>
-      <:col :let={r} label="ID">{r.id}</:col>
-      <:row_action :let={r}>ACT-{r.id}</:row_action>
-    </DataTable.data_table>
-    """
+  test "the title is over the overview" do
+    doc = doc(title: "People", overview: [entry(:overview)])
+    assert [_] = Floki.find(doc, ".lui-dt-header + #t-overview")
   end
 
-  # Whitespace-normalized freeze of the default table body. Captured from the
-  # pre-list-view path; any change to headers/rows/actions without :list_item
-  # fails this test.
-  @baseline_table_html """
-  <table class="lui-table"><thead class="lui-thead"><tr><th class="lui-th" scope="col" aria-sort="ascending"><a href="/orders?order_by[]=name&amp;order_directions[]=desc" data-phx-link="patch" data-phx-link-state="push" class="lui-th-sort">Name<span class="lui-th-sort-icon">↑</span></a></th><th class="lui-th" scope="col"><span>ID</span></th><th class="lui-th lui-th-actions" scope="col"></th></tr></thead><tbody class="lui-tbody"><tr class="lui-tr"><td class="lui-td">Ada</td><td class="lui-td">1</td><td class="lui-td lui-td-actions">ACT-1</td></tr><tr class="lui-tr"><td class="lui-td">Alan</td><td class="lui-td">2</td><td class="lui-td lui-td-actions">ACT-2</td></tr></tbody></table>
-  """
+  test "a card is a link, or runs a command, like a row" do
+    card = [active_view: "cards"] ++ @card
+    doc = doc([row_navigate: &"/p/#{&1.id}"] ++ card)
+    assert Floki.attribute(doc, ".lui-dt-card a.lui-row-link", "href") == ["/p/1", "/p/2"]
 
-  defp squash_html(html) do
-    html
-    |> String.replace(~r/\s+/, " ")
-    |> String.replace(~r" (?=<)", "")
-    |> String.replace(~r"(?<=>) ", "")
-    |> String.trim()
+    doc = doc([row_click: fn _ -> JS.push("open") end] ++ card)
+    assert length(Floki.find(doc, ".lui-dt-card[data-row-click][tabindex='0']")) == 2
   end
 
-  test "without :list_item the table path is unchanged (baseline freeze)" do
-    html =
-      render(&baseline_table/1, %{
-        rows: rows(),
-        meta: @baseline_meta,
-        selected: MapSet.new()
-      })
+  # A caller's value is often nil: `selected_ids={@selection && @selection.ids}`.
+  for {name, %{attrs: attrs}} <- DataTable.__components__(),
+      name in [:data_table, :row_menu],
+      %{required: false, type: type, name: attr} <- attrs,
+      type != :global do
+    test "#{name} with #{attr}={nil} is the default" do
+      if unquote(name) == :row_menu do
+        items = [entry(:inner_block, [], fn _ -> "x" end)]
 
-    # No list chrome or list body
-    refute html =~ "lui-dt-list"
-    refute html =~ "List view"
-    refute html =~ "view=list"
-    refute html =~ "lui-dt-viewtoggle"
+        attrs = %{id: "t", inner_block: items}
 
-    # Classic table chrome only
-    assert html =~ ~s(class="lui-table-wrap")
-    assert html =~ ~s(class="lui-thead")
-    assert html =~ ~s(class="lui-tbody")
-    assert html =~ "Ada"
-    assert html =~ "ACT-1"
-    assert html =~ "ACT-2"
+        assert render_component(&row_menu/1, Map.put(attrs, unquote(attr), nil)) ==
+                 render_component(&row_menu/1, attrs)
+      else
+        for layout <- [[], @card ++ [active_view: "cards", card_layout: "tile"], @list] do
+          parts = [
+            expandable: true,
+            column_settings: true,
+            search_field: :name,
+            bulk_action: [entry(:bulk_action, label: "Go")],
+            filter: [entry(:filter, field: :age)]
+          ]
 
-    # Byte-identical freeze of the table markup (whitespace-normalized so HEEx
-    # indentation noise does not mask real structure changes).
-    [_, table_inner] = Regex.run(~r/<table class="lui-table">(.*?)<\/table>/s, html)
-
-    table =
-      table_inner
-      |> String.replace(~r/ data-column-key="[^"]+"/, "")
-      |> String.replace(~r/ data-column-label="[^"]+"/, "")
-      |> then(&squash_html(~s(<table class="lui-table">#{&1}</table>)))
-
-    assert table == squash_html(@baseline_table_html)
+          attrs = Keyword.delete(parts ++ layout, unquote(attr))
+          same = &String.replace(&1, ~r/lui-tooltip-\d+/, "")
+          # `render_component` leaves out the default that `rows` has in a template.
+          default = if unquote(attr) == :rows, do: [rows: []], else: []
+          assert same.(html(attrs ++ [{unquote(attr), nil}])) == same.(html(attrs ++ default))
+        end
+      end
+    end
   end
 
-  defp list_only_table(assigns) do
-    ~H"""
-    <DataTable.data_table
-      id="list-only"
-      rows={@rows}
-      meta={@meta}
-      path="/orders"
-      selected_ids={@selected}
-      view={@view}
-      show_checkboxes={false}
-    >
-      <:list_item :let={r}>
-        <span class="name">{r.name}</span>
-      </:list_item>
-    </DataTable.data_table>
-    """
-  end
-
-  defp list_table(assigns) do
-    ~H"""
-    <DataTable.data_table
-      id="list"
-      rows={@rows}
-      meta={@meta}
-      path="/orders"
-      selected_ids={@selected}
-      view={@view}
-      search_field={:search}
-    >
-      <:col :let={r} label="Name">{r.name}</:col>
-      <:list_item :let={r}>
-        <span class="name">{r.name}</span>
-      </:list_item>
-      <:row_action :let={r}>
-        <button type="button" phx-click="delete" phx-value-id={r.id}>Del-{r.id}</button>
-      </:row_action>
-      <:empty>NOTHING</:empty>
-    </DataTable.data_table>
-    """
-  end
-
-  test "view=list with :list_item renders lui-dt-list and no thead" do
-    html =
-      render(&list_table/1, %{
-        rows: rows(),
-        meta: @meta,
-        selected: MapSet.new(),
-        view: "list"
-      })
-
-    assert html =~ "lui-dt-list"
-    refute html =~ "data-lantern-collapse-scope"
-    assert html =~ "lui-dt-list-row"
-    assert html =~ ~s(class="name")
-    assert html =~ "Ada"
-    assert html =~ "Alan"
-    refute html =~ "lui-thead"
-    refute html =~ "lui-table-wrap"
-    refute html =~ "lui-dt-cards"
-    # toolbar chrome still present in list view
-    assert html =~ "lui-dt-search"
-    assert html =~ "lui-dt-pagination"
-  end
-
-  test ":row_action content still renders in list view" do
-    html =
-      render(&list_table/1, %{
-        rows: rows(),
-        meta: @meta,
-        selected: MapSet.new(),
-        view: "list"
-      })
-
-    assert html =~ "lui-dt-list-actions"
-    assert html =~ "Del-1"
-    assert html =~ "Del-2"
-    assert html =~ ~s(phx-click="delete")
-    # actions sit in their own container, not nested under a row-level anchor
-    refute html =~ ~r/lui-dt-list-row[^>]*>\s*<a/
-  end
-
-  defp cards_table(assigns) do
-    ~H"""
-    <DataTable.data_table
-      id="cards"
-      rows={@rows}
-      meta={@meta}
-      path="/orders"
-      selected_ids={@selected}
-      view="cards"
-    >
-      <:col :let={r} label="Name">{r.name}</:col>
-      <:card :let={r}>CARD-{r.name}</:card>
-      <:empty>NOTHING</:empty>
-    </DataTable.data_table>
-    """
-  end
-
-  defp tile_table(assigns) do
-    ~H"""
-    <DataTable.data_table
-      id="tiles"
-      rows={@rows}
-      meta={@meta}
-      path="/orders"
-      selected_ids={@selected}
-      show_checkboxes
-      active_view={@view}
-      column_settings={false}
-      card_layout="tile"
-      row_click={fn r -> Phoenix.LiveView.JS.push("open", value: %{id: r.id}) end}
-    >
-      <:col :let={r} label="Name">{r.name}</:col>
-      <:card :let={r}>TILE-{r.name}</:card>
-      <:row_action :let={r}><button>ACT-{r.id}</button></:row_action>
-    </DataTable.data_table>
-    """
-  end
-
-  test "column_settings false drops columns/density and inlines the layout switch" do
-    html = render(&tile_table/1, %{rows: rows(), meta: @meta, selected: [1], view: "table"})
-
-    assert html =~ ~s(id="tiles-layout")
-    assert html =~ ~r/>\s*Grid\s*</
-    refute html =~ ~s(id="tiles-display")
-    refute html =~ "Column visibility"
-    refute html =~ "lui-dt-density"
-  end
-
-  test "tile cards carry selection, the row click and overlaid actions" do
-    html = render(&tile_table/1, %{rows: rows(), meta: @meta, selected: [1], view: "cards"})
-
-    assert html =~ ~s(data-card-layout="tile")
-    assert html =~ "TILE-Ada"
-    assert html =~ "lui-dt-card-check"
-    assert html =~ ~r/lui-dt-card-tile[^"]*lui-dt-card-selected/
-    assert html =~ "data-row-click"
-    assert html =~ "ACT-2"
-  end
-
-  test "cards empty uses the :empty slot, matching list and table" do
-    empty = %{@meta | current_page: 1, total_pages: 0, total_count: 0}
-
-    cards =
-      render(&cards_table/1, %{rows: [], meta: empty, selected: MapSet.new()})
-
-    assert cards =~ "NOTHING"
-    refute cards =~ "Nothing here yet"
-
-    list =
-      render(&list_table/1, %{
-        rows: [],
-        meta: empty,
-        selected: MapSet.new(),
-        view: "list"
-      })
-
-    assert list =~ "NOTHING"
-    refute list =~ "Nothing here yet"
-  end
-
-  test "list toggle is absent when no :list_item is given" do
-    html = render(&table/1, %{rows: rows(), meta: @meta, selected: MapSet.new()})
-    refute html =~ "List view"
-    refute html =~ "view=list"
-    refute html =~ "lui-dt-viewtoggle"
-  end
-
-  test "list toggle appears only when :list_item is given" do
-    html =
-      render(&list_table/1, %{
-        rows: rows(),
-        meta: @meta,
-        selected: MapSet.new(),
-        view: "table"
-      })
-
-    assert html =~ ~s(id="list-display")
-    assert html =~ "List"
-    assert html =~ "view=list"
-    # Grid is absent without :card.
-    refute html =~ "Grid"
-  end
-
-  test "list-only with no :col renders list and no viewtoggle" do
-    html =
-      render(&list_only_table/1, %{
-        rows: rows(),
-        meta: @meta,
-        selected: MapSet.new(),
-        view: "list"
-      })
-
-    assert html =~ "lui-dt-list"
-    assert html =~ "Ada"
-    refute html =~ "lui-dt-viewtoggle"
-    refute html =~ "lui-thead"
-    refute html =~ "lui-table-wrap"
-  end
-
-  test "list-only coerces view=table to list when there is no :col" do
-    html =
-      render(&list_only_table/1, %{
-        rows: rows(),
-        meta: @meta,
-        selected: MapSet.new(),
-        view: "table"
-      })
-
-    assert html =~ "lui-dt-list"
-    refute html =~ "lui-table-wrap"
-    refute html =~ "lui-dt-viewtoggle"
-  end
-
-  test "views=[list] hides the toggle even when :col is present" do
-    html =
-      render(
-        fn assigns ->
-          ~H"""
-          <DataTable.data_table
-            id="pinned-list"
-            rows={@rows}
-            meta={@meta}
-            path="/orders"
-            selected_ids={@selected}
-            view="list"
-            views={["list"]}
-            show_checkboxes={false}
-          >
-            <:col :let={r} label="Name">{r.name}</:col>
-            <:list_item :let={r}>{r.name}</:list_item>
-          </DataTable.data_table>
-          """
-        end,
-        %{rows: rows(), meta: @meta, selected: MapSet.new()}
-      )
-
-    assert html =~ "lui-dt-list"
-    refute html =~ "lui-dt-viewtoggle"
-    refute html =~ "lui-table-wrap"
-  end
-
-  test "exactly one view renders at a time" do
-    base = %{rows: rows(), meta: @meta, selected: MapSet.new()}
-
-    list_html = render(&list_table/1, Map.put(base, :view, "list"))
-    assert list_html =~ "lui-dt-list"
-    refute list_html =~ "lui-table-wrap"
-    refute list_html =~ "lui-dt-cards"
-
-    table_html = render(&list_table/1, Map.put(base, :view, "table"))
-    assert table_html =~ "lui-table-wrap"
-    refute table_html =~ "lui-dt-list"
-    refute table_html =~ "lui-dt-cards"
-
-    both =
-      render(
-        fn assigns ->
-          ~H"""
-          <DataTable.data_table
-            id="both"
-            rows={@rows}
-            meta={@meta}
-            path="/orders"
-            selected_ids={@selected}
-            view={@view}
-          >
-            <:col :let={r} label="Name">{r.name}</:col>
-            <:card :let={r}>CARD-{r.name}</:card>
-            <:list_item :let={r}>LIST-{r.name}</:list_item>
-          </DataTable.data_table>
-          """
-        end,
-        Map.put(base, :view, "cards")
-      )
-
-    assert both =~ "CARD-Ada"
-    assert both =~ "lui-dt-cards"
-    refute both =~ "lui-dt-list"
-    refute both =~ "lui-table-wrap"
-    refute both =~ "LIST-Ada"
-  end
-
-  describe "flush and the pagination bar" do
-    defp plain_table(assigns) do
+  describe "a patch" do
+    defp page(assigns) do
       ~H"""
-      <DataTable.data_table
+      <.data_table
         id="t"
         rows={@rows}
         meta={@meta}
-        path="/orders"
-        selected_ids={@selected}
-        flush={@flush}
+        path="/people"
+        selected_ids={@selected_ids}
+        current_id={@current_id}
+        search_field={:name}
       >
-        <:col :let={r} label="Name">{r.name}</:col>
-        <:empty>NOTHING</:empty>
-      </DataTable.data_table>
-      """
-    end
-
-    test "flush marks the root so the panel chrome can be dropped" do
-      base = %{rows: rows(), meta: @meta, selected: MapSet.new()}
-
-      refute render(&plain_table/1, Map.put(base, :flush, false)) =~ "lui-datatable-flush"
-      assert render(&plain_table/1, Map.put(base, :flush, true)) =~ "lui-datatable-flush"
-    end
-
-    test "the bar shows on a single page, because it carries the result count" do
-      single = %{@meta | current_page: 1, total_pages: 1, total_count: 6}
-
-      html =
-        render(&plain_table/1, %{rows: rows(), meta: single, selected: MapSet.new(), flush: false})
-
-      assert html =~ "lui-dt-pagination"
-      assert html =~ "6 results"
-    end
-
-    test "an empty table has no count to report, so it has no bar" do
-      empty = %{@meta | current_page: 1, total_pages: 0, total_count: 0}
-
-      html =
-        render(&plain_table/1, %{rows: [], meta: empty, selected: MapSet.new(), flush: false})
-
-      assert html =~ "NOTHING"
-      refute html =~ "lui-dt-pagination"
-    end
-  end
-
-  describe "filter preset tabs" do
-    defp tabbed(assigns) do
-      ~H"""
-      <DataTable.data_table
-        id="t"
-        rows={@rows}
-        meta={@meta}
-        path="/orders"
-        selected_ids={MapSet.new()}
-        search_field={:search}
-      >
+        <:filter field={:age} label="Age" options={[1, 2]} />
         <:tab label="All" />
-        <:tab label="Active" filters={[%{field: "status", value: "active"}]} />
-        <:col :let={r} label="Name">{r.name}</:col>
-      </DataTable.data_table>
+        <:col :let={row} label="Name" field={:name} sortable>{row.name}</:col>
+        <:col :let={row} label="Age" field={:age} sortable>{row.age}</:col>
+        <:bulk_action label="Delete" event="delete" />
+      </.data_table>
       """
     end
 
-    defp meta_with(filters), do: %{@meta | params: %{"filters" => filters}}
+    defp patch(changes, before \\ %{}) do
+      rows = for i <- 1..50, do: %{id: i, name: "Row #{i}", age: i}
+      assigns = %{__changed__: nil, rows: rows, meta: meta(), selected_ids: [], current_id: nil}
+      assigns = Map.merge(assigns, before)
 
-    # The label of whichever tab is marked selected.
-    defp selected_tab(html) do
-      Regex.scan(~r/aria-selected="(true|false)">\s*(\w+)/, html)
-      |> Enum.find_value(fn [_, sel, label] -> sel == "true" && label end)
+      {first, prints, components} =
+        Diff.render(%Socket{}, page(assigns), Diff.new_fingerprints(), Diff.new_components())
+
+      changed = Map.new(changes, fn {key, _} -> {key, true} end)
+      assigns = assigns |> Map.merge(Map.new(changes)) |> Map.put(:__changed__, changed)
+      {diff, _, _} = Diff.render(%Socket{}, page(assigns), prints, components)
+
+      {byte_size(Jason.encode!(diff)), byte_size(Jason.encode!(first)),
+       inspect(diff, limit: :infinity)}
     end
 
-    test "the tab matching the current filters is the active one" do
-      filtered = meta_with(%{"0" => %{"field" => "status", "value" => "active"}})
-
-      assert render(&tabbed/1, %{rows: rows(), meta: filtered}) |> selected_tab() == "Active"
-      assert render(&tabbed/1, %{rows: rows(), meta: meta_with(%{})}) |> selected_tab() == "All"
+    test "of one row sends that row, not the toolbar, the headers or the other rows" do
+      rows = for i <- 1..50, do: %{id: i, name: "Row #{i}", age: if(i == 11, do: 999, else: i)}
+      {size, _first, diff} = patch(rows: rows)
+      assert diff =~ "999"
+      refute diff =~ "Row 12"
+      assert size < 500
     end
 
-    test "an open search survives a tab click, and does not stop a tab matching" do
-      searching =
-        meta_with(%{
-          "0" => %{"field" => "status", "value" => "active"},
-          "1" => %{"field" => "search", "value" => "ada"}
-        })
+    test "of the page sends the links of the pages and headers, and no row" do
+      {size, first, diff} = patch(meta: meta(%{}, %{current_page: 3}))
+      assert diff =~ "page=4"
+      refute diff =~ "Row 1"
+      assert size < first / 10
+    end
 
-      html = render(&tabbed/1, %{rows: rows(), meta: searching})
+    test "of the selection sends the rows that it marks" do
+      {size, _first, diff} = patch([selected_ids: [1, 7]], %{selected_ids: [1]})
+      assert diff =~ "lui-tr-selected"
+      refute diff =~ "Row 7"
+      # With every row in it this was over 2,000.
+      assert size < 500
+    end
 
-      # the search is not a slice, so it does not disqualify the Active tab
-      assert selected_tab(html) == "Active"
-
-      # and every tab link carries it forward, the unfiltered one included
-      assert html =~ ~s(href="/orders?filters[0][field]=search&amp;filters[0][value]=ada")
-
-      assert html =~
-               ~s(href="/orders?filters[0][field]=status&amp;filters[0][value]=active) <>
-                 ~s(&amp;filters[1][field]=search&amp;filters[1][value]=ada")
+    test "of the marked row sends no text of any row" do
+      {_size, _first, diff} = patch(current_id: 7)
+      assert diff =~ "lui-row-current"
+      refute diff =~ "Row 1"
     end
   end
 
-  defp cards_actions_table(assigns) do
-    ~H"""
-    <DataTable.data_table id="cards" rows={@rows} meta={@meta} path="/orders" view="cards">
-      <:col :let={r} label="Name" hide_below="md">{r.name}</:col>
-      <:card :let={r}>CARD-{r.name}</:card>
-      <:row_action :let={r}>ACT-{r.id}</:row_action>
-    </DataTable.data_table>
-    """
+  defmodule StreamLive do
+    use Phoenix.LiveView
+    use LanternUI
+
+    # A row has one DOM id, so each table on the page has a stream of its own.
+    @streams [:people, :plain, :lines, :tiles]
+
+    def mount(_params, _session, socket) do
+      rows = [%{id: 1, name: "Ada"}, %{id: 2, name: "Alan"}]
+      {:ok, socket |> assign(count: 2) |> each(&stream(&1, &2, rows))}
+    end
+
+    def handle_info({:insert, row, opts}, socket),
+      do:
+        {:noreply, socket |> update(:count, &(&1 + 1)) |> each(&stream_insert(&1, &2, row, opts))}
+
+    def handle_info({:update, row}, socket),
+      do: {:noreply, each(socket, &stream_insert(&1, &2, row))}
+
+    def handle_info({:delete, row}, socket),
+      do: {:noreply, socket |> update(:count, &(&1 - 1)) |> each(&stream_delete(&1, &2, row))}
+
+    defp each(socket, fun), do: Enum.reduce(@streams, socket, &fun.(&2, &1))
+
+    def render(assigns) do
+      ~H"""
+      <.data_table
+        id="data"
+        rows={@streams.people}
+        meta={%{total_count: @count, current_page: 1, total_pages: 1}}
+        path="/"
+        show_checkboxes
+        row_navigate={&"/p/#{&1.id}"}
+      >
+        <:col :let={person} label="Name">{person.name}</:col>
+        <:empty>Nobody</:empty>
+      </.data_table>
+      <.table id="plain">
+        <.table_body id="plain-rows" phx-update="stream">
+          <.table_row :for={{id, person} <- @streams.plain} id={id}>
+            <:cell>{person.name}</:cell>
+          </.table_row>
+        </.table_body>
+      </.table>
+      <.data_table
+        :for={
+          {view, id, rows} <- [
+            {"list", "list", @streams.lines},
+            {"cards", "grid", @streams.tiles}
+          ]
+        }
+        id={id}
+        rows={rows}
+        meta={%{total_count: @count, current_page: 1, total_pages: 1}}
+        path="/"
+        active_view={view}
+      >
+        <:list_item :let={person}>{person.name}</:list_item>
+        <:card :let={person}>{person.name}</:card>
+      </.data_table>
+      """
+    end
   end
 
-  test ":row_action renders on each card, beside the card content" do
-    html = render(&cards_actions_table/1, %{rows: rows(), meta: @meta})
-    cards = html |> Floki.parse_fragment!() |> Floki.find(".lui-dt-card")
-    assert length(cards) == 2
-    assert Floki.find(cards, ".lui-dt-card-main") |> Floki.text() =~ "CARD-Ada"
-    assert Floki.find(cards, ".lui-dt-card-actions") |> Floki.text() =~ "ACT-1"
+  describe "a stream" do
+    @endpoint LanternUI.TestEndpoint
+    @tables ["#data-rows > tr", "#plain-rows > tr", "#list-rows > div", "#grid-rows > div"]
+
+    setup do
+      {:ok, view, _html} = live_isolated(Phoenix.ConnTest.build_conn(), StreamLive)
+      %{view: view}
+    end
+
+    defp names(view, rows) do
+      view |> render() |> Floki.parse_document!() |> text(rows)
+    end
+
+    test "inserts, updates and deletes one row, in a table and in every layout", %{view: view} do
+      for rows <- @tables, do: assert(names(view, rows) == ["Ada", "Alan"])
+
+      send(view.pid, {:insert, %{id: 3, name: "Grace"}, at: 0})
+
+      for rows <- @tables, do: assert(names(view, rows) == ["Grace", "Ada", "Alan"])
+
+      send(view.pid, {:update, %{id: 1, name: "Ada L."}})
+      send(view.pid, {:delete, %{id: 2}})
+
+      for rows <- @tables, do: assert(names(view, rows) == ["Grace", "Ada L."])
+    end
+
+    test "is empty when the count is, and full again after", %{view: view} do
+      assert names(view, ".lui-dt-empty") == []
+      send(view.pid, {:delete, %{id: 1}})
+      send(view.pid, {:delete, %{id: 2}})
+      assert names(view, "#data .lui-dt-empty") == ["Nobody"]
+      assert names(view, "#data-rows > tr") == []
+      send(view.pid, {:insert, %{id: 4, name: "Edith"}, []})
+      assert names(view, "#data .lui-dt-empty") == []
+      assert names(view, "#data-rows > tr") == ["Edith"]
+    end
+
+    test "each row has one link and one checkbox with its id", %{view: view} do
+      doc = view |> render() |> Floki.parse_document!()
+      assert Floki.attribute(doc, "#data-rows a", "href") == ["/p/1", "/p/2"]
+      assert Floki.attribute(doc, "#data-rows input", "phx-value-id") == ["1", "2"]
+    end
   end
 
-  test "hide_below marks the column's header and body cells" do
-    html = render(&hide_table/1, %{rows: rows(), meta: @meta})
-    doc = Floki.parse_fragment!(html)
-    assert doc |> Floki.find(~s(th[data-hide-below="md"])) |> length() == 1
-    assert doc |> Floki.find(~s(td[data-hide-below="md"])) |> length() == 2
-    assert doc |> Floki.find("[data-hide-below]") |> length() == 3
-  end
-
-  defp hide_table(assigns) do
-    ~H"""
-    <DataTable.data_table id="t" rows={@rows} meta={@meta} path="/orders">
-      <:col :let={r} label="Name">{r.name}</:col>
-      <:col :let={r} label="ID" hide_below="md">{r.id}</:col>
-    </DataTable.data_table>
-    """
-  end
-
-  defp row_menu_fixture(assigns) do
-    ~H"""
-    <DataTable.row_menu id="m1"><button>Edit</button></DataTable.row_menu>
-    """
-  end
-
-  test "row_menu trigger has an accessible name and the 40px target class" do
-    html = render(&row_menu_fixture/1, %{})
-    [trigger] = html |> Floki.parse_fragment!() |> Floki.find("button.lui-row-menu-trigger")
-    assert Floki.attribute(trigger, "aria-label") == ["Row actions"]
+  # The Tailwind file declares these for apps that had them. In the plain theme they would turn
+  # the chips into pills and put a shadow under the active tab.
+  test "the plain theme leaves chips and tabs as they are" do
+    theme = File.read!("priv/static/lantern_ui_theme.css")
+    refute theme =~ ~r/--lantern-(radius-full|shadow-sm|shadow-lg):/
   end
 end

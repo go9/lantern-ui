@@ -184,20 +184,57 @@ defmodule LanternUI.TreeTest do
       assert html =~ "failed"
     end
 
-    test "empty slot renders inside the tree when there are no items" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <Tree.tree id="empty" label="Sources">
-            <:empty><span class="empty-copy">No sources</span></:empty>
-          </Tree.tree>
-          """
-        end)
+    test "the empty slot stands beside the tree, and CSS shows it only without items" do
+      doc = fn ids ->
+        render(
+          fn assigns ->
+            ~H"""
+            <Tree.tree :let={t} id="x" label="X" class="mine">
+              <Tree.tree_item :for={id <- @ids} tree={t} id={id} label={id} />
+              <:empty>No files</:empty>
+            </Tree.tree>
+            """
+          end,
+          %{ids: ids}
+        )
+        |> Floki.parse_fragment!()
+      end
 
-      assert html =~ ~s(role="tree")
-      assert html =~ ~s(class="lui-tree-empty")
-      assert html =~ "No sources"
-      refute html =~ ~s(role="treeitem")
+      assert doc.(~w(a b)) |> Floki.find("#x[role=tree] [role=treeitem]") |> length() == 2
+
+      for ids <- [[], ~w(a b)] do
+        empty = Floki.find(doc.(ids), "#x + .lui-tree-empty")
+        assert Floki.text(empty) =~ "No files"
+        assert Floki.attribute(empty, "class") == ["lui-tree-empty mine"]
+      end
+
+      css = File.read!("priv/static/lantern_ui.css")
+
+      assert css =~ """
+             .lui-tree:has(.lui-tree-item) + .lui-tree-empty,
+             .lui-tree:not(:has(.lui-tree-item)):has(+ .lui-tree-empty) { display: none; }
+             """
+    end
+
+    test "only a tree with no current item is a tab stop itself, until the hook takes over" do
+      tab_stops = fn current ->
+        render(
+          fn assigns ->
+            ~H"""
+            <Tree.tree :let={t} id="x" label="X" current_id={@current} expanded_ids={nil}>
+              <Tree.tree_item tree={t} id="a" label="A" disabled={nil} state={nil} />
+            </Tree.tree>
+            """
+          end,
+          %{current: current}
+        )
+        |> Floki.parse_fragment!()
+        |> Floki.find("[tabindex='0']")
+        |> Enum.flat_map(&Floki.attribute(&1, "id"))
+      end
+
+      assert tab_stops.(nil) == ["x"]
+      assert tab_stops.("a") == ["a"]
     end
 
     test "consumer classes merge base-first and rest attrs pass through" do

@@ -9,7 +9,32 @@ All notable changes to this project are documented here. The format follows
 ### Added
 - `button`: `kbd` also shows on a button with text. It did nothing there.
 - `button`: `popovertarget`, `popovertargetaction`, `command`, `commandfor`, `formaction`, `formnovalidate` and `replace` are accepted without a warning.
+- `button`: every variant gets a shade darker (lighter in dark mode) while the mouse is down.
 - Tokens `--lantern-danger-fg` (now also per mode) and `--lantern-info-fg`: the text on a solid fill.
+- `stat_card` and `stat_grid`: `navigate`, `patch` and global attributes.
+- `alert`: `closable` shows the close button, which is 24px and has a focus ring.
+- `loading`: `variant="dots"`.
+- `time_series_chart` draws every chart: `line`, `area`, `stacked_area`, `bar`, `stacked_bar` and `points`. A click in the legend hides a series, a stack says its total, and annotations are in the table for screen readers.
+- `chart_card`: a `:heading` slot, for a title that is not an `h2`.
+- Token `--lantern-promo`, the violet of a `promo` badge, alert and stat.
+- Dates: order, separators and clock for the whole app (`config :lantern_ui, date_format: "dd.mm.yyyy 24h"`) or for one field (`format`). Names of months and days can be translated.
+- `date_range_picker`: one calendar for both days, two months wide when there is room, with the days between marked.
+- `calendar`: lists of months and years. The arrows stop at `min` and `max`.
+- Date and time fields accept a pasted date or time, in ISO 8601 or as the field shows it.
+- `modal`: `title`. `dropdown_button` and the other items of a menu: `color="danger"`.
+- `config :lantern_ui, :translate` for the words that Lantern writes itself, such as "Close".
+- `data_table`: a filter for a range of dates, Shift-click to select a range of rows, and checkboxes on cards and lists too.
+- `data_table`: the header and the bar of the selected rows stay in view, sortable columns show it, and the rows fade while the server works.
+- `data_table`: every selection event has the id of its table as `table`.
+- `command` without `on_search` filters its own items while people type.
+- `select` and `autocomplete`: `required` works.
+- `textarea`: `max_rows` lets it grow with its text.
+- `color_input`: the color can be typed, and the whole field opens the picker.
+- `config :lantern_ui, :translate_error` for the errors of a changeset, such as with Gettext.
+- Every form field takes `errors` and says its description, help and errors to a screen reader.
+- `sortable`: moves by touch and by keyboard, and says each move to a screen reader.
+- `log_view`: `follow` stays with new lines, and `copy` copies them all. `log_line` takes its `text`.
+- `diff_viewer` marks the words that changed, and folded parts open.
 
 ### Changed
 - `button`: `color` shows in every variant. An `outline` or `ghost` `danger` button has red text, and the outline a red border; it looked like a neutral one.
@@ -18,21 +43,108 @@ All notable changes to this project are documented here. The format follows
 - Text on a solid `danger` button or badge is dark on a dark theme (3.8:1 before, 5.3:1 now), also in the `shadcn` preset.
 - `button`: a disabled link has no `href`, so a screen reader cannot follow it either. It has `role="link"` instead of `tabindex="-1"`.
 - `button`: `href` is typed `:string`, like `navigate` and `patch`.
+- `button` and form fields have five heights: `xs` 24px, `sm` 28px, `md` 32px, `lg` 36px, `xl` 40px. `xs` was as tall as `sm` and `xl` as `lg`. New tokens `--lui-control-h-xl`, `--lui-control-px-xl`; `--lui-control-h-xs` and `--lui-control-px-xs` have a value now.
 - `button` no longer sets `data-part="button"`.
 - Colors: subtle text (times, row numbers, placeholders, calendar weekdays) is a step stronger: `#696972` in light, `#8e8e97` in dark. It reaches 4.5:1 on hovered and selected rows too.
 - Colors: text in its own color on a tint is mixed towards the text color: soft `badge`, active `navlink`, selected-row count, drop zone, failed log line, tree item and matrix cell. The tints and solid fills are the same.
 - `shadcn` preset: `--muted-foreground` and `--destructive` are a step stronger than shadcn's own, which miss 4.5:1 on `--muted`.
 - The theme sets `color-scheme`, so scrollbars and native controls are dark on a dark page.
 - Removed CSS of the old table toolbar that no component renders: `.lui-dt-toolbar`, `-chrome`, `-tabsrow`, `-viewtoggle`, `-filter`, `-clearfilters`, `-resetfilters`, `-viewrow`, `-savedviews`, `.lui-vt*`, `.lui-td-empty` and `.lui-date-range-popover`.
+- `alert` has `role="alert"` only for `danger`, and `role="status"` for the rest.
+- `stat_card` and `stat_grid`: `color` replaces `tone`, and tints the card.
+- `badge`: `info` is blue, and `outline` shows its color. `promo` is the same violet on badges, alerts and stats.
+- `kbd` is 22px high (`size="md"`) and in the font of the page, `outline` or `ghost`.
+- `empty_state`: an `error` has a red icon.
+- An optional attribute that is `nil` has its default, in the basic components and in charts.
+- Charts: the six colors are easier to tell apart, and an area has the color of its series instead of green or red. Labels are short and say the year or the time when they need it. One new value sends its row and its series, not the whole chart.
+- `time_series_chart` raises for a `y` that is not a number and for an unknown `type`, and says which. It drew nothing, or a line.
+- `sparkline` keeps the place of a `nil` and breaks the line there.
+- The scripts for charts and for dates load when a page has one, from `priv/static/hooks`.
+- The calendar button of a date picker is a tab stop, and larger on a phone.
+- `open` on `modal`, `sheet` and `popover` follows the server whenever it changes. Until then, what the person did stays.
+- `popover` is at most 24rem wide, and a side `sheet` at most 85% of the screen.
+- `LanternUI.close_dialog` also closes a popover.
+- The highlighted item of a menu is easier to see.
+- `data_table`: the toolbar has only what the page asks for. The button for columns needs `column_settings`, and checkboxes show when there is a `:bulk_action`.
+- `data_table`: selecting one of 500 rows sends 0.3 KB instead of 21 KB, and the rows can be a stream.
+- `table_placeholder_row`: `kbd` shows the key and no longer binds it, because it fired while people typed.
+- `select` with several choices shows their names, and "3 selected" only when they do not fit. Tab takes the marked option along.
+- `command` marks its first item when it opens, so Enter runs it.
+- `select` and `autocomplete` follow a `value` that changes on the server, without `controlled`.
+- `switch`, `radio` and `slider` are plain HTML fields: `phx-change` on the form, a value of the server always arrives, and no script holds their state.
+- A `checkbox` in a list (`name="tags[]"`) posts its own value, and nothing when it is off.
+- `color_input` without a value posts `""`, not `"#000000"`.
+- Text fields have 16px text on touch screens, so iOS does not zoom in.
+- `sortable` moves a card at once, and the order that the server renders wins.
+- `tree`: `:empty` shows only when there are no items, so it needs no `:if`.
+- `progress` takes fractions, and works without a value.
+- `config :lantern_ui, :translate` gets every text that a component writes itself, also those of tables, logs and comparisons.
+- `app_shell` keeps the sidebar's scroll position, its open groups and its folded state when people go to another page or reload, from the first paint.
+- `accordion` with a `value`, and tabs, follow a change on the server and keep what people did until then, without `controlled`.
+- `breadcrumb` puts the middle of a long path in a menu.
+- `pagination` works without JavaScript, and shows "3 of 20" on a phone.
+- `settings_form` needs an `id`.
+
+### Deprecated
+- `area_chart` and `line_chart`: use `time_series_chart`. `alert` `hide_close`, `stat_card` `href` inside the app, `sparkline` `color` and the chart's `select_event` and `hover_event` also warn; `docs/UPGRADING.md` says what to write.
+- `menu`: use `dropdown`, which takes the same items. `controlled` and `on_change` on `popover` and `sheet`, `toggle_class` on `dropdown`, and `aria_label` and `aria_labelledby` on `modal` warn too.
+- `select`: `controlled`, `include_hidden` and `search_threshold`.
+- `sortable` `event`: use `on_drop`. `message` `tone`: use `color`. Atoms where a string is documented.
+
+### Removed
+- `bar_chart`, `chart_settings`, `kbd_group`, and the hooks `ChartHover` and `LineHover`. See `docs/UPGRADING.md`.
+- Attributes and slots of the date fields and the popups that did nothing or have a shorter way now, and the hook `LanternMenu`. See `docs/UPGRADING.md`.
+- Saved views, `hidden_columns`, `info_modal_id`, `bordered` and the labels of the buttons of `data_table`. See `docs/UPGRADING.md`.
+- Attributes and slots of `select`, `autocomplete` and `command` that had no effect or a simpler way. See `docs/UPGRADING.md`.
+- `controlled`, `on_change` and `on_change_client` on `switch`, `radio` and `slider`, and their `set` events. See `docs/UPGRADING.md`.
+- `<.input>` with the types `switch`, `radio` and `slider`, which rendered a text box, raises.
+- `completed` and `scope` on `progress`, `label_position` on `timeline_item`, and `optimistic` on `sortable`. See `docs/UPGRADING.md`.
+- `controlled` on `accordion` and `tabs_list`, `animation_duration`, and the hook `LanternPagination`. See `docs/UPGRADING.md`.
 
 ### Fixed
 - `button`: text on a `soft` button, and on a hovered one of any variant, reaches 4.5:1.
 - `button`: text in a `span` ends in "…" when there is no room, instead of running out of its container.
+- `button`: a disabled link drops `phx-*` and `on*` attributes, so a scripted click does nothing either.
 - `button_group` joins icon buttons, dropdowns and popovers. They kept their round corners.
 - Text and icon buttons side by side in running text line up.
 - A `tooltip` around a button or link is one tab stop, not two.
 - `dropdown` opened by an icon button always announces its menu on the button. Depending on load order the tooltip around it got the attributes.
-- `kbd` `solid`, the Apply and Save buttons of `data_table` and the empty `media_tile` read colors that only the Tailwind file declares. Without it a solid key was black on black.
+- The Apply button of `data_table` and the empty `media_tile` read colors that only the Tailwind file declares.
+- Long words wrap in `card`, `stat_card`, `separator`, `description_list`, `empty_state` and `chart_card` instead of widening the page. A long `badge` ends in "…".
+- `avatar`: a photo fills the shape.
+- `skeleton`: a circle stays round in a row.
+- `card`: actions are centered on the title, and two of them leave room for it.
+- `separator`: a vertical one has a height anywhere, and a screen reader reads the label.
+- `icon` sits on the line of the text beside it.
+- `loading` says its label once.
+- Escape in a chart inside a dialog closes the values, not also the dialog.
+- Date fields: February 29 can be typed over a date of another year. The form got February 28.
+- Date fields: a second click on a part no longer mixes old and new digits, and deleting one part keeps the others.
+- Date fields: `1430` is half past two in the afternoon, also on a clock of 12 hours. Home and End work.
+- `calendar` shows no day for a value it cannot read, instead of raising.
+- `dropdown`: items with an id no longer go blank after a patch, a disabled one can be enabled again, and a disabled link does nothing.
+- The button that opens a `dropdown` or `popover` no longer submits the form around it.
+- Closing a popup leaves the one around it open, and gives the focus back.
+- `modal`, `sheet` and `popover` have a name for screen readers. `tooltip` describes its control, and does not open without text.
+- `alert_dialog` on a phone keeps its answers in view.
+- `data_table` inside a form: Enter in the search or a filter no longer submits the form.
+- `data_table`: clearing the search keeps another filter on the same field, a tab is on only when its operators match, and Enter in a filter applies only its own panel.
+- `select`, `autocomplete` and `command`: Enter that ends a composed word, as in Japanese, no longer chooses.
+- `autocomplete`: a choice survives a patch and a reconnect, Enter waits for the results, and the list opens in full again after a choice.
+- `select` and `autocomplete` show what the form will send after a reset.
+- `command`: Tab stays inside, and with two palettes on a page the hotkey opens one.
+- `switch`, `radio` and `slider` showed an old value, and could save it, after the server had changed it.
+- The thumb of `switch` fits its track, and long words wrap in every field.
+- `sortable`: `phx-target` works in a LiveComponent.
+- `diff_viewer`: a long text takes a fraction of a second, not half a minute. It stops after 1,000 changed lines and says how many are left.
+- `tree`: a patch leaves the focus on a button inside an item.
+- `log_line` and `timeline_item`: an open detail no longer moves to another item when one is added.
+- Toasts can be clicked above a dialog, which stays open.
+- `app_shell`: the links under the sidebar, such as Sign out, stay on the folded one. A sidebar folded by the server is not saved as the person's choice, and a group stays open when its badge changes.
+- `app_shell` on a phone: controls in the top bar never cover each other, and the brand shows its mark alone when space is short.
+- `settings_form` keeps what was typed after a lost connection.
+- `split_pane` fills its box without running over it.
+- `tabs` with links no longer reload the page, and each tab is tied to its panel.
 
 ## [0.12.0] - 2026-12-22
 

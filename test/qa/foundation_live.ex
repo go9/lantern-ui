@@ -1,3 +1,44 @@
+defmodule LanternUI.QA.BoardComponent do
+  @moduledoc false
+  # Two lists whose drops go to this component: the LiveView around it ignores the event.
+  use Phoenix.LiveComponent
+  use LanternUI
+
+  def mount(socket), do: {:ok, assign(socket, next: ["one", "two"], done: [])}
+
+  def handle_event("move", %{"ids" => ids, "to" => "done"}, socket) do
+    {:noreply, assign(socket, next: socket.assigns.next -- ids, done: socket.assigns.done ++ ids)}
+  end
+
+  def render(assigns) do
+    ~H"""
+    <div id={@id}>
+      <.sortable
+        :for={{key, cards} <- [next: @next, done: @done]}
+        id={"#{@id}-#{key}"}
+        key={to_string(key)}
+        group={@id}
+        aria-label={to_string(key)}
+        on_drop="move"
+        phx-target={@myself}
+      >
+        <div
+          :for={card <- cards}
+          id={"card-#{card}"}
+          data-part="item"
+          data-id={card}
+          draggable="true"
+          tabindex="0"
+        >
+          {card}
+        </div>
+      </.sortable>
+      <output id={"#{@id}-order"}>{Enum.join(@next, ",")} | {Enum.join(@done, ",")}</output>
+    </div>
+    """
+  end
+end
+
 defmodule LanternUI.QA.FoundationLive do
   @moduledoc false
   # Host page for foundation.mjs: shared hook behaviour that only a real browser shows.
@@ -98,9 +139,22 @@ defmodule LanternUI.QA.FoundationLive do
     <.dropdown id="dropdown" label="Dropdown">
       <.dropdown_button>First {@tick}</.dropdown_button>
     </.dropdown>
-    <.menu id="menu" label="Menu">
-      <.menu_item>First</.menu_item>
-    </.menu>
+    <.dropdown id="own-ids" label="Own ids">
+      <.dropdown_button id="item-a">Apple</.dropdown_button>
+      <.dropdown_button id="item-b">Banana</.dropdown_button>
+      <.dropdown_button id="item-c">Cherry {@tick}</.dropdown_button>
+      <.dropdown_link id="item-d" href="#date">Date</.dropdown_link>
+    </.dropdown>
+    <form id="trigger-form" phx-submit="submit">
+      <.dropdown id="form-dropdown">
+        <:toggle><.button>Dropdown {@tick}</.button></:toggle>
+        <.dropdown_button>First</.dropdown_button>
+      </.dropdown>
+      <.popover id="form-popover">
+        <.button>Popover {@tick}</.button>
+        <:content>Panel</:content>
+      </.popover>
+    </form>
     <.modal id="modal">
       <p>Modal</p>
     </.modal>
@@ -146,11 +200,11 @@ defmodule LanternUI.QA.FoundationLive do
     <.button id="pressed-other" pressed><.icon name="funnel" /></.button>
     <.button id="pressed-bookmark" pressed><.icon name="bookmark" /></.button>
     <button id="other" phx-click="other">Server changes every value</button>
-    <.radio id="radio" name="radio" value={if @other?, do: "b", else: "a"} controlled>
+    <.radio id="radio" name="radio" value={if @other?, do: "b", else: "a"}>
       <:radio value="a" label="A" />
       <:radio value="b" label={"B #{@tick}"} />
     </.radio>
-    <.slider id="slider" name="slider" value={if @other?, do: 70, else: 20} controlled />
+    <.slider id="slider" name="slider" value={if @other?, do: 70, else: 20} />
     <.slider id="free-slider" name="free" value={20} label={"Free #{@tick}"} />
     <.tabs_list id="tabs" active_tab={if @other?, do: "b", else: "a"} controlled>
       <:tab name="a">A</:tab>
@@ -194,14 +248,18 @@ defmodule LanternUI.QA.FoundationLive do
       {color}
     </.badge>
     <div id="lines" style="width: 760px">
-      <.line_chart
+      <.time_series_chart
         id="line-chart"
+        aria_label="Two series"
         series={
           for {label, from} <- [{"Early", 0}, {"Late", 6}] do
             %{
               label: label,
               points:
-                for(h <- from..(from + 6), do: {DateTime.add(~U[2026-12-22 00:00:00Z], h, :hour), h})
+                for(
+                  h <- from..(from + 6),
+                  do: %{x: DateTime.add(~U[2026-12-22 00:00:00Z], h, :hour), y: h}
+                )
             }
           end
         }
@@ -214,6 +272,7 @@ defmodule LanternUI.QA.FoundationLive do
         series={[%{id: "a", label: "A", points: for(n <- 1..60, do: %{x: "Day #{n}", y: n})}]}
       />
     </div>
+    <.live_component module={LanternUI.QA.BoardComponent} id="board" />
     <button id="refuse" phx-click="refuse">Refuse changes</button>
     """
   end

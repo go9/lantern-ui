@@ -17,12 +17,11 @@ fs.mkdirSync(SHOTS, { recursive: true })
 
 const surfaces = [
   { name: "collection-filters", route: "/consistency?theme=blue", trigger: "#qa-consistency-table-filters [data-part=trigger] button", panel: "#qa-consistency-table-filters [data-part=content]" },
-  { name: "collection-display", route: "/consistency?theme=blue", trigger: "#qa-consistency-table-display [data-part=trigger] button", panel: "#qa-consistency-table-display [data-part=content]" },
+  { name: "collection-columns", route: "/consistency?theme=blue", trigger: "#qa-consistency-table-columns [data-part=trigger] button", panel: "#qa-consistency-table-columns [data-part=content]" },
   { name: "inventory-filters", route: "/qa?ctx=app_page_shell", trigger: "#qa-app-shell-table-filters [data-part=trigger] button", panel: "#qa-app-shell-table-filters [data-part=content]" },
   { name: "inventory-collapsed-filters", route: "/qa?ctx=app_page_shell_compact", trigger: "#qa-app-shell-table-filters [data-part=trigger] button", panel: "#qa-app-shell-table-filters [data-part=content]" },
   { name: "collection-shell-filters", route: "/qa?ctx=page_shell_strip", trigger: "#qa-strip-table-filters [data-part=trigger] button", panel: "#qa-strip-table-filters [data-part=content]" },
   { name: "collection-shell-collapsed-filters", route: "/qa?ctx=page_shell_strip_compact", trigger: "#qa-strip-table-filters [data-part=trigger] button", panel: "#qa-strip-table-filters [data-part=content]" },
-  { name: "chart-settings", route: "/charts", trigger: "#qa-chart-settings .lui-chart-settings__trigger", panel: "#qa-chart-settings [data-part=content]" },
   { name: "date-range", route: "/date_range", trigger: "#qa-date-popover-1 [data-part=trigger]", panel: "#qa-date-popover-1 [data-part=content]" },
   { name: "org-switcher", route: "/qa?ctx=sidebar_header", trigger: "#qa-sidebar-switcher [data-part=trigger] button", panel: "#qa-sidebar-switcher [data-part=content]" },
   { name: "org-switcher-collapsed", route: "/qa?ctx=sidebar_header_collapsed", trigger: "#qa-sidebar-switcher [data-part=trigger] button", panel: "#qa-sidebar-switcher [data-part=content]" },

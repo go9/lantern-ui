@@ -26,11 +26,6 @@ defmodule LanternUI.GeneratedIdTest do
       <section data-case="dropdown">
         <.dropdown label={"D #{@tick}"}><.dropdown_button>{@tick}</.dropdown_button></.dropdown>
       </section>
-      <section data-case="menu">
-        <.menu label={"M #{@tick}"}>
-          <.menu_item>{@tick}</.menu_item>
-        </.menu>
-      </section>
       <section data-case="menubar">
         <.menubar label={"B #{@tick}"}>
           <.menubar_menu label={"F #{@tick}"}>
@@ -40,6 +35,7 @@ defmodule LanternUI.GeneratedIdTest do
       </section>
       <section data-case="alert">
         <.alert title={"A #{@tick}"}>{@tick}</.alert>
+        <.alert title="Twin" closable />
       </section>
       <section data-case="switch"><.switch label={"S #{@tick}"} checked={@tick > 0} /></section>
       <section data-case="radio">
@@ -48,12 +44,43 @@ defmodule LanternUI.GeneratedIdTest do
       <section data-case="native select">
         <.select native options={["a", "b"]} label={"N #{@tick}"} />
       </section>
+      <section data-case="select">
+        <.select options={["a", "b"]} label={"L #{@tick}"} />
+        <.select options={["a", "b"]} label={"M #{@tick}"} searchable />
+      </section>
+      <section data-case="autocomplete">
+        <.autocomplete options={["a", "b"]} label={"L #{@tick}"} />
+        <.autocomplete options={["a", "b"]} label={"M #{@tick}"} />
+      </section>
       <section data-case="accordion">
         <.accordion class={"c-#{@tick}"}>
           <.accordion_item expanded={@tick > 0}>
             <:header>{@tick}</:header><:panel>{@tick}</:panel>
           </.accordion_item>
         </.accordion>
+        <.accordion>
+          <.accordion_item>
+            <:header>H</:header><:panel>{@tick}</:panel>
+          </.accordion_item>
+        </.accordion>
+      </section>
+      <section data-case="tabs">
+        <.tabs_list :for={n <- ["a", "b"]} active_tab={if @tick > 0, do: n}>
+          <:tab name="a">A {@tick}</:tab>
+        </.tabs_list>
+      </section>
+      <section data-case="theme">
+        <.theme preset={if @tick > 0, do: "shadcn"} />
+        <.theme />
+      </section>
+      <section data-case="chart">
+        <.chart_card title={"C #{@tick}"}>
+          <.time_series_chart
+            variant="hero"
+            aria_label={"C #{@tick}"}
+            series={[%{points: [%{x: 1, y: 1}, %{x: 2, y: @tick}]}]}
+          />
+        </.chart_card>
       </section>
       <section data-case="command">
         <.command id="command" label={"C #{@tick}"}>
@@ -93,6 +120,9 @@ defmodule LanternUI.GeneratedIdTest do
           {@tick}
           <:actions :for={n <- 1..5} label={"Action #{n} #{@tick}"}>{n}</:actions>
         </.breadcrumb_bar>
+        <.breadcrumb_bar>
+          <:actions label="Edit">{@tick}</:actions>
+        </.breadcrumb_bar>
       </section>
       """
     end
@@ -105,9 +135,28 @@ defmodule LanternUI.GeneratedIdTest do
   test "generated ids survive patches, and references keep pointing at them" do
     {:ok, view, html} = live_isolated(Phoenix.ConnTest.build_conn(), Live)
     before = ids(html)
+    generated = for {_, attrs} <- before, {"id", ids} <- attrs, id <- ids, do: id
+    assert generated == Enum.uniq(generated)
     view |> element("button", "Tick") |> render_click()
     now = view |> render_click("tick") |> ids()
     assert for({name, ids} <- now, ids != before[name], do: name) == []
+
+    all = html |> Floki.parse_document!() |> Floki.attribute("[id]", "id")
+    assert all -- Enum.uniq(all) == [], "two instances got the same id"
+  end
+
+  test "two of the same without an id get different ones" do
+    view = live_isolated(Phoenix.ConnTest.build_conn(), Live)
+    again = live_isolated(Phoenix.ConnTest.build_conn(), Live)
+    [first, second] = for {:ok, _view, html} <- [view, again], do: ids(html)
+
+    for name <- ~w(tooltip popover dropdown menubar alert chart) do
+      {"id", ids} = List.keyfind(first[name], "id", 0)
+      {"id", others} = List.keyfind(second[name], "id", 0)
+      generated = Enum.filter(ids, &(&1 =~ "lui-"))
+      assert generated != [], name
+      assert generated -- others == generated, name
+    end
   end
 
   defp ids(html) do

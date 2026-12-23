@@ -1,42 +1,44 @@
 defmodule LanternUI.Components.Accordion do
   @moduledoc """
-  Accordion — a WAI-ARIA APG accordion composed from `accordion_item` parts. For one section
-  on its own use `collapsible`.
+  `accordion/1` holds sections that open and close in place. Each section is an
+  `accordion_item/1`, the WAI-ARIA APG accordion pattern. For one section on its own use
+  `collapsible/1`.
 
-      <.accordion id="faq">
-        <.accordion_item id="shipping" expanded>
-          <:header>Shipping</:header>
-          <:panel>We ship worldwide.</:panel>
-        </.accordion_item>
-        <.accordion_item id="returns" icon={false}>
-          <:header class="font-bold">Returns</:header>
-          <:panel class="prose">Thirty days, no questions asked.</:panel>
-        </.accordion_item>
-      </.accordion>
-
-  The server renders the complete accessible anatomy and initial state. The
-  `LanternAccordion` hook owns toggling, single/multiple-open enforcement, and
-  the optional ArrowUp/ArrowDown/Home/End header navigation from the APG.
-  Panels remain in the DOM and use `hidden` when collapsed, keeping ARIA idrefs
-  valid while removing collapsed content from the tab order and accessibility
-  tree. Hook-owned state is restored after LiveView patches.
-
-  The accordion is Zag-driven (a `@zag-js/accordion` state machine, loaded
-  on demand): the hook root carries `data-zag` plus `data-scope="accordion"`
-  / `data-part` anatomy, and Zag owns expanded state, open enforcement, and
-  keyboard navigation. Item identity is the stable item id. Two modes:
-
-    * client (default) — Zag owns the value from the initial `expanded`
-      flags.
-    * server-driven (`controlled`) — the server value (`value`, a list of
-      expanded item ids) is truth; toggles flow out through `on_change`,
-      patches flow in.
+  The server renders every panel and the items marked `expanded` are open. The
+  `LanternAccordion` hook (a `@zag-js/accordion` machine, loaded on demand) does the
+  toggling and the arrow, Home and End keys, and keeps what is open across patches.
+  When the server changes `value` or an `expanded`, that wins.
   """
   use Phoenix.Component
 
   alias LanternUI.Class
   alias LanternUI.Shared
 
+  @doc """
+  Sections that open and close in place. One is open at a time unless `multiple`.
+
+      <.accordion id="faq">
+        <.accordion_item id="faq-plans" expanded>
+          <:header>Can I change plans later?</:header>
+          <:panel>Yes. The price changes from the next invoice.</:panel>
+        </.accordion_item>
+        <.accordion_item id="faq-cancel">
+          <:header>What happens when I cancel?</:header>
+          <:panel>You keep access until the period you paid for ends.</:panel>
+        </.accordion_item>
+      </.accordion>
+
+  `value` lets the server open and close items: assign another list, and they follow.
+  People can still open and close them, and `on_change` tells you. Keep `expanded` too,
+  for the first paint before JavaScript connects.
+
+      <.accordion id="checkout" value={@open} on_change="toggle">
+        <.accordion_item id="address" expanded={"address" in @open}>
+          <:header>Address</:header>
+          <:panel>Street and city.</:panel>
+        </.accordion_item>
+      </.accordion>
+  """
   attr(:id, :string, doc: "Stable accordion id. A unique id is generated when omitted.")
 
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the accordion root.")
@@ -48,61 +50,46 @@ defmodule LanternUI.Components.Accordion do
 
   attr(:prevent_all_closed, :boolean,
     default: false,
-    doc: "Keep at least one enabled item expanded."
-  )
-
-  attr(:animation_duration, :integer,
-    default: 300,
-    doc: "Expand/collapse indicator transition duration in milliseconds."
-  )
-
-  attr(:controlled, :boolean,
-    default: false,
-    doc: "Server-driven value: `value` is truth, patches flow into the machine."
+    doc: "Keep at least one item expanded."
   )
 
   attr(:value, :list,
     default: nil,
-    doc: "Expanded item ids for `controlled` mode (client mode ignores it)."
+    doc:
+      "Ids of the open items. A new list wins over what a person opened; `[]` closes all. " <>
+        "`nil` leaves it to `expanded`."
   )
 
   attr(:on_change, :string,
     default: nil,
-    doc: "Server event pushed on toggle (`lantern:accordion:set-value` replies)."
+    doc: "Event sent with `%{\"id\" => id, \"value\" => ids}` when a person toggles an item."
   )
 
   attr(:on_change_client, :string,
     default: nil,
-    doc: "Bubbling DOM CustomEvent dispatched on toggle."
+    doc: "Name of a bubbling DOM `CustomEvent` dispatched on toggle."
   )
 
   attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
   slot(:inner_block, required: true, doc: "One or more `accordion_item/1` components.")
 
   def accordion(assigns) do
-    assigns =
-      assigns
-      |> Shared.put_id(assigns[:id], "accordion")
-      |> assign(:value_json, assigns.value && Jason.encode!(assigns.value))
+    assigns = Shared.put_id(assigns, assigns[:id], "accordion")
 
     ~H"""
     <div
       id={@id}
       class={Class.merge(["lui-accordion", @class])}
       phx-hook="LanternAccordion"
-      phx-mounted={Shared.ignore_zag_attrs("accordion")}
+      phx-mounted={Shared.ignore_zag_attrs("accordion", ~w(aria-expanded hidden))}
       data-zag
       data-scope="accordion"
       data-part="root"
-      data-multiple={to_string(@multiple)}
-      data-prevent-all-closed={to_string(@prevent_all_closed)}
-      data-animation-duration={@animation_duration}
-      data-controlled={@controlled || nil}
-      data-value={if @controlled, do: @value_json || "[]"}
-      data-default-value={unless @controlled, do: @value_json}
+      data-multiple={to_string(!!@multiple)}
+      data-prevent-all-closed={to_string(!!@prevent_all_closed)}
+      data-value={@value && Jason.encode!(@value)}
       data-on-change={@on_change}
       data-on-change-client={@on_change_client}
-      style={"--lui-accordion-duration: #{@animation_duration}ms"}
       {@rest}
     >
       {render_slot(@inner_block)}
@@ -110,13 +97,28 @@ defmodule LanternUI.Components.Accordion do
     """
   end
 
+  @doc """
+  One section of an `accordion/1`: a heading that is a button, and its panel.
+
+      <.accordion id="shipping-faq">
+        <.accordion_item id="shipping">
+          <:header>Where do you ship?</:header>
+          <:panel>Anywhere with a post office.</:panel>
+        </.accordion_item>
+      </.accordion>
+  """
   attr(:id, :string,
     doc:
       "Stable item id used to connect its header and panel. A unique id is generated when omitted."
   )
 
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the item root.")
-  attr(:expanded, :boolean, default: false, doc: "Whether this item starts expanded.")
+
+  attr(:expanded, :boolean,
+    default: false,
+    doc: "Whether the item is open, until a person toggles it."
+  )
+
   attr(:icon, :boolean, default: true, doc: "Whether to render the built-in chevron.")
   attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
 
@@ -142,37 +144,23 @@ defmodule LanternUI.Components.Accordion do
       data-scope="accordion"
       data-part="item"
       data-value={@id}
-      data-state={if @expanded, do: "open", else: "closed"}
+      data-expanded={@expanded}
       {@rest}
     >
-      <div class="lui-accordion-header" role="heading" aria-level="3">
+      <h3 class="lui-accordion-header">
         <button
           type="button"
           id={"#{@id}-trigger"}
           class={Class.merge(["lui-accordion-trigger", @header_classes])}
           data-scope="accordion"
           data-part="item-trigger"
-          aria-expanded={to_string(@expanded)}
+          aria-expanded={to_string(!!@expanded)}
           aria-controls={"#{@id}-panel"}
         >
           <span class="lui-accordion-title">{render_slot(@header)}</span>
-          <svg
-            :if={@icon}
-            class="lui-accordion-icon"
-            viewBox="0 0 20 20"
-            fill="none"
-            aria-hidden="true"
-          >
-            <path
-              d="M6 8l4 4 4-4"
-              stroke="currentColor"
-              stroke-width="1.5"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-          </svg>
+          <span :if={@icon != false} class="lui-accordion-icon" aria-hidden="true"></span>
         </button>
-      </div>
+      </h3>
       <div
         id={"#{@id}-panel"}
         class="lui-accordion-panel"

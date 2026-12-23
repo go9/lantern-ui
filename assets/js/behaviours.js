@@ -136,6 +136,18 @@ function restoreAll(doc) {
   }
 }
 
+// `color_input`: the text posts, and the picker beside it, which has no name, follows and fills it.
+function onColor(e) {
+  const { target, type } = e
+  if (target.matches?.(".lui-color-swatch")) {
+    e.stopPropagation()
+    target.nextElementSibling.value = target.value
+    target.nextElementSibling.dispatchEvent(new Event(type, { bubbles: true }))
+  } else if (target.matches?.(".lui-color-hex")) {
+    target.previousElementSibling.value = target.value.replace(/^#(.)(.)(.)$/, "#$1$1$2$2$3$3")
+  }
+}
+
 export function installBehaviours(doc = typeof document === "undefined" ? null : document) {
   if (!doc?.documentElement) return
   if (doc.documentElement.dataset.lanternBehaviours === "1") {
@@ -145,6 +157,8 @@ export function installBehaviours(doc = typeof document === "undefined" ? null :
   doc.documentElement.dataset.lanternBehaviours = "1"
   doc.addEventListener("keydown", onListNavKey, true)
   doc.addEventListener("click", onPersistClick)
+  doc.addEventListener("input", onColor)
+  doc.addEventListener("change", onColor)
   restoreAll(doc)
   // Joining puts `open` back the way the server sent it.
   doc.defaultView?.addEventListener("phx:page-loading-stop", () => restoreAll(doc))

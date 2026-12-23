@@ -2,9 +2,29 @@ defmodule LanternUI.LogViewTest do
   use ExUnit.Case, async: true
 
   import Phoenix.Component
-  import Phoenix.LiveViewTest, only: [rendered_to_string: 1]
+  import Phoenix.LiveViewTest, except: [render: 1]
 
   alias LanternUI.Components.LogView
+
+  @endpoint LanternUI.TestEndpoint
+
+  defmodule Live do
+    use Phoenix.LiveView
+    use LanternUI, only: [:log_view]
+
+    def mount(_params, _session, socket), do: {:ok, assign(socket, lines: ["one"])}
+
+    def handle_event("next", _params, socket),
+      do: {:noreply, update(socket, :lines, &(&1 ++ ["two"]))}
+
+    def render(assigns) do
+      ~H"""
+      <.log_view>
+        <.log_line :for={line <- @lines} text={line} />
+      </.log_view>
+      """
+    end
+  end
 
   defp render(fun, assigns \\ %{}) do
     fun.(Map.put(assigns, :__changed__, nil)) |> rendered_to_string()
@@ -258,5 +278,106 @@ defmodule LanternUI.LogViewTest do
       assert Floki.attribute(line, "phx-click") == ["select"]
       assert Floki.attribute(line, "phx-value-id") == ["7"]
     end
+  end
+
+  describe "what a caller's template and nils do" do
+    test "text keeps its spaces, and markup inside is laid out as usual" do
+      html =
+        render(
+          fn assigns ->
+            ~H"""
+            <LogView.log_view>
+              <LogView.log_line text={@text} />
+              <LogView.log_line>
+                plain <b>bold</b>
+                <:detail>
+                  <pre>
+            one
+              two</pre>
+                </:detail>
+              </LogView.log_line>
+            </LogView.log_view>
+            """
+          end,
+          %{text: "  indented  output "}
+        )
+
+      doc = Floki.parse_fragment!(html)
+      assert html =~ ~s(<span class="lui-log-line-body">  indented  output </span>)
+      assert Floki.find(doc, ".lui-log-line-body[data-markup] b") |> Floki.text() == "bold"
+      css = File.read!("priv/static/lantern_ui.css")
+      assert css =~ ".lui-log-line-body[data-markup] { white-space: nowrap; }"
+      assert css =~ ~r/\.lui-log-line-detail pre \{[^}]*white-space: pre-wrap/
+    end
+
+    test "a header, a hook and an id only when something needs them" do
+      html =
+        render(fn assigns ->
+          ~H"""
+          <LogView.log_view><LogView.log_line text="x" /></LogView.log_view>
+          <LogView.log_view copy><LogView.log_line text="x" /></LogView.log_view>
+          <LogView.log_view follow><LogView.log_line text="x" /></LogView.log_view>
+          """
+        end)
+
+      [plain, copy, follow] = html |> Floki.parse_fragment!() |> Floki.find(".lui-log-view")
+      assert Floki.attribute(plain, "phx-hook") == []
+      assert Floki.attribute(plain, "id") == []
+      assert Floki.find(plain, ".lui-log-view-header, li[id]") == []
+      assert Floki.attribute(copy, "phx-hook") == ["LanternLogView"]
+      assert Floki.find(copy, "button[data-part=copy]") |> Floki.text() =~ "Copy"
+      assert Floki.attribute(copy, "data-follow") == []
+      assert Floki.attribute(follow, "data-follow") != []
+      assert Floki.attribute(follow, "id") != Floki.attribute(copy, "id")
+      assert Floki.find(follow, "button") == []
+    end
+
+    test "the view is a named tab stop, and nil options keep the defaults" do
+      html =
+        render(fn assigns ->
+          ~H"""
+          <LogView.log_view label={nil} wrap={nil} id={nil}>
+            <LogView.log_line severity={nil} selected={nil} open={nil} at={nil} meta={nil}>
+              x
+            </LogView.log_line>
+          </LogView.log_view>
+          """
+        end)
+
+      doc = Floki.parse_fragment!(html)
+      root = Floki.find(doc, ".lui-log-view")
+      assert Floki.attribute(root, "tabindex") == ["0"]
+      assert Floki.attribute(root, "aria-label") == ["Log"]
+      assert Floki.attribute(root, "data-wrap") == []
+      line = Floki.find(doc, "li")
+      assert Floki.attribute(line, "data-severity") == ["neutral"]
+      assert Floki.attribute(line, "aria-current") == []
+    end
+
+    test "selected is aria-current, and the old atom severity still works" do
+      html =
+        render(fn assigns ->
+          ~H"""
+          <LogView.log_view label="Run">
+            <LogView.log_line selected severity={assigns[:none] || :error}>x</LogView.log_line>
+          </LogView.log_view>
+          """
+        end)
+
+      doc = Floki.parse_fragment!(html)
+      assert Floki.attribute(Floki.find(doc, ".lui-log-view"), "aria-label") == ["Run"]
+      line = Floki.find(doc, "li")
+      assert Floki.attribute(line, "aria-current") == ["true"]
+      assert Floki.attribute(line, "data-severity") == ["error"]
+      assert Floki.find(line, ".lui-sr-only") |> Floki.text() == "Error:"
+    end
+  end
+
+  test "a patch sends the new text of a line" do
+    {:ok, view, html} = live_isolated(Phoenix.ConnTest.build_conn(), __MODULE__.Live)
+    assert html =~ ~s(<span class="lui-log-line-body">one</span>)
+    html = render_click(view, "next")
+    assert html =~ ~s(<span class="lui-log-line-body">two</span>)
+    assert html =~ ~s(<span class="lui-log-line-body">one</span>)
   end
 end

@@ -22,7 +22,7 @@ function fixture({ id = "delete-project", open = false } = {}) {
   // Mirrors `AlertDialog` → `Modal.modal` HEEx: `hidden` lives on the ROOT,
   // never on the content — Zag owns both after mount.
   return `
-  <div id="${id}" data-zag data-default-value="${open}"
+  <div id="${id}" data-zag
     ${open ? `data-open=""` : ""}
     data-initial-focus=".lui-alert-dialog-cancel :is(a, button)"${open ? "" : " hidden"}>
     <div data-scope="dialog" data-part="backdrop" class="lui-modal-backdrop"></div>

@@ -11,13 +11,16 @@ defmodule LanternUI.Deprecated do
   require Logger
 
   @doc """
-  Emit a deprecation warning once per BEAM node per component name.
+  Emit a deprecation warning once per BEAM node per component name, or per `{component, attr}`.
 
   `removed_in` is the version the component goes away in.
   """
   def warn(component, replacement, removed_in \\ "1.0")
       when is_atom(component) and is_binary(replacement) and is_binary(removed_in) do
-    warn_once(component, "#{component}/1", replacement, removed_in)
+    once(
+      component,
+      "#{component}/1 is deprecated and will be removed in #{removed_in}; use #{replacement} instead"
+    )
   end
 
   @doc """
@@ -27,25 +30,34 @@ defmodule LanternUI.Deprecated do
   """
   def warn_attrs(component, assigns, replacements) do
     for {attr, replacement} <- replacements, assigns[attr] do
-      warn_once({component, attr}, "#{component}/1 #{attr}", replacement, "1.0")
-    end
-
-    :ok
-  end
-
-  defp warn_once(key, name, replacement, removed_in) do
-    key = {__MODULE__, key}
-
-    unless :persistent_term.get(key, false) do
-      :persistent_term.put(key, true)
-
-      Logger.warning(
-        "LanternUI #{name} is deprecated and will be removed in #{removed_in}; use #{replacement} instead"
+      once(
+        {component, attr},
+        "#{component}/1 #{attr} is deprecated and will be removed in 1.0; use #{replacement} instead"
       )
     end
 
     :ok
   end
+
+  @doc false
+  # For a renamed attr or value: one warning per `key` per node.
+  def once(key, message) do
+    unless :persistent_term.get({__MODULE__, key}, false) do
+      :persistent_term.put({__MODULE__, key}, true)
+      Logger.warning("LanternUI " <> message)
+    end
+
+    :ok
+  end
+
+  @doc false
+  # Enum attrs are strings. An atom, the old form, still works until 1.0 and warns.
+  def string(value, attr) when is_atom(value) and not is_nil(value) do
+    once({attr, value}, "#{attr}={#{inspect(value)}} is deprecated; write #{attr}=\"#{value}\"")
+    Atom.to_string(value)
+  end
+
+  def string(value, _attr), do: value
 
   @doc """
   Deprecated components: `%{component, replacement, since, removed_in, evidence}`.
@@ -58,6 +70,27 @@ defmodule LanternUI.Deprecated do
   """
   def deprecated do
     [
+      %{
+        component: :area_chart,
+        replacement: ~s|<.time_series_chart type="area">|,
+        since: "0.13",
+        removed_in: "1.0",
+        evidence: "drew the same chart with an engine, a tooltip and a color of its own"
+      },
+      %{
+        component: :line_chart,
+        replacement: "<.time_series_chart>",
+        since: "0.13",
+        removed_in: "1.0",
+        evidence: "drew the same chart with an engine, a tooltip and a color of its own"
+      },
+      %{
+        component: :menu,
+        replacement: "<.dropdown>",
+        since: "0.13",
+        removed_in: "1.0",
+        evidence: "the same button with a list as dropdown/1; it takes the same items"
+      },
       %{
         component: :icon_button,
         replacement: ~s|<.button size="icon" label="...">|,

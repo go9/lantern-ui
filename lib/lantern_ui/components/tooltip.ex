@@ -30,7 +30,11 @@ defmodule LanternUI.Components.Tooltip do
   reaches it too.
   """
   attr(:id, :string, default: nil, doc: "DOM id. Generated when left out.")
-  attr(:value, :string, default: nil, doc: "The hint, as plain text.")
+
+  attr(:value, :string,
+    default: nil,
+    doc: "The hint, as plain text. Without one there is no tooltip."
+  )
 
   attr(:placement, :string,
     default: "top",
@@ -54,8 +58,8 @@ defmodule LanternUI.Components.Tooltip do
       phx-hook="LanternTooltip"
       phx-mounted={Shared.ignore_popup_attrs("tooltip")}
       data-zag
-      data-placement={@placement}
-      data-delay={@delay}
+      data-placement={@placement || "top"}
+      data-delay={@delay || 200}
       {@rest}
     >
       <span data-scope="tooltip" data-part="trigger" class="lui-tooltip-trigger">

@@ -1,2 +1,1 @@
 # What rubric/axe_all.mjs finds on the demo. Fix one and delete its line; never add one.
-/components/stat light color-contrast

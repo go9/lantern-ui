@@ -54,6 +54,14 @@ defmodule LanternUI.DropdownTest do
       assert root(doc, "data-placement") == ["top-end"]
     end
 
+    test "a button without a label has a name" do
+      assigns = %{none: nil}
+      doc = parse(~H|<.dropdown id="d" label={@none}>x</.dropdown>|)
+      assert Floki.attribute(doc, "[data-part=trigger] > button", "aria-label") == ["Actions"]
+      doc = parse(~H|<.dropdown id="d" label="Sort">x</.dropdown>|)
+      assert Floki.attribute(doc, "[data-part=trigger] > button", "aria-label") == []
+    end
+
     test "the toggle slot replaces the button" do
       assigns = %{}
       doc = parse(~H|<.dropdown id="d" label="No"><:toggle><b>Mine</b></:toggle>x</.dropdown>|)
@@ -183,6 +191,22 @@ defmodule LanternUI.DropdownTest do
       assert item(doc, "data-disabled") != []
       assert item(doc, "tabindex") == ["-1"]
       for name <- ~w(href data-phx-link), do: assert(item(doc, name) == [])
+    end
+
+    test "a disabled link does nothing" do
+      assigns = %{}
+
+      doc =
+        parse(~H"""
+        <.dropdown_link id="go" title="Not yet" data-x="1" phx-click="go" target="_blank" disabled>
+          Go
+        </.dropdown_link>
+        """)
+
+      for name <- ~w(phx-click target), do: assert(item(doc, name) == [])
+
+      for {name, value} <- [id: "go", title: "Not yet", "data-x": "1"],
+          do: assert(item(doc, to_string(name)) == [value])
     end
   end
 

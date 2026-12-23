@@ -70,7 +70,8 @@ defmodule LanternUI.LayoutTest do
           """
         end)
 
-      assert collapsed =~ ~s(data-collapsed)
+      root = &(&1 |> Floki.parse_fragment!() |> Floki.attribute(".lui-app", "data-collapsed"))
+      assert root.(collapsed) == ["data-collapsed"]
 
       open =
         render(fn assigns ->
@@ -81,7 +82,7 @@ defmodule LanternUI.LayoutTest do
           """
         end)
 
-      refute open =~ ~s(data-collapsed)
+      assert root.(open) == []
     end
 
     test "compact is opt-in and marks only the opted-in shell" do
@@ -328,7 +329,6 @@ defmodule LanternUI.LayoutTest do
       assert html =~ ~s(href="/dash")
       assert html =~ "lui-nav-item-active"
       assert html =~ ~s(aria-current="page")
-      assert html =~ ~s(title="Dashboard")
       assert html =~ ~s(class="lui-nav-item-label")
       assert html =~ "Dashboard"
       assert html =~ "<svg"
@@ -760,7 +760,7 @@ defmodule LanternUI.LayoutTest do
       assert html =~ ~s(data-has-folded="false")
       # The menu (and its hook) always mount, since a narrow bar folds the quick
       # buttons into it; only its visibility is conditional.
-      assert html =~ ~s(phx-hook="LanternMenu")
+      assert html =~ ~s(phx-hook="LanternDropdown")
 
       # DOM order: trail before actions (tab order follows)
       trail_at = :binary.match(html, "lui-app-breadcrumb-trail") |> elem(0)
@@ -790,7 +790,7 @@ defmodule LanternUI.LayoutTest do
       assert html =~ "Import"
       assert html =~ "Export"
       assert html =~ "lui-app-breadcrumb-overflow"
-      assert html =~ ~s(phx-hook="LanternMenu")
+      assert html =~ ~s(phx-hook="LanternDropdown")
       assert html =~ ~s(id="bc-more")
       assert html =~ ~s(data-placement="bottom-end")
       assert html =~ "More actions"
@@ -981,7 +981,7 @@ defmodule LanternUI.LayoutTest do
                :binary.match(html, "lui-app-sidebar-foot")
     end
 
-    test "an external link opens in a new tab with a safe rel and an outbound glyph" do
+    test "an external link opens in a new tab with a safe rel" do
       html =
         render(fn assigns ->
           ~H"""
@@ -991,10 +991,9 @@ defmodule LanternUI.LayoutTest do
 
       assert html =~ ~s(target="_blank")
       assert html =~ "noopener"
-      assert html =~ "lui-nav-link-out"
     end
 
-    test "an internal link carries neither target nor the outbound glyph" do
+    test "an internal link carries no target" do
       html =
         render(fn assigns ->
           ~H"""
@@ -1003,19 +1002,26 @@ defmodule LanternUI.LayoutTest do
         end)
 
       refute html =~ ~s(target="_blank")
-      refute html =~ "lui-nav-link-out"
       assert html =~ "hero-lifebuoy"
     end
 
-    # The rail is icon-only and these links are text; leaving them visible
-    # spills them past the collapsed width.
-    test "the stylesheet hides the footer links on the collapsed rail" do
+    test "Sign out: a method on a link, a button without a target, and the rail keeps both" do
+      html =
+        render(fn assigns ->
+          ~H"""
+          <Layout.nav_link label="Sign out" icon="arrow-right" href="/logout" method="delete" />
+          <Layout.nav_link label="Lock" phx-click="lock" />
+          """
+        end)
+
+      doc = Floki.parse_fragment!(html)
+      assert Floki.attribute(doc, "a.lui-nav-link", "data-method") == ["delete"]
+      assert Floki.attribute(doc, "button.lui-nav-link", "phx-click") == ["lock"]
+
       css = File.read!(Path.join(:code.priv_dir(:lantern_ui), "static/lantern_ui.css"))
-
-      assert css =~
-               ~r/\.lui-app\[data-collapsed\]\s+\.lui-app-sidebar-links\s*\{\s*display:\s*none/
-
-      assert css =~ ~r/\.lui-nav-link\s*\{/
+      refute css =~ ~r/\.lui-app-sidebar-links\s*\{\s*display:\s*none/
+      # Only a label with an icon in front of it leaves the rail.
+      assert css =~ ".lui-app[data-collapsed] .lui-nav-item-icon ~ .lui-nav-item-label {"
     end
   end
 

@@ -1,31 +1,35 @@
 defmodule LanternUI.Components.Breadcrumb do
   @moduledoc """
-  Compact path breadcrumb — layout chrome + file/tree navigation.
-
-  Product-app chrome (home icon + chevrons + labels):
-
-      <.breadcrumb home="/" items={[
-        %{label: "Acme", path: "/o/acme"},
-        %{label: "Tickets", path: nil}
-      ]} />
-
-  Interactive / S3 explorer (slot API):
-
-      <.breadcrumb aria_label="Object path">
-        <:item navigate="/b">my-bucket</:item>
-        <:item phx-click="navigate" phx-value-prefix="photos/">photos</:item>
-        <:item current>2026</:item>
-      </.breadcrumb>
+  `breadcrumb/1` shows where a page sits: the steps above it, then the page itself.
   """
   use Phoenix.Component
 
   alias LanternUI.Class
+  alias LanternUI.Components.Dropdown
+  alias LanternUI.Shared
 
+  @doc """
+  The trail to the current page. The last step is the page people are on, so it is
+  not a link. `home` adds a house icon in front. Of more than four steps, the middle
+  ones move into a "…" menu.
+
+      <.breadcrumb
+        home="/"
+        items={[%{label: "Acme", path: "/o/acme"}, %{label: "Tickets", path: nil}]}
+      />
+
+  Use the slot when a step runs an event, or needs `patch` or `href`:
+
+      <.breadcrumb aria_label="Folder">
+        <:item phx-click="open" phx-value-prefix="photos/">photos</:item>
+        <:item>2026</:item>
+      </.breadcrumb>
+  """
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
 
   attr(:items, :list,
     default: [],
-    doc: "Optional list of %{label:, path: | nil} maps (alternative to :item slots)."
+    doc: "`%{label: ..., path: ... | nil}` maps, as an alternative to the `:item` slot."
   )
 
   attr(:home, :string,
@@ -52,7 +56,8 @@ defmodule LanternUI.Components.Breadcrumb do
   attr(:rest, :global, doc: "Arbitrary HTML/phx-* attributes passed through.")
 
   slot :item, doc: "One path segment; link, button, or current page." do
-    attr(:current, :boolean, doc: "Mark as the current page (plain text, aria-current).")
+    attr(:current, :boolean, doc: "Marks another step than the last as the current page.")
+
     attr(:navigate, :string, doc: "LiveView navigate target for this segment.")
     attr(:patch, :string, doc: "LiveView patch target for this segment.")
     attr(:href, :string, doc: "External or full-page href for this segment.")
@@ -62,68 +67,122 @@ defmodule LanternUI.Components.Breadcrumb do
   end
 
   def breadcrumb(assigns) do
+    steps =
+      if assigns.item != [] do
+        assigns.item
+      else
+        for item <- assigns.items || [], do: %{label: item_label(item), navigate: item_path(item)}
+      end
+
+    current = Enum.find_index(steps, & &1[:current]) || length(steps) - 1
+
+    steps =
+      for {step, i} <- Enum.with_index(steps),
+          do: Map.merge(step, %{current: i == current, first: i == 0 && !assigns.home})
+
+    {first, folded, last} =
+      if length(steps) > 4,
+        do: {Enum.take(steps, 1), Enum.slice(steps, 1..-3//1), Enum.take(steps, -2)},
+        else: {steps, [], []}
+
+    assigns = assign(assigns, first: first, folded: folded, last: last)
+
     ~H"""
-    <nav class={Class.merge(["lui-breadcrumb", @class])} aria-label={@aria_label} {@rest}>
+    <nav
+      class={Class.merge(["lui-breadcrumb", @class])}
+      aria-label={@aria_label || Shared.translate("Breadcrumb")}
+      {@rest}
+    >
       <ol class="lui-breadcrumb-list" role="list">
         <li :if={@home} class="lui-breadcrumb-item lui-breadcrumb-item-home">
           <.link
             navigate={@home}
             class="lui-breadcrumb-home"
-            aria-label={@home_label}
+            aria-label={@home_label || Shared.translate("Home")}
             title={@home_title}
           >
             <.home_icon />
           </.link>
         </li>
-
-        <%= if @item != [] do %>
-          <li :for={{item, i} <- Enum.with_index(@item)} class="lui-breadcrumb-item">
-            <.sep :if={i > 0 or @home} separator={@separator} />
-            <%= cond do %>
-              <% item[:current] || i == length(@item) - 1 -> %>
-                <span class="lui-breadcrumb-current" aria-current="page">{render_slot(item)}</span>
-              <% item[:navigate] || item[:patch] || item[:href] -> %>
-                <.link
-                  class="lui-breadcrumb-link"
-                  navigate={item[:navigate]}
-                  patch={item[:patch]}
-                  href={item[:href]}
-                >
-                  {render_slot(item)}
-                </.link>
-              <% true -> %>
-                <button
-                  type="button"
-                  class="lui-breadcrumb-link"
-                  phx-click={item[:"phx-click"]}
-                  phx-value-prefix={item[:"phx-value-prefix"]}
-                  phx-target={item[:"phx-target"]}
-                >
-                  {render_slot(item)}
-                </button>
-            <% end %>
-          </li>
-        <% else %>
-          <li :for={{item, i} <- Enum.with_index(@items)} class="lui-breadcrumb-item">
-            <.sep :if={i > 0 or @home} separator={@separator} />
-            <%= if item_path(item) && i < length(@items) - 1 do %>
-              <.link class="lui-breadcrumb-link" navigate={item_path(item)}>
-                {item_label(item)}
-              </.link>
-            <% else %>
-              <span
-                class="lui-breadcrumb-current"
-                aria-current={i == length(@items) - 1 && "page"}
+        <.step :for={step <- @first} step={step} separator={@separator} />
+        <li :if={@folded != []} class="lui-breadcrumb-item">
+          <.sep separator={@separator} />
+          <Dropdown.dropdown id={@rest[:id] && "#{@rest[:id]}-more"}>
+            <:toggle>
+              <button
+                type="button"
+                class="lui-breadcrumb-link"
+                aria-label={Shared.translate("More breadcrumbs")}
+              >…</button>
+            </:toggle>
+            <%= for step <- @folded do %>
+              <Dropdown.dropdown_link
+                :if={link?(step)}
+                navigate={step[:navigate]}
+                patch={step[:patch]}
+                href={step[:href]}
               >
-                {item_label(item)}
-              </span>
+                <.label step={step} />
+              </Dropdown.dropdown_link>
+              <Dropdown.dropdown_button
+                :if={!link?(step)}
+                disabled={!step[:"phx-click"]}
+                aria-current={step.current && "page"}
+                phx-click={step[:"phx-click"]}
+                phx-value-prefix={step[:"phx-value-prefix"]}
+                phx-target={step[:"phx-target"]}
+              >
+                <.label step={step} />
+              </Dropdown.dropdown_button>
             <% end %>
-          </li>
-        <% end %>
+          </Dropdown.dropdown>
+        </li>
+        <.step :for={step <- @last} step={step} separator={@separator} />
       </ol>
     </nav>
     """
   end
+
+  attr(:step, :map, required: true)
+  attr(:separator, :string, required: true)
+
+  defp step(assigns) do
+    ~H"""
+    <li class="lui-breadcrumb-item">
+      <.sep :if={!@step.first} separator={@separator} />
+      <%= cond do %>
+        <% @step.current -> %>
+          <span class="lui-breadcrumb-current" aria-current="page"><.label step={@step} /></span>
+        <% link?(@step) -> %>
+          <.link
+            class="lui-breadcrumb-link"
+            navigate={@step[:navigate]}
+            patch={@step[:patch]}
+            href={@step[:href]}
+          >
+            <.label step={@step} />
+          </.link>
+        <% @step[:"phx-click"] -> %>
+          <button
+            type="button"
+            class="lui-breadcrumb-link"
+            phx-click={@step[:"phx-click"]}
+            phx-value-prefix={@step[:"phx-value-prefix"]}
+            phx-target={@step[:"phx-target"]}
+          >
+            <.label step={@step} />
+          </button>
+        <% true -> %>
+          <span class="lui-breadcrumb-link"><.label step={@step} /></span>
+      <% end %>
+    </li>
+    """
+  end
+
+  defp link?(step), do: !step.current && (step[:navigate] || step[:patch] || step[:href])
+
+  defp label(%{step: %{label: _}} = assigns), do: ~H"{@step.label}"
+  defp label(assigns), do: ~H"{render_slot(@step)}"
 
   attr(:separator, :string, default: nil)
 

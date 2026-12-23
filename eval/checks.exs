@@ -18,7 +18,7 @@ defmodule EvalChecks do
     progress state_glyph icon avatar loading skeleton
     sheet side_panel inspector navlist tooltip accordion autocomplete
     color_input log_view message message_scroller meter scroll_area slider
-    timeline waterfall stat_card stat_grid area_chart bar_chart line_chart sparkline
+    timeline waterfall stat_card stat_grid time_series_chart sparkline
   )
 
   @palette ~r/(?:^|[\s"'([])(?:[a-z0-9-]+:)*(?:text|bg|border|ring|fill|stroke|from|to|via|outline|decoration|caret|accent|shadow|divide)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}\b/
@@ -37,7 +37,7 @@ defmodule EvalChecks do
     "detail-inspector" => ~w(inspector side_panel description_list),
     "form-card" => ~w(form input select textarea checkbox switch),
     "stat-row" => ~w(stat_card stat_grid),
-    "chart" => ~w(area_chart bar_chart line_chart sparkline),
+    "chart" => ~w(time_series_chart sparkline),
     "dialog" => ~w(modal alert_dialog sheet),
     "empty-states" => ~w(empty_state),
     "loading" => ~w(skeleton loading),

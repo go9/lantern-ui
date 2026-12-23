@@ -129,7 +129,7 @@ defmodule LanternUI.SheetTest do
 
     log =
       ExUnit.CaptureLog.capture_log(fn ->
-        for {open, value} <- [{true, "true"}, {false, "false"}, {nil, "false"}] do
+        for open <- [true, false, nil] do
           document =
             render(
               fn assigns ->
@@ -141,8 +141,7 @@ defmodule LanternUI.SheetTest do
             )
             |> Floki.parse_fragment!()
 
-          assert Floki.attribute(document, "#s", "data-controlled") != []
-          assert Floki.attribute(document, "#s", "data-value") == [value]
+          assert Floki.attribute(document, "#s", "data-open") != [] == (open == true)
           assert Floki.attribute(document, "#s", "data-on-change") == ["toggled"]
         end
       end)
@@ -189,11 +188,30 @@ defmodule LanternUI.SheetTest do
     css = File.read!("priv/static/lantern_ui.css")
 
     assert css =~
-             ~r/\.lui-sheet\[data-placement="right"\] \.lui-sheet-panel \{[^}]*width: min\(28rem, 100%\);/
+             ~r/\.lui-sheet\[data-placement="right"\] \.lui-sheet-panel \{[^}]*width: min\(28rem, 85%\);/
 
     assert css =~
-             ~r/\.lui-sheet\[data-placement="left"\] \.lui-sheet-panel \{[^}]*width: min\(28rem, 100%\);/
+             ~r/\.lui-sheet\[data-placement="left"\] \.lui-sheet-panel \{[^}]*width: min\(28rem, 85%\);/
 
     refute css =~ ~r/width: min\(28rem, 100vw\)/
+  end
+
+  test "role and names go to the panel, other attributes around it" do
+    html =
+      render(fn assigns ->
+        ~H"""
+        <Sheet.sheet id="s" title="Order" aria-label="Order 12" aria-describedby="help" data-x="1">
+          x
+        </Sheet.sheet>
+        """
+      end)
+
+    doc = Floki.parse_fragment!(html)
+    assert Floki.attribute(doc, "[role=dialog]", "aria-label") == ["Order 12"]
+    assert Floki.attribute(doc, "[role=dialog]", "aria-describedby") == ["help"]
+    assert Floki.attribute(doc, "#s", "data-x") == ["1"]
+
+    for name <- ~w(aria-label aria-describedby),
+        do: assert(Floki.attribute(doc, "#s", name) == [])
   end
 end

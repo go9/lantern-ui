@@ -53,15 +53,7 @@ defmodule LanternUI.Components.Collapsible do
     >
       <summary class="lui-accordion-trigger">
         <span class="lui-accordion-title">{render_slot(@header)}</span>
-        <svg class="lui-accordion-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-          <path
-            d="M6 8l4 4 4-4"
-            stroke="currentColor"
-            stroke-width="1.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-        </svg>
+        <span class="lui-accordion-icon" aria-hidden="true"></span>
       </summary>
       <div class="lui-accordion-body">{render_slot(@inner_block)}</div>
     </details>

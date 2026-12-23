@@ -5,31 +5,10 @@
 // `placement` (the screen edge — CSS only, the machine has no such prop)
 // and the slide-out exit: closes play the `data-closing` keyframe for 200ms
 // before hiding (reduced-motion users get the instant path, as before).
-//
-// Kept contracts: `LanternUI.open_dialog/close_dialog` (DOM + server
-// events), server `data-open` ownership, `on_close` via `liveSocket.execJS`
-// on client closes only. Two modes: client default, server-driven
-// `controlled` — see `dialog.js`.
 
 import { syncLayer } from "../layer.js"
-import {
-  LanternDialog,
-  addDialogDomEvents,
-  addDialogServerEvents,
-  applyServerOpen,
-  createOnOpenChange,
-  dialogLayoutProps,
-  dialogSetOpen,
-  part,
-} from "./dialog.js"
-
-import {
-  canPushEvent,
-  createZagLiveHook,
-  getBoolean,
-  getString,
-  readBooleanControlledZagProps,
-} from "./bridge.js"
+import { LanternDialog, dialogLayoutProps, part } from "./dialog.js"
+import { addOpenEvents, applyServerOpen, createZagLiveHook, reportOpen, startOpen } from "./bridge.js"
 
 export class LanternSheet extends LanternDialog {
   constructor(el, props) {
@@ -87,68 +66,37 @@ export class LanternSheet extends LanternDialog {
 
 export const LanternZagSheet = createZagLiveHook({
   key: "sheet",
-  controlledKeys: ["value", "open"],
+  controlledKeys: ["open"],
 
-  mount(hook, { dom, server }) {
-    const el = hook.el
-    const pushEvent = hook.pushEvent.bind(hook)
-    const canPush = () => canPushEvent(hook.liveSocket)
-
-    const onOpenChange = createOnOpenChange(
-      () => hook.el,
-      () => hook.liveSocket,
-      pushEvent,
-      canPush
-    )
-
+  mount(hook, registries) {
+    const { el } = hook
     const component = new LanternSheet(el, {
       ...dialogLayoutProps(el),
+      ...startOpen(el),
       onOpenChange: (details) => {
-        // onOpenChange clears the marker, so read it first.
-        const serverDriven = el.__lanternServerDriven === true
-        onOpenChange(details)
+        clearTimeout(component._closeTimer)
+        component._closeTimer = undefined
+        const byPerson = reportOpen(hook, details)
         // Zag brings the focus back only when it trapped it.
         if (details.open) component.opener = document.activeElement
         else if (el.dataset.modal === "false" && el.contains(document.activeElement)) component.opener?.focus()
-        // Arm the slide-out when a client close lands on a visible panel.
-        if (!details.open && !serverDriven) {
-          const reduce =
-            typeof window !== "undefined" &&
-            window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
-          if (!reduce && !el.hidden) {
-            clearTimeout(component._closeTimer)
-            component._closeTimer = setTimeout(() => {
-              component._closeTimer = undefined
-              component.render()
-            }, 200)
-          }
-        }
+        if (details.open || !byPerson || el.hidden) return
+        if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return
+        component._closeTimer = setTimeout(() => {
+          component._closeTimer = undefined
+          component.render()
+        }, 200)
       },
-      ...readBooleanControlledZagProps(el, "open", "defaultOpen"),
-      ...(!getBoolean(el, "controlled") && el.dataset.open != null ? { defaultOpen: true } : {}),
     })
     el.__lanternSheet = component
-
-    const setOpen = (open) => dialogSetOpen(el, component, dialogLayoutProps, open)
-    addDialogDomEvents(dom, setOpen)
-    addDialogServerEvents(server, el, setOpen)
-
+    addOpenEvents(registries, el, component)
     return component
   },
 
   update(hook, sheet) {
-    const el = hook.el
-
-    applyServerOpen(hook, sheet, dialogLayoutProps, {
-      serverOpen: () => {
-        // A server open cancels a running slide-out instantly.
-        clearTimeout(sheet._closeTimer)
-        sheet._closeTimer = undefined
-        el.removeAttribute("data-closing")
-      },
-    })
-
+    applyServerOpen(hook, sheet)
+    sheet.updateProps(dialogLayoutProps(hook.el))
     sheet.render()
-    el.removeAttribute("data-loading")
+    hook.el.removeAttribute("data-loading")
   },
 })

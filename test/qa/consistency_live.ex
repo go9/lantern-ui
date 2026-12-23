@@ -108,7 +108,7 @@ defmodule LanternUI.QA.ConsistencyLive do
                 variant={button_variant}
                 label={(String.starts_with?(size, "icon") && "Add item") || nil}
                 data-qa-control="button"
-                data-qa-size={normalize_size(size)}
+                data-qa-size={String.replace_prefix(size, "icon-", "")}
                 aria-label={(String.starts_with?(size, "icon") && "Add item") || nil}
               >
                 <.icon :if={String.starts_with?(size, "icon")} name="plus" />
@@ -163,23 +163,22 @@ defmodule LanternUI.QA.ConsistencyLive do
                 data-qa-size="sm"
               ><.icon name="chevron-down" /></.button>
             </.button_group>
-            <.menu
+            <.dropdown
               id="qa-consistency-menu"
               label="Actions"
-              trigger_class="lui-btn"
               data-qa-control="menu-trigger"
               data-qa-size="md"
             >
               <.menu_item>Duplicate</.menu_item>
               <.menu_item>Archive</.menu_item>
-            </.menu>
+            </.dropdown>
           </div>
         </section>
 
         <section class="lui-consistency-section">
           <h2>Form controls</h2>
           <div
-            :for={size <- ~w(sm md lg)}
+            :for={size <- ~w(xs sm md lg xl)}
             class="lui-consistency-formrow"
             data-qa-toolbar-row={"form-#{size}"}
           >
@@ -295,18 +294,6 @@ defmodule LanternUI.QA.ConsistencyLive do
               Ready · {size}
             </.badge>
           </div>
-          <div class="lui-consistency-line" data-qa-toolbar-row="pills-md">
-            <span class="lui-consistency-label">Pills / chips</span>
-            <button type="button" class="lui-dt-chip" data-qa-control="pill" data-qa-size="md"><span>Status: open</span><.icon name="x-mark" /></button>
-          </div>
-          <div
-            :for={size <- ~w(xs sm md lg)}
-            class="lui-consistency-line"
-            data-qa-toolbar-row={"kbd-#{size}"}
-          >
-            <span class="lui-consistency-label">Keycap · {size}</span>
-            <.kbd size={size} data-qa-control="kbd" data-qa-size={normalize_size(size)}>⌘ K</.kbd>
-          </div>
         </section>
 
         <section class="lui-consistency-section">
@@ -340,9 +327,7 @@ defmodule LanternUI.QA.ConsistencyLive do
             search_placeholder="Search items"
             expandable
             expanded={@expanded?}
-            saved_view_event="saved-view"
-            available_views={["table", "cards"]}
-            active_saved_view="mine"
+            column_settings
           >
             <:overview>
               <div class="lui-consistency-overview" aria-label="Overview chart and statistics">
@@ -352,7 +337,6 @@ defmodule LanternUI.QA.ConsistencyLive do
                 </div>
               </div>
             </:overview>
-            <:view id="mine" name="My items" params={%{"order_by" => ["name"]}} />
             <:tab label="All" count={24} />
             <:tab label="Open" count={12} filters={[%{field: "status", value: "open"}]} />
             <:filter field={:name} type={:text} label="Name" />
@@ -369,12 +353,7 @@ defmodule LanternUI.QA.ConsistencyLive do
           </.data_table>
 
           <div class="lui-consistency-line" data-qa-toolbar-row="remaining-controls">
-            <span class="lui-consistency-label">Settings / toast</span>
-            <button type="button" class="lui-chart-settings__trigger" data-qa-control="chart-settings">Chart settings</button>
-            <label class="lui-chart-settings__field"><span>Chart range</span><select
-              data-qa-control="chart-settings-select"
-              data-qa-size="md"
-            ><option>30 days</option></select></label>
+            <span class="lui-consistency-label">Toast</span>
             <div class="lui-toast-actions">
               <.button size="sm" data-qa-control="toast-button" data-qa-size="sm">Undo</.button>
             </div>
