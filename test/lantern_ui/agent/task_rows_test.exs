@@ -62,6 +62,27 @@ defmodule LanternUI.Agent.TaskRowsTest do
     assert Floki.find(row([]), "button, .lui-agent-task-chevron") == []
   end
 
+  # A patch takes away what follows an element whose id is new, and with it what the browser
+  # keeps there: whether the row is open, and the focus.
+  test "only the mark is new in another state" do
+    beside = fn state ->
+      row(state: state, steps: [{"Ada", nil}])
+      |> Floki.find(".lui-agent-task-head > *")
+      |> Enum.map(&{elem(&1, 0), Floki.attribute(&1, "id")})
+      |> Enum.reject(&match?({"span", []}, &1))
+    end
+
+    assert Enum.uniq(for state <- ~w(todo running retrying failed done), do: beside.(state)) ==
+             [[{"div", []}, {"svg", []}]]
+  end
+
+  test "an unknown state is a plain ring without a word" do
+    html = row(state: "paused")
+    assert text(html, "#r-ring") == "3"
+    assert text(html, ".lui-agent-task-name") == "Draft emails"
+    assert Floki.find(html, ".lui-agent-tag") == []
+  end
+
   test "lead takes the place of the ring; meta and end have their own places" do
     html =
       render(fn assigns ->

@@ -72,7 +72,7 @@ defmodule LanternUI.Agent.TaskRows do
 
   Without steps the name may hold a link, and `end` whatever the person can do about it:
 
-      <.task_row rank={1}>
+      <.task_row id="key" rank={1}>
         <.link navigate={~p"/tickets/1"}>Set the API key</.link>
         <:meta>Waits for the preview</:meta>
         <:end><.button size="sm">Set value</.button></:end>
@@ -113,8 +113,11 @@ defmodule LanternUI.Agent.TaskRows do
     ~H"""
     <div id={@id} class={Class.merge(["lui-agent-task", @class])} {@rest}>
       <div class="lui-agent-task-head">
-        <.mark :if={@lead == []} id={@id} state={@state || "todo"} rank={@rank} />
-        <span :if={@lead != []} class="lui-agent-task-lead">{render_slot(@lead)}</span>
+        <%!-- Always there: what follows a new mark in the same parent is made anew by a patch. --%>
+        <span class="lui-agent-task-lead">
+          <.mark :if={@lead == []} id={@id} state={@state || "todo"} rank={@rank} />
+          {render_slot(@lead)}
+        </span>
         <div class="lui-agent-task-text">
           <%!-- Read as a whole when the state changes. --%>
           <div class="lui-agent-task-name" aria-live="polite" aria-atomic="true">
@@ -166,7 +169,7 @@ defmodule LanternUI.Agent.TaskRows do
   defp mark(assigns) do
     ~H"""
     <span
-      :if={@state in ~w(todo running)}
+      :if={@state not in ~w(retrying failed done)}
       id={"#{@id}-ring"}
       class="lui-agent-task-ring"
       data-state={@state}
