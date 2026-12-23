@@ -48,7 +48,9 @@ defmodule Rubric.Facts do
     IO.puts("G1 applies if any: hooks #{list(hooks)}; generated ids #{ids}")
 
     for hook <- hooks do
-      IO.puts("   tests naming #{hook}: #{list(js_tests(~r/\b#{hook}\b|zag\/#{stem}\.js/))}")
+      IO.puts(
+        "   tests naming #{hook}: #{list(js_tests(~r/\b#{hook}\b|(zag|hooks)\/#{stem}\.js/))}"
+      )
     end
 
     own_js =
@@ -230,7 +232,7 @@ defmodule Rubric.Facts do
 
           {_, 0} = System.cmd("npm", ["run", "build"], cd: copy, stderr_to_stdout: true)
 
-          near = js_tests(~r/\b#{hook}\b|zag\/#{stem}\.js/)
+          near = js_tests(~r/\b#{hook}\b|(zag|hooks)\/#{stem}\.js/)
           killed? = (near != [] and js_fails?(copy, near)) or js_fails?(copy, js_tests(~r//))
           "#{if killed?, do: "killed", else: "SURVIVED"} (#{object} in #{file})"
         after
@@ -244,10 +246,10 @@ defmodule Rubric.Facts do
     status != 0
   end
 
-  # `{file, object}`; a hook that loads its Zag part on demand is broken there.
+  # `{file, object}`; a hook that loads on demand is broken there.
   defp hook_source(hook) do
     if range = hook_lines(hook) do
-      zag = ~r/import\("\.\/(zag\/\w+\.js)"\)\.then\(\(m\) => m\.(\w+)\)/
+      zag = ~r/import\("\.\/((?:zag|hooks)\/\w+\.js)"\)\.then\(\(m\) => m\.(\w+)\)/
 
       case Regex.run(zag, Enum.at(lines(@hooks), elem(range, 0))) do
         [_, file, object] -> {"assets/js/" <> file, object}

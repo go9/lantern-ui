@@ -29,9 +29,9 @@ const esc = (s) =>
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]
   )
 
-// Every Zag-driven hook: the chunk loads on first mount, so pages that render no
-// such component ship no Zag code. Roots without `data-zag` run `legacy`, spread
-// in (not `.call`ed across) so its `this.show()` / `this.hide()` calls resolve.
+// Hooks that load on first mount, so a page only ships the code of what it shows. With a
+// `legacy` hook, roots without `data-zag` run that one, spread in (not `.call`ed across) so its
+// `this.show()` / `this.hide()` calls resolve.
 const lazyZag = (load, legacy) => {
   const forward = (name) =>
     function () {
@@ -51,6 +51,7 @@ const lazyZag = (load, legacy) => {
           pushEvent: this.pushEvent.bind(this),
           handleEvent: this.handleEvent.bind(this),
           removeHandleEvent: this.removeHandleEvent?.bind(this),
+          upload: this.upload?.bind(this),
           liveSocket: this.liveSocket,
         })
         this._zagDelegate.mounted()
@@ -1879,6 +1880,8 @@ const LanternSelectLegacy = {
 // Autocomplete listbox: static matching or debounced LiveView search. The
 // input keeps DOM focus and exposes the highlighted option through
 // aria-activedescendant, including across LiveView result patches.
+const LanternRelativeTime = lazyZag(() => import("./hooks/relative_time.js").then((m) => m.LanternRelativeTime))
+
 const LanternAutocomplete = {
   mounted() {
     this.open = false
@@ -4293,6 +4296,7 @@ export const Hooks = {
   LanternSortable,
   LanternTree,
   LanternMoney,
+  LanternRelativeTime,
 }
 export {
   ChartHover,
@@ -4327,6 +4331,7 @@ export {
   LanternSortable,
   LanternTree,
   LanternMoney,
+  LanternRelativeTime,
 }
 export default Hooks
 

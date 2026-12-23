@@ -455,6 +455,7 @@ defmodule LanternUI.ComponentsTest do
                :progress_ring,
                :provenance_badge,
                :radio,
+               :relative_time,
                :resource_list,
                :scroll_area,
                :segmented,

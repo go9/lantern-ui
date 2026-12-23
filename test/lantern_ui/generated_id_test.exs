@@ -62,6 +62,9 @@ defmodule LanternUI.GeneratedIdTest do
           </.command_group>
         </.command>
       </section>
+      <section data-case="relative time">
+        <.relative_time datetime={~U[2026-12-22 14:03:00Z]} class={"c-#{@tick}"} />
+      </section>
       <section data-case="stat">
         <.stat_grid>
           <:stat label={"S #{@tick}"} value={@tick} sparkline_series={[1, 2, @tick]} />

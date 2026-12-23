@@ -81,7 +81,8 @@ defmodule Rubric.Measure do
       {"message_scroller", 10, one_item: %{n: "two"}},
       {"avatar", 0, initials: %{n: "two"}},
       {"theme", 0, preset: %{n: "two"}},
-      {"tree", 20, one_item: %{n: "two"}}
+      {"tree", 20, one_item: %{n: "two"}},
+      {"relative_time", 0, datetime: %{date: ~D[2026-12-02]}}
     ]
   end
 
@@ -333,6 +334,9 @@ defmodule Rubric.Measure do
     </.message_scroller>
     """
   end
+
+  defp html("relative_time", assigns),
+    do: ~H|<.relative_time id="rt" datetime={NaiveDateTime.new!(@date, ~T[12:00:00])} />|
 
   defp html("tree", assigns) do
     ~H"""

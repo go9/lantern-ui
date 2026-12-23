@@ -120,7 +120,8 @@ defmodule LanternUI do
     evidence_badge: LanternUI.Components.EvidenceBadge,
     decision_row: LanternUI.Components.DecisionRow,
     passage: LanternUI.Components.Passage,
-    agent_rail: LanternUI.Components.AgentRail
+    agent_rail: LanternUI.Components.AgentRail,
+    relative_time: LanternUI.Components.RelativeTime
   }
 
   @doc false
