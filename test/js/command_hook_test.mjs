@@ -593,7 +593,7 @@ test("an item can keep the palette open for a page, where the keys are the page'
   ctx.hook.beforeUpdate()
   const page = document.createElement("div")
   page.dataset.part = "page"
-  page.innerHTML = "<textarea></textarea>"
+  page.innerHTML = "<button>Back</button><textarea autofocus></textarea>"
   ctx.el.querySelector('[data-part="panel"]').append(page)
   ctx.hook.updated()
   const field = page.querySelector("textarea")

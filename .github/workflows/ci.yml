@@ -105,8 +105,7 @@ jobs:
 
   # Every floating panel in every layout, and open parts across a patch, in the three engines.
   engines:
-    # WebKit on a Mac: its Linux build is not the one in Safari.
-    runs-on: ${{ matrix.browser == 'webkit' && 'macos-latest' || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
@@ -116,6 +115,8 @@ jobs:
       BROWSER: ${{ matrix.browser }}
       QA_SHOTS: /tmp/lantern-ui-qa
       QA_WORKERS: 4
+      # Without a window WebKit draws no frames on Linux.
+      HEADED: ${{ matrix.browser == 'webkit' && '1' || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
@@ -126,9 +127,11 @@ jobs:
           mix compile
           PORT=4013 mix run --no-halt test/qa/server.exs > /tmp/server.log 2>&1 &
           curl --retry 60 --retry-delay 1 --retry-connrefused -fsS -o /dev/null "$BASE/patch"
-      - run: node test/qa/run.mjs
+      - run: xvfb-run -a -s "-screen 0 1600x1200x24" node test/qa/run.mjs
       - if: matrix.browser != 'chrome' && !cancelled()
-        run: node test/qa/patch.mjs
+        run: xvfb-run -a -s "-screen 0 1600x1200x24" node test/qa/patch.mjs
+      - if: matrix.browser == 'webkit' && !cancelled()
+        run: xvfb-run -a -s "-screen 0 1600x1200x24" node test/qa/focus.mjs
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

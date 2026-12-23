@@ -88,7 +88,8 @@ function trapFocus(container, initialFocusSelector = null) {
   const initial = initialFocusSelector && container.querySelector(initialFocusSelector)
   const target =
     initial?.matches(FOCUSABLE) && initial.offsetParent !== null ? initial : initial && visibleFocusable(initial)[0]
-  ;(target || visibleFocusable(container)[0])?.focus()
+  const items = visibleFocusable(container)
+  ;(target || items.find((el) => el.hasAttribute("autofocus")) || items[0])?.focus()
 
   return () => {
     container.removeEventListener("keydown", onKeydown, true)
@@ -1379,9 +1380,10 @@ const LanternCommand = {
     if (open !== serverOpen) open ? this.show() : this.hide()
     this.filter()
     this.mark(moved)
-    const page = !!this.el.querySelector('[data-part="page"]')
+    const part = this.el.querySelector('[data-part="page"]')
+    const page = !!part
     if (this.open && page !== this.page) {
-      const first = page && this.el.querySelector('[data-part="page"] :is(textarea, input, button, a)')
+      const first = part?.querySelector("[autofocus]") || part?.querySelector("textarea, input, button, a")
       ;(first || this.input).focus()
     } else if (focused && this.open) this.input.focus()
     this.page = page

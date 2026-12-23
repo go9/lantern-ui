@@ -246,22 +246,4 @@ defmodule LanternUI.QA.FormsLive do
     </section>
     """
   end
-
-  defp fields(assigns) do
-    ~H"""
-    <.input field={@form[:name]} label={"Name #{@tick}"} />
-    <.input field={@form[:count]} type="number" label={"Count #{@tick}"} />
-    <.textarea field={@form[:bio]} label={"Bio #{@tick}"} />
-    <.input field={@form[:amount]} type="money" submit="raw" label={"Amount #{@tick}"} />
-    <.checkbox field={@form[:agree]} label={"Agree #{@tick}"} />
-    <.color_input field={@form[:color]} label={"Color #{@tick}"} />
-    <.switch field={@form[:notify]} label={"Notify #{@tick}"} />
-    <.radio field={@form[:plan]} label={"Plan #{@tick}"}>
-      <:radio value="basic" label="Basic" />
-      <:radio value="pro" label="Pro" />
-      <:radio value="max" label="Max" />
-    </.radio>
-    <.slider field={@form[:volume]} label={"Volume #{@tick}"} />
-    """
-  end
 end

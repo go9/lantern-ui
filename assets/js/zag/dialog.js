@@ -29,6 +29,19 @@ export const SCOPE = "dialog"
 export const part = (name) => `[data-scope="${SCOPE}"][data-part="${name}"]`
 
 export class LanternDialog extends Component {
+  constructor(el, props) {
+    // Of one that comes open. Before the focus trap starts, Safari moves the focus to an `autofocus` field in it.
+    let opener = props.defaultOpen && document.activeElement
+    super(el, {
+      ...props,
+      finalFocusEl: () => {
+        const back = opener
+        opener = null
+        return back
+      },
+    })
+  }
+
   initMachine(props) {
     return new VanillaMachine(machine, props)
   }

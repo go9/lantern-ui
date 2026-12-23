@@ -43,7 +43,7 @@ defmodule LanternUI.QA.FocusLive do
       <:title>Alert</:title>
       <:description><.field id={@id} /></:description>
       <:cancel><.button>Cancel</.button></:cancel>
-      <:action><.button>Go</.button></:action>
+      <:actions><.button>Go</.button></:actions>
     </.alert_dialog>
     """
   end

@@ -1,14 +1,10 @@
 // The focus goes back to the button that opened a dialog, also when a field in it has `autofocus`.
 // node test/qa/focus.mjs
 // BASE=http://127.0.0.1:4013 CHROME_PATH=/usr/bin/chromium (server: see server.exs)
-import puppeteer from "puppeteer-core"
+import { launch } from "./browser.mjs"
 
 const BASE = process.env.BASE || "http://127.0.0.1:4013"
-const browser = await puppeteer.launch({
-  executablePath: process.env.CHROME_PATH || "/usr/bin/chromium",
-  headless: true,
-  args: ["--no-sandbox"],
-})
+const browser = await launch()
 let failed = 0
 try {
   const page = await browser.newPage()
@@ -41,8 +37,8 @@ try {
       }, opener)
       await page.keyboard.press("Enter")
       const at = await rest(`${id}-field`)
-      // An alert starts on Cancel, a command on the first thing in it.
-      if (["alert", "command"].includes(kind)) check(`${id}: opens`, at, "BUTTON")
+      // An alert starts on Cancel.
+      if (kind === "alert") check(`${id}: opens`, at, "BUTTON")
       else check(`${id}: opens on its field`, at, `${id}-field`)
       check(`${id}: the opener keeps still`, await page.evaluate(() => String(window.heard)), "0")
       await page.keyboard.press("Escape")

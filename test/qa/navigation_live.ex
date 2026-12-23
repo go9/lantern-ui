@@ -154,16 +154,16 @@ defmodule LanternUI.QA.NavigationLive do
         <.list_row :for={title <- ["Key", long()]} title={title}>
           <:leading><.icon name="folder" /></:leading>
           <:trailing>23 files · 100%</:trailing>
-          <:action>
+          <:actions>
             <.button size="icon-sm" variant="ghost" label="Open"><.icon name="arrow-right" /></.button>
-          </:action>
+          </:actions>
         </.list_row>
         <.list_row title={long()}>
           <:trailing>3 h</:trailing>
           <:content>Text</:content>
         </.list_row>
         <.list_row :for={title <- ["Key", long()]} title={title} data-buttons>
-          <:action><.button size="sm">Edit</.button><.button size="sm">Delete</.button></:action>
+          <:actions><.button size="sm">Edit</.button><.button size="sm">Delete</.button></:actions>
         </.list_row>
       </.list_rows>
     </div>

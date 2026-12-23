@@ -107,7 +107,7 @@ defmodule LanternUI.QA.TreeLive do
         </.card>
 
         <.card title="Empty">
-          <.tree :let={t} id="qa-empty-tree" label="Sources">
+          <.tree id="qa-empty-tree" label="Sources">
             <:empty>
               <.empty_state icon="folder-open" title="No sources">
                 Add a repository to populate this tree.

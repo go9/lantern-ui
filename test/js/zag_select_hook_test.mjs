@@ -248,6 +248,17 @@ describe("choosing", () => {
     assert.equal(text(ctx.el), "2 selected")
   })
 
+  test("a press leaves the text on the button in place, or Safari sends no click", async () => {
+    for (const value of [[], ["active"], ["active", "archived"]]) {
+      const { el } = await start({ value, multiple: true })
+      const label = el.querySelector(".lui-select-value")
+      const [node] = label.childNodes
+      el.__lanternSelect.render()
+      assert.equal(label.childNodes.length, 1)
+      assert.equal(label.firstChild, node)
+    }
+  })
+
   test("names are measured again when the select gets its size, as in a modal that opens", async (t) => {
     let resized
     const before = globalThis.ResizeObserver

@@ -19,7 +19,7 @@ defmodule LanternUI.QA.DiffViewerLive do
         id="split"
         old={@old}
         new={@new}
-        mode={:split}
+        mode="split"
         old_label="Server"
         new_label="Draft"
       />

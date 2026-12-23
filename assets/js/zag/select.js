@@ -47,7 +47,7 @@ function copyContent(el) {
   const copy = el.cloneNode(true)
   for (const node of copy.querySelectorAll("*"))
     for (const name of ["id", "phx-hook", "data-phx-id", "data-phx-skip"]) node.removeAttribute(name)
-  return copy.childNodes
+  return copy
 }
 
 const itemCollection = (items) =>
@@ -121,10 +121,18 @@ export class LanternSelect extends Component {
     const chosen = this.options.filter((item) => value.includes(item.value))
     // An option with content of its own shows that on the button too.
     const [custom] = chosen.length === 1 ? this.customContent(chosen[0].value) : []
-    if (custom) text.replaceChildren(...copyContent(custom))
-    else text.textContent = chosen.length ? chosen.map((item) => item.label).join(", ") : text.dataset.placeholder
+    // The nodes stay while they fit: Safari sends no click when the text under the pointer is replaced
+    // between press and release.
+    const say = (words) => {
+      if (text.childNodes.length === 1 && text.firstChild.nodeType === 3) text.firstChild.data = words
+      else text.textContent = words
+    }
+    if (custom) {
+      const copy = copyContent(custom)
+      if (copy.innerHTML !== text.innerHTML) text.replaceChildren(...copy.childNodes)
+    } else say(chosen.length ? chosen.map((item) => item.label).join(", ") : text.dataset.placeholder)
     text.toggleAttribute("data-empty", !chosen.length)
-    if (chosen.length > 1 && text.scrollWidth > text.clientWidth) text.textContent = `${chosen.length} selected`
+    if (chosen.length > 1 && text.scrollWidth > text.clientWidth) say(`${chosen.length} selected`)
   }
 
   customContent(value) {

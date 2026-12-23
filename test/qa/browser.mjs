@@ -1,6 +1,7 @@
 // The browser of a check: Chrome with Puppeteer, or with BROWSER=webkit or BROWSER=firefox the engine
 // that Playwright ships. Its pages answer to the Puppeteer calls these scripts use.
 //   npx playwright-core install webkit firefox
+// WebKit on Linux draws no frames without a window: there set HEADED=1 and use xvfb-run.
 export const engine = process.env.BROWSER || "chrome"
 
 export async function launch() {
@@ -9,7 +10,7 @@ export async function launch() {
     const executablePath = process.env.CHROME_PATH || "/usr/bin/google-chrome"
     return puppeteer.launch({ executablePath, headless: true, args: ["--no-sandbox"] })
   }
-  const browser = await (await import("playwright-core"))[engine].launch()
+  const browser = await (await import("playwright-core"))[engine].launch({ headless: !process.env.HEADED })
   const context = async (options) => {
     // `bypassCSP` as Puppeteer's own `evaluate` does; axe needs it for its style tag too.
     const context = await browser.newContext({ bypassCSP: true, ...options })
@@ -45,6 +46,7 @@ function adapt(page) {
     waitForFunction: (fn, options, arg) => waitForFunction.call(page, fn, arg, options),
     setViewport: ({ width, height }) => page.setViewportSize({ width, height }),
     setBypassCSP: async () => {},
+    waitForNetworkIdle: () => page.waitForLoadState("networkidle"),
     emulateMediaType: (media) => page.emulateMedia({ media }),
     emulateMediaFeatures: (features) =>
       page.emulateMedia(

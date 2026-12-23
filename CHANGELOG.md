@@ -191,8 +191,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 - `modal`, `alert_dialog`, `sheet` and `command` give the focus back to the button that opened them, also with an `autofocus` field inside. Before, it went to the top of the page.
+- `command`: a page in it starts on its `autofocus` field.
 - `list_row` in a narrow list: a short title no longer pushes the end of the row to a second line, and an icon button is never alone on one.
 - `app_shell`: with the menu of a phone closed, the links of an open group cannot get the focus any more.
+- `select`: in Safari a click on the text of the button always opens it. Before, some clicks did nothing.
 - `tooltip`: in Safari on a touch screen, a tap that opens a popover no longer shows the tip of its first button.
 - What a person opened stays open after a patch, also in a part that appeared while its parent waited for the server.
 - `button`: text on a `soft` button, and on a hovered one of any variant, reaches 4.5:1.
