@@ -2802,13 +2802,14 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
 .lui-separator:has(.lui-separator-text)::before,
 .lui-separator:has(.lui-separator-text)::after {
   content: "";
-  flex: 1;
+  flex: 1 0 1rem;
   border-top: 1px solid var(--lantern-border);
 }
 .lui-separator-text {
+  overflow-wrap: anywhere;
+  text-align: center;
   font-size: var(--lantern-text-sm);
   color: var(--lantern-fg-muted);
-  white-space: nowrap;
 }
 
 /* ── Tooltip ── */
