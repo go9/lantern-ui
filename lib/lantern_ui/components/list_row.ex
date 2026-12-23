@@ -44,6 +44,11 @@ defmodule LanternUI.Components.ListRow do
     doc: "Least height of a row: 36px, 40px or 44px."
   )
 
+  attr(:wrap, :boolean,
+    default: false,
+    doc: "Titles and the lines under them go on to a next line, instead of ending in …."
+  )
+
   attr(:color, :string,
     default: "neutral",
     values: ~w(neutral danger),
@@ -66,6 +71,7 @@ defmodule LanternUI.Components.ListRow do
     <div
       class={Class.merge(["lui-list", @class])}
       data-size={@size || "md"}
+      data-wrap={@wrap}
       data-color={@color || "neutral"}
     >
       <div id={@id} class="lui-list-rows" role={@label && "group"} aria-label={@label} {@rest}>
@@ -112,7 +118,11 @@ defmodule LanternUI.Components.ListRow do
       <.list_row parent="Billing" title="Retry failed refunds" selected />
       <.list_row title="Old key" inactive />
   """
-  attr(:title, :string, required: true, doc: "Primary line. It ends in … when too long.")
+  attr(:title, :string,
+    required: true,
+    doc: "Primary line. It ends in … when too long, unless the list has `wrap`."
+  )
+
   attr(:identifier, :string, default: nil, doc: "Muted mono id before the title, such as `#241`.")
   attr(:parent, :string, default: nil, doc: "Shown muted before the title, followed by ›.")
   attr(:subtitle, :string, default: nil, doc: "Second line under the title.")
