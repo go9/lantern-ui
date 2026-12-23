@@ -1930,6 +1930,12 @@
   border-bottom-color: var(--lantern-accent); font-weight: 600; }
 .lui-tab .lui-badge { margin-left: 0.1rem; }
 .lui-tab-active .lui-badge { color: var(--lantern-accent); }
+.lui-tab-closable { position: relative; display: inline-flex; height: 100%; }
+.lui-tabs-list[data-size] .lui-tab-closable > .lui-tab { padding-inline-end: 1.75rem; }
+.lui-tab-close { position: absolute; inset-inline-end: 0.125rem; inset-block: 0; margin-block: auto; display: grid;
+  place-items: center; width: 1.5rem; height: 1.5rem; padding: 0; border: 0; background: none; cursor: pointer;
+  color: var(--lantern-fg-muted); font-size: 0.75rem; border-radius: var(--lantern-radius-sm); }
+.lui-tab-close:hover { color: var(--lantern-fg); background: var(--lantern-surface-hover); }
 .lui-tabs-panel { margin-top: 0.9rem; }
 
 /* ── Select ── */

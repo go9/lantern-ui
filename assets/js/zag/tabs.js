@@ -53,6 +53,11 @@ export class LanternTabsMachine extends Component {
     return this.zagConnect(connect)
   }
 
+  /** `tabs/1` with `panel`: all panels are on the page, beside the list, and nobody asks the server. */
+  get inBrowser() {
+    return this.el.dataset.defaultValue !== undefined
+  }
+
   /** The list is the hook root itself (single div, both parts). */
   listEl() {
     return this.el.querySelector(part("list")) ?? this.el
@@ -72,6 +77,13 @@ export class LanternTabsMachine extends Component {
         trigger.disabled === true || trigger.hasAttribute("data-disabled-item")
       this.spreadProps(trigger, this.api.getTriggerProps({ value, disabled }))
 
+      if (this.inBrowser) {
+        const selected = trigger.getAttribute("aria-selected") === "true"
+        trigger.classList.toggle("lui-tab-active", selected)
+        trigger.classList.toggle("lui-segmented-item-active", selected && trigger.matches(".lui-segmented-item"))
+        continue
+      }
+
       // Panels render server-side only when active: drop the dangling
       // content reference instead of labelling by a missing node.
       const content = [...this.el.querySelectorAll(part("content"))].find(
@@ -82,7 +94,8 @@ export class LanternTabsMachine extends Component {
   }
 
   applyContentProps() {
-    for (const content of this.el.querySelectorAll(`${part("content")}[data-value]`)) {
+    const [root, own] = this.inBrowser ? [this.el.parentElement, ":scope > "] : [this.el, ""]
+    for (const content of root.querySelectorAll(`${own}${part("content")}[data-value]`)) {
       const value = content.dataset.value ?? ""
       this.spreadProps(content, this.api.getContentProps({ value }))
     }
@@ -107,7 +120,7 @@ export class LanternTabsMachine extends Component {
 function tabsLayoutProps(el) {
   return {
     id: el.id,
-    activationMode: "manual",
+    activationMode: el.dataset.defaultValue !== undefined ? "automatic" : "manual",
     dir: getDir(el),
     orientation: "horizontal",
     ids: { root: el.id, list: el.id },
@@ -179,6 +192,18 @@ export const LanternZagTabs = createZagLiveHook({
       else component.api.setValue(value)
     }
 
+    // A tab with `on_close`: Delete presses its cross, and the focus goes to the tab that takes its place.
+    const closeOf = (target) => target.closest?.(".lui-tab-closable")?.querySelector(".lui-tab-close")
+    dom.add("keydown", (event) => {
+      if (event.key === "Delete" && event.target.matches("[role=tab]")) closeOf(event.target)?.click()
+    })
+    dom.add("click", (event) => {
+      if (!event.target.closest(".lui-tab-close")) return
+      const tabs = component.ownedTriggers()
+      const index = tabs.findIndex((tab) => closeOf(tab) === closeOf(event.target))
+      component.closing = { index, count: tabs.length }
+    })
+
     dom.add("lantern:tabs:set-value", (event) => {
       if (event.detail?.value !== undefined) applyValue(event.detail.value)
     })
@@ -212,5 +237,11 @@ export const LanternZagTabs = createZagLiveHook({
     // the machine holds newer client state.
     tabs.render()
     el.removeAttribute("data-loading")
+
+    const left = tabs.ownedTriggers()
+    if (tabs.closing && left.length < tabs.closing.count) {
+      ;(left[tabs.closing.index] ?? left.at(-1))?.focus()
+      tabs.closing = null
+    }
   },
 })

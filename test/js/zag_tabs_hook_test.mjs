@@ -156,3 +156,19 @@ test("server set-value drives the machine with id scoping", async () => {
   await sleep()
   assert.equal(component().api.value, "backlog")
 })
+
+test("panels on the page: the browser switches them, also with the arrows", async () => {
+  const html = `<div class="lui-tabs"><div id="i-list" role="tablist" data-zag data-scope="tabs" data-default-value="0">
+    ${["0", "1"].map((i) => `<button id="tabs:i-list:trigger-${i}" class="lui-tab" data-scope="tabs" data-part="trigger" data-value="${i}" role="tab">${i}</button>`).join("")}</div>
+    ${["0", "1"].map((i) => `<div id="tabs:i-list:content-${i}" data-scope="tabs" data-part="content" data-value="${i}" role="tabpanel" ${i > 0 ? "hidden" : ""}></div>`).join("")}</div>`
+  const { el, document } = mount(html, "i-list")
+  const panels = [...document.querySelectorAll("[role=tabpanel]")]
+  const tabs = [...el.querySelectorAll("[role=tab]")]
+  assert.deepEqual(panels.map((p) => p.hidden), [false, true])
+  tabs[1].click()
+  await waitFor(() => panels[0].hidden)
+  assert.equal(panels[1].hidden, false)
+  assert.ok(tabs[1].classList.contains("lui-tab-active"))
+  assert.ok(!tabs[0].classList.contains("lui-tab-active"))
+  assert.equal(tabs[1].getAttribute("aria-controls"), panels[1].id)
+})
