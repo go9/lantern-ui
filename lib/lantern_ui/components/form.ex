@@ -184,12 +184,18 @@ defmodule LanternUI.Components.Form do
   def input(%{field: %Phoenix.HTML.FormField{}} = assigns),
     do: assigns |> Shared.assign_field() |> input()
 
+  def input(%{type: nil} = assigns), do: assigns |> assign(:type, "text") |> input()
+
+  # In a list of boxes `value` is what this box posts, as in HTML; alone it is the current state.
   def input(%{type: "checkbox"} = assigns) do
+    assigns = assign(assigns, :list?, Checkbox.list?(assigns.name))
+
     ~H"""
     <Checkbox.checkbox
       id={@id}
       name={@name}
-      value={@value}
+      value={!@list? && @value}
+      checked_value={@list? && @value}
       checked={@rest[:checked]}
       label={@label}
       sublabel={@sublabel}
@@ -223,9 +229,14 @@ defmodule LanternUI.Components.Form do
     """
   end
 
-  def input(%{type: "select"}),
-    do:
-      raise(ArgumentError, ~s(use <.select field={@form[:plan]} options={@plans} /> for a select))
+  for type <- ~w(select switch radio slider) do
+    def input(%{type: unquote(type)}),
+      do:
+        raise(
+          ArgumentError,
+          ~s(use <.#{unquote(type)} field={@form[:name]}> for a #{unquote(type)})
+        )
+  end
 
   def input(%{type: "money"} = assigns) do
     opts = Map.take(assigns, [:separator, :decimal_mark, :decimals, :max_digits])
@@ -248,7 +259,8 @@ defmodule LanternUI.Components.Form do
 
     assigns
     |> assign(:type, "text")
-    |> assign(:id, id)
+    |> assign(:ref, assigns.id)
+    |> Shared.put_id(assigns.id, "money")
     |> assign(:value, LanternUI.Money.format(assigns.value, opts))
     |> assign(:currency, if(is_nil(assigns.currency), do: "$", else: assigns.currency))
     |> assign(:money_raw, raw)
@@ -270,7 +282,7 @@ defmodule LanternUI.Components.Form do
     assigns = Shared.assign_errors(assigns)
 
     ~H"""
-    <div class={Class.merge(["lui-field", @class])} data-size={@size}>
+    <div class={Class.merge(["lui-field", @class])} data-size={@size || "md"}>
       <.label :if={@label} for={@id} sublabel={@sublabel}>{@label}</.label>
       <p :if={@description} id={@id && "#{@id}-description"} class="lui-description">
         {@description}
@@ -338,7 +350,7 @@ defmodule LanternUI.Components.Form do
 
   def form_group(assigns) do
     ~H"""
-    <fieldset class={Class.merge(["lui-form-group", @class])} data-columns={@columns} {@rest}>
+    <fieldset class={Class.merge(["lui-form-group", @class])} data-columns={@columns || 1} {@rest}>
       <legend :if={@legend} class="lui-form-group-legend">{@legend}</legend>
       <p :if={@description} class="lui-form-group-desc">{@description}</p>
       <div class="lui-form-group-fields">{render_slot(@inner_block)}</div>

@@ -80,12 +80,28 @@ defmodule LanternUI.FormControlsTest do
       refute has?(doc, "input")
     end
 
-    test "type=select says to use <.select>" do
-      assigns = %{}
-
-      assert_raise ArgumentError, ~r/<\.select/, fn ->
-        parse(~H|<.input type="select" name="a" />|)
+    test "a type with a component of its own says to use it" do
+      for type <- ~w(select switch radio slider) do
+        assert_raise ArgumentError, ~r/<\.#{type} /, fn ->
+          assigns = %{type: type}
+          parse(~H|<.input type={@type} name="a" />|)
+        end
       end
+    end
+
+    test "a checkbox in a list posts its own value, and nothing when it is off" do
+      assigns = %{}
+      doc = parse(~H|<.input type="checkbox" name="ids[]" value="42" />|)
+      assert values(doc, "input", "type") == ["checkbox"]
+      assert values(doc, "input", "value") == ["42"]
+      assert values(doc, "input", "checked") == []
+    end
+
+    test "money and text take the default for an attribute that is nil" do
+      assigns = %{}
+      doc = parse(~H|<.input type={nil} name="a" size={nil} />|)
+      assert values(doc, "input", "type") == ["text"]
+      assert values(doc, ".lui-field", "data-size") == ["md"]
     end
   end
 
@@ -175,7 +191,13 @@ defmodule LanternUI.FormControlsTest do
     end
   end
 
-  test "switch: the machine starts from the state, and follows it when controlled" do
+  test "checkbox: boxes in a list post only what is ticked" do
+    assigns = %{}
+    doc = parse(~H|<.checkbox name="tags[]" checked_value="a" />|)
+    assert values(doc, "input", "value") == ["a"]
+  end
+
+  test "switch: the label and the description are tied to it" do
     assigns = %{}
     doc = parse(~H|<.switch id="s" name="s" checked description="D" />|)
     assert values(doc, ".lui-switch-field", "data-default-value") == ["true"]

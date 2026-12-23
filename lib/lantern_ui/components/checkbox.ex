@@ -3,7 +3,23 @@ defmodule LanternUI.Components.Checkbox do
   A checkbox with its label and errors. `<.input type="checkbox">` renders it too.
 
   A hidden input sends `unchecked_value` when the box is off, so the server always gets
-  the field. Put several in a `form_group` to ask one question.
+  the field.
+
+  Several boxes that ask one question share a `name` that ends in `[]`, inside a `form_group`.
+  Then only the ticked values are sent. The empty value lets the person untick the last one;
+  Ecto drops it from the list:
+
+      <.form_group legend="Topics">
+        <input type="hidden" name={@form[:topics].name <> "[]"} value="" />
+        <.checkbox
+          :for={topic <- @topics}
+          id={"topic-" <> topic}
+          name={@form[:topics].name <> "[]"}
+          checked_value={topic}
+          checked={topic in @form[:topics].value}
+          label={topic}
+        />
+      </.form_group>
   """
   use Phoenix.Component
 
@@ -29,7 +45,7 @@ defmodule LanternUI.Components.Checkbox do
 
   attr(:unchecked_value, :any,
     default: "false",
-    doc: "Hidden input value submitted when unchecked."
+    doc: "Sent when the box is off. A name that ends in `[]` sends nothing then."
   )
 
   attr(:label, :string, default: nil, doc: "Primary label text beside the control.")
@@ -66,9 +82,10 @@ defmodule LanternUI.Components.Checkbox do
     <div class={Class.merge(["lui-checkbox-field", @class])}>
       <label class="lui-checkbox-row" data-disabled={@disabled}>
         <input
+          :if={!list?(@name)}
           type="hidden"
           name={@name}
-          value={to_string(@unchecked_value)}
+          value={to_string(@unchecked_value || "false")}
           disabled={@disabled}
           form={@rest[:form]}
         />
@@ -94,4 +111,8 @@ defmodule LanternUI.Components.Checkbox do
     </div>
     """
   end
+
+  @doc false
+  # `tags[]` is one of several boxes: each posts its value when it is ticked, and else nothing.
+  def list?(name), do: String.ends_with?(to_string(name), "[]")
 end
