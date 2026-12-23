@@ -5021,7 +5021,7 @@ a.lui-waterfall-lane-inner:focus-visible {
   .lui-datatable .lui-tr { break-inside: avoid; page-break-inside: avoid; }
 }
 
-/* ── charts ── */
+/* charts */
 .lui-time-series-chart { min-width: 0; color: var(--lantern-fg); font-size: var(--lantern-text-sm); font-variant-numeric: tabular-nums; }
 .lui-time-series-chart__frame { display: grid; grid-template-columns: auto minmax(0, 1fr); }
 .lui-time-series-chart__frame:has(.lui-time-series-chart__x) { padding: .5em 20px 0 0; }
@@ -5078,7 +5078,7 @@ a.lui-waterfall-lane-inner:focus-visible {
 .lui-chart-card__title, .lui-chart-card__footer { color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm); }
 .lui-chart-card__value { font-size: 1.5rem; font-weight: 600; }
 
-/* ── Media Tile ──────────────────────────────────────────────────────────── */
+/* Media tile */
 .lui-media-tile {
   position: relative;
   display: flex;
