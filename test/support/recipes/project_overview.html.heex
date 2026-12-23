@@ -7,8 +7,8 @@
     <.card title="Progress" description={@project.summary}>
       <.progress
         shape="ring"
-        completed={@project.completed}
-        scope={@project.scope}
+        value={@project.completed}
+        max={@project.scope}
         label="Progress"
       >
         {@project.completed} / {@project.scope}

@@ -132,7 +132,7 @@ server event, and keyboard contract.
   </:leading>
   <:meta>
     <.badge size="sm">{@ticket.tag}</.badge>
-    <.progress shape="ring" completed={@ticket.completed} scope={@ticket.scope} size="sm" />
+    <.progress shape="ring" value={@ticket.completed} max={@ticket.scope} size="sm" />
   </:meta>
   <:trailing>{@ticket.date}</:trailing>
 </.list_row>
@@ -351,8 +351,8 @@ Live demo: run the QA host and open `/table_bands`. Browser coverage:
     <.card title="Progress" description={@project.summary}>
       <.progress
         shape="ring"
-        completed={@project.completed}
-        scope={@project.scope}
+        value={@project.completed}
+        max={@project.scope}
         label="Progress"
       >
         {@project.completed} / {@project.scope}
@@ -924,8 +924,8 @@ the expandable data table remains available for assistive technology and print.
         <:footer>
           <.progress
             shape="ring"
-            completed={@ticket.completed}
-            scope={@ticket.scope}
+            value={@ticket.completed}
+            max={@ticket.scope}
             size="sm"
             label="Completion"
           >
