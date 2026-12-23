@@ -3221,6 +3221,22 @@ const LanternMenu = lazyZag(() => import("./zag/menu.js").then((m) => m.LanternZ
 // submenu on its first item, ArrowUp on its last. While a submenu is open,
 // ArrowRight/ArrowLeft move to the adjacent top-level item and open its
 // submenu; Escape closes and returns focus to the top-level item.
+const menuItems = (menu) =>
+  [...menu.querySelectorAll('[role="menuitem"]:not([disabled]):not([data-disabled])')]
+
+const rove = (items, target) => {
+  items.forEach((el) => el.setAttribute("tabindex", el === target ? "0" : "-1"))
+  target.focus()
+}
+
+const menuNav = (key, items) => {
+  const idx = items.indexOf(document.activeElement)
+  if (key === "ArrowDown") return items[(idx + 1) % items.length]
+  if (key === "ArrowUp") return items[(Math.max(idx, 0) - 1 + items.length) % items.length]
+  if (key === "Home") return items[0]
+  if (key === "End") return items[items.length - 1]
+}
+
 const LanternMenubar = {
   mounted() {
     this.openTrigger = null
