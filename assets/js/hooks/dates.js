@@ -293,21 +293,22 @@ export const LanternDatetimeField = {
     const step = { ArrowUp: 1, ArrowDown: -1 }[e.key]
     const move = { ArrowRight: 1, ArrowLeft: -1 }[e.key]
     if (e.key === "Enter") return this.typing && this.commit()
+    const end = key !== "year" && /^(Home|End)$/.test(e.key) // a year has no first or last
     const back = e.key === "Backspace" && !e.target.value
-    if (!step && !move && !back) return
+    if (!step && !move && !back && !end) return
     e.preventDefault()
     if (back) return this.move(-1)
     if (move) return this.move(move)
 
     const [min, max] = DATE_PARTS[key]
+    const top = key === "day" ? this.lastDay() : max
     const text = e.target.value
     let next
-    if (key === "meridiem") next = text === "AM" ? "PM" : "AM"
-    else if (text) {
-      const top = key === "day" ? this.lastDay() : max
-      next = ((+text - min + step + top - min + 1) % (top - min + 1)) + min
-    } else next = key === "year" ? new Date().getFullYear() : step > 0 ? min : max
-    this.commit({ ...this.values, [key]: String(next) })
+    if (end) next = e.key === "Home" ? min : top
+    else if (key === "meridiem") next = +(text === "AM")
+    else if (text) next = ((+text - min + step + top - min + 1) % (top - min + 1)) + min
+    else next = key === "year" ? new Date().getFullYear() : step > 0 ? min : max
+    this.commit({ ...this.values, [key]: key === "meridiem" ? ["AM", "PM"][next] : String(next) })
     e.target.select()
   },
 

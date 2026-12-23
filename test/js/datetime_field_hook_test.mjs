@@ -339,3 +339,19 @@ test("deleting one part keeps the others, also when the server sends the value b
   assert.equal(m.shown().trim(), "")
   m.unmount()
 })
+
+test("Home and End go to the smallest and largest value of a part", () => {
+  const m = mount("2026-02-10T14:30:00.000", "datetime")
+  const press = (key, name) => {
+    m.part(key).focus()
+    assert.equal(keydown(m.part(key), name).defaultPrevented, key !== "year")
+    return m.part(key).value
+  }
+  assert.deepEqual([press("day", "End"), press("day", "Home")], ["28", "01"])
+  assert.deepEqual([press("month", "End"), press("month", "Home")], ["12", "01"])
+  assert.deepEqual([press("minute", "End"), press("minute", "Home")], ["59", "00"])
+  assert.deepEqual([press("meridiem", "Home"), press("meridiem", "End")], ["AM", "PM"])
+  assert.deepEqual([press("year", "Home"), press("year", "End")], ["2026", "2026"])
+  assert.equal(m.input.value, "2026-01-01T14:00:00.000")
+  m.unmount()
+})
