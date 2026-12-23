@@ -105,7 +105,7 @@ defmodule LanternUI.PageRecipesTest do
 
         ~H"""
         <.empty_state kind={@kind} title="T">
-          One sentence.<:action><button>Go</button></:action>
+          One sentence.<:actions><button>Go</button></:actions>
         </.empty_state>
         """
       end)

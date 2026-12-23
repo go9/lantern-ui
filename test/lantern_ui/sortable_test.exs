@@ -99,7 +99,7 @@ defmodule LanternUI.SortableTest do
         ~H"""
         <Sortable.drop_zone variant="target">
           Scans land here
-          <:action><button>x</button></:action>
+          <:actions><button>x</button></:actions>
         </Sortable.drop_zone>
         <Sortable.drop_zone>Drop here</Sortable.drop_zone>
         """
@@ -122,7 +122,7 @@ defmodule LanternUI.SortableTest do
         ~H"""
         <LanternUI.Components.ListRow.list_row
           title="Splinter Cell"
-          subtitle="Xbox · Good · ITM-1"
+          description="Xbox · Good · ITM-1"
           data-part="item"
           data-id="7"
           draggable="true"

@@ -24,9 +24,9 @@ defmodule LanternUI.Components.AlertDialog do
         <:cancel>
           <.button phx-click={LanternUI.close("delete-project")}>Keep it</.button>
         </:cancel>
-        <:action>
+        <:actions>
           <.button variant="solid" color="danger" phx-click="delete-project">Delete</.button>
-        </:action>
+        </:actions>
       </.alert_dialog>
 
   Escape closes it without doing anything, and the focus goes back to where it was.
@@ -45,7 +45,7 @@ defmodule LanternUI.Components.AlertDialog do
         <:cancel>
           <.button phx-click={LanternUI.close("delete-workspace")}>Keep it</.button>
         </:cancel>
-        <:action><.button variant="solid" color="danger">Delete</.button></:action>
+        <:actions><.button variant="solid" color="danger">Delete</.button></:actions>
       </.alert_dialog>
 
   `:fields` puts more fields above the name, such as a password. They are sent with it. Without a
@@ -90,7 +90,7 @@ defmodule LanternUI.Components.AlertDialog do
     doc: "The button that does nothing. It has the focus first, or the field of `confirm`."
   )
 
-  slot(:action, required: true, doc: "The button that does it.")
+  slot(:actions, required: true, doc: "The button that does it.")
 
   def alert_dialog(%{confirm: name, on_confirm: nil}) when is_binary(name),
     do: raise(ArgumentError, ~s(<.alert_dialog confirm="…"> needs an on_confirm))
@@ -142,7 +142,7 @@ defmodule LanternUI.Components.AlertDialog do
         <Form.error :if={@error && !@form?}>{@error}</Form.error>
         <div class="lui-alert-dialog-actions">
           <div class="lui-alert-dialog-cancel">{render_slot(@cancel)}</div>
-          <div class="lui-alert-dialog-action">{render_slot(@action)}</div>
+          <div class="lui-alert-dialog-action">{render_slot(@actions)}</div>
         </div>
       </div>
     </Modal.modal>

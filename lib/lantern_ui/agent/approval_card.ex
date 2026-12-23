@@ -58,7 +58,7 @@ defmodule LanternUI.Agent.ApprovalCard do
     doc: "Event or `JS` command that gets the answers. Makes the card a form."
   )
 
-  attr(:submit, :string,
+  attr(:submit_label, :string,
     default: nil,
     doc: "Text of the button on the last page. `Send` without it."
   )
@@ -217,7 +217,7 @@ defmodule LanternUI.Agent.ApprovalCard do
         variant="solid"
         class="lui-agent-btn lui-agent-go lui-agent-approval-send"
       >
-        {@submit || Shared.translate("Send")}
+        {@submit_label || Shared.translate("Send")}
       </.button>
     </div>
     """

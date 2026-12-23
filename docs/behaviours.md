@@ -38,7 +38,7 @@ presses that button.
 ## Tree keyboard
 
 `tree/1` is a composite widget (`phx-hook="LanternTree"`), not a data-attribute
-behaviour. The server owns `current_id` and `expanded_ids` (`aria-current`,
+behaviour. The server owns `current_id` and `open_ids` (`aria-current`,
 `aria-expanded`, `hidden` groups). The hook owns roving tabindex,
 `aria-selected` (single-select follows focus), typeahead, and the APG keys:
 ArrowUp/Down, Home/End, Right (expand or first child), Left (collapse or

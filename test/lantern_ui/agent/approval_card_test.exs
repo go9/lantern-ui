@@ -17,7 +17,7 @@ defmodule LanternUI.Agent.ApprovalCardTest do
       on_submit={@on_submit}
       on_dismiss={@on_dismiss}
       done={@done}
-      submit={nil}
+      submit_label={nil}
       class={nil}
     >
       <:page :for={id <- @pages} id={id} title={"Question #{id}"}>

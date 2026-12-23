@@ -32,7 +32,7 @@ defmodule LanternUI.TreePayloadTest do
 
     def render(assigns) do
       ~H"""
-      <.tree :let={t} id="big" label="Big" expanded_ids={@expanded} current_id={@current}>
+      <.tree :let={t} id="big" label="Big" open_ids={@expanded} current_id={@current}>
         <.tree_item :for={p <- 1..40} tree={t} id={"p#{p}"} label={"Project #{p}"}>
           <.tree_item :for={c <- 1..9} tree={t} id={"p#{p}-c#{c}"} label={"#{@name} #{c}"} />
         </.tree_item>

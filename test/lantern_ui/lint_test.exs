@@ -568,7 +568,7 @@ defmodule LanternUI.LintTest do
                page_rules(dir, """
                <.page_shell title={@order.name}>
                  <h1>Order</h1>
-                 <.settings_page title={@order.name} subtitle="x" />
+                 <.settings_page title={@order.name} description="x" />
                  <.page_section title="Items">…</.page_section>
                  <.modal id="edit" title={@order.name}><h1>Edit</h1></.modal>
                </.page_shell>

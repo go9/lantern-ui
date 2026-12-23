@@ -32,7 +32,7 @@ defmodule LanternUI.Agent.CodeBlock do
 
   A long text can start folded, and people can save it as a file:
 
-      <.code_block filename="GUIDE.md" code={@text} numbers={false} folded download />
+      <.code_block filename="GUIDE.md" code={@text} numbers={false} open={false} download />
   """
   attr(:id, :string, default: nil, doc: "Element id. One is generated without it.")
   attr(:code, :string, required: true, doc: "The code, or the new code next to `old`.")
@@ -47,9 +47,9 @@ defmodule LanternUI.Agent.CodeBlock do
   attr(:numbers, :boolean, default: true, doc: "`false` leaves out the line numbers, for text.")
   attr(:download, :boolean, default: false, doc: "A button that saves it as `filename`.")
 
-  attr(:folded, :boolean,
-    default: false,
-    doc: "Only the first lines of a long one, and a button for the rest."
+  attr(:open, :boolean,
+    default: true,
+    doc: "`false` shows only the first lines of a long one, and a button for the rest."
   )
 
   attr(:class, :any, default: nil, doc: "Extra classes.")
@@ -68,7 +68,9 @@ defmodule LanternUI.Agent.CodeBlock do
       |> assign(added: Enum.count(rows, &(elem(&1, 0) == "add")))
       |> assign(removed: Enum.count(rows, &(elem(&1, 0) == "del")))
       # What does not fit in the 16rem of the style sheet.
-      |> assign(long?: assigns.folded && (length(rows) > 13 or byte_size(assigns.code) > 900))
+      |> assign(
+        long?: assigns.open == false && (length(rows) > 13 or byte_size(assigns.code) > 900)
+      )
 
     ~H"""
     <figure

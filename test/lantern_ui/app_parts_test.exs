@@ -211,7 +211,7 @@ defmodule LanternUI.AppPartsTest do
           <.alert_dialog id="a" on_confirm="delete" error="Wrong password">
             <:title>Delete?</:title>
             <:description>Gone for good.</:description>
-            <:action><button>Delete</button></:action>
+            <:actions><button>Delete</button></:actions>
             <:cancel><button>Cancel</button></:cancel>
             <:fields><input name="password" /></:fields>
           </.alert_dialog>
@@ -507,9 +507,9 @@ defmodule LanternUI.AppPartsTest do
 
     test "folds only what is long" do
       long = Enum.map_join(1..20, "\n", &"line #{&1}")
-      assert text(code(code: long, folded: true), "button[aria-expanded=false]") =~ "Show all"
+      assert text(code(code: long, open: false), "button[aria-expanded=false]") =~ "Show all"
       assert Floki.find(code(code: long), "button[aria-expanded]") == []
-      assert Floki.find(code(code: "a", folded: true), "button[aria-expanded]") == []
+      assert Floki.find(code(code: "a", open: false), "button[aria-expanded]") == []
     end
 
     test "saves under its name, and can leave out the numbers" do
@@ -541,7 +541,7 @@ defmodule LanternUI.AppPartsTest do
 
     html =
       rendered_to_string(~H"""
-      <.nav_item label="Acme" subtitle="Business" badge={3} badge_color="danger">
+      <.nav_item label="Acme" description="Business" badge={3} badge_color="danger">
         <:leading><svg id="own" /></:leading>
         <:trailing>v</:trailing>
         <:action label="Unpin" icon="x-mark" />

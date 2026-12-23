@@ -82,7 +82,7 @@ defmodule LanternUI.Agent.Search do
     doc: "Shown when nothing matches. `No results found` without it."
   )
 
-  attr(:hint, :string,
+  attr(:description, :string,
     default: nil,
     doc: "What to do then, on a second line. `Adjust your search to try again` without it."
   )
@@ -114,7 +114,9 @@ defmodule LanternUI.Agent.Search do
       |> Shared.put_id(assigns.id, "search")
       |> assign(placeholder: placeholder, label: assigns.label || placeholder)
       |> assign(empty: assigns.empty || Shared.translate("No results found"))
-      |> assign(hint: assigns.hint || Shared.translate("Adjust your search to try again"))
+      |> assign(
+        description: assigns.description || Shared.translate("Adjust your search to try again")
+      )
       |> assign(limit: assigns.limit || 5)
       |> assign(
         :groups,
@@ -185,7 +187,7 @@ defmodule LanternUI.Agent.Search do
       <div class="lui-agent-search-empty" data-part="empty" hidden={@result != []}>
         <span aria-hidden="true"><.icon name="magnifying-glass" /></span>
         <b>{@empty}</b>
-        <span>{@hint}</span>
+        <span>{@description}</span>
       </div>
       <span id={"#{@id}-status"} class="lui-sr-only" role="status" phx-update="ignore"></span>
     </div>

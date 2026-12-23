@@ -25,7 +25,7 @@ defmodule LanternUI.AccordionTest do
         <.accordion_item
           id="first"
           class="item-extra"
-          expanded
+          open
           icon={false}
           data-testid="item"
         >
@@ -52,7 +52,7 @@ defmodule LanternUI.AccordionTest do
         <:header>Shipping</:header>
         <:panel>We ship worldwide.</:panel>
       </Accordion.accordion_item>
-      <Accordion.accordion_item id="returns" expanded>
+      <Accordion.accordion_item id="returns" open>
         <:header>Returns</:header>
         <:panel>Thirty days.</:panel>
       </Accordion.accordion_item>
@@ -202,7 +202,7 @@ defmodule LanternUI.AccordionTest do
             on_change={nil}
             on_change_client={nil}
           >
-            <Accordion.accordion_item id={nil} class={nil} expanded={nil} icon={nil}>
+            <Accordion.accordion_item id={nil} class={nil} open={nil} icon={nil}>
               <:header>One</:header>
               <:panel>Panel</:panel>
             </Accordion.accordion_item>

@@ -134,7 +134,7 @@ defmodule LanternUI.Components806Test do
           ~H"""
           <EmptyState.empty_state icon="folder-open" title="No objects">
             Drop files anywhere.
-            <:action><button>Upload</button></:action>
+            <:actions><button>Upload</button></:actions>
           </EmptyState.empty_state>
           """
         end)

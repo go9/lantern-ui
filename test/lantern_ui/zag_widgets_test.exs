@@ -24,7 +24,7 @@ defmodule LanternUI.ZagWidgetsTest do
         render(fn assigns ->
           ~H"""
           <Accordion.accordion id="faq">
-            <Accordion.accordion_item id="ship" expanded>
+            <Accordion.accordion_item id="ship" open>
               <:header>Shipping</:header>
               <:panel>Worldwide.</:panel>
             </Accordion.accordion_item>

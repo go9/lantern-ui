@@ -21,7 +21,7 @@ defmodule LanternUI.Components.ListRow do
       <.list_rows id="keys" label="Keys">
         <.list_row :for={key <- @keys} title={key.name}>
           <:note><code>{key.prefix}</code></:note>
-          <:action><.button size="xs" variant="ghost" phx-click="revoke">Revoke</.button></:action>
+          <:actions><.button size="xs" variant="ghost" phx-click="revoke">Revoke</.button></:actions>
         </.list_row>
         <:empty>No keys yet.</:empty>
       </.list_rows>
@@ -31,7 +31,7 @@ defmodule LanternUI.Components.ListRow do
       <.list_rows color="danger">
         <.list_row title="Delete the project">
           <:line>Its files go with it.</:line>
-          <:action><.button color="danger">Delete</.button></:action>
+          <:actions><.button color="danger">Delete</.button></:actions>
         </.list_row>
       </.list_rows>
   """
@@ -93,11 +93,11 @@ defmodule LanternUI.Components.ListRow do
         <:trailing>24 Dec</:trailing>
       </.list_row>
 
-  Buttons, links and switches go in `:action`. They work beside the link of the row, which still
+  Buttons, links and switches go in `:actions`. They work beside the link of the row, which still
   covers all the rest of it:
 
-      <.list_row title="Priya Shah" subtitle="priya@example.com" navigate="/people/1">
-        <:action><.button size="icon-xs" variant="ghost" label="Remove"><.icon name="trash" /></.button></:action>
+      <.list_row title="Priya Shah" description="priya@example.com" navigate="/people/1">
+        <:actions><.button size="icon-xs" variant="ghost" label="Remove"><.icon name="trash" /></.button></:actions>
       </.list_row>
 
   With `:content` the row opens to it. It stays as people left it when the page changes. Give each
@@ -125,7 +125,7 @@ defmodule LanternUI.Components.ListRow do
 
   attr(:identifier, :string, default: nil, doc: "Muted mono id before the title, such as `#241`.")
   attr(:parent, :string, default: nil, doc: "Shown muted before the title, followed by ›.")
-  attr(:subtitle, :string, default: nil, doc: "Second line under the title.")
+  attr(:description, :string, default: nil, doc: "Second line under the title.")
   attr(:selected, :boolean, default: false, doc: "Tints the row and sets `aria-current`.")
 
   attr(:pressed, :boolean,
@@ -161,7 +161,7 @@ defmodule LanternUI.Components.ListRow do
   slot(:line, doc: "A muted line under the title that can hold markup.")
   slot(:meta, doc: "Tags or counts before the trailing column.")
   slot(:trailing, doc: "Last column, such as a date or an assignee.")
-  slot(:action, doc: "Buttons, links or a switch at the end.")
+  slot(:actions, doc: "Buttons, links or a switch at the end.")
   slot(:content, doc: "What the row opens to.")
 
   def list_row(assigns) do
@@ -174,7 +174,7 @@ defmodule LanternUI.Components.ListRow do
         class: Class.merge(["lui-list-row", assigns.class]),
         state: [
           "data-selected": assigns.selected || nil,
-          "data-lines": (assigns.subtitle || assigns.line != []) && "2",
+          "data-lines": (assigns.description || assigns.line != []) && "2",
           "data-inactive": assigns.inactive || nil,
           "data-color": assigns.color == "danger" && "danger"
         ]
@@ -184,7 +184,7 @@ defmodule LanternUI.Components.ListRow do
   end
 
   # What can be pressed may not be inside a `<summary>`, so that lies behind the row here.
-  defp row(%{content: [_ | _]} = assigns) when assigns.link? or assigns.action != [] do
+  defp row(%{content: [_ | _]} = assigns) when assigns.link? or assigns.actions != [] do
     {link, around} = Map.split(assigns.rest, if(assigns.link?, do: @link_attrs, else: []))
     assigns = assign(assigns, control: link, around: around)
 
@@ -192,7 +192,7 @@ defmodule LanternUI.Components.ListRow do
     <div class="lui-list-fold" {@around}>
       <div class={@class} aria-current={@selected && !@link? && "true"} {@state}>
         {content(assigns)}
-        <span :if={@action != []} class="lui-list-row-action">{render_slot(@action)}</span>
+        <span :if={@actions != []} class="lui-list-row-action">{render_slot(@actions)}</span>
         <Icon.icon name="chevron-down" class="lui-list-row-chevron" />
       </div>
       <details open={@open} phx-mounted={JS.ignore_attributes("open")}>
@@ -221,7 +221,7 @@ defmodule LanternUI.Components.ListRow do
   end
 
   # The link or button lies over the row, so other controls can stand beside it.
-  defp row(%{action: [_ | _]} = assigns) do
+  defp row(%{actions: [_ | _]} = assigns) do
     {control, around} =
       Map.split_with(assigns.rest, fn {name, _} ->
         name in @link_attrs or name in [:name, :value, :disabled] or
@@ -238,7 +238,7 @@ defmodule LanternUI.Components.ListRow do
       {if @link? or @button?, do: @around, else: @rest}
     >
       {content(assigns)}
-      <span class="lui-list-row-action">{render_slot(@action)}</span>
+      <span class="lui-list-row-action">{render_slot(@actions)}</span>
     </div>
     """
   end
@@ -293,7 +293,7 @@ defmodule LanternUI.Components.ListRow do
         {name(assigns)}
         <span :if={@note != []} class="lui-list-row-note">{render_slot(@note)}</span>
       </span>
-      <span :if={@subtitle} class="lui-list-row-subtitle">{@subtitle}</span>
+      <span :if={@description} class="lui-list-row-subtitle">{@description}</span>
       <span :if={@line != []} class="lui-list-row-subtitle">{render_slot(@line)}</span>
     </span>
     <span :if={@meta != []} class="lui-list-row-meta">{render_slot(@meta)}</span>

@@ -72,7 +72,7 @@ defmodule LanternUI.Agent.SearchTest do
           id="s"
           placeholder="Search chats"
           empty="Nothing"
-          hint="Try peach"
+          description="Try peach"
           class="mine"
           data-x
         >
@@ -137,7 +137,7 @@ defmodule LanternUI.Agent.SearchTest do
           on_search={nil}
           limit={nil}
           empty={nil}
-          hint={nil}
+          description={nil}
           class={nil}
         >
           <:result value={nil} navigate={nil} patch={nil} href={nil}>A</:result>

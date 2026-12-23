@@ -15,7 +15,7 @@ defmodule LanternUI.Agent.AutomationSentenceTest do
       <:option :for={value <- @first} value={value} label={value} kind="trigger" />
       <:option value="review" label="a review comes in" kind="trigger" after="when" />
       <:option value="order" label="an order ships" kind="trigger" after="when" />
-      <:option value="mail" label="send an email" kind="action" after="," hint="Mail">
+      <:option value="mail" label="send an email" kind="action" after="," description="Mail">
         <img src="/mail.svg" alt="" />
       </:option>
     </AutomationSentence.automation_sentence>

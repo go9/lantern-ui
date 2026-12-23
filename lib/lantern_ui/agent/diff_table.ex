@@ -31,7 +31,7 @@ defmodule LanternUI.Agent.DiffTable do
 
       <.diff_table
         title="Proposed menu cleanup"
-        hint="Click a changed row to leave it out"
+        description="Click a changed row to leave it out"
         rows={@rows}
         excluded={@excluded}
         on_toggle="toggle"
@@ -52,7 +52,7 @@ defmodule LanternUI.Agent.DiffTable do
   """
   attr(:id, :string, default: nil, doc: "Element id. One is generated without it.")
   attr(:title, :string, required: true, doc: "What the change is about. It names the table too.")
-  attr(:hint, :string, default: nil, doc: "A short note opposite the title.")
+  attr(:description, :string, default: nil, doc: "A short note opposite the title.")
   attr(:rows, :list, required: true, doc: "Maps or structs with `id` and `change`.")
   attr(:excluded, :list, default: [], doc: "Ids of the changes that are left out.")
 
@@ -88,7 +88,7 @@ defmodule LanternUI.Agent.DiffTable do
     ~H"""
     <div id={@id} class={Class.merge(["lui-agent-card lui-agent-diff", @class])} {@rest}>
       <div class="lui-agent-diff-bar">
-        <span id={"#{@id}-title"}>{@title}</span><small :if={@hint}>{@hint}</small>
+        <span id={"#{@id}-title"}>{@title}</span><small :if={@description}>{@description}</small>
       </div>
       <div role="table" aria-labelledby={"#{@id}-title"} style={"--cols: #{@widths}"}>
         <div role="rowgroup">

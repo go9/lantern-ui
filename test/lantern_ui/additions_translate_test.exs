@@ -47,7 +47,7 @@ defmodule LanternUI.AdditionsTranslateTest do
         <:title>8</:title>
         <:description>9</:description>
         <:cancel>0</:cancel>
-        <:action>0</:action>
+        <:actions>0</:actions>
       </.alert_dialog>
       """)
 

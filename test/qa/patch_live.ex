@@ -93,7 +93,7 @@ defmodule LanternUI.QA.PatchLive do
       <:title>Delete {@tick}?</:title>
       <:description>You cannot undo this.</:description>
       <:cancel><.button id="alert-cancel">Cancel</.button></:cancel>
-      <:action><.button id="alert-delete" color="danger">Delete</.button></:action>
+      <:actions><.button id="alert-delete" color="danger">Delete</.button></:actions>
     </.alert_dialog>
     <.command id="command" label={"Command #{@tick}"} hotkey={nil}>
       <.command_item id="command-one" value="one">One</.command_item>

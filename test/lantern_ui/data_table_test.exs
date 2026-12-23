@@ -89,7 +89,7 @@ defmodule LanternUI.DataTableTest do
       doc =
         doc(
           title: "People",
-          subtitle: "All of them",
+          description: "All of them",
           header_action: [entry(:header_action, [], fn _ -> "Invite" end)]
         )
 
@@ -1087,7 +1087,7 @@ defmodule LanternUI.DataTableTest do
           entry(:stat,
             label: "Open",
             value: 18,
-            subtitle: "Today",
+            description: "Today",
             href: "/open",
             inner_block: nil
           ),

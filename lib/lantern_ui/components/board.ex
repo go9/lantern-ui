@@ -82,10 +82,10 @@ defmodule LanternUI.Components.Board do
 
       <.board :let={b} id="reports" label="Reports" on_drop="move">
         <.board_column board={b} key="done" title="Done" count="90+" accepts={["review"]}
-          shortcut="d" collapsed on_collapse="toggle" />
+          shortcut="d" open={false} on_collapse="toggle" />
       </.board>
 
-  `collapsed` makes it a strip that still takes cards; leave its cards out then. The button sends
+  `open={false}` makes it a strip that still takes cards; leave its cards out then. The button sends
   `on_collapse` with the key in `"column"`.
   """
   attr(:board, :map, required: true, doc: "The board from `<.board :let={b}>`: `board={b}`.")
@@ -104,7 +104,7 @@ defmodule LanternUI.Components.Board do
   )
 
   attr(:empty, :string, default: nil, doc: "A quiet line when it has no cards.")
-  attr(:collapsed, :boolean, default: false, doc: "Only a strip with its name.")
+  attr(:open, :boolean, default: true, doc: "`false` leaves only a strip with its name.")
   attr(:on_collapse, :any, default: nil, doc: "Event of the button that folds the column.")
   attr(:class, :any, default: nil, doc: "Extra classes.")
   attr(:rest, :global, doc: "HTML attributes.")
@@ -114,36 +114,37 @@ defmodule LanternUI.Components.Board do
   slot(:footer, doc: "A line below the cards, such as \"Newest 50 of 90\".")
 
   def board_column(assigns) do
-    assigns = assign(assigns, :id, "#{assigns.board.id}-#{assigns.key}")
+    assigns =
+      assign(assigns, id: "#{assigns.board.id}-#{assigns.key}", open: assigns.open != false)
 
     ~H"""
     <section
       class={Class.merge(["lui-board-column", @class])}
       aria-labelledby={"#{@id}-title"}
-      data-collapsed={@collapsed}
+      data-collapsed={!@open}
       {@rest}
     >
       <header>
         {render_slot(@leading)}
         <h3 id={"#{@id}-title"}>{@title}</h3>
         <span :if={@count} data-part="count">{@count}</span>
-        <span :if={!@collapsed && @actions != []}>{render_slot(@actions)}</span>
+        <span :if={@open && @actions != []}>{render_slot(@actions)}</span>
         <Button.button
           :if={@on_collapse}
           type="button"
           size="icon-xs"
           variant="ghost"
-          aria-expanded={to_string(!@collapsed)}
+          aria-expanded={to_string(@open)}
           label={
-            if @collapsed,
-              do: Shared.translate("Show %{name}", name: @title),
-              else: Shared.translate("Hide %{name}", name: @title)
+            if @open,
+              do: Shared.translate("Hide %{name}", name: @title),
+              else: Shared.translate("Show %{name}", name: @title)
           }
           phx-click={@on_collapse}
           phx-value-column={@key}
           phx-target={@board.target}
         >
-          <Icon.icon name={if @collapsed, do: "chevron-right", else: "chevron-left"} />
+          <Icon.icon name={if @open, do: "chevron-left", else: "chevron-right"} />
         </Button.button>
       </header>
       <Sortable.sortable
@@ -157,10 +158,10 @@ defmodule LanternUI.Components.Board do
         phx-target={@board.target}
         data-shortcut={@shortcut}
       >
-        <ol :if={!@collapsed}>{render_slot(@inner_block)}</ol>
-        <p :if={@empty && !@collapsed}>{@empty}</p>
+        <ol :if={@open}>{render_slot(@inner_block)}</ol>
+        <p :if={@empty && @open}>{@empty}</p>
       </Sortable.sortable>
-      <footer :if={@footer != [] && !@collapsed}>{render_slot(@footer)}</footer>
+      <footer :if={@footer != [] && @open}>{render_slot(@footer)}</footer>
     </section>
     """
   end

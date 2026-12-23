@@ -10,6 +10,34 @@ write it as a plain string. What still works until 1.0 warns too.
 An optional attribute that is `nil` has its default. The words that Lantern writes itself, such as
 "Close", can be translated: see `config :lantern_ui, :translate` in the `LanternUI` module.
 
+### One name for one thing
+
+The names on the left are gone. This prints each place in your app that still uses one, with its
+file and line:
+
+```sh
+mix compile --force 2>&1 | grep -E -A5 'undefined (attribute|slot)'
+```
+
+It cannot see attributes that you pass as a map, such as `{@attrs}`. On the rows with "turns
+around", also change the value: `x={true}` becomes `open={false}`, and `x={@y}` becomes
+`open={!@y}`.
+
+| Component | Before | Now |
+|---|---|---|
+| `alert`, `collapsible`, `data_table`, `list_row`, `nav_item`, `settings_page`, `stat_card` | `subtitle` | `description` |
+| `:stat` of `data_table` and `stat_grid` | `subtitle` | `description` |
+| `setting` | `help` | `description` |
+| `search`, `diff_table` | `hint` | `description` |
+| `:field` of `credential_setup`, `:option` of `automation_sentence` | `hint` | `description` |
+| `agent_ask` | `help` | `help_text` |
+| `accordion_item`, `nav_item`, `navlink` | `expanded` | `open` |
+| `tree` | `expanded_ids` | `open_ids` |
+| `board_column` | `collapsed` | `open`, **turns around** |
+| `code_block` | `folded` | `open`, **turns around** |
+| `agent_ask`, `approval_card`, `credential_setup` | `submit` | `submit_label` |
+| `agent_ask`, `alert_dialog`, `danger_zone_item`, `drop_zone`, `empty_state`, `list_row` | `<:action>` | `<:actions>` |
+
 ### Parts that are gone
 
 No app we know of used these, and something else in Lantern does the same. Each one leaves a
@@ -312,7 +340,7 @@ What works differently:
 | `<.tabs_list controlled>` | removed: `active_tab` alone does it |
 | the `LanternPagination` hook, arrow keys in the pager | removed: drop the import. Tab moves through the pager, as in every row of links |
 | `<.settings_form>` without an `id` | `id` is required: LiveView finds the form by it after a reconnect. It is on the `form` now, and the section inside is `<id>-section` |
-| `<.accordion value={...}>` without `on_change` stays as the server set it | people open and close it, and your next change of `value` wins. So does a change of `expanded` on `nav_item`, `collapsed` on `app_shell` and `size` on `split_pane` |
+| `<.accordion value={...}>` without `on_change` stays as the server set it | people open and close it, and your next change of `value` wins. So does a change of `open` on `nav_item`, `collapsed` on `app_shell` and `size` on `split_pane` |
 | your own code that keeps the sidebar's scroll position and open groups | delete it: `app_shell` does it. It has a second inline script, so a Content-Security-Policy with hashes needs the new one from the `LanternUI.Components.Layout` docs |
 | a breadcrumb of more than four steps shows them all | the middle ones are in a "…" menu |
 | `.lui-navlink-active`, and `active` on a `<.navlink>` with `:item`s | `.lui-navlink[aria-current]`, and `active` on the `:item` |
