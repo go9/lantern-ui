@@ -56,7 +56,7 @@ defmodule LanternUI.QA.Layouts do
           import Hooks from "/lantern_ui_hooks.js"
           import AgentHooks from "/lantern_ui_agent.js"
           const csrf = document.querySelector("meta[name=csrf-token]").content
-          const ls = new LiveSocket("/live", Socket, { params: { _csrf_token: csrf }, hooks: { ...Hooks, ...AgentHooks } })
+          const ls = new LiveSocket("/live", Socket, { params: { _csrf_token: csrf }, hooks: { ...Hooks, ...AgentHooks, QaLock: { mounted() { this.pushEvent("lock", {}) } } } })
           ls.connect()
           window.liveSocket = ls
         </script>
