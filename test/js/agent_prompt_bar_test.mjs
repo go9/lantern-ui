@@ -182,6 +182,20 @@ test("a hold, a broken file and a file alone decide if it can be sent", () =>
     assert.equal(send.disabled, true)
   }))
 
+test("the other ways to send wait with Send, also for Lantern's menu", () =>
+  bar(({ el, hook, write, document }) => {
+    // The menu has read `disabled` when the page came, and wrote down what it saw.
+    el.insertAdjacentHTML("beforeend", '<button type="submit" role="menuitem" id="queue" disabled data-disabled=""></button>')
+    const queue = document.querySelector("#queue")
+    const waits = () => [queue.disabled, queue.hasAttribute("data-disabled")]
+    hook.updated()
+    assert.deepEqual(waits(), [true, true])
+    write("Hello")
+    assert.deepEqual(waits(), [false, false])
+    write("")
+    assert.deepEqual(waits(), [true, true])
+  }))
+
 test("@ and / open a menu that filters, and Enter or Tab takes a row", () =>
   bar(({ field, sent, write, open, shown }) => {
     write("Look at @")

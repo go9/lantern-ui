@@ -114,7 +114,10 @@ export const LanternAgentPrompt = {
     field.setAttribute("aria-describedby", note.id)
 
     const send = this.canSend()
-    this.el.querySelectorAll('[type="submit"]').forEach((button) => (button.disabled = !send))
+    for (const button of this.el.querySelectorAll('[type="submit"]')) {
+      button.disabled = !send
+      button.toggleAttribute("data-disabled", !send) // what Lantern's menu goes by
+    }
     const dictate = this.part("dictate")
     if (dictate) {
       dictate.hidden = !this.Speech

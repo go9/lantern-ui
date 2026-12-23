@@ -137,7 +137,7 @@
 .lui-agent-file button:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: -2px; }
 .lui-agent-file button .lui-icon { width: 0.75rem; height: 0.75rem; stroke-width: 2.2; }
 
-.lui-agent-prompt .lui-dropdown-menu { max-width: calc(100vw - 1rem); }
+.lui-agent-prompt .lui-dropdown-menu { box-sizing: border-box; max-width: calc(100vw - 1rem); }
 .lui-agent-prompt .lui-dropdown-item { white-space: normal; overflow-wrap: anywhere; }
 
 /* In the top layer, so that no card cuts it off. The hook places it. */
