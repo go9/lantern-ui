@@ -6,6 +6,14 @@ defmodule LanternUI.Components.Progress do
       <.progress indeterminate label="Loading" />
       <.progress shape="ring" value={7} max={19} label="Completion">7 / 19</.progress>
       <.progress shape="ring" completed={7} scope={19} />
+
+  When some of it failed or still waits, name the parts. Each can be a link to what is in it:
+
+      <.progress label="Import">
+        <:part label="Imported" value={96} color="success" />
+        <:part label="Failed" value={4} color="danger" navigate="/imports/1?only=failed" />
+        <:part label="Waiting" value={20} color="neutral" />
+      </.progress>
   """
   use Phoenix.Component
 
@@ -27,7 +35,9 @@ defmodule LanternUI.Components.Progress do
 
   attr(:max, :integer,
     default: nil,
-    doc: "Ring total. Defaults to 100 when only `value` is set. Ignored on bars."
+    doc:
+      "Ring total. Defaults to 100 when only `value` is set. For parts it is all of them together, " <>
+        "or more. Ignored on other bars."
   )
 
   attr(:completed, :integer,
@@ -69,14 +79,58 @@ defmodule LanternUI.Components.Progress do
 
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
   attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
+
+  slot :part, doc: "A named part of the bar, with its number in the legend. Replaces `value`." do
+    attr(:label, :string, required: true, doc: "What it is.")
+    attr(:value, :integer, required: true, doc: "How many.")
+    attr(:color, :string, doc: "As `color`. The label says the same: color alone is not enough.")
+    attr(:navigate, :string, doc: "Go to another LiveView.")
+    attr(:patch, :string, doc: "Change the URL of this LiveView.")
+    attr(:href, :string, doc: "Load a page.")
+  end
+
   slot(:inner_block, doc: "Optional caption beside a ring (counts, short copy).")
 
-  def progress(assigns) do
-    if assigns.shape == "ring" do
-      render_ring(assigns)
-    else
-      render_bar(assigns)
-    end
+  def progress(%{part: [_ | _]} = assigns), do: render_parts(assigns)
+  def progress(%{shape: "ring"} = assigns), do: render_ring(assigns)
+  def progress(assigns), do: render_bar(assigns)
+
+  defp render_parts(assigns) do
+    sum = assigns.part |> Enum.map(&(&1.value || 0)) |> Enum.sum()
+    assigns = assign(assigns, :total, Enum.max([sum, assigns.max || 0, 1]))
+
+    ~H"""
+    <div
+      class={Class.merge(["lui-progress-parts", @class])}
+      role="group"
+      aria-label={@label || "Progress"}
+      {@rest}
+    >
+      <div class="lui-progress" data-size={@size} aria-hidden="true">
+        <div
+          :for={part <- @part}
+          :if={(part.value || 0) > 0}
+          class="lui-progress-fill lui-progress-part"
+          data-color={part[:color] || "accent"}
+          style={"width: #{part.value * 100 / @total}%"}
+        >
+        </div>
+      </div>
+      <ul>
+        <li :for={part <- @part} class="lui-progress-part" data-color={part[:color] || "accent"}>
+          <.link
+            :if={part[:navigate] || part[:patch] || part[:href]}
+            navigate={part[:navigate]}
+            patch={part[:patch]}
+            href={part[:href]}
+          >{part.label} <b>{part.value || 0}</b></.link>
+          <span :if={!(part[:navigate] || part[:patch] || part[:href])}>
+            {part.label} <b>{part.value || 0}</b>
+          </span>
+        </li>
+      </ul>
+    </div>
+    """
   end
 
   defp render_ring(assigns) do

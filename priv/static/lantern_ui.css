@@ -2536,23 +2536,7 @@
   transition: transform var(--lantern-duration) var(--lantern-ease);
 }
 .lui-switch-input:checked ~ .lui-switch-track {
-  background: var(--lantern-accent);
-}
-.lui-switch[data-color="primary"] .lui-switch-input:checked ~ .lui-switch-track {
-  background: var(--lantern-primary);
-}
-.lui-switch[data-color="danger"] .lui-switch-input:checked ~ .lui-switch-track {
-  background: var(--lantern-danger);
-}
-.lui-switch[data-color="success"] .lui-switch-input:checked ~ .lui-switch-track {
-  background: var(--lantern-success);
-}
-.lui-switch[data-color="warning"] .lui-switch-input:checked ~ .lui-switch-track {
-  background: var(--lantern-warning);
-}
-.lui-switch[data-color="info"] .lui-switch-input:checked ~ .lui-switch-track,
-.lui-switch[data-color="accent"] .lui-switch-input:checked ~ .lui-switch-track {
-  background: var(--lantern-accent);
+  background: var(--lui-tone, var(--lantern-accent));
 }
 .lui-switch-input:checked ~ .lui-switch-track .lui-switch-thumb {
   transform: translateX(var(--lui-switch-travel));
@@ -3277,17 +3261,30 @@
   height: 100%;
   min-width: 0.5rem;
   border-radius: inherit;
-  background: var(--lantern-accent);
+  background: var(--lui-tone, var(--lantern-accent));
   transition: width var(--lantern-duration) var(--lantern-ease);
   overflow: hidden;
 }
-.lui-progress[data-color="primary"] .lui-progress-fill { background: var(--lantern-primary); }
-.lui-progress[data-color="accent"] .lui-progress-fill { background: var(--lantern-accent); }
-.lui-progress[data-color="success"] .lui-progress-fill { background: var(--lantern-success); }
-.lui-progress[data-color="warning"] .lui-progress-fill { background: var(--lantern-warning); }
-.lui-progress[data-color="danger"] .lui-progress-fill { background: var(--lantern-danger); }
-.lui-progress[data-color="info"] .lui-progress-fill { background: var(--lantern-info); }
-.lui-progress[data-color="neutral"] .lui-progress-fill { background: var(--lantern-border-strong); }
+/* The color of a bar, a ring, a switch and a named part. */
+:is(.lui-progress, .lui-progress-ring, .lui-switch, .lui-progress-part)[data-color="primary"] { --lui-tone: var(--lantern-primary); }
+:is(.lui-progress, .lui-progress-ring, .lui-switch, .lui-progress-part)[data-color="accent"] { --lui-tone: var(--lantern-accent); }
+:is(.lui-progress, .lui-progress-ring, .lui-switch, .lui-progress-part)[data-color="success"] { --lui-tone: var(--lantern-success); }
+:is(.lui-progress, .lui-progress-ring, .lui-switch, .lui-progress-part)[data-color="warning"] { --lui-tone: var(--lantern-warning); }
+:is(.lui-progress, .lui-progress-ring, .lui-switch, .lui-progress-part)[data-color="danger"] { --lui-tone: var(--lantern-danger); }
+.lui-switch[data-color="info"] { --lui-tone: var(--lantern-accent); }
+:is(.lui-progress, .lui-progress-ring, .lui-progress-part)[data-color="info"] { --lui-tone: var(--lantern-info); }
+:is(.lui-progress, .lui-progress-part)[data-color="neutral"] { --lui-tone: var(--lantern-border-strong); }
+
+.lui-progress-parts { display: grid; gap: 0.5rem; }
+.lui-progress-parts > .lui-progress { display: flex; gap: 2px; }
+.lui-progress-parts .lui-progress-fill { border-radius: 0; }
+.lui-progress-parts ul { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0; padding: 0; list-style: none;
+  font-size: var(--lantern-text-sm); color: var(--lantern-fg-muted); }
+.lui-progress-parts li::before { content: ""; display: inline-block; width: 0.5rem; height: 0.5rem; margin-inline-end: 0.375rem;
+  border-radius: 50%; background: var(--lui-tone); }
+.lui-progress-parts li { margin: 0; }
+.lui-progress-parts a { color: inherit; }
+.lui-progress-parts b { font-weight: 600; color: var(--lantern-fg); font-variant-numeric: tabular-nums; }
 
 /* shimmer (determinate, active work) */
 .lui-progress[data-shimmer="true"] .lui-progress-fill::after {
@@ -4877,15 +4874,10 @@ a.lui-waterfall-lane-inner:focus-visible {
 }
 .lui-progress-ring-value {
   fill: none;
-  stroke: var(--lantern-success);
+  stroke: var(--lui-tone, var(--lantern-success));
   stroke-width: 4;
   stroke-linecap: round;
 }
-.lui-progress-ring[data-color="accent"] .lui-progress-ring-value { stroke: var(--lantern-accent); }
-.lui-progress-ring[data-color="primary"] .lui-progress-ring-value { stroke: var(--lantern-primary); }
-.lui-progress-ring[data-color="danger"] .lui-progress-ring-value { stroke: var(--lantern-danger); }
-.lui-progress-ring[data-color="warning"] .lui-progress-ring-value { stroke: var(--lantern-warning); }
-.lui-progress-ring[data-color="info"] .lui-progress-ring-value { stroke: var(--lantern-info, var(--lantern-accent)); }
 .lui-progress-ring-label {
   font-size: var(--lantern-text-sm);
   color: var(--lantern-fg-muted);
