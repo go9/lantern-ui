@@ -13,6 +13,8 @@ export const LanternAgentAnswer = {
     this.body = this.el.firstElementChild
     this.caret = Object.assign(document.createElement("span"), { className: "lui-agent-answer-caret" })
     this.seen = new WeakMap() // elements, and text nodes with how much of them
+    // LiveView has taken the focus away before it calls `beforeUpdate`.
+    this.el.addEventListener("focusin", ({ target }) => (this.asked = target.closest(".lui-agent-answer-next")))
     this.read()
     this.shown = this.text.length
     this.paint()
@@ -21,6 +23,11 @@ export const LanternAgentAnswer = {
     this.caret.remove()
   },
   updated() {
+    // A follow-up that was used is often taken away, and the focus with it. Then the transcript gets it.
+    if (this.asked && !this.asked.isConnected) {
+      this.asked = null
+      if (document.activeElement === document.body) this.el.closest('[tabindex="0"]')?.focus({ preventScroll: true })
+    }
     const before = this.text
     const active = this.streaming || this.stop
     this.read()

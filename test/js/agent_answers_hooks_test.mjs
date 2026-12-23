@@ -232,6 +232,32 @@ test("the button that asked again has the focus when the new answer is there", (
   h.unmount()
 })
 
+test("a follow-up that is taken away leaves its focus to the transcript, and to nothing else", () => {
+  const h = answer("<p>Yes</p>", false)
+  const transcript = h.document.createElement("div")
+  transcript.tabIndex = 0
+  h.el.before(transcript)
+  transcript.append(h.el)
+  const ask = () => {
+    h.el.insertAdjacentHTML("beforeend", `<div class="lui-agent-answer-next"><button>Why?</button></div>`)
+    h.el.querySelector("button").focus()
+  }
+  const other = transcript.parentElement.appendChild(h.document.createElement("button"))
+
+  ask()
+  h.patch("<p>Yes</p>", false)
+  assert.equal(h.document.activeElement.textContent, "Why?", "it is still there")
+  h.el.lastElementChild.remove()
+  h.patch("<p>Yes</p>", false)
+  assert.equal(h.document.activeElement, transcript)
+
+  ask()
+  other.focus()
+  h.el.lastElementChild.remove()
+  h.patch("<p>Yes</p>", false)
+  assert.equal(h.document.activeElement, other)
+})
+
 test("goes faster when a lot waits", () => {
   const h = answer("<p></p>")
   h.patch(`<p>${"word ".repeat(100)}</p>`)

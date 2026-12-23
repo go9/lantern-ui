@@ -34,7 +34,11 @@ defmodule LanternUI.Agent.Chat do
       </.chat>
   """
   attr(:id, :string, default: nil, doc: "Element id. One is generated without it.")
-  attr(:label, :string, default: nil, doc: "Name for screen readers. `Chat` without it.")
+
+  attr(:label, :string,
+    default: nil,
+    doc: "What this chat is. It is the title when there are no tabs. `Chat` without it."
+  )
 
   attr(:streaming, :boolean,
     default: false,
@@ -68,6 +72,7 @@ defmodule LanternUI.Agent.Chat do
     >
       <div :if={@tab != [] or @actions != []} class="lui-agent-chat-head">
         <div>
+          <span :if={@tab == []} aria-hidden="true">{@label}</span>
           <button
             :for={tab <- @tab}
             type="button"
