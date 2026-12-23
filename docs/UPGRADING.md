@@ -1,5 +1,27 @@
 # Upgrade guide
 
+## Unreleased: badges, alerts, cards and the other basics
+
+The compiler warns about each removed attribute or slot, and about a removed value when you
+write it as a plain string.
+
+| Before | Now |
+|---|---|
+| `<.stat_card tone="danger">`, `<:stat tone="danger">` | `color="danger"` |
+| `<.stat_card href="/orders">` for a page of your app | `navigate="/orders"`. `href` still navigates and warns until 1.0; then it loads the page. With `download` or `target` it is a plain link already |
+| `<.alert hide_close={false}>` | `<.alert closable>`. The old one still works and warns until 1.0 |
+| `<.alert>` with `role="alert"` for every color | `role="alert"` only for `danger`, `role="status"` for the rest. Write `role="alert"` where another color has to interrupt |
+| `<.loading variant="dots-bounce">`, `dots-fade`, `dots-scale` | `variant="dots"` |
+| `<.kbd_group>` around single keys | `<.kbd keys={[:command, "K"]} />`; there is no `+` between keys |
+| `<.kbd variant="solid">`, `variant="subtle"` | `variant="outline"`, or `ghost` inside another control |
+| `<.kbd>` with the default size `sm` | The default is `md`, 22px high. Write `size="sm"` for the smaller one |
+
+CSS and tests that look inside:
+
+- `[data-tone]` on `.lui-alert` and `.lui-dt-stat` is `[data-color]`, `--lui-stat-tone-c` is `--lui-stat-c`, and `.lui-kbd-sep` is gone.
+- The dismiss button of an alert has a `JS` command in `phx-click`, also when `on_close` is an event name: it moves the focus first.
+- `promo` is violet (`--lantern-chart-6`) on badges, alerts and stat cards, unless you set `--lantern-accent-text`.
+
 ## Unreleased table View control
 
 `data_table` now presents column visibility, density, layout choices, and optional
@@ -137,8 +159,8 @@ the app does not opt into expanded tables or all-matching selection.
 ## 0.12 (Unreleased on main): charts and date ranges
 
 Additive APIs include `time_series_chart/1`, `chart_card/1`, `chart_settings/1`,
-chart select/hover events, reference lines, `date_range_popover/1`, `kbd/1`,
-and `kbd_group/1`. The chart palette adds `--lantern-chart-1` through
+chart select/hover events, reference lines, `date_range_popover/1` and `kbd/1`.
+The chart palette adds `--lantern-chart-1` through
 `--lantern-chart-6`; promo styling may use `--lantern-accent-text`. Existing
 charts do not gain selection events unless configured.
 
