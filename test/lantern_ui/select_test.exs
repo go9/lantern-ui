@@ -208,6 +208,17 @@ defmodule LanternUI.SelectTest do
     assert parse(~H|<.select name="s" help_text="Help" />|) |> Floki.text() =~ "Help"
   end
 
+  test "required is on the form control, where the browser checks it" do
+    assigns = %{}
+    doc = parse(~H|<.select name="s" options={["a"]} required />|)
+    assert html_attr(doc, @control, "required") != []
+    assert html_attr(doc, "[phx-hook]", "data-required") != []
+    assert html_attr(doc, @button, "required") == []
+
+    assert parse(~H|<.select name="s" native required />|) |> html_attr("select", "required") !=
+             []
+  end
+
   test "form and phx-change go to the form control, the rest to the button" do
     assigns = %{}
 

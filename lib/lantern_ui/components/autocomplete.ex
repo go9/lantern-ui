@@ -113,7 +113,7 @@ defmodule LanternUI.Components.Autocomplete do
   attr(:class, :any, default: nil, doc: "Extra classes for the whole field.")
 
   attr(:rest, :global,
-    include: ~w(form),
+    include: ~w(form required),
     doc: "`form` and `phx-change` go to the form control, the rest to the text input."
   )
 

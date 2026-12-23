@@ -144,6 +144,14 @@ defmodule LanternUI.AutocompleteTest do
     assert html_attr(doc, @input, "autofocus") != []
   end
 
+  # The browser checks no hidden input. The text is empty exactly when nothing is chosen.
+  test "required is on the text input" do
+    assigns = %{}
+    doc = parse(~H|<.autocomplete name="s" required />|)
+    assert html_attr(doc, @input, "required") != []
+    assert html_attr(doc, @control, "required") == []
+  end
+
   test "slots fill the control, the options and the empty state" do
     assigns = %{options: @options}
 

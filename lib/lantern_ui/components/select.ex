@@ -126,8 +126,8 @@ defmodule LanternUI.Components.Select do
   attr(:class, :any, default: nil, doc: "Extra classes for the whole field.")
 
   attr(:rest, :global,
-    include: ~w(form),
-    doc: "`form` and `phx-change` go to the form control, the rest to the button."
+    include: ~w(form required),
+    doc: "`form`, `required` and `phx-change` go to the form control, the rest to the button."
   )
 
   def select(%{field: %Phoenix.HTML.FormField{}} = assigns),
@@ -189,7 +189,8 @@ defmodule LanternUI.Components.Select do
   # The markup of a Zag select: `connect()` in zag/select.js writes state onto each `data-part`.
   # The hidden <select> is the form control, so forms work as they do with a native one.
   defp rich(assigns) do
-    {control, button} = Map.split(assigns.rest, [:form, :"phx-change", :"phx-target"])
+    {control, button} =
+      Map.split(assigns.rest, [:form, :required, :"phx-change", :"phx-target"])
 
     assigns =
       assign(assigns,
@@ -212,6 +213,7 @@ defmodule LanternUI.Components.Select do
       data-trigger-id={@id}
       data-disabled={@disabled}
       data-invalid={@errors != []}
+      data-required={@control[:required]}
       data-multiple={@multiple}
       data-on-change={@on_change}
       data-on-change-client={@on_change_client}

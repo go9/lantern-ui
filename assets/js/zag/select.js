@@ -193,6 +193,7 @@ const layoutProps = (el) => ({
   disabled: getBoolean(el, "disabled"),
   multiple: getBoolean(el, "multiple"),
   invalid: getBoolean(el, "invalid"),
+  required: getBoolean(el, "required"),
   composite: !el.querySelector('[data-part="search-input"]'),
   dir: getDir(el),
   positioning: floating({

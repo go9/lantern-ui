@@ -252,6 +252,22 @@ describe("choosing", () => {
   })
 })
 
+test("required keeps an empty select from being sent, until a patch lifts it", async () => {
+  const ctx = await start({ value: [], root: "data-required" }, inForm)
+  const form = ctx.document.querySelector("form")
+  assert.equal(form.checkValidity(), false)
+  assert.equal(part(ctx.el, "trigger").getAttribute("aria-required"), "true")
+  await pick(ctx.el, "archived")
+  assert.equal(form.checkValidity(), true)
+
+  ctx.el.__lanternSelect.api.clearValue()
+  await sleep()
+  assert.equal(form.checkValidity(), false)
+  ctx.patch((el) => el.removeAttribute("data-required"))
+  await sleep()
+  assert.equal(form.checkValidity(), true)
+})
+
 test("a reset of the form brings back the server's value, on screen too", async () => {
   const ctx = await start({ root: 'data-on-change="picked"' }, (html) => `${inForm(html)}<form id="other"></form>`)
   const { sent } = record(ctx)
