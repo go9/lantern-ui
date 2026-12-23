@@ -38,6 +38,7 @@ All notable changes to this project are documented here. The format follows
 - `LanternUI.Agent`, an optional part for apps with AI agents, with its own CSS and script: `use LanternUI.Agent`. An app that does not use it loads nothing more.
 - Agent: `loading_state` and `thinking` show what goes on, with the texts `shimmer`, `entity_chip` and `pill`.
 - Agent: `approval_card`, `choices`, `approval_expired`, `agent_ask`, `agent_asks` and `credential_setup` ask a person for an answer, a permission or a key.
+- Agent: `diff_table`, `filter_table`, `records_table` and `insight_cards` show what an agent wants to change, what it found, and what it means.
 - The preset `beautiful` for a whole app, light and dark: `data-lantern-theme="beautiful"`. It is in the CSS of `LanternUI.Agent`.
 - 21 variables for the look of buttons, fields, panels, navigation and labels, such as `--lui-button-radius`. See `docs/theming.md`.
 - `flow_canvas`: boxes with lines between them, and people join two by dragging, by touch or with the keyboard. Your server decides what may be joined, and the layout is done for you.
