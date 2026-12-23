@@ -973,13 +973,13 @@
 
 /* ── Empty state ── */
 .lui-empty { display: flex; flex-direction: column; align-items: center; gap: 0.375rem;
-  padding: 2.5rem 1.5rem; text-align: center; }
+  padding: 2.5rem 1.5rem; text-align: center; overflow-wrap: anywhere; }
 .lui-empty-icon { width: 1.75rem; height: 1.75rem; color: var(--lantern-fg-subtle); }
 .lui-empty-title { margin: 0; font-size: var(--lantern-text); font-weight: 600;
   color: var(--lantern-fg); }
 .lui-empty-desc { margin: 0; font-size: var(--lantern-text-sm);
   color: var(--lantern-fg-muted); max-width: 26rem; }
-.lui-empty-actions { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
+.lui-empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-top: 0.5rem; }
 
 @media (prefers-reduced-motion: reduce) {
   .lui-modal-backdrop, .lui-modal-panel, .lui-dropdown-menu, .lui-menu-panel, .lui-popover-panel { animation: none; }
