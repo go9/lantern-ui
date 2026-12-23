@@ -5,7 +5,7 @@ defmodule Rubric.Facts do
   import ExUnit.CaptureIO, only: [with_io: 1]
 
   @hooks "assets/js/lantern_ui_hooks.js"
-  @unsafe ~r/raw\(|\{:safe|innerHTML|insertAdjacentHTML|outerHTML/
+  @unsafe ~r/\braw\(|\{:safe|innerHTML|insertAdjacentHTML|outerHTML/
   @first_attrs ~w(value checked open selected active disabled)a
 
   def run(stem) do
