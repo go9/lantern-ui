@@ -213,7 +213,7 @@ defmodule LanternUI.ListRowTest do
     assigns = %{}
 
     row = ~H"""
-    <.list_row title="Retry" navigate="/t/1" target="_blank" id="r" data-x="1" selected>
+    <.list_row title="Retry" navigate="/t/1" target="_blank" id="r" data-x="1" selected open>
       <:action><.button phx-click="undo">Undo</.button></:action>
       <:content>Why</:content>
     </.list_row>
@@ -228,7 +228,7 @@ defmodule LanternUI.ListRowTest do
     assert Floki.attribute(doc, "#r", "target") == []
     assert Floki.attribute(doc, "a", "aria-current") == ["true"]
     assert Floki.attribute(doc, ".lui-list-row-action button", "phx-click") == ["undo"]
-    assert Floki.attribute(doc, "#r > details > summary", "aria-label") == ["Retry"]
+    assert Floki.attribute(doc, "#r > details[open] > summary", "aria-label") == ["Retry"]
     assert text(doc, "body") =~ "Why"
     # HTML allows nothing to press inside a summary.
     assert Floki.find(doc, "summary a, summary button") == []

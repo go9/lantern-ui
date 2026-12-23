@@ -572,6 +572,7 @@ defmodule LanternUI.AppPartsTest do
     assert Floki.attribute(field, "aria-describedby") == ["env-error"]
     assert Floki.attribute(doc, "label", "for") == ["env"]
     assert Floki.attribute(doc, "[phx-hook=LanternEnvInput]", "data-known") == [~s(["PORT"])]
+    assert Floki.attribute(doc, "[phx-hook=LanternEnvInput]", "data-name") == ["env"]
   end
 
   test "selection_bar sends its own events to phx-target" do
@@ -598,6 +599,7 @@ defmodule LanternUI.AppPartsTest do
     assert text(a, ".lui-setting-status .lui-error") == "Taken"
     assert text(b, ".lui-setting-status") == "Kept"
     assert [_] = Floki.find(c, "fieldset.lui-setting-value[disabled] input")
+    assert length(Floki.find(c, "input")) == 1
     assert text(c, ".lui-setting-text p") == "Owners only."
     assert Floki.find(d, "p, fieldset, .lui-setting-status") == []
   end
@@ -614,6 +616,15 @@ defmodule LanternUI.AppPartsTest do
 </.field_rows>| end)
 
     assert length(Floki.find(doc, ".lui-field-row")) == 1
+    assert Floki.find(doc, "button") == []
+
+    doc =
+      doc(fn assigns ->
+        ~H|<.field_rows rows={["a"]} label="To" on_add="a" on_remove="r" disabled>
+  <:row>x</:row>
+</.field_rows>|
+      end)
+
     assert Floki.find(doc, "button") == []
   end
 
