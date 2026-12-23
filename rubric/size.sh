@@ -10,6 +10,7 @@ check() {
 }
 check 28000 lantern_ui_hooks.js
 check 59000 lantern_ui.css lantern_ui_theme.css
-check 12000 lantern_ui_agent.js
+# With the chunks it imports right away. The components load on demand.
+check 12000 lantern_ui_agent.js $(grep -oE 'import[^(]{0,200}"\./chunks/[^"]+"' lantern_ui_agent.js | grep -oE 'chunks/[^"]+')
 check 30000 lantern_ui_agent.css
 exit $status

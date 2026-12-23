@@ -60,10 +60,11 @@ export function raiseToasts() {
 export const isComposing = (event) => event.isComposing || event.keyCode === 229
 
 // Open panels in opening order, so one Escape closes only the last one.
-// Tooltips and toasts never own the key.
-let openLayers = []
+// Tooltips and toasts never own the key. One list for all of the page: LanternUI.Agent is a
+// bundle of its own, with its own copy of this file.
+const layers = (globalThis.__lanternLayers ||= { open: [] })
 export const topLayer = () =>
-  openLayers.filter((el) => el.isConnected && el.checkVisibility?.() !== false).at(-1)
+  layers.open.filter((el) => el.isConnected && el.checkVisibility?.() !== false).at(-1)
 
 // Whether a single key press is a shortcut for `el`, and not typing or meant for what lies on top.
 const TAKES_KEYS =
@@ -85,13 +86,13 @@ export function isReachable(el) {
 }
 
 export function claimEscape(el) {
-  openLayers = [...openLayers.filter((other) => other !== el && other.isConnected), el]
+  layers.open = [...layers.open.filter((other) => other !== el && other.isConnected), el]
 }
 
 export function enterLayer(el) {
   if (!el?.isConnected) return
   // An open layer keeps its place on a re-render, unless the browser closed it meanwhile.
-  const opening = !openLayers.includes(el) || (supported() && !isOpen(el))
+  const opening = !layers.open.includes(el) || (supported() && !isOpen(el))
   if (opening && !el.matches('.lui-toasts, [data-scope="tooltip"]')) claimEscape(el)
   if (!supported()) return
   if (!el.hasAttribute("popover")) el.setAttribute("popover", "manual")
@@ -156,7 +157,7 @@ export function prepareLayerPositioning(el) {
 }
 
 export function leaveLayer(el) {
-  openLayers = openLayers.filter((other) => other !== el)
+  layers.open = layers.open.filter((other) => other !== el)
   if (!el || !supported() || !isOpen(el)) return
   try {
     el.hidePopover()

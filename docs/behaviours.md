@@ -93,7 +93,8 @@ mounts a `data-zag` root. One entry per widget: `select`, `tooltip`,
 `popover`, `switch`, `radio_group`, `dialog` (modal + alert_dialog),
 `sheet`, `menu` (dropdown + menu), `accordion`, `slider` and `tabs`.
 Larger hooks without a machine load the same way from
-`priv/static/hooks/`: `charts`, and `dates` (calendar, date field and date pickers). Shared code (Zag runtime,
+`priv/static/hooks/`: `charts`, and `dates` (calendar, date field and date pickers).
+So do the components of `LanternUI.Agent`, from `priv/static/chunks/`. Shared code (Zag runtime,
 `@floating-ui/dom`) lives in `priv/static/chunks/`, imported by the main
 bundle and the entries — never duplicated. But an app only gets the
 on-demand behaviour if its own esbuild emits the dynamic `import()` as a

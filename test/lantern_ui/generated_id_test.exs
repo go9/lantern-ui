@@ -38,6 +38,9 @@ defmodule LanternUI.GeneratedIdTest do
         <.alert title={"A #{@tick}"}>{@tick}</.alert>
         <.alert title="Twin" closable />
       </section>
+      <section data-case="choices">
+        <.choices name="plan" options={["O #{@tick}"]} other={"E #{@tick}"} />
+      </section>
       <section data-case="switch"><.switch label={"S #{@tick}"} checked={@tick > 0} /></section>
       <section data-case="radio">
         <.radio label={"R #{@tick}"}><:radio value="a" label={"A #{@tick}"} /></.radio>
@@ -133,6 +136,73 @@ defmodule LanternUI.GeneratedIdTest do
         <.thinking label={"T #{@tick}"}>
           <:step>{@tick}</:step>
         </.thinking>
+      </section>
+      <section data-case="agent tables">
+        <.diff_table title={"T #{@tick}"} rows={[%{id: 1, change: "added"}]} on_toggle="tick">
+          <:col label="A">{@tick}</:col>
+        </.diff_table>
+        <.filter_table label="F" rows={[%{id: 1, status: "a"}]} on_change="tick">
+          <:filter value="a">{@tick}</:filter>
+          <:col label="A">{@tick}</:col>
+        </.filter_table>
+        <.records_table label="R" rows={[%{id: 1, name: "A"}]}>
+          <:col label="A" key="a">{@tick}</:col>
+          <:menu key="a">{@tick}</:menu>
+          <:new_col on_click="tick">{@tick}</:new_col>
+        </.records_table>
+        <.insight_cards>
+          <:card>
+            <.insight_chart label={"C #{@tick}"}>
+              <:series name="A" values={[1, @tick]} />
+            </.insight_chart>
+            <.insight_split label={"S #{@tick}"}><:part name="A" percent={@tick} /></.insight_split>
+          </:card>
+        </.insight_cards>
+      </section>
+      <section data-case="task_row">
+        <.task_row :for={_ <- 1..2} state={if rem(@tick, 2) == 0, do: "running", else: "todo"}>
+          {@tick}
+          <:step>{@tick}</:step>
+        </.task_row>
+      </section>
+      <section data-case="task_plan">
+        <.task_plan :for={_ <- 1..2} title={"P #{@tick}"} on_edit="edit">
+          <:step doing={"D #{@tick}"}>{@tick}</:step>
+        </.task_plan>
+      </section>
+      <section data-case="tool_chips">
+        <.tool_chips :for={_ <- 1..2} label={"R #{@tick}"}>
+          <:tool label="Edit" output={"+#{@tick}"} />
+          <:file name="a.ex" diff={"+#{@tick}"} />
+        </.tool_chips>
+      </section>
+      <section data-case="agent_screen">
+        <.agent_screen :for={_ <- 1..2} name={"A #{@tick}"} />
+      </section>
+      <section data-case="agent_avatar">
+        <.agent_avatar :for={_ <- 1..2} name={"A #{@tick}"} />
+      </section>
+      <section data-case="streaming_text">
+        <.sent_message :for={_ <- 1..2} text={"Q #{@tick}"} on_edit="x" />
+        <.streaming_text :for={_ <- 1..2} copy_text={"#{@tick}"} streaming={@tick == 0}>
+          {@tick}
+          <:source title={"S #{@tick}"} href="/s" />
+          <:follow_up>{@tick}</:follow_up>
+        </.streaming_text>
+      </section>
+      <section data-case="code_block"><.code_block :for={_ <- 1..2} code={"c #{@tick}"} /></section>
+      <section data-case="recommendation_card">
+        <.recommendation_card :for={_ <- 1..2} title={"R #{@tick}"} accepted={@tick > 0}>
+          <:option value="a" title="A">{@tick}</:option>
+          <:option value="b" title="B">{@tick}</:option>
+        </.recommendation_card>
+      </section>
+      <section data-case="selection_actions">
+        <.selection_actions :for={_ <- 1..2} on_action="x">
+          {@tick}
+          <:action name="a">{@tick}</:action>
+          <:action name="b" more>{@tick}</:action>
+        </.selection_actions>
       </section>
       """
     end

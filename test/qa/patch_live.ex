@@ -94,6 +94,48 @@ defmodule LanternUI.QA.PatchLive do
       <:col :let={{name, _}} label="Name">{name} {@tick}</:col>
       <:col :let={{_, state}} label="State">{state}</:col>
     </.data_table>
+    <%!-- These also get another state with the patch. --%>
+    <.task_rows>
+      <.task_row id="task" state={if @tick == 0, do: "running", else: "done"} rank={1}>
+        Task
+        <:step>Step {@tick}</:step>
+      </.task_row>
+    </.task_rows>
+    <.task_plan
+      id="plan"
+      title="Plan"
+      state={if @tick == 0, do: "running", else: "waiting"}
+      on_stop="stop"
+      on_approve="approve"
+    >
+      <:step id="one" state={if @tick == 0, do: "running", else: "waiting"} ask="Go on?">One</:step>
+    </.task_plan>
+    <.tool_chips id="tools" label={"Run #{@tick}"} finished_at={if @tick > 0, do: DateTime.utc_now()}>
+      <:tool label="Read" output={"line #{@tick}"} />
+    </.tool_chips>
+    <.agent_screen id="screen" name="Agent" recording_since={if @tick > 0, do: DateTime.utc_now()}>
+      <:actions><button id="screen-action">Patched {@tick}</button></:actions>
+    </.agent_screen>
+    <.sent_message id="sent" text="Cones?" on_edit="look" data-tick={@tick} />
+    <.streaming_text id="answer" copy_text={"#{@tick}"}>
+      Answer {@tick}
+      <:source title={"Page #{@tick}"} href="https://example.com" />
+    </.streaming_text>
+    <.streaming_text id="stream" streaming>
+      <p>Read this. {String.duplicate("More words. ", 40 + @tick * 20)}</p>
+      <details>
+        <summary>Steps</summary><span>Step {@tick}</span>
+      </details>
+    </.streaming_text>
+    <.recommendation_card id="card" title={"Order #{@tick}?"} on_select="look">
+      <:option value="a" title="A">A</:option>
+      <:option value="b" title="B">B {@tick}</:option>
+    </.recommendation_card>
+    <.selection_actions id="passage" on_action="look">
+      <p id="passage-text" phx-no-format>Number {@tick} One two three</p>
+      <:action name="explain">Explain {@tick}</:action>
+      <:action name="shorten" more>Shorten</:action>
+    </.selection_actions>
     """
   end
 end

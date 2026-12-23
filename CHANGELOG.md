@@ -35,8 +35,14 @@ All notable changes to this project are documented here. The format follows
 - `sortable`: moves by touch and by keyboard, and says each move to a screen reader.
 - `log_view`: `follow` stays with new lines, and `copy` copies them all. `log_line` takes its `text`.
 - `diff_viewer` marks the words that changed, and folded parts open.
-- `LanternUI.Agent`, an optional part for apps with AI agents, with its own CSS and script: `use LanternUI.Agent`. An app that does not use it loads nothing more.
+- `LanternUI.Agent`, an optional part for apps with AI agents, with its own CSS and script: `use LanternUI.Agent`. An app that does not use it loads nothing more, and the script of a component loads when a page shows it.
 - Agent: `loading_state` and `thinking` show what goes on, with the texts `shimmer`, `entity_chip` and `pill`.
+- Agent: `approval_card`, `choices`, `approval_expired`, `agent_ask`, `agent_asks` and `credential_setup` ask a person for an answer, a permission or a key.
+- Agent: `task_rows`, `task_plan`, `tool_chips` and `agent_screen` show the work of an agent, and `agent_avatar` gives it a face. A person can change a plan, start it, stop it and answer its questions.
+- Agent: `streaming_text` types an answer out while it is written, with its sources and what to ask next. What a person selected or opened in it stays. `citation` and `sent_message` go with it.
+- Agent: `code_block`, `context_cards` and `recommendation_card` show code or a change in it, the passages behind an answer, and what the agent suggests.
+- Agent: `selection_actions` hands a selected passage to the agent, and `selected_text` marks it.
+- Agent: `diff_table`, `filter_table`, `records_table` and `insight_cards` show what an agent wants to change, what it found, and what it means.
 - The preset `beautiful` for a whole app, light and dark: `data-lantern-theme="beautiful"`. It is in the CSS of `LanternUI.Agent`.
 - 21 variables for the look of buttons, fields, panels, navigation and labels, such as `--lui-button-radius`. See `docs/theming.md`.
 - `flow_canvas`: boxes with lines between them, and people join two by dragging, by touch or with the keyboard. Your server decides what may be joined, and the layout is done for you.
@@ -56,6 +62,9 @@ All notable changes to this project are documented here. The format follows
 - `button`, items of a `dropdown` and `switch`: `disabled_reason` says why it is off.
 - `checkbox`: a dash when only some of its list is on.
 - `data-lantern-list-nav="page"`: `j` and `k` work from anywhere on the page.
+- `mix lantern.gen.page` writes a page to start from, with a test: a list, a detail page, settings or a dashboard.
+- `mix lantern.inventory` lists the components of your app and those of Lantern in `COMPONENTS.md`, and prints one in full. `--check` is for CI.
+- `mix lantern.lint` finds a title that is there twice, a card in a card, two solid buttons in one view, a form without an `id`, and a click that only shows or hides something.
 
 ### Changed
 - `button`: `color` shows in every variant. An `outline` or `ghost` `danger` button has red text, and the outline a red border; it looked like a neutral one.
@@ -106,6 +115,12 @@ All notable changes to this project are documented here. The format follows
 - `pagination` works without JavaScript, and shows "3 of 20" on a phone.
 - `settings_form` needs an `id`.
 - The shipped CSS is minified, a third smaller. A patch that searches its text no longer finds it.
+- `page_shell` has one solid row by default. `layout="stacked"` keeps the two rows.
+- One skill, `lantern-page`, replaces `phoenix-page-design` and `lantern-recipes`. `mix lantern.install_skills` installs it for Claude and for other agents.
+- `llms.txt` starts with how to choose a page and its parts. The attributes of every component are in `llms-full.txt`.
+- `data_table`: a `:tab` replaces only the filters on the fields that the tabs use, and the others stay.
+- `action_bar` and `page_shell` with one action have no "…" menu.
+- `settings_page` needs no `title`, because `page_shell` shows it.
 
 ### Deprecated
 - `area_chart` and `line_chart`: use `time_series_chart`. `alert` `hide_close`, `stat_card` `href` inside the app, `sparkline` `color` and the chart's `select_event` and `hover_event` also warn; `docs/UPGRADING.md` says what to write.
@@ -113,6 +128,7 @@ All notable changes to this project are documented here. The format follows
 - `select`: `controlled`, `include_hidden` and `search_threshold`.
 - `sortable` `event`: use `on_drop`. `message` `tone`: use `color`. Atoms where a string is documented.
 - `topology_svg`: use `flow_canvas`, which finds the columns itself and also draws lines that go back.
+- `page_heading`: use the title of `page_shell`. `mix lantern_ui.install_skills`: use `mix lantern.install_skills`; the old name goes in 0.14.
 
 ### Removed
 - `bar_chart`, `chart_settings`, `kbd_group`, and the hooks `ChartHover` and `LineHover`. See `docs/UPGRADING.md`.
@@ -123,6 +139,7 @@ All notable changes to this project are documented here. The format follows
 - `<.input>` with the types `switch`, `radio` and `slider`, which rendered a text box, raises.
 - `completed` and `scope` on `progress`, `label_position` on `timeline_item`, and `optimistic` on `sortable`. See `docs/UPGRADING.md`.
 - `controlled` on `accordion` and `tabs_list`, `animation_duration`, and the hook `LanternPagination`. See `docs/UPGRADING.md`.
+- `docs/page-recipes.md`, and the dashboard, index, detail and settings blocks. See `docs/UPGRADING.md`.
 
 ### Fixed
 - `button`: text on a `soft` button, and on a hovered one of any variant, reaches 4.5:1.

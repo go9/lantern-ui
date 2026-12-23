@@ -13,9 +13,27 @@ defmodule LanternUI.ARIAConformanceTest do
   import Phoenix.Component
   import Phoenix.LiveViewTest, only: [rendered_to_string: 1]
 
-  alias LanternUI.Agent.LoadingState
-  alias LanternUI.Agent.Thinking
   alias LanternUI.ARIAConformance
+  alias LanternUI.Agent.AgentAsk
+  alias LanternUI.Agent.AgentAvatar
+  alias LanternUI.Agent.AgentScreen
+  alias LanternUI.Agent.ApprovalCard
+  alias LanternUI.Agent.ApprovalExpired
+  alias LanternUI.Agent.CodeBlock
+  alias LanternUI.Agent.ContextCards
+  alias LanternUI.Agent.CredentialSetup
+  alias LanternUI.Agent.DiffTable
+  alias LanternUI.Agent.FilterTable
+  alias LanternUI.Agent.InsightCards
+  alias LanternUI.Agent.LoadingState
+  alias LanternUI.Agent.RecommendationCard
+  alias LanternUI.Agent.RecordsTable
+  alias LanternUI.Agent.SelectionActions
+  alias LanternUI.Agent.StreamingText
+  alias LanternUI.Agent.TaskPlan
+  alias LanternUI.Agent.TaskRows
+  alias LanternUI.Agent.Thinking
+  alias LanternUI.Agent.ToolChips
   alias LanternUI.Charts
   alias LanternUI.Components.Accordion
   alias LanternUI.Components.Alert
@@ -88,33 +106,6 @@ defmodule LanternUI.ARIAConformanceTest do
   @hook_owned ["aria-expanded"]
 
   describe "conformant today (regression guard)" do
-    test "tags_input, toggle_group, file_upload: help and errors resolve" do
-      for text <- [[help_text: "Help"], [errors: ["Wrong"]]] do
-        render(fn assigns ->
-          assigns = Map.put(assigns, :text, text)
-
-          ~H"""
-          <TagsInput.tags_input name="tags" label="Tags" value={["bug"]} {@text} />
-          <ToggleGroup.toggle_group name="days" label="Days" value={["mon"]} {@text}>
-            <:toggle value="mon">Mon</:toggle>
-          </ToggleGroup.toggle_group>
-          """
-        end)
-        |> assert_conformant()
-      end
-
-      render(fn assigns ->
-        ~H"""
-        <FileUpload.file_upload
-          upload={%Phoenix.LiveView.UploadConfig{name: :f, ref: "f-ref"}}
-          on_cancel="cancel"
-          label="Files"
-        />
-        """
-      end)
-      |> assert_conformant()
-    end
-
     test "loading_state: a status, and a clock that is hidden" do
       render(fn assigns ->
         ~H"""
@@ -124,17 +115,58 @@ defmodule LanternUI.ARIAConformanceTest do
       |> assert_conformant()
     end
 
-    test "copy_field and setting: name, help and error resolve" do
+    test "approval_card and choices: pages named by their questions" do
       render(fn assigns ->
         ~H"""
-        <CopyButton.copy_field id="key" label="API key" value="abc" secret />
-        <Settings.setting for="digest" label="Digest" help="Weekly." error="Not saved" on_change="save">
-          <Switch.switch id="digest" name="digest" aria-label="Digest" />
-        </Settings.setting>
+        <ApprovalCard.approval_card id="launch" label="Launch" on_submit="go" on_dismiss="no">
+          <:page id="a" title="How many?">
+            <ApprovalCard.choices name="a" options={[1]} other="?" />
+          </:page>
+          <:page id="b" title="Where?"><ApprovalCard.choices name="b" options={[1]} multiple /></:page>
+        </ApprovalCard.approval_card>
         """
       end)
-      # The tooltips take their name from their own text.
-      |> assert_conformant(hook_owned: ["aria-label"])
+      |> assert_conformant()
+    end
+
+    test "approval_expired: a status for every state" do
+      render(fn assigns ->
+        ~H"""
+        <ApprovalExpired.approval_expired
+          :for={state <- ~w(waiting sending expired approved)}
+          id={state}
+          state={state}
+          title="Send it?"
+          reason="Low stock"
+          expires_at={~U[2026-12-01 09:00:00Z]}
+        />
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "agent_ask and agent_asks: fields named by the question, with their error" do
+      render(fn assigns ->
+        ~H"""
+        <AgentAsk.agent_asks id="asks">
+          <:ask :for={type <- ~w(approve choice text secret file)} id={type} title="May I?">
+            <AgentAsk.agent_ask id={"ask-#{type}"} type={type} title="May I?" error="No" options={["A"]} />
+          </:ask>
+        </AgentAsk.agent_asks>
+        """
+      end)
+      |> assert_conformant(hook_owned: @hook_owned)
+    end
+
+    test "credential_setup: each field points at its note" do
+      render(fn assigns ->
+        ~H"""
+        <CredentialSetup.credential_setup id="keys" title="Connect chat">
+          <:field name="token" label="Token" error="Too short" />
+        </CredentialSetup.credential_setup>
+        """
+      end)
+      |> assert_conformant()
     end
 
     test "thinking: the button controls the steps" do
@@ -466,26 +498,6 @@ defmodule LanternUI.ARIAConformanceTest do
       |> assert_conformant()
     end
 
-    test "flow_canvas: named group whose keys are described, with a live region" do
-      render(fn assigns ->
-        ~H"""
-        <FlowCanvas.flow_canvas
-          id="deps"
-          label="Dependencies"
-          nodes={[
-            %{id: "web", label: "web", output: "app"},
-            %{id: "db", label: "db", accepts: ["app"]}
-          ]}
-          edges={[%{source: "web", target: "db"}]}
-          selected="db"
-          on_select="select"
-          on_connect="connect"
-        />
-        """
-      end)
-      |> assert_conformant()
-    end
-
     test "tree: named tree with current vs selected and hidden groups still in the DOM" do
       render(fn assigns ->
         ~H"""
@@ -716,6 +728,78 @@ defmodule LanternUI.ARIAConformanceTest do
       |> assert_conformant()
     end
 
+    test "split_pane" do
+      render(fn assigns ->
+        ~H"""
+        <SplitPane.split_pane id="split" label="Width of the list">
+          <:primary>a</:primary>
+          <:secondary>b</:secondary>
+        </SplitPane.split_pane>
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "tags_input, toggle_group, file_upload: help and errors resolve" do
+      for text <- [[help_text: "Help"], [errors: ["Wrong"]]] do
+        render(fn assigns ->
+          assigns = Map.put(assigns, :text, text)
+
+          ~H"""
+          <TagsInput.tags_input name="tags" label="Tags" value={["bug"]} {@text} />
+          <ToggleGroup.toggle_group name="days" label="Days" value={["mon"]} {@text}>
+            <:toggle value="mon">Mon</:toggle>
+          </ToggleGroup.toggle_group>
+          """
+        end)
+        |> assert_conformant()
+      end
+
+      render(fn assigns ->
+        ~H"""
+        <FileUpload.file_upload
+          upload={%Phoenix.LiveView.UploadConfig{name: :f, ref: "f-ref"}}
+          on_cancel="cancel"
+          label="Files"
+        />
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "copy_field and setting: name, help and error resolve" do
+      render(fn assigns ->
+        ~H"""
+        <CopyButton.copy_field id="key" label="API key" value="abc" secret />
+        <Settings.setting for="digest" label="Digest" help="Weekly." error="Not saved" on_change="save">
+          <Switch.switch id="digest" name="digest" aria-label="Digest" />
+        </Settings.setting>
+        """
+      end)
+      # The tooltips take their name from their own text.
+      |> assert_conformant(hook_owned: ["aria-label"])
+    end
+
+    test "flow_canvas: named group whose keys are described, with a live region" do
+      render(fn assigns ->
+        ~H"""
+        <FlowCanvas.flow_canvas
+          id="deps"
+          label="Dependencies"
+          nodes={[
+            %{id: "web", label: "web", output: "app"},
+            %{id: "db", label: "db", accepts: ["app"]}
+          ]}
+          edges={[%{source: "web", target: "db"}]}
+          selected="db"
+          on_select="select"
+          on_connect="connect"
+        />
+        """
+      end)
+      |> assert_conformant()
+    end
+
     test "progress parts, tabs in the browser, choices in a menu, areas and a sheet beside the page" do
       render(fn assigns ->
         ~H"""
@@ -742,16 +826,135 @@ defmodule LanternUI.ARIAConformanceTest do
       |> assert_conformant(hook_owned: @hook_owned ++ ["aria-label"])
     end
 
-    test "split_pane" do
+    test "the agent tables: headings, rows, and names for every control" do
       render(fn assigns ->
         ~H"""
-        <SplitPane.split_pane id="split" label="Width of the list">
-          <:primary>a</:primary>
-          <:secondary>b</:secondary>
-        </SplitPane.split_pane>
+        <DiffTable.diff_table id="diff" title="Menu" rows={[%{id: 1, change: "added"}]} on_toggle="t">
+          <:col label="Flavor">Mint</:col>
+        </DiffTable.diff_table>
+        <FilterTable.filter_table
+          id="filter"
+          label="Tasks"
+          rows={[%{id: 1, status: "todo"}]}
+          on_change="filter"
+        >
+          <:filter value="todo">To do</:filter>
+          <:col label="Status" />
+        </FilterTable.filter_table>
+        <RecordsTable.records_table
+          id="records"
+          label="Companies"
+          rows={[%{id: 1, name: "Aurora"}]}
+          on_select="select"
+          on_sort="sort"
+        >
+          <:col label="Company" key="name" sortable>Aurora</:col>
+          <:menu key="name">Settings</:menu>
+          <:new_col on_click="add">Text</:new_col>
+        </RecordsTable.records_table>
+        """
+      end)
+      |> String.replace(~s(role="menu"), "")
+      |> assert_conformant(hook_owned: @hook_owned)
+    end
+
+    test "insights: a chart is a slider with a value to read" do
+      render(fn assigns ->
+        ~H"""
+        <InsightCards.insight_cards id="insights">
+          <:card ask="Why?" on_ask="why">
+            <InsightCards.insight_chart id="chart" label="Cost">
+              <:series name="Ice" values={[1, 2]} />
+            </InsightCards.insight_chart>
+            <InsightCards.insight_split id="split" label="Stock">
+              <:part name="Mint" percent={100}>All of it</:part>
+            </InsightCards.insight_split>
+          </:card>
+        </InsightCards.insight_cards>
+        """
+      end)
+      |> assert_conformant(hook_owned: @hook_owned)
+    end
+
+    test "agent work: rows, a plan, tools, a screen and a face" do
+      render(fn assigns ->
+        ~H"""
+        <TaskRows.task_row id="row" state="failed" rank={1}>
+          Draft
+          <:step detail="sent">Ada</:step>
+        </TaskRows.task_row>
+        <TaskPlan.task_plan id="plan" title="Restock" on_edit="edit" on_run="run" on_approve="yes">
+          <:step id="a" state="waiting" ask="Send it?">Send</:step>
+        </TaskPlan.task_plan>
+        <ToolChips.tool_chips id="tools" label="2 tool calls" more={2} on_more="all">
+          <:tool label="Edit" target="a.ex" output="+a" />
+          <:file name="a.ex" added={1} diff="+a" />
+        </ToolChips.tool_chips>
+        <AgentScreen.agent_screen id="screen" name="Ada">
+          <img src="/a.png" alt="" />
+        </AgentScreen.agent_screen>
+        <AgentAvatar.agent_avatar id="face" name="Ada" />
+        """
+      end)
+      |> assert_conformant(hook_owned: @hook_owned)
+    end
+
+    test "streaming_text: the buttons control the sources, the message has a named field" do
+      render(fn assigns ->
+        ~H"""
+        <StreamingText.sent_message id="sent" text="Cones?" on_edit="resend" />
+        <StreamingText.streaming_text id="answer" on_retry="again" on_feedback="rate" feedback="up">
+          Yes <StreamingText.citation href="https://example.com" />
+          <:source title="Page" href="https://example.com" />
+          <:follow_up on_click="ask">How many?</:follow_up>
+        </StreamingText.streaming_text>
+        """
+      end)
+      # A tooltip takes its name from its own text.
+      |> assert_conformant(hook_owned: ["aria-expanded", "aria-label"])
+    end
+
+    test "context_cards and code_block: named, with nothing to control" do
+      render(fn assigns ->
+        ~H"""
+        <ContextCards.context_cards label="Found" count={1}>
+          <:card title="Rule" source="a.pdf" badge="PDF" href="https://example.com">Text</:card>
+        </ContextCards.context_cards>
+        <CodeBlock.code_block id="code" code="a" />
+        <CodeBlock.code_block id="diff" code="a" old="b" />
         """
       end)
       |> assert_conformant()
+    end
+
+    test "recommendation_card: the button controls the other options" do
+      render(fn assigns ->
+        ~H"""
+        <RecommendationCard.recommendation_card id="card" title="Order?" accepted>
+          <:option value="a" title="A" confidence={3}>A</:option>
+          <:option value="b" title="B">B</:option>
+        </RecommendationCard.recommendation_card>
+        """
+      end)
+      |> assert_conformant(hook_owned: @hook_owned)
+    end
+
+    test "selection_actions: the text is described, and the arrow controls the other actions" do
+      render(fn assigns ->
+        ~H"""
+        <SelectionActions.selection_actions
+          :for={state <- ~w(idle working review)}
+          id={"selection-#{state}"}
+          on_action="edit"
+          state={state}
+        >
+          <SelectionActions.selected_text id={"mark-#{state}"} text="Text" />
+          <:action name="explain">Explain</:action>
+          <:action name="shorten" more>Shorten</:action>
+        </SelectionActions.selection_actions>
+        """
+      end)
+      |> assert_conformant(hook_owned: ["aria-expanded", "aria-label"])
     end
   end
 end

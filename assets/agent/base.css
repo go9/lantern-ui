@@ -11,6 +11,10 @@
   --lui-agent-warning: var(--lantern-warning);
   --lui-agent-danger: var(--lantern-danger);
 
+  /* Behind an added and a removed line, in every look. */
+  --lui-agent-added: var(--lantern-tone-success-bg, color-mix(in srgb, var(--lantern-success) 6%, transparent));
+  --lui-agent-removed: var(--lantern-tone-danger-bg, color-mix(in srgb, var(--lantern-danger) 6%, transparent));
+
   /* A quiet area inside a card, and a hover or selection that has to be seen on a grey page. */
   --lui-agent-inset: color-mix(in oklab, var(--lantern-surface-sunken) 50%, var(--lantern-surface-raised));
   --lui-agent-hover-strong: color-mix(in oklab, var(--lantern-surface-hover) 95%, var(--lantern-fg));

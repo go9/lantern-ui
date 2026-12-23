@@ -3,6 +3,7 @@ defmodule LanternUI.TranslateTest do
   use ExUnit.Case
 
   use LanternUI
+  use LanternUI.Agent
   import Phoenix.Component
   import Phoenix.LiveViewTest
 
@@ -29,6 +30,124 @@ defmodule LanternUI.TranslateTest do
 
     assert html |> Floki.parse_fragment!() |> Floki.attribute("button", "aria-label") ==
              ~w(Schließen Schließen Aktionen)
+  end
+
+  test "every text of the agent components is translated" do
+    use_translator(:mark)
+    soon = DateTime.add(DateTime.utc_now(), 60)
+
+    changes =
+      for {change, id} <- Enum.with_index(~w(added removed added)), do: %{id: id, change: change}
+
+    assigns = %{changes: changes, soon: soon, later: DateTime.add(soon, 600)}
+
+    html =
+      rendered_to_string(~H"""
+      <.loading_state />
+      <.thinking>
+        <:step state="failed">7</:step>
+      </.thinking>
+      <.thinking state="done" more={7}>
+        <:step>7</:step>
+      </.thinking>
+      <.agent_ask :for={type <- ~w(approve yes_no text)} id={type} type={type} title="7" />
+      <.agent_ask :for={state <- ~w(working done)} id={state} state={state} title="7" />
+      <.agent_asks id="asks">
+        <:ask :for={n <- 1..2} id={n} title="7">7</:ask>
+      </.agent_asks>
+      <.approval_card id="card" label="7" on_submit="s" on_dismiss="d">
+        <:page id="1"><.choices name="7" options={["7"]} recommended="7" /></:page>
+        <:page id="2">7</:page>
+      </.approval_card>
+      <.approval_expired
+        :for={state <- ~w(waiting sending expired timed_out failed approved declined)}
+        id={state}
+        state={state}
+        title="7"
+        reason="7"
+        expires_at={@soon}
+      />
+      <.approval_expired id="later" title="7" expires_at={@later} />
+      <.approval_expired id="open" title="7" />
+      <.diff_table title="7" rows={@changes} on_toggle="t">
+        <:col :let={r} label="7">{r.id}</:col>
+      </.diff_table>
+      <.diff_table title="7" rows={@changes} applied>
+        <:col :let={r} label="7">{r.id}</:col>
+      </.diff_table>
+      <.filter_table label="7" rows={[]} on_change="f">
+        <:col label="7" /><:filter value="7">7</:filter>
+      </.filter_table>
+      <.records_table
+        :for={rows <- [[], [%{id: 7, name: "7"}]]}
+        id={"r#{length(rows)}"}
+        label="7"
+        rows={rows}
+        on_select="s"
+        on_sort="s"
+      >
+        <:col label="7" sortable>7</:col>
+        <:col label="8" pending={fn _ -> true end}>7</:col>
+        <:new_col on_click="n">7</:new_col>
+      </.records_table>
+      <.insight_cards>
+        <:card :for={_ <- 1..2}>
+          <.insight_chart label="7">
+            <:series :for={n <- ["7", "8"]} name={n} values={[7, 8]} />
+          </.insight_chart>
+        </:card>
+      </.insight_cards>
+      <.credential_setup
+        :for={state <- ~w(editing checking connected)}
+        id={state}
+        state={state}
+        title="7"
+      >
+        <:field name="k" label="7" ending="7" />
+      </.credential_setup>
+      <.task_plan
+        :for={state <- ~w(proposed running waiting done stopped failed)}
+        title="7"
+        state={state}
+        started_at={@soon}
+        finished_at={@later}
+        on_edit="e"
+        on_run="r"
+        on_stop="s"
+        on_restart="r"
+        on_approve="a"
+        on_skip="s"
+      >
+        <:step :for={state <- ["skipped", "failed", state]} state={state} ask="7">7</:step>
+      </.task_plan>
+      <.task_row :for={state <- ~w(running retrying failed done)} state={state}>7</.task_row>
+      <.tool_chips :for={on_more <- [nil, "m"]} label="7" more={7} on_more={on_more}>
+        <:file name="7" />
+      </.tool_chips>
+      <.agent_screen name="7" recording_since={@soon} />
+      <.agent_screen name="7" connecting />
+      <.agent_avatar :for={state <- ~w(working waiting)} name="7" state={state} />
+      <.streaming_text streaming on_retry="r" on_feedback="f">
+        7 <:source title="7" />
+        <:follow_up>7</:follow_up>
+      </.streaming_text>
+      <.streaming_text>
+        7 <:source :for={_ <- 1..2} title="7" />
+      </.streaming_text>
+      <.sent_message text="7" on_edit="e" />
+      <.code_block code="7" />
+      <.code_block code="7" old="8" />
+      <.context_cards />
+      <.recommendation_card :for={accepted <- [true, false]} title="7" accepted={accepted}>
+        <:option :for={n <- 0..3} value={"#{n}"} title="7" confidence={n}>7</:option>
+      </.recommendation_card>
+      <.selection_actions :for={state <- ~w(idle working review)} state={state} on_action="a">
+        7
+        <:action name="7" more>7</:action>
+      </.selection_actions>
+      """)
+
+    assert untranslated(html) == []
   end
 
   test "every text inside a component is translated" do
@@ -89,6 +208,10 @@ defmodule LanternUI.TranslateTest do
       </.app_shell>
       """)
 
+    assert untranslated(html) == []
+  end
+
+  defp untranslated(html) do
     doc = Floki.parse_fragment!(html)
 
     texts =
@@ -104,6 +227,6 @@ defmodule LanternUI.TranslateTest do
           not String.contains?(line, "["),
           do: String.trim(line)
 
-    assert Enum.uniq(left) == []
+    Enum.uniq(left)
   end
 end
