@@ -15,6 +15,8 @@ Set `QA_REPORT_DIR` to save screenshots and JSON measurements. Mutation evidence
 
 `patch.mjs` opens 12 components on `/patch`, then sends a server patch and drops the socket, and checks that each is still open, keeps its selection and has focus where it was. Known failures are in `test/known_failures/patch.txt`.
 
+`navigation.mjs` measures the app shell on a phone (every control in the bar can be tapped at its centre), split panes and settings pages on `/navigation`. Set `QA_NAV_SHOTS` to save screenshots.
+
 The floating-layer first-frame check samples every animation frame from first
 visibility through 300ms later, measuring the positioner so popover fade+scale
 does not count as a jump. It covers table Filters and View,

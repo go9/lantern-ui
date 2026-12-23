@@ -812,22 +812,42 @@ button.lui-breadcrumb-link { cursor: pointer; }
   color: var(--lantern-fg-muted); cursor: pointer; border-radius: var(--lantern-radius-sm);
   font-size: 1.25rem; }
 .lui-appbar-toggle:hover { color: var(--lantern-fg); background: var(--lantern-surface-sunken); }
-.lui-appbar-brand { display: flex; align-items: center; gap: 0.5rem; min-width: 0;
+.lui-appbar-brand { flex: 1 0 6rem; min-width: 0; max-width: max-content;
+  display: flex; align-items: center; gap: 0.5rem; height: 100%;
   font-family: var(--lantern-font-brand, var(--lantern-font)); font-weight: 600;
   font-size: 0.9375rem; letter-spacing: -0.01em; color: var(--lantern-fg); white-space: nowrap; }
-/* On a phone the actions keep their size; the brand and the header give way and end in "…". */
-.lui-app :is(.lui-appbar-brand, .lui-appbar-header):not(:has(> *)) {
-  display: block; overflow: clip; text-overflow: ellipsis; white-space: nowrap; }
-:is(.lui-appbar-brand, .lui-appbar-brand > :not(svg, img), .lui-appbar-header > button) {
-  min-width: 0; overflow: clip; overflow-clip-margin: 0.25rem; text-overflow: ellipsis; white-space: nowrap; }
+/* Nothing in the bar covers anything else. What does not fit gives way in this order: the
+   brand's name, the header, the actions; a control ends in "…" and stays wide enough to tap. */
+.lui-appbar-brand:not(:has(> *)) { display: block; height: auto; }
+.lui-appbar-brand:has(svg, img) { flex: 0 99999999 auto; min-width: 1.5rem; }
+/* Beside a mark the name is whole or gone: when it does not fit it wraps to a second line,
+   and ::before makes the first one as high as the bar. */
+:is(.lui-appbar-brand, .lui-appbar-brand > *):has(> svg, > img) {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.5rem; height: 100%; }
+:is(.lui-appbar-brand, .lui-appbar-brand > *):has(> svg, > img)::before {
+  content: ""; height: 100%; margin-inline-end: -0.5rem; }
+.lui-appbar-brand img { max-width: 100%; }
+:is(.lui-appbar-brand, .lui-appbar-brand > :not(svg, img), .lui-appbar-header:not(:has(> *)),
+  .lui-appbar-header [data-part="trigger"] > *, :is(.lui-appbar-header, .lui-appbar-actions) > button:not(.lui-btn)) {
+  overflow: clip; text-overflow: ellipsis; white-space: nowrap; }
+.lui-appbar-brand > * { min-width: 0; }
+:is(.lui-appbar-header, .lui-appbar-actions) > * { min-width: 2rem; }
+.lui-appbar :is([data-part="trigger"], [data-part="trigger"] > *) { max-width: 100%; }
+/* Bare text in a flex button has no "…": make those buttons blocks. */
+:is(.lui-appbar-actions, .lui-appbar-header, .lui-appbar [data-part="trigger"]) > .lui-btn:not([data-size="icon"], :has(> span)) {
+  display: block; align-content: center; overflow: clip; text-overflow: ellipsis; }
+.lui-appbar .lui-btn > .lui-icon { vertical-align: middle; margin-block: -0.5em; }
 .lui-appbar-brand .lui-icon { color: var(--lantern-accent); font-size: 1.15rem; }
-.lui-appbar-header { display: flex; align-items: center; gap: 0.4rem; min-width: 0;
+.lui-appbar-header { flex: 0 9999 auto; display: flex; align-items: center; gap: 0.4rem; min-width: 3rem;
   color: var(--lantern-fg-muted); font-size: 0.8125rem; }
-.lui-appbar-actions { flex: none; margin-left: auto; display: flex; align-items: center; gap: 0.5rem; }
+.lui-appbar-actions { min-width: 0; margin-left: auto; display: flex; align-items: center; gap: 0.5rem; }
+/* The padding leaves room for a focus ring. */
+:is(.lui-appbar-header, .lui-appbar-actions) { overflow-x: clip; padding-inline: 0.25rem; margin-inline-end: -0.25rem; }
 /* Compact bar: the breadcrumb shares the one row with the actions, so it gives way
    first. It clips instead of running under them, the current page truncates, and
    below 40rem only home and the current page stay. */
-.lui-app[data-compact] .lui-appbar-header { flex: 1 1 auto; }
+.lui-app[data-compact] .lui-appbar-header { flex-grow: 1; }
+.lui-app[data-compact] .lui-appbar-brand { flex-shrink: 0; }
 .lui-app[data-compact] .lui-appbar-header .lui-breadcrumb { overflow: hidden; }
 @media (max-width: 40rem) {
   .lui-app[data-compact] .lui-appbar-header .lui-breadcrumb-item:not(:last-child):not(.lui-breadcrumb-item-home) { display: none; }

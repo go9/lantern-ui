@@ -134,15 +134,6 @@ defmodule LanternUI.AppShellTest do
     refute html =~ "title="
   end
 
-  test "on a phone the brand gives way, and the actions keep their size" do
-    css = File.read!("priv/static/lantern_ui.css")
-
-    assert css =~
-             ~r/:is\(\.lui-appbar-brand,[^{]*\.lui-appbar-header > button\) \{[^}]*text-overflow: ellipsis/
-
-    assert css =~ ~r/\.lui-appbar-actions \{ flex: none;/
-  end
-
   test "optional attributes accept nil" do
     html =
       render(fn assigns ->
@@ -233,14 +224,6 @@ defmodule LanternUI.AppShellTest do
 
     # The menu hook names its menu and wires the trigger at runtime.
     assert ARIAConformance.audit(html, hook_owned: ["aria-label", "aria-expanded"]) == []
-  end
-
-  test "without a sidebar header the drawer's close button is above the first row, not on it" do
-    assert parsed(%{collapsible: true, collapsed: false})
-           |> Floki.find(".lui-app-sidebar-close + .lui-app-nav") != []
-
-    assert File.read!("priv/static/lantern_ui.css") =~
-             ".lui-app-sidebar-close + .lui-app-nav { margin-top: 3rem; }"
   end
 
   test "a dismissed notice stays away in every page layout" do
