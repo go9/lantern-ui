@@ -17,8 +17,6 @@ defmodule LanternUI.Agent.AgentAskTest do
     note: nil,
     submit: nil,
     decline: nil,
-    dismiss: nil,
-    discuss: nil,
     on_submit: nil,
     focus_next: nil,
     class: nil
@@ -187,9 +185,41 @@ defmodule LanternUI.Agent.AgentAskTest do
     assert Floki.attribute(html, "form", "enctype") == ["multipart/form-data"]
   end
 
-  test "dismiss and discuss are actions, not answers" do
-    assert [{nil, nil, "Send"}, {"action", "discuss", "Talk"}, {"action", "dismiss", "Later"}] =
-             buttons(html(type: "text", dismiss: "Later", discuss: "Talk"))
+  test "a button of your own puts the question off, with the others" do
+    assigns = %{}
+
+    html =
+      parse(~H"""
+      <.agent_ask id="q" type="text" title="May I?">
+        <:action><button type="submit" name="action" value="later">Later</button></:action>
+      </.agent_ask>
+      """)
+
+    assert buttons(html) == [{nil, nil, "Send"}, {"action", "later", "Later"}]
+  end
+
+  test "words and limits that this type of question cannot take raise" do
+    for {given, words} <- [
+          {[type: "text", confirm_word: "production"], ~r/`confirm_word`.*secret/},
+          {[type: "text", decline: "No"], ~r/`decline`.*approve/},
+          {[type: "choice", comment: "Add"], ~r/`comment`/},
+          {[type: "choice", min: 2], ~r/`min`.*choices/},
+          {[type: "choice", help: "Pick well"], ~r/`help`/},
+          {[type: "choice", press: true, disabled_reason: "Wait"], ~r/`disabled_reason`/},
+          {[comment: "Add", submit_reason: "Why?"], ~r/`submit_reason`/}
+        ],
+        do: assert_raise(ArgumentError, words, fn -> html(given) end)
+
+    # A page that works out the type passes these along.
+    assert html(type: "text", press: true, options: ["A"], other: "Other")
+  end
+
+  test "the form has a name in every state" do
+    assert Floki.attribute(html([]), "form", "aria-labelledby") == ["q-title"]
+    html = html(variant: "plain", state: "done", title: "Merge `v1`?")
+    assert Floki.find(html, "#q-title") == []
+    assert Floki.attribute(html, "form", "aria-labelledby") == []
+    assert Floki.attribute(html, "form", "aria-label") == ["Merge v1?"]
   end
 
   test "a field is named by the question and points at its error" do

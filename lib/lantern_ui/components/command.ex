@@ -34,7 +34,7 @@ defmodule LanternUI.Components.Command do
 
   ⌘K or Ctrl+K opens it, and so does a button:
 
-      <.button phx-click={LanternUI.open_dialog("search")}>Search</.button>
+      <.button phx-click={LanternUI.open("search")}>Search</.button>
 
   A fixed list of actions needs no search on the server, only items with their own `phx-click`.
   Give a second palette on the page another `hotkey`, or none:
@@ -60,14 +60,14 @@ defmodule LanternUI.Components.Command do
   """
   attr(:id, :string,
     required: true,
-    doc: "Id, for `LanternUI.open_dialog/1` and `close_dialog/1`."
+    doc: "Id, for `LanternUI.open/1` and `close/1`."
   )
 
   attr(:open, :boolean,
     default: false,
     doc:
       "Opens or closes it when it changes. To open one that people closed themselves, use " <>
-        "`LanternUI.open_dialog/2`."
+        "`LanternUI.open/2`."
   )
 
   attr(:label, :string, default: nil, doc: "Accessible name. Without it: `Command palette`.")

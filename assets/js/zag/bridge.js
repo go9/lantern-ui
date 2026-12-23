@@ -373,7 +373,7 @@ export function applyServerOpen({ el, beforeAttrs }, component) {
   component.api.setOpen(open)
 }
 
-/** `LanternUI.open_dialog` and `close_dialog`, sent by the browser or by the server. */
+/** `LanternUI.open` and `close`, sent by the browser or by the server. */
 export function addOpenEvents({ dom, server }, el, component) {
   for (const [name, open] of [["lantern:dialog:open", true], ["lantern:dialog:close", false]]) {
     // The event bubbles, and one popup can be inside another.

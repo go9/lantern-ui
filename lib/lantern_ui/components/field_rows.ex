@@ -39,8 +39,17 @@ defmodule LanternUI.Components.FieldRows do
   attr(:rows, :list, default: [], doc: "The rows, without a `field`.")
   attr(:label, :string, required: true, doc: "What the rows are.")
   attr(:add, :string, default: nil, doc: "Text of the button that adds one. Without it: `Add`.")
-  attr(:on_add, :any, default: nil, doc: "Event or `JS` command that adds a row to `rows`.")
-  attr(:on_remove, :string, default: nil, doc: "Event that removes one, with its `index`.")
+
+  attr(:on_add, :any,
+    default: nil,
+    doc: "Event or `JS` command that adds a row to `rows`. Without it no button."
+  )
+
+  attr(:on_remove, :string,
+    default: nil,
+    doc: "Event that removes one, with its `index`. Without it no buttons."
+  )
+
   attr(:max, :integer, default: nil, doc: "With this many rows, nobody can add one.")
   attr(:disabled, :boolean, default: false, doc: "No buttons. Turn the fields off yourself.")
   attr(:class, :any, default: nil, doc: "Extra classes.")
@@ -50,6 +59,7 @@ defmodule LanternUI.Components.FieldRows do
   slot(:empty, doc: "What to say when there are none.")
 
   def field_rows(assigns) do
+    assigns = assign(assigns, :rows, assigns.rows || [])
     %{field: field} = assigns
 
     count =
@@ -92,7 +102,7 @@ defmodule LanternUI.Components.FieldRows do
         <div :for={{row, index} <- Enum.with_index(@rows)} class="lui-field-row">
           {render_slot(@row, row)}
           <Button.button
-            :if={!@disabled}
+            :if={!@disabled && @on_remove}
             type="button"
             size="icon-sm"
             variant="ghost"
@@ -108,7 +118,7 @@ defmodule LanternUI.Components.FieldRows do
       <p :if={@count == 0 && @empty != []} class="lui-description">{render_slot(@empty)}</p>
       <%!-- Last, so that a new row is the last one in `links_sort`. The style sheet puts it above. --%>
       <Button.button
-        :if={!@disabled && !@full?}
+        :if={!@disabled && !@full? && (@field || @on_add)}
         type="button"
         class="lui-field-rows-add"
         size="xs"

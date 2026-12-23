@@ -152,7 +152,8 @@ defmodule Rubric.Measure do
       {"gantt", 40, one_item: %{n: "two"}, now: %{page: 2}},
       {"filter_bar", 21, value: %{n: "two"}},
       {"board", 20, one_item: %{n: "two"}},
-      {"browser_storage", 0, value: %{n: "two"}}
+      {"browser_storage", 0, value: %{n: "two"}},
+      {"steps", 5, one_item: %{n: "two"}, state: %{v: "done"}}
     ]
   end
 
@@ -1001,6 +1002,16 @@ defmodule Rubric.Measure do
   end
 
   defp html("browser_storage", assigns), do: ~H|<.browser_storage key={@n} on_load="kept" />|
+
+  defp html("steps", assigns) do
+    ~H"""
+    <.steps label="Progress">
+      <:step :for={i <- 1..5} state={if i == 2, do: @v, else: "todo"}>
+        {if i == 5, do: @n, else: "Step #{i}"}
+      </:step>
+    </.steps>
+    """
+  end
 
   def run(only) do
     for scenario <- scenarios(),

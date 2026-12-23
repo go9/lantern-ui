@@ -83,6 +83,18 @@ defmodule LanternUI.FileUploadTest do
     assigns = %{upload: upload()}
     doc = parse(~H|<.file_upload upload={@upload} on_cancel="cancel" disabled />|)
     assert Floki.attribute(doc, "input[type=file]", "disabled") != []
+
+    for variant <- ~w(button wrap) do
+      assigns = Map.put(assigns, :variant, variant)
+
+      doc =
+        parse(
+          ~H|<.file_upload upload={@upload} on_cancel="c" variant={@variant} disabled>x</.file_upload>|
+        )
+
+      assert Floki.attribute(doc, "input[type=file]", "disabled") != [], variant
+      assert Floki.attribute(doc, "[phx-drop-target]", "phx-drop-target") == []
+    end
   end
 
   test "rows show progress, and count for a screen reader" do

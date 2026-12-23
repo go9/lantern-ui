@@ -52,7 +52,7 @@ defmodule LanternUI.Components.FilterBar do
 
   attr(:label, :string, default: nil, doc: "The text of the button. \"Filter\" without it.")
   attr(:class, :any, default: nil, doc: "Extra classes.")
-  attr(:rest, :global, doc: "HTML attributes.")
+  attr(:rest, :global, doc: "HTML attributes. `phx-target` is where `on_change` goes.")
 
   slot :filter, required: true, doc: "Something to filter by." do
     attr(:key, :string, required: true, doc: "What the event calls it.")
@@ -95,6 +95,7 @@ defmodule LanternUI.Components.FilterBar do
           data-part="remove"
           aria-label={Shared.translate("Remove filter: %{label}", label: filter.label)}
           phx-click={@on_change}
+          phx-target={@rest[:"phx-target"]}
           phx-value-key={filter.key}
           value=""
         >
@@ -114,10 +115,11 @@ defmodule LanternUI.Components.FilterBar do
             <button type="button" data-part="back" aria-label={Shared.translate("All filters")} hidden>
               <.icon name="chevron-left" />
             </button>
-            <%!-- No patch changes what is typed here. --%>
+            <%!-- No patch changes what is typed here, and with an empty `form` it belongs to none. --%>
             <div id={"#{@id}-field"} phx-update="ignore">
               <input
                 type="text"
+                form=""
                 class="lui-command-input"
                 role="combobox"
                 aria-expanded="true"
@@ -165,6 +167,7 @@ defmodule LanternUI.Components.FilterBar do
                 data-of={filter.key}
                 data-close={!filter[:multiple]}
                 phx-click={@on_change}
+                phx-target={@rest[:"phx-target"]}
                 phx-value-key={filter.key}
                 value={option.value}
               >

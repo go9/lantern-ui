@@ -50,7 +50,7 @@ For each part, take the first that fits:
 - Slow data loads with `assign_async`; the page and its title are there at once.
 - Every page has four states: loading, empty, nothing matches, failed with a way to retry.
 - Every form has an `id` and a `phx-change`, so LiveView gives back what was typed after a lost connection.
-- Opening, closing and copying happen in the browser: `LanternUI.open_dialog/1`, `JS`, never a server event that flips an assign.
+- Opening, closing and copying happen in the browser: `LanternUI.open/1`, `JS`, never a server event that flips an assign.
 - `handle_event` checks permission again. A page calls the context; it holds no business rule.
 
 More, with code, in [references/liveview.md](references/liveview.md).

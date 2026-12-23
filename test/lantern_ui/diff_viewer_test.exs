@@ -225,4 +225,12 @@ defmodule LanternUI.DiffViewerTest do
     assert ["x.ex: Changes" <> _] = Floki.attribute(doc, "aria-label")
     assert render(nil, nil, patch: "Binary files differ") =~ "No differences"
   end
+
+  test "a patch or two texts, not both" do
+    for {old, new} <- [{"a", nil}, {nil, "b"}] do
+      assert_raise ArgumentError, ~r/patch/, fn ->
+        render(old, new, patch: "@@ -1 +1 @@\n-a\n+b")
+      end
+    end
+  end
 end

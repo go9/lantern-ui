@@ -14,14 +14,14 @@ defmodule LanternUI.Components.Sheet do
   alias LanternUI.Shared
 
   @doc """
-  A panel at an edge. `LanternUI.open_dialog/1` and `close_dialog/1` open and close it:
+  A panel at an edge. `LanternUI.open/1` and `close/1` open and close it:
 
-      <.button phx-click={LanternUI.open_dialog("filters")}>Filters</.button>
+      <.button phx-click={LanternUI.open("filters")}>Filters</.button>
 
       <.sheet id="filters" title="Filters">
         <.checkbox name="open" label="Only open" checked />
         <:footer>
-          <.button phx-click={LanternUI.close_dialog("filters")}>Done</.button>
+          <.button phx-click={LanternUI.close("filters")}>Done</.button>
         </:footer>
       </.sheet>
 
@@ -41,7 +41,7 @@ defmodule LanternUI.Components.Sheet do
   back to where it was after closing. Without a `title`, the first heading inside is the name for
   screen readers. Without a heading, give it an `aria-label`.
   """
-  attr(:id, :string, required: true, doc: "DOM id, for `open_dialog` and `close_dialog`.")
+  attr(:id, :string, required: true, doc: "DOM id, for `open` and `close`.")
   attr(:title, :string, default: nil, doc: "Heading, and the name for screen readers.")
 
   attr(:placement, :string,

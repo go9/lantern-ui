@@ -57,8 +57,8 @@ defmodule LanternUI.Agent.AgentAsk do
   With `state="working"` the buttons give way to the `note`, and with `state="done"` the
   `note` turns green and the fields are gone.
 
-  `dismiss` and `discuss` add buttons that put the question off. They send `"action"` with
-  `"dismiss"` or `"discuss"`, and the answer so far, which does not count:
+  An `:action` stands after the other buttons. As a submit button with the name `action` it puts
+  the question off: the form then sends it with the answer so far, which does not count:
 
       <.agent_ask
         id="plan"
@@ -67,11 +67,15 @@ defmodule LanternUI.Agent.AgentAsk do
         options={[{"Merge now", "merge"}, {"Wait for review", "wait"}]}
         recommended="merge"
         other="Something else…"
-        dismiss="Dismiss"
-        discuss="Discuss"
         error={@error}
         on_submit="answer"
-      />
+      >
+        <:action>
+          <.button type="submit" name="action" value="later" size="sm" variant="ghost" formnovalidate>
+            Later
+          </.button>
+        </:action>
+      </.agent_ask>
 
   With `press` one press on an option answers, and the recommended one comes first. An option with
   a `confirm` text asks again before it counts:
@@ -155,7 +159,10 @@ defmodule LanternUI.Agent.AgentAsk do
     doc: "For `file`: `@uploads.name`. Without it the form posts the file to `action`."
   )
 
-  attr(:help, :string, default: nil, doc: "A line under the field, such as where a secret goes.")
+  attr(:help, :string,
+    default: nil,
+    doc: "For `text` and `secret`: a line under the field, such as where it goes."
+  )
 
   attr(:confirm_word, :string,
     default: nil,
@@ -185,7 +192,8 @@ defmodule LanternUI.Agent.AgentAsk do
   attr(:comment, :string,
     default: nil,
     doc:
-      "Text of a button that opens a field for words with either answer, such as `Add a comment`."
+      "For `approve` and `yes_no`: text of a button that opens a field for words with either " <>
+        "answer, such as `Add a comment`."
   )
 
   attr(:submit_reason, :string,
@@ -200,11 +208,9 @@ defmodule LanternUI.Agent.AgentAsk do
 
   attr(:disabled_reason, :string,
     default: nil,
-    doc: "Why the main button does not work yet. It turns the button off."
+    doc: "Why the main button does not work yet. It turns the button off. Not with `press`."
   )
 
-  attr(:dismiss, :string, default: nil, doc: "Text of a button that puts the question away.")
-  attr(:discuss, :string, default: nil, doc: "Text of a button that answers by talking first.")
   attr(:on_submit, :any, default: nil, doc: "Event or `JS` command that gets the answer.")
 
   attr(:focus_next, :string,
@@ -236,6 +242,7 @@ defmodule LanternUI.Agent.AgentAsk do
 
   def agent_ask(assigns) do
     type = assigns.type || "approve"
+    check!(type, assigns)
     {yes, submit} = @yes[type] || {nil, "Send"}
     {no, decline} = @no[type] || {nil, nil}
 
@@ -248,6 +255,7 @@ defmodule LanternUI.Agent.AgentAsk do
     assigns =
       assign(assigns,
         plain?: assigns.variant == "plain",
+        titled?: assigns.variant != "plain" or assigns.state != "done",
         press?: type == "choice" and assigns.press,
         name: String.replace(assigns.title, "`", "")
       )
@@ -258,7 +266,8 @@ defmodule LanternUI.Agent.AgentAsk do
       id={@id}
       class={Class.merge(["lui-agent-ask", !@plain? && "lui-agent-card", @class])}
       data-variant={@plain? && "plain"}
-      aria-labelledby={"#{@id}-title"}
+      aria-labelledby={@titled? && "#{@id}-title"}
+      aria-label={!@titled? && @name}
       multipart={@type == "file"}
       phx-hook="LanternAgentAsk"
       phx-submit={@on_submit}
@@ -269,7 +278,7 @@ defmodule LanternUI.Agent.AgentAsk do
       {@rest}
     >
       <div class="lui-agent-ask-main">
-        <div :if={!@plain? || @state != "done"}>
+        <div :if={@titled?}>
           <div class="lui-agent-ask-head">
             <h3 id={"#{@id}-title"}><.title text={@title} /></h3>
             <.pill :if={@waiting_since && @state == "waiting"}>
@@ -310,6 +319,37 @@ defmodule LanternUI.Agent.AgentAsk do
       </div>
     </.form>
     """
+  end
+
+  # What only some types can take. The rest, such as `press`, has no effect on the others, so that
+  # a page may pass it along whatever the type is.
+  @only [
+    decline: ~w(approve yes_no),
+    comment: ~w(approve yes_no),
+    submit_reason: ~w(approve yes_no),
+    decline_reason: ~w(approve yes_no),
+    min: ~w(choices),
+    max: ~w(choices),
+    upload: ~w(file),
+    confirm_word: ~w(secret),
+    help: ~w(text secret)
+  ]
+
+  defp check!(type, assigns) do
+    for {name, types} <- @only, assigns[name] && type not in types do
+      raise ArgumentError,
+            "agent_ask: `#{name}` is for the type #{Enum.join(types, " or ")}, not #{type}"
+    end
+
+    if assigns.comment && assigns.submit_reason,
+      do: raise(ArgumentError, "agent_ask: `submit_reason` or `comment`, not both")
+
+    if assigns.disabled_reason && assigns.press && type == "choice",
+      do:
+        raise(
+          ArgumentError,
+          "agent_ask: `disabled_reason` has no button to turn off with `press`"
+        )
   end
 
   # Words between backticks are code.
@@ -643,19 +683,6 @@ defmodule LanternUI.Agent.AgentAsk do
       phx-mounted={JS.ignore_attributes("hidden")}
     >
       {@comment}
-    </.button>
-    <.button
-      :for={{action, text} <- [{"discuss", @discuss}, {"dismiss", @dismiss}]}
-      :if={text}
-      type="submit"
-      name="action"
-      value={action}
-      size="sm"
-      variant="ghost"
-      class="lui-agent-btn"
-      formnovalidate
-    >
-      {text}
     </.button>
     {render_slot(@action)}
     <p :if={@disabled_reason} id={"#{@id}-off"} class="lui-agent-ask-help">{@disabled_reason}</p>

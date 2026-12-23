@@ -164,10 +164,11 @@ defmodule LanternUI.Components.Sortable do
   """
   attr(:label, :string, required: true, doc: "What moves, for the names of the buttons.")
   attr(:class, :any, default: nil, doc: "Extra classes.")
+  attr(:rest, :global, doc: "HTML attributes.")
 
   def move_buttons(assigns) do
     ~H"""
-    <span class={Class.merge(["lui-move-buttons", @class])}>
+    <span class={Class.merge(["lui-move-buttons", @class])} {@rest}>
       <Button.button
         type="button"
         size="icon-sm"

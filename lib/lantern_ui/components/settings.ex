@@ -347,25 +347,31 @@ defmodule LanternUI.Components.Settings do
   slot(:inner_block, required: true, doc: "One control with `for` as its `id`, or a value.")
 
   def setting(%{on_change: nil} = assigns) do
+    assigns = assign(assigns, :notes, notes(assigns))
+
     ~H"""
     <div class={Class.merge(["lui-setting", @class])} {@rest}>
       <div class="lui-setting-text">
         <.setting_label for={@for} label={@label} hint={@hint} />
-        <p :if={@help} class="lui-settings-section-desc">{@help}</p>
+        <p :for={note <- @notes} class="lui-settings-section-desc">{note}</p>
       </div>
-      <div class="lui-setting-value">{render_slot(@inner_block)}</div>
+      <Form.form_status
+        :if={@saved || @error}
+        saved={@saved}
+        error={@error}
+        class="lui-setting-status"
+      />
+      <fieldset :if={@disabled} class="lui-setting-value" aria-label={@label} disabled>
+        {render_slot(@inner_block)}
+      </fieldset>
+      <div :if={!@disabled} class="lui-setting-value">{render_slot(@inner_block)}</div>
     </div>
     """
   end
 
   # A reconnect must not save again, so the form is not recovered.
   def setting(assigns) do
-    assigns =
-      assign(
-        assigns,
-        :notes,
-        Enum.filter([assigns.help, assigns.disabled && assigns.disabled_reason], & &1)
-      )
+    assigns = assign(assigns, :notes, notes(assigns))
 
     ~H"""
     <form
@@ -383,14 +389,7 @@ defmodule LanternUI.Components.Settings do
           <p :for={note <- @notes}>{note}</p>
         </div>
       </div>
-      <div class="lui-setting-status" role="status">
-        <Form.error :if={@error}>{@error}</Form.error>
-        <span :if={@saved && !@error}>
-          <Icon.icon name="check" /> {if is_binary(@saved),
-            do: @saved,
-            else: Shared.translate("Saved")}
-        </span>
-      </div>
+      <Form.form_status saved={@saved} error={@error} class="lui-setting-status" />
       <fieldset
         disabled={@disabled}
         aria-label={@label}
@@ -401,6 +400,9 @@ defmodule LanternUI.Components.Settings do
     </form>
     """
   end
+
+  defp notes(%{help: help, disabled: disabled, disabled_reason: reason}),
+    do: Enum.filter([help, disabled && reason], & &1)
 
   defp setting_label(assigns) do
     ~H"""

@@ -127,7 +127,8 @@ one made from the start field.
 | Before | Now |
 |---|---|
 | `<.modal>` is at most 28rem wide | 32rem. Write `size="sm"` for the old width |
-| `on_open` on `modal`, `sheet` | Put it in the button: `phx-click={LanternUI.open_dialog(JS.push("load"), "edit")}` |
+| `LanternUI.open_dialog`, `close_dialog` | still work: `LanternUI.open`, `LanternUI.close`, because they also open a popover, a select and an editable |
+| `on_open` on `modal`, `sheet` | Put it in the button: `phx-click={LanternUI.open(JS.push("load"), "edit")}` |
 | `close_on_esc` on `modal`, `alert_dialog`, `sheet` | `prevent_closing` on `modal` and `sheet`, when Escape may not close it |
 | `container_class`, `backdrop_class` on `modal`, `alert_dialog`, `sheet` | CSS on `.lui-modal`, `.lui-modal-backdrop`, `.lui-sheet`, `.lui-sheet-backdrop` |
 | `controlled`, `on_change`, `on_change_client` on `modal` | `open` and `on_close` |
@@ -153,7 +154,7 @@ What changed without a new attribute:
 
 - `open` on `modal`, `sheet` and `popover` follows the server when it changes. Until then, what the
   person did stays. When people can close it, set `on_close`, so your assign can follow.
-- `LanternUI.close_dialog` also closes a popover. It replaces the event `lantern:popover:set-open`.
+- `LanternUI.close` also closes a popover. It replaces the event `lantern:popover:set-open`.
 - Selectors: `.lui-menu-panel` and `.lui-menu-item` are `.lui-dropdown-menu` and
   `.lui-dropdown-item`, `.lui-menu` is `.lui-dropdown`, and the menu's `<id>-trigger` and
   `<id>-menu` are `#<id> [data-part=trigger]` and `#<id> [data-part=content]`.

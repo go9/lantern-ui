@@ -14,9 +14,9 @@ defmodule LanternUI.Components.Modal do
   alias LanternUI.Shared
 
   @doc """
-  A window over the page. `LanternUI.open_dialog/1` and `close_dialog/1` open and close it:
+  A window over the page. `LanternUI.open/1` and `close/1` open and close it:
 
-      <.button phx-click={LanternUI.open_dialog("rename")}>Rename</.button>
+      <.button phx-click={LanternUI.open("rename")}>Rename</.button>
 
       <.modal id="rename" title="Rename the project">
         <form phx-submit="rename">
@@ -32,12 +32,12 @@ defmodule LanternUI.Components.Modal do
         <:description>They get an email with a link.</:description>
         <form id="invite-form" phx-submit="invite"><.input name="email" label="Email" value="" /></form>
         <:footer>
-          <.button phx-click={LanternUI.close_dialog("invite")}>Cancel</.button>
+          <.button phx-click={LanternUI.close("invite")}>Cancel</.button>
           <.button variant="solid" form="invite-form">Invite</.button>
         </:footer>
       </.modal>
 
-  From the server that is `LanternUI.close_dialog(socket, "rename")`. The server can also own
+  From the server that is `LanternUI.close(socket, "rename")`. The server can also own
   the state. Then `on_close` tells it that people closed the window:
 
       <.modal id="edit" title="Edit" open={@editing} on_close={JS.push("stop-editing")}>
@@ -48,7 +48,7 @@ defmodule LanternUI.Components.Modal do
   was after closing. Without a `title`, the first heading inside is the name for screen readers.
   Without a heading, give it an `aria-label`.
   """
-  attr(:id, :string, required: true, doc: "DOM id, for `open_dialog` and `close_dialog`.")
+  attr(:id, :string, required: true, doc: "DOM id, for `open` and `close`.")
   attr(:title, :string, default: nil, doc: "Heading, and the name for screen readers.")
 
   attr(:open, :boolean,

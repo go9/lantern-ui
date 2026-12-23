@@ -53,7 +53,7 @@ All notable changes to this project are documented here. The format follows
 - `toggle_group`: buttons that are on or off, one or several.
 - `collapsible`: one section that opens and closes, and can remember it.
 - `shortcut`: a key that counts only while nobody types and nothing lies on top.
-- `setting`: a row that saves by itself and says so.
+- `setting`: a row that saves by itself and says so, or shows your `saved` and `error`.
 - `alert_dialog`: `confirm` asks people to type a text before the action unlocks.
 - `sheet`: `modal={false}` leaves the page in use.
 - `tabs`: tabs that close, and tabs that the browser switches without the server.
@@ -94,6 +94,7 @@ All notable changes to this project are documented here. The format follows
 - Agent: `agent_ask` can answer with one press, ask for a reason and show details. `prompt_bar`: `draft` keeps a text for each chat. `code_block`: `numbers`, `folded` and `download`. `search`: groups, and several choices.
 - Agent: `loading_state` shows the command that runs and when it was last heard.
 - `message_scroller`: `on_earlier` loads older messages at the top.
+- `LanternUI.open` and `LanternUI.close`: short names of `open_dialog` and `close_dialog`, which still work. They also open and close a popover, a select and an `editable`.
 
 ### Changed
 - `button`: `color` shows in every variant. An `outline` or `ghost` `danger` button has red text, and the outline a red border; it looked like a neutral one.
@@ -122,7 +123,7 @@ All notable changes to this project are documented here. The format follows
 - The calendar button of a date picker is a tab stop, and larger on a phone.
 - `open` on `modal`, `sheet` and `popover` follows the server whenever it changes. Until then, what the person did stays.
 - `popover` is at most 24rem wide, and a side `sheet` at most 85% of the screen.
-- `LanternUI.close_dialog` also closes a popover.
+- `LanternUI.close_dialog`, now `LanternUI.close`, also closes a popover.
 - The highlighted item of a menu is easier to see.
 - `data_table`: the toolbar has only what the page asks for. The button for columns needs `column_settings`, and checkboxes show when there is a `:bulk_action`.
 - `data_table`: selecting one of 500 rows sends 0.3 KB instead of 21 KB, and the rows can be a stream.
