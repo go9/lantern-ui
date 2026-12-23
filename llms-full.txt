@@ -964,11 +964,11 @@ Line diff of two texts, unified or side by side.
 
 #### `diff_viewer/1`
 
-Line diff of two texts, unified or side by side.
+Renders the changes from `old` to `new`.
 
 - `class` (:any) — Extra classes merged onto the root.
 - `context` (:integer, default 3) — Unchanged lines kept around each change; longer runs collapse.
-- `mode` (:atom, values: unified, split, default :unified) — `:split` shows old and new side by side; below the `sm` breakpoint it stays readable by scrolling.
+- `mode` (:string, values: unified, split, default "unified") — `split` shows old and new side by side.
 - `new` (:string, required) — Proposed text.
 - `new_label` (:string, default "After") — Name of the new side, used in labels.
 - `old` (:string, required) — Previous text.
@@ -2906,7 +2906,7 @@ Accessible tree — a WAI-ARIA APG treeview for nested navigation (environments,
 
 #### `tree/1`
 
-Accessible nested tree for environments and source choosers.
+Renders the tree.
 
 - `class` (:any) — Extra classes merged onto the tree root.
 - `current_id` (:string) — Id of the node the app is showing (`aria-current`).
@@ -2917,12 +2917,12 @@ Accessible nested tree for environments and source choosers.
 - `on_toggle` (:string) — Server event pushed on expand/collapse (`%{id, expanded}`).
 - `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
 Slots:
-- `:empty` — Empty state.
+- `:empty` — Shown instead of the tree, since a tree must have items.
 - `:inner_block` — One or more `tree_item/1` children.
 
 #### `tree_item/1`
 
-One node in a tree.
+Renders one node.
 
 - `class` (:any) — Extra classes merged onto the treeitem.
 - `disabled` (:boolean, default false) — Skip this node in keyboard navigation and activation.
