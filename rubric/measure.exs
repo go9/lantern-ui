@@ -81,7 +81,8 @@ defmodule Rubric.Measure do
       {"message_scroller", 10, one_item: %{n: "two"}},
       {"avatar", 0, initials: %{n: "two"}},
       {"theme", 0, preset: %{n: "two"}},
-      {"tree", 20, one_item: %{n: "two"}}
+      {"tree", 20, one_item: %{n: "two"}},
+      {"diff_viewer", 20, one_line: %{n: "two"}}
     ]
   end
 
@@ -229,7 +230,7 @@ defmodule Rubric.Measure do
     <.timeline>
       <.timeline_item
         :for={i <- 1..5}
-        status={:done}
+        status="done"
         label="Deployed"
         at="2h ago"
         title={if i == 3, do: @n, else: "Step #{i}"}
@@ -241,9 +242,12 @@ defmodule Rubric.Measure do
   defp html("log_view", assigns) do
     ~H"""
     <.log_view id="lv" label="Log">
-      <.log_line :for={i <- 1..20} at="12:00:00" severity={:info}>
-        {if i == 3, do: @n, else: "Line #{i}"}
-      </.log_line>
+      <.log_line
+        :for={i <- 1..20}
+        at="12:00:00"
+        severity="info"
+        text={if i == 3, do: @n, else: "Line #{i}"}
+      />
     </.log_view>
     """
   end
@@ -344,6 +348,16 @@ defmodule Rubric.Measure do
         label={if i == 5, do: @n, else: "Node #{i}"}
       />
     </.tree>
+    """
+  end
+
+  defp html("diff_viewer", assigns) do
+    ~H"""
+    <.diff_viewer
+      id="dv"
+      old={Enum.map_join(1..20, "\n", &"Line #{&1}")}
+      new={Enum.map_join(1..20, "\n", &if(&1 == 10, do: "Line #{@n}", else: "Line #{&1}"))}
+    />
     """
   end
 

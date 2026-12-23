@@ -5935,12 +5935,26 @@ a.lui-waterfall-lane-inner:focus-visible {
 .lui-diff-text[data-kind="del"] {
   background: color-mix(in srgb, var(--lantern-danger) 14%, transparent);
 }
+.lui-diff-line mark {
+  border-radius: 2px;
+  background: color-mix(in srgb, currentColor 22%, transparent);
+  color: inherit;
+}
 .lui-diff-gap td {
-  padding: 0 var(--lantern-space-md);
   background: var(--lantern-surface-sunken);
   color: var(--lantern-fg-muted);
   text-align: center;
 }
+.lui-diff-gap button {
+  width: 100%;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.lui-diff-gap button:hover { color: var(--lantern-fg); }
+.lui-diff-gap:has([aria-expanded="false"]) ~ .lui-diff-row { display: none; }
 
 /* ── Matrix table: pinned row heads, state dot + words ── */
 .lui-matrix .lui-matrix-corner,
