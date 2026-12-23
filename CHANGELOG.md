@@ -6,7 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-22
+
 ### Changed
+- **Breaking:** `tree` hands its state to the items: write `<.tree :let={t}>` and `tree={t}` on every `<.tree_item>`, at any depth. Without it the compiler warns and the item raises. Expanding one item of 400 now sends 3 KB instead of 119 KB.
+- Generated ids are stable across patches, not everywhere: give a component an `id` when it sits in a stream, when you pass it attributes with `{...}`, or when its open state must survive a reconnect.
+- Floating panels start transparent instead of `visibility: hidden` until they are placed.
+- `theme` needs `document.adoptedStyleSheets` (Safari 16.4, Chrome 73, Firefox 101). An older browser ignores the overrides.
+- The files in `priv/static/chunks` have new names. Import `lantern_ui_hooks.js`, never a chunk; if you copy files, copy the folder again.
 - Tailwind token layer rewritten on Lantern's own theme tokens; colors may shift slightly. It is now `lantern_ui_tailwind.css`; `lantern_ui_compat.css` is deprecated and only imports it.
 - Requires LiveView 1.1. The components already used APIs that 1.0 lacks.
 - `icon_button`, `segmented`, `progress_ring` and `property_row` go away in 1.0. The warnings said 0.9.0, which is out.
@@ -20,7 +27,7 @@ All notable changes to this project are documented here. The format follows
 - `radio`, `slider`, `accordion`, `tabs` and `pagination` with `controlled` follow the server.
 - Components without an `id` keep their generated one, so an open popover, menu or accordion survives a patch.
 - A patch no longer takes focus from a slider thumb, a radio or an open dropdown, and no longer closes an open date picker or menubar menu.
-- Escape closes only the top layer: a picker, autocomplete or select inside a modal, sheet or command palette closes before its container.
+- Escape closes only the top layer: a picker, autocomplete or select inside a modal, sheet or command palette closes before its container. The last one opened is on top; a hidden one does not count.
 - Select and menus take keyboard focus when they open, and Escape returns it to the control.
 - Two `tree`s on a page keep their own state, and a tree follows a change to only `current_id` or `expanded_ids`.
 - A tree or Zag component no longer blocks patches to look-alike elements elsewhere on the page.
