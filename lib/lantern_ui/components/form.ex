@@ -111,11 +111,18 @@ defmodule LanternUI.Components.Form do
 
       <.form_status saved={@saved} error={@error} />
       <.form_status saved="Saved. New orders use it." />
+
+  It also reports what a click did, with a way back:
+
+      <.form_status saved="Order archived.">
+        <.button type="button" size="xs" phx-click="restore">Undo</.button>
+      </.form_status>
   """
   attr(:saved, :any, default: false, doc: "`true`, or your own words for it.")
   attr(:error, :string, default: nil, doc: "Why it was not saved. It wins over `saved`.")
   attr(:class, :any, default: nil, doc: "Extra classes.")
   attr(:rest, :global, doc: "HTML attributes.")
+  slot(:inner_block, doc: "A button after the words. It shows only with them.")
 
   def form_status(assigns) do
     ~H"""
@@ -126,6 +133,7 @@ defmodule LanternUI.Components.Form do
           do: @saved,
           else: Shared.translate("Saved")}
       </span>
+      {if @saved || @error, do: render_slot(@inner_block)}
     </div>
     """
   end
