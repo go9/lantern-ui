@@ -27,6 +27,7 @@ Code.require_file("patch_live.ex", __DIR__)
 Code.require_file("forms_live.ex", __DIR__)
 Code.require_file("navigation_live.ex", __DIR__)
 Code.require_file("flow_canvas_live.ex", __DIR__)
+Code.require_file("prompt_bar_live.ex", __DIR__)
 
 defmodule LanternUI.QA.Layouts do
   use Phoenix.Component
@@ -100,6 +101,7 @@ defmodule LanternUI.QA.Router do
     live("/forms", LanternUI.QA.FormsLive)
     live("/navigation", LanternUI.QA.NavigationLive)
     live("/flow_canvas", LanternUI.QA.FlowCanvasLive)
+    live("/prompt_bar", LanternUI.QA.PromptBarLive)
   end
 end
 
@@ -130,9 +132,11 @@ Application.put_env(:lantern_ui, LanternUI.QA.Endpoint,
   server: true,
   secret_key_base: String.duplicate("qa", 40),
   live_view: [signing_salt: "qa_lv_salt_qa"],
+  pubsub_server: LanternUI.QA.PubSub,
   check_origin: false
 )
 
-{:ok, _} = Supervisor.start_link([LanternUI.QA.Endpoint], strategy: :one_for_one)
+children = [{Phoenix.PubSub, name: LanternUI.QA.PubSub}, LanternUI.QA.Endpoint]
+{:ok, _} = Supervisor.start_link(children, strategy: :one_for_one)
 IO.puts("QA matrix host on http://127.0.0.1:#{port}/qa?ctx=plain&cmp=select")
 Process.sleep(:infinity)

@@ -13,9 +13,12 @@ defmodule LanternUI.Agent do
       import AgentHooks from "../../deps/lantern_ui/priv/static/lantern_ui_agent.js"
       // hooks: {...LanternHooks, ...AgentHooks}
 
-  And the components below `use LanternUI`, with `only:` and `except:` as there:
+  And the components below `use LanternUI`, with `only:` and `except:` as there. An app that has a
+  function of the same name leaves that one out:
 
       use LanternUI.Agent
+      # or, when your app has its own sidebar_nav/1
+      use LanternUI.Agent, except: [sidebar_nav: 1]
 
   Your LiveView owns the data and the state. A component draws them and animates each change.
 
@@ -32,6 +35,7 @@ defmodule LanternUI.Agent do
     agent_screen: LanternUI.Agent.AgentScreen,
     approval_card: LanternUI.Agent.ApprovalCard,
     approval_expired: LanternUI.Agent.ApprovalExpired,
+    chat: LanternUI.Agent.Chat,
     code_block: LanternUI.Agent.CodeBlock,
     context_cards: LanternUI.Agent.ContextCards,
     credential_setup: LanternUI.Agent.CredentialSetup,
@@ -39,9 +43,12 @@ defmodule LanternUI.Agent do
     filter_table: LanternUI.Agent.FilterTable,
     insight_cards: LanternUI.Agent.InsightCards,
     loading_state: LanternUI.Agent.LoadingState,
+    prompt_bar: LanternUI.Agent.PromptBar,
     recommendation_card: LanternUI.Agent.RecommendationCard,
     records_table: LanternUI.Agent.RecordsTable,
+    search: LanternUI.Agent.Search,
     selection_actions: LanternUI.Agent.SelectionActions,
+    sidebar_nav: LanternUI.Agent.SidebarNav,
     streaming_text: LanternUI.Agent.StreamingText,
     task_plan: LanternUI.Agent.TaskPlan,
     task_rows: LanternUI.Agent.TaskRows,

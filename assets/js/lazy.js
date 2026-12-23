@@ -22,6 +22,7 @@ export const lazyHook = (load, legacy) => {
           handleEvent: this.handleEvent.bind(this),
           removeHandleEvent: this.removeHandleEvent?.bind(this),
           upload: this.upload?.bind(this),
+          uploadTo: this.uploadTo?.bind(this),
           js: this.js?.bind(this),
           liveSocket: this.liveSocket,
         })

@@ -137,6 +137,13 @@ test("LanternAgentHeight follows the height of its content until it is destroyed
 })
 
 test("LanternAgentGlide follows pointer and focus, and goes back to the active row", () => {
+  let resized
+  let watching = false
+  globalThis.ResizeObserver = class {
+    constructor(fn) { resized = fn }
+    observe() { watching = true }
+    disconnect() { watching = false }
+  }
   const h = mountHook(
     LanternAgentGlide,
     `<div><i></i><button data-glide-row>A</button><button data-glide-row data-active><b>B</b></button></div>`,
@@ -166,6 +173,17 @@ test("LanternAgentGlide follows pointer and focus, and goes back to the active r
     b.removeAttribute("data-active")
     h.hook.updated()
     assert.equal(mark.style.opacity, "0")
+
+    // In a closed dialog nothing has a size. The highlight waits until it shows.
+    b.setAttribute("data-active", "")
+    b.checkVisibility = () => false
+    h.hook.updated()
+    assert.equal(mark.style.opacity, "0")
+    b.checkVisibility = () => true
+    resized()
+    assert.equal(where(), "30px 1")
+    h.hook.destroyed()
+    assert.equal(watching, false)
   } finally {
     h.unmount()
   }

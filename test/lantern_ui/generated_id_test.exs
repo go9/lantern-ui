@@ -137,6 +137,40 @@ defmodule LanternUI.GeneratedIdTest do
           <:step>{@tick}</:step>
         </.thinking>
       </section>
+      <section data-case="prompt_bar">
+        <.prompt_bar on_send="tick" placeholder={"P #{@tick}"}>
+          <:source name={"S #{@tick}"} />
+          <:tools>
+            <.model_picker on_change="tick">
+              <:model value="a">{@tick}</:model>
+            </.model_picker>
+          </:tools>
+        </.prompt_bar>
+        <.prompt_bar on_send="tick" placeholder={"P #{@tick}"}>
+          <:source name={"S #{@tick}"} />
+          <:tools>
+            <.model_picker on_change="tick">
+              <:model value="a">{@tick}</:model>
+            </.model_picker>
+          </:tools>
+        </.prompt_bar>
+      </section>
+      <section data-case="chat">
+        <.chat :for={_ <- 1..2} label={"C #{@tick}"}>
+          <.chat_message>{@tick}</.chat_message>
+        </.chat>
+      </section>
+      <section data-case="search">
+        <.search :for={_ <- 1..2} label={"S #{@tick}"}>
+          <:result>{@tick}</:result>
+        </.search>
+      </section>
+      <section data-case="sidebar_nav">
+        <.sidebar_nav :for={_ <- 1..2} label={"N #{@tick}"}>
+          <:workspace name={"W #{@tick}"}>{@tick}</:workspace>
+          <:chat label={"C #{@tick}"} />
+        </.sidebar_nav>
+      </section>
       <section data-case="agent tables">
         <.diff_table title={"T #{@tick}"} rows={[%{id: 1, change: "added"}]} on_toggle="tick">
           <:col label="A">{@tick}</:col>

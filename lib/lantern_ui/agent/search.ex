@@ -1,0 +1,188 @@
+defmodule LanternUI.Agent.Search do
+  @moduledoc """
+  `search/1` is a field with its results under it, for a command or a chat. For a window that
+  opens with a shortcut use Lantern's `command/1`.
+  """
+  use Phoenix.Component
+
+  import LanternUI.Components.Icon
+
+  alias LanternUI.Agent.Parts
+  alias LanternUI.Class
+  alias LanternUI.Shared
+
+  @doc """
+  It filters the results in the browser while the person types.
+
+      <.search placeholder="Search chats" on_select="open_chat">
+        <:result :for={chat <- @chats} id={"chat-" <> chat.id} value={chat.id}>{chat.title}</:result>
+      </.search>
+
+  In the LiveView:
+
+      def handle_event("open_chat", %{"value" => id}, socket), do: ...
+
+  With `on_search` you do that, for instance in the database. Results can be links:
+
+      <.search on_search="find" label="Find a ticket">
+        <:result :for={ticket <- @found} navigate={"/tickets/" <> ticket.id}>{ticket.title}</:result>
+      </.search>
+
+  In the LiveView:
+
+      def handle_event("find", %{"query" => query}, socket), do: ...
+
+  It is a form itself, so put it outside of others.
+  """
+  attr(:id, :string, default: nil, doc: "Element id. One is generated without it.")
+  attr(:label, :string, default: nil, doc: "Name for screen readers. The placeholder without it.")
+
+  attr(:placeholder, :string,
+    default: nil,
+    doc: "Shown in the empty field. `Search…` without it."
+  )
+
+  attr(:on_select, :any,
+    default: nil,
+    doc: "Event or `JS` command. It gets the `value` of the chosen result."
+  )
+
+  attr(:on_search, :any,
+    default: nil,
+    doc: "Event or `JS` command that gets the `query`. You filter, and all results show."
+  )
+
+  attr(:limit, :integer,
+    default: 5,
+    doc: "How many show before anything is typed. Without effect with `on_search`."
+  )
+
+  attr(:empty, :string,
+    default: nil,
+    doc: "Shown when nothing matches. `No results found` without it."
+  )
+
+  attr(:hint, :string,
+    default: nil,
+    doc: "What to do then, on a second line. `Adjust your search to try again` without it."
+  )
+
+  attr(:class, :any, default: nil, doc: "Extra classes.")
+  attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
+
+  slot :result, doc: "One result. Its content is what people search in." do
+    attr(:id, :string,
+      doc: "Element id. With one, only new results are sent when they come in front."
+    )
+
+    attr(:value, :any, doc: "What `on_select` gets.")
+    attr(:navigate, :string, doc: "Go to another LiveView.")
+    attr(:patch, :string, doc: "Change the URL of this LiveView.")
+    attr(:href, :string, doc: "Load a page.")
+  end
+
+  def search(assigns) do
+    placeholder = assigns.placeholder || Shared.translate("Search…")
+
+    assigns =
+      assigns
+      |> Shared.put_id(assigns.id, "search")
+      |> assign(placeholder: placeholder, label: assigns.label || placeholder)
+      |> assign(empty: assigns.empty || Shared.translate("No results found"))
+      |> assign(hint: assigns.hint || Shared.translate("Adjust your search to try again"))
+      |> assign(limit: assigns.limit || 5)
+
+    ~H"""
+    <form
+      id={@id}
+      class={Class.merge(["lui-agent-card lui-agent-search", @class])}
+      role="search"
+      aria-label={@label}
+      phx-hook="LanternAgentSearch"
+      phx-change={@on_search}
+      data-limit={!@on_search && @limit}
+      {@rest}
+    >
+      <div class="lui-agent-search-field">
+        <.icon name="magnifying-glass" />
+        <%!-- No patch changes what is typed here. --%>
+        <div id={"#{@id}-field"} phx-update="ignore">
+          <input
+            type="text"
+            name="query"
+            role="combobox"
+            aria-expanded="true"
+            aria-controls={"#{@id}-list"}
+            aria-autocomplete="list"
+            aria-label={@label}
+            placeholder={@placeholder}
+            autocomplete="off"
+            phx-debounce="200"
+          />
+        </div>
+        <button type="button" data-part="clear" aria-label={Shared.translate("Clear search")} hidden>
+          <.icon name="x-mark" />
+        </button>
+      </div>
+      <%!-- Chrome makes what scrolls a tab stop of its own, unless it is told otherwise. --%>
+      <div
+        id={"#{@id}-list"}
+        class="lui-agent-glide"
+        role="listbox"
+        aria-label={@label}
+        tabindex="-1"
+      >
+        <span class="lui-agent-glide-mark" aria-hidden="true"></span>
+        <.row
+          :for={{result, i} <- Enum.with_index(@result)}
+          :key={result[:id] || i}
+          id={result[:id] || "#{@id}-#{i}"}
+          result={result}
+          hidden={!@on_search && i >= @limit}
+          on_select={@on_select}
+        />
+      </div>
+      <div class="lui-agent-search-empty" data-part="empty" hidden={@result != []}>
+        <span aria-hidden="true"><.icon name="magnifying-glass" /></span>
+        <b>{@empty}</b>
+        <span>{@hint}</span>
+      </div>
+      <span id={"#{@id}-status"} class="lui-sr-only" role="status" phx-update="ignore"></span>
+    </form>
+    """
+  end
+
+  attr(:id, :string, required: true)
+  attr(:result, :map, required: true)
+  attr(:hidden, :boolean, required: true)
+  attr(:on_select, :any, required: true)
+
+  defp row(assigns) do
+    assigns = assign(assigns, :to, Parts.link_to(assigns.result) |> Keyword.drop([:target, :rel]))
+
+    ~H"""
+    <.link
+      :if={@to != []}
+      id={@id}
+      role="option"
+      aria-selected="false"
+      hidden={@hidden}
+      tabindex="-1"
+      data-glide-row
+      {@to}
+    ><span>{render_slot(@result)}</span></.link>
+    <div
+      :if={@to == []}
+      id={@id}
+      role="option"
+      aria-selected="false"
+      hidden={@hidden}
+      data-glide-row
+      phx-click={@on_select}
+      phx-value-value={@result[:value]}
+    >
+      <span>{render_slot(@result)}</span>
+    </div>
+    """
+  end
+end

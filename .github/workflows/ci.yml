@@ -86,6 +86,7 @@ jobs:
       - run: node test/qa/patch.mjs
       - run: node test/qa/forms.mjs
       - run: node test/qa/navigation.mjs
+      - run: node test/qa/prompt_bar.mjs
       - run: node test/qa/flow_canvas.mjs
       - uses: actions/upload-artifact@v4
         if: always()

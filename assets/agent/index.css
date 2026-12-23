@@ -8,6 +8,7 @@
 @import "./agent_screen.css";
 @import "./approval_card.css";
 @import "./approval_expired.css";
+@import "./chat.css";
 @import "./code_block.css";
 @import "./context_cards.css";
 @import "./credential_setup.css";
@@ -16,9 +17,12 @@
 @import "./filter_table.css";
 @import "./insight_cards.css";
 @import "./loading_state.css";
+@import "./prompt_bar.css";
 @import "./recommendation_card.css";
 @import "./records_table.css";
+@import "./search.css";
 @import "./selection_actions.css";
+@import "./sidebar_nav.css";
 @import "./streaming_text.css";
 @import "./task_plan.css";
 @import "./task_rows.css";

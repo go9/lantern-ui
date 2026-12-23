@@ -1,7 +1,7 @@
 // What several agent components do in the browser. README.md says when to use which.
 
 import { copyText } from "../js/clipboard.js"
-import { claimEscape, leaveLayer, topLayer } from "../js/layer.js"
+import { claimEscape, isComposing, leaveLayer, topLayer } from "../js/layer.js"
 
 export const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
@@ -27,7 +27,7 @@ export const every = (ms, fn) => {
 // of the library, which then leave the key alone. Returns a function that gives the key back.
 export const onEscape = (el, close) => {
   const key = (e) => {
-    if (e.key !== "Escape" || e.isComposing || e.defaultPrevented || topLayer() !== el) return
+    if (e.key !== "Escape" || isComposing(e) || e.defaultPrevented || topLayer() !== el) return
     e.preventDefault()
     close()
   }
@@ -51,6 +51,7 @@ export const trackHeight = (el, content) => {
 
 // Moves the highlight `mark` over `row`, or fades it out where it is. Both share a positioned parent.
 export const moveMark = (mark, row) => {
+  if (row?.checkVisibility?.() === false) row = null // in a closed dialog, where it has no size
   if (row) {
     mark.style.top = `${row.offsetTop}px`
     mark.style.height = `${row.offsetHeight}px`
@@ -133,9 +134,15 @@ export const LanternAgentGlide = {
     this.el.addEventListener("pointerleave", this.rest)
     this.el.addEventListener("focusout", this.leave)
     this.rest()
+    // Also when the dialog or tab around it opens.
+    this.sizes = new ResizeObserver(() => this.updated())
+    this.sizes.observe(this.el)
   },
   updated() {
     if (!this.el.matches(":hover, :focus-within")) this.rest()
+  },
+  destroyed() {
+    this.sizes.disconnect()
   },
 }
 
