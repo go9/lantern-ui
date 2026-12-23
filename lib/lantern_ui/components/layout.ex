@@ -33,6 +33,20 @@ defmodule LanternUI.Components.Layout do
   alias LanternUI.Shared
   alias Phoenix.LiveView.JS
 
+  # The shell's own words, in one place.
+  defp words do
+    %{
+      open: "Open navigation",
+      close: "Close navigation",
+      fold: "Collapse sidebar",
+      unfold: "Expand sidebar",
+      fold_short: "Collapse",
+      toggle: "Toggle",
+      actions: "More actions",
+      action: "Action"
+    }
+  end
+
   @doc """
   The frame of an app: a top bar, a sidebar of `nav_item/1`s and the page.
 
@@ -155,7 +169,7 @@ defmodule LanternUI.Components.Layout do
           type="button"
           class="lui-appbar-toggle"
           data-part="sidebar-toggle"
-          aria-label="Open navigation"
+          aria-label={words().open}
           aria-expanded="false"
           aria-controls={"#{@id}-sidebar"}
         >
@@ -178,7 +192,7 @@ defmodule LanternUI.Components.Layout do
             type="button"
             class="lui-app-sidebar-close"
             data-part="sidebar-close"
-            aria-label="Close navigation"
+            aria-label={words().close}
           >
             <Icon.icon name="x-mark" />
           </button>
@@ -193,12 +207,12 @@ defmodule LanternUI.Components.Layout do
               type="button"
               class="lui-collapse-btn"
               data-part="sidebar-collapse"
-              data-tooltip="Expand sidebar"
-              aria-label="Collapse sidebar"
+              data-tooltip={words().unfold}
+              aria-label={words().fold}
               aria-pressed={to_string(!!@collapsed)}
             >
               <Icon.icon name="chevron-left" class="lui-collapse-icon" />
-              <span class="lui-collapse-label">Collapse</span>
+              <span class="lui-collapse-label">{words().fold_short}</span>
             </button>
           </div>
         </aside>
@@ -657,7 +671,7 @@ defmodule LanternUI.Components.Layout do
         <button
           type="button"
           class="lui-nav-disclosure"
-          aria-label={@disclosure_label || "Toggle #{@label}"}
+          aria-label={@disclosure_label || "#{words().toggle} #{@label}"}
           aria-expanded={to_string(!!@expanded)}
           aria-controls={@panel_id}
           data-expanded={@expanded || nil}
@@ -961,7 +975,7 @@ defmodule LanternUI.Components.Layout do
         <div class="lui-app-breadcrumb-overflow" data-has-folded={to_string(@has_folded?)}>
           <Dropdown.dropdown id={@overflow_id} placement="bottom-end">
             <:toggle>
-              <Button.button size="icon" aria-label="More actions">
+              <Button.button size="icon" aria-label={words().actions}>
                 <Icon.icon name="ellipsis-horizontal" />
               </Button.button>
             </:toggle>
@@ -978,7 +992,7 @@ defmodule LanternUI.Components.Layout do
               data-confirm={action[:"data-confirm"]}
               disabled={action[:disabled]}
             >
-              {action[:label] || "Action"}
+              {action[:label] || words().action}
             </Menu.menu_item>
           </Dropdown.dropdown>
         </div>
