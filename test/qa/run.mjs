@@ -5,20 +5,20 @@
 //   - not clipped or covered (elementFromPoint at the panel's corners/edges).
 //
 //   MIX_ENV=test PORT=4013 mix run test/qa/server.exs &
-//   BASE=http://127.0.0.1:4013 PUPPETEER_CORE=/path/to/node_modules/puppeteer-core \
+//   BASE=http://127.0.0.1:4013 CHROME_PATH=/path/to/chrome \
 //     node test/qa/run.mjs [--ctx=card,modal] [--cmp=select] [--vw=390]
 //
+// BROWSER=webkit|firefox  the engine of Playwright instead of Chrome
+// QA_WORKERS=3  how many browsers share the overlay matrix
 // QA_SHOTS=dir  screenshot directory for failures (default /tmp/lantern-qa)
 // QA_REPORT_ONLY=1  print the matrix, exit 0 even with failures
 // --page-shell-wide-table  run only the page_shell horizontal reachability check
-import { createRequire } from "node:module"
+import { spawn } from "node:child_process"
 import fs from "node:fs"
+import { launch } from "./browser.mjs"
 
-const require = createRequire(import.meta.url)
-const puppeteer = require(process.env.PUPPETEER_CORE || "puppeteer-core")
 const BASE = process.env.BASE || "http://127.0.0.1:4013"
 const SHOTS = process.env.QA_SHOTS || "/tmp/lantern-qa"
-const CHROME = process.env.CHROME_PATH || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const arg = (n) => process.argv.find((a) => a.startsWith(`--${n}=`))?.split("=")[1]?.split(",")
 
@@ -30,6 +30,19 @@ const CHARTS_ONLY = process.argv.includes("--charts")
 const CONSISTENCY_ONLY = process.argv.includes("--consistency")
 const CONSISTENCY_LEGACY = process.argv.includes("--consistency-legacy")
 const SHELL_VWS = [1440, 1100, 768, 390]
+
+// The overlay matrix runs in several processes, each with a browser and every nth case of its own.
+const SHARD = arg("shard")?.map(Number)
+if (!SHARD && !WIDE_TABLE_ONLY && !CHARTS_ONLY && !CONSISTENCY_ONLY) {
+  const workers = Number(process.env.QA_WORKERS || 3)
+  const codes = await Promise.all(
+    Array.from({ length: workers }, (_, i) =>
+      new Promise((done) => spawn(process.execPath, [...process.argv.slice(1), `--shard=${i},${workers}`], { stdio: "inherit" }).on("exit", done))),
+  )
+  process.exit(codes.every((code) => code === 0) ? 0 : 1)
+}
+let turn = 0
+const mine = () => !SHARD || turn++ % SHARD[1] === SHARD[0]
 
 // trigger: where the real click/hover lands. panel: the floating surface.
 const SPEC = {
@@ -105,6 +118,8 @@ async function open(page, spec) {
   const box = await h.boundingBox()
   const x = box.x + box.width / 2, y = box.y + box.height / 2
   if (spec.hover) {
+    // Firefox has the mouse where the last page left it: maybe on the trigger, whose tip closed on the scroll.
+    await page.mouse.move(x, y + 100)
     await page.mouse.move(x - 30, y)
     await page.mouse.move(x, y, { steps: 4 })
     await sleep(600)
@@ -115,11 +130,7 @@ async function open(page, spec) {
   }
 }
 
-const browser = await puppeteer.launch({
-  executablePath: CHROME,
-  headless: "new",
-  args: ["--no-sandbox"],
-})
+const browser = await launch()
 fs.mkdirSync(SHOTS, { recursive: true })
 const rows = []
 
@@ -430,6 +441,7 @@ for (const vw of VWS) {
   for (const ctx of CTXS) {
     if (ctx === "page_shell" || ctx === "action_bar" || ctx.startsWith("app_page_shell")) continue
     for (const cmp of CMPS) {
+      if (!mine()) continue
       const spec = SPEC[cmp]
       const row = { vw, ctx, cmp, problems: [] }
       try {
@@ -497,7 +509,7 @@ for (const vw of VWS) {
 
 // A page shell must keep wide non-fill table columns reachable without making
 // the document itself horizontally scroll. The table wrapper owns the scroll.
-if (VWS.includes(390)) {
+if (VWS.includes(390) && mine()) {
   const page = await browser.newPage()
   await page.setViewport({ width: 390, height: 844 })
   const row = { vw: 390, ctx: "page_shell", cmp: "wide-table-scroll", problems: [] }
@@ -551,6 +563,7 @@ if (VWS.includes(390)) {
 if (!WIDE_TABLE_ONLY) {
   for (const vw of SHELL_VWS) {
     for (const ctx of ["page_shell", "action_bar"]) {
+      if (!mine()) continue
       const page = await browser.newPage()
       await page.setViewport({ width: vw, height: 900 })
       const row = { vw, ctx, cmp: "shell-contract", problems: [] }
@@ -729,7 +742,7 @@ if (!WIDE_TABLE_ONLY) {
 
   // Expand mode is a transient sidebar collapse. A user toggle must win for
   // the session, survive LiveView morphdom patches, and restore on exit/reload.
-  {
+  if (mine()) {
     const page = await browser.newPage()
     await page.setViewport({ width: 1440, height: 900 })
     const row = { cmp: "expanded-sidebar-toggle-lifecycle", problems: [] }
@@ -800,6 +813,7 @@ if (!WIDE_TABLE_ONLY) {
 // both appbar sizes, including mobile where the document is the scrollport.
 for (const vw of [1440, 768, 390]) {
   for (const ctx of ["app_page_shell", "app_page_shell_compact"]) {
+    if (!mine()) continue
     const page = await browser.newPage()
     const h = vw < 600 ? 844 : 900
     await page.setViewport({ width: vw, height: h })
@@ -910,6 +924,7 @@ for (const vw of [1440, 768, 390]) {
 const ACTION_IDS = ["create", "import", "export", "archive", "delete", "publish"]
 if (!WIDE_TABLE_ONLY) {
   for (const vw of [1440, 390]) {
+    if (!mine()) continue
     const page = await browser.newPage()
     const row = { vw, ctx: "action_bar", cmp: "menu-dismissal", problems: [] }
     try {
@@ -973,6 +988,7 @@ if (!WIDE_TABLE_ONLY) {
 if (!WIDE_TABLE_ONLY) {
   for (const vw of SHELL_VWS) {
     for (const ctx of ["page_shell_strip", "page_shell_strip_compact"]) {
+      if (!mine()) continue
       const page = await browser.newPage()
       await page.setViewport({ width: vw, height: vw < 600 ? 844 : 900 })
       const row = { vw, ctx, cmp: "strip-contract", problems: [] }
@@ -1139,6 +1155,7 @@ if (!WIDE_TABLE_ONLY) {
   // The sidebar header stays on the icon rail; its switcher name hides there.
   for (const ctx of ["sidebar_header", "sidebar_header_collapsed"]) {
     for (const vw of [1440, 1100]) {
+      if (!mine()) continue
       const page = await browser.newPage()
       await page.setViewport({ width: vw, height: 900 })
       const row = { vw, ctx, cmp: "sidebar-header", problems: [] }
@@ -1188,6 +1205,7 @@ if (!WIDE_TABLE_ONLY) {
   // and mobile widths with either sidebar state. Print restores natural flow.
   for (const vw of [1440, 390]) {
     for (const collapsed of [false, true]) {
+      if (!mine()) continue
       const page = await browser.newPage()
       const h = vw < 600 ? 844 : 900
       await page.setViewport({ width: vw, height: h })
@@ -1321,5 +1339,5 @@ console.log(
   `\n${rows.length} cases, ${failed.length} failing — clipped/covered: ${bucket(/^(.*: )?(clipped|offscreen)/)}, ` +
     `misplaced (detached/outside viewport): ${bucket(/detached|outside viewport/)}, closed: ${bucket(/closed/)}, errors: ${bucket(/error/)}`,
 )
-fs.writeFileSync(`${SHOTS}/matrix.json`, JSON.stringify(rows, null, 1))
+fs.writeFileSync(`${SHOTS}/matrix${SHARD?.[0] ?? ""}.json`, JSON.stringify(rows, null, 1))
 process.exit(failed.length && !process.env.QA_REPORT_ONLY ? 1 : 0)
