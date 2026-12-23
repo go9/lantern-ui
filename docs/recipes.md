@@ -639,8 +639,9 @@ Live demo: run the QA host and open `/table_bands`. Browser coverage:
       <:stat :for={stat <- @stats} label={stat.label} value={stat.value} subtitle={stat.subtitle} />
     </.stat_grid>
     <.card title="Merged per day" description="Last 14 days across 4 repos.">
-      <.area_chart
+      <.time_series_chart
         id="dashboard-merged"
+        type="area"
         series={@series}
         height={220}
         aria_label="Merged tickets per day"
@@ -661,161 +662,38 @@ Live demo: run the QA host and open `/table_bands`. Browser coverage:
 </.page_shell>
 ```
 
-## Generic time-series chart
+## Chart in a card
 
-Use `time_series_chart/1` when a dashboard needs named series, stacked or
-grouped bars, or an opt-in line, area, or points view. Each series owns a stable
-id and an ordered list of `%{x, y}` points. All x values in one chart use the
-same domain type: dates/date-times, numbers, or category strings. NaiveDateTime
-values are interpreted as UTC. A series
-`color` may be a single CSS custom-property reference such as
-`"var(--lantern-chart-1)"`; invalid CSS is ignored and the chart palette is
-used. Missing x keys break line and area paths; stacked area and bar modes treat
-missing values as zero. Stacks accumulate positive and negative values on
-separate sides of zero.
+A chart draws what the LiveView gives it, so a period, a type or a choice of series is an assign like any other.
+`on_select` tells the LiveView which `x` the reader chose, for a panel that shows more about it.
 
 ```heex
-<.time_series_chart
-  id="portfolio-performance"
-  aria_label="Portfolio value over time"
-  series={[
-    %{id: :collection, label: "Collection", points: @collection_points},
-    %{id: :inventory, label: "Inventory", points: @inventory_points}
-  ]}
-  type={@chart_type}
-  curve={@curve}
-  visible_series={@visible_series}
-/>
-```
-
-The SVG keeps the requested pixel `height` (240 by default); the hook fits its
-server-rendered 960px geometry to the measured container width on mount and
-ResizeObserver changes. Without JavaScript, SVG aspect ratio stays uniform.
-Tick labels are skipped when they would overlap, and y labels get measured left
-padding.
-
-For a positive value chart whose changes should remain visible without a
-long flat line, pass `baseline={:auto}`; use `y_min={number}` when the caller
-owns a lower bound. Bars and gains should generally keep the zero baseline.
-`value_format` stays caller-owned: use a compact money formatter for currency
-ticks and tooltip values. A single-point line always renders a marker.
-
-The raw data table is visually hidden but remains available to screen readers
-by default. Pass `data_table={:disclosure}` only where a visible raw-data
-table is useful.
-
-The component includes zero in its signed y domain. Chart choices and visible
-series remain LiveView assigns; validate form events in the parent LiveView and
-pass the resulting values back as attrs. Set `type` to `:stacked_area`, `:bar`,
-`:stacked_bar`, or `:grouped_bar` for those renderers, and use
-`orientation={:horizontal}` for horizontal bars. Comparison series align on x
-keys and render as a dashed overlay. Annotations use the same x keys and may
-set a semantic `tone`. A chart with non-empty points must use one x domain
-throughout: dates/date-times, numbers, or category strings. Mixed domains raise
-`ArgumentError` with the conflicting domain kinds; malformed points are ignored,
-and a truly empty chart uses `empty_message`.
-
-Bar hover snaps to the rendered bar and highlights it without a crosshair. The
-other bars fade slightly; line, area, and point charts retain their crosshair. The
-clamped HTML tooltip uses the page font, theme tokens, and one aligned value
-per series; it does not scale with the SVG.
-
-Opt into selection events when a caller-owned panel should follow the point a
-reader chooses. `select_event` pushes on pointer click/tap and keyboard Enter or
-Space;
-`hover_event` is optional and debounced. Both events carry `%{chart_id, x,
-values}`, where `x` is the normalized x key and `values` maps each series id to
-its raw value (or `nil` when that series has no point at the key). If a
-comparison series repeats a primary series id, its value key is
-`comparison:<id>:<index>`. Date keys remain ISO dates; date-time keys remain
-ISO date-times. The chart continues to render from server assigns. For bar
-types, `reference_lines` draws
-token-colored dashed values and adds their labels and values to the data table;
-the caller remains responsible for computing averages.
-
-```heex
-<.time_series_chart
-  id="monthly-sales"
-  type={:bar}
-  select_event="select_sales_month"
-  hover_event="hover_sales_month"
-  reference_lines={[%{label: "Average", value: @average_sales}]}
-  series={@sales_series}
-/>
-```
-
-Handle `"select_sales_month"` or `"hover_sales_month"` in the parent LiveView's
-`handle_event/3`; validate the chart id and x key before updating any panel.
-
-Dense bars have a measurable server-rendered markup cost: each SVG bar is about
-100 bytes, so 1,000 bars add roughly 100 KB before the chart wrapper, labels, and
-other SVG content. Keep that cost in mind when choosing grouped or stacked bars
-for large series.
-
-`mise exec -- mix run bench/time_series_chart.exs` measures the full server render
-(normalization, geometry, SVG, interaction data, and HTML encoding) over 101
-samples after warmup. On an Apple M1 Mac mini with Elixir 1.15.7 / OTP 26, the
-single-series p95 was 13.88 ms for 365 points and 43.78 ms for 1,000 points;
-maximum HTML sizes were 178,316 and 485,372 bytes. Four series measured 34.8 ms
-p95 / 300,444 bytes at 365 points and 103.44 ms p95 / 815,859 bytes at 1,000
-points. The single-series 1,000-point result meets the 50 ms target; the four
-series result is a larger workload with proportionally more paths and serialized
-interaction data.
-
-For an empty chart, pass one `empty` message to `chart_card/1`; it replaces
-the headline value, chart content, and footer. Add an optional
-`<:empty_action>` only when the reader can act on the empty state.
-
-Compose the chart with `chart_card/1` when it needs a headline and caller-owned
-tabs, ranges, settings, or footer content. `chart_settings/1` uses the existing
-Popover and sends one native `phx-change` event; the parent validates the nested
-`chart_settings` params and passes the resulting assigns back to both components.
-
-```heex
-<.chart_card id="portfolio-card" title="Portfolio value" value={@total_value}>
-  <:tabs><.button size="sm" variant="ghost">Value</.button></:tabs>
-  <:range_controls>
-    <.button size="sm" variant="outline" phx-click="range" phx-value-range="6M">6M</.button>
-    <.button size="sm" variant="outline" phx-click="range" phx-value-range="1Y">1Y</.button>
-  </:range_controls>
-  <:settings_trigger>
-    <.chart_settings
-      id="portfolio-settings"
-      series={@series}
-      type={Atom.to_string(@chart_type)}
-      curve={Atom.to_string(@curve)}
-      visible_series={@visible_series}
-      grid={@grid}
-      axes={@axes}
-      glyphs={@glyphs}
-      cumulative={@cumulative}
-      compare_previous={@compare_previous}
-      phx-change="chart_settings"
-    />
-  </:settings_trigger>
+<.chart_card title="Orders" value={@total}>
+  <:actions>
+    <.button :for={days <- [7, 30]} size="sm" pressed={@days == days} phx-click="days" phx-value-days={days}>
+      {days} days
+    </.button>
+  </:actions>
   <.time_series_chart
-    id="portfolio-chart"
-    aria_label="Portfolio value over time"
-    series={@series}
-    type={@chart_type}
-    curve={@curve}
-    visible_series={@visible_series}
-    grid={@grid}
-    axes={@axes}
-    glyphs={@glyphs}
+    id="orders"
+    type="bar"
+    aria_label="Orders per day"
+    series={[%{id: "orders", label: "Orders", points: @points}]}
+    reference_lines={[%{label: "Average", value: @average}]}
+    on_select="open_day"
   />
-  <:footer_note>Values update daily.</:footer_note>
 </.chart_card>
 ```
 
-The settings form submits `%{"chart_settings" => params}` in one event. `type`
-and `curve` are strings in the submitted event; the component accepts chart
-types as either atoms or strings. `visible_series` is an array of checked ids
-and is omitted when none are checked. `grid`, `axes`, `glyphs`, `cumulative`, and
-`compare_previous` submit as `"true"` or `"false"` strings. Settings and range
-state stay with the parent LiveView. The chart's hover tooltip follows the
-nearest shared x value, keyboard points support arrows plus Home/End/Escape, and
-the expandable data table remains available for assistive technology and print.
+```elixir
+def handle_event("open_day", %{"chart_id" => "orders", "x" => day}, socket) do
+  with {:ok, day} <- Date.from_iso8601(day) do
+    {:noreply, assign(socket, orders: Orders.on(day))}
+  else
+    _ -> {:noreply, socket}
+  end
+end
+```
 
 ## Block 3: flat index table with filter chips
 

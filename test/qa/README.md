@@ -18,7 +18,7 @@ Set `QA_REPORT_DIR` to save screenshots and JSON measurements. Mutation evidence
 The floating-layer first-frame check samples every animation frame from first
 visibility through 300ms later, measuring the positioner so popover fade+scale
 does not count as a jump. It covers table Filters and View,
-chart settings, date range, the workspace switcher, and the action-bar More
+date range, the workspace switcher, and the action-bar More
 menu at 1440px and 1100px:
 
 ```sh

@@ -4,12 +4,6 @@ defmodule LanternUI.QA.RegressionsLive do
   use LanternUI
 
   def mount(params, _session, socket) do
-    days = for offset <- 0..29, do: Date.add(~D[2026-09-01], offset)
-
-    points =
-      for {day, index} <- Enum.with_index(days),
-          do: %{x: day, y: if(index in [4, 27], do: 38 + index, else: 0)}
-
     rows = [
       %{id: 1, name: "Item One", image: "/qa-thumbnail.svg", status: "Active"},
       %{id: 2, name: "Item Two", image: nil, status: "Draft"},
@@ -21,7 +15,6 @@ defmodule LanternUI.QA.RegressionsLive do
        theme: if(params["theme"] == "dark", do: "dark", else: "light"),
        expanded?: params["expand"] == "1",
        rows: rows,
-       points: points,
        meta: %{
          flop: %{},
          params: %{},
@@ -35,8 +28,6 @@ defmodule LanternUI.QA.RegressionsLive do
 
   def handle_params(params, _uri, socket),
     do: {:noreply, assign(socket, :expanded?, params["expand"] == "1")}
-
-  def handle_event("chart_select", _payload, socket), do: {:noreply, socket}
 
   def render(assigns) do
     ~H"""
@@ -98,34 +89,6 @@ defmodule LanternUI.QA.RegressionsLive do
           </:col>
           <:col :let={row} label="Status" field={:status}>{row.status}</:col>
         </.data_table>
-      </section>
-      <section>
-        <h2>Sparse daily bars</h2>
-        <.chart_card id="qa-regression-chart-card" title="Daily activity">
-          <:range_controls>
-            <.tabs_list
-              id="qa-chart-range"
-              variant="segmented"
-              size="md"
-              active_tab="month"
-              aria-label="Chart range"
-            >
-              <:tab name="week">Week</:tab><:tab name="month">Month</:tab>
-            </.tabs_list>
-          </:range_controls>
-          <:settings_trigger><.chart_settings id="qa-regression-chart-settings" /></:settings_trigger>
-          <.time_series_chart
-            id="qa-regression-chart"
-            type={:bar}
-            aria_label="Daily activity"
-            series={[
-              %{id: :activity, label: "Activity", color: "var(--lantern-chart-1)", points: @points}
-            ]}
-            reference_lines={[%{label: "Average", value: 38.59}]}
-            value_format={:currency}
-            select_event="chart_select"
-          />
-        </.chart_card>
       </section>
     </main>
     """

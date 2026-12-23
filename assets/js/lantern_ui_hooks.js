@@ -9,25 +9,12 @@
 // The file you import is the esbuild bundle of `assets/js/`. Rebuild with
 // `npm run build`. Data-attribute behaviours (list nav, persist)
 // install themselves on import — no page-local hook.
-//
-// `ChartHover` draws a crosshair + tooltip over a server-rendered LanternUI chart.
-// All geometry is computed in Elixir; the hook only reads the embedded point list
-// (viewBox coordinates) and paints the hover layer. No chart library, no React.
 
 import { computePosition, flip, offset, shift, size, autoUpdate } from "@floating-ui/dom"
 import { claimEscape, enterLayer, leaveLayer, topLayer, FLOATING } from "./layer.js"
 import { installBehaviours } from "./behaviours.js"
 
 export { installBehaviours }
-
-
-// Escape every value, attributes included, before it enters the SVG via innerHTML:
-// colours and `value_format` output are consumer-controlled and may carry user data.
-const esc = (s) =>
-  String(s).replace(
-    /[&<>"']/g,
-    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]
-  )
 
 // Every Zag-driven hook: the chunk loads on first mount, so pages that render no
 // such component ship no Zag code. Roots without `data-zag` run `legacy`, spread
@@ -68,504 +55,148 @@ const lazyZag = (load, legacy) => {
   }
 }
 
-// Shared by ChartHover and LineHover: `dataset[key]` holds the embedded data.
-const chartHover = (key) => ({
+// The plot of a chart is a slider over its x values: the pointer and the arrow keys move it, and
+// an overlay shows the values at that place. The server draws all of it. The hook takes the places
+// from `data-at` and `data-ends` (0 to 10000 across the plot) and the words from the table.
+const ChartInteraction = {
   mounted() {
-    this.setup()
+    this.index = 0
+    const plot = (event) => event.target.closest('[data-part="plot"]')
+    const listen = (names, handler) =>
+      names.split(" ").forEach((name) => this.el.addEventListener(name, handler))
+
+    listen("pointerdown pointermove", (event) => {
+      if (!plot(event)) return this.hide()
+      this.show(this.nearest(event))
+    })
+    listen("pointerleave pointercancel", (event) => {
+      // A finger leaves when it lifts, and the reader still has to see what was under it.
+      if (event.type === "pointerleave" && event.pointerType === "touch") {
+        this.touch = setTimeout(() => this.hide(), 2000)
+      } else this.hide()
+    })
+    listen("click", (event) => plot(event) && this.push(this.el.dataset.onSelect))
+    listen("focusin", (event) => plot(event) && this.show(this.index))
+    listen("focusout", () => this.hide())
+    listen("keydown", (event) => plot(event) && this.key(event))
   },
 
+  // A patch puts the server's version back, with the overlay hidden and the slider at the start.
   updated() {
-    this.setup()
+    this.draw()
   },
 
   destroyed() {
-    const svg = this.svg
-    if (!svg) return
-    svg.removeEventListener("mousemove", this._onMove)
-    svg.removeEventListener("touchmove", this._onMove)
-    svg.removeEventListener("mouseleave", this._onLeave)
-    svg.removeEventListener("touchend", this._onLeave)
-    svg.removeEventListener("touchcancel", this._onLeave)
-    this.svg = null
+    this.hide()
   },
 
-  setup() {
-    this.destroyed()
-    this[key] = JSON.parse(this.el.dataset[key] || "[]")
-    this.top = parseFloat(this.el.dataset.top)
-    this.bottom = parseFloat(this.el.dataset.bottom)
+  key(event) {
+    if (event.ctrlKey || event.metaKey || event.altKey) return
+    const last = this.places().length - 1
+    const down = this.horizontal() ? 1 : -1
+    const steps = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: down, ArrowUp: -down, PageUp: 10, PageDown: -10 }
 
-    const svg = this.el.querySelector("svg")
-    this.hover = this.el.querySelector(".lantern-hover")
-    if (!svg || !this.hover || this[key].length === 0) return this.onLeave()
-
-    this.vbWidth = svg.viewBox.baseVal.width
-    this.svg = svg
-    this._onMove = (e) => this.onMove(e)
-    this._onLeave = () => this.onLeave()
-    svg.addEventListener("mousemove", this._onMove)
-    svg.addEventListener("touchmove", this._onMove, { passive: false })
-    svg.addEventListener("mouseleave", this._onLeave)
-    svg.addEventListener("touchend", this._onLeave)
-    svg.addEventListener("touchcancel", this._onLeave)
-  },
-
-  onLeave() {
-    if (this.hover) this.hover.style.opacity = 0
-  },
-})
-
-const ChartHover = {
-  ...chartHover("points"),
-
-  onMove(e) {
-    const touch = e.touches && e.touches[0]
-    if (touch) e.preventDefault()
-    const clientX = touch ? touch.clientX : e.clientX
-
-    const rect = this.svg.getBoundingClientRect()
-    const vx = ((clientX - rect.left) / rect.width) * this.vbWidth
-
-    let idx = 0
-    let best = Infinity
-    for (let i = 0; i < this.points.length; i++) {
-      const dx = Math.abs(this.points[i].x - vx)
-      if (dx < best) {
-        best = dx
-        idx = i
-      }
-    }
-
-    const pt = this.points[idx]
-    const surface = "var(--lantern-surface, var(--background-base, #ffffff))"
-    const fg = "var(--lantern-fg, var(--foreground, #111827))"
-    const fgMuted = "var(--lantern-fg-muted, var(--foreground-softer, #6b7280))"
-    const boxW = 104
-    const boxH = 34
-    const bx = Math.min(Math.max(pt.x - boxW / 2, 4), this.vbWidth - boxW - 4)
-    const by = pt.y - (boxH + 12) < this.top ? pt.y + 12 : pt.y - (boxH + 12)
-    const label2 = pt.d == null ? "" : pt.d
-
-    this.hover.innerHTML =
-      `<line x1="${esc(pt.x)}" x2="${esc(pt.x)}" y1="${this.top}" y2="${this.bottom}" ` +
-      `stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.5"/>` +
-      `<circle cx="${esc(pt.x)}" cy="${esc(pt.y)}" r="6" fill="currentColor" opacity="0.18"/>` +
-      `<circle cx="${esc(pt.x)}" cy="${esc(pt.y)}" r="3.5" fill="currentColor" stroke="${surface}" stroke-width="2"/>` +
-      `<rect x="${bx}" y="${by}" width="${boxW}" height="${boxH}" rx="6" ` +
-      `fill="${surface}" stroke="currentColor" stroke-opacity="0.25" stroke-width="0.5"/>` +
-      `<text x="${bx + 10}" y="${by + 15}" font-size="12.5" font-weight="500" fill="${fg}">${esc(pt.p)}</text>` +
-      `<text x="${bx + 10}" y="${by + 28}" font-size="10.5" fill="${fgMuted}">${esc(label2)}</text>`
-    this.hover.style.opacity = 1
-  },
-}
-
-// `LineHover` draws a shared crosshair + multi-series tooltip over a server-rendered
-// line_chart. Reads the per-series point lists from data-series; paints a dot on each
-// series at the hovered time and a tooltip listing every series' value.
-const LineHover = {
-  ...chartHover("series"),
-
-  nearest(pts, vx) {
-    let idx = 0
-    let best = Infinity
-    for (let i = 0; i < pts.length; i++) {
-      const dx = Math.abs(pts[i].x - vx)
-      if (dx < best) {
-        best = dx
-        idx = i
-      }
-    }
-    return pts[idx]
-  },
-
-  onMove(e) {
-    const touch = e.touches && e.touches[0]
-    if (touch) e.preventDefault()
-    const clientX = touch ? touch.clientX : e.clientX
-    const rect = this.svg.getBoundingClientRect()
-    const vx = ((clientX - rect.left) / rect.width) * this.vbWidth
-
-    const surface = "var(--lantern-surface, var(--background-base, #ffffff))"
-    const fg = "var(--lantern-fg, var(--foreground, #111827))"
-    const fgMuted = "var(--lantern-fg-muted, var(--foreground-softer, #6b7280))"
-
-    const series = this.series.filter((s) => s.pts)
-    const cross = this.nearest(series.flatMap((s) => s.pts), vx)
-    if (!cross) return
-    // Only points at the time the tooltip shows. Far away, the same label is another day.
-    const rows = series
-      .map((s) => ({ ...this.nearest(s.pts, cross.x), label: s.label, color: s.color }))
-      .filter((r) => r.t === cross.t && !(Math.abs(r.x - cross.x) > this.vbWidth / 3))
-
-    let out =
-      `<line x1="${esc(cross.x)}" x2="${esc(cross.x)}" y1="${this.top}" y2="${this.bottom}" ` +
-      `stroke="${fg}" stroke-width="1" stroke-dasharray="4 3" opacity="0.4"/>`
-    for (const r of rows) {
-      out += `<circle cx="${esc(r.x)}" cy="${esc(r.y)}" r="3" fill="${esc(r.color)}" stroke="${surface}" stroke-width="1.5"/>`
-    }
-
-    const rowH = 15
-    // Size the box to the longest label + value so long names (e.g. pod names)
-    // don't collide with the right-aligned value. Clamp to the chart width.
-    const labelW = Math.max(...rows.map((r) => String(r.label).length)) * 6.2
-    const valueW = Math.max(...rows.map((r) => String(r.v).length)) * 6.5
-    const boxW = Math.min(Math.max(120, 22 + labelW + 16 + valueW + 10), this.vbWidth - 8)
-    const boxH = 20 + rows.length * rowH
-    const bx = Math.min(Math.max(cross.x + 10, 4), this.vbWidth - boxW - 4)
-    const by = Math.max(this.top, Math.min(this.bottom - boxH, rows[0].y - boxH / 2))
-    out +=
-      `<rect x="${bx}" y="${by}" width="${boxW}" height="${boxH}" rx="6" ` +
-      `fill="${surface}" stroke="${fg}" stroke-opacity="0.2" stroke-width="0.5"/>`
-    out += `<text x="${bx + 10}" y="${by + 14}" font-size="10.5" fill="${fgMuted}">${esc(cross.t)}</text>`
-    rows.forEach((r, i) => {
-      const ry = by + 14 + (i + 1) * rowH
-      out += `<circle cx="${bx + 12}" cy="${ry - 3.5}" r="3.5" fill="${esc(r.color)}"/>`
-      out += `<text x="${bx + 22}" y="${ry}" font-size="11" fill="${fg}">${esc(r.label)}</text>`
-      out +=
-        `<text x="${bx + boxW - 10}" y="${ry}" font-size="11" font-weight="500" ` +
-        `text-anchor="end" fill="${fg}">${esc(r.v)}</text>`
-    })
-
-    this.hover.innerHTML = out
-    this.hover.style.opacity = 1
-  },
-}
-
-// Shared-x interaction for the generic series-first chart. The server renders
-// every overlay and focus target; this hook only updates their attributes and
-// text, so LiveView owns the tree and can patch/destroy it at any time.
-const ChartInteraction = {
-  mounted() {
-    this.setup()
-  },
-
-  updated() {
-    this.cleanup()
-    this.setup()
-  },
-
-  setup() {
-    this.points = JSON.parse(this.el.dataset.interaction || "[]")
-    this.seriesLabels = JSON.parse(this.el.dataset.seriesLabel || "[]")
-    this.seriesIds = JSON.parse(this.el.dataset.seriesId || "[]")
-    this.selectEvent = this.el.dataset.selectEvent
-    this.hoverEvent = this.el.dataset.hoverEvent
-    this.isBar = ["bar", "stacked_bar", "grouped_bar"].includes(this.el.dataset.chartType)
-    this.horizontalBars = this.isBar && this.el.dataset.orientation === "horizontal"
-    this.svg = this.el.querySelector("svg")
-    this.overlay = this.el.querySelector(".lui-time-series-chart__interaction")
-    this.tooltip = this.el.querySelector('[data-part="html-tooltip"]')
-    this.live = this.el.querySelector('[data-part="live"]')
-    this.focusPoints = [...this.el.querySelectorAll("[data-chart-point]")]
-    if (!this.svg || !this.overlay || !this.points.length) return
-    this.baseWidth = this.svg.viewBox.baseVal.width
-    this.baseLeft = Number(this.el.dataset.plotLeft) || 46
-    this.baseRight = Number(this.el.dataset.plotRight) || this.baseWidth - 14
-    this.layoutX = (x) => x
-    this.layoutNodes = [...this.svg.querySelectorAll('.lui-time-series-chart__grid line, .lui-time-series-chart__zero, .lui-time-series-chart__labels text, .lui-time-series-chart__series path, .lui-time-series-chart__series rect, .lui-time-series-chart__series circle, .lui-time-series-chart__comparison path, .lui-time-series-chart__annotation line, .lui-time-series-chart__annotation text, .lui-time-series-chart__reference line, .lui-time-series-chart__reference text, [data-chart-point]')]
-      .map((node) => ({
-        node,
-        d: node.getAttribute('d'),
-        x: Object.fromEntries(["x", "x1", "x2", "cx", "width"].filter((attr) => node.hasAttribute(attr)).map((attr) => [attr, Number(node.getAttribute(attr))]))
-      }))
-    this.scheduleLayout = () => {
-      if (this.layoutFrame) return
-      this.layoutFrame = this.el.ownerDocument.defaultView.requestAnimationFrame(() => {
-        this.layoutFrame = null
-        this.fitWidth()
-      })
-    }
-    const win = this.el.ownerDocument.defaultView
-    if (win.ResizeObserver) {
-      this.resizeObserver = new win.ResizeObserver(this.scheduleLayout)
-      this.resizeObserver.observe(this.el)
-    } else {
-      win.addEventListener("resize", this.scheduleLayout)
-    }
-    this.scheduleLayout()
-
-    this.onPointerMove = (event) => {
-      this.pendingClientX = event.clientX
-      this.pendingClientY = event.clientY
-      if (this.frame) return
-      this.frame = this.el.ownerDocument.defaultView.requestAnimationFrame(() => {
-        this.frame = null
-        const point = this.showAtPointer(this.pendingClientX, this.pendingClientY, this.pendingBar)
-        if (point) this.scheduleHover(point)
-      })
-    }
-    this.onPointerMove = ((original) => (event) => {
-      this.pendingBar = event.target.closest?.('.lui-time-series-chart__bar') || null
-      original(event)
-    })(this.onPointerMove)
-    this.onClick = (event) => {
-      const point = this.showAtPointer(event.clientX, event.clientY, event.target.closest?.('.lui-time-series-chart__bar'))
-      if (point) this.pushChartEvent(this.selectEvent, point)
-    }
-    this.onPointerDown = (event) => {
-      this.onPointerMove(event)
-      this.touchActive = event.pointerType === "touch"
-    }
-    this.onPointerLeave = (event) => {
-      if (!this.touchActive && !this.el.contains(event.relatedTarget)) {
-        this.cancelHover()
-        this.hide()
-      }
-    }
-    this.onPointerUp = (event) => {
-      if (event.pointerType === "touch") {
-        this.touchActive = false
-        this.touchTimer = setTimeout(() => this.hide(), 2200)
-      }
-    }
-    this.onPointerCancel = () => {
-      this.touchActive = false
-      if (this.frame) this.el.ownerDocument.defaultView.cancelAnimationFrame(this.frame)
-      this.frame = null
-      if (this.touchTimer) clearTimeout(this.touchTimer)
-      this.touchTimer = null
-      this.cancelHover()
+    if (event.key in steps) this.show(this.index + steps[event.key])
+    else if (event.key === "Home") this.show(0)
+    else if (event.key === "End") this.show(last)
+    else if (event.key === "Enter" || event.key === " ") this.push(this.el.dataset.onSelect)
+    else if (event.key === "Escape" && this.shown) {
+      // This closes the values, and not also the dialog that the chart is in.
+      event.stopPropagation()
       this.hide()
-    }
-    this.onFocusIn = (event) => {
-      const target = event.target.closest?.("[data-chart-point]")
-      if (target && this.el.contains(target)) this.show(this.points[Number(target.dataset.chartPoint)], target, true)
-    }
-    this.onFocusOut = (event) => {
-      if (!this.el.contains(event.relatedTarget)) this.hide()
-    }
-    this.onKeyDown = (event) => {
-      const target = event.target.closest?.("[data-chart-point]")
-      if (!target || !this.el.contains(target)) return
-      const index = Number(target.dataset.chartPoint)
-      if (event.key === "Escape") {
-        event.preventDefault()
-        this.hide()
-        target.blur()
-      } else if (event.key === "Enter" || event.key === " " || event.key === "Spacebar") {
-        event.preventDefault()
-        this.pushChartEvent(this.selectEvent, this.points[index])
-      } else if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
-        event.preventDefault()
-        const next = event.key === "Home" ? 0 : event.key === "End" ? this.focusPoints.length - 1 :
-          Math.max(0, Math.min(this.focusPoints.length - 1, index + (event.key === "ArrowRight" ? 1 : -1)))
-        this.focusPoints[next]?.focus()
-      }
-    }
-    this.svg.addEventListener("pointermove", this.onPointerMove, { passive: true })
-    this.svg.addEventListener("pointerdown", this.onPointerDown, { passive: true })
-    this.svg.addEventListener("pointerleave", this.onPointerLeave)
-    this.svg.addEventListener("pointerup", this.onPointerUp)
-    this.svg.addEventListener("pointercancel", this.onPointerCancel)
-    this.svg.addEventListener("click", this.onClick)
-    this.el.addEventListener("focusin", this.onFocusIn)
-    this.el.addEventListener("focusout", this.onFocusOut)
-    this.el.addEventListener("keydown", this.onKeyDown)
+    } else return
+    event.preventDefault()
   },
 
-  fitWidth() {
-    const width = Math.round(this.el.getBoundingClientRect().width || this.svg.getBoundingClientRect().width)
-    if (width <= 0) return
-    const yTicks = [...this.svg.querySelectorAll('.lui-time-series-chart__y-tick')]
-    const yLabelWidth = Math.max(0, ...yTicks.map((tick) => typeof tick.getBBox === "function" ? tick.getBBox().width : 0))
-    const left = Math.min(Math.max(this.baseLeft, yLabelWidth + 12), width * 0.38)
-    const right = Math.max(left + 24, width - 14)
-    const ratio = (right - left) / (this.baseRight - this.baseLeft)
-    this.layoutX = (x) => left + (x - this.baseLeft) * ratio
-    this.svg.setAttribute("viewBox", `0 0 ${width} ${this.svg.viewBox.baseVal.height}`)
-    this.svg.setAttribute("preserveAspectRatio", "xMinYMin meet")
-    this.svg.style.removeProperty("--chart-text-scale-x")
-    for (const { node, d, x } of this.layoutNodes) {
-      if (node.classList.contains('lui-time-series-chart__y-tick')) {
-        node.setAttribute('x', left - 8)
-      } else if (d !== null) {
-        let command = ''
-        let coordinate = 0
-        const path = d.match(/[A-Za-z]|[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?/g)
-        node.setAttribute('d', path.map((token) => {
-          if (/^[A-Za-z]$/.test(token)) {
-            command = token
-            coordinate = 0
-            return token
-          }
-          const xCoordinate = command === 'H' || (['M', 'L', 'C'].includes(command) && coordinate % 2 === 0)
-          coordinate++
-          return xCoordinate ? String(Math.round(this.layoutX(Number(token)) * 10) / 10) : token
-        }).join(' '))
-      } else {
-        for (const [attr, value] of Object.entries(x)) node.setAttribute(attr, attr === 'width' ? value * ratio : this.layoutX(value))
-      }
-    }
-    let previousRight = -Infinity
-    for (const tick of this.svg.querySelectorAll('.lui-time-series-chart__x-tick')) {
-      tick.removeAttribute('hidden')
-      const box = typeof tick.getBBox === 'function' ? tick.getBBox() : null
-      if (!box) continue
-      const collides = box.x < previousRight + 8 || box.x < 0 || box.x + box.width > width
-      if (collides) tick.setAttribute('hidden', '')
-      else previousRight = box.x + box.width
-    }
-    if (this.activePoint) this.show(this.activePoint, null, false, this.activeBar)
+  part(name) {
+    return this.el.querySelector(`[data-part="${name}"]`)
   },
 
-  showAtPointer(clientX, clientY, bar = null) {
-    const rect = this.svg.getBoundingClientRect()
-    if (!rect.width) return
-    const width = this.svg.viewBox.baseVal.width
-    const x = ((clientX - rect.left) / rect.width) * width
-    let nearest = this.points[0]
-    if (this.isBar && bar) {
-      nearest = this.points[Number(bar.dataset.bandIndex)] || nearest
-    } else if (this.horizontalBars) {
-      const bars = [...this.svg.querySelectorAll('.lui-time-series-chart__bar')]
-      const closest = bars.reduce((best, candidate) => {
-        const y = candidate.getBoundingClientRect().top + candidate.getBoundingClientRect().height / 2
-        return !best || Math.abs(y - clientY) < Math.abs(best.y - clientY) ? { bar: candidate, y } : best
-      }, null)
-      if (closest) {
-        bar = closest.bar
-        nearest = this.points[Number(bar.dataset.bandIndex)] || nearest
-      }
-    } else {
-      for (const point of this.points) if (Math.abs(this.layoutX(point.x) - x) < Math.abs(this.layoutX(nearest.x) - x)) nearest = point
-    }
-    this.show(nearest, null, false, bar)
-    return nearest
+  places() {
+    return this.part("plot")?.dataset.at.split(",").map(Number) ?? []
   },
 
-  eventPayload(point) {
-    return {
-      chart_id: this.el.id,
-      x: point.x_value,
-      values: Object.fromEntries(this.seriesIds.map((id, index) => [id, point.raw_values?.[index] ?? null])),
-    }
+  horizontal() {
+    return this.part("plot").getAttribute("aria-orientation") === "vertical"
   },
 
-  pushChartEvent(eventName, point) {
-    if (!eventName || !point || typeof this.pushEvent !== "function") return
-    this.pushEvent(eventName, this.eventPayload(point))
+  nearest(event) {
+    const box = this.part("plot").getBoundingClientRect()
+    const share = this.horizontal()
+      ? (event.clientY - box.top) / box.height
+      : (event.clientX - box.left) / box.width
+    const far = this.places().map((at) => Math.abs(at - share * 10000))
+    return far.indexOf(Math.min(...far))
   },
 
-  scheduleHover(point) {
-    if (!this.hoverEvent) return
-    if (this.hoverTimer) clearTimeout(this.hoverTimer)
-    this.hoverTimer = setTimeout(() => {
-      this.hoverTimer = null
-      this.pushChartEvent(this.hoverEvent, point)
-    }, 150)
-  },
-
-  show(point, focusTarget = null, announce = false, bar = null) {
-    if (!point) return
-    this.activePoint = point
-    this.activeBar = bar
-    const crosshair = this.overlay.querySelector('[data-part="crosshair"]')
-    const bandIndex = this.points.indexOf(point)
-    const bars = [...this.svg.querySelectorAll('.lui-time-series-chart__bar')]
-    const activeBar = bar || bars.find((candidate) => Number(candidate.dataset.bandIndex) === bandIndex)
-    bars.forEach((candidate) => candidate.toggleAttribute('data-active', candidate === activeBar))
-    const anchorX = activeBar
-      ? Number(activeBar.getAttribute('x')) + Number(activeBar.getAttribute('width')) * (this.horizontalBars ? 1 : 0.5)
-      : this.layoutX(point.x)
-    if (crosshair) {
-      crosshair.setAttribute("x1", anchorX)
-      crosshair.setAttribute("x2", anchorX)
-    }
-    this.overlay.querySelectorAll('[data-part="series-point"]').forEach((circle) => {
-      if (this.isBar) {
-        circle.setAttribute('hidden', '')
-        return
-      }
-      const index = Number(circle.dataset.seriesIndex)
-      const position = point.positions?.[index]
-      const y = position?.y ?? point.coords?.[index]
-      if (y == null || (position && position.x == null)) {
-        circle.setAttribute("hidden", "")
-      } else {
-        circle.removeAttribute("hidden")
-        circle.setAttribute("cx", this.layoutX(position?.x ?? point.x))
-        circle.setAttribute("cy", y)
-      }
-    })
-    if (this.tooltip) {
-      this.tooltip.querySelector('[data-part="html-tooltip-date"]').textContent = point.label
-      this.tooltip.querySelectorAll('[data-part="html-tooltip-value"]').forEach((value, index) => {
-        value.textContent = point.values[index] ?? "—"
-      })
-      this.tooltip.removeAttribute('hidden')
-      const tooltipWidth = this.tooltip.offsetWidth || 196
-      const tooltipHeight = this.tooltip.offsetHeight || 55
-      const chartWidth = this.svg.viewBox.baseVal.width
-      const chartHeight = this.svg.viewBox.baseVal.height
-      const anchorY = activeBar
-        ? Number(activeBar.getAttribute('y')) + Number(activeBar.getAttribute('height')) * (this.horizontalBars ? 0.5 : 0)
-        : point.positions?.find((position) => position)?.y ?? point.coords?.find((y) => y != null) ?? 18
-      const barLeft = activeBar ? Number(activeBar.getAttribute('x')) : anchorX
-      const barRight = activeBar ? barLeft + Number(activeBar.getAttribute('width')) : anchorX
-      const rightX = barRight + 12
-      const leftX = barLeft - tooltipWidth - 12
-      const preferredX = rightX + tooltipWidth <= chartWidth - 4 ? rightX : leftX >= 4 ? leftX : rightX
-      this.tooltip.style.left = `${Math.max(4, Math.min(preferredX, chartWidth - tooltipWidth - 4))}px`
-      const above = anchorY - tooltipHeight - 8
-      const preferredY = above >= 4 ? above : anchorY + 16
-      this.tooltip.style.top = `${Math.max(4, Math.min(preferredY, chartHeight - tooltipHeight - 4))}px`
-      const reference = this.el.querySelector('.lui-time-series-chart__reference rect')
-      if (reference) {
-        const label = reference.getBoundingClientRect()
-        const tip = this.tooltip.getBoundingClientRect()
-        if (tip.left < label.right && tip.right > label.left && tip.top < label.bottom && tip.bottom > label.top) {
-          const clearTop = label.top - this.el.getBoundingClientRect().top - tooltipHeight - 8
-          if (clearTop >= 4) this.tooltip.style.top = `${clearTop}px`
-        }
-      }
-    }
-    this.overlay.removeAttribute("hidden")
-    if (announce) {
-      this.live.textContent = `${point.label}. ${this.seriesLabels.map((label, index) => `${label}: ${point.values[index] ?? "no data"}`).join(". ") || point.values.join(". ")}`
-    }
-    if (focusTarget) {
-      this.focusPoints.forEach((target) => target.setAttribute("tabindex", target === focusTarget ? "0" : "-1"))
-      const position = point.positions?.[0]
-      if (position?.x != null) focusTarget.setAttribute("cx", this.layoutX(position.x))
-      if (position?.y != null) focusTarget.setAttribute("cy", position.y)
-    }
+  show(index) {
+    clearTimeout(this.touch)
+    const moved = !this.shown || index !== this.index
+    this.shown = true
+    this.index = index
+    this.draw()
+    if (!moved || !this.el.dataset.onHover) return
+    clearTimeout(this.hover)
+    this.hover = setTimeout(() => this.push(this.el.dataset.onHover), 150)
   },
 
   hide() {
-    this.cancelHover()
-    this.overlay?.setAttribute("hidden", "")
-    this.tooltip?.setAttribute('hidden', '')
-    this.svg?.querySelectorAll('.lui-time-series-chart__bar[data-active]').forEach((bar) => bar.removeAttribute('data-active'))
-    this.activePoint = null
-    this.activeBar = null
+    clearTimeout(this.touch)
+    clearTimeout(this.hover)
+    if (!this.shown) return
+    this.shown = false
+    this.draw()
   },
 
-  cancelHover() {
-    if (this.hoverTimer) clearTimeout(this.hoverTimer)
-    this.hoverTimer = null
+  draw() {
+    const places = this.places()
+    if (!places.length) return
+    this.index = Math.min(Math.max(this.index, 0), places.length - 1)
+    const at = places[this.index]
+    const [plot, overlay, tooltip] = ["plot", "overlay", "tooltip"].map((name) => this.part(name))
+    const cells = this.part("values").tBodies[0].rows[this.index].cells
+    const [label, ...values] = Array.from(cells, (cell) => cell.textContent.trim())
+    const rows = [...tooltip.querySelectorAll('[data-part="row"]')]
+
+    const ends = rows.map((row) => row.dataset.ends.split(",")[this.index])
+
+    this.part("label").textContent = label
+    rows.forEach((row, i) => {
+      row.lastElementChild.textContent = values[i]
+      row.hidden = !ends[i]
+    })
+    const words = rows
+      .filter((row) => !row.hidden)
+      .map((row) => `${row.firstElementChild.textContent.trim()}: ${row.lastElementChild.textContent}`)
+    plot.setAttribute("aria-valuenow", this.index + 1)
+    plot.setAttribute("aria-valuetext", `${label}. ${words.join(", ")}`)
+
+    overlay.hidden = !this.shown
+    if (!this.shown) return
+    overlay.style.setProperty("--at", `${at / 100}%`)
+    overlay.querySelectorAll('[data-part="dot"]').forEach((dot, i) => {
+      dot.hidden = !ends[i]
+      dot.style.top = `${ends[i] / 100}%`
+    })
+
+    // Beside the point or the bars, on the side that has room.
+    const across = this.horizontal()
+    const [room, size] = across
+      ? [plot.clientHeight, tooltip.offsetHeight]
+      : [plot.clientWidth, tooltip.offsetWidth]
+    const place = (at / 10000) * room
+    const band = parseFloat(overlay.style.getPropertyValue("--lui-chart-band")) || 0
+    const gap = Math.max(12, (band / 200) * room)
+    const after = place + gap + size <= room ? place + gap : place - gap - size
+    tooltip.style.translate = across ? `0 ${Math.max(after, 0)}px` : `${Math.max(after, 0)}px`
   },
 
-  cleanup() {
-    if (this.frame) this.el.ownerDocument.defaultView.cancelAnimationFrame(this.frame)
-    if (this.layoutFrame) this.el.ownerDocument.defaultView.cancelAnimationFrame(this.layoutFrame)
-    this.resizeObserver?.disconnect()
-    this.el.ownerDocument.defaultView.removeEventListener("resize", this.scheduleLayout)
-    if (this.touchTimer) clearTimeout(this.touchTimer)
-    this.cancelHover()
-    this.frame = this.layoutFrame = null
-    this.svg?.removeEventListener("pointermove", this.onPointerMove)
-    this.svg?.removeEventListener("pointerdown", this.onPointerDown)
-    this.svg?.removeEventListener("pointerleave", this.onPointerLeave)
-    this.svg?.removeEventListener("pointerup", this.onPointerUp)
-    this.svg?.removeEventListener("pointercancel", this.onPointerCancel)
-    this.svg?.removeEventListener("click", this.onClick)
-    this.el.removeEventListener("focusin", this.onFocusIn)
-    this.el.removeEventListener("focusout", this.onFocusOut)
-    this.el.removeEventListener("keydown", this.onKeyDown)
-  },
-
-  destroyed() {
-    this.cleanup()
+  push(name) {
+    if (!name) return
+    const { series, points } = JSON.parse(this.el.dataset.points)
+    const [x, ...ys] = points[this.index]
+    const values = Object.fromEntries(series.map((key, i) => [key, ys[i]]))
+    this.pushEvent(name, { chart_id: this.el.id, x, values })
   },
 }
 
@@ -4261,8 +3892,6 @@ const LanternMoney = {
 }
 
 export const Hooks = {
-  ChartHover,
-  LineHover,
   ChartInteraction,
   LanternOverlay,
   LanternCalendar,
@@ -4295,8 +3924,6 @@ export const Hooks = {
   LanternMoney,
 }
 export {
-  ChartHover,
-  LineHover,
   ChartInteraction,
   LanternOverlay,
   LanternCalendar,

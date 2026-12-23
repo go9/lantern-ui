@@ -17,7 +17,7 @@ defmodule LanternUI do
       use LanternUI, except: [:charts]     # drop a module, or `except: [icon: 1]` a function
 
   Then call components directly in HEEx: `<.button>`, `<.date_time_picker>`,
-  `<.area_chart .../>`.
+  `<.time_series_chart .../>`.
 
   ## Theming
 

@@ -369,12 +369,7 @@ defmodule LanternUI.QA.ConsistencyLive do
           </.data_table>
 
           <div class="lui-consistency-line" data-qa-toolbar-row="remaining-controls">
-            <span class="lui-consistency-label">Settings / toast</span>
-            <button type="button" class="lui-chart-settings__trigger" data-qa-control="chart-settings">Chart settings</button>
-            <label class="lui-chart-settings__field"><span>Chart range</span><select
-              data-qa-control="chart-settings-select"
-              data-qa-size="md"
-            ><option>30 days</option></select></label>
+            <span class="lui-consistency-label">Toast</span>
             <div class="lui-toast-actions">
               <.button size="sm" data-qa-control="toast-button" data-qa-size="sm">Undo</.button>
             </div>

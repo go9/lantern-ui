@@ -80,20 +80,14 @@ defmodule LanternUI.Blocks do
         %{label: "P95 review lag", value: "3.2h", subtitle: "-0.4h vs last week"}
       ],
       series: [
-        %{date: "2026-09-20", value: 4},
-        %{date: "2026-09-21", value: 7},
-        %{date: "2026-09-22", value: 5},
-        %{date: "2026-09-23", value: 9},
-        %{date: "2026-09-24", value: 12},
-        %{date: "2026-09-25", value: 8},
-        %{date: "2026-09-26", value: 11},
-        %{date: "2026-09-27", value: 14},
-        %{date: "2026-09-28", value: 10},
-        %{date: "2026-09-29", value: 13},
-        %{date: "2026-09-30", value: 16},
-        %{date: "2026-10-01", value: 12},
-        %{date: "2026-10-02", value: 15},
-        %{date: "2026-10-03", value: 19}
+        %{
+          label: "Merged",
+          points:
+            for {count, day} <-
+                  Enum.with_index([4, 7, 5, 9, 12, 8, 11, 14, 10, 13, 16, 12, 15, 19]) do
+              %{x: Date.add(~D[2026-09-20], day), y: count}
+            end
+        }
       ],
       activity: [
         %{

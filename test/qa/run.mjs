@@ -10,10 +10,9 @@
 //
 // QA_SHOTS=dir  screenshot directory for failures (default /tmp/lantern-qa)
 // QA_REPORT_ONLY=1  print the matrix, exit 0 even with failures
-// --page-shell-wide-table  run only the page_shell horizontal reachability check
+// --page-shell-wide-table  run only the wideshell horizontal reachability check
 import { createRequire } from "node:module"
 import fs from "node:fs"
-import { ensureChartShotsDir } from "./chart_shots.mjs"
 
 const require = createRequire(import.meta.url)
 const puppeteer = require(process.env.PUPPETEER_CORE || "puppeteer-core")
@@ -186,7 +185,7 @@ if (CONSISTENCY_ONLY) {
           ".lui-consistency-qa .lui-dt-applyfilters, .lui-consistency-qa .lui-dt-filtertext, " +
           ".lui-consistency-qa .lui-pg, .lui-consistency-qa .lui-tabs-list, " +
           ".lui-consistency-qa .lui-kbd, .lui-consistency-qa .lui-autocomplete-control, " +
-          ".lui-consistency-qa .lui-select-toggle, .lui-consistency-qa .lui-chart-settings__field select"
+          ".lui-consistency-qa .lui-select-toggle"
         )].filter((el) => el.dataset.qaControl !== "badge"))
         const measurements = new Map()
         ;[...candidates].filter(isVisible).forEach((el, index) => {
@@ -198,7 +197,7 @@ if (CONSISTENCY_ONLY) {
           const compactFilters = !!target.closest(".lui-dt-filters")
           const sharedRowControl = target.closest(".lui-dt-chromerow, .lui-page-strip-actions, .lui-action-bar-inline")
           const sized = compactFilters ? "sm" : sharedRowControl ? "md" : el.dataset.qaSize || el.closest("[data-qa-size]")?.dataset.qaSize || (isMoreTrigger ? "sm" : null) || el.dataset.size || el.closest("[data-size]")?.dataset.size ||
-            (target.matches(".lui-dt-search, .lui-dt-chip, .lui-dt-expand, .lui-dt-applyfilters, .lui-dt-filtertext, .lui-chart-settings__trigger") ? "sm" : "md")
+            (target.matches(".lui-dt-search, .lui-dt-chip, .lui-dt-expand, .lui-dt-applyfilters, .lui-dt-filtertext") ? "sm" : "md")
           const size = normalized(sized)
           const tokenName = `--lui-control-h-${size}`
           const token = getComputedStyle(document.documentElement).getPropertyValue(tokenName).trim()
@@ -248,7 +247,7 @@ if (CONSISTENCY_ONLY) {
           const el = document.querySelector(selector)
           if (!el) return { selector, heights: [], mixed: false }
           if (el.matches(".lui-consistency-density")) return { selector, heights: [], mixed: false }
-          const items = [...el.querySelectorAll(".lui-btn, .lui-tabs-list, .lui-dt-chip, .lui-dt-search, .lui-dt-expand, .lui-dt-applyfilters, .lui-dt-filtertext, .lui-pg, .lui-select-native, .lui-select-toggle, .lui-autocomplete-control, .lui-input-wrap, .lui-kbd, .lui-chart-settings__trigger")].filter(isVisible)
+          const items = [...el.querySelectorAll(".lui-btn, .lui-tabs-list, .lui-dt-chip, .lui-dt-search, .lui-dt-expand, .lui-dt-applyfilters, .lui-dt-filtertext, .lui-pg, .lui-select-native, .lui-select-toggle, .lui-autocomplete-control, .lui-input-wrap, .lui-kbd")].filter(isVisible)
           const comparable = items.filter((item) => !item.closest(".lui-dt-filters"))
           const heights = comparable.map((item) => Math.round(item.getBoundingClientRect().height * 100) / 100)
           return { selector, heights, mixed: heights.length > 1 && Math.max(...heights) - Math.min(...heights) > 1 }
@@ -327,193 +326,104 @@ if (CONSISTENCY_ONLY) {
   await browser.close()
   process.exit(failed.length && !process.env.QA_REPORT_ONLY ? 1 : 0)
 } else if (CHARTS_ONLY) {
-  const chartShots = ensureChartShotsDir(SHOTS)
-  const types = ["line", "area", "stacked_area", "bar", "stacked_bar", "grouped_bar", "points"]
-  for (const vw of VWS) {
-    for (const theme of ["light", "dark"]) {
-      for (const type of types) {
-        const page = await browser.newPage()
-        await page.setViewport({ width: vw, height: vw < 600 ? 844 : 900, isMobile: vw < 600, hasTouch: vw < 600 })
-        const errors = []
-        page.on("pageerror", (error) => errors.push(error.message))
-        const row = { vw, theme, type, problems: [] }
-
-        try {
-          await page.goto(`${BASE}/charts?type=${type}&theme=${theme}`, { waitUntil: "networkidle2" })
-          await page.waitForSelector(".phx-connected", { timeout: 8000 })
-          await page.waitForSelector("#qa-time-series svg", { timeout: 4000 })
-          await sleep(300)
-          const box = await page.$eval("#qa-time-series svg", (svg) => {
-            const rect = svg.getBoundingClientRect()
-            return { width: rect.width, height: rect.height }
-          })
-          if (!box.width || !box.height) row.problems.push("chart SVG has no visible dimensions")
-          if (type === "line") {
-            const initialHidden = await page.$eval('#qa-time-series .lui-time-series-chart__interaction', (overlay) => overlay.hasAttribute("hidden") && getComputedStyle(overlay).display === "none")
-            if (!initialHidden) row.problems.push("chart hover overlay is visible before the first interaction")
-            await page.screenshot({ path: `${chartShots}/${vw}-${theme}-line.png`, fullPage: true })
-            await page.evaluate(() => document.querySelector('[data-chart-point="0"]')?.focus())
-            await page.keyboard.press("ArrowRight")
-            const keyboard = await page.$eval('#qa-time-series [data-part="live"]', (el) => el.textContent)
-            if (!keyboard || !keyboard.includes(": ")) row.problems.push("keyboard point focus did not announce series values")
-            const chartInfo = await page.$eval("#qa-time-series svg", (svg) => {
-              const rect = svg.getBoundingClientRect()
-              return {
-                rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
-                viewBox: { width: svg.viewBox.baseVal.width, height: svg.viewBox.baseVal.height },
-                points: JSON.parse(svg.parentElement.dataset.interaction),
-                focusPoints: [...svg.querySelectorAll('[data-chart-point]')].map((node) => ({ x: Number(node.getAttribute('cx')), y: Number(node.getAttribute('cy')) })),
-              }
-            })
-            const shotDir = `${SHOTS}/charts`
-            const pointClient = (point) => {
-              const focusPoint = chartInfo.focusPoints[chartInfo.points.indexOf(point)]
-              return {
-                x: chartInfo.rect.left + focusPoint.x / chartInfo.viewBox.width * chartInfo.rect.width,
-                y: chartInfo.rect.top + focusPoint.y / chartInfo.viewBox.height * chartInfo.rect.height,
-              }
-            }
-            const verifyTooltip = async (label) => {
-              await page.waitForFunction((expected) => {
-                const crosshair = document.querySelector('#qa-time-series [data-part="crosshair"]')
-                const tooltip = document.querySelector('#qa-time-series [data-part="html-tooltip-date"]')
-                return crosshair && !crosshair.closest("g[hidden]") && tooltip?.textContent === expected
-              }, { timeout: 2000 }, label)
-              const measured = await page.$eval("#qa-time-series", (chart) => {
-                const rect = chart.getBoundingClientRect()
-                const svg = chart.querySelector("svg")
-                const tooltip = chart.querySelector('[data-part="html-tooltip"]')
-                const tip = tooltip.getBoundingClientRect()
-                const crosshair = svg.querySelector('[data-part="crosshair"]').getBoundingClientRect()
-                return {
-                  left: tip.left, right: tip.right, top: tip.top, height: tip.height,
-                  chartLeft: rect.left, chartRight: rect.right,
-                  crosshairX: crosshair.left,
-                  visible: !svg.querySelector('[data-part="crosshair"]').closest("g[hidden]") && getComputedStyle(svg.querySelector('[data-part="crosshair"]').closest("g")).display !== "none",
-                  label: tooltip.querySelector('[data-part="html-tooltip-date"]').textContent,
-                }
-              })
-              if (!measured.visible || measured.label !== label) row.problems.push(`${label}: interaction overlay did not select its point (visible=${measured.visible}, label=${JSON.stringify(measured.label)})`)
-              if (measured.left < measured.chartLeft - 1 || measured.right > measured.chartRight + 1) row.problems.push(`${label}: tooltip escapes the chart edges`)
-              return measured
-            }
-            const firstPoint = chartInfo.points[0]
-            const lastPoint = chartInfo.points.at(-1)
-            const firstClient = pointClient(firstPoint)
-            const lastClient = pointClient(lastPoint)
-            const nearAnchor = (tip, client) => client.x >= tip.left - 16 && client.x <= tip.right + 16
-            await page.mouse.move(firstClient.x, firstClient.y)
-            await sleep(80)
-            const mouseFirst = await verifyTooltip(firstPoint.label)
-            if (!nearAnchor(mouseFirst, firstClient)) row.problems.push("first-point tooltip is detached from its marker")
-            await page.screenshot({ path: `${shotDir}/${vw}-${theme}-mouse-first.png`, fullPage: true })
-            await page.screenshot({ path: `${shotDir}/${vw}-${theme}-interaction.png`, fullPage: true })
-            await page.mouse.move(lastClient.x, lastClient.y)
-            await sleep(80)
-            const mouseLast = await verifyTooltip(lastPoint.label)
-            if (lastClient.y - chartInfo.rect.top < mouseLast.height + 12 && mouseLast.top < lastClient.y + 8) row.problems.push("top-edge tooltip did not flip below its point")
-            if (Math.abs(mouseFirst.crosshairX - mouseLast.crosshairX) < 20 || !nearAnchor(mouseLast, lastClient)) row.problems.push("mouse tooltip did not follow the crosshair between chart edges")
-            await page.screenshot({ path: `${shotDir}/${vw}-${theme}-mouse-last.png`, fullPage: true })
-
-            const touchMeasurements = []
-            for (const [name, point, client] of [["touch-first", firstPoint, firstClient], ["touch-last", lastPoint, lastClient]]) {
-              await page.$eval("#qa-time-series svg", (svg, at) => {
-                svg.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "touch", clientX: at.x, clientY: at.y }))
-              }, client)
-              await sleep(80)
-              touchMeasurements.push(await verifyTooltip(point.label))
-              await page.screenshot({ path: `${shotDir}/${vw}-${theme}-${name}.png`, fullPage: true })
-            }
-            row.touchTooltipEdges = touchMeasurements.map(({ left, right, crosshairX, label }) => ({ left, right, crosshairX, label }))
-            if (!nearAnchor(touchMeasurements[0], firstClient) || !nearAnchor(touchMeasurements[1], lastClient)) row.problems.push("touch tooltip is detached from its selected point")
-            await page.$eval("#qa-time-series svg", (svg) => {
-              svg.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerType: "touch" }))
-              svg.dispatchEvent(new PointerEvent("pointerleave", { bubbles: true, relatedTarget: document.body }))
-            })
-
-            await page.evaluate(() => document.querySelector('[data-chart-point="0"]')?.focus())
-            await page.keyboard.press("Home")
-            await sleep(30)
-            const keyboardFirst = await verifyTooltip(firstPoint.label)
-            await page.screenshot({ path: `${shotDir}/${vw}-${theme}-keyboard-first.png`, fullPage: true })
-            await page.keyboard.press("End")
-            await sleep(30)
-            const keyboardLast = await verifyTooltip(lastPoint.label)
-            if (!nearAnchor(keyboardFirst, firstClient) || !nearAnchor(keyboardLast, lastClient)) row.problems.push("keyboard tooltip is detached from its selected point")
-            await page.screenshot({ path: `${shotDir}/${vw}-${theme}-keyboard-last.png`, fullPage: true })
-            await page.keyboard.press("Escape")
-            const keyboardDismissed = await page.$eval('#qa-time-series [data-part="crosshair"]', (el) => !!el.closest("g[hidden]"))
-            if (!keyboardDismissed) row.problems.push("Escape did not dismiss the keyboard tooltip")
-
-            await page.click("#qa-chart-settings button")
-            await page.waitForSelector('#qa-chart-settings [data-part="content"]:not([hidden])', { timeout: 4000 })
-            await page.$eval("#qa-chart-settings form select", (select) => {
-              select.value = "area"
-              select.dispatchEvent(new Event("input", { bubbles: true }))
-            })
-            await page.waitForFunction(() => {
-              const node = document.querySelector("#qa-chart-settings-payload")
-              return JSON.parse(node?.dataset.payload || "{}").type === "area"
-            }, { timeout: 4000 })
-            await page.click('#qa-chart-settings input[type="checkbox"][name="chart_settings[compare_previous]"]')
-            await page.waitForFunction(() => {
-              const payload = JSON.parse(document.querySelector("#qa-chart-settings-payload")?.dataset.payload || "{}")
-              const value = payload.compare_previous
-              return Array.isArray(value) ? value.at(-1) === "true" : value === "true"
-            }, { timeout: 4000 })
-            const formPayload = await page.$eval("#qa-chart-settings-payload", (el) => JSON.parse(el.dataset.payload))
-            if (!formPayload.visible_series?.length) row.problems.push("settings event omitted the selected visible series")
-            if (!formPayload.curve) row.problems.push("settings event omitted the selected curve")
-            const cardDir = `${SHOTS}/charts`
-            await page.screenshot({ path: `${cardDir}/${vw}-${theme}-card-settings.png`, fullPage: true })
-            await page.keyboard.press("Escape")
-            await page.waitForFunction(() => document.querySelector('#qa-chart-settings [data-part="content"]')?.hidden, { timeout: 2000 })
-            await page.evaluate(() => document.querySelector('#qa-time-series [data-chart-point="0"]')?.focus())
-            const prePrintTooltipVisible = await page.$eval('#qa-time-series [data-part="html-tooltip"]', (tooltip) => getComputedStyle(tooltip).display !== "none")
-            if (!prePrintTooltipVisible) row.problems.push("print check did not activate the chart tooltip")
-            await page.emulateMediaType("print")
-            const printControlsHidden = await page.evaluate(() => {
-              const hidden = (selector) => {
-                const element = document.querySelector(selector)
-                return !element || getComputedStyle(element).display === "none"
-              }
-              return {
-                cardSettings: hidden(".lui-chart-card__settings"),
-                trigger: hidden("#qa-chart-settings .lui-chart-settings__trigger"),
-                form: hidden("#qa-chart-settings .lui-chart-settings"),
-                tooltip: hidden("#qa-time-series [data-part=html-tooltip]"),
-                chartVisible: getComputedStyle(document.querySelector("#qa-time-series")).display !== "none",
-              }
-            })
-            if (!printControlsHidden.cardSettings || !printControlsHidden.trigger || !printControlsHidden.form) {
-              row.problems.push("print still shows chart settings controls")
-            }
-            if (!printControlsHidden.tooltip) row.problems.push("print still shows the active chart tooltip")
-            if (!printControlsHidden.chartVisible) row.problems.push("print hides the static chart")
-            await page.screenshot({ path: `${cardDir}/${vw}-${theme}-card-settings-print.png`, fullPage: true })
-            await page.emulateMediaType("screen")
-            await page.evaluate(() => document.querySelector('#qa-time-series [data-chart-point="0"]')?.focus())
-            await page.keyboard.press("Escape")
-            await page.waitForFunction(() => document.querySelector('#qa-time-series [data-part="crosshair"]')?.closest("g[hidden]"), { timeout: 2000 })
-            await page.mouse.move(0, 0)
-          }
-          if (errors.length) row.problems.push(`pageerror: ${errors[0]}`)
-          if (type !== "line") await page.screenshot({ path: `${chartShots}/${vw}-${theme}-${type}.png`, fullPage: true })
-        } catch (error) {
-          row.problems.push(`error: ${error.message.split("\n")[0]}`)
-        }
-
-        row.status = row.problems.length ? "FAIL" : "ok"
-        rows.push(row)
-        if (row.problems.length) console.log(`FAIL chart ${vw}/${theme}/${type}: ${row.problems.join("; ")}`)
-        await page.close()
+  const chartShots = `${SHOTS}/charts`
+  fs.mkdirSync(chartShots, { recursive: true })
+  const types = ["line", "area", "stacked_area", "points", "bar", "stacked_bar", "bar horizontal", "stacked_bar horizontal"]
+  for (const vw of VWS) for (const theme of ["light", "dark"]) for (const name of types) {
+    const [type, orientation = "vertical"] = name.split(" ")
+    const page = await browser.newPage()
+    await page.setViewport({ width: vw, height: vw < 600 ? 844 : 900, isMobile: vw < 600, hasTouch: vw < 600 })
+    const row = { vw, theme, type: name, problems: [] }
+    const check = (ok, problem) => ok || row.problems.push(problem)
+    const shot = (what) => page.screenshot({ path: `${chartShots}/${vw}-${theme}-${name.replace(" ", "-")}-${what}.png` })
+    page.on("pageerror", (error) => row.problems.push(`pageerror: ${error.message}`))
+    // What a reader sees of the overlay, and whether it stays inside the plot and off the bars it is about.
+    const read = () => page.$eval("#qa-time-series", (chart) => {
+      const box = (el) => el.getBoundingClientRect()
+      const [plot, overlay, tip] = ["plot", "overlay", "tooltip"].map((part) => chart.querySelector(`[data-part=${part}]`))
+      if (!box(overlay).width) return { shown: false }
+      return {
+        shown: true,
+        label: tip.querySelector("[data-part=label]").textContent,
+        value: tip.querySelector("[data-part=value]").textContent,
+        says: plot.getAttribute("aria-valuetext"),
+        inside: box(tip).left >= box(plot).left - 1 && box(tip).right <= box(plot).right + 1,
       }
+    })
+
+    try {
+      await page.goto(`${BASE}/charts?type=${type}&orientation=${orientation}&theme=${theme}`, { waitUntil: "networkidle2" })
+      await page.waitForSelector(".phx-connected #qa-time-series svg", { timeout: 8000 })
+      await sleep(100)
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+      check(wide <= 0, `the page scrolls ${wide}px sideways`)
+      check(!(await read()).shown, "the overlay shows before anyone points at the chart")
+      await shot("rest")
+
+      if (type.includes("bar")) {
+        const off = await page.$eval("#qa-time-series", (chart, horizontal) => {
+          const middle = (el) => {
+            const box = el.getBoundingClientRect()
+            return horizontal ? box.top + box.height / 2 : box.left + box.width / 2
+          }
+          const labels = [...chart.querySelectorAll(horizontal ? "[class$=y-tick]" : "[class$=x-tick]")]
+            .filter((label) => label.offsetWidth).map(middle)
+          // The bars of a month, whichever series they are of.
+          const all = [...chart.querySelectorAll("rect")].map(middle)
+          const plot = chart.querySelector("[data-part=plot]").getBoundingClientRect()
+          const width = (horizontal ? plot.height : plot.width) / 5 / 2
+          return Math.max(...labels.map((label) => {
+            const near = all.filter((bar) => Math.abs(bar - label) < width)
+            return Math.abs((Math.min(...near) + Math.max(...near)) / 2 - label)
+          }))
+        }, orientation === "horizontal")
+        check(off < 1, `a label is ${off}px from the middle of its bars`)
+      }
+
+      const box = await (await page.$("#qa-time-series [data-part=plot]")).boundingBox()
+      const at = (share) => orientation === "horizontal"
+        ? [box.x + box.width / 2, box.y + box.height * share]
+        : [box.x + box.width * share, box.y + box.height / 2]
+      for (const [share, label, value] of [[0.02, "Apr", "-18"], [0.98, "Aug", "56"], [0.5, "Jun", "41"]]) {
+        await page.mouse.move(...at(share))
+        const seen = await read()
+        check(seen.shown && seen.label === label && seen.value === value, `at ${share} it says ${JSON.stringify(seen)}`)
+        check(seen.inside, `${label}: the tooltip leaves the plot`)
+      }
+      await shot("hover")
+      await page.mouse.click(...at(0.5))
+      const selected = await page.waitForSelector("#qa-selected", { timeout: 4000 }).then((el) => el.evaluate((node) => JSON.parse(node.textContent)))
+      check(selected.x === "Jun" && selected.values.collection === 41, `a click sends ${JSON.stringify(selected)}`)
+      check((await read()).label === "Jun", "a patch of the page takes the values away")
+
+      await page.emulateMediaType("print")
+      await shot("print")
+      await page.emulateMediaType("screen")
+      await page.mouse.move(0, 0)
+      check(!(await read()).shown, "the values stay when the pointer leaves")
+
+      await page.focus("#qa-time-series [data-part=plot]")
+      await page.keyboard.press("Home")
+      await page.keyboard.press(orientation === "horizontal" ? "ArrowDown" : "ArrowRight")
+      const seen = await read()
+      check(seen.shown && seen.label === "May", `Home and an arrow say ${JSON.stringify(seen)}`)
+      check(seen.says?.startsWith("May. Collection: 26, Inventory: -12"), `a screen reader hears ${seen.says}`)
+      await shot("focus")
+      await page.keyboard.press("Escape")
+      check(!(await read()).shown, "Escape leaves the values")
+    } catch (error) {
+      row.problems.push(`error: ${error.message.split("\n")[0]}`)
     }
+
+    row.status = row.problems.length ? "FAIL" : "ok"
+    rows.push(row)
+    if (row.problems.length) console.log(`FAIL chart ${vw}/${theme}/${name}: ${row.problems.join("; ")}`)
+    await page.close()
   }
 
   await browser.close()
   const failed = rows.filter((row) => row.problems.length)
-  console.log(`\n${rows.length} chart screenshots, ${failed.length} failing`)
+  console.log(`\n${rows.length} chart cases, ${failed.length} failing`)
   fs.writeFileSync(`${chartShots}/matrix.json`, JSON.stringify(rows, null, 1))
   process.exit(failed.length ? 1 : 0)
 }
@@ -526,7 +436,7 @@ for (const vw of VWS) {
   const errors = []
   page.on("pageerror", (e) => errors.push(e.message))
   for (const ctx of CTXS) {
-    if (ctx === "page_shell" || ctx === "action_bar" || ctx.startsWith("app_page_shell")) continue
+    if (ctx === "wideshell" || ctx === "action_bar" || ctx.startsWith("app_wideshell")) continue
     for (const cmp of CMPS) {
       const spec = SPEC[cmp]
       const row = { vw, ctx, cmp, problems: [] }
@@ -598,10 +508,10 @@ for (const vw of VWS) {
 if (VWS.includes(390)) {
   const page = await browser.newPage()
   await page.setViewport({ width: 390, height: 844 })
-  const row = { vw: 390, ctx: "page_shell", cmp: "wide-table-scroll", problems: [] }
+  const row = { vw: 390, ctx: "wideshell", cmp: "wide-table-scroll", problems: [] }
 
   try {
-    await page.goto(`${BASE}/qa?ctx=page_shell`, { waitUntil: "networkidle2" })
+    await page.goto(`${BASE}/qa?ctx=wideshell`, { waitUntil: "networkidle2" })
     await page.waitForSelector(".phx-connected", { timeout: 8000 })
     await page.waitForSelector("#qa-shell-table .lui-table-wrap", { timeout: 4000 })
     const result = await page.evaluate(() => {
@@ -639,7 +549,7 @@ if (VWS.includes(390)) {
 
   row.status = row.problems.length ? "FAIL" : "ok"
   rows.push(row)
-  if (row.problems.length) console.log(`FAIL 390 page_shell/wide-table-scroll: ${row.problems.join("; ")}`)
+  if (row.problems.length) console.log(`FAIL 390 wideshell/wide-table-scroll: ${row.problems.join("; ")}`)
   await page.close()
 }
 
@@ -648,7 +558,7 @@ if (VWS.includes(390)) {
 // visible inline count must continue to match data-promoted under either size.
 if (!WIDE_TABLE_ONLY) {
   for (const vw of SHELL_VWS) {
-    for (const ctx of ["page_shell", "action_bar"]) {
+    for (const ctx of ["wideshell", "action_bar"]) {
       const page = await browser.newPage()
       await page.setViewport({ width: vw, height: 900 })
       const row = { vw, ctx, cmp: "shell-contract", problems: [] }
@@ -658,8 +568,8 @@ if (!WIDE_TABLE_ONLY) {
         await page.waitForSelector(".phx-connected", { timeout: 8000 })
         await page.waitForSelector("[data-action-bar]", { timeout: 4000 })
 
-        if (ctx === "page_shell") {
-          await page.screenshot({ path: `${SHOTS}/${vw}-page_shell-contract.png` })
+        if (ctx === "wideshell") {
+          await page.screenshot({ path: `${SHOTS}/${vw}-wideshell-contract.png` })
           const shell = await page.evaluate(() => {
             const breadcrumb = document.querySelector("[data-page-breadcrumb]")
             const title = document.querySelector("h1[data-page-title]")
@@ -685,13 +595,13 @@ if (!WIDE_TABLE_ONLY) {
               documentOverflows: document.documentElement.scrollWidth > innerWidth + 1,
             }
           })
-          if (shell.breadcrumbCount !== 1) row.problems.push("page_shell must render one breadcrumb row")
-          if (shell.titleCount !== 1) row.problems.push("page_shell must render one sr-only h1")
-          if (shell.actionsCount !== 1) row.problems.push("page_shell must render one actions region")
+          if (shell.breadcrumbCount !== 1) row.problems.push("wideshell must render one breadcrumb row")
+          if (shell.titleCount !== 1) row.problems.push("wideshell must render one sr-only h1")
+          if (shell.actionsCount !== 1) row.problems.push("wideshell must render one actions region")
           if (Math.abs(shell.toplineHeight - shell.toplineToken) > 1) row.problems.push("topline height exceeds its token")
           if (Math.abs(shell.actionHeight - shell.actionToken) > 1) row.problems.push("action row height exceeds its token")
           if (Math.abs(shell.contentInset - shell.actionHeight) > 1) row.problems.push("content inset does not equal the floating row height")
-          if (shell.documentOverflows) row.problems.push("page_shell document overflows horizontally")
+          if (shell.documentOverflows) row.problems.push("wideshell document overflows horizontally")
           row.shell = shell
 
           const alerts = await page.evaluate(() => {
@@ -749,8 +659,8 @@ if (!WIDE_TABLE_ONLY) {
           row[`promotion_${rootSize}`] = promotion
         }
 
-        if (ctx === "page_shell") {
-          await page.goto(`${BASE}/qa?ctx=page_shell&shell_empty=1`, { waitUntil: "networkidle2" })
+        if (ctx === "wideshell") {
+          await page.goto(`${BASE}/qa?ctx=wideshell&shell_empty=1`, { waitUntil: "networkidle2" })
           await page.waitForSelector(".phx-connected", { timeout: 8000 })
           const emptyShell = await page.evaluate(() => {
             const shell = document.querySelector("[data-page-shell]")
@@ -763,11 +673,11 @@ if (!WIDE_TABLE_ONLY) {
               contentGap: content.getBoundingClientRect().top - breadcrumb.getBoundingClientRect().bottom,
             }
           })
-          if (emptyShell.actions || emptyShell.hooks || emptyShell.marker) row.problems.push("empty page_shell rendered an empty action row")
-          if (Math.abs(emptyShell.contentGap) > 1) row.problems.push("empty page_shell left a content inset")
+          if (emptyShell.actions || emptyShell.hooks || emptyShell.marker) row.problems.push("empty wideshell rendered an empty action row")
+          if (Math.abs(emptyShell.contentGap) > 1) row.problems.push("empty wideshell left a content inset")
           row.emptyShell = emptyShell
 
-          await page.goto(`${BASE}/qa?ctx=page_shell&shell_dismissed_notice=1`, { waitUntil: "networkidle2" })
+          await page.goto(`${BASE}/qa?ctx=wideshell&shell_dismissed_notice=1`, { waitUntil: "networkidle2" })
           await page.waitForSelector(".phx-connected", { timeout: 8000 })
           const dismissedShell = await page.evaluate(() => {
             const shell = document.querySelector("[data-page-shell]")
@@ -834,9 +744,9 @@ if (!WIDE_TABLE_ONLY) {
     await page.setViewport({ width: 1440, height: 900 })
     const row = { cmp: "expanded-sidebar-toggle-lifecycle", problems: [] }
     try {
-      await page.goto(`${BASE}/qa?ctx=page_shell_strip`, { waitUntil: "networkidle2" })
+      await page.goto(`${BASE}/qa?ctx=wideshell_strip`, { waitUntil: "networkidle2" })
       await page.evaluate(() => localStorage.setItem("lui-sidebar:qa-strip-app-default", "true"))
-      await page.goto(`${BASE}/qa?ctx=page_shell_strip&expand=1`, { waitUntil: "networkidle2" })
+      await page.goto(`${BASE}/qa?ctx=wideshell_strip&expand=1`, { waitUntil: "networkidle2" })
       await page.waitForSelector(".phx-connected", { timeout: 8000 })
       await page.waitForSelector("#qa-strip-table.lui-datatable-expanded", { timeout: 4000 })
       await page.waitForSelector(".lui-app[data-table-expand]", { timeout: 3000 })
@@ -869,7 +779,7 @@ if (!WIDE_TABLE_ONLY) {
       if (await isCollapsed() || (await sidebarWidth()) < 200) row.problems.push("leaving Expand did not restore the explicit open choice")
 
       await page.evaluate(() => localStorage.removeItem("lui-sidebar:qa-strip-app-default"))
-      await page.goto(`${BASE}/qa?ctx=page_shell_strip&expand=1`, { waitUntil: "networkidle2" })
+      await page.goto(`${BASE}/qa?ctx=wideshell_strip&expand=1`, { waitUntil: "networkidle2" })
       await page.waitForSelector(".phx-connected", { timeout: 8000 })
       await page.waitForFunction(() => document.querySelector(".lui-app")?.hasAttribute("data-collapsed"), { timeout: 3000 })
       await page.waitForSelector(".lui-app[data-table-expand]", { timeout: 3000 })
@@ -877,9 +787,9 @@ if (!WIDE_TABLE_ONLY) {
       await page.waitForFunction(() => document.querySelector(".lui-app-sidebar")?.getBoundingClientRect().width > 200, { timeout: 4000 })
       if (await isCollapsed() || (await sidebarWidth()) < 200) row.problems.push("reload with ?expand=1 left the sidebar toggle inoperative")
 
-      await page.goto(`${BASE}/qa?ctx=page_shell_strip`, { waitUntil: "networkidle2" })
+      await page.goto(`${BASE}/qa?ctx=wideshell_strip`, { waitUntil: "networkidle2" })
       await page.evaluate(() => localStorage.setItem("lui-sidebar:qa-strip-app-default", "false"))
-      await page.goto(`${BASE}/qa?ctx=page_shell_strip&expand=1`, { waitUntil: "networkidle2" })
+      await page.goto(`${BASE}/qa?ctx=wideshell_strip&expand=1`, { waitUntil: "networkidle2" })
       await page.waitForSelector("#qa-strip-table.lui-datatable-expanded", { timeout: 4000 })
       await page.click('#qa-strip-table [data-part="expand"]')
       await page.waitForFunction(() => !document.querySelector("#qa-strip-table")?.classList.contains("lui-datatable-expanded"), { timeout: 4000 })
@@ -899,7 +809,7 @@ if (!WIDE_TABLE_ONLY) {
 // The app shell's appbar is fixed. Verify nested page-shell sticky chrome at
 // both appbar sizes, including mobile where the document is the scrollport.
 for (const vw of [1440, 768, 390]) {
-  for (const ctx of ["app_page_shell", "app_page_shell_compact"]) {
+  for (const ctx of ["app_wideshell", "app_wideshell_compact"]) {
     const page = await browser.newPage()
     const h = vw < 600 ? 844 : 900
     await page.setViewport({ width: vw, height: h })
@@ -958,7 +868,7 @@ for (const vw of [1440, 768, 390]) {
       if (Math.abs(measurements.header.top - measurements.wrapper.top - 1) > 2) {
         row.problems.push("fill table header did not remain pinned to its own scroll region")
       }
-      if (measurements.compact !== (ctx === "app_page_shell_compact")) row.problems.push("app_shell compact mode does not match the context")
+      if (measurements.compact !== (ctx === "app_wideshell_compact")) row.problems.push("app_shell compact mode does not match the context")
       if (!measurements.noticeLabel) row.problems.push("nested notice is missing its accessible full-message label")
         if (measurements.documentOverflows) row.problems.push("nested page shell document overflows horizontally")
       row.measurements = measurements
@@ -1065,14 +975,14 @@ if (!WIDE_TABLE_ONLY) {
 }
 
 
-// page_shell layout="strip" inside app_shell (default and compact appbar). After
+// wideshell layout="strip" inside app_shell (default and compact appbar). After
 // scrolling, the strip is pinned under the appbar, sits above (never under) any
 // table header that reaches it, and the page keeps one trail, one h1, one actions
 // region and the promotion tier its width implies. Desktop scrolls <main>; mobile
 // scrolls the document.
 if (!WIDE_TABLE_ONLY) {
   for (const vw of SHELL_VWS) {
-    for (const ctx of ["page_shell_strip", "page_shell_strip_compact"]) {
+    for (const ctx of ["wideshell_strip", "wideshell_strip_compact"]) {
       const page = await browser.newPage()
       await page.setViewport({ width: vw, height: vw < 600 ? 844 : 900 })
       const row = { vw, ctx, cmp: "strip-contract", problems: [] }
@@ -1293,7 +1203,7 @@ if (!WIDE_TABLE_ONLY) {
       await page.setViewport({ width: vw, height: h })
       const row = { vw, collapsed, cmp: "expanded-shell-stack", problems: [] }
       try {
-        await page.goto(`${BASE}/qa?ctx=page_shell_strip&expand=1`, { waitUntil: "networkidle2" })
+        await page.goto(`${BASE}/qa?ctx=wideshell_strip&expand=1`, { waitUntil: "networkidle2" })
         await page.waitForSelector(".phx-connected", { timeout: 8000 })
         await page.waitForSelector("#qa-strip-table.lui-datatable-expanded .lui-th", { timeout: 4000 })
         await page.evaluate((collapsed) => {
@@ -1391,7 +1301,7 @@ if (!WIDE_TABLE_ONLY) {
         if (m.controls.some((c) => Math.abs(c.height - 32) > 1)) row.problems.push("expanded toolbar controls do not share the 32px height")
         if (m.overflow) row.problems.push("expanded shell overflows horizontally")
         row.stack = m
-        await page.screenshot({ path: `${SHOTS}/${vw}-page_shell_strip-expanded-${collapsed ? "collapsed" : "expanded"}.png` })
+        await page.screenshot({ path: `${SHOTS}/${vw}-wideshell_strip-expanded-${collapsed ? "collapsed" : "expanded"}.png` })
         await page.emulateMediaType("print")
         const printed = await page.evaluate(() => ({
           tablePosition: getComputedStyle(document.querySelector("#qa-strip-table") || document.documentElement).position,

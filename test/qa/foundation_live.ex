@@ -194,14 +194,18 @@ defmodule LanternUI.QA.FoundationLive do
       {color}
     </.badge>
     <div id="lines" style="width: 760px">
-      <.line_chart
+      <.time_series_chart
         id="line-chart"
+        aria_label="Two series"
         series={
           for {label, from} <- [{"Early", 0}, {"Late", 6}] do
             %{
               label: label,
               points:
-                for(h <- from..(from + 6), do: {DateTime.add(~U[2026-12-22 00:00:00Z], h, :hour), h})
+                for(
+                  h <- from..(from + 6),
+                  do: %{x: DateTime.add(~U[2026-12-22 00:00:00Z], h, :hour), y: h}
+                )
             }
           end
         }

@@ -134,9 +134,28 @@ filter interaction listed above without using the new optional attrs. The
 table toolbar selector/markup change therefore needs an app review even when
 the app does not opt into expanded tables or all-matching selection.
 
-## 0.12 (Unreleased on main): charts and date ranges
+## 0.13: one chart
 
-Additive APIs include `time_series_chart/1`, `chart_card/1`, `chart_settings/1`,
+`time_series_chart/1` draws every chart, with a new structure of its HTML and new class names inside it.
+CSS and tests of an app that reach inside a chart have to follow.
+
+| 0.12 | 0.13 |
+|---|---|
+| `<.area_chart>`, `<.line_chart>` | still work and warn: `<.time_series_chart type="area">`, `<.time_series_chart>` |
+| `<.bar_chart>` | removed: `<.time_series_chart type="bar">`, with `on_select` instead of an `href` per bar |
+| `<.chart_settings>`, and the card slots `tabs` and `settings_trigger` | removed: put your own controls in `<:actions>` |
+| `empty` and `<:empty_action>` of `<.chart_card>` | removed: `empty_message` of the chart, or `<.empty_state>` |
+| `<:range_controls>` | still works and warns: `<:actions>` |
+| `type={:bar}` and other atoms | still work, with a warning when you compile: `type="bar"` |
+| `type={:grouped_bar}` | still works: `type="bar"` |
+| `select_event`, `hover_event` | still work and warn: `on_select`, `on_hover` |
+| a missing `x` breaks the line | a `y` of nil does |
+| an area is green when it rises and red when it falls | it has the color of its series, like the legend |
+| hooks `ChartHover`, `LineHover` | removed: `ChartInteraction` is the only one |
+
+## 0.12: charts and date ranges
+
+Additive APIs include `time_series_chart/1`, `chart_card/1`,
 chart select/hover events, reference lines, `date_range_popover/1`, `kbd/1`,
 and `kbd_group/1`. The chart palette adds `--lantern-chart-1` through
 `--lantern-chart-6`; promo styling may use `--lantern-accent-text`. Existing
