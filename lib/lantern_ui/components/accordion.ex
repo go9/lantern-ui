@@ -1,6 +1,6 @@
 defmodule LanternUI.Components.Accordion do
   @moduledoc """
-  Accordion — a WAI-ARIA APG accordion composed from `accordion_item/1`.
+  Accordion — a WAI-ARIA APG accordion composed from `accordion_item` parts.
 
       <.accordion id="faq">
         <.accordion_item id="shipping" expanded>

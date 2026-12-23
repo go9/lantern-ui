@@ -7,7 +7,7 @@ defmodule LanternUI.Llms do
   and linked from the README. Regenerate with `mix lantern.llms`; CI fails
   when the checked-in files are stale (`mix lantern.llms --check`).
 
-  The catalog and attribute tables come from `LanternUI.__components__/0` plus
+  The catalog and attribute tables come from the component registry in `LanternUI` plus
   `Code.fetch_docs/1`, so they cannot rot when components change. The HEEx
   blocks are extracted from `docs/recipes.md` and `docs/components.md` — the same
   sources the `lantern-recipes` skill and the recipe tests use.

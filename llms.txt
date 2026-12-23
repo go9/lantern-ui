@@ -47,8 +47,8 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Accordion
 
-- `accordion/1` — Accordion — a WAI-ARIA APG accordion composed from `accordion_item/1`.
-- `accordion_item/1` — Accordion — a WAI-ARIA APG accordion composed from `accordion_item/1`.
+- `accordion/1` — Accordion — a WAI-ARIA APG accordion composed from `accordion_item` parts.
+- `accordion_item/1` — Accordion — a WAI-ARIA APG accordion composed from `accordion_item` parts.
 
 ### LanternUI.Components.ActionBar
 

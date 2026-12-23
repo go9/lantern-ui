@@ -154,11 +154,11 @@ Render a generic series-first chart using server-computed SVG geometry.
 
 ### LanternUI.Components.Accordion
 
-Accordion — a WAI-ARIA APG accordion composed from `accordion_item/1`.
+Accordion — a WAI-ARIA APG accordion composed from `accordion_item` parts.
 
 #### `accordion/1`
 
-Accordion — a WAI-ARIA APG accordion composed from `accordion_item/1`.
+Accordion — a WAI-ARIA APG accordion composed from `accordion_item` parts.
 
 - `animation_duration` (:integer, default 300) — Expand/collapse indicator transition duration in milliseconds.
 - `class` (:any) — Extra classes merged onto the accordion root.
@@ -175,7 +175,7 @@ Slots:
 
 #### `accordion_item/1`
 
-Accordion — a WAI-ARIA APG accordion composed from `accordion_item/1`.
+Accordion — a WAI-ARIA APG accordion composed from `accordion_item` parts.
 
 - `class` (:any) — Extra classes merged onto the item root.
 - `expanded` (:boolean, default false) — Whether this item starts expanded.

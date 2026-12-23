@@ -57,22 +57,7 @@ defmodule LanternUI.MixProject do
   defp docs do
     [
       main: "readme",
-      extras: [
-        "README.md",
-        "CHANGELOG.md",
-        "docs/theming.md",
-        "docs/components.md",
-        "docs/UPGRADING.md",
-        "docs/chat-kit.md",
-        "docs/funnel-line.md",
-        "docs/cite-chip.md",
-        "docs/support-helpers.md",
-        "docs/provenance-badge.md",
-        "docs/scale.md",
-        "docs/behaviours.md",
-        "docs/dense-app.md",
-        "docs/recipes.md"
-      ],
+      extras: ["README.md", "CHANGELOG.md", "LICENSE" | Path.wildcard("docs/*.md")],
       source_ref: "v#{@version}",
       source_url: @source_url
     ]
