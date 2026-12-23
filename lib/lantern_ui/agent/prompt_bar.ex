@@ -350,7 +350,6 @@ defmodule LanternUI.Agent.PromptBar do
     <div :if={@files != []} class="lui-agent-prompt-files">
       <.prompt_file
         :for={entry <- @files}
-        :key={entry.ref}
         id={"#{@id}-file-#{entry.ref}"}
         name={entry.client_name}
         progress={if !entry.done?, do: entry.progress}

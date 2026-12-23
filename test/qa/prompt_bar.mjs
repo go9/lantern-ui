@@ -363,7 +363,13 @@ async function worker() {
     try {
       await page.goto(`${BASE}/prompt_bar${query || "?"}&page=${Math.random()}`)
       await page.waitForSelector(".phx-connected")
-      await page.waitForNetworkIdle({ idleTime: 100 })
+      // The scripts of the bar and of the search load on demand. The bar's sets a height.
+      await page.waitForFunction(
+        () =>
+          document.querySelector("#p textarea").style.height &&
+          performance.getEntriesByType("resource").some(({ name }) => name.includes("/search-")),
+        { polling: 50 },
+      )
       await check(bar(page))
       assert.deepEqual(errors, [])
       console.log(`ok   ${name}`)
