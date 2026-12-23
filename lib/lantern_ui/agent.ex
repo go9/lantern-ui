@@ -1,0 +1,38 @@
+defmodule LanternUI.Agent do
+  @moduledoc """
+  Components for apps where people work with an AI agent: what it is doing, what it asks,
+  what it changed. An optional part of Lantern with its own CSS and JavaScript.
+
+  Import the CSS after Lantern's own:
+
+      @import "../../deps/lantern_ui/priv/static/lantern_ui_agent.css";
+
+  Add the hooks to Lantern's:
+
+      import LanternHooks from "../../deps/lantern_ui/priv/static/lantern_ui_hooks.js"
+      import AgentHooks from "../../deps/lantern_ui/priv/static/lantern_ui_agent.js"
+      // hooks: {...LanternHooks, ...AgentHooks}
+
+  And the components below `use LanternUI`, with `only:` and `except:` as there:
+
+      use LanternUI.Agent
+
+  Your LiveView owns the data and the state. A component draws them and animates each change.
+
+  The colors are those of your theme. `data-lantern-theme="beautiful"` on `<html>`, or on any
+  element, sets the colors, corners and shadows these components were designed with, for all
+  of Lantern inside it, light and dark.
+  """
+
+  # One line per component, in alphabetical order. Names must differ from LanternUI's.
+  @components %{
+    loading_state: LanternUI.Agent.LoadingState,
+    text: LanternUI.Agent.Text,
+    thinking: LanternUI.Agent.Thinking
+  }
+
+  @doc false
+  def __components__, do: @components
+
+  defmacro __using__(opts), do: LanternUI.__imports__(@components, opts)
+end

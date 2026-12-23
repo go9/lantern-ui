@@ -51,6 +51,7 @@ defmodule LanternUI.QA.Layouts do
         <link rel="stylesheet" href="/lantern_ui_theme.css" />
         <link rel="stylesheet" href="/lantern_ui_preset_app.css" />
         <link rel="stylesheet" href="/lantern_ui.css" />
+        <link rel="stylesheet" href="/lantern_ui_agent.css" />
         <style>
           body { margin: 0; background: var(--lantern-bg); color: var(--lantern-fg); font-family: var(--lantern-font); }
         </style>
@@ -58,8 +59,9 @@ defmodule LanternUI.QA.Layouts do
           import { Socket } from "/js/phoenix.mjs"
           import { LiveSocket } from "/js/phoenix_live_view.esm.js"
           import Hooks from "/lantern_ui_hooks.js"
+          import AgentHooks from "/lantern_ui_agent.js"
           const csrf = document.querySelector("meta[name=csrf-token]").content
-          const ls = new LiveSocket("/live", Socket, { params: { _csrf_token: csrf }, hooks: Hooks })
+          const ls = new LiveSocket("/live", Socket, { params: { _csrf_token: csrf }, hooks: { ...Hooks, ...AgentHooks } })
           ls.connect()
           window.liveSocket = ls
         </script>

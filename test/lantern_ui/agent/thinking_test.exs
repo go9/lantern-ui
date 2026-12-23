@@ -1,0 +1,146 @@
+defmodule LanternUI.Agent.ThinkingTest do
+  use ExUnit.Case, async: true
+
+  import Phoenix.Component
+  import Phoenix.LiveViewTest, only: [rendered_to_string: 1]
+
+  alias LanternUI.Agent.Thinking
+
+  defp render(fun, assigns \\ %{}) do
+    fun.(Map.put(assigns, :__changed__, nil)) |> rendered_to_string() |> Floki.parse_fragment!()
+  end
+
+  defp steps(assigns) do
+    ~H"""
+    <Thinking.thinking id="t" state={@state} open={@open} label={@label}>
+      <:step>Reading briefs</:step>
+      <:step detail="6 flavors">Comparing notes</:step>
+    </Thinking.thinking>
+    """
+  end
+
+  defp steps_html(assigns) do
+    render(&steps/1, Enum.into(assigns, %{state: "working", open: nil, label: nil}))
+  end
+
+  defp open?(html) do
+    [expanded] = html |> Floki.find("button") |> Floki.attribute("aria-expanded")
+    [controls] = html |> Floki.find("button") |> Floki.attribute("aria-controls")
+    [open] = html |> Floki.find("##{controls}") |> Floki.attribute("data-open")
+    assert open == expanded
+    expanded == "true"
+  end
+
+  defp spinning(html),
+    do: html |> Floki.find(~s([aria-current="step"])) |> Floki.text() |> String.trim()
+
+  test "open while it works, with the last step spinning; folded when it is done" do
+    working = steps_html([])
+    assert open?(working)
+    assert spinning(working) =~ "Comparing notes"
+    assert working |> Floki.find("button .lui-agent-shimmer") |> Floki.text() == "Thinking"
+
+    done = steps_html(state: "done")
+    refute open?(done)
+    assert spinning(done) == ""
+    assert Floki.find(done, ".lui-agent-shimmer") == []
+    assert done |> Floki.find("button .lui-agent-thinking-label") |> Floki.text() == "Thought"
+  end
+
+  test "open overrules the state" do
+    refute open?(steps_html(open: false))
+    assert open?(steps_html(state: "done", open: true))
+  end
+
+  test "screen readers hear the label, from outside the button" do
+    html = steps_html(label: "Thought for 4 seconds")
+    assert html |> Floki.find(~s([role="status"])) |> Floki.text() == "Thought for 4 seconds"
+    assert Floki.find(html, ~s(button [role="status"])) == []
+  end
+
+  test "every optional attribute accepts nil" do
+    html =
+      render(fn assigns ->
+        ~H"""
+        <Thinking.thinking
+          id={nil}
+          variant={nil}
+          state={nil}
+          label={nil}
+          query={nil}
+          more={nil}
+          open={nil}
+          class={nil}
+        >
+          <:step
+            detail={nil}
+            href={nil}
+            image={nil}
+            added={nil}
+            removed={nil}
+            on_click={nil}
+            selected={nil}
+          >
+            A
+          </:step>
+        </Thinking.thinking>
+        """
+      end)
+
+    assert [_] = Floki.find(html, ~s([data-variant="steps"][data-state="working"]))
+    assert [_] = Floki.find(html, "li div.lui-agent-step")
+    assert Floki.find(html, "p") == []
+  end
+
+  test "search shows the query, links to the pages and says how many are left out" do
+    html =
+      render(fn assigns ->
+        ~H"""
+        <Thinking.thinking id="t" variant="search" query="waffle cones" more={7}>
+          <:step href="https://example.com/a" detail="example.com" image="/a.png">Cones</:step>
+          <:step href="https://example.com/b">More cones</:step>
+        </Thinking.thinking>
+        """
+      end)
+
+    assert html |> Floki.find(".lui-agent-thinking-query") |> Floki.text() =~ "waffle cones"
+    assert html |> Floki.find(".lui-agent-thinking-more") |> Floki.text() == "+7 more"
+    assert [first, second] = Floki.find(html, ~s(li a[target="_blank"][rel="noreferrer"]))
+    assert [_] = Floki.find(first, ~s(img[src="/a.png"][alt=""]))
+    assert Floki.find(second, "img") == []
+    assert spinning(html) == ""
+  end
+
+  test "coding shows changed lines, and a step with on_click is a button" do
+    html =
+      render(fn assigns ->
+        ~H"""
+        <Thinking.thinking id="t" variant="coding" class="mine" data-x="1">
+          <:icon><i>*</i></:icon>
+          <:step detail="a.ex" added={74} removed={41} on_click="show" selected>Edit</:step>
+          <:step detail="b.ex" added={2} on_click="show">Edit</:step>
+        </Thinking.thinking>
+        """
+      end)
+
+    assert [_] = Floki.find(html, "#t.mine[data-x]")
+    assert html |> Floki.find(".lui-agent-thinking-icon") |> Floki.text() |> String.trim() == "*"
+    assert ["true", "false"] = html |> Floki.find("li button") |> Floki.attribute("aria-pressed")
+    assert ["+74", "+2"] = html |> Floki.find("ins") |> Enum.map(&Floki.text/1)
+    assert ["−41", "−0"] = html |> Floki.find("del") |> Enum.map(&Floki.text/1)
+  end
+
+  test "steps start one after the other, never more than three behind" do
+    html =
+      render(fn assigns ->
+        ~H"""
+        <Thinking.thinking id="t">
+          <:step :for={i <- 1..5}>{i}</:step>
+        </Thinking.thinking>
+        """
+      end)
+
+    assert ["--i: 0", "--i: 1", "--i: 2", "--i: 3", "--i: 3"] =
+             html |> Floki.find("li") |> Floki.attribute("style")
+  end
+end

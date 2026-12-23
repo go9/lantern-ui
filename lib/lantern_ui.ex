@@ -126,6 +126,10 @@ defmodule LanternUI do
   @doc false
   def __components__, do: @components
 
+  # Every public component, with those of the optional parts.
+  @doc false
+  def __all__, do: Map.merge(@components, LanternUI.Agent.__components__())
+
   @doc """
   Open a `LanternUI.Components.Modal` by id — client command or server push.
 
@@ -185,7 +189,10 @@ defmodule LanternUI do
     Phoenix.LiveView.push_event(socket, "lantern:set-theme", %{reset: true})
   end
 
-  defmacro __using__(opts) do
+  defmacro __using__(opts), do: __imports__(@components, opts)
+
+  @doc false
+  def __imports__(registry, opts) do
     only = List.wrap(Keyword.get(opts, :only, []))
     except = List.wrap(Keyword.get(opts, :except, []))
 
@@ -196,7 +203,7 @@ defmodule LanternUI do
     {only_keys, only_funs} = Enum.split_with(only, &is_atom/1)
     {except_keys, except_funs} = Enum.split_with(except, &is_atom/1)
 
-    for {_key, module} <- LanternUI.__filter_components__(only_keys, except_keys) do
+    for {_key, module} <- filter_components(registry, only_keys, except_keys) do
       components = LanternUI.__component_imports__(module)
       mod_only = Enum.filter(only_funs, &(&1 in components))
       mod_except = Enum.filter(except_funs, &(&1 in components))
@@ -228,8 +235,11 @@ defmodule LanternUI do
   end
 
   @doc false
-  def __filter_components__(only_keys, except_keys) do
-    @components
+  def __filter_components__(only_keys, except_keys),
+    do: filter_components(@components, only_keys, except_keys)
+
+  defp filter_components(registry, only_keys, except_keys) do
+    registry
     |> Enum.filter(fn {key, _module} ->
       cond do
         only_keys != [] -> key in only_keys

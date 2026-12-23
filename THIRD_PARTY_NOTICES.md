@@ -9,6 +9,8 @@ LanternUI includes code from these projects, all under the MIT License below.
 | [proxy-compare](https://github.com/dai-shi/proxy-compare) | `priv/static` bundles | Copyright (c) 2020 Daishi Kato |
 | [Corex](https://github.com/corex-ui/corex) v0.2.2 | `assets/js/zag/bridge.js` and `select.js`, translated to JavaScript and adapted | Copyright (c) 2025 Netoum.com |
 | [Heroicons](https://heroicons.com) | icon paths in `lib/lantern_ui/components/icon.ex` | Copyright (c) Tailwind Labs, Inc. |
+| [Beautiful UI](https://github.com/slev12397/beautiful-ui) at `d89776f` | `assets/agent`, `lib/lantern_ui/agent` and the `lantern_ui_agent` files in `priv/static`, translated to Phoenix and CSS | Copyright (c) 2026 Shane Levine |
+| [shadow-plugin](https://github.com/flornkm/shadow-plugin) | shadow values in `assets/agent/base.css` | Copyright (c) 2026 Florian Kiem |
 
 ## MIT License
 

@@ -4,6 +4,7 @@ defmodule LanternUI.QA.PatchLive do
   # A reconnect mounts again, with a new `mount` id and none of the state.
   use Phoenix.LiveView
   use LanternUI
+  use LanternUI.Agent
 
   @options [{"Active", "active"}, {"Archived", "archived"}, {"Deleted", "deleted"}]
 
@@ -64,6 +65,9 @@ defmodule LanternUI.QA.PatchLive do
       <.command_item id="command-one" value="one">One</.command_item>
       <.command_item id="command-two" value="two">Two</.command_item>
     </.command>
+    <.thinking id="thinking" state="done" label={"Thought #{@tick}"}>
+      <:step on_click="look">Step {@tick}</:step>
+    </.thinking>
     """
   end
 end

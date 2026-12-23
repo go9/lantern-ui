@@ -32,6 +32,9 @@ import LanternHooks from "../../deps/lantern_ui/priv/static/lantern_ui_hooks.js"
   hooks: {...colocatedHooks, ...LanternHooks},
 ```
 
+Components for apps with an AI agent (what it is doing, what it asks, what it changed) are a part of
+their own: see [`LanternUI.Agent`](https://hexdocs.pm/lantern_ui/LanternUI.Agent.html).
+
 ## A first form
 
 `button`, `input` and a few others are also in the `CoreComponents` that Phoenix generates. The

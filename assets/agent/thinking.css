@@ -1,0 +1,122 @@
+.lui-agent-thinking {
+  --lui-agent-fold: 400ms;
+  width: 100%;
+  max-width: 23.75rem;
+  font-family: var(--lantern-font);
+  line-height: 1.5;
+}
+.lui-agent-thinking :is(button, p, ul) { margin: 0; padding: 0; border: 0; background: none; font: inherit; text-align: start; }
+.lui-agent-thinking :is(button, a):focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: -2px; }
+
+.lui-agent-thinking .lui-agent-thinking-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: calc(100% + 0.75rem);
+  margin-inline: -0.375rem;
+  padding: 0.25rem 0.375rem;
+  border-radius: var(--lantern-radius-md);
+  color: var(--lantern-fg-muted);
+  font-size: var(--lui-agent-text);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 100ms ease;
+}
+.lui-agent-thinking-toggle:hover { --lui-agent-shimmer: var(--lantern-fg-muted); background: var(--lui-agent-hover-strong); }
+.lui-agent-thinking-toggle > span:not([aria-hidden]) { overflow: hidden; text-overflow: ellipsis; }
+.lui-agent-thinking-label { animation: lui-agent-fade 350ms ease-out; }
+.lui-agent-thinking-icon { display: flex; flex: none; color: var(--lui-agent-mark); transition: color 200ms ease; }
+.lui-agent-thinking[data-state="working"] .lui-agent-thinking-icon { color: var(--lantern-fg-muted); }
+.lui-agent-thinking-icon > * { width: 1rem; height: 1rem; }
+.lui-agent-thinking-toggle > .lui-icon { width: 0.75rem; height: 0.75rem; stroke-width: 2.4; color: var(--lui-agent-mark); transition: transform 300ms ease; }
+.lui-agent-thinking-toggle[aria-expanded="true"] > .lui-icon { transform: rotate(180deg); }
+
+.lui-agent-thinking .lui-agent-reveal > div { position: relative; padding: 0.5rem 0 0.25rem 1.3125rem; }
+/* The line grows after the steps. */
+.lui-agent-thinking .lui-agent-reveal > div::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0.5rem;
+  width: 1px;
+  height: calc(var(--lui-agent-height, 100%) - 0.625rem);
+  background: var(--lantern-border);
+  transition: height 500ms var(--lui-agent-ease);
+}
+.lui-agent-thinking ul { display: grid; gap: 0.25rem; list-style: none; }
+.lui-agent-thinking li { min-width: 0; animation: lui-agent-rise 320ms var(--lui-agent-ease) calc(var(--i) * 120ms) backwards; }
+
+.lui-agent-thinking .lui-agent-step {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 1.75rem;
+  padding: 0.125rem 0.375rem;
+  border-radius: var(--lantern-radius-sm);
+  color: var(--lantern-fg);
+  font-size: var(--lui-agent-text-sm);
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color 150ms ease;
+}
+.lui-agent-thinking button.lui-agent-step { cursor: pointer; }
+.lui-agent-thinking :is(a, button).lui-agent-step:hover { background: var(--lantern-surface-hover); }
+.lui-agent-thinking .lui-agent-step[aria-pressed="true"] { background: var(--lantern-surface-sunken); }
+.lui-agent-step-text { position: relative; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+a.lui-agent-step > .lui-agent-step-text::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 280ms var(--lui-agent-ease-link);
+}
+a.lui-agent-step:is(:hover, :focus-visible) > .lui-agent-step-text::after { transform: scaleX(1); }
+.lui-agent-step-detail { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--lui-agent-text-2xs); font-weight: 400; color: var(--lantern-fg-subtle); }
+.lui-agent-step-lines { flex: none; font-family: var(--lantern-font-mono); font-size: var(--lui-agent-text-3xs); font-weight: 400; font-variant-numeric: tabular-nums; }
+.lui-agent-step-lines ins { color: var(--lantern-success); text-decoration: none; }
+.lui-agent-step-lines del { color: var(--lantern-danger); text-decoration: none; }
+/* 4.5:1 on the hover color of the dark theme. */
+.lui-agent-step:hover del { color: color-mix(in oklab, var(--lantern-danger) 80%, var(--lantern-fg)); }
+
+.lui-agent-step-mark { display: grid; place-items: center; flex: none; width: 0.875rem; height: 0.875rem; color: var(--lui-agent-mark); }
+.lui-agent-step-mark .lui-icon { width: 0.9375rem; height: 0.9375rem; stroke-width: 2.3; }
+[aria-current="step"] .lui-agent-step-mark .lui-icon { display: none; }
+[aria-current="step"] .lui-agent-step-mark::before {
+  content: "";
+  box-sizing: border-box;
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 1.5px solid var(--lantern-border-strong);
+  border-top-color: var(--lantern-fg-muted);
+  border-radius: 999px;
+  animation: lui-agent-spin 700ms linear infinite;
+}
+.lui-agent-step-site { display: grid; place-items: center; flex: none; overflow: hidden; width: 0.875rem; height: 0.875rem; border-radius: 999px; background: var(--lui-agent-accent); color: #fff; }
+.lui-agent-step-site[data-tone="1"] { background: var(--lui-agent-warning); }
+.lui-agent-step-site[data-tone="2"] { background: var(--lui-agent-success); }
+.lui-agent-step-site:has(img) { background: none; border-radius: 3px; }
+.lui-agent-step-site img { width: 100%; height: 100%; }
+.lui-agent-step-site .lui-icon { width: 0.5625rem; height: 0.5625rem; stroke-width: 2.5; }
+
+.lui-agent-thinking[data-variant="reasoning"] .lui-agent-step-text { white-space: normal; line-height: 1.625; font-weight: 400; color: var(--lantern-fg-muted); }
+.lui-agent-thinking[data-variant="coding"] .lui-agent-step-detail { font-family: var(--lantern-font-mono); }
+
+.lui-agent-thinking .lui-agent-thinking-query {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 1.5rem;
+  margin-bottom: 0.25rem;
+  padding-inline: 0.375rem;
+  font-size: var(--lui-agent-text-sm);
+  color: var(--lantern-fg-muted);
+  animation: lui-agent-rise 300ms var(--lui-agent-ease);
+}
+.lui-agent-thinking-query .lui-icon { width: 0.875rem; height: 0.875rem; stroke-width: 2; color: var(--lui-agent-mark); }
+.lui-agent-thinking .lui-agent-thinking-more { margin-top: 0.25rem; font-size: var(--lui-agent-text-xs); color: var(--lantern-fg-subtle); animation: lui-agent-fade 300ms ease-out; }

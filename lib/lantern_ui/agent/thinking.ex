@@ -1,0 +1,188 @@
+defmodule LanternUI.Agent.Thinking do
+  @moduledoc """
+  `thinking/1` shows what an agent did to get to its answer: a line that says what goes on,
+  and under it the steps, one by one.
+  """
+  use Phoenix.Component
+
+  import LanternUI.Agent.Text, only: [shimmer: 1]
+  import LanternUI.Components.Icon
+
+  alias LanternUI.Agent.Parts
+  alias LanternUI.Class
+  alias LanternUI.Shared
+
+  @variants ~w(steps reasoning search coding)
+
+  @doc """
+  Add a step when the agent takes it, and set `state="done"` at the end.
+
+      <.thinking state={@state} label={@label}>
+        <:step :for={step <- @steps} detail={step.result}>{step.title}</:step>
+      </.thinking>
+
+  It is open while the agent works and folds up when it is done. When the person opens or
+  closes it, it stays that way.
+
+  `reasoning` is for sentences. `search` lists the pages that were read:
+
+      <.thinking variant="search" state="done" label="Searched the web" query="waffle cones" more={7}>
+        <:step href="https://example.com/cones" detail="example.com">Cones by the case</:step>
+      </.thinking>
+
+  `coding` lists files and commands. With `on_click` a step is a button, for instance to show
+  its output. `selected` marks the one that is shown:
+
+      <.thinking variant="coding" label="Running tools">
+        <:step
+          :for={tool <- @tools}
+          detail={tool.target}
+          added={tool.added}
+          removed={tool.removed}
+          selected={tool.id == @shown}
+          on_click={JS.push("show", value: %{id: tool.id})}
+        >
+          {tool.name}
+        </:step>
+      </.thinking>
+  """
+  attr(:id, :string, default: nil, doc: "Element id. One is generated without it.")
+
+  attr(:variant, :string,
+    default: "steps",
+    values: @variants,
+    doc: "What the steps are: things to do, sentences, web pages, or files and commands."
+  )
+
+  attr(:state, :string,
+    default: "working",
+    values: ~w(working done),
+    doc: "`working` shimmers, and the last of the `steps` spins."
+  )
+
+  attr(:label, :string,
+    default: nil,
+    doc: "What goes on, or what was done. Screen readers hear it when it changes."
+  )
+
+  attr(:query, :string, default: nil, doc: "What was searched for, above the steps.")
+
+  attr(:more, :integer,
+    default: nil,
+    doc: "How many steps are left out: `+7 more` below the rest."
+  )
+
+  attr(:open, :boolean,
+    default: nil,
+    doc: "Show the steps. Without it they show while it works. The person's own choice wins."
+  )
+
+  attr(:class, :any, default: nil, doc: "Extra classes.")
+  attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
+  slot(:icon, doc: "Replaces the star before the label.")
+
+  slot :step, doc: "One step. Its text is what was done." do
+    attr(:detail, :string, doc: "A file, a site or a result, in grey after the text.")
+    attr(:href, :string, doc: "Makes the step a link. It opens in a new tab.")
+    attr(:image, :string, doc: "URL of a site's icon, for `search`. A globe without it.")
+    attr(:added, :integer, doc: "Lines added.")
+    attr(:removed, :integer, doc: "Lines removed.")
+    attr(:on_click, :any, doc: "Event or `JS` command. Makes the step a button.")
+    attr(:selected, :boolean, doc: "Marks the button whose output is shown.")
+  end
+
+  def thinking(assigns) do
+    working? = assigns.state != "done"
+
+    assigns =
+      assigns
+      |> Shared.put_id(assigns.id, "thinking")
+      |> assign(:variant, assigns.variant || "steps")
+      |> assign(:working?, working?)
+      |> assign(:open?, if(is_nil(assigns.open), do: working?, else: assigns.open))
+      |> assign(:label, assigns.label || if(working?, do: "Thinking", else: "Thought"))
+      |> assign(:last, length(assigns.step) - 1)
+
+    ~H"""
+    <div
+      id={@id}
+      class={Class.merge(["lui-agent-thinking", @class])}
+      data-variant={@variant}
+      data-state={if @working?, do: "working", else: "done"}
+      {@rest}
+    >
+      <button
+        type="button"
+        class="lui-agent-thinking-toggle"
+        aria-expanded={to_string(@open?)}
+        aria-controls={"#{@id}-steps"}
+        phx-click={Parts.toggle("#{@id}-steps")}
+      >
+        <span class="lui-agent-thinking-icon" aria-hidden="true">
+          {render_slot(@icon)}
+          <svg :if={@icon == []} viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z" />
+          </svg>
+        </span>
+        <.shimmer :if={@working?}>{@label}</.shimmer>
+        <span :if={!@working?} class="lui-agent-thinking-label">{@label}</span>
+        <.icon name="chevron-down" />
+      </button>
+      <%!-- A status inside a button is not announced. --%>
+      <span class="lui-sr-only" role="status">{@label}</span>
+      <Parts.reveal id={"#{@id}-steps"} open={@open?}>
+        <p :if={@query} class="lui-agent-thinking-query"><.icon name="magnifying-glass" />{@query}</p>
+        <ul role="list" aria-label="Steps">
+          <li
+            :for={{step, i} <- Enum.with_index(@step)}
+            style={"--i: #{min(i, 3)}"}
+            aria-current={@working? && i == @last && @variant == "steps" && "step"}
+          >
+            <.link
+              :if={step[:href]}
+              href={step[:href]}
+              target="_blank"
+              rel="noreferrer"
+              class="lui-agent-step"
+            >
+              <.content step={step} index={i} variant={@variant} />
+            </.link>
+            <button
+              :if={!step[:href] && step[:on_click]}
+              type="button"
+              class="lui-agent-step"
+              aria-pressed={to_string(step[:selected] || false)}
+              phx-click={step[:on_click]}
+            >
+              <.content step={step} index={i} variant={@variant} />
+            </button>
+            <div :if={!step[:href] && !step[:on_click]} class="lui-agent-step">
+              <.content step={step} index={i} variant={@variant} />
+            </div>
+          </li>
+        </ul>
+        <p :if={@more} class="lui-agent-thinking-more">+{@more} more</p>
+      </Parts.reveal>
+    </div>
+    """
+  end
+
+  attr(:step, :map, required: true)
+  attr(:index, :integer, required: true)
+  attr(:variant, :string, required: true)
+
+  defp content(assigns) do
+    ~H"""
+    <span :if={@variant == "steps"} class="lui-agent-step-mark"><.icon name="check" /></span>
+    <span :if={@variant == "search"} class="lui-agent-step-site" data-tone={rem(@index, 3)}>
+      <img :if={@step[:image]} src={@step[:image]} alt="" />
+      <.icon :if={!@step[:image]} name="globe-alt" />
+    </span>
+    <span class="lui-agent-step-text">{render_slot(@step)}</span>
+    <span :if={@step[:detail]} class="lui-agent-step-detail">{@step[:detail]}</span>
+    <span :if={@step[:added] || @step[:removed]} class="lui-agent-step-lines">
+      <ins>+{@step[:added] || 0}</ins> <del>−{@step[:removed] || 0}</del>
+    </span>
+    """
+  end
+end

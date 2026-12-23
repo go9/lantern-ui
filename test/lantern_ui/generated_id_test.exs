@@ -8,6 +8,7 @@ defmodule LanternUI.GeneratedIdTest do
   defmodule Live do
     use Phoenix.LiveView
     use LanternUI
+    use LanternUI.Agent
 
     def mount(_params, _session, socket), do: {:ok, assign(socket, :tick, 0)}
     def handle_event("tick", _params, socket), do: {:noreply, update(socket, :tick, &(&1 + 1))}
@@ -73,6 +74,15 @@ defmodule LanternUI.GeneratedIdTest do
           <:actions :for={n <- 1..5} label={"Action #{n} #{@tick}"}>{n}</:actions>
         </.breadcrumb_bar>
       </section>
+      <section data-case="loading_state"><.loading_state label={"L #{@tick}"} /></section>
+      <section data-case="thinking">
+        <.thinking label={"T #{@tick}"}>
+          <:step>{@tick}</:step>
+        </.thinking>
+        <.thinking label={"T #{@tick}"}>
+          <:step>{@tick}</:step>
+        </.thinking>
+      </section>
       """
     end
   end
@@ -87,6 +97,8 @@ defmodule LanternUI.GeneratedIdTest do
     view |> element("button", "Tick") |> render_click()
     now = view |> render_click("tick") |> ids()
     assert for({name, ids} <- now, ids != before[name], do: name) == []
+    [{"id", ids} | _] = now["thinking"]
+    assert Enum.uniq(ids) == ids
   end
 
   defp ids(html) do

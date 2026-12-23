@@ -29,6 +29,7 @@ defmodule LanternUI.Components.Theme do
   (see `priv/static/lantern_ui_theme.css`). `preset="shadcn-app"` adds the dense
   app overlay on top (`data-lantern-preset="app"`, import `lantern_ui_preset_app.css`: Inter/Space Grotesk, warm
   accent, 13.5px table rows, 224px sidebar, 42px bar; see `docs/shadcn-preset.md`).
+  `preset="beautiful"` needs the CSS of `LanternUI.Agent`.
   Or set the attributes by hand on `<html>` or any subtree — no hook needed.
   """
   use Phoenix.Component
@@ -42,7 +43,7 @@ defmodule LanternUI.Components.Theme do
 
   attr(:preset, :string,
     default: nil,
-    values: ["shadcn", "shadcn-app", nil],
+    values: ["shadcn", "shadcn-app", "beautiful", nil],
     doc: "Built-in theme preset. Sets data-lantern-theme on <html> via the hook."
   )
 

@@ -1,0 +1,90 @@
+/* Tokens and keyframes for all agent components. Colors are Lantern's own, `--lantern-*`.
+ * Here is only what Lantern does not have. Every scope that sets a theme works them out again. */
+:root,
+.light,
+.dark,
+[data-lantern-theme] {
+  /* Fills for dots, bars, rings and icons, never text. */
+  --lui-agent-mark: var(--lantern-fg-subtle);
+  --lui-agent-accent: var(--lantern-accent);
+  --lui-agent-success: var(--lantern-success);
+  --lui-agent-warning: var(--lantern-warning);
+  --lui-agent-danger: var(--lantern-danger);
+
+  /* A quiet area inside a card, and a hover or selection that has to be seen on a grey page. */
+  --lui-agent-inset: color-mix(in oklab, var(--lantern-surface-sunken) 50%, var(--lantern-surface-raised));
+  --lui-agent-hover-strong: color-mix(in oklab, var(--lantern-surface-hover) 95%, var(--lantern-fg));
+
+  /* Dark layers over pictures and charts, the same in both themes. */
+  --lui-agent-dark: oklch(0.227 0.006 264.45);
+  --lui-agent-dark-fg: oklch(0.97 0.002 247.839);
+  --lui-agent-dark-muted: oklch(0.731 0.008 260.731);
+
+  /* Shadows: a hairline ring and soft layers. The second color of each pair is for dark. */
+  --lui-agent-layers-overlay:
+    0 25px 50px light-dark(rgb(0 0 0 / 0.05), transparent), 0 12px 24px light-dark(rgb(0 0 0 / 0.04), transparent),
+    0 6px 12px light-dark(rgb(0 0 0 / 0.03), transparent), 0 3px 6px light-dark(rgb(0 0 0 / 0.02), transparent),
+    0 1.5px 3px light-dark(rgb(0 0 0 / 0.02), transparent), 0 8px 28px light-dark(transparent, rgb(0 0 0 / 0.34));
+  --lui-agent-shadow-hairline: 0 0 0 1px var(--lantern-border);
+  --lui-agent-shadow-button:
+    0 0 0 1px light-dark(var(--lantern-border-strong), rgb(255 255 255 / 0.1)),
+    0 0 4px light-dark(rgb(0 0 0 / 0.04), transparent), 0 1px 2px light-dark(transparent, rgb(0 0 0 / 0.3));
+  --lui-agent-shadow-card:
+    0 0 0 1px light-dark(var(--lantern-border), rgb(255 255 255 / 0.11)),
+    0 18px 47px light-dark(rgb(0 0 0 / 0.03), transparent), 0 7.5px 19px light-dark(rgb(0 0 0 / 0.02), transparent),
+    0 4px 10.5px light-dark(rgb(0 0 0 / 0.02), transparent), 0 2.3px 5.8px light-dark(rgb(0 0 0 / 0.01), transparent),
+    0 1.2px 3.1px light-dark(rgb(0 0 0 / 0.01), transparent), 0 0.5px 1.3px light-dark(rgb(0 0 0 / 0.01), transparent),
+    0 1px 2px light-dark(transparent, rgb(0 0 0 / 0.2)), 0 2px 6px light-dark(transparent, rgb(0 0 0 / 0.2));
+  --lui-agent-shadow-raised:
+    0 0 0 1px light-dark(var(--lantern-border), rgb(255 255 255 / 0.13)),
+    0 17.54px 23.39px light-dark(rgb(0 0 0 / 0.04), transparent), 0 9.4px 12.5px light-dark(rgb(0 0 0 / 0.03), transparent),
+    0 5.25px 7px light-dark(rgb(0 0 0 / 0.02), transparent), 0 2.79px 3.72px -2px light-dark(rgb(0 0 0 / 0.01), transparent),
+    0 1.16px 1.5px light-dark(rgb(0 0 0 / 0.01), transparent), 0 2px 10px light-dark(transparent, rgb(0 0 0 / 0.22));
+  --lui-agent-shadow-overlay:
+    0 0 0 1px light-dark(var(--lantern-border), rgb(255 255 255 / 0.15)), var(--lui-agent-layers-overlay);
+  --lui-agent-shadow-field: inset 0 1px 2px light-dark(rgb(0 0 0 / 0.12), rgb(0 0 0 / 0.4));
+}
+
+:root {
+  /* Corners: chips, controls and cards are Lantern's sm, md and lg. */
+  --lui-agent-radius-window: 0.875rem;
+
+  /* Padding of a card, of a bar or a table cell, and of a row of buttons at the foot. */
+  --lui-agent-pad-card: 0.75rem;
+  --lui-agent-pad-bar: 0.625rem 0.75rem;
+  --lui-agent-pad-foot: 0.625rem;
+
+  /* Type: 14, 13, 12.5, 12, 11.5, 11 and 10.5px */
+  --lui-agent-text-lg: 0.875rem;
+  --lui-agent-text: 0.8125rem;
+  --lui-agent-text-sm: 0.78125rem;
+  --lui-agent-text-xs: 0.75rem;
+  --lui-agent-text-2xs: 0.71875rem;
+  --lui-agent-text-3xs: 0.6875rem;
+  --lui-agent-text-4xs: 0.65625rem;
+
+  /* Motion. Almost everything uses the first curve. */
+  --lui-agent-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --lui-agent-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --lui-agent-ease-link: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes lui-agent-fade { from { opacity: 0; } }
+@keyframes lui-agent-rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes lui-agent-pop { from { opacity: 0; transform: scale(0.95); } }
+@keyframes lui-agent-spin { to { transform: rotate(360deg); } }
+@keyframes lui-agent-blink { 50% { opacity: 0; } }
+@keyframes lui-agent-shimmer { from { background-position: 150% center; } to { background-position: -50% center; } }
+
+/* The one place for reduced motion. It covers every element with a `lui-agent-*` class. */
+@media (prefers-reduced-motion: reduce) {
+  [class*="lui-agent-"],
+  [class*="lui-agent-"] *,
+  [class*="lui-agent-"]::before,
+  [class*="lui-agent-"]::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

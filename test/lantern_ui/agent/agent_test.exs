@@ -1,0 +1,128 @@
+defmodule LanternUI.AgentTest do
+  use ExUnit.Case, async: true
+
+  import Phoenix.Component
+  import Phoenix.LiveViewTest, only: [rendered_to_string: 1]
+
+  alias LanternUI.Agent.Parts
+  alias LanternUI.Agent.Text
+
+  defp render(fun), do: fun.(%{__changed__: nil}) |> rendered_to_string()
+
+  test "use LanternUI.Agent goes together with use LanternUI" do
+    names = fn registry ->
+      for {_, module} <- registry, {name, %{kind: :def}} <- module.__components__(), do: name
+    end
+
+    agent = names.(LanternUI.Agent.__components__())
+    assert agent -- Enum.uniq(agent) == []
+    assert agent -- names.(LanternUI.__components__()) == agent
+
+    assert map_size(LanternUI.__all__()) ==
+             map_size(LanternUI.__components__()) + map_size(LanternUI.Agent.__components__())
+  end
+
+  test "only: and except: work as in use LanternUI" do
+    [{module, _}] =
+      Code.compile_string("""
+      defmodule LanternUI.AgentTest.Only do
+        use Phoenix.Component
+        use LanternUI.Agent, only: [:text]
+        def loading_state(_), do: :mine
+        def label(assigns), do: ~H"<.shimmer>Reading</.shimmer>"
+      end
+      """)
+
+    assert module.loading_state(nil) == :mine
+    assert rendered_to_string(module.label(%{})) =~ "lui-agent-shimmer"
+  end
+
+  test "shimmer, entity_chip and pill show their text" do
+    html =
+      render(fn assigns ->
+        ~H"""
+        <Text.shimmer class="mine" data-x="1">Reading</Text.shimmer>
+        <Text.entity_chip name="Ada Lovelace" color="success" class={nil} />
+        <Text.pill color="warning" dot>Late</Text.pill>
+        <Text.pill color={nil} class={nil}>7 days</Text.pill>
+        """
+      end)
+      |> Floki.parse_fragment!()
+
+    assert html |> Floki.find("span.lui-agent-shimmer.mine[data-x]") |> Floki.text() == "Reading"
+    chip = Floki.find(html, ~s(.lui-agent-entity[data-color="success"]))
+    assert Floki.text(chip) == "AAda Lovelace"
+    assert chip |> Floki.find("[aria-hidden]") |> Floki.text() == "A"
+
+    assert html |> Floki.find(~s(.lui-agent-pill-dot[data-color="warning"])) |> Floki.text() =~
+             "Late"
+
+    assert html
+           |> Floki.find(~s{.lui-agent-pill[data-color="neutral"]:not(.lui-agent-pill-dot)})
+           |> Floki.text() =~ "7 days"
+  end
+
+  test "clock writes tenths of a second and minutes" do
+    assert Parts.clock(0, "tenths") == "0.0s"
+    assert Parts.clock(3_449, "tenths") == "3.4s"
+    assert Parts.clock(62_300, "tenths") == "1m 2.3s"
+    assert Parts.clock(65_000, "clock") == "1:05"
+  end
+
+  test "since counts from a time, never below zero" do
+    assert Parts.since(nil) == 0
+    assert Parts.since(DateTime.add(DateTime.utc_now(), 60)) == 0
+    assert Parts.since(DateTime.add(DateTime.utc_now(), -60)) in 60_000..61_000
+  end
+
+  test "the parts with a hook tell it what it needs" do
+    html =
+      render(fn assigns ->
+        ~H"""
+        <Parts.timer id="t" ms={65_000} format="clock" down />
+        <Parts.stream_text id="s" text="Two <b>" streaming />
+        <Parts.reveal id="r" open={false}>More</Parts.reveal>
+        <Parts.glide id="g" role="list"><i data-glide-row>One</i></Parts.glide>
+        """
+      end)
+      |> Floki.parse_fragment!()
+
+    assert [_] =
+             Floki.find(
+               html,
+               ~s(#t[role="timer"][data-down][data-ms="65000"][phx-hook="LanternAgentTimer"])
+             )
+
+    assert html |> Floki.find("#t") |> Floki.text() == "1:05"
+
+    assert [_] =
+             Floki.find(html, ~s(#s[data-text="Two <b>"][data-streaming][phx-update="ignore"]))
+
+    assert html |> Floki.find("#s") |> Floki.text() == "Two <b>"
+    assert [_] = Floki.find(html, ~s(#r[data-open="false"][phx-hook="LanternAgentHeight"]))
+    assert [_] = Floki.find(html, ~s(#g[role="list"][phx-hook="LanternAgentGlide"]))
+  end
+
+  test "segments are radio buttons with the chosen one checked" do
+    html =
+      render(fn assigns ->
+        ~H"""
+        <Parts.segments
+          id="view"
+          label="View"
+          options={[{"Code", "code"}, {"Preview", "preview"}]}
+          value="preview"
+          on_change="view"
+        />
+        """
+      end)
+      |> Floki.parse_fragment!()
+
+    assert [_] = Floki.find(html, ~s([role="radiogroup"][aria-label="View"]))
+
+    assert html |> Floki.find(~s([role="radio"][aria-checked="true"])) |> Floki.text() =~
+             "Preview"
+
+    assert html |> Floki.find("#view") |> Floki.attribute("style") |> hd() =~ "--i: 1"
+  end
+end
