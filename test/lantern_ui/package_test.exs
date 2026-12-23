@@ -5,8 +5,8 @@ defmodule LanternUI.PackageTest do
 
   test "asks for a LiveView that has the APIs the components use" do
     {:phoenix_live_view, requirement} = List.keyfind(@project[:deps], :phoenix_live_view, 0)
-    refute Version.match?("1.0.18", requirement)
-    assert Version.match?("1.1.0", requirement)
+    refute Version.match?("1.1.0", requirement)
+    assert Version.match?("1.1.1", requirement)
   end
 
   test "ships its license and the notice of every library in the bundles" do

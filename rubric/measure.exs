@@ -1,0 +1,404 @@
+# Q10 and Q11: MIX_ENV=test mix run rubric/measure.exs [file stem ...]
+# Each scenario renders one component, then changes one attr or one item and measures what
+# LiveView would send. Q10: at most 1,000 B or 10 % of the first render, whichever is larger.
+# Q11: at most 2,000 B for the control plus 400 B for each repeated item.
+defmodule Rubric.Measure do
+  use Phoenix.Component
+  use LanternUI
+  alias Phoenix.LiveView.{Diff, Socket}
+
+  @base %{n: "one", on: false, v: "a", errors: [], date: ~D[2026-12-01], page: 1, type: :line}
+
+  # {file stem, repeated items, [what changes: new assigns], more first assigns}
+  defp scenarios do
+    options = for i <- 1..50, do: {"Country #{i}", "c#{i}"}
+    rows = for i <- 1..50, do: %{id: i, name: "Row #{i}", qty: i, status: "ok"}
+
+    meta = %{
+      flop: %{order_by: [], order_directions: []},
+      params: %{},
+      current_page: 1,
+      total_pages: 4,
+      page_size: 50,
+      total_count: 200
+    }
+
+    [
+      {"button", 0, text: %{n: "two"}, disabled: %{on: true}},
+      {"dropdown", 10, label: %{n: "two"}},
+      {"menu", 10, label: %{n: "two"}},
+      {"kbd", 0, keys: %{n: "two"}},
+      {"form", 0, value: %{v: "b"}, error: %{errors: ["is invalid"]}},
+      {"textarea", 0, value: %{v: "b"}, error: %{errors: ["is invalid"]}},
+      {"select", 50, [value: %{v: "c2"}, disabled: %{on: true}], %{v: "c1", options: options}},
+      {"autocomplete", 50, [value: %{v: "c2"}, disabled: %{on: true}],
+       %{v: "c1", options: options}},
+      {"checkbox", 0, checked: %{on: true}},
+      {"radio", 5, value: %{v: "r2"}, label: %{n: "two"}},
+      {"switch", 0, checked: %{on: true}, label: %{n: "two"}},
+      {"color_input", 0, value: %{v: "#ffffff"}},
+      {"slider", 0, value: %{page: 2}},
+      {"calendar", 42, selected: %{date: ~D[2026-12-02]}},
+      {"date_picker", 0, value: %{date: ~D[2026-12-02]}},
+      {"datetime_field", 0, value: %{date: ~D[2026-12-02]}},
+      {"data_table", 50,
+       [
+         one_row: %{rows: List.update_at(rows, 10, &%{&1 | qty: 999})},
+         page: %{meta: %{meta | current_page: 2}}
+       ], %{rows: rows, meta: meta}},
+      {"table", 50, [one_row: %{rows: List.update_at(rows, 10, &%{&1 | qty: 999})}],
+       %{rows: rows}},
+      {"sortable", 10, one_item: %{n: "two"}},
+      {"list_row", 0, title: %{n: "two"}},
+      {"description_list", 5, one_item: %{n: "two"}},
+      {"pagination", 7, page: %{page: 2}},
+      {"charts", 270, [type: %{type: :area}], %{series: series()}},
+      {"stat", 0, value: %{n: "two"}},
+      {"timeline", 5, one_item: %{n: "two"}},
+      {"log_view", 20, one_line: %{n: "two"}},
+      {"progress", 0, value: %{page: 2}},
+      {"alert", 0, title: %{n: "two"}},
+      {"toast", 0, position: %{n: "two"}},
+      {"badge", 0, text: %{n: "two"}},
+      {"state_glyph", 0, label: %{n: "two"}},
+      {"empty_state", 0, title: %{n: "two"}},
+      {"skeleton", 0, label: %{n: "two"}},
+      {"loading", 0, label: %{n: "two"}},
+      {"icon", 0, class: %{n: "two"}},
+      {"modal", 0, body: %{n: "two"}, open: %{on: true}},
+      {"alert_dialog", 0, body: %{n: "two"}, open: %{on: true}},
+      {"sheet", 0, body: %{n: "two"}, open: %{on: true}},
+      {"command", 10, one_item: %{n: "two"}, open: %{on: true}},
+      {"popover", 0, body: %{n: "two"}},
+      {"tooltip", 0, value: %{n: "two"}},
+      {"layout", 10, one_item: %{n: "two"}},
+      {"tabs", 3, active: %{v: "b"}, body: %{n: "two"}},
+      {"breadcrumb", 3, one_item: %{n: "two"}},
+      {"accordion", 5, body: %{n: "two"}},
+      {"card", 0, title: %{n: "two"}},
+      {"separator", 0, text: %{n: "two"}},
+      {"message", 0, body: %{n: "two"}},
+      {"message_scroller", 10, one_item: %{n: "two"}},
+      {"avatar", 0, initials: %{n: "two"}},
+      {"theme", 0, preset: %{n: "two"}},
+      {"tree", 20, one_item: %{n: "two"}}
+    ]
+  end
+
+  defp series do
+    for s <- 1..3 do
+      points = for i <- 1..90, do: %{x: i, y: :math.sin(i / 9 + s) * 50 + s * 10}
+      %{id: "s#{s}", label: "S#{s}", points: points}
+    end
+  end
+
+  defp html("button", assigns),
+    do: ~H|<.button variant="solid" disabled={@on}>Save {@n}</.button>|
+
+  defp html("badge", assigns), do: ~H|<.badge color="success">{@n}</.badge>|
+  defp html("form", assigns), do: ~H|<.input name="q" label="Name" value={@v} errors={@errors} />|
+
+  defp html("textarea", assigns),
+    do: ~H|<.textarea name="q" label="Name" value={@v} errors={@errors} />|
+
+  defp html("checkbox", assigns),
+    do: ~H|<.checkbox id="c" name="c" label="Agree" checked={@on} />|
+
+  defp html("switch", assigns), do: ~H|<.switch id="sw" name="sw" label={@n} checked={@on} />|
+
+  defp html("color_input", assigns),
+    do: ~H|<.color_input id="ci" name="c" label="Color" value={@v} />|
+
+  defp html("slider", assigns), do: ~H|<.slider id="sl" name="s" label="Volume" value={@page} />|
+  defp html("calendar", assigns), do: ~H|<.calendar id="cal" selected={@date} />|
+
+  defp html("date_picker", assigns),
+    do: ~H|<.date_picker id="dp" name="d" label="Date" value={@date} />|
+
+  defp html("kbd", assigns), do: ~H|<.kbd keys={["⌘", @n]} />|
+  defp html("stat", assigns), do: ~H|<.stat_card id="st" label="Revenue" value={@n} />|
+  defp html("alert", assigns), do: ~H|<.alert id="al" color="info" title={@n} />|
+  defp html("toast", assigns), do: ~H|<.toast_group id="to" data-name={@n} />|
+  defp html("progress", assigns), do: ~H|<.progress value={@page} label="Upload" />|
+  defp html("state_glyph", assigns), do: ~H|<.status_glyph status="done" label={@n} />|
+
+  defp html("empty_state", assigns),
+    do: ~H|<.empty_state icon="folder" title={@n}>Nothing yet</.empty_state>|
+
+  defp html("skeleton", assigns), do: ~H|<.skeleton label={@n} />|
+  defp html("loading", assigns), do: ~H|<.loading label={@n} />|
+  defp html("icon", assigns), do: ~H|<.icon name="check" class={@n} />|
+  defp html("modal", assigns), do: ~H|<.modal id="m" open={@on}>Body {@n}</.modal>|
+  defp html("sheet", assigns), do: ~H|<.sheet id="sh" title="Edit" open={@on}>Body {@n}</.sheet>|
+  defp html("tooltip", assigns), do: ~H|<.tooltip id="tt" value={@n}><span>x</span></.tooltip>|
+  defp html("separator", assigns), do: ~H|<.separator text={@n} />|
+  defp html("avatar", assigns), do: ~H|<.avatar initials={@n} />|
+  defp html("theme", assigns), do: ~H|<.theme id="th" preset={@n} />|
+
+  defp html("charts", assigns),
+    do: ~H|<.time_series_chart id="ch" type={@type} series={@series} />|
+
+  defp html("list_row", assigns), do: ~H|<.list_row title={@n} identifier="#1" navigate="/1" />|
+
+  defp html("select", assigns),
+    do:
+      ~H|<.select id="s" name="s" label="Country" options={@options} value={@v} disabled={@on} />|
+
+  defp html("autocomplete", assigns) do
+    ~H|<.autocomplete id="ac" name="s" label="Country" options={@options} value={@v} disabled={@on} />|
+  end
+
+  defp html("datetime_field", assigns),
+    do: ~H|<.datetime_field id="df" name="d" mode={:date} value={to_string(@date)} />|
+
+  defp html("pagination", assigns),
+    do:
+      ~H|<.pagination id="pg" meta={%{current_page: @page, total_pages: 7}} patch_fn={&"/?p=#{&1.page}"} />|
+
+  defp html("card", assigns), do: ~H|<.card title={@n} description="Text">Body</.card>|
+
+  defp html("dropdown", assigns) do
+    ~H"""
+    <.dropdown id="dd" label={@n}>
+      <.dropdown_button :for={i <- 1..10}>Item {i}</.dropdown_button>
+    </.dropdown>
+    """
+  end
+
+  defp html("menu", assigns) do
+    ~H"""
+    <.menu id="mn" label={@n}>
+      <.menu_item :for={i <- 1..10}>Item {i}</.menu_item>
+    </.menu>
+    """
+  end
+
+  defp html("radio", assigns) do
+    ~H"""
+    <.radio id="ra" name="r" value={@v} label={@n}>
+      <:radio :for={i <- 1..5} value={"r#{i}"} label={"Option #{i}"} />
+    </.radio>
+    """
+  end
+
+  defp html("table", assigns) do
+    ~H"""
+    <.table>
+      <.table_head>
+        <:col>Name</:col><:col>Qty</:col>
+      </.table_head>
+      <.table_body>
+        <.table_row :for={r <- @rows}>
+          <:cell>{r.name}</:cell><:cell>{r.qty}</:cell>
+        </.table_row>
+      </.table_body>
+    </.table>
+    """
+  end
+
+  defp html("data_table", assigns) do
+    ~H"""
+    <.data_table id="dt" rows={@rows} meta={@meta} path="/x">
+      <:col :let={r} label="Name" field={:name} sortable>{r.name}</:col>
+      <:col :let={r} label="Qty" field={:qty} sortable>{r.qty}</:col>
+      <:col :let={r} label="Status">{r.status}</:col>
+    </.data_table>
+    """
+  end
+
+  defp html("sortable", assigns) do
+    ~H"""
+    <.sortable id="so" key="list">
+      <div :for={i <- 1..10} id={"so-#{i}"} data-sortable-id={i}>
+        Item {if i == 5, do: @n, else: i}
+      </div>
+    </.sortable>
+    """
+  end
+
+  defp html("description_list", assigns) do
+    ~H"""
+    <.description_list>
+      <:item :for={i <- 1..5} label={"Label #{i}"}>{if i == 3, do: @n, else: i}</:item>
+    </.description_list>
+    """
+  end
+
+  defp html("timeline", assigns) do
+    ~H"""
+    <.timeline>
+      <.timeline_item
+        :for={i <- 1..5}
+        status={:done}
+        label="Deployed"
+        at="2h ago"
+        title={if i == 3, do: @n, else: "Step #{i}"}
+      />
+    </.timeline>
+    """
+  end
+
+  defp html("log_view", assigns) do
+    ~H"""
+    <.log_view id="lv" label="Log">
+      <.log_line :for={i <- 1..20} at="12:00:00" severity={:info}>
+        {if i == 3, do: @n, else: "Line #{i}"}
+      </.log_line>
+    </.log_view>
+    """
+  end
+
+  defp html("alert_dialog", assigns) do
+    ~H"""
+    <.alert_dialog id="ad" open={@on}>
+      <:title>Delete?</:title>
+      <:description>Body {@n}</:description>
+      <:cancel>Cancel</:cancel>
+      <:action>Delete</:action>
+    </.alert_dialog>
+    """
+  end
+
+  defp html("command", assigns) do
+    ~H"""
+    <.command id="cm" open={@on}>
+      <.command_item :for={i <- 1..10} value={"#{i}"}>{if i == 3, do: @n, else: i}</.command_item>
+    </.command>
+    """
+  end
+
+  defp html("popover", assigns) do
+    ~H"""
+    <.popover id="po">
+      <button>Open</button><:content>Body {@n}</:content>
+    </.popover>
+    """
+  end
+
+  defp html("layout", assigns) do
+    ~H"""
+    <.app_shell id="sh">
+      <:brand>App</:brand>
+      <:sidebar>
+        <.nav_item :for={i <- 1..10} label={if i == 3, do: @n, else: "Page #{i}"} navigate="/" />
+      </:sidebar>
+      Body
+    </.app_shell>
+    """
+  end
+
+  defp html("tabs", assigns) do
+    ~H"""
+    <.tabs id="t">
+      <.tabs_list active_tab={@v}>
+        <:tab name="a">A</:tab><:tab name="b">B</:tab><:tab name="c">C</:tab>
+      </.tabs_list>
+      <.tabs_panel name="a" active={@v == "a"}>A {@n}</.tabs_panel>
+    </.tabs>
+    """
+  end
+
+  defp html("breadcrumb", assigns) do
+    ~H"""
+    <.breadcrumb>
+      <:item navigate="/">Home</:item><:item navigate="/a">{@n}</:item><:item current>Here</:item>
+    </.breadcrumb>
+    """
+  end
+
+  defp html("accordion", assigns) do
+    ~H"""
+    <.accordion id="ac">
+      <.accordion_item :for={i <- 1..5} id={"ac-#{i}"}>
+        <:header>H {i}</:header><:panel>P {@n}</:panel>
+      </.accordion_item>
+    </.accordion>
+    """
+  end
+
+  defp html("message", assigns) do
+    ~H"""
+    <.message>
+      <:header>Ada</:header>{@n}
+    </.message>
+    """
+  end
+
+  defp html("message_scroller", assigns) do
+    ~H"""
+    <.message_scroller id="ms" label="Chat">
+      <.message_scroller_item :for={i <- 1..10} id={"ms-#{i}"}>
+        {if i == 3, do: @n, else: "Message #{i}"}
+      </.message_scroller_item>
+    </.message_scroller>
+    """
+  end
+
+  defp html("tree", assigns) do
+    ~H"""
+    <.tree id="tr" label="Files">
+      <.tree_item :for={i <- 1..20} id={"tr-#{i}"} label={if i == 5, do: @n, else: "Node #{i}"} />
+    </.tree>
+    """
+  end
+
+  def run(only) do
+    for scenario <- scenarios(), stem = elem(scenario, 0), only == [] or stem in only do
+      {stem, items, changes, extra} =
+        case scenario do
+          {stem, items, changes} -> {stem, items, changes, %{}}
+          full -> full
+        end
+
+      measure(stem, items, changes, Map.merge(@base, extra))
+      stem
+    end
+    |> then(&(only -- &1))
+    |> Enum.each(&IO.puts("#{&1}: no scenario in measure.exs, so Q10 and Q11 are no"))
+  end
+
+  defp measure(stem, items, changes, assigns) do
+    first = html(stem, Map.put(assigns, :__changed__, nil))
+    bytes = first |> Phoenix.HTML.Safe.to_iodata() |> IO.iodata_length()
+
+    {diff, prints, components} =
+      Diff.render(%Socket{}, first, Diff.new_fingerprints(), Diff.new_components())
+
+    payload = size(diff)
+    limit = max(1000, div(payload, 10))
+
+    patches =
+      for {what, change} <- changes do
+        changed = Map.new(change, fn {key, _} -> {key, true} end)
+        rendered = html(stem, assigns |> Map.merge(change) |> Map.put(:__changed__, changed))
+        {diff, _, _} = Diff.render(%Socket{}, rendered, prints, components)
+        {what, size(diff)}
+      end
+
+    sent = Enum.map_join(patches, ", ", fn {what, bytes} -> "#{what} #{bytes} B" end)
+    small? = Enum.all?(patches, fn {_, bytes} -> bytes <= limit end)
+    IO.puts("Q10 #{stem}: #{sent}; first #{payload} B, limit #{limit} B -> #{verdict(small?)}")
+
+    budget = 2000 + 400 * items
+    what = if items > 0, do: " with #{items} items"
+    IO.puts("Q11 #{stem}: #{bytes} B#{what}, limit #{budget} B -> #{verdict(bytes <= budget)}")
+  end
+
+  defp verdict(true), do: "yes"
+  defp verdict(false), do: "no"
+
+  # Bytes of a diff as sent, near enough: 4 B for each key and its punctuation.
+  defp size(%{} = map), do: Enum.reduce(map, 0, fn {_, value}, sum -> sum + 4 + size(value) end)
+  defp size(text) when is_binary(text), do: byte_size(text)
+  defp size(value) when is_number(value) or is_atom(value), do: 2
+
+  defp size(list) when is_list(list) do
+    IO.iodata_length(list)
+  rescue
+    ArgumentError -> list |> Enum.map(&size/1) |> Enum.sum()
+  end
+
+  defp size(tuple) when is_tuple(tuple), do: tuple |> Tuple.to_list() |> size()
+end
+
+Rubric.Measure.run(System.argv())

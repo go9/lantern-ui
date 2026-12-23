@@ -32,7 +32,7 @@ defmodule LanternUI.MixProject do
 
   defp deps do
     [
-      {:phoenix_live_view, "~> 1.1"},
+      {:phoenix_live_view, "~> 1.1 and >= 1.1.1"},
       {:jason, "~> 1.0"},
       {:floki, ">= 0.30.0", only: :test},
       # live_isolated/2 needs it

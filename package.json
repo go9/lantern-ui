@@ -28,6 +28,7 @@
     "@zag-js/tooltip": "^1.44.0",
     "@zag-js/types": "^1.44.0",
     "@zag-js/vanilla": "^1.44.0",
+    "axe-core": "^4.14.1",
     "esbuild": "^0.25.9",
     "jsdom": "^26.1.0",
     "puppeteer-core": "^25.13.0"
