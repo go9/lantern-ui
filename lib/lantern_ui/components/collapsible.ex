@@ -27,6 +27,14 @@ defmodule LanternUI.Components.Collapsible do
         Paid, packed and shipped.
       </.collapsible>
 
+  `subtitle` says in short what is inside, and `:trailing` stands at the end of the line:
+
+      <.collapsible subtitle="3 people and 2 teams">
+        <:header><.icon name="eye" />Who may read it</:header>
+        <:trailing><.badge size="sm" color="warning">1 changed</.badge></:trailing>
+        Mira, Jonas and Ada.
+      </.collapsible>
+
   `variant="quiet"` is a small line of text without a box, for details inside other content:
 
       <.collapsible variant="quiet">
@@ -38,6 +46,11 @@ defmodule LanternUI.Components.Collapsible do
     default: "card",
     values: ~w(card quiet),
     doc: "A box, or only a line of text."
+  )
+
+  attr(:subtitle, :string,
+    default: nil,
+    doc: "Grey words after the header. They end in … when there is no room."
   )
 
   attr(:open, :boolean,
@@ -53,6 +66,7 @@ defmodule LanternUI.Components.Collapsible do
   attr(:class, :any, default: nil, doc: "Extra classes.")
   attr(:rest, :global, doc: "HTML attributes for the `<details>`.")
   slot(:header, required: true, doc: "The line that is always there.")
+  slot(:trailing, doc: "At the end of the line, such as a badge.")
   slot(:inner_block, required: true, doc: "What it shows or hides.")
 
   def collapsible(assigns) do
@@ -67,6 +81,8 @@ defmodule LanternUI.Components.Collapsible do
     >
       <summary class="lui-accordion-trigger">
         <span class="lui-accordion-title">{render_slot(@header)}</span>
+        <span :if={@subtitle} class="lui-accordion-subtitle">{@subtitle}</span>
+        <span :if={@trailing != []} class="lui-accordion-trailing">{render_slot(@trailing)}</span>
         <span class="lui-accordion-icon" aria-hidden="true"></span>
       </summary>
       <div class="lui-accordion-body">{render_slot(@inner_block)}</div>
