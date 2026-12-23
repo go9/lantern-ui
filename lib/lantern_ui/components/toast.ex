@@ -8,7 +8,7 @@ defmodule LanternUI.Components.Toast do
   alias LanternUI.Class
 
   @doc """
-  The stack of toasts. Pass `flash` and the `:info` and `:error` flashes show here too.
+  Toast messages in one stack. Pass `flash` and the `:info` and `:error` flashes show here too.
 
       <.toast_group flash={@flash} />
 
