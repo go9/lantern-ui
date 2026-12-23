@@ -133,13 +133,14 @@ class FakeDocument {
   }
   removeEventListener(type, listener) { this.listeners.get(type)?.delete(listener) }
   emit(type, target, extra = {}) {
-    const event = { target, key: extra.key }
+    const event = { target, key: extra.key, preventDefault() {} }
     for (const listener of [...(this.listeners.get(type) || [])]) listener(event)
   }
   count(type) { return this.listeners.get(type)?.size || 0 }
 }
 
 globalThis.document = new FakeDocument()
+globalThis.window = new FakeDocument()
 
 function option(id, label, value, selected = false) {
   const element = new FakeElement({ id, part: "option", label, text: label })
@@ -173,6 +174,7 @@ function chrome({ inputValue = "", hiddenValue = "", options = [], emptyTemplate
 function fixture({ server = false, debounce = 8, threshold = 0, inputValue = "", hiddenValue = "", options = [] } = {}) {
   document.activeElement = null
   document.listeners.clear()
+  window.listeners.clear()
   const root = new FakeElement({ id: "search-ac" })
   root.dataset.searchThreshold = String(threshold)
   root.dataset.searchMode = "contains"
@@ -343,7 +345,7 @@ test("keyboard select, Escape, active descendant, and clear emit form events", (
 
   state.hook.show()
   state.input.value = "dangling"
-  state.root.emit("keydown", state.input, { key: "Escape" })
+  window.emit("keydown", state.input, { key: "Escape" })
   assert.equal(state.input.value, "Ada")
   assert.equal(state.input.hasAttribute("aria-activedescendant"), false)
 

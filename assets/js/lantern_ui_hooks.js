@@ -15,7 +15,7 @@
 // (viewBox coordinates) and paints the hover layer. No chart library, no React.
 
 import { computePosition, flip, offset, shift, size, autoUpdate } from "@floating-ui/dom"
-import { enterLayer, leaveLayer, FLOATING } from "./layer.js"
+import { enterLayer, leaveLayer, topLayer, FLOATING } from "./layer.js"
 import { installBehaviours } from "./behaviours.js"
 
 export { installBehaviours }
@@ -700,18 +700,24 @@ function trapFocus(container, initialFocusSelector = null) {
 // Call `cb` on Escape or on a pointerdown outside `el` (and outside the
 // optional `anchor`). Returns a release function.
 function onDismiss(el, cb, { anchor = null } = {}) {
+  // Window capture runs before Zag's own listener. preventDefault marks the key
+  // as used: Zag and the other layers then leave it alone.
   const onKey = (e) => {
-    if (e.key === "Escape") cb("escape")
+    if (e.key !== "Escape" || e.isComposing || e.defaultPrevented) return
+    const top = topLayer()
+    if (top && top !== el && !top.contains(el)) return
+    e.preventDefault()
+    cb("escape")
   }
   const onPointer = (e) => {
     if (el.contains(e.target)) return
     if (anchor && anchor.contains(e.target)) return
     cb("outside")
   }
-  document.addEventListener("keydown", onKey)
+  window.addEventListener("keydown", onKey, true)
   document.addEventListener("pointerdown", onPointer)
   return () => {
-    document.removeEventListener("keydown", onKey)
+    window.removeEventListener("keydown", onKey, true)
     document.removeEventListener("pointerdown", onPointer)
   }
 }
@@ -1425,7 +1431,7 @@ const LanternSidebar = {
     // Capture phase: a menu inside the drawer has not closed itself yet, so
     // its open state still says this Escape belongs to it.
     this.onKey = (e) => {
-      if (e.key !== "Escape" || !this.navOpen || otherLayerOpen(this.el)) return
+      if (e.key !== "Escape" || e.defaultPrevented || !this.navOpen || otherLayerOpen(this.el)) return
       this.setNav(false)
     }
     document.addEventListener("keydown", this.onKey, true)
@@ -2057,7 +2063,7 @@ const LanternAutocomplete = {
     if (!this.panel || !this.control) return
     this.dismissRelease = onDismiss(
       this.panel,
-      (reason) => this.hide({ refocus: false, restore: reason === "outside" }),
+      (reason) => this.hide({ refocus: reason === "escape", restore: true }),
       { anchor: this.control }
     )
   },
@@ -2248,12 +2254,6 @@ const LanternAutocomplete = {
 
   onKey(e) {
     if (e.target !== this.input || !this.input || this.input.disabled) return
-    if (e.key === "Escape" && this.open) {
-      e.preventDefault()
-      e.stopPropagation()
-      this.hide({ restore: true })
-      return
-    }
     if (!["ArrowDown", "ArrowUp", "Enter"].includes(e.key)) return
     if (!this.open) this.show()
 
@@ -2513,7 +2513,7 @@ const LanternTableChrome = {
       const owner = e.target?.closest?.('[data-expandable="true"]')
       if (owner && owner !== this.el) return
       if (!owner && e.__lanternTableExpandHandled) return
-      if (e.key === "Escape" && this.expanded) {
+      if (e.key === "Escape" && this.expanded && !e.defaultPrevented) {
         // Focused controls and open popovers/dialogs get first use of Escape.
         if (e.target?.closest?.(
           'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="dialog"], [role="menu"], [role="listbox"], [data-part="content"], [data-part="positioner"], [aria-expanded="true"]'
