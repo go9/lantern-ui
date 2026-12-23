@@ -1,3 +1,4 @@
+import { onEscape } from "../js/layer.js"
 import { moveMark } from "./parts.js"
 
 export const LanternAgentSidebar = {
@@ -21,16 +22,27 @@ export const LanternAgentSidebar = {
       const open = list.querySelector("[data-active]")
       moveMark(list.querySelector(".lui-agent-glide-mark"), open?.offsetParent ? open : undefined)
     })
-    this.field?.addEventListener("keydown", (e) => {
-      if (e.key !== "Escape" || e.isComposing) return
-      e.preventDefault()
+    this.release = onEscape(this.el, () => {
+      const form = this.field?.form
+      if (!this.el.hasAttribute("data-searching") || !form?.contains(document.activeElement)) return false
       this.search(false)
     })
     this.field?.form.addEventListener("submit", (e) => e.preventDefault())
   },
 
+  beforeUpdate() {
+    this.focused = this.el.contains(document.activeElement) && document.activeElement
+  },
+
   updated() {
     this.filter()
+    // LiveView moves a row to its new place, and that takes the focus off it.
+    if (this.focused && document.activeElement === document.body)
+      (this.focused.isConnected ? this.focused : this.part("fold"))?.focus({ preventScroll: true })
+  },
+
+  destroyed() {
+    this.release()
   },
 
   part(name) {

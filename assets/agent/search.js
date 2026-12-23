@@ -1,3 +1,4 @@
+import { onEscape } from "../js/layer.js"
 import { Choices } from "./choices.js"
 
 export const LanternAgentSearch = {
@@ -10,9 +11,9 @@ export const LanternAgentSearch = {
       this.list.point(this.field.value.trim() ? this.list.shown()[0] : undefined)
       this.say()
     })
-    this.field.addEventListener("keydown", (e) => {
-      if (this.list.key(e) || e.key !== "Escape" || !this.field.value) return
-      e.preventDefault()
+    this.field.addEventListener("keydown", (e) => this.list.key(e))
+    this.release = onEscape(this.el, () => {
+      if (!this.field.value || document.activeElement !== this.field) return false
       this.write("")
     })
     this.el.addEventListener("pointerleave", () => this.list.point())
@@ -29,6 +30,10 @@ export const LanternAgentSearch = {
     this.filter()
     this.list.point(this.list.current())
     this.say()
+  },
+
+  destroyed() {
+    this.release()
   },
 
   write(text) {

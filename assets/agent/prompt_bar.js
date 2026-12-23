@@ -1,9 +1,11 @@
-import { enterLayer, leaveLayer } from "../js/layer.js"
+import { enterLayer, isComposing, leaveLayer, onEscape } from "../js/layer.js"
 import { Choices } from "./choices.js"
 import { calm } from "./parts.js"
 
 const TOKEN = /(^|\s)([@/])([\p{L}\p{N}_-]*)$/u // the @word or /word before the caret
 const NARROW = 140 // a field with less room than this gets a line of its own
+// Pressing these leaves the focus, and the keyboard of a phone, as it is.
+const QUIET = '[data-part="plus"], [data-part="stop"], [data-part="file"] button, [type="submit"]'
 
 // Works without HTTPS too, where crypto.randomUUID does not exist.
 const uuid = () =>
@@ -30,8 +32,7 @@ export const LanternAgentPrompt = {
     // After `keyup` and `click` the caret may be somewhere else.
     for (const type of ["keyup", "click"]) this.field.addEventListener(type, () => this.suggest())
     el.addEventListener("focusout", ({ relatedTarget }) => el.contains(relatedTarget) || this.close())
-    // The plus button leaves the focus in the field.
-    el.addEventListener("mousedown", (e) => e.target.closest('[data-part="plus"]') && e.preventDefault())
+    el.addEventListener("mousedown", (e) => e.target.closest(QUIET) && e.preventDefault())
     el.addEventListener("click", (e) => this.click(e))
     el.addEventListener("submit", (e) => this.submit(e))
     el.addEventListener("phx:push", (e) => this.pushed(e))
@@ -48,11 +49,17 @@ export const LanternAgentPrompt = {
     this.sync()
   },
 
+  beforeUpdate() {
+    if (!this.field.disabled) this.focused = this.el.contains(document.activeElement)
+  },
+
   updated() {
     const { value } = this.box.dataset
     if (value !== this.value && document.activeElement !== this.field) this.field.value = value ?? ""
     this.value = value
     this.sync()
+    // Stop, a file or the field itself had the focus, and is gone or was disabled.
+    if (this.focused && document.activeElement === document.body) this.field.focus()
   },
 
   // The connection was lost, and with it the answer to what was sent. The text is still here.
@@ -154,6 +161,14 @@ export const LanternAgentPrompt = {
       this.filter()
       this.list.point(this.list.current())
     }
+    this.tell()
+  },
+
+  // The plus button is for the sources only, and without any it just picks files.
+  tell() {
+    const plus = this.part("plus")
+    if (plus?.hasAttribute("aria-expanded"))
+      plus.setAttribute("aria-expanded", String(this.menu?.id === `${this.el.id}-sources`))
   },
 
   filter() {
@@ -172,19 +187,23 @@ export const LanternAgentPrompt = {
     menu.hidden = false
     enterLayer(menu)
     this.field.setAttribute("aria-controls", `${menu.id}-list`)
-    this.part("plus")?.setAttribute("aria-expanded", "true")
+    this.release = onEscape(menu, () => {
+      this.dismissed = true
+      this.close()
+    })
     this.position()
   },
 
   close() {
     this.plus = false
     if (!this.menu) return
+    this.release()
     leaveLayer(this.menu)
     this.menu.hidden = true
     this.menu = this.typed = null
     this.field.removeAttribute("aria-controls")
     this.field.removeAttribute("aria-activedescendant")
-    this.part("plus")?.setAttribute("aria-expanded", "false")
+    this.tell()
   },
 
   // Over the bar, or under it when there is more room.
@@ -203,14 +222,9 @@ export const LanternAgentPrompt = {
   },
 
   key(e) {
-    if (e.isComposing || e.keyCode === 229) return // 229: Safari, on the Enter that ends a composition
+    if (isComposing(e)) return
     if (this.menu && (e.key === "Tab" ? this.takeWithTab(e) : this.list.key(e))) return
-    if (e.key === "Escape" && this.menu) {
-      e.preventDefault()
-      e.stopPropagation()
-      this.dismissed = true
-      this.close()
-    } else if (e.key === "Enter" && !e.shiftKey) {
+    if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault()
       if (this.canSend()) this.el.requestSubmit()
     }
@@ -280,7 +294,7 @@ export const LanternAgentPrompt = {
     if (this.message !== message) this.box.querySelector('[name="message_id"]').value = uuid()
     this.message = message
     // LiveView takes the focus away until the answer is here. A finger on Send does not ask for the keyboard.
-    if (document.activeElement === this.field || window.matchMedia("(pointer: fine)").matches)
+    if (this.el.contains(document.activeElement) || window.matchMedia("(pointer: fine)").matches)
       setTimeout(() => this.field.focus())
   },
 

@@ -234,6 +234,69 @@ test("a patch keeps the menu, its filter and the row", () =>
     assert.equal(field.getAttribute("aria-activedescendant"), "s2")
   }))
 
+test("a row that comes in front does not move the choice", () =>
+  bar(({ hook, field, write, open }) => {
+    write("@s")
+    keydown(field, "ArrowDown")
+    // The ids go by place, so LiveView gives the old ones to other rows.
+    open().querySelector('[role="listbox"]').innerHTML = ["New", "Mail", "Sales data", "Sheets"].map((name, i) => option(`s${i}`, name)).join("")
+    hook.updated()
+    assert.equal(field.getAttribute("aria-activedescendant"), "s3", "still Sheets")
+  }))
+
+test("the plus button says what is open, also after a patch", () =>
+  bar(({ hook, field, write, document }) => {
+    const plus = document.querySelector('[data-part="plus"]')
+    const said = () => plus.getAttribute("aria-expanded")
+    write("@")
+    assert.equal(said(), "true")
+    plus.setAttribute("aria-expanded", "false") // as the server renders it
+    hook.updated()
+    assert.equal(said(), "true")
+    write("/c")
+    assert.equal(said(), "false", "these are the commands")
+    keydown(field, "Escape")
+    assert.equal(said(), "false")
+    plus.removeAttribute("aria-expanded") // it only picks files
+    write("/")
+    assert.equal(said(), null)
+  }))
+
+test("the focus goes to the field when what had it is gone, and comes back to it after a disabled moment", () =>
+  bar(({ hook, el, field, document }) => {
+    const box = document.querySelector(".lui-agent-prompt-box")
+    const patch = (change) => {
+      hook.beforeUpdate()
+      change()
+      hook.updated()
+    }
+    el.insertAdjacentHTML("beforeend", '<button type="button" id="stop"></button>')
+    const stop = document.querySelector("#stop")
+    stop.focus()
+    patch(() => {})
+    assert.equal(document.activeElement, stop)
+    patch(() => stop.remove())
+    assert.equal(document.activeElement, field)
+
+    patch(() => (box.dataset.disabled = ""))
+    field.blur() // jsdom leaves the focus on a disabled field, browsers do not
+    patch(() => {})
+    patch(() => delete box.dataset.disabled)
+    assert.equal(document.activeElement, field)
+
+    field.blur()
+    patch(() => {})
+    assert.equal(document.activeElement, document.body, "it was not here")
+  }))
+
+test("pressing a button of the bar leaves the focus where it is", () =>
+  bar(({ window, el, document }) => {
+    el.insertAdjacentHTML("beforeend", '<button type="button" data-part="stop"></button><span data-part="file"><button type="button"></button></span><button type="button" id="mine"></button>')
+    const press = (sel) => !document.querySelector(sel).dispatchEvent(new window.MouseEvent("mousedown", { bubbles: true, cancelable: true }))
+    for (const sel of ['[data-part="plus"]', '[type="submit"]', '[data-part="stop"]', '[data-part="file"] button']) assert.equal(press(sel), true, sel)
+    assert.equal(press("#mine"), false)
+  }))
+
 test("a source that is not connected yet leaves the menu open", () =>
   bar(({ write, open, document }) => {
     write("@")
@@ -365,6 +428,27 @@ test("the model picker filters by tab and text, and starts at the model in use",
   type(search, "nothing")
   assert.equal(keydown(search, "Enter").defaultPrevented, true, "Enter never sends the prompt from here")
   assert.equal(h.el.querySelector('[data-part="empty"]').hidden, false)
+  h.unmount()
+})
+
+test("without a search field the list has the focus, and every key", () => {
+  const h = mountHook(LanternAgentModels, PICKER.replace('<input type="text">', "").replace('role="listbox"', 'role="listbox" tabindex="0"').replace("checked", ""))
+  const list = h.el.querySelector('[role="listbox"]')
+  const at = () => list.getAttribute("aria-activedescendant")
+  const taken = []
+  h.el.addEventListener("click", ({ target }) => taken.push(target.id))
+  list.focus()
+  assert.equal(at(), "m1", "the model in use")
+  keydown(list, "ArrowDown")
+  assert.equal(at(), "m2")
+  keydown(list, "ArrowDown")
+  assert.equal(at(), "m0")
+  keydown(list, "ArrowUp")
+  assert.equal(at(), "m2")
+  assert.equal(keydown(list, " ").defaultPrevented, true)
+  assert.equal(keydown(list, "Enter").defaultPrevented, true)
+  assert.deepEqual(taken, ["m2", "m2"])
+  for (const key of ["Tab", "Escape", "a"]) assert.equal(keydown(list, key).defaultPrevented, false, key)
   h.unmount()
 })
 

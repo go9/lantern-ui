@@ -1,3 +1,4 @@
+import { isComposing } from "../js/layer.js"
 import { moveMark } from "./parts.js"
 
 const OPTION = '[role="option"]'
@@ -20,8 +21,12 @@ export class Choices {
     return [...this.el.querySelectorAll(OPTION)].filter((option) => !option.hidden)
   }
 
+  // Ids go by place unless the page gives its own, so another row can have this one after a patch.
   current() {
-    return this.shown().find((option) => option.id === this.id)
+    const shown = this.shown()
+    const same = shown.filter((option) => option.textContent === this.text)
+    const mine = ({ id }) => id === this.id
+    return same.find(mine) ?? same[0] ?? shown.find(mine)
   }
 
   // Hides what does not pass `test`. Returns the first that is left.
@@ -36,6 +41,7 @@ export class Choices {
   // Makes `option` the one that Enter takes, or none.
   point(option) {
     this.id = option?.id
+    this.text = option?.textContent
     moveMark(this.el.querySelector(".lui-agent-glide-mark"), option)
     if (option) this.field.setAttribute("aria-activedescendant", option.id)
     else this.field.removeAttribute("aria-activedescendant")
@@ -48,7 +54,7 @@ export class Choices {
     const current = this.current()
     // Space writes a space, unless the field is the list itself.
     const take = current && !e.shiftKey && (e.key === "Enter" || (e.key === " " && !this.field.matches("input, textarea")))
-    if (e.isComposing || !shown.length || !(step || take)) return false
+    if (isComposing(e) || !shown.length || !(step || take)) return false
     e.preventDefault()
     if (step) {
       const from = current ? shown.indexOf(current) : step > 0 ? -1 : 0
