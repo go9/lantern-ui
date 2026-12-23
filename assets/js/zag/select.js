@@ -102,9 +102,7 @@ export class LanternSelect extends Component {
 
     contentEl.querySelectorAll(part("item")).forEach((itemEl) => {
       if (!isOwnedByContent(itemEl)) return
-      const value = itemEl.dataset.value ?? ""
-      if (!value) return
-      const item = findItem(this.options, value)
+      const item = findItem(this.options, itemEl.dataset.value ?? "")
       if (!item) return
 
       this.spreadProps(itemEl, this.api.getItemProps({ item }))

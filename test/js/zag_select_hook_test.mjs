@@ -187,6 +187,19 @@ test("client mode: clicking an option updates the machine, trigger, and hidden f
   assert.deepEqual(changes, ["archived"])
 })
 
+test("an option with an empty value can be clicked", async () => {
+  const options = [["All", ""], ["Active", "active"]]
+  const { el, component } = mount(fixture({ options }), { rootId: "status-select" })
+  await sleep()
+  el.querySelector('[data-part="trigger"]').click()
+  await sleep()
+  el.querySelector('[data-part="item"][data-value=""]').click()
+  await sleep()
+  assert.deepEqual(component().api.value, [""])
+  assert.equal(triggerText(el), "All")
+  assert.equal(hiddenSelect(el).value, "")
+})
+
 test("select changes bubble through a form inside an overlay and clear to empty", async () => {
   const ctx = mount(
     `<form id="filters" phx-change="update-filter"><input type="number" name="min_price"></form><div id="panel" class="lui-popover-panel">${fixture({ extraRoot: 'data-form="filters"' })}</div>`,
