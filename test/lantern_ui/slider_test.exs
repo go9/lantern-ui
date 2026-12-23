@@ -79,7 +79,7 @@ defmodule LanternUI.SliderTest do
           """
         end)
 
-      refute html =~ "aria-valuetext"
+      refute html =~ "aria-valuetext="
     end
 
     test "value is clamped to min..max and defaults to min when nil" do

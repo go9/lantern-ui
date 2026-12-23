@@ -16,6 +16,7 @@ defmodule LanternUI.Components.ColorInput do
 
   alias LanternUI.Class
   alias LanternUI.Components.Form
+  alias LanternUI.Shared
 
   @sizes ~w(xs sm md lg xl)
 
@@ -47,17 +48,8 @@ defmodule LanternUI.Components.ColorInput do
     doc: "Arbitrary HTML/`phx-*` attributes passed through to the color input."
   )
 
-  def color_input(%{field: %Phoenix.HTML.FormField{} = field} = assigns) do
-    errors = if Phoenix.Component.used_input?(field), do: field.errors, else: []
-
-    assigns
-    |> assign(:field, nil)
-    |> assign(:id, assigns.id || field.id)
-    |> assign(:name, assigns.name || field.name)
-    |> assign(:value, assigns.value || field.value)
-    |> assign(:errors, Enum.map(errors, &Form.translate_error/1))
-    |> color_input()
-  end
+  def color_input(%{field: %Phoenix.HTML.FormField{}} = assigns),
+    do: assigns |> Shared.assign_field() |> color_input()
 
   def color_input(assigns) do
     assigns = assign(assigns, :invalid?, assigns.errors != [])

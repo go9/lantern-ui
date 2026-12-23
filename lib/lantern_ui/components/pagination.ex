@@ -25,7 +25,7 @@ defmodule LanternUI.Components.Pagination do
   alias LanternUI.Class
   alias LanternUI.Components.Dropdown
   alias LanternUI.Components.Icon
-  alias Phoenix.LiveView.JS
+  alias LanternUI.Shared
 
   attr(:meta, :map,
     required: true,
@@ -74,7 +74,7 @@ defmodule LanternUI.Components.Pagination do
       class={Class.merge(["lui-pagination", @class])}
       aria-label="Pagination"
       phx-hook="LanternPagination"
-      phx-mounted={JS.ignore_attributes(zag_ignored_attrs(), to: "[data-scope=\"pagination\"]")}
+      phx-mounted={Shared.ignore_zag_attrs("pagination")}
       data-zag
       data-scope="pagination"
       data-part="root"
@@ -199,18 +199,4 @@ defmodule LanternUI.Components.Pagination do
   defp insert_gaps([a, b | rest]) when b - a > 1, do: [a, :gap | insert_gaps([b | rest])]
   defp insert_gaps([a | rest]), do: [a | insert_gaps(rest)]
   defp insert_gaps([]), do: []
-
-  # Attributes Zag writes after mount. LiveView must not clobber them on
-  # patches — the machine is the writer, the server copy is stale by design.
-  # Same list as the select prototype's `zag_ignored_attrs/0`.
-  defp zag_ignored_attrs do
-    ~w(
-      data-state data-orientation dir id data-disabled data-readonly
-      data-invalid data-required data-open data-focus data-focus-visible
-      data-active data-hover data-placement data-highlighted data-value
-      aria-expanded aria-controls aria-haspopup aria-labelledby aria-label
-      aria-selected aria-checked aria-disabled aria-multiselectable
-      disabled hidden role tabindex style
-    )
-  end
 end

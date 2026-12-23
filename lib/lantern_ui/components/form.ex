@@ -42,6 +42,7 @@ defmodule LanternUI.Components.Form do
   use Phoenix.Component
 
   alias LanternUI.Class
+  alias LanternUI.Shared
 
   @sizes ~w(xs sm md lg xl)
 
@@ -145,17 +146,8 @@ defmodule LanternUI.Components.Form do
   slot(:inner_suffix, doc: "Affix inside the control, after the input.")
   slot(:outer_suffix, doc: "Affix outside the control, after the wrap.")
 
-  def input(%{field: %Phoenix.HTML.FormField{} = field} = assigns) do
-    errors = if Phoenix.Component.used_input?(field), do: field.errors, else: []
-
-    assigns
-    |> assign(:field, nil)
-    |> assign(:id, assigns.id || field.id)
-    |> assign(:name, assigns.name || field.name)
-    |> assign(:value, assigns.value || field.value)
-    |> assign(:errors, Enum.map(errors, &translate_error/1))
-    |> input()
-  end
+  def input(%{field: %Phoenix.HTML.FormField{}} = assigns),
+    do: assigns |> Shared.assign_field() |> input()
 
   def input(%{type: "money"} = assigns) do
     opts = Map.take(assigns, [:separator, :decimal_mark, :decimals, :max_digits])

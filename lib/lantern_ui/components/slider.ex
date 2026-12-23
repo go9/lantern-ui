@@ -29,7 +29,7 @@ defmodule LanternUI.Components.Slider do
 
   alias LanternUI.Class
   alias LanternUI.Components.Form
-  alias Phoenix.LiveView.JS
+  alias LanternUI.Shared
 
   attr(:id, :any,
     default: nil,
@@ -91,17 +91,8 @@ defmodule LanternUI.Components.Slider do
     doc: "Arbitrary HTML/`phx-*` attributes passed through (ride on the hidden input)."
   )
 
-  def slider(%{field: %Phoenix.HTML.FormField{} = field} = assigns) do
-    errors = if Phoenix.Component.used_input?(field), do: field.errors, else: []
-
-    assigns
-    |> assign(:field, nil)
-    |> assign(:id, assigns.id || field.id)
-    |> assign(:name, assigns.name || field.name)
-    |> assign(:value, assigns.value || field.value)
-    |> assign(:errors, Enum.map(errors, &Form.translate_error/1))
-    |> slider()
-  end
+  def slider(%{field: %Phoenix.HTML.FormField{}} = assigns),
+    do: assigns |> Shared.assign_field() |> slider()
 
   def slider(assigns) do
     min = to_number(assigns.min, 0)
@@ -124,7 +115,7 @@ defmodule LanternUI.Components.Slider do
         id={"#{@id}-slider"}
         class="lui-slider"
         phx-hook="LanternSlider"
-        phx-mounted={JS.ignore_attributes(zag_ignored_attrs(), to: "[data-scope=\"slider\"]")}
+        phx-mounted={Shared.ignore_zag_attrs("slider")}
         data-zag
         data-scope="slider"
         data-part="root"
@@ -184,22 +175,6 @@ defmodule LanternUI.Components.Slider do
       <Form.error :for={msg <- @errors} id={"#{@id}-error"}>{msg}</Form.error>
     </div>
     """
-  end
-
-  # Attributes Zag writes after mount. LiveView must not clobber them on
-  # patches — the machine is the writer, the server copy is stale by design.
-  # Same list as the select prototype's `zag_ignored_attrs/0`. Deliberately
-  # NOT ignored: `value` on the native hidden input (form state, re-asserted
-  # from machine state in `update()` instead).
-  defp zag_ignored_attrs do
-    ~w(
-      data-state data-orientation dir id data-disabled data-readonly
-      data-invalid data-required data-open data-focus data-focus-visible
-      data-active data-hover data-placement data-highlighted data-value
-      aria-expanded aria-controls aria-haspopup aria-labelledby aria-label
-      aria-selected aria-checked aria-disabled aria-multiselectable
-      disabled hidden role tabindex style
-    )
   end
 
   defp to_number(nil, fallback), do: fallback

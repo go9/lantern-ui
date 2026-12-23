@@ -33,7 +33,7 @@ defmodule LanternUI.Components.Modal do
   use Phoenix.Component
 
   alias LanternUI.Class
-  alias Phoenix.LiveView.JS
+  alias LanternUI.Shared
 
   attr(:id, :string, required: true, doc: "Stable DOM id used by open_dialog/close_dialog.")
   attr(:open, :boolean, default: false, doc: "render already open (server-driven modals)")
@@ -96,7 +96,7 @@ defmodule LanternUI.Components.Modal do
       class={Class.merge(["lui-modal", @container_class])}
       popover="manual"
       phx-hook="LanternModal"
-      phx-mounted={JS.ignore_attributes(zag_ignored_attrs(), to: "[data-scope=\"dialog\"]")}
+      phx-mounted={Shared.ignore_zag_attrs("dialog")}
       data-zag
       data-role={@role}
       data-open={@open || nil}
@@ -152,19 +152,5 @@ defmodule LanternUI.Components.Modal do
       </div>
     </div>
     """
-  end
-
-  # Attributes Zag writes after mount. LiveView must not clobber them on
-  # patches — the machine is the writer, the server copy is stale by design.
-  # Same list as the select prototype's `zag_ignored_attrs/0`.
-  defp zag_ignored_attrs do
-    ~w(
-      data-state data-orientation dir id data-disabled data-readonly
-      data-invalid data-required data-open data-focus data-focus-visible
-      data-active data-hover data-placement data-highlighted data-value
-      aria-expanded aria-controls aria-haspopup aria-labelledby aria-label
-      aria-selected aria-checked aria-disabled aria-multiselectable
-      disabled hidden role tabindex style
-    )
   end
 end

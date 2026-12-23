@@ -17,7 +17,7 @@ defmodule LanternUI.Components.Radio do
 
   alias LanternUI.Class
   alias LanternUI.Components.Form
-  alias Phoenix.LiveView.JS
+  alias LanternUI.Shared
 
   attr(:id, :any, default: nil, doc: "Element id; derived from field or name when omitted.")
   attr(:name, :string, default: nil, doc: "Shared radio name; derived from field when omitted.")
@@ -67,17 +67,8 @@ defmodule LanternUI.Components.Radio do
     attr(:disabled, :boolean, doc: "Disable this option only.")
   end
 
-  def radio(%{field: %Phoenix.HTML.FormField{} = field} = assigns) do
-    errors = if Phoenix.Component.used_input?(field), do: field.errors, else: []
-
-    assigns
-    |> assign(:field, nil)
-    |> assign(:id, assigns.id || field.id)
-    |> assign(:name, assigns.name || field.name)
-    |> assign(:value, assigns.value || field.value)
-    |> assign(:errors, Enum.map(errors, &Form.translate_error/1))
-    |> radio()
-  end
+  def radio(%{field: %Phoenix.HTML.FormField{}} = assigns),
+    do: assigns |> Shared.assign_field() |> radio()
 
   def radio(assigns) do
     assigns =
@@ -98,7 +89,7 @@ defmodule LanternUI.Components.Radio do
       data-disabled={@disabled || nil}
       data-invalid={@invalid? || nil}
       phx-hook="LanternRadio"
-      phx-mounted={JS.ignore_attributes(zag_ignored_attrs(), to: "[data-scope=\"radio-group\"]")}
+      phx-mounted={Shared.ignore_zag_attrs("radio-group")}
       data-zag
       data-name={@name}
       data-controlled={@controlled || nil}
@@ -152,21 +143,5 @@ defmodule LanternUI.Components.Radio do
       <Form.error :for={msg <- @errors} id={@id && "#{@id}-error"}>{msg}</Form.error>
     </fieldset>
     """
-  end
-
-  # Attributes Zag writes after mount. LiveView must not clobber them on
-  # patches — the machine is the writer, the server copy is stale by design.
-  # Same list as the select prototype's `zag_ignored_attrs/0`. Deliberately
-  # NOT ignored: `checked` on the native inputs (form state, re-asserted
-  # from machine state in `update()` instead).
-  defp zag_ignored_attrs do
-    ~w(
-      data-state data-orientation dir id data-disabled data-readonly
-      data-invalid data-required data-open data-focus data-focus-visible
-      data-active data-hover data-placement data-highlighted data-value
-      aria-expanded aria-controls aria-haspopup aria-labelledby aria-label
-      aria-selected aria-checked aria-disabled aria-multiselectable
-      disabled hidden role tabindex style
-    )
   end
 end

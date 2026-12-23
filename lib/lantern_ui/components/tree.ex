@@ -84,7 +84,9 @@ defmodule LanternUI.Components.Tree do
       role="tree"
       aria-label={@label}
       phx-hook="LanternTree"
-      phx-mounted={JS.ignore_attributes(["tabindex", "aria-selected"], to: "[data-part=\"item\"]")}
+      phx-mounted={
+        JS.ignore_attributes(["tabindex", "aria-selected"], to: {:inner, "[data-part=\"item\"]"})
+      }
       data-on-select={@on_select}
       data-on-toggle={@on_toggle}
       {@rest}

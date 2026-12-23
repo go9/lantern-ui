@@ -15,6 +15,7 @@ defmodule LanternUI.Components.Checkbox do
 
   alias LanternUI.Class
   alias LanternUI.Components.Form
+  alias LanternUI.Shared
 
   attr(:id, :any, default: nil, doc: "Element id; derived from field when omitted.")
   attr(:name, :string, default: nil, doc: "Form input name; derived from field when omitted.")
@@ -46,17 +47,8 @@ defmodule LanternUI.Components.Checkbox do
   attr(:disabled, :boolean, default: false, doc: "Render disabled and non-interactive.")
   attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
 
-  def checkbox(%{field: %Phoenix.HTML.FormField{} = field} = assigns) do
-    errors = if Phoenix.Component.used_input?(field), do: field.errors, else: []
-
-    assigns
-    |> assign(:field, nil)
-    |> assign(:id, assigns.id || field.id)
-    |> assign(:name, assigns.name || field.name)
-    |> assign(:value, assigns.value || field.value)
-    |> assign(:errors, Enum.map(errors, &translate_error/1))
-    |> checkbox()
-  end
+  def checkbox(%{field: %Phoenix.HTML.FormField{}} = assigns),
+    do: assigns |> Shared.assign_field() |> checkbox()
 
   def checkbox(assigns) do
     assigns =
@@ -94,12 +86,4 @@ defmodule LanternUI.Components.Checkbox do
     </div>
     """
   end
-
-  defp translate_error({msg, opts}) do
-    Enum.reduce(opts, msg, fn {key, value}, acc ->
-      String.replace(acc, "%{#{key}}", fn _ -> to_string(value) end)
-    end)
-  end
-
-  defp translate_error(msg) when is_binary(msg), do: msg
 end

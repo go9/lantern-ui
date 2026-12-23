@@ -20,6 +20,7 @@ defmodule LanternUI.Components.Autocomplete do
   alias LanternUI.Class
   alias LanternUI.Components.Form
   alias LanternUI.Components.Icon
+  alias LanternUI.Shared
 
   attr(:id, :any, default: nil, doc: "Element id; derived from field when omitted.")
   attr(:name, :any, default: nil, doc: "Form input name; derived from field when omitted.")
@@ -127,17 +128,8 @@ defmodule LanternUI.Components.Autocomplete do
     attr(:class, :any, doc: "Classes for the footer container.")
   end
 
-  def autocomplete(%{field: %Phoenix.HTML.FormField{} = field} = assigns) do
-    errors = if Phoenix.Component.used_input?(field), do: field.errors, else: []
-
-    assigns
-    |> assign(:field, nil)
-    |> assign(:id, assigns.id || field.id)
-    |> assign(:name, assigns.name || field.name)
-    |> assign(:value, assigns.value || field.value)
-    |> assign(:errors, Enum.map(errors, &Form.translate_error/1))
-    |> autocomplete()
-  end
+  def autocomplete(%{field: %Phoenix.HTML.FormField{}} = assigns),
+    do: assigns |> Shared.assign_field() |> autocomplete()
 
   def autocomplete(assigns) do
     assigns = normalize(assigns)

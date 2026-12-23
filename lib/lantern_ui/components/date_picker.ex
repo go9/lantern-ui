@@ -40,6 +40,7 @@ defmodule LanternUI.Components.DatePicker do
   alias LanternUI.Components.DatetimeField
   alias LanternUI.Components.Form
   alias LanternUI.Components.Icon
+  alias LanternUI.Shared
 
   @doc "Date-only picker (`YYYY-MM-DD`)."
   attr(:id, :any, default: nil, doc: "Element id; derived from field when omitted.")
@@ -208,17 +209,8 @@ defmodule LanternUI.Components.DatePicker do
 
   # ── Shared implementation ─────────────────────────────────────────────────
 
-  defp picker(%{field: %Phoenix.HTML.FormField{} = field} = assigns) do
-    errors = if Phoenix.Component.used_input?(field), do: field.errors, else: []
-
-    assigns
-    |> assign(:field, nil)
-    |> assign(:id, assigns.id || field.id)
-    |> assign(:name, assigns.name || field.name)
-    |> assign(:value, assigns.value || field.value)
-    |> assign(:errors, Enum.map(errors, &translate_error/1))
-    |> picker()
-  end
+  defp picker(%{field: %Phoenix.HTML.FormField{}} = assigns),
+    do: assigns |> Shared.assign_field() |> picker()
 
   defp picker(assigns) do
     assigns =
@@ -404,14 +396,6 @@ defmodule LanternUI.Components.DatePicker do
   defp selected_date(canonical, :datetime) do
     canonical |> String.split("T") |> hd() |> selected_date(:date)
   end
-
-  defp translate_error({msg, opts}) do
-    Enum.reduce(opts, msg, fn {key, value}, acc ->
-      String.replace(acc, "%{#{key}}", fn _ -> to_string(value) end)
-    end)
-  end
-
-  defp translate_error(msg) when is_binary(msg), do: msg
 
   @doc """
   Start/end date range, bound to two form fields.

@@ -37,7 +37,7 @@ defmodule LanternUI.Components.Select do
   alias LanternUI.Class
   alias LanternUI.Components.Form
   alias LanternUI.Components.Icon
-  alias Phoenix.LiveView.JS
+  alias LanternUI.Shared
 
   attr(:id, :any,
     default: nil,
@@ -141,17 +141,8 @@ defmodule LanternUI.Components.Select do
     doc: "Arbitrary HTML/`phx-*` attributes passed through."
   )
 
-  def select(%{field: %Phoenix.HTML.FormField{} = field} = assigns) do
-    errors = if Phoenix.Component.used_input?(field), do: field.errors, else: []
-
-    assigns
-    |> assign(:field, nil)
-    |> assign(:id, assigns.id || field.id)
-    |> assign(:name, assigns.name || field.name)
-    |> assign(:value, assigns.value || field.value)
-    |> assign(:errors, Enum.map(errors, &Form.translate_error/1))
-    |> select()
-  end
+  def select(%{field: %Phoenix.HTML.FormField{}} = assigns),
+    do: assigns |> Shared.assign_field() |> select()
 
   def select(%{native: true} = assigns) do
     assigns = normalize(assigns)
@@ -208,8 +199,7 @@ defmodule LanternUI.Components.Select do
   # Zag-generated, except items, which render deterministic ids
   # (`select:<hook>:option:<value>`) so morphs match them across
   # option-list patches. Zag-written attributes are shielded from morphs by
-  # `phx-mounted` + `JS.ignore_attributes` on the hook root (one rule, all
-  # parts — LiveView resolves `:to` with `querySelectorAll`).
+  # `Shared.ignore_zag_attrs/1` on the hook root.
   defp zag_select(assigns) do
     hook_id = "#{assigns.id}-select"
 
@@ -232,7 +222,7 @@ defmodule LanternUI.Components.Select do
         id={@hook_id}
         class="lui-select"
         phx-hook="LanternSelect"
-        phx-mounted={JS.ignore_attributes(zag_ignored_attrs(), to: "[data-scope=\"select\"]")}
+        phx-mounted={Shared.ignore_zag_attrs("select")}
         data-zag
         data-items={@items_json}
         data-controlled={@controlled || nil}
@@ -350,22 +340,6 @@ defmodule LanternUI.Components.Select do
       <p :if={@help_text && @errors == []} class="lui-help">{@help_text}</p>
     </div>
     """
-  end
-
-  # Attributes Zag writes after mount. LiveView must not clobber them on
-  # patches — the machine is the writer, the server copy is stale by design.
-  # Deliberately NOT ignored: `value`/`selected` (hidden-option form state),
-  # `aria-describedby` (server-owned error wiring), and trigger text content
-  # (re-asserted from machine state in `update()` instead).
-  defp zag_ignored_attrs do
-    ~w(
-      data-state data-orientation dir id data-disabled data-readonly
-      data-invalid data-required data-open data-focus data-focus-visible
-      data-active data-hover data-placement data-highlighted data-value
-      aria-expanded aria-controls aria-haspopup aria-labelledby aria-label
-      aria-selected aria-checked aria-disabled aria-multiselectable
-      disabled hidden role tabindex style
-    )
   end
 
   defp zag_items(opts) do

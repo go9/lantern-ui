@@ -28,7 +28,7 @@ defmodule LanternUI.Components.Tabs do
   use Phoenix.Component
 
   alias LanternUI.Class
-  alias Phoenix.LiveView.JS
+  alias LanternUI.Shared
 
   attr(:id, :string, default: nil, doc: "Element id for the tabs root.")
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
@@ -162,7 +162,7 @@ defmodule LanternUI.Components.Tabs do
       data-size={@size}
       role={@list_role}
       phx-hook={@hook}
-      phx-mounted={@zag? && JS.ignore_attributes(zag_ignored_attrs(), to: "[data-scope=\"tabs\"]")}
+      phx-mounted={@zag? && Shared.ignore_zag_attrs("tabs")}
       data-zag={@zag? || nil}
       data-scope={@zag? && "tabs"}
       data-active-tab={@active_tab}
@@ -248,18 +248,4 @@ defmodule LanternUI.Components.Tabs do
   defp tab_index(true, _index, _has_current?), do: "0"
   defp tab_index(_active?, 0, false), do: "0"
   defp tab_index(_active?, _index, _has_current?), do: "-1"
-
-  # Attributes Zag writes after mount. LiveView must not clobber them on
-  # patches — the machine is the writer, the server copy is stale by design.
-  # Same list as the select prototype's `zag_ignored_attrs/0`.
-  defp zag_ignored_attrs do
-    ~w(
-      data-state data-orientation dir id data-disabled data-readonly
-      data-invalid data-required data-open data-focus data-focus-visible
-      data-active data-hover data-placement data-highlighted data-value
-      aria-expanded aria-controls aria-haspopup aria-labelledby aria-label
-      aria-selected aria-checked aria-disabled aria-multiselectable
-      disabled hidden role tabindex style
-    )
-  end
 end

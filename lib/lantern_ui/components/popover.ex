@@ -48,7 +48,7 @@ defmodule LanternUI.Components.Popover do
   use Phoenix.Component
 
   alias LanternUI.Class
-  alias Phoenix.LiveView.JS
+  alias LanternUI.Shared
 
   attr(:id, :string,
     default: nil,
@@ -110,7 +110,7 @@ defmodule LanternUI.Components.Popover do
       id={@id}
       class={Class.merge(["lui-popover", @container_class])}
       phx-hook="LanternOverlay"
-      phx-mounted={JS.ignore_attributes(zag_ignored_attrs(), to: "[data-scope=\"popover\"]")}
+      phx-mounted={Shared.ignore_zag_attrs("popover")}
       data-zag
       data-placement={@placement}
       data-modal={@modal || nil}
@@ -138,20 +138,5 @@ defmodule LanternUI.Components.Popover do
       </div>
     </div>
     """
-  end
-
-  # Attributes Zag writes after mount. LiveView must not clobber them on
-  # patches — the machine is the writer, the server copy is stale by design.
-  # Same list as the select prototype's `zag_ignored_attrs/0`.
-  defp zag_ignored_attrs do
-    ~w(
-      data-state data-orientation dir id data-disabled data-readonly
-      data-invalid data-required data-open data-focus data-focus-visible
-      data-active data-hover data-placement data-highlighted data-value
-      aria-expanded aria-controls aria-haspopup aria-labelledby aria-label
-      aria-modal
-      aria-selected aria-checked aria-disabled aria-multiselectable
-      disabled hidden role tabindex style
-    )
   end
 end
