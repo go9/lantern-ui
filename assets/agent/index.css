@@ -3,7 +3,11 @@
 @import "./parts.css";
 @import "./text.css";
 /* One line per component, in alphabetical order. */
+@import "./chat.css";
 @import "./loading_state.css";
+@import "./prompt_bar.css";
+@import "./search.css";
+@import "./sidebar_nav.css";
 @import "./thinking.css";
 /* Last: it overrides the tokens above. */
 @import "./beautiful.css";

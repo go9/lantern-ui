@@ -27,7 +27,11 @@ defmodule LanternUI.Agent do
 
   # One line per component, in alphabetical order. Names must differ from LanternUI's.
   @components %{
+    chat: LanternUI.Agent.Chat,
     loading_state: LanternUI.Agent.LoadingState,
+    prompt_bar: LanternUI.Agent.PromptBar,
+    search: LanternUI.Agent.Search,
+    sidebar_nav: LanternUI.Agent.SidebarNav,
     text: LanternUI.Agent.Text,
     thinking: LanternUI.Agent.Thinking
   }

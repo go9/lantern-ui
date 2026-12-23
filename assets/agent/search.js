@@ -1,0 +1,57 @@
+import { Choices } from "./choices.js"
+
+export const LanternAgentSearch = {
+  mounted() {
+    this.field = this.el.querySelector("input")
+    this.clear = this.el.querySelector('[data-part="clear"]')
+    this.list = new Choices(this.el, this.field)
+    this.field.addEventListener("input", () => {
+      this.filter()
+      this.list.point(this.field.value.trim() ? this.list.shown()[0] : undefined)
+      this.say()
+    })
+    this.field.addEventListener("keydown", (e) => {
+      if (this.list.key(e) || e.key !== "Escape" || !this.field.value) return
+      e.preventDefault()
+      this.write("")
+    })
+    this.el.addEventListener("pointerleave", () => this.list.point())
+    this.el.addEventListener("submit", (e) => e.preventDefault())
+    this.el.addEventListener("click", ({ target }) => {
+      const option = target.closest('[role="option"]')
+      if (option) this.write(option.textContent.trim())
+      else if (target.closest('[data-part="clear"]')) this.write("")
+    })
+    this.filter()
+  },
+
+  updated() {
+    this.filter()
+    this.list.point(this.list.current())
+    this.say()
+  },
+
+  write(text) {
+    this.field.value = text
+    this.field.focus()
+    this.field.dispatchEvent(new Event("input", { bubbles: true }))
+  },
+
+  // Without `data-limit` the server has filtered.
+  filter() {
+    const { limit } = this.el.dataset
+    const query = this.field.value.trim().toLowerCase()
+    this.list.filter(
+      (option, i) => limit === undefined || (query ? option.textContent.toLowerCase().includes(query) : i < limit),
+    )
+    this.clear.hidden = !this.field.value
+    this.field.setAttribute("aria-expanded", String(this.list.shown().length > 0))
+  },
+
+  // The current result says itself. That there is none has to be said.
+  say() {
+    const status = this.el.querySelector('[role="status"]')
+    const text = this.list.shown().length ? "" : this.el.querySelector('[data-part="empty"] b').textContent
+    if (status.textContent !== text) status.textContent = text
+  },
+}
