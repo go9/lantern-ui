@@ -414,11 +414,11 @@ Slots:
 
 ### LanternUI.Components.Checkbox
 
-Checkbox with label, description, and error states.
+A checkbox with its label and errors.
 
 #### `checkbox/1`
 
-Checkbox with label, description, and error states.
+A form `field`, or `name` and `checked`.
 
 - `checked` (:boolean) — Force checked state; else compares value to checked_value.
 - `checked_value` (:any, default "true") — Value submitted when the box is checked.
@@ -432,7 +432,7 @@ Checkbox with label, description, and error states.
 - `name` (:string) — Form input name; derived from field when omitted.
 - `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
 - `sublabel` (:string) — Secondary label line under the primary label.
-- `unchecked_value` (:any, default "false") — Hidden input value submitted when unchecked.
+- `unchecked_value` (:any, default "false") — Sent when the box is off.
 - `value` (:any) — Current value used to derive checked state.
 
 ### LanternUI.Components.CiteChip
@@ -472,11 +472,11 @@ Slots:
 
 ### LanternUI.Components.ColorInput
 
-Native color picker paired with a hex readout.
+A color: its hex value to type or paste, beside a swatch that opens the browser's picker.
 
 #### `color_input/1`
 
-Native color picker paired with a hex readout.
+A form `field`, or `name` and `value`.
 
 - `class` (:any) — Extra classes merged onto the root element.
 - `description` (:string) — Helper text under the label stack.
@@ -487,10 +487,10 @@ Native color picker paired with a hex readout.
 - `id` (:any) — Element id; derived from field when omitted.
 - `label` (:string) — Primary label above the control.
 - `name` (:any) — Form input name; derived from field when omitted.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through to the color input.
+- `rest` (:global) — Arbitrary HTML/`phx-*` attributes for the text input; `list` goes to the picker.
 - `size` (:string, values: xs, sm, md, lg, xl, default "md") — Control density / type scale.
 - `sublabel` (:string) — Secondary label line under the primary label.
-- `value` (:any) — Current color as a `#rrggbb` hex string.
+- `value` (:any) — A hex color such as `#4f46e5`, or nothing.
 
 ### LanternUI.Components.Command
 
@@ -976,7 +976,7 @@ Form chrome — `label`, `error`, and `input`.
 
 #### `error/1`
 
-Form chrome — `label`, `error`, and `input`.
+One error line with its icon, for a control that is not a Lantern one.
 
 - `class` (:any) — Extra classes merged onto the root element.
 - `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
@@ -985,7 +985,7 @@ Slots:
 
 #### `form_actions/1`
 
-The form's action row: right-aligned, cancel then the one primary submit.
+The form's action row, right-aligned.
 
 - `class` (:any) — Extra classes merged onto the root element.
 - `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
@@ -994,7 +994,7 @@ Slots:
 
 #### `form_group/1`
 
-A group of related fields: legend, one description line, fields on one gap.
+A group of related fields: a legend, one description line, fields on one gap.
 
 - `class` (:any) — Extra classes merged onto the root element.
 - `columns` (:integer, values: 1, 2, default 1) — Fields per row when wide.
@@ -1006,7 +1006,7 @@ Slots:
 
 #### `input/1`
 
-Form chrome — `label`, `error`, and `input`.
+A text field with its label, help and errors.
 
 - `class` (:any) — Extra classes merged onto the root element.
 - `currency` (:any) — `type="money"`: prefix shown before the amount (default `"$"`; `false` hides it).
@@ -1026,7 +1026,7 @@ Form chrome — `label`, `error`, and `input`.
 - `size` (:string, values: xs, sm, md, lg, xl, default "md") — Control density / type scale.
 - `sublabel` (:string) — Secondary label line under the primary label.
 - `submit` (:string, values: formatted, raw, default "formatted") — `type="money"`: `formatted` posts `"40,000"`; `raw` adds a hidden input so `name` posts `"40000"`.
-- `type` (:string, default "text") — HTML input type (text, email, hidden, …), or `money` for a grouped amount.
+- `type` (:string, default "text") — HTML input type (text, email, hidden, …), `money` for a grouped amount, or `textarea` or `checkbox`.
 - `value` (:any) — Current input value.
 Slots:
 - `:inner_prefix` — Affix inside the control, before the input.
@@ -1036,7 +1036,7 @@ Slots:
 
 #### `label/1`
 
-Form chrome — `label`, `error`, and `input`.
+The label of a control.
 
 - `class` (:any) — Extra classes merged onto the root element.
 - `description` (:string) — Helper line under the label.
@@ -1906,29 +1906,26 @@ Slots:
 
 ### LanternUI.Components.Radio
 
-Radio group for exclusive single selection.
+One choice out of a few, as a list or as cards.
 
 #### `radio/1`
 
-Radio group for exclusive single selection.
+A form `field`, or `name` and `value`, with one `radio` slot for each option.
 
 - `class` (:any) — Extra classes merged onto the root element.
-- `controlled` (:boolean, default false) — Server-driven value: `value` is truth, patches flow into the machine.
 - `description` (:string) — Helper text under the group label.
 - `disabled` (:boolean, default false) — Render disabled and non-interactive.
 - `errors` (:list, default []) — Validation messages; derived from field when used.
 - `field` ({:struct, Phoenix.HTML.FormField}) — Form field; derives id, name, value, and errors.
-- `id` (:any) — Element id; derived from field or name when omitted.
+- `id` (:any) — Element id; derived from field when omitted.
 - `label` (:string) — Group label above the options.
 - `name` (:string) — Shared radio name; derived from field when omitted.
-- `on_change` (:string) — Server event pushed on pick (`lantern:radio:set-value` replies).
-- `on_change_client` (:string) — Bubbling DOM CustomEvent dispatched on pick.
 - `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
 - `sublabel` (:string) — Secondary line under the group label.
 - `value` (:any) — Currently selected option value.
 - `variant` (:string, values: list, cards, default "list") — list is compact radios; cards is selectable panels.
 Slots:
-- `:radio` (required) — One exclusive option in the group.
+- `:radio` (required) — One option.
   - `value` — Option value submitted when selected.
   - `label` — Primary label for this option.
   - `sublabel` — Secondary label for this option.
@@ -2206,31 +2203,27 @@ A pulsing block.
 
 ### LanternUI.Components.Slider
 
-Slider — a single-thumb range input built on the WAI-ARIA APG slider pattern.
+A number picked by dragging or with the arrow keys: the browser's range input.
 
 #### `slider/1`
 
-Slider — a single-thumb range input built on the WAI-ARIA APG slider pattern.
+A form `field`, or `name` and `value`.
 
 - `class` (:any) — Extra classes merged onto the root element.
-- `controlled` (:boolean, default false) — Server-driven value: `value` is truth, patches flow into the machine.
 - `description` (:string) — Helper text under the label stack.
 - `disabled` (:boolean, default false) — Render disabled and non-interactive.
 - `errors` (:list, default []) — Validation messages; derived from field when used.
 - `field` ({:struct, Phoenix.HTML.FormField}) — Form field; derives id, name, value, and errors.
-- `id` (:any) — Element id.
+- `id` (:any) — Element id; derived from field when omitted.
 - `label` (:string) — Primary label above the control.
 - `max` (:any, default 100) — Maximum value.
 - `min` (:any, default 0) — Minimum value.
 - `name` (:string) — Form input name; derived from field when omitted.
-- `on_change` (:string) — Server event pushed on commit (`lantern:slider:set-value` replies).
-- `on_change_client` (:string) — Bubbling DOM CustomEvent dispatched on commit.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through (ride on the hidden input).
-- `size` (:string, values: xs, sm, md, lg, xl, default "md") — Field density / type scale.
-- `step` (:any, default 1) — Step increment; PageUp/PageDown jump 10 steps.
+- `rest` (:global) — Arbitrary HTML/`phx-*` attributes for the input.
+- `step` (:any, default 1) — Distance between two values; PageUp and PageDown jump further.
 - `sublabel` (:string) — Secondary label line under the primary label.
 - `value` (:any) — Current value; clamped to min..max, defaults to min.
-- `value_text` (:string) — Template for `aria-valuetext`; `{value}` interpolates, e.g.
+- `value_text` (:string) — How the value is shown and read out; `{value}` is the number, as in "{value}%".
 
 ### LanternUI.Components.Sortable
 
@@ -2434,17 +2427,16 @@ One labelled workflow step (Plan, Implement, Test, Review, Release) with a state
 
 ### LanternUI.Components.Switch
 
-Toggle switch for binary settings.
+A switch for a setting that acts at once.
 
 #### `switch/1`
 
-Toggle switch for binary settings.
+A form `field`, or `name` and `checked`.
 
 - `checked` (:boolean) — Force on/off; else compares value to checked_value.
 - `checked_value` (:any, default "true") — Value submitted when the switch is on.
 - `class` (:any) — Extra classes merged onto the root element.
-- `color` (:string, default "accent") — On-state track color token.
-- `controlled` (:boolean, default false) — Server-driven checked state: `checked` is truth, patches flow into the machine.
+- `color` (:string, values: primary, accent, info, success, warning, danger, default "accent") — Color of the track when on.
 - `description` (:string) — Helper text under the label stack.
 - `disabled` (:boolean, default false) — Render disabled and non-interactive.
 - `errors` (:list, default []) — Validation messages; derived from field when used.
@@ -2452,8 +2444,6 @@ Toggle switch for binary settings.
 - `id` (:any) — Element id; derived from field when omitted.
 - `label` (:string) — Primary label text beside the switch.
 - `name` (:string) — Form input name; derived from field when omitted.
-- `on_change` (:string) — Server event pushed on toggle (`lantern:switch:set-checked` replies).
-- `on_change_client` (:string) — Bubbling DOM CustomEvent dispatched on toggle.
 - `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
 - `size` (:string, values: sm, md, lg, default "md") — Track and thumb size.
 - `sublabel` (:string) — Secondary label line under the primary label.
@@ -2575,11 +2565,11 @@ Slots:
 
 ### LanternUI.Components.Textarea
 
-Multi-line text input.
+Multi-line text, with the same label, help and errors as `input/1`.
 
 #### `textarea/1`
 
-Multi-line text input.
+A form `field`, or `name` and `value`.
 
 - `class` (:any) — Extra classes merged onto the root element.
 - `description` (:string) — Helper text under the label stack.
@@ -2589,6 +2579,7 @@ Multi-line text input.
 - `help_text` (:string) — Trailing help line under the field when no errors.
 - `id` (:any) — Element id; derived from field when omitted.
 - `label` (:string) — Primary label above the control.
+- `max_rows` (:integer) — Grow with the text up to this many rows.
 - `name` (:any) — Form input name; derived from field when omitted.
 - `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
 - `rows` (:integer, default 4) — Visible row count for the textarea.
