@@ -57,6 +57,8 @@ defmodule LanternUI do
     datetime_field: LanternUI.Components.DatetimeField,
     date_picker: LanternUI.Components.DatePicker,
     checkbox: LanternUI.Components.Checkbox,
+    field_rows: LanternUI.Components.FieldRows,
+    selection_bar: LanternUI.Components.SelectionBar,
     modal: LanternUI.Components.Modal,
     command: LanternUI.Components.Command,
     alert_dialog: LanternUI.Components.AlertDialog,

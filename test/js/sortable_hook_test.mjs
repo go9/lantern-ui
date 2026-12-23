@@ -366,3 +366,14 @@ test("a finger that stays picks a card up; one that moves scrolls the page", asy
   assert.equal(b.page.waiting(), 1)
   await b.page.close()
 })
+
+test("the up and down buttons of an item move it like the keys, and stop at the ends", () => {
+  const ctx = mountHook(LanternSortable, fixture.replace(">ten<", `>ten <button data-step="-1"></button><button data-step="1"></button><`), { rootId: "a" })
+  const [up, down] = ctx.document.querySelectorAll("[data-step]")
+  up.click()
+  assert.deepEqual(ctx.pushEvent, [])
+  down.click()
+  assert.deepEqual(ctx.pushEvent.at(-1).payload, { ids: ["10"], from: "1", to: "1", before_id: "12" })
+  ctx.reply()
+  ctx.unmount()
+})

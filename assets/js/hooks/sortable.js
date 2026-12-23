@@ -333,11 +333,16 @@ const key = (hook, event) => {
   if (!by || !event.altKey || !row || row.closest(HOOK) !== el) return
   if (event.target.matches("input:not([type=checkbox]), textarea, select, [contenteditable]")) return
   event.preventDefault()
+  step(hook, row, by, /Up|Down/.test(event.key))
+}
+
+const step = (hook, row, by, inList) => {
+  const { el } = hook
   const { group, key: from } = el.dataset
   const ids = carried(group, row)
   let to = el
   let beforeId = null
-  if (/Up|Down/.test(event.key)) {
+  if (inList) {
     if (!el.hasAttribute("data-reorder")) return
     const order = orderOf(el)
     const at = order.indexOf(row.dataset.id)
@@ -359,6 +364,11 @@ export const LanternSortable = {
     const { el } = this
     this.on = {
       keydown: (e) => key(this, e),
+      click: (e) => {
+        const button = e.target.closest("[data-step]")
+        const row = button?.closest(ITEM)
+        if (row?.closest(HOOK) === el) step(this, row, +button.dataset.step, true)
+      },
       dragstart: (e) => {
         const row = e.target.closest?.(ITEM)
         if (!row) return

@@ -389,4 +389,92 @@ defmodule LanternUI.AppPartsTest do
     assert Floki.attribute(doc, "time", "data-format") == ["time"]
     assert text(doc(&log_line/1, at: "+2s", text: "x"), "time") == "+2s"
   end
+
+  describe "field_rows" do
+    defp links(assigns) do
+      ~H"""
+      <.field_rows field={@form[:links]} label="Links" max={@max} disabled={@off}>
+        <:row :let={link}><.input field={link[:url]} aria-label="Address" /></:row>
+        <:empty>None yet.</:empty>
+      </.field_rows>
+      """
+    end
+
+    defp shop(urls, assigns \\ %{}) do
+      links = urls |> Enum.with_index() |> Map.new(fn {url, n} -> {"#{n}", %{"url" => url}} end)
+      form = to_form(%{"links" => links}, as: :shop)
+      doc(&links/1, Map.merge(%{form: form, max: nil, off: false}, assigns))
+    end
+
+    test "with a field, its buttons are changes of the form" do
+      doc = shop(["/a", "/b"])
+      assert Floki.attribute(doc, ".lui-field-row .lui-input", "value") == ["/a", "/b"]
+      add = "button[name='shop[links_sort][]']"
+      assert Floki.attribute(doc, add, "value") == ["new"]
+      drop = "button[name='shop[links_drop][]']"
+      assert Floki.attribute(doc, drop, "value") == ["0", "1"]
+      assert Floki.attribute(doc, drop, "aria-label") == ["Remove 1", "Remove 2"]
+      # Without one, taking the last row away would send nothing.
+      assert Floki.find(doc, "input[type=hidden][name='shop[links_drop][]']") != []
+    end
+
+    test "max, disabled and empty" do
+      assert text(shop(["/a"], %{max: 2}), ".lui-field-rows-head button") == "Add"
+      assert Floki.find(shop(["/a"], %{max: 1}), ".lui-field-rows-head button") == []
+      assert Floki.find(shop(["/a"], %{off: true}), "button") == []
+      assert text(shop([]), "p") == "None yet."
+    end
+
+    test "with rows it sends events" do
+      doc =
+        doc(fn assigns ->
+          ~H"""
+          <.field_rows rows={~w(a b)} label="To" on_add="add" on_remove="remove">
+            <:row :let={email}>{email}</:row>
+          </.field_rows>
+          """
+        end)
+
+      assert Floki.attribute(doc, "button[phx-click=remove]", "phx-value-index") == ["0", "1"]
+      assert Floki.find(doc, "button[phx-click=add]:not([name])") != []
+    end
+  end
+
+  test "switch_row has the fields and the word at once, so nothing is lost while it is off" do
+    doc =
+      doc(fn assigns ->
+        ~H"""
+        <.switch_row name="open" checked={false} label="Monday" off="Closed">
+          <.input name="from" value="09:00" />
+        </.switch_row>
+        """
+      end)
+
+    assert text(doc, ".lui-switch-row-off") == "Closed"
+    assert Floki.attribute(doc, ".lui-switch-row-fields input", "value") == ["09:00"]
+  end
+
+  test "a locked sortable_item cannot move" do
+    doc = doc(&sortable_item/1, id: "s", value: 7, label: "Step", inner_block: [])
+
+    assert Floki.attribute(doc, "[data-part=item][draggable=true][tabindex='0']", "data-id") == [
+             "7"
+           ]
+
+    locked =
+      doc(&sortable_item/1, id: "s", value: 7, label: "Step", locked: true, inner_block: [])
+
+    assert Floki.find(locked, "[data-part], [draggable], [tabindex]") == []
+  end
+
+  test "the buttons of a selection_bar are off while nothing is picked" do
+    bar =
+      &doc(fn assigns -> ~H|<.selection_bar count={@n} on_clear="c">x</.selection_bar>| end,
+        n: &1
+      )
+
+    assert text(bar.(2), "[role=status]") == "2 selected"
+    assert Floki.find(bar.(2), "fieldset[disabled]") == []
+    assert Floki.find(bar.(0), "fieldset[disabled] button") != []
+  end
 end
