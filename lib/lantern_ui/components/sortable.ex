@@ -10,10 +10,10 @@ defmodule LanternUI.Components.Sortable do
   alias LanternUI.Deprecated
 
   # What screen readers hear. `list` is the `aria-label` of the list, or else its `key`.
-  @help "Alt with an arrow key moves an item."
-  @moved "%{item} moved to %{list}, %{at} of %{of}"
-  @same "%{item} stays in %{list}, %{at} of %{of}"
-  @gone "%{item} moved to %{list}"
+  defp word(:help), do: "Alt with an arrow key moves an item."
+  defp word(:moved), do: "%{item} moved to %{list}, %{at} of %{of}"
+  defp word(:same), do: "%{item} stays in %{list}, %{at} of %{of}"
+  defp word(:gone), do: "%{item} moved to %{list}"
 
   @doc """
   One list. You render the items; give each a DOM `id`, `data-part="item"`, a `data-id`,
@@ -80,8 +80,6 @@ defmodule LanternUI.Components.Sortable do
   def sortable(assigns) do
     if assigns.event, do: Deprecated.once(:sortable_event, "sortable event= is now on_drop=")
 
-    assigns = assign(assigns, help: @help, moved: @moved, same: @same, gone: @gone)
-
     ~H"""
     <div
       id={@id}
@@ -96,14 +94,14 @@ defmodule LanternUI.Components.Sortable do
       data-accepts={@accepts && Enum.join(@accepts, " ")}
       {@rest}
     >
-      <span id={"#{@id}-help"} hidden>{@help}</span>
+      <span id={"#{@id}-help"} hidden>{word(:help)}</span>
       <span
         class="lui-sr-only"
         role="status"
         data-part="status"
-        data-moved={@moved}
-        data-same={@same}
-        data-gone={@gone}
+        data-moved={word(:moved)}
+        data-same={word(:same)}
+        data-gone={word(:gone)}
       ></span>
       {render_slot(@inner_block)}
     </div>
