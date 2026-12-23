@@ -2729,13 +2729,14 @@
   pointer-events: none;
 }
 
-/* ── Alert ── */
+/* ── Alert ── Neutral is the first rule. `--lui-slot` is the app's own background for the color,
+   used only with `data-tone-slots`. */
 .lui-alert {
   --lui-alert-c: var(--lantern-fg-muted);
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: start;
-  gap: 0.55rem 0.7rem;
+  --lui-slot: var(--lantern-tone-neutral-bg);
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
   padding: 0.7rem 0.85rem;
   border-radius: var(--lantern-radius);
   border: 1px solid color-mix(in oklab, var(--lui-alert-c) 40%, var(--lantern-border));
@@ -2744,60 +2745,32 @@
   font-family: var(--lantern-font);
   font-size: var(--lantern-text);
 }
-.lui-alert[data-color="neutral"] { --lui-alert-c: var(--lantern-fg-muted); }
-.lui-alert[data-color="info"] { --lui-alert-c: var(--lantern-info); }
-.lui-alert[data-color="success"] { --lui-alert-c: var(--lantern-success); }
-.lui-alert[data-color="warning"] { --lui-alert-c: var(--lantern-warning); }
-.lui-alert[data-color="danger"] { --lui-alert-c: var(--lantern-danger); }
-/* Tone slots are deliberately opt-in. With no data-tone-slots marker the
-   original data-color rules above own the alert's computed background. */
-.lui-alert[data-tone="neutral"][data-tone-slots] { background: var(--lantern-tone-neutral-bg, color-mix(in oklab, var(--lui-alert-c) 14%, var(--lantern-surface-raised))); }
-.lui-alert[data-tone="info"][data-tone-slots] { background: var(--lantern-tone-info-bg, color-mix(in oklab, var(--lui-alert-c) 14%, var(--lantern-surface-raised))); }
-.lui-alert[data-tone="success"][data-tone-slots] { background: var(--lantern-tone-success-bg, color-mix(in oklab, var(--lui-alert-c) 14%, var(--lantern-surface-raised))); }
-.lui-alert[data-tone="warning"][data-tone-slots] { background: var(--lantern-tone-warning-bg, color-mix(in oklab, var(--lui-alert-c) 14%, var(--lantern-surface-raised))); }
-.lui-alert[data-tone="danger"][data-tone-slots] { background: var(--lantern-tone-danger-bg, color-mix(in oklab, var(--lui-alert-c) 14%, var(--lantern-surface-raised))); }
-.lui-alert[data-tone="promo"] { --lui-alert-c: var(--lantern-accent-text, var(--lantern-fg)); background: var(--lantern-tone-promo-bg, var(--lantern-surface-sunken)); }
+.lui-alert[data-color="info"] { --lui-alert-c: var(--lantern-info); --lui-slot: var(--lantern-tone-info-bg); }
+.lui-alert[data-color="success"] { --lui-alert-c: var(--lantern-success); --lui-slot: var(--lantern-tone-success-bg); }
+.lui-alert[data-color="warning"] { --lui-alert-c: var(--lantern-warning); --lui-slot: var(--lantern-tone-warning-bg); }
+.lui-alert[data-color="danger"] { --lui-alert-c: var(--lantern-danger); --lui-slot: var(--lantern-tone-danger-bg); }
+.lui-alert[data-color="promo"] { --lui-alert-c: var(--lantern-accent-text, var(--lantern-fg)); --lui-slot: var(--lantern-tone-promo-bg, var(--lantern-surface-sunken)); background: var(--lui-slot); }
+.lui-alert[data-tone-slots] { background: var(--lui-slot, color-mix(in oklab, var(--lui-alert-c) 14%, var(--lantern-surface-raised))); }
 .lui-alert[hidden] { display: none !important; }
-.lui-alert-icon {
-  display: inline-flex;
-  color: var(--lui-alert-c);
-  line-height: 0;
-  margin-top: 0.1rem;
-}
+.lui-alert-icon { display: inline-flex; color: var(--lui-alert-c); line-height: 0; margin-top: 0.1rem; }
 .lui-alert-icon .lui-icon { width: 1.15rem; height: 1.15rem; }
-.lui-alert-body { min-width: 0; display: flex; flex-direction: column; gap: 0.15rem; }
-.lui-alert-title {
-  font-weight: 600;
-  font-size: var(--lantern-text);
-  color: var(--lantern-fg);
-  letter-spacing: -0.006em;
-}
-.lui-alert-subtitle {
-  margin: 0;
-  font-size: var(--lantern-text-sm);
-  color: var(--lantern-fg-muted);
-}
-.lui-alert-body > :not(.lui-alert-title):not(.lui-alert-subtitle) {
-  color: var(--lantern-fg-muted);
-  font-size: var(--lantern-text-sm);
-}
+.lui-alert-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.15rem; overflow-wrap: anywhere; font-size: var(--lantern-text-sm); }
+.lui-alert-body:has(> .lui-alert-title) { color: var(--lantern-fg-muted); }
+.lui-alert-title { font-weight: 600; font-size: var(--lantern-text); color: var(--lantern-fg); letter-spacing: -0.006em; }
+.lui-alert-subtitle { margin: 0; }
 .lui-alert-close {
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
   border: none;
   background: none;
-  padding: 0.15rem;
-  margin: -0.1rem -0.15rem 0 0;
+  padding: 0.25rem;
+  margin: -0.2rem -0.25rem 0 0;
   border-radius: var(--lantern-radius-sm);
-  color: var(--lantern-fg-subtle);
+  color: var(--lantern-fg-muted);
   cursor: pointer;
   line-height: 0;
 }
-.lui-alert-close:hover {
-  color: var(--lantern-fg);
-  background: color-mix(in oklab, var(--lantern-fg) 6%, transparent);
-}
+.lui-alert-close:hover { color: var(--lantern-fg); background: color-mix(in oklab, var(--lantern-fg) 6%, transparent); }
+.lui-alert-close:focus-visible { outline: 2px solid var(--lantern-ring); }
 .lui-alert-close .lui-icon { width: 1rem; height: 1rem; }
 
 /* ── Separator ── */
