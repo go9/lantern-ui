@@ -32,7 +32,7 @@ defmodule LanternUI.MixProject do
 
   defp deps do
     [
-      {:phoenix_live_view, "~> 1.0"},
+      {:phoenix_live_view, "~> 1.1"},
       {:jason, "~> 1.0"},
       {:floki, ">= 0.30.0", only: :test},
       # live_isolated/2 needs it
@@ -48,7 +48,7 @@ defmodule LanternUI.MixProject do
       licenses: ["MIT"],
       links: %{"GitHub" => @source_url},
       files:
-        ~w(lib priv docs skills .formatter.exs mix.exs README.md CHANGELOG.md llms.txt llms-full.txt)
+        ~w(lib priv docs skills .formatter.exs mix.exs README.md CHANGELOG.md LICENSE THIRD_PARTY_NOTICES.md llms.txt llms-full.txt)
     ]
   end
 

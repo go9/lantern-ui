@@ -1,5 +1,5 @@
 //! LanternUI Zag bridge — adapts Corex v0.2.2 (MIT, © 2025 Netoum.com).
-//! Full attribution: assets/js/zag/NOTICE_COREX.
+//! Full attribution: THIRD_PARTY_NOTICES.md.
 // Zag ↔ LiveView bridge for LanternUI.
 //
 // Adapted from Corex v0.2.2 (MIT, © 2025 Netoum.com) — specifically
@@ -11,7 +11,7 @@
 // what the Select prototype needs (single-value string lists, no groups,
 // no redirect, no form-array protocol).
 //
-// The full MIT notice lives in NOTICE_COREX. Do not remove it while any
+// The full MIT notice lives in THIRD_PARTY_NOTICES.md. Do not remove it while any
 // file in this directory derives from Corex sources.
 
 import { VanillaMachine, spreadProps, normalizeProps } from "@zag-js/vanilla"

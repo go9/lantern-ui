@@ -2,7 +2,7 @@
 //
 // Component class adapted from Corex v0.2.2 `assets/components/select.ts`
 // (MIT, © 2025 Netoum.com); hook wiring adapted from Corex
-// `assets/hooks/select.ts`. See NOTICE_COREX. Lantern differences:
+// `assets/hooks/select.ts`. See THIRD_PARTY_NOTICES.md. Lantern differences:
 //
 // - No groups, no redirect, no update_trigger flag, no value-input part —
 //   lantern options are flat `{value, label}` pairs and the single hidden
