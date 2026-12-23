@@ -23,6 +23,9 @@ All notable changes to this project are documented here. The format follows
 - Date and time fields accept a pasted date or time, in ISO 8601 or as the field shows it.
 - `modal`: `title`. `dropdown_button` and the other items of a menu: `color="danger"`.
 - `config :lantern_ui, :translate` for the words that Lantern writes itself, such as "Close".
+- `data_table`: a filter for a range of dates, Shift-click to select a range of rows, and checkboxes on cards and lists too.
+- `data_table`: the header and the bar of the selected rows stay in view, sortable columns show it, and the rows fade while the server works.
+- `data_table`: every selection event has the id of its table as `table`.
 
 ### Changed
 - `button`: `color` shows in every variant. An `outline` or `ghost` `danger` button has red text, and the outline a red border; it looked like a neutral one.
@@ -53,6 +56,9 @@ All notable changes to this project are documented here. The format follows
 - `popover` is at most 24rem wide, and a side `sheet` at most 85% of the screen.
 - `LanternUI.close_dialog` also closes a popover.
 - The highlighted item of a menu is easier to see.
+- `data_table`: the toolbar has only what the page asks for. The button for columns needs `column_settings`, and checkboxes show when there is a `:bulk_action`.
+- `data_table`: selecting one of 500 rows sends 0.3 KB instead of 21 KB, and the rows can be a stream.
+- `table_placeholder_row`: `kbd` shows the key and no longer binds it, because it fired while people typed.
 
 ### Deprecated
 - `area_chart` and `line_chart`: use `time_series_chart`. `alert` `hide_close`, `stat_card` `href` inside the app, `sparkline` `color` and the chart's `select_event` and `hover_event` also warn; `docs/UPGRADING.md` says what to write.
@@ -61,6 +67,7 @@ All notable changes to this project are documented here. The format follows
 ### Removed
 - `bar_chart`, `chart_settings`, `kbd_group`, and the hooks `ChartHover` and `LineHover`. See `docs/UPGRADING.md`.
 - Attributes and slots of the date fields and the popups that did nothing or have a shorter way now, and the hook `LanternMenu`. See `docs/UPGRADING.md`.
+- Saved views, `hidden_columns`, `info_modal_id`, `bordered` and the labels of the buttons of `data_table`. See `docs/UPGRADING.md`.
 
 ### Fixed
 - `button`: text on a `soft` button, and on a hovered one of any variant, reaches 4.5:1.
@@ -70,7 +77,7 @@ All notable changes to this project are documented here. The format follows
 - Text and icon buttons side by side in running text line up.
 - A `tooltip` around a button or link is one tab stop, not two.
 - `dropdown` opened by an icon button always announces its menu on the button. Depending on load order the tooltip around it got the attributes.
-- The Apply and Save buttons of `data_table` and the empty `media_tile` read colors that only the Tailwind file declares.
+- The Apply button of `data_table` and the empty `media_tile` read colors that only the Tailwind file declares.
 - Long words wrap in `card`, `stat_card`, `separator`, `description_list`, `empty_state` and `chart_card` instead of widening the page. A long `badge` ends in "…".
 - `avatar`: a photo fills the shape.
 - `skeleton`: a circle stays round in a row.
@@ -88,6 +95,8 @@ All notable changes to this project are documented here. The format follows
 - Closing a popup leaves the one around it open, and gives the focus back.
 - `modal`, `sheet` and `popover` have a name for screen readers. `tooltip` describes its control, and does not open without text.
 - `alert_dialog` on a phone keeps its answers in view.
+- `data_table` inside a form: Enter in the search or a filter no longer submits the form.
+- `data_table`: clearing the search keeps another filter on the same field, a tab is on only when its operators match, and Enter in a filter applies only its own panel.
 
 ## [0.12.0] - 2026-12-22
 
