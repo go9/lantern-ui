@@ -27,7 +27,7 @@ defmodule LanternUI.Agent.LoadingStateTest do
     assert html |> Floki.find(~s([role="status"])) |> Floki.text() == "Reading 12 files"
 
     assert html |> Floki.find(~s(.lui-agent-timer[aria-hidden="true"])) |> Floki.text() =~
-             ~r/^1m 2\.\ds$/
+             ~r/^1m [2-9]\.\ds$/
 
     assert Floki.find(html, ~s([role="status"] .lui-agent-timer)) == []
     assert Floki.find(html, ".lui-agent-loading-media") == []

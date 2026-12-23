@@ -335,7 +335,8 @@ const LanternSidebar = {
         return this.persistDisclosure(disclosure, true)
       }
 
-      if (e.target.closest('[data-part="sidebar"] .lui-nav-item')) this.setNav(false)
+      // The button of a switcher opens its popup here; what people choose in it closes the drawer.
+      if (e.target.closest('[data-part="sidebar"] .lui-nav-item') && !e.target.closest('[data-part="trigger"]')) this.setNav(false)
     }
 
     this.showSidebarTooltip = (target) => {

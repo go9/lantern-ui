@@ -530,4 +530,28 @@ defmodule LanternUI.AppPartsTest do
   test "a select takes a new aria-label from the server" do
     refute LanternUI.Shared.ignore_zag_attrs("select") |> inspect() =~ ~s("aria-label")
   end
+
+  test "a nav_item has its own icon, a second line, a mark at the end and a badge with a color" do
+    assigns = %{}
+
+    html =
+      rendered_to_string(~H"""
+      <.nav_item label="Acme" subtitle="Business" badge={3} badge_color="danger">
+        <:leading><svg id="own" /></:leading>
+        <:trailing>v</:trailing>
+        <:action label="Unpin" icon="x-mark" />
+      </.nav_item>
+      """)
+
+    doc = Floki.parse_fragment!(html)
+    assert [_] = Floki.find(doc, ".lui-nav-row > button.lui-nav-item > .lui-nav-item-icon #own")
+
+    assert [_] =
+             Floki.find(doc, ".lui-nav-item-text > .lui-nav-item-label + .lui-nav-item-subtitle")
+
+    assert [_] =
+             Floki.find(doc, ".lui-nav-item-badge[data-color=danger] ~ .lui-nav-item-trailing")
+
+    assert [_] = Floki.find(doc, ".lui-nav-action")
+  end
 end
