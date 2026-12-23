@@ -145,6 +145,11 @@ function restoreAll(doc) {
   }
 }
 
+// The hex beside a `color_input` swatch follows the picker before the server answers.
+function onColorPick(e) {
+  if (e.target.matches?.(".lui-color-swatch")) e.target.nextElementSibling.textContent = e.target.value
+}
+
 export function installBehaviours(doc = typeof document === "undefined" ? null : document) {
   if (!doc?.documentElement) return
   if (doc.documentElement.dataset.lanternBehaviours === "1") {
@@ -154,6 +159,7 @@ export function installBehaviours(doc = typeof document === "undefined" ? null :
   doc.documentElement.dataset.lanternBehaviours = "1"
   doc.addEventListener("keydown", onListNavKey, true)
   doc.addEventListener("click", onPersistClick)
+  doc.addEventListener("input", onColorPick)
   doc.addEventListener("toggle", onPersistToggle, true)
   restoreAll(doc)
   const Observer = doc.defaultView?.MutationObserver

@@ -1,14 +1,9 @@
 defmodule LanternUI.Components.ColorInput do
   @moduledoc """
-  Native color picker paired with a hex readout. Matches `Form.input` chrome (label, description, help, errors).
+  The browser's color picker as a swatch, with its hex value beside it.
 
-      <.color_input field={@form[:brand]} label="Brand color" />
-      <.color_input name="theme[primary]" value="#4f46e5" label="Primary" />
-
-  Renders a real `<input type="color">` as the submitted control (styled as a
-  swatch) alongside a read-only monospace hex display, so it works with no JS.
-  The public surface — `field`/`name`/`value`, `label`/`sublabel`/`description`,
-  `help_text`, `errors`, `size`, `disabled`, like the sibling inputs.
+  The swatch is a native `<input type="color">`, so it submits without JavaScript. With
+  Lantern's JavaScript the hex follows the picker at once; without it, on the next patch.
   """
   use Phoenix.Component
 
@@ -18,9 +13,15 @@ defmodule LanternUI.Components.ColorInput do
 
   @sizes ~w(xs sm md lg xl)
 
+  @doc """
+  A form `field`, or `name` and `value`.
+
+      <.color_input field={@form[:brand]} label="Brand color" />
+      <.color_input name="theme[primary]" value="#4f46e5" aria-label="Primary" />
+  """
   attr(:id, :any, default: nil, doc: "Element id; derived from field when omitted.")
   attr(:name, :any, default: nil, doc: "Form input name; derived from field when omitted.")
-  attr(:value, :any, default: nil, doc: "Current color as a `#rrggbb` hex string.")
+  attr(:value, :any, default: nil, doc: "A `#rrggbb` color. Empty is black, as in HTML.")
   attr(:label, :string, default: nil, doc: "Primary label above the control.")
   attr(:sublabel, :string, default: nil, doc: "Secondary label line under the primary label.")
   attr(:description, :string, default: nil, doc: "Helper text under the label stack.")
@@ -42,7 +43,7 @@ defmodule LanternUI.Components.ColorInput do
   attr(:disabled, :boolean, default: false, doc: "Render disabled and non-interactive.")
 
   attr(:rest, :global,
-    include: ~w(autofocus required form list phx-change phx-blur phx-focus phx-target),
+    include: ~w(autofocus required form list),
     doc: "Arbitrary HTML/`phx-*` attributes passed through to the color input."
   )
 
@@ -50,37 +51,41 @@ defmodule LanternUI.Components.ColorInput do
     do: assigns |> Shared.assign_field() |> color_input()
 
   def color_input(assigns) do
-    assigns = assign(assigns, :invalid?, assigns.errors != [])
+    assigns = Shared.assign_errors(assigns)
+    color = if assigns.value in [nil, ""], do: "#000000", else: assigns.value
+    assigns = assign(assigns, :color, color)
 
     ~H"""
     <div class={Class.merge(["lui-field", @class])} data-size={@size}>
       <Form.label :if={@label} for={@id} sublabel={@sublabel}>{@label}</Form.label>
-      <p :if={@description} class="lui-description">{@description}</p>
+      <p :if={@description} id={@id && "#{@id}-description"} class="lui-description">
+        {@description}
+      </p>
 
-      <div class="lui-color-wrap" data-invalid={@invalid? || nil} data-disabled={@disabled || nil}>
+      <div
+        class="lui-color-wrap"
+        data-invalid={@invalid? || nil}
+        data-disabled={@disabled || nil}
+        aria-disabled={@disabled && "true"}
+      >
         <input
           type="color"
           id={@id}
           name={@name}
-          value={@value}
+          value={@color}
           disabled={@disabled}
           class="lui-color-swatch"
+          aria-label={!@id && @label}
           aria-invalid={@invalid? && "true"}
-          aria-describedby={@invalid? && @id && "#{@id}-error"}
+          aria-describedby={
+            Shared.describedby(@id, @errors, @description, @help_text, @rest[:"aria-describedby"])
+          }
           {@rest}
         />
-        <input
-          type="text"
-          value={@value}
-          class="lui-color-hex"
-          readonly
-          tabindex="-1"
-          aria-hidden="true"
-        />
+        <span class="lui-color-hex" aria-hidden="true">{@color}</span>
       </div>
 
-      <p :if={@help_text && !@invalid?} class="lui-help">{@help_text}</p>
-      <Form.error :for={msg <- @errors} id={@id && "#{@id}-error"}>{msg}</Form.error>
+      <Shared.field_footer id={@id} errors={@errors} help_text={@help_text} />
     </div>
     """
   end

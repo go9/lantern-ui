@@ -23,8 +23,7 @@ defmodule LanternUI.ColorInputTest do
     assert html =~ ~s(value="#4f46e5")
     assert html =~ "Primary"
     # read-only hex readout is display-only (not a submitted control)
-    assert html =~ ~s(class="lui-color-hex")
-    assert html =~ ~s(readonly)
+    assert html =~ ~s(<span class="lui-color-hex" aria-hidden="true">#4f46e5</span>)
     refute html =~ ~s(type="hidden")
   end
 

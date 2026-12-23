@@ -171,3 +171,24 @@ test("split bundle shares floating-ui in one chunk and keeps the public import s
   assert.match(bundle, /export\s*\{[^}]*installBehaviours/)
 })
 
+
+test("color input: the hex follows the swatch before the server answers", () => {
+  const ctx = withDoc(`
+    <div class="lui-color-wrap">
+      <input type="color" class="lui-color-swatch" value="#000000" />
+      <span class="lui-color-hex">#000000</span>
+    </div>
+    <input id="other" value="" />
+  `)
+  try {
+    const swatch = ctx.document.querySelector(".lui-color-swatch")
+    swatch.value = "#ff8800"
+    swatch.dispatchEvent(new ctx.window.Event("input", { bubbles: true }))
+    assert.equal(ctx.document.querySelector(".lui-color-hex").textContent, "#ff8800")
+
+    // any other input is left alone
+    ctx.document.getElementById("other").dispatchEvent(new ctx.window.Event("input", { bubbles: true }))
+  } finally {
+    ctx.unmount()
+  }
+})
