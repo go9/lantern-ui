@@ -5514,6 +5514,12 @@ a.lui-matrix-state:focus-visible, a.lui-matrix-name:focus-visible {
 @media (prefers-reduced-motion: reduce) { .lui-status-dot[data-pulse] > .lui-status-dot-mark::after { animation: none; opacity: 0.3; transform: scale(1.75); } }
 @media (forced-colors: active) { .lui-status-dot-mark { forced-color-adjust: none; } }
 
+/* ── Button: a link in a line of text ── */
+.lui-btn[data-color="neutral"] { --lui-c: var(--lantern-fg-muted); --lui-c-fg: var(--lantern-surface); }
+.lui-btn[data-variant="link"][data-variant] { height: auto; min-height: 0; padding: 0; border: 0; border-radius: var(--lantern-radius-sm); background: none; box-shadow: none; color: var(--lui-c); }
+.lui-btn[data-variant="link"]:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+.lui-btn[data-variant="link"][data-color="neutral"]:hover { color: var(--lantern-fg); }
+
 /* no iOS zoom on focus */
 @media (pointer: coarse) {
   :is(input, textarea, select)[class*="lui-"], input[data-part*="search"] { font-size: 16px !important; }

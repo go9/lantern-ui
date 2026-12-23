@@ -12,8 +12,8 @@ defmodule LanternUI.Components.Button do
   alias LanternUI.Components.Tooltip
   alias LanternUI.Shared
 
-  @colors ~w(primary danger warning success info)
-  @variants ~w(solid soft surface outline dashed ghost)
+  @colors ~w(primary neutral danger warning success info)
+  @variants ~w(solid soft surface outline dashed ghost link)
   @sizes ~w(xs sm md lg xl icon-xs icon-sm icon-md icon icon-lg icon-xl)
 
   @doc """
@@ -46,6 +46,13 @@ defmodule LanternUI.Components.Button do
 
       <.button disabled={!@owner?} disabled_reason="Only owners can publish." phx-click="publish">
         Publish
+      </.button>
+
+  `variant="link"` is text in a sentence or at the end of a line, without a box around it:
+
+      <.button variant="link" size="xs" phx-click="retry">Try again</.button>
+      <.button variant="link" color="neutral" size="xs" href="https://hex.pm" target="_blank">
+        Hex <.icon name="arrow-up-right" />
       </.button>
 
   The text stays on one line. Put text of unknown length in a `span`, and it ends in "…" when
@@ -127,6 +134,7 @@ defmodule LanternUI.Components.Button do
       assigns
       |> assign(:class, Class.merge(["lui-btn", assigns.reveal && "lui-reveal", assigns.class]))
       |> assign(:link?, !!(assigns.navigate || assigns.patch || assigns.href))
+      |> assign(:label, assigns.label || assigns.rest[:"aria-label"])
       |> assign(:reason, reason)
       |> assign(:tip_label, icon? && assigns.label)
       |> assign(:submit?, Map.get(assigns.rest, :type, "submit") == "submit")
