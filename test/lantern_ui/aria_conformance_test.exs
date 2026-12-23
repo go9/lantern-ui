@@ -24,6 +24,7 @@ defmodule LanternUI.ARIAConformanceTest do
   alias LanternUI.Components.Card
   alias LanternUI.Components.Alert
   alias LanternUI.Components.Autocomplete
+  alias LanternUI.Components.Avatar
   alias LanternUI.Components.Button
   alias LanternUI.Components.Command
   alias LanternUI.Components.Menu
@@ -222,6 +223,16 @@ defmodule LanternUI.ARIAConformanceTest do
   end
 
   describe "basics" do
+    test "avatar: initials named the way the docs say" do
+      assert_conformant(
+        render(fn assigns ->
+          ~H"""
+          <Avatar.avatar initials="AL" role="img" aria-label="Ada Lovelace" />
+          """
+        end)
+      )
+    end
+
     test "alert: announced, with a named dismiss button" do
       assert_conformant(
         render(fn assigns ->
