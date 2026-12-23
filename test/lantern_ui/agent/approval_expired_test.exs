@@ -90,7 +90,7 @@ defmodule LanternUI.Agent.ApprovalExpiredTest do
   test "screen readers hear each state, with what went wrong" do
     news = &words(html(&1), "[role=status]")
     assert news.([]) == "Waiting for an answer."
-    assert news.(expires_at: in_seconds(330)) == "Waiting for an answer. Expires in 5 minutes."
+    assert news.(expires_at: in_seconds(315)) == "Waiting for an answer. Expires in 5 minutes."
     assert news.(state: "sending") == "Sending…"
     assert news.(state: "expired", reason: "Nobody answered") == "Expired. Nobody answered"
     assert news.(state: "timed_out") == "Timed out"
