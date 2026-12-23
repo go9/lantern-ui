@@ -12,6 +12,7 @@
   font: 500 var(--lui-agent-text) / 1.5 var(--lantern-font);
 }
 .lui-agent-records > [role="region"] {
+  position: relative;
   max-height: 27.375rem;
   overflow: auto;
   overscroll-behavior: none;
