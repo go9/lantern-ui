@@ -58,8 +58,6 @@ defmodule LanternUI.ARIAConformanceTest do
     end
   end
 
-  defp violations(html, opts), do: ARIAConformance.audit(html, opts)
-
   # `aria-expanded` is server-rendered as a literal and flipped by the hook at
   # runtime (lantern_ui_hooks.js:350,360,855,867,983). `aria-activedescendant`
   # is deliberately absent: this library uses roving DOM focus, a legitimate
@@ -324,6 +322,28 @@ defmodule LanternUI.ARIAConformanceTest do
       end)
       |> assert_conformant(hook_owned: @hook_owned)
     end
+
+    # The hook ties each tab to its panel (aria-controls, aria-labelledby).
+    test "tabs: tablist and radio group, with their panel" do
+      render(fn assigns ->
+        ~H"""
+        <Tabs.tabs id="t">
+          <Tabs.tabs_list active_tab="all" aria-label="Orders">
+            <:tab name="all">All</:tab>
+            <:tab name="open" patch="/orders?scope=open">Open</:tab>
+            <:tab name="done" disabled>Done</:tab>
+          </Tabs.tabs_list>
+          <Tabs.tabs_panel name="all" active={true}>Everything</Tabs.tabs_panel>
+          <Tabs.tabs_panel name="open" active={false}>Open ones</Tabs.tabs_panel>
+        </Tabs.tabs>
+        <Tabs.tabs_list active_tab="day" role="radiogroup" aria-label="Period">
+          <:tab name="day">Day</:tab>
+          <:tab name="week">Week</:tab>
+        </Tabs.tabs_list>
+        """
+      end)
+      |> assert_conformant(hook_owned: ["aria-controls", "aria-labelledby"])
+    end
   end
 
   describe "basics" do
@@ -404,31 +424,6 @@ defmodule LanternUI.ARIAConformanceTest do
         """
       end)
       |> assert_conformant(hook_owned: ["aria-expanded", "aria-controls", "aria-selected"])
-    end
-
-    test "tabs: tab role is missing its APG companions" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <Tabs.tabs id="t">
-            <Tabs.tabs_list active_tab="all">
-              <:tab name="all">All</:tab>
-              <:tab name="pending">Pending</:tab>
-            </Tabs.tabs_list>
-            <Tabs.tabs_panel name="all" active={true}>A</Tabs.tabs_panel>
-            <Tabs.tabs_panel name="pending" active={false}>P</Tabs.tabs_panel>
-          </Tabs.tabs>
-          """
-        end)
-
-      found = violations(html, hook_owned: @hook_owned)
-
-      # This is the live defect list for tabs. It shrinks to [] as #945 lands.
-      assert found != [], "tabs is now conformant — promote it into the conformant block"
-
-      IO.puts(
-        "\n  tabs violations (authoritative, from the gate):\n" <> ARIAConformance.report(found)
-      )
     end
   end
 end
