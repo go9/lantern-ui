@@ -27,6 +27,7 @@ defmodule LanternUI.Agent do
 
   # One line per component, in alphabetical order. Names must differ from LanternUI's.
   @components %{
+    code_block: LanternUI.Agent.CodeBlock,
     context_cards: LanternUI.Agent.ContextCards,
     loading_state: LanternUI.Agent.LoadingState,
     text: LanternUI.Agent.Text,
