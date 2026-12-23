@@ -33,7 +33,7 @@ function dropdownFixture({ id = "row-actions", mode = "client", open = false, ex
         <button type="button" role="menuitem" tabindex="-1">Download</button>
         <a role="menuitem" tabindex="-1" href="/preview">Preview</a>
         <div role="separator"></div>
-        <button type="button" role="menuitem" tabindex="-1" data-disabled>Delete</button>
+        <button type="button" role="menuitem" tabindex="-1" disabled>Delete</button>
       </div>
     </div>
   </div>`
@@ -268,4 +268,16 @@ test("dropdown: Escape returns focus to the trigger control, not <body>", async 
   await waitFor(() => component().api.open === false)
   await sleep(150)
   assert.equal(window.document.activeElement, button)
+})
+
+test("dropdown: an item the server enables is enabled for the machine too", async () => {
+  const ctx = mountDropdown(dropdownFixture())
+  await sleep()
+  const item = [...ctx.el.querySelectorAll('[role="menuitem"]')].at(-1)
+  assert.equal(item.hasAttribute("data-disabled"), true)
+
+  ctx.patch(() => (item.disabled = false))
+  await sleep()
+  assert.equal(item.hasAttribute("data-disabled"), false)
+  assert.equal(item.hasAttribute("aria-disabled"), false)
 })

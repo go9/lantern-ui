@@ -58,10 +58,6 @@ export class LanternMenuMachine extends Component {
     return `item-${index}`
   }
 
-  static itemDisabled(itemEl) {
-    return itemEl.disabled === true || itemEl.hasAttribute("data-disabled")
-  }
-
   applyItemProps(content) {
     const items = [...content.querySelectorAll('[role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"]')]
     items.forEach((itemEl, index) => {
@@ -70,39 +66,18 @@ export class LanternMenuMachine extends Component {
       if (owner !== content) return
       const value = LanternMenuMachine.itemValue(itemEl, index)
       itemEl.setAttribute("data-value", value)
-      this.spreadProps(
-        itemEl,
-        this.api.getItemProps({ value, disabled: LanternMenuMachine.itemDisabled(itemEl) })
-      )
+      // The server says what is disabled. Zag only needs the mark to skip the item, and would
+      // keep its own copy after the server enables it.
+      if ("disabled" in itemEl) itemEl.toggleAttribute("data-disabled", itemEl.disabled)
+      const disabled = itemEl.hasAttribute("data-disabled")
+      const { "aria-disabled": _aria, "data-disabled": _data, ...props } = this.api.getItemProps({ value, disabled })
+      this.spreadProps(itemEl, props)
     })
   }
 
   render() {
     const trigger = this.el.querySelector(part("trigger"))
-    if (trigger) {
-      const props = this.api.getTriggerProps()
-      this.spreadProps(trigger, props)
-      // A role-less wrapper must not carry the menu-button ARIA itself (axe
-      // aria-allowed-attr): the interactive control inside owns it. That is
-      // the default toggle button, or the first focusable of a custom
-      // `:toggle` slot, which gets the machine's attributes here.
-      if (!trigger.hasAttribute("role")) {
-        const control =
-          trigger.querySelector("[aria-haspopup]") ||
-          // A tooltip around the button is focusable until its own hook mounts.
-          trigger.querySelector("button, a[href]") ||
-          trigger.querySelector('[tabindex]:not([tabindex="-1"])')
-        if (control) {
-          // Zag returns focus to the wrapper, which cannot take it.
-          trigger.focus = (options) => control.focus(options)
-          for (const name of ["aria-haspopup", "aria-controls"]) {
-            if (props[name] != null) control.setAttribute(name, props[name])
-          }
-          control.setAttribute("aria-expanded", String(this.api.open))
-          for (const name of ["aria-haspopup", "aria-expanded", "aria-controls"]) trigger.removeAttribute(name)
-        }
-      }
-    }
+    if (trigger) this.spreadTrigger(trigger, this.api.getTriggerProps())
 
     const positioner = this.el.querySelector(part("positioner"))
     if (positioner) {
