@@ -1,6 +1,7 @@
 // copy_button/1 and the secret form of copy_field/1.
 
 import { copyText } from "../clipboard.js"
+import { send } from "../lazy.js"
 
 const SAY_FOR = 2000
 export const HIDE_AFTER = 30000
@@ -58,16 +59,13 @@ export const LanternSecret = {
   // Gets the value from the server. `undefined` when it gives none.
   async ask() {
     const { reveal, failedText } = this.el.dataset
-    const target = this.el.getAttribute("phx-target")
     const params = {}
     for (const { name, value } of this.el.attributes) {
       if (name.startsWith("phx-value-")) params[name.slice(10)] = value
     }
     let reply
     try {
-      reply = target
-        ? (await this.pushEventTo(target, reveal, params))[0].value.reply
-        : await this.pushEvent(reveal, params)
+      reply = await send(this, reveal, params)
     } catch (_) {
       // No connection, no answer.
     }

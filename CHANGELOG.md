@@ -230,6 +230,7 @@ All notable changes to this project are documented here. The format follows
 - `price_cell` and `waterfall`: small text reaches 4.5:1.
 - `table` is as wide as its place, also in a flex row.
 - `select` follows an `aria-label` that changes on the server.
+- `phx-target` on `tree`, `select`, `popover`, `modal`, `sheet`, `tabs_list`, `accordion`, `autocomplete`, `message_scroller` and the charts sends their own events to that LiveComponent. They went to the page.
 
 ## [0.12.0] - 2026-12-22
 

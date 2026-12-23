@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import { hooks, mountHook } from "./helpers/dom.mjs"
 import { mountZag, sleep, waitFor } from "./helpers/zag_mount.mjs"
+import { lazyHook, send } from "../../assets/js/lazy.js"
 
 const LAZY_HOOKS = [
   "LanternOverlay", "LanternSlider", "LanternSelect", "LanternModal", "LanternSheet",
@@ -94,4 +95,24 @@ test("the Zag delegate keeps the hook's js() API", async () => {
   await waitFor(() => sticky.includes("aria-labelledby"))
   assert.ok(sticky.includes("id"))
   ctx.unmount()
+})
+
+test("a hook that loads later sends to the component in phx-target", async () => {
+  const sent = []
+  const hook = {
+    ...lazyHook(async () => ({ mounted() { this.pushEvent("open", { id: "p" }) } })),
+    el: { isConnected: true, getAttribute: (name) => (name === "phx-target" ? "3" : null) },
+    pushEvent: () => assert.fail("went to the page"),
+    pushEventTo: (...args) => void sent.push(args.slice(0, 3)),
+    handleEvent() {},
+  }
+  hook.mounted()
+  await sleep()
+  assert.deepEqual(sent, [["3", "open", { id: "p" }]])
+})
+
+test("the answer of a component is the one that pushEvent gives", async () => {
+  const hook = (result) => ({ el: { getAttribute: () => "3" }, pushEventTo: async () => [result] })
+  assert.deepEqual(await send(hook({ status: "fulfilled", value: { reply: { ok: 1 }, ref: 1 } }), "e", {}), { ok: 1 })
+  await assert.rejects(send(hook({ status: "rejected", reason: new Error("gone") }), "e", {}), /gone/)
 })

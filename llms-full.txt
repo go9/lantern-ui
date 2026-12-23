@@ -1105,7 +1105,7 @@ Sections that open and close in place.
 - `on_change` (:string) — Event sent with `%{"id" => id, "value" => ids}` when a person toggles an item.
 - `on_change_client` (:string) — Name of a bubbling DOM `CustomEvent` dispatched on toggle.
 - `prevent_all_closed` (:boolean, default false) — Keep at least one item expanded.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
+- `rest` (:global) — HTML attributes.
 - `value` (:list) — Ids of the open items.
 Slots:
 - `:inner_block` (required) — One or more `accordion_item/1` components.
@@ -3996,7 +3996,7 @@ Renders the tree.
 - `on_select` (:string) — Server event pushed on activate (`%{id}`).
 - `on_toggle` (:string) — Server event pushed on expand/collapse (`%{id, expanded}`).
 - `remember` (:string) — Name under which the browser remembers what is open.
-- `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
+- `rest` (:global) — HTML attributes.
 Slots:
 - `:empty` — Shown instead of the tree while it has no items.
 - `:inner_block` — One or more `tree_item/1` children.

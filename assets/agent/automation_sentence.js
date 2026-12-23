@@ -1,5 +1,6 @@
 import { claimEscape, leaveLayer, reopenLayers, topLayer } from "../js/layer.js"
 import { moveMark } from "./parts.js"
+import { send } from "../js/lazy.js"
 
 const TAG = /\{([^{}]*)\}/g
 const BUTTON = ".lui-agent-btn:not([hidden])"
@@ -217,8 +218,7 @@ export const LanternAgentAutomationSentence = {
     if (this.value() !== this.saved) this.send()
   },
   push(...event) {
-    const target = this.el.getAttribute("phx-target")
-    return target ? this.pushEventTo(target, ...event) : this.pushEvent(...event)
+    return send(this, ...event)
   },
   toggle(enabled) {
     this.push(this.el.dataset.onToggle, { enabled })

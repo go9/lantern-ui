@@ -1,6 +1,7 @@
 // task_plan: the person opens a finished plan, and edits a proposed one. The list they edit belongs
 // to the browser until they finish, so that no patch can change it.
 import { calm, onEscape } from "./parts.js"
+import { send } from "../js/lazy.js"
 
 const GLIDE = 180
 const EASE = "cubic-bezier(0.2, 0, 0, 1)"
@@ -111,9 +112,7 @@ export const LanternAgentTaskPlan = {
       .filter(({ title }) => title)
     const close = () => this.close()
     if (!steps.length) return close()
-    const target = this.el.getAttribute("phx-target")
-    if (target) this.pushEventTo(target, this.el.dataset.onEdit, { steps }, close)
-    else this.pushEvent(this.el.dataset.onEdit, { steps }, close)
+    send(this, this.el.dataset.onEdit, { steps }, close)
   },
   // Numbers the names that screen readers hear.
   label() {

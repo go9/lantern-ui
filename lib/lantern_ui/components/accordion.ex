@@ -70,7 +70,7 @@ defmodule LanternUI.Components.Accordion do
     doc: "Name of a bubbling DOM `CustomEvent` dispatched on toggle."
   )
 
-  attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
+  attr(:rest, :global, doc: "HTML attributes. `phx-target` is where `on_change` goes.")
   slot(:inner_block, required: true, doc: "One or more `accordion_item/1` components.")
 
   def accordion(assigns) do

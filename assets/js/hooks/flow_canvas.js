@@ -7,6 +7,7 @@
 // so right-to-left differs only where the screen is read or written.
 
 import { reopenLayers, topLayer } from "../layer.js"
+import { send } from "../lazy.js"
 
 const READABLE = 0.8 // the smallest zoom of the first view; the style sheet has the same number
 const [ZOOM_MIN, ZOOM_MAX] = [0.25, 2]
@@ -623,13 +624,10 @@ export const LanternFlowCanvas = {
   },
 
   push(event, payload, onReply = () => {}) {
-    const target = this.el.getAttribute("phx-target")
-    const answered = (reply) => {
+    send(this, event, payload, (reply) => {
       onReply(reply)
       if (reply?.error) this.say(String(reply.error), 6000)
-    }
-    if (target) this.pushEventTo(target, event, payload, answered)
-    else this.pushEvent(event, payload, answered)
+    })
   },
 
   /** The live region, which is also the note at the top of the canvas. */

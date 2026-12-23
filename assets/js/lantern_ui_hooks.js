@@ -13,7 +13,7 @@
 import { computePosition, flip, offset, shift, size, autoUpdate } from "@floating-ui/dom"
 import { claimEscape, enterLayer, isComposing, leaveLayer, raiseToasts, topLayer, FLOATING } from "./layer.js"
 import { installBehaviours } from "./behaviours.js"
-import { lazyHook } from "./lazy.js"
+import { lazyHook, send } from "./lazy.js"
 import { LanternSecretDialog } from "./secret_dialog.js"
 
 export { installBehaviours }
@@ -869,7 +869,7 @@ const LanternAutocomplete = {
     this.timer = setTimeout(() => {
       this.old = this.list()
       const query = (this.asked = this.query())
-      this.pushEvent(event, { query }, () => {
+      send(this, event, { query }, () => {
         // LiveView patches the options in the same turn. A newer search keeps waiting.
         setTimeout(() => {
           if (this.search !== search) return
@@ -1403,25 +1403,6 @@ const LanternCommand = {
     this.page = page
   },
 
-  // pushEvent goes to the parent LiveView. When the palette is rendered from a
-  // LiveComponent that is the wrong target — the parent would have to define
-  // handlers it does not own — so route to the component when phx-target is
-  // present.
-  //
-  // Keep this name distinct from every other method on the hook. An object
-  // literal silently keeps only the LAST definition of a duplicated key, so a
-  // second `push` further down shadowed this router entirely: the LiveComponent
-  // routing became dead code and the surviving method recursed into itself on
-  // every keystroke.
-  pushTo(event, payload, onReply) {
-    const target = this.el.getAttribute("phx-target")
-    if (target) {
-      this.pushEventTo(target, event, payload, onReply)
-    } else {
-      this.pushEvent(event, payload, onReply)
-    }
-  },
-
   items() {
     return [...this.el.querySelectorAll('[data-part="item"]')].filter((i) => !i.disabled && !i.hidden)
   },
@@ -1499,7 +1480,7 @@ const LanternCommand = {
     if (!event) return
     const push = () => {
       this.old = this.list.textContent
-      this.pushTo(event, { query: this.input.value.trim() }, () => {
+      send(this, event, { query: this.input.value.trim() }, () => {
         if (this.waiting !== search) return // a newer one is on its way, or the palette is closed
         this.waiting = null
         this.searchTimer = onAnswer(this, this.list.textContent, () => this.moved || this.mark())
@@ -1513,7 +1494,7 @@ const LanternCommand = {
     // pushing on_select too would fire the consumer's handler twice.
     const event = this.el.dataset.onSelect
     if (event && !item.hasAttribute("phx-click")) {
-      this.pushTo(event, { value: item.dataset.value ?? null, ...(mod && { mod }) })
+      send(this, event, { value: item.dataset.value ?? null, ...(mod && { mod }) })
     }
     if (this.el.dataset.closeOnSelect != null && item.dataset.keepOpen == null) this.hide()
   },
@@ -2157,7 +2138,7 @@ const LanternTree = {
     if (!event) return
     let result
     try {
-      result = this.pushEvent(event, payload)
+      result = send(this, event, payload)
     } catch (_) {
       return
     }
@@ -2427,7 +2408,7 @@ const LanternMessageScroller = {
       }
       let result
       try {
-        result = this.pushEvent(event, { message_id: id })
+        result = send(this, event, { message_id: id })
       } catch (_) {
         return settle(false)
       }

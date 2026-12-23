@@ -3,6 +3,8 @@
 // Days are text such as "2026-12-24": they sort and compare as text. The maths runs in UTC, so
 // that no clock change can lose a day; only today() asks for the time zone of the browser.
 
+import { send } from "../lazy.js"
+
 const utc = (day) => new Date(`${day}T00:00Z`)
 const dayText = (date) => date.toISOString().slice(0, 10)
 const addDays = (day, n) => dayText(new Date(+utc(day) + n * 864e5))
@@ -97,11 +99,7 @@ export const LanternCalendar = {
     this.go(day, true)
     this.el.dispatchEvent(new CustomEvent("lantern:change", { bubbles: true, detail: { value: day } }))
     const { onChange } = this.el.dataset
-    const target = this.el.getAttribute("phx-target")
-    const payload = { id: this.el.id, value: day }
-    if (!onChange) return
-    if (target) this.pushEventTo(target, onChange, payload)
-    else this.pushEvent(onChange, payload)
+    if (onChange) send(this, onChange, { id: this.el.id, value: day })
   },
 
   // Word `i` of WORDS, or a day written like the pattern that this word is.

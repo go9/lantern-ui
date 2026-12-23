@@ -1,3 +1,13 @@
+// Sends an event to the LiveComponent in the root's `phx-target`, else to the page. The answer is
+// the one of `pushEvent` in both cases.
+export function send(hook, event, payload, onReply) {
+  const target = hook.el.getAttribute("phx-target")
+  if (!target) return hook.pushEvent(event, payload, onReply)
+  return hook
+    .pushEventTo(target, event, payload, onReply)
+    ?.then?.(([sent]) => (sent.status === "rejected" ? Promise.reject(sent.reason) : sent.value.reply))
+}
+
 // Hooks that load on first mount, so a page only ships the code of what it shows. With a
 // `legacy` hook, roots without `data-zag` run that one, spread in (not `.call`ed across) so its
 // `this.show()` / `this.hide()` calls resolve.
@@ -17,7 +27,7 @@ export const lazyHook = (load, legacy) => {
         if (this._zagDestroyed || !this.el.isConnected) return
         this._zagDelegate = Object.assign(Object.create(Hook), {
           el: this.el,
-          pushEvent: this.pushEvent.bind(this),
+          pushEvent: (...args) => send(this, ...args),
           pushEventTo: this.pushEventTo?.bind(this),
           handleEvent: this.handleEvent.bind(this),
           removeHandleEvent: this.removeHandleEvent?.bind(this),

@@ -2,6 +2,8 @@
 // seconds from the start of the history. This sets `--a` (start of the window) and `--s` (its
 // length) on the chart, and CSS places the bars, so moving touches no bar.
 
+import { send } from "../lazy.js"
+
 const MIN = 600
 const HOUR = 3600
 const DAY = 86400
@@ -111,9 +113,7 @@ export const LanternGantt = {
     this.asking = setTimeout(() => {
       this.asked = [Math.max(0, a - s), Math.min(this.now, a + 2 * s)]
       const [start, end] = this.asked.map((at) => new Date((this.epoch + at) * 1000).toISOString())
-      const target = this.el.getAttribute("phx-target")
-      if (target) this.pushEventTo(target, onRange, { from: start, to: end })
-      else this.pushEvent(onRange, { from: start, to: end })
+      send(this, onRange, { from: start, to: end })
     }, 150)
   },
 
