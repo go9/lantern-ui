@@ -1,7 +1,7 @@
 defmodule LanternUI.Components.Sortable do
   @moduledoc """
   `sortable/1` moves items within a list and between lists, by drag or by keyboard.
-  `drop_zone/1` is a visible place to drop them.
+  Several in one group make a board. `drop_zone/1` is a visible place to drop them.
   """
   use Phoenix.Component
 
@@ -30,8 +30,18 @@ defmodule LanternUI.Components.Sortable do
 
   Items move between lists of the same `group`. Dragging an item marked `data-selected`
   takes every selected item. On a focused item, Alt with Up or Down moves it in a `reorder`
-  list, and Alt with Left or Right sends it to the previous or next list. Touch screens do
-  not drag, so also offer a button or a menu.
+  list, and Alt with Left or Right sends it to the previous or next list. Safari on iOS 15
+  and Chrome on Android drag by touch; Firefox for Android and Samsung Internet do not, so
+  also offer a button or a menu.
+
+  On a board, `accepts` says which lists a list takes from, and `optimistic` moves the card
+  at once. To refuse an optimistic move, reply `{:reply, %{ok: false}, socket}` and the card
+  goes back. Give each item a DOM `id`, and check every move on the server: `accepts` only
+  guides the browser.
+
+      <.sortable id="done" key="done" group="board" accepts={["doing"]} optimistic on_drop="move">
+        <ul></ul>
+      </.sortable>
   """
   attr(:id, :string, required: true, doc: "DOM id.")
   attr(:key, :string, required: true, doc: "Names this list in `from` and `to`.")
@@ -42,6 +52,18 @@ defmodule LanternUI.Components.Sortable do
   attr(:reorder, :boolean,
     default: false,
     doc: "Drop between items. Without it a move adds to the end."
+  )
+
+  attr(:accepts, :list,
+    default: nil,
+    doc:
+      "Keys (without spaces) of the lists this one takes items from. " <>
+        "`nil` takes from the whole group, `[]` from none."
+  )
+
+  attr(:optimistic, :boolean,
+    default: false,
+    doc: "Move an item dropped here at once; a reply of `%{ok: false}` moves it back."
   )
 
   attr(:class, :any, default: nil, doc: "Extra classes.")
@@ -65,6 +87,8 @@ defmodule LanternUI.Components.Sortable do
       data-group={@group || "default"}
       data-event={@on_drop || @event || "sortable:drop"}
       data-reorder={@reorder}
+      data-accepts={@accepts && Enum.join(@accepts, " ")}
+      data-optimistic={@optimistic}
       {@rest}
     >
       {render_slot(@inner_block)}

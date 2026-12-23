@@ -137,4 +137,35 @@ defmodule LanternUI.SortableTest do
     assert html =~ ~s(<span class="lui-list-row-name">Plain</span>)
     assert length(String.split(html, "data-lines")) == 2
   end
+
+  test "accepts and optimistic are written for the hook only when set" do
+    render = fn assigns ->
+      assigns
+      |> Map.put(:__changed__, nil)
+      |> then(fn assigns ->
+        ~H"""
+        <LanternUI.Components.Sortable.sortable
+          id="s"
+          key="done"
+          accepts={@accepts}
+          optimistic={@optimistic}
+        >
+          x
+        </LanternUI.Components.Sortable.sortable>
+        """
+      end)
+      |> Phoenix.LiveViewTest.rendered_to_string()
+      |> Floki.parse_fragment!()
+    end
+
+    on = render.(%{accepts: ["todo", "doing"], optimistic: true})
+    assert Floki.attribute(on, "data-accepts") == ["todo doing"]
+    assert [_] = Floki.attribute(on, "data-optimistic")
+
+    assert Floki.attribute(render.(%{accepts: [], optimistic: false}), "data-accepts") == [""]
+
+    off = render.(%{accepts: nil, optimistic: nil})
+    assert Floki.attribute(off, "data-accepts") == []
+    assert Floki.attribute(off, "data-optimistic") == []
+  end
 end

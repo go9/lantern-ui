@@ -137,3 +137,73 @@ test("without reorder, Alt+Up does nothing", () => {
   assert.equal(a.pushEvent.length, 0)
   a.unmount()
 })
+
+// A board: "done" takes only from "doing", and moves cards before the server answers.
+const kanban = `
+  <div id="todo" phx-hook="LanternSortable" data-key="todo" data-group="k" data-event="move">
+    <ul><li id="c1" data-part="item" data-id="1" tabindex="0">one</li><li data-part="item" data-id="2">two</li></ul>
+  </div>
+  <div id="doing" phx-hook="LanternSortable" data-key="doing" data-group="k" data-event="move" data-accepts="todo" data-optimistic>
+    <ul></ul>
+  </div>
+  <div id="done" phx-hook="LanternSortable" data-key="done" data-group="k" data-event="move" data-accepts="doing">
+    <ul></ul>
+  </div>`
+
+function mountBoard(reply) {
+  const ctx = mountHook(hooks.LanternSortable, kanban, { rootId: "todo" })
+  const sent = []
+  const others = ["doing", "done"].map((id) => {
+    const hook = Object.create(hooks.LanternSortable)
+    Object.assign(hook, { el: ctx.document.getElementById(id), pushEvent: () => assert.fail("not the source") })
+    hook.mounted()
+    return hook
+  })
+  ctx.hook.pushEvent = (e, p, cb) => sent.push({ p, answer: () => cb(reply) })
+  const ids = (list) => [...ctx.document.querySelectorAll(`#${list} [data-part="item"]`)].map((n) => n.dataset.id)
+  return { ctx, sent, others, ids }
+}
+
+test("a list only takes from the lists it accepts, by drag and by keyboard", () => {
+  const { ctx, sent, ids } = mountBoard({})
+  fire(ctx, item(ctx, "1"), "dragstart")
+  const done = ctx.document.getElementById("done")
+  assert.equal(fire(ctx, done, "dragover").defaultPrevented, false)
+  fire(ctx, done, "drop")
+  assert.equal(done.hasAttribute("data-drop-active"), false)
+  assert.equal(ctx.document.getElementById("doing").hasAttribute("data-drop-active"), false)
+  assert.deepEqual(ids("done"), [])
+
+  // Right from "todo" reaches "doing"; "done" would be skipped.
+  ctx.document.getElementById("doing").setAttribute("data-accepts", "")
+  keydown(item(ctx, "1"), "ArrowRight", { altKey: true })
+  assert.equal(sent.length, 0)
+  ctx.document.getElementById("done").setAttribute("data-accepts", "todo")
+  keydown(item(ctx, "1"), "ArrowRight", { altKey: true })
+  assert.equal(sent[0].p.to, "done")
+  // "done" is not optimistic, so nothing moved yet.
+  assert.deepEqual(ids("todo"), ["1", "2"])
+  ctx.unmount()
+})
+
+test("an optimistic list moves the card at once and keeps it when the server agrees", () => {
+  const { ctx, sent, ids } = mountBoard({})
+  keydown(item(ctx, "1"), "ArrowRight", { altKey: true })
+  assert.deepEqual(ids("doing"), ["1"])
+  assert.equal(item(ctx, "1").parentNode.tagName, "UL")
+  assert.equal(ctx.document.activeElement.id, "c1")
+  sent[0].answer()
+  assert.deepEqual(ids("doing"), ["1"])
+  ctx.unmount()
+})
+
+test("a refused move goes back where it was", () => {
+  const { ctx, sent, ids } = mountBoard({ ok: false })
+  keydown(item(ctx, "1"), "ArrowRight", { altKey: true })
+  assert.deepEqual(ids("todo"), ["2"])
+  sent[0].answer()
+  assert.deepEqual(ids("todo"), ["1", "2"])
+  assert.deepEqual(ids("doing"), [])
+  assert.equal(ctx.document.activeElement.id, "c1")
+  ctx.unmount()
+})

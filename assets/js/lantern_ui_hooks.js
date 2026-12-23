@@ -3814,10 +3814,32 @@ const LanternSortable = {
     this.carried = (row) =>
       row.hasAttribute("data-selected") ? all(`${group()} [data-part="item"][data-selected]`) : [row]
 
+    // Without data-accepts a list takes from the whole group. Reordering is always allowed.
+    const takes = (list, from) => {
+      const only = list.dataset.accepts
+      return only == null || list.dataset.key === from || only.split(" ").includes(from)
+    }
+
+    // data-optimistic: move the rows now; a reply of { ok: false } puts them back.
+    const place = (list, { ids, before_id }) => {
+      const rows = all(`${group()} [data-part="item"]`).filter((r) => ids.includes(r.dataset.id))
+      const there = [...list.querySelectorAll('[data-part="item"]')].filter((r) => !rows.includes(r))
+      const before = there.find((r) => r.dataset.id === before_id) || null
+      const box = (before || there[0])?.parentNode || list.querySelector("ul, ol") || list
+      const old = rows.map((r) => [r, r.parentNode, r.nextSibling])
+      rows.forEach((r) => box.insertBefore(r, before))
+      return () => old.reverse().forEach(([r, p, next]) => p.insertBefore(r, next?.parentNode === p ? next : null))
+    }
+
     this.send = (list, payload, done) => {
+      const undo = list.hasAttribute("data-optimistic") && place(list, payload)
+      const reply = (answer) => {
+        if (answer?.ok === false && undo) undo()
+        done?.()
+      }
       const target = list.getAttribute("phx-target")
-      if (target) this.pushEventTo(target, list.dataset.event, payload, done)
-      else this.pushEvent(list.dataset.event, payload, done)
+      if (target) this.pushEventTo(target, list.dataset.event, payload, reply)
+      else this.pushEvent(list.dataset.event, payload, reply)
     }
 
     // The same move by keyboard (APG rearrangeable listbox): Alt+Up/Down in a reorder
@@ -3841,15 +3863,19 @@ const LanternSortable = {
         beforeId = (by < 0 ? rest[0] : rest[1])?.dataset.id ?? null
       } else {
         const lists = all(group())
-        to = lists[lists.indexOf(el) + by]
+        let at = lists.indexOf(el) + by
+        while (lists[at] && !takes(lists[at], el.dataset.key)) at += by
+        to = lists[at]
         if (!to) return
       }
-      // The patch moves the row, which drops focus: put it back.
+      // Moving the row drops focus: put it back, now and after the reply.
       const focused = e.target.id
-      this.send(to, { ids, from: el.dataset.key, to: to.dataset.key, before_id: beforeId }, () => {
+      const refocus = () => {
         const moved = all(`${group()} [data-part="item"]`).find((r) => r.dataset.id === row.dataset.id)
         ;((focused && document.getElementById(focused)) || moved)?.focus()
-      })
+      }
+      this.send(to, { ids, from: el.dataset.key, to: to.dataset.key, before_id: beforeId }, refocus)
+      if (to.hasAttribute("data-optimistic")) refocus()
     }
 
     this.onDragStart = (e) => {
@@ -3865,7 +3891,7 @@ const LanternSortable = {
     }
 
     this.onDragOver = (e) => {
-      if (!sortableDrag || sortableDrag.group !== el.dataset.group) return
+      if (sortableDrag?.group !== el.dataset.group || !takes(el, sortableDrag.from)) return
       e.preventDefault()
       if (e.dataTransfer) e.dataTransfer.dropEffect = "move"
       clear()
@@ -3879,7 +3905,7 @@ const LanternSortable = {
     }
 
     this.onDrop = (e) => {
-      if (!sortableDrag || sortableDrag.group !== el.dataset.group) return
+      if (sortableDrag?.group !== el.dataset.group || !takes(el, sortableDrag.from)) return
       e.preventDefault()
       const spot = this.locate(e)
       let beforeId = null
