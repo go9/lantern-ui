@@ -376,3 +376,13 @@ test("the highlight is measured again when the options become visible", sentence
   sizes()
   assert.equal(s.el.querySelector(".lui-agent-glide-mark").style.height, "32px")
 }))
+
+test("the options and the one that is chosen stay through a patch", sentence("", (s) => {
+  s.focus()
+  s.type("When a")
+  s.key("ArrowDown")
+  s.draw("")
+  assert.deepEqual(s.rows(), ["review", "*order"])
+  assert.equal(s.editor.getAttribute("aria-expanded"), "true")
+  assert.equal(s.editor.textContent, "When a")
+}))

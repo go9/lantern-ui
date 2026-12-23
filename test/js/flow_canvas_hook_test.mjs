@@ -295,6 +295,28 @@ test("Escape is for a list that is open on a selected box first", () => {
   assert.equal(sent(t).length, 1)
 })
 
+test("the keys of the canvas pan and zoom, and Delete takes the line that is picked", () => {
+  const t = mount(page('data-on-disconnect="cut"'))
+  const view = t.find('[data-part="view"]')
+  const at = (name) => view.style.getPropertyValue(`--${name}`)
+  const after = (key) => (keydown(view, key), [at("x"), at("y"), at("z")].join(" "))
+  assert.equal(after("ArrowLeft"), "50px 0px 1")
+  assert.equal(after("ArrowUp"), "50px 50px 1")
+  assert.equal(after("ArrowRight"), "0px 50px 1")
+  assert.equal(after("ArrowDown"), "0px 0px 1")
+  for (const [key, zoom] of [["+", 1.25], ["-", 1], ["=", 1.25]]) {
+    keydown(view, key)
+    close(Number(at("z")), zoom)
+  }
+  keydown(view, "0")
+  assert.equal(t.hook.fitted, "all")
+  for (const key of ["Delete", "Backspace"]) {
+    t.find('[data-part="line"]').focus()
+    keydown(t.find('[data-part="line"]'), key)
+  }
+  assert.ok(sent(t).some(([event, { source, target }]) => event === "cut" && source === "repo" && target === "web"))
+})
+
 test("a control that lost the focus because its box was moved has it again", () => {
   const t = mount()
   t.box("web").focus()
