@@ -34,26 +34,43 @@
 .lui-agent-insight-values b + span { font-family: var(--lantern-font-mono); font-size: var(--lui-agent-text-2xs); }
 .lui-agent-insight-foot { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5rem; margin-top: 0.375rem; }
 
-.lui-agent-insight-box { overflow: hidden; border-radius: var(--lantern-radius-md); background: var(--lui-agent-inset); box-shadow: var(--lui-agent-shadow-hairline); }
+.lui-agent-insight-box { position: relative; overflow: hidden; border-radius: var(--lantern-radius-md); background: var(--lui-agent-inset); box-shadow: var(--lui-agent-shadow-hairline); }
 .lui-agent-insight-bar { display: flex; align-items: center; justify-content: space-between; min-height: 1.25rem; padding: 0.375rem 0.625rem; border-bottom: 1px solid var(--lantern-border); color: var(--lantern-fg-subtle); }
 .lui-agent-insight-bar .lui-tabs-list { height: auto; padding: 2px; border: 0; border-radius: 999px; background: var(--lantern-surface-sunken); }
 .lui-agent-insight-bar .lui-segmented-item { height: auto; padding: 0.125rem 0.5rem; border-radius: 999px; font-size: var(--lui-agent-text-4xs); line-height: 1.5; font-weight: 500; }
 
-.lui-agent-insight-plot { position: relative; height: 10.375rem; overflow: hidden; outline: 0; touch-action: pan-y; cursor: crosshair; }
-.lui-agent-insight-plot:focus-visible { box-shadow: inset 0 0 0 2px var(--lantern-ring); border-radius: 0 0 var(--lantern-radius-md) var(--lantern-radius-md); }
+.lui-agent-insight-plot { position: relative; height: 10.375rem; overflow: hidden; touch-action: pan-y; cursor: crosshair; }
+.lui-agent-insight-plot:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: -2px; border-radius: 0 0 var(--lantern-radius-md) var(--lantern-radius-md); }
 .lui-agent-insight-plot svg { position: absolute; inset: 0; width: calc(100% - 6px); height: 100%; mask-image: linear-gradient(to right, transparent, #000 12%); }
 .lui-agent-insight-plot :is(line, path) { fill: none; vector-effect: non-scaling-stroke; }
 .lui-agent-insight-plot path { stroke: var(--lui-agent-color); stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; transition: d 400ms var(--lui-agent-ease); }
 .lui-agent-insight-plot [data-color] line { stroke: var(--lui-agent-color); stroke-dasharray: 5 5; opacity: 0.4; }
 .lui-agent-insight-plot g:not([data-color]) line { stroke: var(--lantern-border-strong); stroke-dasharray: 2 4; }
 .lui-agent-insight-plot g:not([data-color]) line:last-child { stroke-dasharray: none; }
-.lui-agent-insight-plot > i { position: absolute; right: 3px; width: 0.4375rem; height: 0.4375rem; translate: 0 -50%; box-shadow: 0 0 0 2px var(--lui-agent-inset); transition: top 400ms var(--lui-agent-ease); }
+.lui-agent-insight-plot > i { position: absolute; right: calc(3px + (100% - 6px) * var(--rest)); width: 0.4375rem; height: 0.4375rem; translate: 0 -50%; box-shadow: 0 0 0 2px var(--lui-agent-inset); transition: top 400ms var(--lui-agent-ease); }
 .lui-agent-insight-axis { position: absolute; inset: auto 0 0.125rem; display: flex; justify-content: space-between; padding-inline: 0.375rem; color: var(--lantern-fg-subtle); font-family: var(--lantern-font-mono); font-size: 0.625rem; }
 .lui-agent-insight-cursor { position: absolute; inset-block: 0; width: 1px; background: var(--lantern-fg); opacity: 0.26; pointer-events: none; }
 .lui-agent-insight-tip { position: absolute; top: 0.5rem; display: flex; gap: 0.75rem; padding: 0.3125rem 0.5625rem; border: 1px solid color-mix(in oklab, var(--lui-agent-dark-fg) 15%, transparent); border-radius: 0.5rem; background: var(--lui-agent-dark); box-shadow: var(--lui-agent-shadow-overlay); font-size: var(--lui-agent-text-2xs); white-space: nowrap; translate: -50%; pointer-events: none; }
 .lui-agent-insight-tip > span { display: flex; align-items: center; gap: 0.375rem; }
 .lui-agent-insight-tip b { color: var(--lui-agent-dark-fg); font: inherit; letter-spacing: 0; }
-.lui-agent-insight [hidden] { display: none; }
+.lui-agent-insight :is([hidden], [data-off]) { display: none; }
+
+/* Over the plot, in its corner. A button is larger than the pill it shows. */
+.lui-agent-insight-lines { position: absolute; z-index: 1; display: flex; margin: -0.25rem 0 0 1px; }
+.lui-agent-insight-lines button { position: relative; display: flex; align-items: center; justify-content: center; gap: 0.25rem; min-width: 1.5rem; height: 1.5rem; padding: 0 0.5rem; border: 0; background: none; color: var(--lantern-fg-muted); font: 500 var(--lui-agent-text-4xs) var(--lantern-font); cursor: pointer; }
+.lui-agent-insight-lines button::before { content: ""; position: absolute; inset: 0.375rem 1px; border-radius: 0.25rem; background: var(--lui-agent-hover-strong); transition: background-color 150ms ease; }
+.lui-agent-insight-lines button:hover::before { background: var(--lantern-border-strong); }
+.lui-agent-insight-lines button:focus-visible { outline: 0; }
+.lui-agent-insight-lines button:focus-visible::before { outline: 2px solid var(--lantern-ring); }
+.lui-agent-insight-lines :is(i, span) { position: relative; transition: opacity 200ms ease; }
+.lui-agent-insight-lines i { width: 0.375rem; height: 0.375rem; }
+.lui-agent-insight-lines [aria-pressed="false"]::before { background: none; }
+.lui-agent-insight-lines [aria-pressed="false"] i { opacity: 0.3; }
+.lui-agent-insight-lines [aria-pressed="false"] span { text-decoration: line-through; }
+.lui-agent-insight-lines:has(span:not(.lui-sr-only)) { margin-top: 0; }
+.lui-agent-insight-lines span:not(.lui-sr-only) { line-height: 1; }
+.lui-agent-insight-lines button:has(span:not(.lui-sr-only))::before { inset: 0.1875rem 1px; }
+.lui-agent-insight-lines:has(span:not(.lui-sr-only)) + .lui-agent-insight-plot .lui-agent-insight-tip { top: 1.75rem; }
 
 .lui-agent-split-amount { display: grid; }
 .lui-agent-split-amount b { font-size: 1.25rem; line-height: 1.5; }

@@ -11,7 +11,6 @@ defmodule LanternUI.Agent.InsightCards do
   alias LanternUI.Charts.Geometry
   alias LanternUI.Class
   alias LanternUI.Shared
-  alias Phoenix.LiveView.JS
 
   @doc """
   Each `:card` is a finding. The arrows turn the pages in the browser:
@@ -54,8 +53,20 @@ defmodule LanternUI.Agent.InsightCards do
         <strong>{@title || "Insights"}</strong> <span aria-hidden="true">{length(@card)}</span>
         <span class="lui-sr-only" role="status" data-page phx-update="ignore" id={"#{@id}-page"}></span>
         <div :if={length(@card) > 1}>
-          <.button size="icon-xs" variant="ghost" aria-label="Previous insight" data-step="-1"><.icon name="chevron-left" /></.button>
-          <.button size="icon-xs" variant="ghost" aria-label="Next insight" data-step="1"><.icon name="chevron-right" /></.button>
+          <.button
+            type="button"
+            size="icon-xs"
+            variant="ghost"
+            aria-label="Previous insight"
+            data-step="-1"
+          ><.icon name="chevron-left" /></.button>
+          <.button
+            type="button"
+            size="icon-xs"
+            variant="ghost"
+            aria-label="Next insight"
+            data-step="1"
+          ><.icon name="chevron-right" /></.button>
         </div>
       </header>
       <div>
@@ -67,6 +78,7 @@ defmodule LanternUI.Agent.InsightCards do
           {render_slot(card)}
           <.button
             :if={card[:ask]}
+            type="button"
             size="sm"
             variant="outline"
             class="lui-agent-btn"
@@ -79,7 +91,8 @@ defmodule LanternUI.Agent.InsightCards do
   end
 
   @doc """
-  Lines to run a finger or a pointer along. All series have the same number of values:
+  Lines to run a finger or a pointer along. All series have the same number of values, with
+  `nil` where one is missing. With more than one, each has a button that hides its line:
 
       <.insight_chart label="Return this month" format={&"\#{&1}%"}>
         <:series name="Mint" values={[-2.9, -3.4, -4.4]} color="warning" value="-4.4%" tone="danger">
@@ -113,8 +126,12 @@ defmodule LanternUI.Agent.InsightCards do
 
   slot :series, required: true, doc: "One line. Its content goes below its `value`." do
     attr(:name, :string, required: true)
-    attr(:values, :list, required: true, doc: "Numbers, from old to new.")
-    attr(:color, :any, doc: "A color of Lantern, or 1 to 6 from its charts. `accent` without it.")
+    attr(:values, :list, required: true, doc: "Numbers, from old to new. `nil` for a gap.")
+
+    attr(:color, :any,
+      doc: "A color of Lantern, `cyan`, or 1 to 6 from its charts. `accent` without it."
+    )
+
     attr(:value, :string, doc: "What to show above the chart in large type.")
     attr(:tone, :string, doc: "`success` or `danger`: the color of that value.")
   end
@@ -125,56 +142,89 @@ defmodule LanternUI.Agent.InsightCards do
 
   def insight_chart(assigns) do
     format = assigns.format || (&to_string/1)
-    {low, high} = assigns.series |> Enum.flat_map(& &1.values) |> Enum.min_max(fn -> {0, 0} end)
+
+    {low, high} =
+      assigns.series
+      |> Enum.flat_map(& &1.values)
+      |> Enum.reject(&is_nil/1)
+      |> Enum.min_max(fn -> {0, 0} end)
+
     count = assigns.series |> Enum.map(&length(&1.values)) |> Enum.min()
 
     series =
       for series <- assigns.series do
         points =
           for {value, i} <- Enum.with_index(series.values),
+              value != nil,
               do: {Geometry.scale(0, count - 1, 0, 100, i), y(value, low, high)}
+
+        {end_x, end_y} = List.last(points, {0, 0})
 
         Map.merge(series, %{
           color: series[:color] || "accent",
           path:
             Geometry.curve_path(Enum.map(points, fn {x, y} -> {x * 10, y * 10} end), :monotone),
-          end: points |> List.last({0, 0}) |> elem(1),
-          texts: Enum.map(series.values, format)
+          end: end_y,
+          rest: 1 - end_x / 100,
+          texts: Enum.map(series.values, &(&1 && format.(&1)))
         })
       end
 
-    labels = assigns.labels || List.duplicate(nil, count)
+    last = max(count - 1, 0)
 
+    # The hook says the same for the other points.
     spoken =
-      for i <- 0..(count - 1)//1 do
-        [Enum.at(labels, i) | Enum.map(series, &"#{&1.name} #{Enum.at(&1.texts, i)}")]
-        |> Enum.reject(&is_nil/1)
-        |> Enum.join(", ")
-      end
+      for {name, text} <- [
+            {nil, Enum.at(assigns.labels || [], last)}
+            | Enum.map(series, &{&1.name, Enum.at(&1.texts, last)})
+          ],
+          text != nil,
+          do: String.trim("#{name} #{text}")
 
     assigns =
       assigns
       |> Shared.put_id(assigns.id, "insight-chart")
       |> assign(:series, series)
-      |> assign(:last, max(count - 1, 0))
-      |> assign(:spoken, spoken)
+      |> assign(:last, last)
+      |> assign(:spoken, Enum.join(spoken, ", "))
+      |> assign(:values?, Enum.any?(series, & &1[:value]))
 
     ~H"""
     <div id={@id} class={Class.merge(["lui-agent-insight", @class])} {@rest}>
       <div :if={@title != []} class="lui-agent-insight-title">{render_slot(@title)}</div>
-      <div :if={Enum.any?(@series, & &1[:value])} class="lui-agent-insight-values">
+      <div :if={@values?} class="lui-agent-insight-values">
         <div :for={series <- @series} data-color={series.color}>
           <span><i></i>{series.name}</span>
           <b data-tone={series[:tone]}>{series[:value]}</b>
           <span :if={series.inner_block} data-tone={series[:tone]}>{render_slot(series)}</span>
         </div>
       </div>
-      <div class="lui-agent-insight-box">
+      <div
+        id={"#{@id}-plot"}
+        class="lui-agent-insight-box"
+        data-names={Jason.encode!(Enum.map(@series, & &1.name))}
+        data-texts={Jason.encode!(Enum.map(@series, & &1.texts))}
+        data-labels={Jason.encode!(@labels)}
+        phx-hook="LanternAgentScrub"
+      >
         <div class="lui-agent-insight-bar">
           <span>{@label}</span>{render_slot(@actions)}
         </div>
         <div
-          id={"#{@id}-plot"}
+          :if={match?([_, _ | _], @series)}
+          class="lui-agent-insight-lines"
+          role="group"
+          aria-label={"Lines of #{@label}"}
+        >
+          <button
+            :for={{series, i} <- Enum.with_index(@series)}
+            type="button"
+            aria-pressed="true"
+            data-series={i}
+            data-color={series.color}
+          ><i></i><span class={@values? && "lui-sr-only"}>{series.name}</span></button>
+        </div>
+        <div
           class="lui-agent-insight-plot"
           role="slider"
           tabindex="0"
@@ -182,27 +232,37 @@ defmodule LanternUI.Agent.InsightCards do
           aria-valuemin="0"
           aria-valuemax={@last}
           aria-valuenow={@last}
-          aria-valuetext={List.last(@spoken)}
-          data-spoken={Jason.encode!(@spoken)}
-          data-texts={Jason.encode!(Enum.map(@series, & &1.texts))}
-          phx-hook="LanternAgentScrub"
+          aria-valuetext={@spoken}
         >
           <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
             <g :if={@labels}>
               <line :for={y <- [270, 575, 880]} x2="1000" y1={y} y2={y} />
             </g>
-            <g :for={series <- @series} data-color={series.color}>
+            <g
+              :for={{series, i} <- Enum.with_index(@series)}
+              data-series={i}
+              data-color={series.color}
+            >
               <line x2="1000" y1={series.end * 10} y2={series.end * 10} />
               <path d={series.path} />
             </g>
           </svg>
-          <i :for={series <- @series} data-color={series.color} style={"top: #{series.end}%"}></i>
+          <i
+            :for={{series, i} <- Enum.with_index(@series)}
+            data-series={i}
+            data-color={series.color}
+            style={"top: #{series.end}%; --rest: #{series.rest}"}
+          ></i>
           <div :if={@labels} class="lui-agent-insight-axis" aria-hidden="true">
             <span :for={label <- @labels}>{label}</span>
           </div>
           <span class="lui-agent-insight-cursor" hidden></span>
           <span class="lui-agent-insight-tip" hidden aria-hidden="true">
-            <span :for={series <- @series} data-color={series.color}><i></i><b></b></span>
+            <span
+              :for={{series, i} <- Enum.with_index(@series)}
+              data-series={i}
+              data-color={series.color}
+            ><i></i><b></b></span>
           </span>
         </div>
       </div>
@@ -235,14 +295,19 @@ defmodule LanternUI.Agent.InsightCards do
     attr(:name, :string, required: true)
     attr(:percent, :any, required: true, doc: "Its share, as a number.")
     attr(:amount, :string, doc: "What that is, in large type while it is chosen.")
-    attr(:color, :any, doc: "A color of Lantern, or 1 to 6 from its charts.")
+    attr(:color, :any, doc: "A color of Lantern, `cyan`, or 1 to 6 from its charts.")
   end
 
   def insight_split(assigns) do
     assigns = Shared.put_id(assigns, assigns.id, "insight-split")
 
     ~H"""
-    <div id={@id} class={Class.merge(["lui-agent-insight lui-agent-split", @class])} {@rest}>
+    <div
+      id={@id}
+      class={Class.merge(["lui-agent-insight lui-agent-split", @class])}
+      phx-hook="LanternAgentSplit"
+      {@rest}
+    >
       <div class="lui-agent-insight-title">{render_slot(@title) || @label}</div>
       <div :if={Enum.any?(@part, & &1[:amount])} class="lui-agent-split-amount">
         <b :for={{part, i} <- Enum.with_index(@part)} data-part={i} data-on={i == 0}>{part[:amount]}</b>
@@ -264,7 +329,8 @@ defmodule LanternUI.Agent.InsightCards do
           type="button"
           aria-pressed={to_string(i == 0)}
           data-color={part[:color]}
-          phx-click={pick(@id, i)}
+          data-part={i}
+          data-name={part.name}
         ><i></i>{part.name} {part.percent}%</button>
       </div>
       <div class="lui-agent-split-text" role="status">
@@ -279,13 +345,5 @@ defmodule LanternUI.Agent.InsightCards do
       </div>
     </div>
     """
-  end
-
-  # In the browser, and LiveView keeps it across patches.
-  defp pick(id, i) do
-    JS.remove_attribute("data-on", to: "##{id} [data-part]")
-    |> JS.set_attribute({"data-on", ""}, to: "##{id} [data-part='#{i}']")
-    |> JS.set_attribute({"aria-pressed", "false"}, to: "##{id} button")
-    |> JS.set_attribute({"aria-pressed", "true"}, to: "##{id}-#{i}")
   end
 end

@@ -43,19 +43,21 @@ defmodule LanternUI.Agent.InsightCardsTest do
     parse(~H"""
     <InsightCards.insight_chart id="c" label="Cost" labels={@labels} format={@format} class={nil}>
       <:series name="Ice" values={@values} color={nil} value={nil} tone={nil} />
-      <:series name="Cream" values={Enum.map(@values, &(&1 * 2))} color="danger" />
+      <:series name="Cream" values={Enum.map(@values, &(&1 && &1 * 2))} color="danger" />
     </InsightCards.insight_chart>
     """)
   end
 
-  defp plot(html, name), do: html |> Floki.attribute("[role=slider]", name) |> hd()
+  defp plot(html, name),
+    do: html |> Floki.attribute("#c-plot, #c-plot [role=slider]", name) |> hd()
 
   test "every point can be read, with its label and format" do
     html = chart([1, 2, 3], ~w(Jan Feb Mar), &"$#{&1}")
     assert plot(html, "aria-valuemax") == "2"
     assert plot(html, "aria-valuetext") == "Mar, Ice $3, Cream $6"
     assert Jason.decode!(plot(html, "data-texts")) == [~w($1 $2 $3), ~w($2 $4 $6)]
-    assert hd(Jason.decode!(plot(html, "data-spoken"))) == "Jan, Ice $1, Cream $2"
+    assert Jason.decode!(plot(html, "data-names")) == ~w(Ice Cream)
+    assert Jason.decode!(plot(html, "data-labels")) == ~w(Jan Feb Mar)
     assert html |> Floki.find(".lui-agent-insight-axis span") |> length() == 3
     assert chart([1, 2]) |> plot("aria-valuetext") == "Ice 2, Cream 4"
   end
@@ -105,7 +107,7 @@ defmodule LanternUI.Agent.InsightCardsTest do
         do: assert([_plot] = Floki.find(chart(values), "[role=slider]"))
   end
 
-  test "split: the first part is chosen, and its click changes amount, bar and text together" do
+  test "split: the first part is chosen in the amounts, the bar and the text" do
     assigns = %{__changed__: nil}
 
     html =
@@ -118,10 +120,59 @@ defmodule LanternUI.Agent.InsightCardsTest do
 
     assert Floki.attribute(html, "button", "aria-pressed") == ["true", "false"]
     assert Floki.attribute(html, "[data-on]", "data-part") == ["0", "0", "0"]
-    [_first, click] = Floki.attribute(html, "button", "phx-click")
-    assert click =~ "[data-part='1']"
-    assert click =~ "#s-1"
     # The bar is for the pointer; its parts press the buttons.
     assert Floki.attribute(html, "label", "for") == ["s-0", "s-1"]
+  end
+
+  test "a value that is missing is a gap, not an error" do
+    html = chart([1, nil, 3, nil], ~w(Jan Feb Mar Apr), &"$#{&1}")
+    assert Jason.decode!(plot(html, "data-texts")) |> hd() == ["$1", nil, "$3", nil]
+    assert plot(html, "aria-valuetext") == "Apr"
+    assert [_plot] = Floki.find(chart([nil, nil]), "[role=slider]")
+  end
+
+  test "more than one line gets a button for each to hide it" do
+    buttons = Floki.find(chart([1, 2]), ".lui-agent-insight-lines button")
+    assert Enum.map(buttons, &(&1 |> Floki.text() |> String.trim())) == ["Ice", "Cream"]
+    assert Floki.attribute(buttons, "aria-pressed") == ["true", "true"]
+    assigns = %{__changed__: nil}
+
+    one =
+      parse(~H"""
+      <InsightCards.insight_chart label="Cost">
+        <:series name="Ice" values={[1, 2]} />
+      </InsightCards.insight_chart>
+      """)
+
+    assert Floki.find(one, "button") == []
+  end
+
+  test "in a form nothing in them submits, and two without an id have ids of their own" do
+    assigns = %{__changed__: nil}
+
+    html =
+      parse(~H"""
+      <InsightCards.insight_cards :for={_ <- 1..2}>
+        <:card ask="Why?" on_ask="why">
+          <InsightCards.insight_chart label="Cost">
+            <:series name="Ice" values={[1, 2]} />
+            <:series name="Cream" values={[1, 2]} />
+          </InsightCards.insight_chart>
+        </:card>
+        <:card>
+          <InsightCards.insight_split label="Stock">
+            <:part name="Mint" percent={100} />
+          </InsightCards.insight_split>
+        </:card>
+      </InsightCards.insight_cards>
+      """)
+
+    buttons = Floki.find(html, "button")
+    assert length(buttons) == 12
+    assert Floki.attribute(buttons, "type") == List.duplicate("button", 12)
+
+    ids = Floki.attribute(html, "[id]", "id")
+    assert length(ids) == 16
+    assert ids == Enum.uniq(ids)
   end
 end

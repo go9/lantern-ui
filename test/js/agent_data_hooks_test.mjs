@@ -4,7 +4,7 @@ import { afterEach, test } from "node:test"
 import { mountHook } from "./helpers/dom.mjs"
 import hooks from "../../priv/static/lantern_ui_agent.js"
 
-const { LanternAgentRecords, LanternAgentInsights, LanternAgentScrub } = hooks
+const { LanternAgentRecords, LanternAgentInsights, LanternAgentScrub, LanternAgentSplit } = hooks
 globalThis.ResizeObserver ??= class {
   observe() {}
   disconnect() {}
@@ -112,30 +112,94 @@ test("insights: pages go around, are announced, and a new card in front does not
   assert.deepEqual(current(), ["a"])
 })
 
-const plot = (texts, spoken) => `<div role="slider" aria-valuemax="${spoken.length - 1}" aria-valuenow="${spoken.length - 1}"
-  data-texts='${JSON.stringify(texts)}' data-spoken='${JSON.stringify(spoken)}'>
-  <span class="lui-agent-insight-cursor" hidden></span><span class="lui-agent-insight-tip" hidden><b></b></span></div>`
-test("chart: keys and the pointer walk along the values, and a patch keeps the point", () => {
-  h = mountHook(LanternAgentScrub, plot([["$1", "$2", "$3"]], ["Jan $1", "Feb $2", "Mar $3"]))
+const plot = (names, texts, labels) => `<div data-names='${JSON.stringify(names)}' data-texts='${JSON.stringify(texts)}' data-labels='${JSON.stringify(labels)}'>
+  <div class="lui-agent-insight-lines">${names.map((name, i) => `<button data-series="${i}" aria-pressed="true">${name}</button>`).join("")}</div>
+  <div role="slider" tabindex="0" aria-valuemax="${texts[0].length - 1}" aria-valuenow="${texts[0].length - 1}">
+  <svg>${names.map((_, i) => `<g data-series="${i}"></g>`).join("")}</svg>
+  <span class="lui-agent-insight-cursor" hidden></span>
+  <span class="lui-agent-insight-tip" hidden>${names.map((_, i) => `<span data-series="${i}"><b></b></span>`).join("")}</span></div></div>`
+const mountChart = (...args) => {
+  h = mountHook(LanternAgentScrub, plot(...args))
+  const slider = h.el.querySelector("[role=slider]")
   const tip = h.el.querySelector(".lui-agent-insight-tip")
-  const says = () => [tip.hidden, tip.textContent, h.el.getAttribute("aria-valuetext")]
-  key(h.el, "ArrowLeft")
-  assert.deepEqual(says(), [false, "$2", "Feb $2"])
+  return { slider, tip, says: () => [tip.hidden, tip.textContent, slider.getAttribute("aria-valuetext")] }
+}
+
+test("chart: every key of a slider, the pointer, and a patch keeps the point", () => {
+  const { slider, tip, says } = mountChart(["Cost"], [["$1", "$2", "$3"]], ["Jan", "Feb", "Mar"])
+  key(slider, "ArrowLeft")
+  assert.deepEqual(says(), [false, "$2", "Feb, Cost $2"])
   h.el.dataset.texts = '[["$1","$20","$3"]]'
-  h.el.dataset.spoken = '["Jan $1","Feb $20","Mar $3"]'
-  h.el.setAttribute("aria-valuetext", "Mar $3")
+  slider.setAttribute("aria-valuetext", "Mar, Cost $3")
   tip.hidden = true
   h.hook.updated()
-  assert.deepEqual(says(), [false, "$20", "Feb $20"])
-  key(h.el, "Home")
-  key(h.el, "ArrowLeft")
-  assert.equal(tip.textContent, "$1")
-  key(h.el, "Escape")
-  assert.equal(tip.hidden, true)
+  assert.deepEqual(says(), [false, "$20", "Feb, Cost $20"])
+  for (const [name, value] of [
+    ["ArrowRight", "$3"],
+    ["ArrowRight", "$3"],
+    ["ArrowDown", "$20"],
+    ["ArrowUp", "$3"],
+    ["Home", "$1"],
+    ["ArrowLeft", "$1"],
+    ["End", "$3"],
+  ]) {
+    key(slider, name)
+    assert.equal(tip.textContent, value, name)
+  }
 
-  h.el.getBoundingClientRect = () => ({ left: 100, width: 200 })
-  h.el.dispatchEvent(new h.window.MouseEvent("pointermove", { clientX: 290 }))
-  assert.equal(tip.textContent, "$3")
-  h.el.dispatchEvent(new h.window.MouseEvent("pointerleave"))
+  slider.getBoundingClientRect = () => ({ left: 100, width: 200 })
+  slider.dispatchEvent(new h.window.MouseEvent("pointermove", { clientX: 110 }))
+  assert.equal(tip.textContent, "$1")
+  slider.dispatchEvent(new h.window.MouseEvent("pointerleave"))
   assert.equal(tip.hidden, true)
+})
+
+test("chart: Escape takes the point away, and only the next one reaches a dialog around it", () => {
+  const { slider, tip } = mountChart(["Cost"], [["$1", "$2"]], null)
+  let heard = 0
+  h.window.document.addEventListener("keydown", (event) => (heard += event.key === "Escape"), true)
+  key(slider, "Home")
+  key(slider, "Escape")
+  assert.deepEqual([tip.hidden, heard], [true, 0])
+  key(slider, "Escape")
+  assert.equal(heard, 1)
+})
+
+test("chart: a line can be hidden, also for screen readers and after a patch, but not the last one", () => {
+  const { slider, says } = mountChart(["Ice", "Cream"], [["1", "2"], ["3", null]], null)
+  const [ice, cream] = h.el.querySelectorAll("button")
+  const off = () => [...h.el.querySelectorAll("g[data-off]")].map((g) => g.dataset.series)
+  key(slider, "End")
+  assert.deepEqual(says(), [false, "2", "Ice 2"]) // Cream has no value there
+  key(slider, "Home")
+  assert.equal(says()[2], "Ice 1, Cream 3")
+  ice.click()
+  assert.deepEqual([off(), ice.getAttribute("aria-pressed"), says()[2]], [["0"], "false", "Cream 3"])
+  cream.click()
+  assert.deepEqual([off(), cream.getAttribute("aria-pressed")], [["0"], "true"])
+  // The server renders all of them again.
+  h.el.querySelector("g").removeAttribute("data-off")
+  ice.setAttribute("aria-pressed", "true")
+  h.hook.updated()
+  assert.deepEqual([off(), ice.getAttribute("aria-pressed")], [["0"], "false"])
+  ice.click()
+  assert.deepEqual([off(), says()[2]], [[], "Ice 1, Cream 3"])
+})
+
+const parts = (...names) => `<div>${names.map((_, i) => `<b data-part="${i}"${i ? "" : " data-on"}></b>`).join("")}</div>
+  <div class="lui-agent-split-parts">${names.map((name, i) => `<button data-part="${i}" data-name="${name}" aria-pressed="${!i}"></button>`).join("")}</div>
+  <div><p data-part="0" data-on><button aria-pressed="true">Mine</button></p></div>`
+test("split: a click chooses a part, a patch keeps it, and the first one shows when it is gone", () => {
+  h = mountHook(LanternAgentSplit, `<div>${parts("Vanilla", "Mint", "Lemon")}</div>`)
+  const on = () => [...h.el.querySelectorAll("[data-on]:not(p, button)")].map((el) => el.dataset.part)
+  const pressed = () => [...h.el.querySelectorAll('[data-name][aria-pressed="true"]')].map((el) => el.dataset.name)
+  h.el.querySelector('[data-name="Mint"]').click()
+  assert.deepEqual([on(), pressed()], [["1"], ["Mint"]])
+  assert.equal(h.el.querySelector("p button").getAttribute("aria-pressed"), "true") // not one of its own
+  h.el.innerHTML = parts("Mint", "Lemon")
+  h.hook.updated()
+  assert.deepEqual([on(), pressed()], [["0"], ["Mint"]])
+  h.el.innerHTML = parts("Vanilla", "Lemon")
+  h.hook.updated()
+  assert.deepEqual([on(), pressed()], [["0"], ["Vanilla"]])
 })
