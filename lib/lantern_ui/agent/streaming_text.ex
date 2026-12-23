@@ -32,12 +32,17 @@ defmodule LanternUI.Agent.StreamingText do
 
       def markdown(text) do
         text
-        |> MDEx.to_html!(auto_close: true, sanitize: MDEx.Document.default_sanitize_options())
+        |> MDEx.to_html!(
+          auto_close: true,
+          extension: [table: true],
+          sanitize: Keyword.put(MDEx.Document.default_sanitize_options(), :rm_tags, ["img"])
+        )
         |> Phoenix.HTML.raw()
       end
 
   `auto_close` closes bold text, code and links that are not finished yet, so no loose `**` shows
-  up. Never leave out `sanitize`: a model repeats what it has read, and that can be a script.
+  up. Never leave out `sanitize`: a model repeats what it has read, and that can be a script. An
+  image is taken out, because loading it can send what the model knows to its address.
 
       <.streaming_text id="answer" streaming={@streaming} copy_text={@text}>
         {Phoenix.HTML.raw(@html)}
@@ -109,7 +114,7 @@ defmodule LanternUI.Agent.StreamingText do
         id={"#{@id}-text"}
         class="lui-agent-answer-text"
         aria-busy={@streaming && "true"}
-        data-copy={@copy_text}
+        data-lui-copy={@copy_text}
       >
         {render_slot(@inner_block)}
       </div>
@@ -158,11 +163,11 @@ defmodule LanternUI.Agent.StreamingText do
       <Parts.reveal :if={@source != []} id={"#{@id}-sources"} open={false}>
         <ul class="lui-agent-answer-list" role="list" aria-label="Sources">
           <li :for={source <- @source}>
-            <.link {Parts.link_to(source)}>
+            <Parts.source_link from={source}>
               <.site image={source[:image]} />
               <span class="lui-agent-answer-title">{source.title}</span>
               <span :if={source[:href]} class="lui-agent-answer-host">{host(source.href)}</span>
-            </.link>
+            </Parts.source_link>
           </li>
         </ul>
       </Parts.reveal>
@@ -183,6 +188,7 @@ defmodule LanternUI.Agent.StreamingText do
   defp thumbs,
     do: [{"up", "Good answer", "hand-thumb-up"}, {"down", "Bad answer", "hand-thumb-down"}]
 
+  defp host(nil), do: nil
   defp host(href), do: String.replace_prefix(URI.parse(href).host || href, "www.", "")
 
   attr(:image, :string, default: nil)
@@ -211,14 +217,15 @@ defmodule LanternUI.Agent.StreamingText do
   slot(:inner_block, doc: "The name to show. The site without it, such as `scoopdata.io`.")
 
   def citation(assigns) do
-    assigns = assign(assigns, :link, Parts.link_to(assigns))
+    assigns = assign(assigns, :site, host(assigns.href || assigns.navigate || assigns.patch))
 
     ~H"""
-    <.link
+    <Parts.source_link
+      :if={@site || @inner_block != []}
+      from={assigns}
       class={Class.merge(["lui-agent-citation", @class])}
-      {@link}
       {@rest}
-    ><.site image={@image} />{render_slot(@inner_block) || host(@href || @navigate || @patch)}</.link>
+    ><.site image={@image} />{render_slot(@inner_block) || @site}</Parts.source_link>
     """
   end
 
@@ -234,7 +241,7 @@ defmodule LanternUI.Agent.StreamingText do
 
   Your event gets the new text as `%{"text" => text}`. Set the message to it and stream a new
   answer. Enter sends, Shift+Enter starts a new line and Escape gives up. What the person types
-  stays when the server sends an update.
+  stays when the server sends an update. It has a form, so do not put it inside another one.
   """
   attr(:id, :string, default: nil, doc: "Element id. One is generated without it.")
   attr(:text, :string, required: true, doc: "The message. Its line breaks are kept.")

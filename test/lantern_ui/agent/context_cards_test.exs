@@ -65,6 +65,20 @@ defmodule LanternUI.Agent.ContextCardsTest do
     assert Floki.attribute(html, "li", "style") == for(i <- [0, 1, 2, 3, 3], do: "--i: #{i}")
   end
 
+  test "a source with an address that is no page is only text" do
+    html =
+      render(fn assigns ->
+        ~H"""
+        <.context_cards>
+          <:card title="A" source="SOP.pdf" href="javascript:alert(1)">a</:card>
+        </.context_cards>
+        """
+      end)
+
+    assert Floki.find(html, "a") == []
+    assert text(html, "span.lui-agent-context-source") == "SOP.pdf"
+  end
+
   test "every optional attribute accepts nil" do
     html =
       render(fn assigns ->

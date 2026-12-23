@@ -77,30 +77,14 @@ defmodule LanternUI.Agent.ContextCards do
             <small :if={card[:detail]}>{card[:detail]}</small>
           </p>
           <div class="lui-agent-context-text">{render_slot(card)}</div>
-          <.source :if={card[:source]} card={card} link={Parts.link_to(card)} />
+          <Parts.source_link :if={card[:source]} from={card} class="lui-agent-context-source">
+            <b :if={card[:badge]} data-color={card[:color]} aria-hidden="true">{card[:badge]}</b>
+            <span>{card.source}</span>
+            <.icon :if={Parts.link_to(card) != []} name="arrow-up-right" />
+          </Parts.source_link>
         </li>
       </ul>
     </div>
-    """
-  end
-
-  attr(:card, :map, required: true)
-  attr(:link, :list, required: true)
-
-  defp source(assigns) do
-    ~H"""
-    <.link :if={@link != []} class="lui-agent-context-source" {@link}>
-      <.badge card={@card} /><span>{@card.source}</span><.icon name="arrow-up-right" />
-    </.link>
-    <span :if={@link == []} class="lui-agent-context-source"><.badge card={@card} /><span>{@card.source}</span></span>
-    """
-  end
-
-  attr(:card, :map, required: true)
-
-  defp badge(assigns) do
-    ~H"""
-    <b :if={@card[:badge]} data-color={@card[:color]} aria-hidden="true">{@card[:badge]}</b>
     """
   end
 end

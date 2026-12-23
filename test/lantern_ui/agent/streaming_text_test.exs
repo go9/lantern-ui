@@ -40,12 +40,12 @@ defmodule LanternUI.Agent.StreamingTextTest do
 
     html = render(fn assigns -> ~H|<.streaming_text id="a">x</.streaming_text>| end)
     assert %{"data-from" => "a-text", "aria-label" => "Copy"} = copy.(html)
-    assert Floki.find(html, "[data-copy]") == []
+    assert Floki.find(html, "[data-lui-copy]") == []
 
     html =
       render(fn assigns -> ~H|<.streaming_text id="a" copy_text="**x**">x</.streaming_text>| end)
 
-    assert Floki.attribute(html, "#a-text", "data-copy") == ["**x**"]
+    assert Floki.attribute(html, "#a-text", "data-lui-copy") == ["**x**"]
   end
 
   test "the thumbs send which one, and show the chosen one" do
@@ -162,6 +162,62 @@ defmodule LanternUI.Agent.StreamingTextTest do
              ~w(redirect patch redirect patch)
 
     assert Floki.find(html, ".lui-agent-answer-host") == []
+  end
+
+  @unsafe [
+    "javascript:alert(1)",
+    " javascript:alert(1)",
+    "java\nscript:alert(1)",
+    "JavaScript:x",
+    "HTTPS://a.b",
+    "data:text/html,x",
+    "vbscript:x",
+    "http:x",
+    "",
+    "docs"
+  ]
+
+  test "an address that is not a web page, a mail or a path is only text" do
+    for to <- @unsafe, key <- [:href, :navigate, :patch] do
+      html =
+        render(
+          fn assigns ->
+            ~H"""
+            <.streaming_text id="a">
+              <.citation {@link}>Name</.citation><.citation {@link} />
+              <:source title="Page" {@link} />
+            </.streaming_text>
+            """
+          end,
+          %{link: %{key => to}}
+        )
+
+      assert Floki.find(html, "a") == [], "#{key} #{inspect(to)} became a link"
+      assert text(html, "#a-sources li") =~ "Page"
+      assert text(html, "span.lui-agent-citation:first-child") == "Name"
+    end
+
+    for link <- [%{navigate: "mailto:a@b.c"}, %{patch: "mailto:a@b.c"}] do
+      html = render(fn assigns -> ~H|<.citation {@link}>x</.citation>| end, %{link: link})
+      assert Floki.find(html, "a") == []
+    end
+
+    for to <- ~w(https://a.b http://a.b mailto:a@b.c /a?b=1#c #c ?b=1) do
+      html = render(fn assigns -> ~H|<.citation href={@to}>x</.citation>| end, %{to: to})
+      assert Floki.attribute(html, "a", "href") == [to]
+    end
+  end
+
+  test "a citation without a link is its name, and without a name nothing" do
+    html =
+      render(fn assigns ->
+        ~H|<p>
+  <.citation /><.citation href={nil} navigate={nil} patch={nil} class="x">Memory</.citation>
+</p>|
+      end)
+
+    assert [{"p", _, [{"span", _, _} = name]}] = html
+    assert text(name, ".lui-agent-citation.x") == "Memory"
   end
 
   test "a sent message keeps its text exactly and can be changed only with on_edit" do

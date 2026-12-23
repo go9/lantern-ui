@@ -117,7 +117,7 @@ defmodule LanternUI.Agent.Parts do
   end
 
   @doc """
-  Copies the text of the element with the id `from`, or its `data-copy`, and shows a check for a
+  Copies the text of the element with the id `from`, or its `data-lui-copy`, and shows a check for a
   moment. Without a block it is only an icon.
   """
   attr(:id, :string, required: true)
@@ -147,14 +147,38 @@ defmodule LanternUI.Agent.Parts do
   end
 
   @doc """
-  What a `<.link>` needs for the `navigate`, `patch` or `href` in a slot or assigns, and `[]`
-  without any. An `href` opens in a new tab.
+  A link to the `href`, `navigate` or `patch` in `from`, a slot or assigns, or only its text
+  without one. An `href` opens in a new tab.
   """
-  def link_to(%{href: href}) when is_binary(href),
-    do: [href: href, target: "_blank", rel: "noreferrer"]
+  attr(:from, :map, required: true)
+  attr(:class, :any, default: nil)
+  attr(:rest, :global)
+  slot(:inner_block, required: true)
 
-  def link_to(from),
-    do: for({key, to} when is_binary(to) <- Map.take(from, [:navigate, :patch]), do: {key, to})
+  def source_link(assigns) do
+    assigns = assign(assigns, :link, link_to(assigns.from))
+
+    ~H"""
+    <.link :if={@link != []} class={@class} {@link} {@rest}>{render_slot(@inner_block)}</.link>
+    <span :if={@link == []} class={@class} {@rest}>{render_slot(@inner_block)}</span>
+    """
+  end
+
+  @doc """
+  What a `<.link>` needs, or `[]`. An agent makes up addresses, so only the web, a mail and a path
+  are links. `<.link>` raises for others, but not for ` javascript:` with a space in front.
+  """
+  def link_to(%{href: "mailto:" <> _ = href}), do: [href: href]
+
+  def link_to(from) do
+    with {key, to} <-
+           Enum.find(from, fn {k, to} -> k in [:href, :navigate, :patch] && is_binary(to) end),
+         true <- to =~ ~r{\A(https?://|[/?#])} do
+      if key == :href, do: [href: to, target: "_blank", rel: "noreferrer"], else: [{key, to}]
+    else
+      _ -> []
+    end
+  end
 
   @doc """
   A list whose highlight glides to the row under the pointer or the focus. Each row has
