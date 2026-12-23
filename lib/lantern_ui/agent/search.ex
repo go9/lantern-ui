@@ -71,7 +71,10 @@ defmodule LanternUI.Agent.Search do
     assigns =
       assigns
       |> Shared.put_id(assigns.id, "search")
-      |> assign(:label, assigns.label || assigns.placeholder || "Search")
+      |> assign(
+        label: assigns.label || assigns.placeholder || "Search",
+        limit: assigns.limit || 5
+      )
 
     ~H"""
     <form

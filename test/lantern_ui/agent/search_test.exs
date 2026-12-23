@@ -128,7 +128,7 @@ defmodule LanternUI.Agent.SearchTest do
         """
       end)
 
-    assert [_] = Floki.find(html, "div[role=option]:not([hidden])")
+    assert [_] = Floki.find(html, "form[data-limit=5] div[role=option]:not([hidden])")
     assert [_] = Floki.find(html, ~s(input[aria-label="Search"]))
   end
 end
