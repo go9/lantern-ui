@@ -15,7 +15,7 @@
 
 /* The line goes all the way to the card, without an arrow. */
 .lui-agent-flow .lui-flow-lines { stroke: var(--lantern-border-strong); stroke-width: 1.25; }
-.lui-agent-flow .lui-flow-lines :is([data-lit], [data-part="draft"]) { stroke: var(--lui-agent-accent); stroke-width: 1.25; }
+.lui-agent-flow .lui-flow-lines :is(g[data-lit], [data-part="draft"]) { stroke: var(--lui-agent-accent); stroke-width: 1.25; }
 .lui-agent-flow .lui-flow-lines marker path { d: path("M0 4H10"); stroke-width: 1; }
 .lui-agent-flow .lui-flow-lines [data-line] { transition: stroke 150ms ease; }
 .lui-agent-flow .lui-flow-lines text { stroke: var(--lantern-surface); font-size: var(--lui-agent-text-2xs); font-weight: 500; }
