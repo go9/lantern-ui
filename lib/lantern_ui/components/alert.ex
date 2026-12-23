@@ -53,7 +53,10 @@ defmodule LanternUI.Components.Alert do
     doc: "Use your own `--lantern-tone-<color>-bg` as the background, where you defined it."
   )
 
-  attr(:dismiss_label, :string, default: "Close", doc: "Name of the dismiss button.")
+  attr(:dismiss_label, :string,
+    default: nil,
+    doc: "Name of the dismiss button. Without it: `Close`."
+  )
 
   attr(:on_close, :any,
     default: nil,

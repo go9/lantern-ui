@@ -41,7 +41,7 @@ defmodule LanternUI do
 
       grep -rhoE 'translate\("[^"]+"' deps/lantern_ui/lib | sort -u
 
-  A text that is an attribute, such as `save_label` of `settings_form`, you pass to the component.
+  An attribute such as `save_label` of `settings_form` replaces one of them in one place.
   """
 
   # Registry of importable component groups → module. Grows as components land

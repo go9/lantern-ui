@@ -70,7 +70,11 @@ defmodule LanternUI.Components.Settings do
     attr(:id, :string, doc: "Element id of the link.")
   end
 
-  attr(:nav_label, :string, default: "Settings sections", doc: "Accessible name for `:nav`.")
+  attr(:nav_label, :string,
+    default: nil,
+    doc: "Accessible name for `:nav`. Without it: `Settings sections`."
+  )
+
   slot(:inner_block, required: true, doc: "settings_section / danger_zone children.")
 
   def settings_page(assigns) do
@@ -145,8 +149,13 @@ defmodule LanternUI.Components.Settings do
       "Server-owned: true once the fields differ from what is saved. Save stays disabled until then."
   )
 
-  attr(:save_label, :string, default: "Save", doc: "The form's one Save button.")
-  attr(:dirty_label, :string, default: "Unsaved changes", doc: "Shown beside Save while dirty.")
+  attr(:save_label, :string, default: nil, doc: "The form's one Save button. Without it: `Save`.")
+
+  attr(:dirty_label, :string,
+    default: nil,
+    doc: "Shown beside Save while dirty. Without it: `Unsaved changes`."
+  )
+
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the section.")
   attr(:rest, :global, include: ~w(phx-change phx-submit phx-target), doc: "Form attributes.")
   slot(:inner_block, required: true, doc: "The form's fields.")
@@ -227,7 +236,7 @@ defmodule LanternUI.Components.Settings do
         </.danger_zone_item>
       </.danger_zone>
   """
-  attr(:title, :string, default: "Danger zone", doc: "Section title.")
+  attr(:title, :string, default: nil, doc: "Section title. Without it: `Danger zone`.")
   attr(:description, :string, default: nil, doc: "Optional line under the title.")
   attr(:id, :string, default: nil, doc: "Element id; also labels the section for assistive tech.")
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")

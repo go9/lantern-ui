@@ -38,8 +38,8 @@ defmodule LanternUI.Components.Breadcrumb do
   )
 
   attr(:home_label, :string,
-    default: "Home",
-    doc: "Accessible name for the `home` crumb. Screen readers hear this; it is not drawn."
+    default: nil,
+    doc: "Name of the `home` step for screen readers. Without it: `Home`."
   )
 
   attr(:home_title, :string,
@@ -52,7 +52,11 @@ defmodule LanternUI.Components.Breadcrumb do
     doc: "Optional text separator between items. Default is a chevron icon."
   )
 
-  attr(:aria_label, :string, default: "Breadcrumb", doc: "Accessible name for the nav landmark.")
+  attr(:aria_label, :string,
+    default: nil,
+    doc: "Accessible name for the nav landmark. Without it: `Breadcrumb`."
+  )
+
   attr(:rest, :global, doc: "Arbitrary HTML/phx-* attributes passed through.")
 
   slot :item, doc: "One path segment; link, button, or current page." do

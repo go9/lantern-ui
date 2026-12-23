@@ -72,8 +72,9 @@ defmodule LanternUI.Components.Layout do
   )
 
   attr(:nav_label, :string,
-    default: "Navigation",
-    doc: "Accessible name of the sidebar, and of the mobile drawer dialog."
+    default: nil,
+    doc:
+      "Accessible name of the sidebar, and of the mobile drawer dialog. Without it: `Navigation`."
   )
 
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
@@ -281,8 +282,8 @@ defmodule LanternUI.Components.Layout do
   attr(:on_dismiss, :string, default: nil, doc: "LiveView event for notice dismissal.")
 
   attr(:breadcrumb_label, :string,
-    default: "Breadcrumb",
-    doc: "Accessible name for the breadcrumb navigation."
+    default: nil,
+    doc: "Accessible name for the breadcrumb navigation. Without it: `Breadcrumb`."
   )
 
   attr(:home, :string,
@@ -292,25 +293,26 @@ defmodule LanternUI.Components.Layout do
   )
 
   attr(:home_label, :string,
-    default: "Home",
-    doc: "Accessible name for the home crumb."
+    default: nil,
+    doc: "Accessible name for the home crumb. Without it: `Home`."
   )
 
   attr(:home_title, :string, default: nil, doc: "Tooltip for the home crumb.")
 
   attr(:more_breadcrumbs_label, :string,
-    default: "More breadcrumbs",
-    doc: "Accessible label for the strip's folded breadcrumb menu (`layout=\"strip\"`)."
+    default: nil,
+    doc:
+      "Accessible label for the strip's folded breadcrumb menu (`layout=\"strip\"`). Without it: `More breadcrumbs`."
   )
 
   attr(:more_actions_label, :string,
-    default: "More actions",
-    doc: "Accessible label for the overflow action menu."
+    default: nil,
+    doc: "Accessible label for the overflow action menu. Without it: `More actions`."
   )
 
   attr(:dismiss_label, :string,
-    default: "Dismiss notice",
-    doc: "Accessible label for the notice dismiss control."
+    default: nil,
+    doc: "Accessible label for the notice dismiss control. Without it: `Dismiss notice`."
   )
 
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the page shell.")
@@ -327,11 +329,6 @@ defmodule LanternUI.Components.Layout do
         :more_breadcrumbs_label,
         assigns.more_breadcrumbs_label || Shared.translate("More breadcrumbs")
       )
-      |> assign(
-        :more_actions_label,
-        assigns.more_actions_label || Shared.translate("More actions")
-      )
-      |> assign(:dismiss_label, assigns.dismiss_label || Shared.translate("Dismiss notice"))
 
     assigns =
       assign(
