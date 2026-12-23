@@ -8,6 +8,7 @@ defmodule LanternUI.Components.Popover do
   use Phoenix.Component
 
   alias LanternUI.Class
+  alias LanternUI.Deprecated
   alias LanternUI.Shared
 
   @doc """
@@ -23,28 +24,20 @@ defmodule LanternUI.Components.Popover do
       </.popover>
 
   It closes with Escape, a click outside or the button, and the focus goes back to the button.
-  To close it from inside, or from the server, send its event:
+  `LanternUI.close_dialog/1` closes it from inside, and `close_dialog/2` from the server:
 
       <.popover id="invite">
         <.button>Invite</.button>
         <:content>
-          <.button phx-click={
-            JS.dispatch("lantern:popover:set-open", to: "#invite", detail: %{open: false})
-          }>
-            Done
-          </.button>
+          <.button phx-click={LanternUI.close_dialog("invite")}>Done</.button>
         </:content>
       </.popover>
 
-  On the server that is
-  `push_event(socket, "lantern:popover:set-open", %{id: "invite", open: false})`.
+  The server can also own the state. Then `on_close` tells it that people closed the panel:
 
-  With `controlled` the server decides. It gets `%{"id" => id, "open" => open}` when people
-  open or close the panel, and changes `open`:
-
-      <.popover id="filters" controlled open={@filters_open} on_change="toggle-filters">
+      <.popover id="tour" open={@tour?} on_close={JS.push("end-tour")}>
         <.button>Filters</.button>
-        <:content>Loaded when it opens</:content>
+        <:content>New: filter by customer.</:content>
       </.popover>
   """
   attr(:id, :string, default: nil, doc: "DOM id. Generated when left out.")
@@ -57,30 +50,32 @@ defmodule LanternUI.Components.Popover do
 
   attr(:open, :boolean,
     default: false,
-    doc: "Start open. With `controlled`, whether it is open."
+    doc: "Whether it is open. A change on the server opens or closes it."
+  )
+
+  attr(:on_close, Phoenix.LiveView.JS,
+    default: nil,
+    doc: "Runs when it closes, unless the server closed it with `open`."
   )
 
   attr(:modal, :boolean, default: false, doc: "Keep the focus inside while it is open.")
 
-  attr(:controlled, :boolean,
-    default: false,
-    doc: "The server decides: the panel follows `open`."
-  )
-
-  attr(:on_change, :string, default: nil, doc: "Event for the server when it opens or closes.")
-  attr(:class, :any, default: nil, doc: "Extra classes on the panel.")
+  attr(:class, :any, default: nil, doc: "Extra classes on the panel. It is at most 24rem wide.")
 
   attr(:container_class, :any,
     default: nil,
     doc: "Extra classes on the element around the button."
   )
 
+  attr(:controlled, :boolean, default: false, doc: "Deprecated. `open` alone does it.")
+  attr(:on_change, :string, default: nil, doc: "Deprecated. Use `on_close`.")
   attr(:rest, :global, doc: "HTML attributes for the element around the button.")
 
   slot(:inner_block, required: true, doc: "The button.")
   slot(:content, required: true, doc: "The panel. It has no padding of its own.")
 
   def popover(assigns) do
+    Deprecated.warn_attrs(:popover, assigns, controlled: "open alone", on_change: "on_close")
     assigns = Shared.put_id(assigns, assigns.id, "popover")
 
     ~H"""
@@ -90,11 +85,10 @@ defmodule LanternUI.Components.Popover do
       phx-hook="LanternOverlay"
       phx-mounted={Shared.ignore_popup_attrs("popover")}
       data-zag
-      data-placement={@placement}
+      data-placement={@placement || "bottom-start"}
       data-modal={@modal}
-      data-controlled={@controlled}
-      data-value={@controlled && to_string(@open || false)}
-      data-default-value={!@controlled && @open && "true"}
+      data-open={@open}
+      data-on-close={@on_close}
       data-on-change={@on_change}
       {@rest}
     >

@@ -319,19 +319,6 @@ defmodule LanternUI.ARIAConformanceTest do
       assert_conformant(html)
     end
 
-    test "menu: trigger controls a trigger-labelled role=menu with resolvable idrefs" do
-      render(fn assigns ->
-        ~H"""
-        <Menu.menu id="actions" label="Actions">
-          <Menu.menu_item phx-click="edit">Edit</Menu.menu_item>
-          <Menu.menu_separator />
-          <Menu.menu_item phx-click="delete" data-danger>Delete</Menu.menu_item>
-        </Menu.menu>
-        """
-      end)
-      |> assert_conformant(hook_owned: @hook_owned)
-    end
-
     test "menubar: labelled menubar whose entries control labelled submenus" do
       render(fn assigns ->
         ~H"""

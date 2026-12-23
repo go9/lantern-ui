@@ -57,21 +57,53 @@ check("select: a first pick by keyboard survives in a plain form", async (page) 
   assert.deepEqual(await formData(page, "plain-form"), ["plain=archived"])
 })
 
-check("menus: keyboard open reaches the items, Escape returns focus to the button", async (page) => {
-  for (const [trigger, root] of [["#dropdown button", "#dropdown"], ["#menu button", "#menu"]]) {
-    for (const openWith of ["click", "Enter"]) {
-      if (openWith === "click") await page.click(trigger)
-      else {
-        await page.focus(trigger)
-        await page.keyboard.press(openWith)
-      }
+check("dropdown: items with an id keep it, their text and the keyboard after a patch", async (page) => {
+  const items = () =>
+    page.$$eval("#own-ids [role=menuitem]", (els) => els.map((el) => `${el.id} ${el.textContent.trim()}`))
+  await page.click("#own-ids button")
+  await settle()
+  for (const tick of [0, 1]) {
+    assert.deepEqual(await items(), ["item-a Apple", "item-b Banana", `item-c Cherry ${tick}`, "item-d Date"])
+    await page.keyboard.press("End")
+    await page.keyboard.press("ArrowUp")
+    await settle()
+    const list = '#own-ids [role="menu"]'
+    assert.equal(await page.$eval(list, (el) => el.getAttribute("aria-activedescendant")), "item-c")
+    assert.equal(await page.$eval("#item-c", (el) => el.hasAttribute("data-highlighted")), true)
+    await page.$eval("#tick", (el) => el.click())
+    await settle()
+  }
+})
+
+check("popups: the button that opens one does not submit the form around it", async (page) => {
+  for (const id of ["form-dropdown", "form-popover"]) {
+    for (const _patched of [0, 1]) {
+      await page.click(`#${id} button`)
       await settle()
-      assert.equal(await page.$eval(`${root} [data-part="content"]`, (el) => el.contains(document.activeElement)), true)
+      assert.equal(await page.$eval(`#${id} [data-part="content"]`, (el) => el.hidden), false, id)
+      assert.equal(await text(page, "#submitted"), "")
       await page.keyboard.press("Escape")
       await settle()
-      assert.equal(await page.$eval(`${root} [data-part="content"]`, (el) => el.hidden), true)
-      assert.equal(await page.$eval(trigger, (el) => el === document.activeElement), true, `${root} opened with ${openWith}`)
+      await page.$eval("#tick", (el) => el.click())
+      await settle()
     }
+  }
+})
+
+check("dropdown: keyboard open reaches the items, Escape returns focus to the button", async (page) => {
+  const [trigger, list] = ["#dropdown button", '#dropdown [data-part="content"]']
+  for (const openWith of ["click", "Enter"]) {
+    if (openWith === "click") await page.click(trigger)
+    else {
+      await page.focus(trigger)
+      await page.keyboard.press(openWith)
+    }
+    await settle()
+    assert.equal(await page.$eval(list, (el) => el.contains(document.activeElement)), true)
+    await page.keyboard.press("Escape")
+    await settle()
+    assert.equal(await page.$eval(list, (el) => el.hidden), true)
+    assert.equal(await page.$eval(trigger, (el) => el === document.activeElement), true, openWith)
   }
 })
 
@@ -234,6 +266,64 @@ check("dialogs stay inside a phone screen without a host box-sizing reset", asyn
   }
 }, { viewport: { width: 390, height: 844 } })
 
+check("dialogs: Tab and Shift+Tab stay inside, and the focus goes back to the opener", async (page) => {
+  for (const id of ["layers", "sheet"]) {
+    await page.focus("#tick")
+    await page.evaluate((id) => document.getElementById(id).dispatchEvent(new CustomEvent("lantern:dialog:open")), id)
+    await settle()
+    const reach = async (shift) => {
+      const seen = new Set()
+      if (shift) await page.keyboard.down("Shift")
+      for (let i = 0; i < 20; i++) {
+        await page.keyboard.press("Tab")
+        const [inside, name] = await page.evaluate((id) => {
+          const el = document.activeElement
+          return [document.getElementById(id).contains(el), el.outerHTML]
+        }, id)
+        assert.ok(inside, `${id}: ${shift ? "Shift+" : ""}Tab went to ${name.slice(0, 80)}`)
+        seen.add(name)
+      }
+      if (shift) await page.keyboard.up("Shift")
+      return seen.size
+    }
+    assert.ok((await reach(false)) > 2 && (await reach(true)) > 2, "goes through the controls")
+    await page.keyboard.press("Escape")
+    await settle()
+    assert.equal(await page.evaluate(() => document.activeElement.id), "tick")
+  }
+})
+
+check("popups on a phone: the answers of an alert stay in view, a sheet leaves the page visible, a popover wraps", async (page) => {
+  const open = (id) => page.evaluate((id) => document.getElementById(id).dispatchEvent(new CustomEvent("lantern:dialog:open")), id)
+  await page.evaluate(() => {
+    const long = "This removes the project and every file in it. ".repeat(60)
+    document.querySelector("#alert .lui-alert-dialog-description").textContent = long
+    document.querySelector("#form-popover [data-part=content]").textContent = long.slice(0, 400)
+    document.querySelectorAll("#alert .lui-btn").forEach((el) => (el.textContent = long.slice(0, 90)))
+  })
+  await open("alert")
+  await settle()
+  const [panel, ...answers] = await page.$$eval("#alert .lui-modal-panel, #alert .lui-btn", (els) =>
+    els.map((el) => ({ ...el.getBoundingClientRect().toJSON(), cut: el.scrollWidth > el.clientWidth + 1 })))
+  assert.equal(answers.length, 2)
+  for (const { left, right, top, bottom, cut } of answers) {
+    assert.ok(!cut && left >= panel.left && right <= panel.right && top >= panel.top && bottom <= panel.bottom)
+  }
+  await page.keyboard.press("Escape")
+  await settle()
+
+  await open("sheet")
+  await settle()
+  assert.ok((await page.$eval("#sheet [role=dialog]", (el) => el.offsetWidth)) < 350)
+  await page.keyboard.press("Escape")
+  await settle()
+
+  await page.setViewport({ width: 1280, height: 900 })
+  await page.click("#form-popover button")
+  await settle()
+  assert.ok((await page.$eval("#form-popover [data-part=content]", (el) => el.offsetWidth)) <= 384)
+}, { viewport: { width: 390, height: 700 } })
+
 const visible = (page, selector) => page.$eval(selector, (el) => el.checkVisibility())
 for (const [container, opener, panel] of [
   ["layers", '#in-modal-date-picker [data-part="toggle"]', "#in-modal-date-calendar"],
@@ -284,12 +374,16 @@ check("patch: an open menubar menu stays open, in place and usable", async (page
   await settle()
   const before = await place(page, "#file-menu")
   assert.ok(before[2] > 0)
+  const [button, list] = await page.$$eval("#file-trigger, #file-menu", (els) => els.map((el) => el.getBoundingClientRect().toJSON()))
+  assert.ok(list.top >= button.bottom && list.top < button.bottom + 12 && Math.abs(list.left - button.left) < 12, "under its button")
   await patch(page)
   assert.deepEqual(await place(page, "#file-menu"), before)
   assert.equal(await page.$eval("#file-trigger", (el) => el.getAttribute("aria-expanded")), "true")
   assert.equal(await page.$eval("#file-trigger", (el) => el.tabIndex), 0)
   await page.keyboard.press("ArrowDown")
   assert.equal(await page.evaluate(() => document.activeElement.textContent.trim()), "Open")
+  const [first, second] = await page.$$eval("#file-menu [role=menuitem]", (els) => els.map((el) => getComputedStyle(el).backgroundColor))
+  assert.notEqual(first, second, "the item with the focus stands out")
 })
 
 /** Text contrast of each element against its own background, once its transitions are over. */

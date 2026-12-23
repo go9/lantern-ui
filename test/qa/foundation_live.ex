@@ -98,9 +98,22 @@ defmodule LanternUI.QA.FoundationLive do
     <.dropdown id="dropdown" label="Dropdown">
       <.dropdown_button>First {@tick}</.dropdown_button>
     </.dropdown>
-    <.menu id="menu" label="Menu">
-      <.menu_item>First</.menu_item>
-    </.menu>
+    <.dropdown id="own-ids" label="Own ids">
+      <.dropdown_button id="item-a">Apple</.dropdown_button>
+      <.dropdown_button id="item-b">Banana</.dropdown_button>
+      <.dropdown_button id="item-c">Cherry {@tick}</.dropdown_button>
+      <.dropdown_link id="item-d" href="#date">Date</.dropdown_link>
+    </.dropdown>
+    <form id="trigger-form" phx-submit="submit">
+      <.dropdown id="form-dropdown">
+        <:toggle><.button>Dropdown {@tick}</.button></:toggle>
+        <.dropdown_button>First</.dropdown_button>
+      </.dropdown>
+      <.popover id="form-popover">
+        <.button>Popover {@tick}</.button>
+        <:content>Panel</:content>
+      </.popover>
+    </form>
     <.modal id="modal">
       <p>Modal</p>
     </.modal>

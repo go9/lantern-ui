@@ -55,6 +55,8 @@ defmodule LanternUI.Components.Layout do
   alias LanternUI.Class
   alias LanternUI.Components.ActionBar
   alias LanternUI.Components.Breadcrumb
+  alias LanternUI.Components.Button
+  alias LanternUI.Components.Dropdown
   alias LanternUI.Components.Icon
   alias LanternUI.Components.Menu
   alias LanternUI.Deprecated
@@ -419,26 +421,23 @@ defmodule LanternUI.Components.Layout do
     >
       <div class="lui-page-strip" data-page-strip>
         <div class="lui-page-strip-trail" data-page-breadcrumb>
-          <Menu.menu
-            :if={length(@ancestor_breadcrumbs) > 1}
-            id={"#{@id}-crumbs"}
-            placement="bottom-start"
-            container_class="lui-page-strip-more"
-            trigger_class="lui-page-strip-more-trigger"
-          >
-            <:trigger>
-              <Icon.icon name="ellipsis-horizontal" />
-              <span class="lui-sr-only">{@more_breadcrumbs_label}</span>
-            </:trigger>
-            <Menu.menu_item
-              :for={crumb <- Enum.drop(@ancestor_breadcrumbs, -1)}
-              navigate={crumb.navigate}
-              patch={crumb.patch}
-              href={crumb.href}
-            >
-              {crumb.label}
-            </Menu.menu_item>
-          </Menu.menu>
+          <div :if={length(@ancestor_breadcrumbs) > 1} class="lui-page-strip-more">
+            <Dropdown.dropdown id={"#{@id}-crumbs"}>
+              <:toggle>
+                <Button.button size="icon" aria-label={@more_breadcrumbs_label}>
+                  <Icon.icon name="ellipsis-horizontal" />
+                </Button.button>
+              </:toggle>
+              <Menu.menu_item
+                :for={crumb <- Enum.drop(@ancestor_breadcrumbs, -1)}
+                navigate={crumb.navigate}
+                patch={crumb.patch}
+                href={crumb.href}
+              >
+                {crumb.label}
+              </Menu.menu_item>
+            </Dropdown.dropdown>
+          </div>
           <Breadcrumb.breadcrumb
             aria_label={@breadcrumb_label}
             home={@home}
@@ -841,7 +840,7 @@ defmodule LanternUI.Components.Layout do
   With an `:actions` slot, the bar is the Linear-style action row: trail on
   the left, actions right-aligned. At most `:max_inline` entries (default 2)
   render as quick buttons; everything after that folds into a More menu (the
-  APG `menu/1` — no extra JS).
+  `dropdown` — no extra JS).
 
   The cap is fixed, not width-based. A responsive cap would have to hide an
   inline button that is not in the menu, which makes that action unreachable
@@ -949,16 +948,12 @@ defmodule LanternUI.Components.Layout do
               becomes unreachable at any width and no action is ever visible
               twice at once. --%>
         <div class="lui-app-breadcrumb-overflow" data-has-folded={to_string(@has_folded?)}>
-          <Menu.menu
-            id={@overflow_id}
-            placement="bottom-end"
-            container_class="lui-app-breadcrumb-more"
-            trigger_class="lui-app-breadcrumb-more-trigger"
-          >
-            <:trigger>
-              <Icon.icon name="ellipsis-horizontal" />
-              <span class="lui-sr-only">More actions</span>
-            </:trigger>
+          <Dropdown.dropdown id={@overflow_id} placement="bottom-end">
+            <:toggle>
+              <Button.button size="icon" aria-label="More actions">
+                <Icon.icon name="ellipsis-horizontal" />
+              </Button.button>
+            </:toggle>
             <Menu.menu_item
               :for={{action, i} <- Enum.with_index(@actions)}
               class="lui-app-breadcrumb-more-item"
@@ -974,7 +969,7 @@ defmodule LanternUI.Components.Layout do
             >
               {action[:label] || "Action"}
             </Menu.menu_item>
-          </Menu.menu>
+          </Dropdown.dropdown>
         </div>
       </div>
     </div>

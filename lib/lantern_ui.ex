@@ -26,6 +26,16 @@ defmodule LanternUI do
   automatically and still render standalone via the optional theme + tokens in
   `priv/static/lantern_ui.css` (light/dark + a `data-lantern-density="compact"`
   dev-tool mode). See the README for installation and JS hook setup.
+
+  ## Other languages
+
+  A few names for screen readers are in the library, such as "Close". Point it at a function that
+  takes the English text and returns yours:
+
+      config :lantern_ui, :translate, {MyAppWeb.CoreComponents, :translate_ui}
+
+      def translate_ui("Close"), do: gettext("Close")
+      def translate_ui(text), do: text
   """
 
   # Registry of importable component groups → module. Grows as components land
@@ -127,7 +137,7 @@ defmodule LanternUI do
   def __components__, do: @components
 
   @doc """
-  Open a `LanternUI.Components.Modal` by id — client command or server push.
+  Opens a `modal`, `alert_dialog`, `sheet` or `popover` by id, in the browser or from the server.
 
       <.button phx-click={LanternUI.open_dialog("confirm")}>Open</.button>
       {:noreply, LanternUI.open_dialog(socket, "confirm")}
@@ -142,7 +152,7 @@ defmodule LanternUI do
     do: Phoenix.LiveView.JS.dispatch(js, "lantern:dialog:open", to: "##{id}")
 
   @doc """
-  Close a `LanternUI.Components.Modal` by id — client command or server push.
+  Closes what `open_dialog` opens, in the browser or from the server.
   """
   def close_dialog(id) when is_binary(id), do: close_dialog(%Phoenix.LiveView.JS{}, id)
 

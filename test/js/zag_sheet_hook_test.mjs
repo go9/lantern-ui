@@ -21,7 +21,7 @@ function fixture({ id = "edit-theme", open = false, extraRoot = "" } = {}) {
   // Mirrors `Sheet.sheet` HEEx: `hidden` lives on the ROOT, never on the
   // content — Zag owns both after mount.
   return `
-  <div id="${id}" data-zag data-default-value="${open}"
+  <div id="${id}" data-zag
     ${open ? `data-open=""` : ""} data-placement="right"
     data-close-on-outside="true" ${extraRoot}${open ? "" : " hidden"}>
     <div data-scope="dialog" data-part="backdrop" class="lui-sheet-backdrop"></div>

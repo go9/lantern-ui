@@ -730,8 +730,12 @@
 .lui-alert-dialog { max-width: 26rem; }
 .lui-alert-dialog-description { margin-top: 0.5rem; color: var(--lantern-fg-muted);
   font-size: var(--lantern-text-sm); line-height: 1.5; }
-.lui-alert-dialog-actions { display: flex; justify-content: flex-end;
-  gap: var(--lantern-gap, 0.5rem); margin-top: 1.25rem; }
+/* Sticky over the panel's own padding: the answers stay in view under a long text. */
+.lui-alert-dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end;
+  gap: var(--lantern-gap, 0.5rem); position: sticky; bottom: -1.25rem; background: inherit;
+  margin: 0.25rem -1.5rem -1.25rem; padding: 1rem 1.5rem 1.25rem; }
+.lui-alert-dialog-actions .lui-btn { max-width: 100%; height: auto; min-height: var(--lui-control-h-md);
+  padding-block: 0.375rem; line-height: 1.25; white-space: normal; }
 .lui-alert-dialog-cancel, .lui-alert-dialog-action { display: contents; }
 @media (max-width: 480px) {
   .lui-alert-dialog-actions { flex-direction: column; }
@@ -762,7 +766,7 @@
   inset: auto; margin: 0; padding: 0; border: 0; background: transparent;
   color: inherit; overflow: visible; width: auto; height: auto; max-width: none; max-height: none; }
 /* Fallback ladder: a menu inside a dialog must still clear the dialog. */
-:is(.lui-modal, .lui-sheet) :is(.lui-dropdown-menu, .lui-menu-panel) { z-index: var(--lantern-z-popover, 70); }
+:is(.lui-modal, .lui-sheet) .lui-dropdown-menu { z-index: var(--lantern-z-popover, 70); }
 
 /* ── Dropdown menu ── */
 .lui-date-range-row { display: flex; align-items: center; gap: 0.5rem; }
@@ -879,7 +883,7 @@
 /* ── Popover and dropdown ── */
 .lui-popover, .lui-dropdown { display: inline-block; position: relative; }
 .lui-popover-panel, .lui-dropdown-menu { box-sizing: border-box; z-index: var(--lantern-z-popover, 70);
-  max-height: var(--available-height, none); max-width: var(--available-width, none); overflow-y: auto;
+  max-height: var(--available-height, none); max-width: min(24rem, var(--available-width, 100%)); overflow-y: auto;
   background: var(--lantern-surface-raised); border: 1px solid var(--lantern-border);
   border-radius: var(--lantern-radius-md); box-shadow: var(--lantern-shadow-md); }
 .lui-popover-panel {
@@ -892,9 +896,8 @@
 .lui-popover[data-closing] .lui-popover-panel {
   animation: lui-popover-out var(--lantern-duration) var(--lantern-ease) forwards; }
 [data-lantern-positioning] > .lui-popover-panel { animation: none; }
-.lui-dropdown-menu { z-index: var(--lantern-z-dropdown, 50); min-width: 11rem; padding: 0.25rem;
-  max-width: min(24rem, var(--available-width, 100%)); }
-.lui-dropdown-header, .lui-dropdown-custom { padding: 0.375rem 0.625rem; }
+.lui-dropdown-menu { z-index: var(--lantern-z-dropdown, 50); min-width: 11rem; padding: 0.25rem; }
+.lui-dropdown-header, .lui-dropdown-custom { padding: 0.375rem 0.625rem; font-size: var(--lantern-text); }
 .lui-dropdown-header { font-size: var(--lantern-text-sm); font-weight: 600;
   color: var(--lantern-fg-muted); }
 .lui-dropdown-separator { height: 1px; margin: 0.25rem -0.25rem;
@@ -909,35 +912,18 @@
 .lui-dropdown-item:is([disabled], [data-disabled]) { opacity: 0.5; pointer-events: none; }
 .lui-dropdown-item[data-danger] { color: var(--lantern-danger); }
 
-/* ── Menu / menubar (APG menu-button + menubar patterns) ── */
-.lui-menu { display: inline-block; position: relative; }
-.lui-menu-panel { z-index: var(--lantern-z-dropdown, 50); min-width: 11rem; padding: 0.25rem;
-  max-height: var(--available-height, none); max-width: var(--available-width, none); overflow-y: auto;
-  background: var(--lantern-surface-raised); border: 1px solid var(--lantern-border);
-  border-radius: var(--lantern-radius-md); box-shadow: var(--lantern-shadow-md); }
 /* Transparent, not `visibility: hidden`: Zag focuses the panel before its first position. */
 [data-lantern-positioning] > [data-part="content"] { opacity: 0 !important; }
-.lui-menu-item { display: flex; align-items: center; gap: 0.5rem; width: 100%;
-  box-sizing: border-box; padding: 0.375rem 0.625rem; border: none; background: none;
-  text-align: left; text-decoration: none; font-size: var(--lantern-text);
-  font-family: inherit; color: var(--lantern-fg); border-radius: var(--lantern-radius-sm);
-  cursor: pointer; }
-.lui-menu-item:hover, .lui-menu-item:focus-visible { outline: none;
-  background: var(--lantern-surface-sunken); }
-.lui-menu-item[disabled], .lui-menu-item[data-disabled] { opacity: 0.5;
-  cursor: not-allowed; }
-.lui-menu-item[data-danger] { color: var(--lantern-danger); }
-.lui-menu-separator { height: 1px; margin: 0.25rem -0.25rem;
-  background: var(--lantern-border); }
+
+/* ── Menubar: a row of dropdown menus ── */
 .lui-menubar { display: flex; align-items: center; gap: 0.125rem; }
-.lui-menubar-entry { position: relative; }
 .lui-menubar-trigger { border: none; background: none; font-family: inherit;
   font-size: var(--lantern-text); color: var(--lantern-fg);
   padding: 0.375rem 0.625rem; border-radius: var(--lantern-radius-sm); cursor: pointer; }
-.lui-menubar-trigger:hover, .lui-menubar-trigger:focus-visible { outline: none;
+/* The focus is on the item itself here, not on the list. */
+.lui-menubar [role="menuitem"]:is(:hover, :focus-visible, [aria-expanded="true"]) { outline: none;
   background: var(--lantern-surface-sunken); }
-.lui-menubar-trigger[aria-expanded="true"] { background: var(--lantern-surface-sunken); }
-.lui-menubar-trigger[disabled] { opacity: 0.5; cursor: not-allowed; }
+.lui-menubar-trigger[disabled] { opacity: 0.5; pointer-events: none; }
 
 /* ── Breadcrumb (dense chrome — ~1/3 prior footprint) ── */
 .lui-breadcrumb { min-width: 0; line-height: 1; overflow: visible; }
@@ -982,7 +968,7 @@
 .lui-empty-actions { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
 
 @media (prefers-reduced-motion: reduce) {
-  .lui-modal-backdrop, .lui-modal-panel, .lui-dropdown-menu, .lui-menu-panel, .lui-popover-panel { animation: none; }
+  .lui-modal-backdrop, .lui-modal-panel, .lui-popover-panel { animation: none; }
 }
 
 /* ── App shell (top bar + fixed sidebar + main) ── */
@@ -1161,11 +1147,6 @@
 .lui-app-breadcrumb-overflow { display: inline-flex; }
 .lui-app-breadcrumb-overflow[data-has-folded="false"] { display: none; }
 .lui-app-breadcrumb-more-item[data-inline="true"] { display: none; }
-.lui-app-breadcrumb-more { display: inline-flex; }
-.lui-app-breadcrumb-more-trigger {
-  min-width: 1.75rem;
-  padding-inline: 0.35rem;
-}
 /* Narrow bar: quick buttons collapse into the menu, which now shows every
    entry. Keyed off the bar's own inline size, not the viewport, so the same
    component behaves correctly inside a rail or a split pane. */
@@ -1489,12 +1470,10 @@
 .lui-action-bar[data-promoted="1"] .lui-action-bar-inline > :nth-child(n + 2) { display: none; }
 .lui-action-bar-label { white-space: nowrap; }
 .lui-action-bar-menu { display: inline-flex; flex: none; pointer-events: auto; }
-.lui-action-bar-more-trigger { min-width: 2rem; padding-inline: 0.375rem; }
 .lui-action-bar-menu-item { display: flex; align-items: flex-start; gap: 0.5rem; }
 .lui-action-bar-menu-item > .lui-icon { margin-top: 0.1rem; }
 .lui-action-bar-menu-copy { display: flex; flex-direction: column; min-width: 0; }
 .lui-action-bar-menu-copy small { color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm); }
-.lui-action-bar .lui-menu-item[data-tone="danger"] { color: var(--lantern-danger); }
 
 @container lui-action-bar (max-width: 1100px) {
   .lui-action-bar:not([data-promoted]) .lui-action-bar-inline > :nth-child(n + 3) { display: none; }
@@ -2911,9 +2890,9 @@
   background: var(--lantern-surface-raised); color: var(--lantern-fg); box-shadow: var(--lantern-shadow-md);
   overflow: hidden; animation: lui-sheet-in var(--lantern-duration) var(--lantern-ease); }
 .lui-sheet[data-placement="right"] .lui-sheet-panel { inset: 0 0 0 auto;
-  width: min(28rem, 100%); border-left: 1px solid var(--lantern-border); --lui-sheet-from: 100%, 0; }
+  width: min(28rem, 85%); border-left: 1px solid var(--lantern-border); --lui-sheet-from: 100%, 0; }
 .lui-sheet[data-placement="left"] .lui-sheet-panel { inset: 0 auto 0 0;
-  width: min(28rem, 100%); border-right: 1px solid var(--lantern-border); --lui-sheet-from: -100%, 0; }
+  width: min(28rem, 85%); border-right: 1px solid var(--lantern-border); --lui-sheet-from: -100%, 0; }
 .lui-sheet[data-placement="top"] .lui-sheet-panel { inset: 0 0 auto;
   max-height: 85%; border-bottom: 1px solid var(--lantern-border); --lui-sheet-from: 0, -100%; }
 .lui-sheet[data-placement="bottom"] .lui-sheet-panel { inset: auto 0 0;
@@ -5323,7 +5302,6 @@ a.lui-waterfall-lane-inner:focus-visible {
 [data-lui-control-scale="legacy"] .lui-switch[data-size="sm"] .lui-switch-track { height: 1.1rem; }
 [data-lui-control-scale="legacy"] .lui-switch[data-size="md"] .lui-switch-track { height: 1.35rem; }
 [data-lui-control-scale="legacy"] .lui-switch[data-size="lg"] .lui-switch-track { height: 1.6rem; }
-[data-lui-control-scale="legacy"] .lui-action-bar-menu .lui-menu-trigger .lui-action-bar-more-trigger { height: var(--lantern-control-h); }
 [data-lui-control-scale="legacy"] .lui-pg:not(.lui-pg-size) { box-sizing: content-box; }
 [data-lui-control-scale="legacy"] .lui-kbd[data-size="xs"] { height: auto; min-height: 1.15rem; padding: 0 0.25rem; font-size: 0.65rem; }
 [data-lui-control-scale="legacy"] .lui-kbd[data-size="sm"] { height: auto; min-height: 1.35rem; padding: 0 0.35rem; font-size: 0.75rem; }
@@ -5348,7 +5326,6 @@ a.lui-waterfall-lane-inner:focus-visible {
 [data-lui-control-scale="legacy"] .lui-field[data-size] .lui-select-native { padding: 0 1.9rem 0 var(--lantern-control-px); font-size: var(--lantern-text); line-height: normal; }
 [data-lui-control-scale="legacy"] .lui-select-native { padding-right: 1.9rem; }
 [data-lui-control-scale="legacy"] .lui-select-native-wrap .lui-select-caret { right: 0.6rem; width: 1.05em; height: 1.05em; font-size: 0.9em; }
-[data-lui-control-scale="legacy"] .lui-action-bar-more-trigger, [data-lui-control-scale="legacy"] .lui-action-bar-menu .lui-menu-trigger .lui-btn { padding-inline: 0.375rem; }
 [data-lui-control-scale="legacy"] .lui-btn:focus-visible { border-color: var(--lantern-ring); }
 [data-lui-control-scale="legacy"] .lui-btn:focus-visible,
 [data-lui-control-scale="legacy"] .lui-input-wrap:focus-within,

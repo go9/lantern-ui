@@ -59,6 +59,13 @@ defmodule LanternUI.Deprecated do
   def deprecated do
     [
       %{
+        component: :menu,
+        replacement: "<.dropdown>",
+        since: "0.13",
+        removed_in: "1.0",
+        evidence: "the same button with a list as dropdown/1; it takes the same items"
+      },
+      %{
         component: :icon_button,
         replacement: ~s|<.button size="icon" label="...">|,
         since: "0.8.2",

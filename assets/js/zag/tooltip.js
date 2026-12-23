@@ -11,6 +11,12 @@ const CONTROL =
   ["button", "input", "select", "textarea"].map((tag) => `${tag}:not(:disabled)`).join() +
   ', a[href], summary, [tabindex]:not([tabindex="-1"])'
 
+/** `value={nil}`: then there is nothing to show. */
+const isEmpty = (el) => {
+  const content = el.querySelector(part("content"))
+  return !content.childElementCount && !content.textContent.trim()
+}
+
 export class LanternTooltip extends Component {
   initMachine(props) {
     return new VanillaMachine(machine, props)
@@ -38,16 +44,16 @@ export class LanternTooltip extends Component {
    */
   describe(trigger, content) {
     const control = trigger.querySelector(CONTROL)
-    if (control) {
-      trigger.removeAttribute("tabindex")
-      trigger.removeAttribute("aria-describedby")
-    } else trigger.setAttribute("tabindex", "0")
+    if (control) trigger.removeAttribute("aria-describedby")
+    if (control || isEmpty(this.el)) trigger.removeAttribute("tabindex")
+    else trigger.setAttribute("tabindex", "0")
 
     const target = control || trigger
+    const ids = (target.getAttribute("aria-describedby") || "").split(" ").filter((id) => id && id !== content.id)
     // An icon button shows its own name as the tip: nobody needs to hear that twice.
-    if (target.getAttribute("aria-label") === content.textContent.trim()) return
-    const ids = (target.getAttribute("aria-describedby") || "").split(" ").filter(Boolean)
-    if (!ids.includes(content.id)) target.setAttribute("aria-describedby", [...ids, content.id].join(" "))
+    if (!isEmpty(this.el) && target.getAttribute("aria-label") !== content.textContent.trim()) ids.push(content.id)
+    if (ids.length) target.setAttribute("aria-describedby", ids.join(" "))
+    else target.removeAttribute("aria-describedby")
   }
 }
 
@@ -55,6 +61,7 @@ const tooltipProps = (el) => ({
   id: el.id,
   openDelay: getNumber(el, "delay") ?? 200,
   closeDelay: 0,
+  disabled: isEmpty(el),
   dir: getDir(el),
   positioning: floating({ placement: getString(el, "placement") || "top", fitViewport: false }),
 })
@@ -66,6 +73,8 @@ export const LanternZagTooltip = createZagLiveHook({
 
   update({ el }, tooltip) {
     tooltip.updateProps(tooltipProps(el))
+    // Disabled, it no longer hears the pointer leave, and would skip the next hover.
+    if (isEmpty(el)) tooltip.machine.send({ type: "pointer.leave" })
     tooltip.render()
   },
 })

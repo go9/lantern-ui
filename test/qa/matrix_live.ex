@@ -488,21 +488,21 @@ defmodule LanternUI.QA.MatrixLive do
     >
       <:brand>Lantern QA</:brand>
       <:sidebar_header>
-        <.menu
+        <.dropdown
           id="qa-sidebar-switcher"
-          label="Acme workspace"
           placement="bottom-start"
-          trigger_class="qa-switcher"
           title="Acme workspace"
           data-tooltip="Acme workspace"
         >
-          <:trigger>
-            <span class="qa-avatar">AW</span>
-            <span class="qa-switcher-name">Acme workspace</span>
-          </:trigger>
+          <:toggle>
+            <.button class="qa-switcher">
+              <span class="qa-avatar">AW</span>
+              <span class="qa-switcher-name">Acme workspace</span>
+            </.button>
+          </:toggle>
           <.menu_item>Switch workspace</.menu_item>
           <.menu_item>Settings</.menu_item>
-        </.menu>
+        </.dropdown>
       </:sidebar_header>
       <:sidebar>
         <.nav_group label="Workspace">
@@ -665,19 +665,19 @@ defmodule LanternUI.QA.MatrixLive do
 
   defp sub(%{cmp: "menu"} = assigns) do
     ~H"""
-    <.menu id="qa-sub" label="Menu">
+    <.dropdown id="qa-sub" label="Menu">
       <.menu_item :for={i <- 1..6}>Item {i}</.menu_item>
-    </.menu>
+    </.dropdown>
     """
   end
 
   defp sub(%{cmp: "user_menu"} = assigns) do
     ~H"""
-    <.menu id="qa-sub" label="AO" placement="bottom-end">
+    <.dropdown id="qa-sub" label="AO" placement="bottom-end">
       <.menu_item>Profile</.menu_item>
       <.menu_item>Settings</.menu_item>
       <.menu_item>Sign out</.menu_item>
-    </.menu>
+    </.dropdown>
     """
   end
 

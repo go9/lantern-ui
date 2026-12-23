@@ -1,5 +1,53 @@
 # Upgrade guide
 
+## Unreleased: popups and menus
+
+`modal`, `alert_dialog`, `sheet`, `popover`, `tooltip`, `dropdown` and `menu` lost the attributes
+below. Phoenix warns about each at compile time.
+
+| Component | Removed | Instead |
+|---|---|---|
+| `modal`, `sheet` | `on_open` | Put it in the button: `phx-click={LanternUI.open_dialog(JS.push("load"), "edit")}` |
+| `modal`, `alert_dialog`, `sheet` | `close_on_esc` | `prevent_closing` on `modal` and `sheet`, when Escape may not close it |
+| `modal`, `alert_dialog`, `sheet` | `container_class`, `backdrop_class` | CSS on `.lui-modal`, `.lui-modal-backdrop`, `.lui-sheet`, `.lui-sheet-backdrop` |
+| `modal` | `controlled`, `on_change`, `on_change_client` | `open` and `on_close` |
+| `modal` | `initial_focus` | `autofocus` on the element |
+| `modal` | `role`, `aria_describedby` | `role`, `aria-describedby` |
+| `sheet`, `popover` | `on_change_client` | `on_close` |
+| `popover` | `open_on_hover`, `open_on_focus` | `tooltip` |
+| `popover` | `target` | Nothing: it had no effect |
+| `tooltip` | `controlled`, `open`, `on_change`, `on_change_client` | `popover`, when the server has to open it |
+| `tooltip` | `arrow` | Nothing: there is no arrow |
+| `dropdown`, `menu` | `controlled`, `open`, `on_change`, `on_change_client` | `popover` with `open` and `on_close` |
+| `dropdown`, `menu` | `container_class` | `class` on an element around it |
+| `dropdown` | `open_on_hover`, `hover_open_delay`, `hover_close_delay` | Nothing: a click opens it |
+| `menubar_menu` | `trigger_class` | CSS on `.lui-menubar-trigger` |
+| `modal`, `sheet`, `dropdown` | `animation`, `animation_enter`, `animation_leave` | Nothing: they had no effect |
+
+These still work until 1.0, with a warning in the log:
+
+| Deprecated | Instead |
+|---|---|
+| `menu` | `dropdown`. It takes the same items; what was in `:trigger` goes in a `button` in `:toggle` |
+| `aria_label`, `aria_labelledby` on `modal` | `aria-label`, `aria-labelledby`, or `title` |
+| `toggle_class` on `dropdown` | A `button` in `:toggle` |
+| `controlled` on `popover` and `sheet` | Nothing: `open` alone does it |
+| `on_change` on `popover` and `sheet` | `on_close` |
+
+What changed without a new attribute:
+
+- `open` on `modal`, `sheet` and `popover` follows the server when it changes. Until then, what the
+  person did stays. When people can close it, set `on_close`, so your assign can follow.
+- `LanternUI.close_dialog` also closes a popover. It replaces the event `lantern:popover:set-open`.
+- Selectors: `.lui-menu-panel` and `.lui-menu-item` are `.lui-dropdown-menu` and
+  `.lui-dropdown-item`, `.lui-menu` is `.lui-dropdown`, and the menu's `<id>-trigger` and
+  `<id>-menu` are `#<id> [data-part=trigger]` and `#<id> [data-part=content]`.
+- The hook `LanternMenu` is gone. A list of hooks written by hand can lose it.
+- A popover is at most 24rem wide. For a wider one set `max-width` in your own CSS.
+- A sheet at the side is at most 85% of the screen wide, so the page stays visible on a phone.
+- The button in the `:toggle` slot of a dropdown, or in a popover, never submits the form around it.
+- "Close" can be translated: `config :lantern_ui, :translate`, see the `LanternUI` module.
+
 ## Unreleased: `data_table` and `table`
 
 These attributes and slots are gone. None of them has a replacement attribute;
