@@ -183,10 +183,6 @@ defmodule LanternUI.Agent.PromptBar do
     assigns =
       assigns
       |> Shared.put_id(assigns.id, "prompt")
-      |> assign(
-        :files,
-        if(assigns.upload, do: Enum.reject(assigns.upload.entries, & &1.cancelled?), else: [])
-      )
       |> assign(:plus?, assigns.source != [] or assigns.upload != nil)
 
     ~H"""
@@ -207,27 +203,7 @@ defmodule LanternUI.Agent.PromptBar do
       {@rest}
     >
       {render_slot(@above)}
-      <div :if={@files != []} class="lui-agent-prompt-files">
-        <.prompt_file
-          :for={entry <- @files}
-          :key={entry.ref}
-          id={"#{@id}-file-#{entry.ref}"}
-          name={entry.client_name}
-          progress={if !entry.done?, do: entry.progress}
-          error={@upload |> upload_errors(entry) |> List.first() |> reason()}
-          on_remove={@on_remove}
-          data-part="file"
-          phx-value-ref={entry.ref}
-        />
-      </div>
-      <p
-        :for={text <- [@error | Enum.map((@upload && upload_errors(@upload)) || [], &reason/1)]}
-        :if={text}
-        class="lui-agent-prompt-note"
-        role="alert"
-      >
-        {text}
-      </p>
+      <.uploads id={@id} upload={@upload} error={@error} on_remove={@on_remove} />
       <p id={"#{@id}-note"} class="lui-agent-prompt-note" data-part="note" hidden></p>
       <div
         class="lui-agent-prompt-row"
@@ -325,6 +301,41 @@ defmodule LanternUI.Agent.PromptBar do
       <.live_file_input :if={@upload} upload={@upload} hidden />
       <.menus id={@id} upload={@upload} source={@source} command={@command} />
     </form>
+    """
+  end
+
+  attr(:id, :string, required: true)
+  attr(:upload, :any, required: true)
+  attr(:error, :string, required: true)
+  attr(:on_remove, :any, required: true)
+
+  # The files, and what is wrong with them or with the last message.
+  defp uploads(assigns) do
+    entries = if assigns.upload, do: assigns.upload.entries, else: []
+    assigns = assign(assigns, :files, Enum.reject(entries, & &1.cancelled?))
+
+    ~H"""
+    <div :if={@files != []} class="lui-agent-prompt-files">
+      <.prompt_file
+        :for={entry <- @files}
+        :key={entry.ref}
+        id={"#{@id}-file-#{entry.ref}"}
+        name={entry.client_name}
+        progress={if !entry.done?, do: entry.progress}
+        error={@upload |> upload_errors(entry) |> List.first() |> reason()}
+        on_remove={@on_remove}
+        data-part="file"
+        phx-value-ref={entry.ref}
+      />
+    </div>
+    <p
+      :for={text <- [@error | Enum.map((@upload && upload_errors(@upload)) || [], &reason/1)]}
+      :if={text}
+      class="lui-agent-prompt-note"
+      role="alert"
+    >
+      {text}
+    </p>
     """
   end
 
