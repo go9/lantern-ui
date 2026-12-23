@@ -499,7 +499,7 @@ defmodule LanternUI.AppPartsTest do
     assert Floki.attribute(doc, "[role=group]", "aria-label") == ["Yours", "Public"]
     assert Floki.attribute(doc, "[role=option]", "id") == ~w(s-0 s-1 s-2 s-3)
     assert length(Floki.find(doc, "[aria-label=Yours] [role=option]")) == 2
-    assert Floki.attribute(doc, "form", "data-multiple") != []
+    assert Floki.attribute(doc, "[role=search]", "data-multiple") != []
   end
 
   describe "code_block" do

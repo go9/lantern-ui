@@ -69,7 +69,7 @@ defmodule LanternUI.QA.ShadcnPresetLive do
             <:col :let={row} label="Index"><span data-index-state>{row.state}</span></:col>
             <:col :let={row} label="Tickets">{row.tickets}</:col>
             <:row_action :let={row}>
-              <.button size="xs" variant="outline" label={"Open #{row.name}"}>Open</.button>
+              <.button size="sm" variant="outline" label={"Open #{row.name}"}>Open</.button>
             </:row_action>
           </.data_table>
         </.page_shell>

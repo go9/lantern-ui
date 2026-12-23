@@ -37,7 +37,7 @@ For each part, take the first that fits:
 
 **Look**
 
-- One solid button in a view, for the main action. The other buttons are outline or ghost.
+- One solid button in each form and each dialog: the one that saves or does it. A page with three `settings_form`s has three, each off until its form changes. Outside a form at most one, for example in an empty state. All others are outline or ghost.
 - Page actions go in `actions` of `page_shell`. They are outline, also the main one.
 - No card inside a card. Sections of a page are `page_section`, without a box.
 - Only tokens: no hex, no palette class such as `gray-500`, no `text-[13px]`. More in [references/look.md](references/look.md).

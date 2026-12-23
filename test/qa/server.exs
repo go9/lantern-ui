@@ -27,6 +27,7 @@ Code.require_file("patch_live.ex", __DIR__)
 Code.require_file("forms_live.ex", __DIR__)
 Code.require_file("navigation_live.ex", __DIR__)
 Code.require_file("flow_canvas_live.ex", __DIR__)
+Code.require_file("recipe_pages_live.ex", __DIR__)
 Code.require_file("prompt_bar_live.ex", __DIR__)
 
 defmodule LanternUI.QA.Layouts do
@@ -102,6 +103,7 @@ defmodule LanternUI.QA.Router do
     live("/forms", LanternUI.QA.FormsLive)
     live("/navigation", LanternUI.QA.NavigationLive)
     live("/flow_canvas", LanternUI.QA.FlowCanvasLive)
+    live("/recipe_pages", LanternUI.QA.RecipePagesLive)
     live("/prompt_bar", LanternUI.QA.PromptBarLive)
   end
 end

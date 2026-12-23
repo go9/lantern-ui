@@ -142,6 +142,31 @@ defmodule LanternUI.ActionBarTest do
       end
     end
 
+    # CSS hides an item while its button shows, and the menu when all have one.
+    test "the menu knows which button an action has" do
+      menu = fn actions ->
+        doc =
+          Floki.parse_fragment!(
+            render(fn assigns -> ~H|<ActionBar.action_bar id="bar" actions={@actions} />| end, %{
+              actions: actions
+            })
+          )
+
+        {Floki.attribute(doc, ".lui-action-bar-menu", "data-fits"),
+         for item <- Floki.find(doc, "[role='menuitem']") do
+           {hd(Floki.attribute(item, "data-action-id")), Floki.attribute(item, "data-button")}
+         end}
+      end
+
+      send = %{id: "send", label: "Send", priority: 2}
+      edit = %{id: "edit", label: "Edit", priority: 1}
+
+      assert menu.([edit, send]) == {["2"], [{"edit", ["2"]}, {"send", ["1"]}]}
+
+      assert menu.([edit, send, %{id: "refund", label: "Refund", enabled: false}]) ==
+               {[], [{"edit", ["2"]}, {"send", ["1"]}, {"refund", []}]}
+    end
+
     test "promotion order follows priority then source order and leaves destructive menu items last" do
       html =
         render(fn assigns ->

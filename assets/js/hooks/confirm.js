@@ -33,7 +33,7 @@ export const LanternConfirm = {
     if (input && input.value !== this.typed) input.value = this.typed
     for (const button of this.el.querySelectorAll(".lui-alert-dialog-action button")) {
       button.setAttribute("form", this.el.querySelector("form").id)
-      if (input) button.disabled = this.typed !== this.el.dataset.confirm
+      if (input) button.disabled = this.typed !== this.el.dataset.answer
     }
   },
 

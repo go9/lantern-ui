@@ -12,6 +12,7 @@
 
 import { computePosition, flip, offset, shift, size, autoUpdate } from "@floating-ui/dom"
 import { claimEscape, enterLayer, isComposing, leaveLayer, raiseToasts, topLayer, FLOATING } from "./layer.js"
+import { showOpenTab } from "./show_open_tab.js"
 import { installBehaviours } from "./behaviours.js"
 import { lazyHook, send } from "./lazy.js"
 import { LanternSecretDialog } from "./secret_dialog.js"
@@ -1509,7 +1510,16 @@ const LanternCommand = {
 
   onKey(e) {
     const items = this.items()
-    if (!this.open || this.page || !items.length || isComposing(e)) return
+    if (!this.open || this.page || isComposing(e)) return
+    const { onTab } = this.el.dataset
+    const query = this.input.value.trim()
+    if (e.key === "Tab" && !e.shiftKey && onTab && query && e.target === this.input) {
+      e.preventDefault()
+      // A search that still waits goes first: its answer could undo that of this event.
+      if (this.waiting) this.search(0)
+      return send(this, onTab, { query })
+    }
+    if (!items.length) return
     const last = items.length - 1
     const at = this.activeIndex
     const to = { ArrowDown: at < last ? at + 1 : 0, ArrowUp: at > 0 ? at - 1 : last, Home: 0, End: last }[e.key]
@@ -1752,6 +1762,20 @@ const LanternToast = {
     this.syncTimers()
   },
 
+  // LiveView calls these. A page that people leave disconnects too, hence the second.
+  disconnected() {
+    if (this.offline || !this.el.dataset.offline) return
+    this.offline = this.setTimer(() => {
+      this.offlineToast = this.add({ kind: "error", message: this.el.dataset.offline, duration: 0 })
+    }, 1000)
+  },
+
+  reconnected() {
+    this.clearTimer(this.offline)
+    this.remove(this.offlineToast)
+    this.offline = this.offlineToast = null
+  },
+
   add({ kind = "info", message = "", title = null, duration = 4000, action = null } = {}) {
     const toast = document.createElement("div")
     toast.className = "lui-toast lui-toast-in"
@@ -1795,6 +1819,7 @@ const LanternToast = {
     this.initializeToast(toast, duration)
     this.enforceLimit()
     this.syncTimers()
+    return toast
   },
 
   closeButton() {
@@ -2522,6 +2547,13 @@ const LanternTabsLegacy = {
   mounted() {
     this.onKey = (event) => this.onKeydown(event)
     this.el.addEventListener("keydown", this.onKey)
+    this.updated()
+  },
+
+  updated() {
+    if (this.shown === this.el.dataset.activeTab) return
+    this.shown = this.el.dataset.activeTab
+    showOpenTab(this.el)
   },
 
   destroyed() {

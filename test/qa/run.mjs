@@ -919,9 +919,9 @@ if (!WIDE_TABLE_ONLY) {
       await page.waitForSelector("[data-action-bar-notice]", { timeout: 4000 })
       const trigger = await page.waitForSelector(".lui-action-bar-more-trigger", { timeout: 4000 })
       await trigger.click()
-      // Wait for the menu to be open: its first item has a box.
+      // Wait for the menu to be open: an item has a box (one with a button beside the menu has none).
       await page.waitForFunction(
-        () => (document.querySelector(".lui-action-bar-menu [data-action-id]")?.getBoundingClientRect().height ?? 0) > 0,
+        () => [...document.querySelectorAll(".lui-action-bar-menu [data-action-id]")].some((item) => item.getBoundingClientRect().height),
         { timeout: 4000 },
       )
       const menu = await page.evaluate((expected) => {
@@ -1068,7 +1068,9 @@ if (!WIDE_TABLE_ONLY) {
           const chrome = root.querySelector(".lui-dt-chromerow")
           const pagination = root.querySelector(".lui-dt-pagination")
           const native = [...root.querySelectorAll('.lui-dt-chromerow input[type="checkbox"], .lui-dt-chromerow input[type="radio"], .lui-dt-chromerow input[type="range"], .lui-dt-chromerow input[type="file"], .lui-table-wrap input[type="checkbox"]')]
-          const themed = [...root.querySelectorAll(".lui-dt-chromerow button, .lui-dt-chromerow select, .lui-dt-search input, [data-part=expand]")]
+          // The filter panel is closed, and the search field has its height on the box.
+          const themed = [...root.querySelectorAll(".lui-dt-chromerow button, .lui-dt-chromerow select, .lui-dt-search, [data-part=expand]")]
+            .filter((el) => el.checkVisibility())
           return {
             wrap: rect(wrap), chrome: rect(chrome), pagination: rect(pagination),
             native: native.map((el) => ({ type: el.type, ...rect(el) })),
@@ -1216,7 +1218,8 @@ if (!WIDE_TABLE_ONLY) {
           const toolbar = rect(table.querySelector(".lui-dt-chromerow"))
           const wrap = rect(table.querySelector(".lui-table-wrap"))
           const header = rect(table.querySelector(".lui-th"))
-          const controls = [...table.querySelectorAll(".lui-dt-chromerow button, .lui-dt-search input, [data-part=expand]")]
+          const controls = [...table.querySelectorAll(".lui-dt-chromerow button, .lui-dt-search, [data-part=expand]")]
+            .filter((el) => el.checkVisibility())
             .map((el) => rect(el))
           const active = document.querySelector(".lui-nav-item-active")
           const icon = active?.querySelector(".lui-nav-item-icon")
@@ -1236,7 +1239,6 @@ if (!WIDE_TABLE_ONLY) {
             stripContentLeft, stripContentRight,
             controls,
             collapsed: document.querySelector(".lui-app").hasAttribute("data-collapsed"),
-            activeTitle: active?.title,
             iconRect,
             navLabels,
             switcherTooltip: Boolean(switcher?.title && switcher?.dataset.tooltip),
@@ -1262,8 +1264,8 @@ if (!WIDE_TABLE_ONLY) {
           row.problems.push("expanded table edges do not match the shared page gutter")
         }
         if (m.tableZ <= m.stripZ || m.headerZ <= m.toolbarZ) row.problems.push("expanded table layers are out of order")
-        if (!m.activeTitle || !m.iconRect || m.iconRect.width <= 0 || m.iconRect.height <= 0) {
-          row.problems.push("active collapsed-rail navigation item is missing its icon or tooltip")
+        if (!m.iconRect || m.iconRect.width <= 0 || m.iconRect.height <= 0) {
+          row.problems.push("active collapsed-rail navigation item is missing its icon")
         }
         if (collapsed && (m.navLabels.some((hasTooltip) => !hasTooltip) || !m.switcherTooltip)) {
           row.problems.push("collapsed rail nav items or org tile are missing hover/focus tooltip labels")

@@ -250,3 +250,20 @@ test("dropdown: Home, End, the arrows, a letter and Enter", async () => {
   await waitFor(() => ctx.component().api.open === false)
   assert.equal(clicks, 1)
 })
+
+test("dropdown: the arrows skip an item that is hidden", async () => {
+  const html = dropdownFixture().replace('tabindex="-1">Download', 'tabindex="-1" style="display: none">Download')
+  const ctx = mountDropdown(html)
+  await sleep()
+  openMenu(ctx.el)
+  await waitFor(() => ctx.component().api.open)
+  press(ctx, "ArrowDown")
+  await waitFor(() => ctx.el.querySelector("[data-highlighted]"))
+  assert.equal(ctx.el.querySelector("[data-highlighted]").textContent, "Preview")
+  // A link too, and only while it is hidden.
+  const link = ctx.el.querySelector("a[role=menuitem]")
+  ctx.patch(() => (link.style.display = "none"))
+  assert.equal(link.hasAttribute("data-disabled"), true)
+  ctx.patch(() => (link.style.display = ""))
+  assert.equal(link.hasAttribute("data-disabled"), false)
+})

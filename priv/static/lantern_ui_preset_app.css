@@ -141,6 +141,7 @@
   --lantern-accent-soft: color-mix(in oklab, var(--primary) 18%, transparent);
 }
 
+@layer components {
 /* Components: only what a token cannot reach. */
 [data-lantern-preset="app"] .lui-btn[data-size="sm"],
 [data-lantern-preset="app"] .lui-btn[data-size="icon-sm"] {
@@ -250,4 +251,5 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
 }

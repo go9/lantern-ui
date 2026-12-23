@@ -61,7 +61,7 @@ for (const width of [1440, 375]) {
           containerW: px(container).width,
           contentLeft: px(container).left + parseFloat(getComputedStyle(container).paddingLeft),
           titles: document.querySelectorAll(".lui-page-heading-title, .lui-settings-page-title").length,
-          firstLeft: document.querySelector(".lui-settings-nav") ? px(document.querySelector(".lui-settings-nav")).left : px(first)?.left ?? null,
+          firstLeft: px([".lui-settings-nav", ".lui-settings-nav-select"].map((s) => document.querySelector(s)).find((e) => e?.checkVisibility()) ?? first)?.left ?? null,
           maxControl: Math.max(0, ...controls.map((e) => px(e).height)),
           maxRow: Math.max(0, ...rows.map((e) => px(e).height)),
           rowCount: rows.length,

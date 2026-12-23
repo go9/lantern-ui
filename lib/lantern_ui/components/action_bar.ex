@@ -14,7 +14,7 @@ defmodule LanternUI.Components.ActionBar do
   alias Phoenix.LiveView.JS
 
   @doc """
-  The most important actions as buttons, and all of them in a "…" menu.
+  The most important actions as buttons, and the others in a "…" menu.
 
       <.action_bar
         id="order-actions"
@@ -27,7 +27,8 @@ defmodule LanternUI.Components.ActionBar do
       />
 
   A bar of 1100 pixels has room for three buttons, one of 740 for two, a smaller one for one. Those
-  with the highest `priority` get the room.
+  with the highest `priority` get the room. When all have a button, there is no menu. In the
+  smallest bar a button with an `icon` has no words, so the menu says them.
 
   An action is a map with an `id` of its own and a `label`, and one of `navigate`, `patch`,
   `href` or `:"phx-click"`. It can also have:
@@ -76,12 +77,15 @@ defmodule LanternUI.Components.ActionBar do
 
   def action_bar(assigns) do
     {actions, menu_actions} = prepare_actions(assigns.actions)
+    # With this many buttons in sight, nothing is left for the menu.
+    fits = if length(actions) == length(menu_actions), do: length(actions)
     notice = normalize_notice(assigns.notice)
 
     assigns =
       assigns
       |> assign(:inline_actions, actions)
       |> assign(:menu_actions, menu_actions)
+      |> assign(:fits, fits)
       |> assign(:notice_data, notice)
       |> assign(:notice_accessible_label, notice && notice.accessible_label)
       |> assign(:dismiss_command, dismiss_command(assigns.on_dismiss, notice))
@@ -141,7 +145,7 @@ defmodule LanternUI.Components.ActionBar do
         </div>
 
         <%!-- One action that is always inline needs no menu that repeats it. --%>
-        <div :if={length(@menu_actions) > 1 or @inline_actions == []} class="lui-action-bar-menu">
+        <div :if={@fits != 1} class="lui-action-bar-menu" data-fits={@fits}>
           <Dropdown.dropdown id={@menu_id} placement="bottom-end">
             <:toggle>
               <Button.button
@@ -162,6 +166,7 @@ defmodule LanternUI.Components.ActionBar do
               href={action.href}
               {action.rest_attrs}
               data-action-id={action.id}
+              data-button={action.button}
               color={if(action.destructive, do: "danger", else: "neutral")}
             >
               <Icon.icon :if={action.icon} name={action.icon} />
@@ -189,8 +194,13 @@ defmodule LanternUI.Components.ActionBar do
       |> Enum.sort_by(&{-&1.priority, &1.source_index})
       |> Enum.take(3)
 
+    # Which button an action has, so that CSS hides it here while that button shows.
     menu_actions =
       normalized
+      |> Enum.map(fn action ->
+        index = Enum.find_index(inline_actions, &(&1.id == action.id))
+        Map.put(action, :button, index && index + 1)
+      end)
       |> Enum.sort_by(fn action -> {action.destructive, action.source_index} end)
 
     {inline_actions, menu_actions}

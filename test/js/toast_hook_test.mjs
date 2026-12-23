@@ -196,3 +196,25 @@ test("the close control is a native button, so Enter and Space work, and it remo
   t.mock.timers.tick(400)
   assert.equal(el.querySelector(".lui-toast"), null)
 })
+
+test("a lost connection shows after a second, and leaves when it is back", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] })
+  const { hook, el } = mount()
+  const messages = () => [...el.querySelectorAll(".lui-toast:not(.lui-toast-out)")].map((toast) => toast.textContent)
+  el.dataset.offline = "Connection lost"
+
+  // Leaving the page disconnects too, and a short break is nobody's concern.
+  hook.disconnected()
+  t.mock.timers.tick(900)
+  hook.reconnected()
+  t.mock.timers.tick(5000)
+  assert.deepEqual(messages(), [])
+
+  hook.disconnected()
+  hook.disconnected()
+  t.mock.timers.tick(60_000)
+  assert.deepEqual(messages(), ["Connection lost×"])
+  assert.equal(el.querySelector(".lui-toast").dataset.kind, "error")
+  hook.reconnected()
+  assert.deepEqual(messages(), [])
+})

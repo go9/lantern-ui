@@ -38,6 +38,7 @@ import {
   notifyChange,
   readPayloadId,
 } from "./bridge.js"
+import { showOpenTab } from "../show_open_tab.js"
 
 const SCOPE = "tabs"
 
@@ -220,6 +221,7 @@ export const LanternZagTabs = createZagLiveHook({
       if (payload?.value !== undefined) applyValue(payload.value)
     })
 
+    showOpenTab(el)
     return component
   },
 
@@ -240,6 +242,7 @@ export const LanternZagTabs = createZagLiveHook({
     // Always re-render: a morph may have reset Zag-written attributes while
     // the machine holds newer client state.
     tabs.render()
+    if (now !== was) showOpenTab(el)
     el.removeAttribute("data-loading")
 
     const left = tabs.ownedTriggers()

@@ -22,7 +22,6 @@ import {
   getBoolean,
   getDir,
   getString,
-  idMatches,
   notifyChange,
   parseDatasetValueList,
   readPayloadId,
@@ -247,7 +246,7 @@ export const LanternZagSelect = createZagLiveHook({
           el,
           canPushServer: canPushEvent(hook.liveSocket),
           pushEvent: hook.pushEvent.bind(hook),
-          payload: { id: el.id, value },
+          payload: { id: el.dataset.triggerId || el.id, value },
           serverEventName: getString(el, "onChange"),
           clientEventName: getString(el, "onChangeClient"),
         })
@@ -290,7 +289,7 @@ export const LanternZagSelect = createZagLiveHook({
     const setOpen = ({ open } = {}) => typeof open === "boolean" && component.api.setOpen(open)
     for (const [name, set] of [["lantern:select:set-value", setValue], ["lantern:select:set-open", setOpen]]) {
       dom.add(name, (event) => set(event.detail))
-      server.add(name, (payload) => idMatches(el.id, readPayloadId(payload)) && set(payload))
+      server.add(name, (payload) => [el.id, el.dataset.triggerId].includes(readPayloadId(payload)) && set(payload))
     }
 
     server.add("lantern:reset-field", (payload) => {
