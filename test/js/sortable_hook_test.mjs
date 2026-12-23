@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { hooks, mountHook } from "./helpers/dom.mjs"
+import { hooks, keydown, mountHook } from "./helpers/dom.mjs"
 
 const fixture = `
   <div id="a" phx-hook="LanternSortable" data-key="1" data-group="board" data-event="drop" data-reorder>
@@ -76,5 +76,64 @@ test("drags from another group are refused", () => {
   fire(a, a.document.querySelector('[data-id="10"]'), "dragstart")
   assert.equal(fire(a, b.el, "dragover").defaultPrevented, false)
   fire(a, b.el, "drop")
+  a.unmount()
+})
+
+// The keyboard way of the same moves: the APG rearrangeable listbox keys.
+const board = `
+  <div id="a" phx-hook="LanternSortable" data-key="1" data-group="board" data-event="drop" data-reorder>
+    <div data-part="item" data-id="10" tabindex="0">ten</div>
+    <div data-part="item" data-id="11" tabindex="0"><button id="b11">edit</button><input value="x"></div>
+    <div data-part="item" data-id="12" tabindex="0">twelve</div>
+  </div>
+  <div id="c" phx-hook="LanternSortable" data-key="2" data-group="board" data-event="put" phx-target="#t"></div>`
+
+const item = (ctx, id) => ctx.document.querySelector(`[data-id="${id}"]`)
+
+test("Alt+Up and Alt+Down move the focused row one step", () => {
+  const a = mountHook(hooks.LanternSortable, board, { rootId: "a" })
+  const press = (id, key) => keydown(item(a, id), key, { altKey: true })
+
+  assert.equal(press("11", "ArrowUp").defaultPrevented, true)
+  assert.equal(a.pushEvent.at(-1).payload.before_id, "10")
+  press("10", "ArrowDown")
+  assert.equal(a.pushEvent.at(-1).payload.before_id, "12")
+  press("11", "ArrowDown")
+  assert.deepEqual(a.pushEvent.at(-1), {
+    event: "drop",
+    payload: { ids: ["11"], from: "1", to: "1", before_id: null },
+  })
+
+  // At an end, and without Alt, nothing is sent.
+  press("10", "ArrowUp")
+  press("12", "ArrowDown")
+  keydown(item(a, "11"), "ArrowUp")
+  assert.equal(a.pushEvent.length, 3)
+  // Typing keeps its own Alt+arrows.
+  assert.equal(keydown(item(a, "11").querySelector("input"), "ArrowUp", { altKey: true }).defaultPrevented, false)
+  a.unmount()
+})
+
+test("Alt+Right moves to the next list, with its event and target, and focus follows", () => {
+  const a = mountHook(hooks.LanternSortable, board, { rootId: "a" })
+  keydown(a.document.getElementById("b11"), "ArrowRight", { altKey: true })
+  assert.deepEqual(a.pushEventTo, [
+    { target: "#t", event: "put", payload: { ids: ["11"], from: "1", to: "2", before_id: null } },
+  ])
+  // What LiveView does next: the row moves to the other list, then the reply arrives.
+  a.document.getElementById("c").appendChild(item(a, "11"))
+  a.document.body.focus()
+  a.reply()
+  assert.equal(a.document.activeElement.id, "b11")
+  // There is no list to the left of the first one.
+  keydown(item(a, "10"), "ArrowLeft", { altKey: true })
+  assert.equal(a.pushEventTo.length, 1)
+  a.unmount()
+})
+
+test("without reorder, Alt+Up does nothing", () => {
+  const a = mountHook(hooks.LanternSortable, board.replace(" data-reorder", ""), { rootId: "a" })
+  keydown(item(a, "11"), "ArrowUp", { altKey: true })
+  assert.equal(a.pushEvent.length, 0)
   a.unmount()
 })

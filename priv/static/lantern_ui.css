@@ -5641,6 +5641,7 @@ a.lui-waterfall-lane-inner:focus-visible {
   border-style: solid; border-color: var(--lantern-accent); background: var(--lantern-accent-soft);
 }
 .lui-sortable [data-part="item"][draggable="true"] { cursor: grab; }
+.lui-sortable [data-part="item"]:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: 2px; }
 .lui-sortable [data-part="item"][data-dragging] { opacity: 0.45; }
 .lui-sortable [data-part="item"][data-drop="before"] { box-shadow: inset 0 2px 0 var(--lantern-accent); }
 .lui-sortable [data-part="item"][data-drop="after"] { box-shadow: inset 0 -2px 0 var(--lantern-accent); }

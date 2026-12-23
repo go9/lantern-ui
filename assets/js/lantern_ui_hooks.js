@@ -3808,15 +3808,55 @@ const LanternSortable = {
       return { row, before: e.clientY < box.top + box.height / 2 }
     }
 
+    const group = () => `[phx-hook="LanternSortable"][data-group="${el.dataset.group}"]`
+    const all = (selector) => [...document.querySelectorAll(selector)]
+    // A selected row takes every selected row of its group with it.
+    this.carried = (row) =>
+      row.hasAttribute("data-selected") ? all(`${group()} [data-part="item"][data-selected]`) : [row]
+
+    this.send = (list, payload, done) => {
+      const target = list.getAttribute("phx-target")
+      if (target) this.pushEventTo(target, list.dataset.event, payload, done)
+      else this.pushEvent(list.dataset.event, payload, done)
+    }
+
+    // The same move by keyboard (APG rearrangeable listbox): Alt+Up/Down in a reorder
+    // list, Alt+Left/Right to the previous or next list of the group.
+    this.onKeyDown = (e) => {
+      const by = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[e.key]
+      const row = e.target.closest('[data-part="item"]')
+      if (!by || !e.altKey || !row || row.closest('[phx-hook="LanternSortable"]') !== el) return
+      if (e.target.matches("input:not([type=checkbox]), textarea, select, [contenteditable]")) return
+      e.preventDefault()
+      const ids = this.carried(row).map((r) => r.dataset.id)
+      let to = el
+      let beforeId = null
+      if (/Up|Down/.test(e.key)) {
+        if (!el.hasAttribute("data-reorder")) return
+        const list = items()
+        const at = list.indexOf(row)
+        const rest = (by < 0 ? list.slice(0, at).reverse() : list.slice(at + 1))
+          .filter((r) => !ids.includes(r.dataset.id))
+        if (!rest.length) return
+        beforeId = (by < 0 ? rest[0] : rest[1])?.dataset.id ?? null
+      } else {
+        const lists = all(group())
+        to = lists[lists.indexOf(el) + by]
+        if (!to) return
+      }
+      // The patch moves the row, which drops focus: put it back.
+      const focused = e.target.id
+      this.send(to, { ids, from: el.dataset.key, to: to.dataset.key, before_id: beforeId }, () => {
+        const moved = all(`${group()} [data-part="item"]`).find((r) => r.dataset.id === row.dataset.id)
+        ;((focused && document.getElementById(focused)) || moved)?.focus()
+      })
+    }
+
     this.onDragStart = (e) => {
       const row = e.target.closest('[data-part="item"]')
       if (!row || !el.contains(row)) return
-      const group = el.dataset.group
-      let rows = [row]
-      if (row.hasAttribute("data-selected")) {
-        rows = [...document.querySelectorAll(`[phx-hook="LanternSortable"][data-group="${group}"] [data-part="item"][data-selected]`)]
-      }
-      sortableDrag = { group, from: el.dataset.key, ids: rows.map((r) => r.dataset.id) }
+      const rows = this.carried(row)
+      sortableDrag = { group: el.dataset.group, from: el.dataset.key, ids: rows.map((r) => r.dataset.id) }
       rows.forEach((r) => r.setAttribute("data-dragging", ""))
       if (e.dataTransfer) {
         e.dataTransfer.effectAllowed = "move"
@@ -3850,10 +3890,7 @@ const LanternSortable = {
         const next = list.slice(at).find((r) => !sortableDrag.ids.includes(r.dataset.id))
         beforeId = next ? next.dataset.id : null
       }
-      const payload = { ids: sortableDrag.ids, from: sortableDrag.from, to: el.dataset.key, before_id: beforeId }
-      const target = el.getAttribute("phx-target")
-      if (target) this.pushEventTo(target, el.dataset.event, payload)
-      else this.pushEvent(el.dataset.event, payload)
+      this.send(el, { ids: sortableDrag.ids, from: sortableDrag.from, to: el.dataset.key, before_id: beforeId })
       clear()
     }
 
@@ -3863,6 +3900,7 @@ const LanternSortable = {
       clear()
     }
 
+    el.addEventListener("keydown", this.onKeyDown)
     el.addEventListener("dragstart", this.onDragStart)
     el.addEventListener("dragover", this.onDragOver)
     el.addEventListener("dragleave", this.onDragLeave)
@@ -3872,6 +3910,7 @@ const LanternSortable = {
 
   destroyed() {
     if (!this.onDragStart) return
+    this.el.removeEventListener("keydown", this.onKeyDown)
     this.el.removeEventListener("dragstart", this.onDragStart)
     this.el.removeEventListener("dragover", this.onDragOver)
     this.el.removeEventListener("dragleave", this.onDragLeave)
