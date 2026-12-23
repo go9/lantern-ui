@@ -125,6 +125,7 @@ defmodule Rubric.Measure do
       {"filter_bar", 21, value: %{n: "two"}},
       {"toggle_group", 0, value: %{n: "two"}},
       {"file_upload", 0, label: %{n: "two"}},
+      {"board", 20, one_item: %{n: "two"}},
       {"browser_storage", 0, value: %{n: "two"}},
       {"shortcut", 0, value: %{n: "two"}},
       {"collapsible", 0, header: %{n: "two"}, open: %{on: true}},
@@ -714,6 +715,19 @@ defmodule Rubric.Measure do
       on_cancel="x"
       label={@n}
     />
+    """
+  end
+
+  defp html("board", assigns) do
+    ~H"""
+    <.board :let={b} id="b" label="Orders" on_drop="move">
+      <.board_column board={b} key="new" title="New" count={20}>
+        <.board_card :for={i <- 1..20} id={"b-#{i}"} value={i} patch={"/orders/#{i}"}>
+          {if i == 5, do: @n, else: "Order #{i}"}
+          <:footer>Ada</:footer>
+        </.board_card>
+      </.board_column>
+    </.board>
     """
   end
 
