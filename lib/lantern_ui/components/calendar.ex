@@ -6,9 +6,8 @@ defmodule LanternUI.Components.Calendar do
   use Phoenix.Component
 
   alias LanternUI.Class
+  alias LanternUI.Dates
   alias LanternUI.Shared
-
-  @week_days ~w(Su Mo Tu We Th Fr Sa)
 
   @doc """
   A month of days. The browser turns the pages; the server hears which day was picked.
@@ -57,7 +56,7 @@ defmodule LanternUI.Components.Calendar do
 
   def calendar(assigns) do
     [selected, month, min, max] =
-      for key <- [:selected, :month, :min, :max], do: to_date(assigns[key])
+      for key <- [:selected, :month, :min, :max], do: Dates.to_date(assigns[key])
 
     week_start = assigns.week_start || 0
 
@@ -70,6 +69,7 @@ defmodule LanternUI.Components.Calendar do
 
     day = if min && Date.before?(day, min), do: min, else: day
     day = if max && Date.after?(day, max), do: max, else: day
+    week_days = Dates.week_days()
 
     # The browser draws the days again from the `data-*` of the root, so a patch does not have to
     # send them: `Map.put` leaves them out of change tracking.
@@ -78,11 +78,8 @@ defmodule LanternUI.Components.Calendar do
       |> Shared.put_id(assigns.id, "calendar")
       |> assign(selected: selected, month: month, min: min, max: max, week_start: week_start)
       |> Map.put(:days, days(day, week_start, selected, min, max))
-      |> Map.put(:title, Calendar.strftime(day, "%B %Y"))
-      |> Map.put(
-        :week_days,
-        Enum.drop(@week_days, week_start) ++ Enum.take(@week_days, week_start)
-      )
+      |> Map.put(:title, Dates.title(day))
+      |> Map.put(:week_days, Enum.drop(week_days, week_start) ++ Enum.take(week_days, week_start))
 
     ~H"""
     <div
@@ -95,12 +92,23 @@ defmodule LanternUI.Components.Calendar do
       data-max={@max}
       data-week-start={@week_start}
       data-on-change={@on_change}
+      data-words={Dates.words(:calendar)}
       {@rest}
     >
       <div class="lui-cal-head">
-        <button type="button" class="lui-cal-nav" data-part="prev" aria-label="Previous month" />
+        <button
+          type="button"
+          class="lui-cal-nav"
+          data-part="prev"
+          aria-label={Dates.translate("Previous month")}
+        />
         <span class="lui-cal-title" aria-live="polite">{@title}</span>
-        <button type="button" class="lui-cal-nav" data-part="next" aria-label="Next month" />
+        <button
+          type="button"
+          class="lui-cal-nav"
+          data-part="next"
+          aria-label={Dates.translate("Next month")}
+        />
       </div>
       <div role="grid" class="lui-cal-grid" aria-label={@title}>
         <div role="row" class="lui-cal-row">
@@ -115,7 +123,7 @@ defmodule LanternUI.Components.Calendar do
             data-date={day.date}
             data-outside={day.outside?}
             aria-selected={day.selected? && "true"}
-            aria-label={Calendar.strftime(day.date, "%A, %B %-d, %Y")}
+            aria-label={Dates.day_name(day.date)}
             disabled={day.disabled?}
             tabindex={if day.tab?, do: 0, else: -1}
           >{day.date.day}</button>
@@ -142,8 +150,4 @@ defmodule LanternUI.Components.Calendar do
       end
     end
   end
-
-  defp to_date(%Date{} = date), do: date
-  defp to_date(text) when is_binary(text) and text != "", do: Date.from_iso8601!(text)
-  defp to_date(_), do: nil
 end

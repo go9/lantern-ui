@@ -4,6 +4,29 @@ defmodule LanternUI.Components.DatePicker do
 
   People type into the field or open the calendar: with its button, or with Alt and the down
   arrow. `datetime_field/1` describes the keys and the values that the form gets.
+
+  ## For the whole app
+
+      config :lantern_ui,
+        date_format: "dd.mm.yyyy 24h",
+        translate: {MyAppWeb.CoreComponents, :translate_text}
+
+  `date_format` is the order of day (`dd`), month (`mm`) and year (`yyyy`) with what stands
+  between them, and a clock of 12 or 24 hours. The default is `mm/dd/yyyy 12h`. The `format` of a
+  component changes one or both halves for that field. The form gets the same value either way.
+
+  `translate` names a function that gets an English text and returns it in the language of the
+  page, here with Gettext:
+
+      def translate_text(text), do: Gettext.gettext(MyAppWeb.Gettext, text)
+
+  `mix gettext.extract` cannot see these texts, so add them yourself: the months `January` to
+  `December`, the days `Sunday` to `Saturday` and `Su` to `Sa`, `%B %Y` and `%A, %B %-d, %Y` (how
+  a month and a day are written: name, name of the month, day, year), `month`, `day`, `year`,
+  `hour`, `minute`, `second`, `millisecond`, `empty`, `Date`, `Time`, `Date and time`, `Clear`,
+  `Today`, `Open calendar`, `Choose a date`, `Previous month`, `Next month`, and `Fill in every
+  part, or clear the field.` For a period also `to`, `First day`, `Last day` and `Choose the first
+  and the last day`.
   """
 
   use Phoenix.Component
@@ -12,6 +35,7 @@ defmodule LanternUI.Components.DatePicker do
   alias LanternUI.Components.DatetimeField
   alias LanternUI.Components.Form
   alias LanternUI.Components.Icon
+  alias LanternUI.Dates
   alias LanternUI.Deprecated
   alias LanternUI.Shared
   alias Phoenix.HTML.FormField
@@ -49,6 +73,11 @@ defmodule LanternUI.Components.DatePicker do
     default: 0,
     values: 0..6,
     doc: "First day of the week: 0 is Sunday, 1 is Monday."
+  )
+
+  attr(:format, :string,
+    default: nil,
+    doc: "Order of the date, such as `dd.mm.yyyy`. Without it: the format of the app."
   )
 
   attr(:size, :string, default: "md", values: @sizes, doc: "Height of the field.")
@@ -102,6 +131,12 @@ defmodule LanternUI.Components.DatePicker do
     doc: "The smallest part of the time that is shown."
   )
 
+  attr(:format, :string,
+    default: nil,
+    doc:
+      "Order of the date and the clock, such as `dd.mm.yyyy 24h`. Without it: the format of the app."
+  )
+
   attr(:size, :string, default: "md", values: @sizes, doc: "Height of the field.")
 
   attr(:disabled, :boolean,
@@ -138,6 +173,11 @@ defmodule LanternUI.Components.DatePicker do
     default: "minute",
     values: ~w(minute second millisecond),
     doc: "The smallest part of the time that is shown."
+  )
+
+  attr(:format, :string,
+    default: nil,
+    doc: "The clock, `12h` or `24h`. Without it: the clock of the app."
   )
 
   attr(:size, :string, default: "md", values: @sizes, doc: "Height of the field.")
@@ -193,6 +233,7 @@ defmodule LanternUI.Components.DatePicker do
         name={@name}
         mode={@mode}
         precision={@precision}
+        format={@format}
         value={@value}
         disabled={@disabled}
         class={nil}
@@ -203,7 +244,7 @@ defmodule LanternUI.Components.DatePicker do
             type="button"
             class="lui-dtf-btn"
             data-part="toggle"
-            aria-label="Open calendar"
+            aria-label={Dates.translate("Open calendar")}
             aria-haspopup="dialog"
             tabindex="-1"
             disabled={@disabled}
@@ -219,11 +260,12 @@ defmodule LanternUI.Components.DatePicker do
         popover="manual"
         hidden
         role="dialog"
-        aria-label="Choose a date"
+        aria-label={Dates.translate("Choose a date")}
         data-part="panel"
         data-week-start={@week_start != 0 && @week_start}
-        data-min={@min}
-        data-max={@max}
+        data-min={Dates.to_date(@min)}
+        data-max={Dates.to_date(@max)}
+        data-words={Dates.words(:calendar)}
       >
       </div>
       <p :if={@help_text && @errors == []} class="lui-help">{@help_text}</p>
@@ -246,7 +288,7 @@ defmodule LanternUI.Components.DatePicker do
   attr(:start_field, FormField, required: true, doc: "Form field of the first day.")
   attr(:end_field, FormField, required: true, doc: "Form field of the last day.")
   attr(:label, :string, default: nil, doc: "Text above the two fields.")
-  attr(:separator, :string, default: "to", doc: "Text between the two fields.")
+  attr(:separator, :string, default: nil, doc: "Text between the two fields. Without it: `to`.")
   attr(:min, :any, default: nil, doc: "First day the calendars offer, a `Date` or its text.")
   attr(:max, :any, default: nil, doc: "Last day the calendars offer.")
 
@@ -254,6 +296,11 @@ defmodule LanternUI.Components.DatePicker do
     default: 0,
     values: 0..6,
     doc: "First day of the week: 0 is Sunday, 1 is Monday."
+  )
+
+  attr(:format, :string,
+    default: nil,
+    doc: "Order of the date, such as `dd.mm.yyyy`. Without it: the format of the app."
   )
 
   attr(:size, :string, default: "md", values: @sizes, doc: "Height of the fields.")
@@ -284,9 +331,10 @@ defmodule LanternUI.Components.DatePicker do
           week_start={@week_start}
           size={@size}
           disabled={@disabled}
-          aria-label="First day"
+          format={@format}
+          aria-label={Dates.translate("First day")}
         />
-        <span class="lui-date-range-sep">{@separator}</span>
+        <span class="lui-date-range-sep">{@separator || Dates.translate("to")}</span>
         <.date_picker
           field={@end_field}
           min={@min}
@@ -294,7 +342,8 @@ defmodule LanternUI.Components.DatePicker do
           week_start={@week_start}
           size={@size}
           disabled={@disabled}
-          aria-label="Last day"
+          format={@format}
+          aria-label={Dates.translate("Last day")}
         />
       </div>
     </div>

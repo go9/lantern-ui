@@ -8,6 +8,7 @@ import { keydown, mountHook } from "./helpers/dom.mjs"
 
 const DATE = ["month", "day", "year"]
 const TIME = ["hour", "minute", "meridiem"]
+const CLOCK = ["hour", "minute"]
 
 function mount(value = "", mode = "date", keys = { date: DATE, time: TIME, datetime: [...DATE, ...TIME] }[mode]) {
   const parts = keys.map((key) => `<input data-key="${key}">`).join("")
@@ -125,7 +126,7 @@ test("a value that cannot be is put right: February 31, month 0", () => {
   m.unmount()
 })
 
-test("a typed time takes AM until P is typed", () => {
+test("a typed time is before noon until P is typed", () => {
   const m = mount("", "time")
   m.part("hour").focus()
   type(m, "8:45")
@@ -364,5 +365,93 @@ test("a field that is gone no longer listens to its form", async () => {
   m.input.form.reset()
   await new Promise((resolve) => setTimeout(resolve))
   assert.equal(updates, 0)
+  m.unmount()
+})
+
+test("the parts can stand in another order, with another separator", () => {
+  const m = mount("2026-12-24", "date", ["day", "month", "year"])
+  m.part("day").focus()
+  type(m, "29.2.2028")
+  m.document.getElementById("after").focus()
+  assert.equal(m.input.value, "2028-02-29")
+  m.part("day").focus()
+  type(m, "392027") // no 39th, so the 9 is the month
+  assert.equal(m.input.value, "2027-09-03")
+  m.unmount()
+
+  const iso = mount("2026-12-24", "date", ["year", "month", "day"])
+  iso.part("year").focus()
+  type(iso, "20280229")
+  assert.equal(iso.input.value, "2028-02-29")
+  iso.unmount()
+})
+
+for (const [typed, value] of [
+  ["1430", "14:30"], ["0830", "08:30"], ["830", "08:30"], ["2030", "20:30"], ["2359", "23:59"],
+  ["0015", "00:15"], ["1230", "12:30"], ["2:45", "02:45"], ["930", "09:30"],
+])
+  test(`${typed} is ${value} on both clocks`, () => {
+    for (const keys of [TIME, CLOCK]) {
+      const m = mount("", "time", keys)
+      m.part("hour").focus()
+      type(m, typed)
+      assert.equal(m.input.value, `${value}:00.000`)
+      m.unmount()
+    }
+  })
+
+test("230p stays half past two, and 1430 also replaces a time", () => {
+  const m = mount("", "time")
+  m.part("hour").focus()
+  type(m, "230p")
+  assert.equal(m.input.value, "14:30:00.000")
+  m.part("hour").focus()
+  type(m, "830a")
+  assert.equal(m.shown(), "08 30 AM")
+  m.part("hour").focus()
+  type(m, "1430")
+  assert.equal(m.shown(), "02 30 PM")
+  m.part("hour").focus()
+  type(m, "2:03") // a separator says that the hour is done
+  type(m, "0")
+  assert.equal(m.shown(), "02 03 PM")
+  m.unmount()
+
+  const long = mount("", "time", ["hour", "minute", "second", "millisecond", "meridiem"])
+  long.part("hour").focus()
+  type(long, "203015250")
+  assert.equal(long.input.value, "20:30:15.250")
+  long.unmount()
+})
+
+test("on a clock of 24 hours the hour starts at 0", () => {
+  const m = mount("2026-12-24T14:30:00.000", "datetime", [...DATE, ...CLOCK])
+  assert.equal(m.shown(), "12 24 2026 14 30")
+  const hour = m.part("hour")
+  hour.focus()
+  keydown(hour, "End")
+  assert.equal(hour.value, "23")
+  keydown(hour, "ArrowUp")
+  assert.equal(m.input.value, "2026-12-24T00:30:00.000")
+  assert.equal(hour.getAttribute("aria-valuenow"), "0")
+  keydown(hour, "ArrowDown")
+  assert.equal(m.input.value, "2026-12-24T23:30:00.000")
+  type(m, "245") // no hour 24, so 2:45
+  m.document.getElementById("after").focus()
+  assert.equal(m.shown(), "12 24 2026 02 45")
+  m.unmount()
+})
+
+test("the parts bring up the number keys of a phone, and speak the language of the page", () => {
+  const m = mount("", "time")
+  assert.equal(m.part("hour").inputMode, "numeric")
+  assert.notEqual(m.part("meridiem").inputMode, "numeric")
+  assert.equal(m.part("hour").getAttribute("aria-valuetext"), "empty")
+  m.el.dataset.words = "leer|Bitte alles ausfüllen."
+  m.hook.updated()
+  assert.equal(m.part("hour").getAttribute("aria-valuetext"), "leer")
+  m.part("hour").focus()
+  type(m, "8")
+  assert.equal(m.input.validationMessage, "Bitte alles ausfüllen.")
   m.unmount()
 })

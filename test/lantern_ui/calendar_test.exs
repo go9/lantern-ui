@@ -39,6 +39,16 @@ defmodule LanternUI.CalendarTest do
     assert days(parse([]), "[tabindex='0']") == [to_string(today)]
   end
 
+  test "text that is no day is no day" do
+    today = to_string(Date.utc_today())
+
+    for attr <- [:selected, :month, :min, :max] do
+      doc = parse([{attr, "tomorrow"}])
+      assert days(doc, "[tabindex='0']") == [today]
+      assert days(doc, "[disabled], .lui-cal-day[aria-selected]") == []
+    end
+  end
+
   test "week_start sets the first column" do
     for {week_start, first_name, first_day} <- [
           {0, "Su", "2026-02-01"},

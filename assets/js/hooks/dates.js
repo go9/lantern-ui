@@ -20,9 +20,12 @@ const today = () => {
   return dayText(new Date(now - now.getTimezoneOffset() * 6e4))
 }
 
-const english = (options) => new Intl.DateTimeFormat("en-US", { timeZone: "UTC", ...options })
-const MONTH_NAME = english({ month: "long", year: "numeric" })
-const DAY_NAME = english({ weekday: "long", month: "long", day: "numeric", year: "numeric" })
+// The server sends the same list in `data-words` when the app has another language.
+const WORDS =
+  "January|February|March|April|May|June|July|August|September|October|November|December|" +
+  "Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Su|Mo|Tu|We|Th|Fr|Sa|" +
+  "%B %Y|%A, %B %-d, %Y|Previous month|Next month|month|year|Today"
+const FIELD_WORDS = "empty|Fill in every part, or clear the field."
 
 const node = (tag, attrs, ...children) => {
   const el = document.createElement(tag)
@@ -87,6 +90,15 @@ export const LanternCalendar = {
     else this.pushEvent(onChange, payload)
   },
 
+  // Word `i` of WORDS, or a day written like the pattern that this word is.
+  word(i, day) {
+    const words = (this.cal.dataset.words || WORDS).split("|")
+    if (!day) return words[i]
+    const [year, month, date] = day.split("-").map(Number)
+    const parts = { A: words[12 + utc(day).getUTCDay()], B: words[month - 1], Y: year, m: month, d: date }
+    return words[i].replace(/%-?(\w)/g, (_, key) => parts[key])
+  },
+
   // 0 for the first column.
   weekday(day) {
     return (utc(day).getUTCDay() - (this.cal.dataset.weekStart || 0) + 7) % 7
@@ -99,7 +111,7 @@ export const LanternCalendar = {
     this.day = day = nearest(day)
     if (!this.cal.firstElementChild) this.build()
 
-    const title = MONTH_NAME.format(utc(day))
+    const title = this.word(26, day)
     const first = day.slice(0, 8) + "01"
     const start = addDays(first, -this.weekday(first))
     const now = today()
@@ -107,8 +119,7 @@ export const LanternCalendar = {
     this.cal.querySelector("[role=grid]").setAttribute("aria-label", title)
     toggleAttr(this.cal.querySelector('[data-part="today"]'), "disabled", nearest(now) !== now)
     this.cal.querySelectorAll(".lui-cal-wd").forEach((el, i) => {
-      const at = ((i + +weekStart) % 7) * 2
-      el.textContent = "SuMoTuWeThFrSa".slice(at, at + 2)
+      el.textContent = this.word(19 + ((i + +weekStart) % 7))
     })
     this.cal.querySelectorAll(".lui-cal-day").forEach((el, i) => {
       const date = addDays(start, i)
@@ -116,7 +127,7 @@ export const LanternCalendar = {
       el.dataset.date = date
       el.disabled = nearest(date) !== date
       el.tabIndex = date === day ? 0 : -1
-      el.setAttribute("aria-label", DAY_NAME.format(utc(date)))
+      el.setAttribute("aria-label", this.word(27, date))
       toggleAttr(el, "data-outside", date.slice(0, 7) === day.slice(0, 7) ? null : "")
       toggleAttr(el, "aria-current", date === now && "date")
       toggleAttr(el, "aria-selected", date === this.value && "true")
@@ -132,9 +143,9 @@ export const LanternCalendar = {
       node(
         "div",
         { class: "lui-cal-head" },
-        button({ class: "lui-cal-nav", "data-part": "prev", "aria-label": "Previous month" }),
+        button({ class: "lui-cal-nav", "data-part": "prev", "aria-label": this.word(28) }),
         node("span", { class: "lui-cal-title", "aria-live": "polite" }),
-        button({ class: "lui-cal-nav", "data-part": "next", "aria-label": "Next month" })
+        button({ class: "lui-cal-nav", "data-part": "next", "aria-label": this.word(29) })
       ),
       node(
         "div",
@@ -151,7 +162,7 @@ export const LanternCalendar = {
           )
         )
       ),
-      button({ class: "lui-btn", "data-variant": "ghost", "data-color": "primary", "data-size": "sm", "data-part": "today" }, "Today")
+      button({ class: "lui-btn", "data-variant": "ghost", "data-color": "primary", "data-size": "sm", "data-part": "today" }, this.word(32))
     )
   },
 }
@@ -161,7 +172,7 @@ export const LanternCalendar = {
 // Each part is an input without a name. The input that has the name holds the value, and fires
 // `input` and `change` when an edit is finished, so LiveView treats it like any other input.
 
-// Smallest, largest, digits.
+// Smallest, largest, digits. A clock without AM and PM has hours from 0 to 23.
 const DATE_PARTS = {
   month: [1, 12, 2],
   day: [1, 31, 2],
@@ -173,16 +184,14 @@ const DATE_PARTS = {
   meridiem: [0, 1, 2],
 }
 
-const parseValue = (text) => {
+// Hour 14 on a clock of twelve hours, or as it is.
+const onClock = (hour, twelve) =>
+  twelve ? { hour: String(hour % 12 || 12).padStart(2, "0"), meridiem: hour < 12 ? "AM" : "PM" } : { hour }
+
+const parseValue = (text, twelve) => {
   const [, year, month, day, h, minute, second, fraction] =
     /^(?:(\d{4})-(\d\d)-(\d\d))?[T ]?(?:(\d\d):(\d\d)(?::(\d\d)(?:\.(\d{1,3}))?)?)?/.exec(text)
-  const time = h && {
-    hour: String(h % 12 || 12).padStart(2, "0"),
-    minute,
-    second,
-    millisecond: fraction?.padEnd(3, "0"),
-    meridiem: h < 12 ? "AM" : "PM",
-  }
+  const time = h && { minute, second, millisecond: fraction?.padEnd(3, "0"), ...onClock(h, twelve) }
   return { year, month, day, ...time }
 }
 
@@ -202,6 +211,7 @@ export const LanternDatetimeField = {
       if (target === this.input) (this.parts().find((part) => !part.value) || this.parts()[0]).focus()
       if (!target.dataset.key) return
       this.at = target.dataset.key
+      if (this.at === "hour") this.digits = ""
       target.select()
       this.show()
     })
@@ -218,16 +228,15 @@ export const LanternDatetimeField = {
         this.parts()[0].focus()
       } else if (target.dataset.key) {
         if (this.typing) this.commit()
+        this.digits = ""
         target.select()
       } else if (!target.closest("button")) this.input.focus()
     })
     this.el.addEventListener("lantern:set-date", (e) => {
       const { year, month, day } = parseValue(e.detail.value)
       const values = { ...this.values, year, month, day }
-      if (this.el.dataset.mode === "datetime") {
-        values.hour ||= "12" // midnight
-        values.minute ||= "00"
-      }
+      if (this.el.dataset.mode === "datetime" && !values.hour) Object.assign(values, onClock("00", this.twelve))
+      if (values.hour) values.minute ||= "00"
       this.commit(values)
     })
     // The browser resets the inputs after this event.
@@ -248,10 +257,12 @@ export const LanternDatetimeField = {
   // that comes back as it was sent is no change: "" for a half-filled date keeps the other parts.
   updated() {
     const server = this.input.defaultValue
-    if (server !== this.server && server !== this.value) {
+    const twelve = !!this.el.querySelector('[data-key="meridiem"]')
+    if ((server !== this.server && server !== this.value) || twelve !== this.twelve) {
       this.value = server
-      this.values = parseValue(server)
+      this.values = parseValue(server, twelve)
     }
+    this.twelve = twelve
     this.server = server
     this.show()
   },
@@ -269,23 +280,50 @@ export const LanternDatetimeField = {
   filter(e) {
     const part = e.target
     const erase = /^delete/.test(e.inputType)
-    const fits = (part.dataset.key === "meridiem" ? /^[ap]/i : /^\d+$/).test(e.data)
+    const digits = /^\d+$/.test(e.data)
+    const fits = part.dataset.key === "meridiem" ? /^[ap]/i.test(e.data) : digits
+    this.digits = digits ? this.digits + e.data : ""
     if (erase || (fits && !this.typing)) part.value = ""
     if (fits || (e.data == null && !erase)) return
     e.preventDefault()
     if (erase) this.type(part)
     else if (this.typing) this.move(1)
+    else if (digits) this.late()
+  },
+
+  // "2030" on a clock of twelve hours: 2:03 so far, and here comes the last digit.
+  late() {
+    const [, hour, minute, second, millisecond] =
+      /^(2[0-3])([0-5]\d)(?:([0-5]\d)(\d{3})?)?$/.exec(this.digits) || []
+    if (hour) this.commit({ ...this.values, hour, minute, second, millisecond })
+  },
+
+  // Smallest, largest and digits of a part.
+  limits(key) {
+    return key === "hour" && !this.twelve ? [0, 23, 2] : DATE_PARTS[key]
   },
 
   type(part) {
-    const [, max, size] = DATE_PARTS[part.dataset.key]
+    const { key } = part.dataset
+    const [, max, size] = this.limits(key)
     let text = part.value
     this.typing = true
-    if (part.dataset.key === "meridiem") {
+    if (key === "meridiem") {
       text = text && (/^p/i.test(text) ? "PM" : "AM")
     } else {
       text = text.replace(/\D/g, "").slice(0, size)
-      if (+text > max) text = text.slice(-1)
+      // 14 is an hour on both clocks.
+      if (+text > (key === "hour" ? 23 : max)) {
+        // "39" is the 3rd of September, or 3:09, when a part with room for the 9 comes next.
+        const next = this.parts()[this.parts().indexOf(part) + 1]
+        if (/^(month|day|minute)$/.test(next?.dataset.key)) {
+          part.value = text[0]
+          this.move(1)
+          next.value = text[1]
+          return this.type(next)
+        }
+        text = text.slice(-1)
+      }
     }
     part.value = text
     // Go on when no other digit can follow.
@@ -296,17 +334,19 @@ export const LanternDatetimeField = {
   key(e) {
     const { key } = e.target.dataset
     if (!key || e.altKey) return
+
     const step = { ArrowUp: 1, ArrowDown: -1 }[e.key]
     const move = { ArrowRight: 1, ArrowLeft: -1 }[e.key]
     if (e.key === "Enter") return this.typing && this.commit()
     const end = key !== "year" && /^(Home|End)$/.test(e.key) // a year has no first or last
     const back = e.key === "Backspace" && !e.target.value
     if (!step && !move && !back && !end) return
+    this.digits = ""
     e.preventDefault()
     if (back) return this.move(-1)
     if (move) return this.move(move)
 
-    const [min, max] = DATE_PARTS[key]
+    const [min, max] = this.limits(key)
     const top = key === "day" ? this.lastDay() : max
     const text = e.target.value
     let next
@@ -342,8 +382,9 @@ export const LanternDatetimeField = {
     const typed = !values
     values ||= { ...this.values, [this.at]: this.part().value }
     this.typing = false
+    if (this.twelve && values.hour && !(values.hour > 0 && values.hour < 13)) Object.assign(values, onClock(values.hour, true))
     for (const key in values) {
-      const [min, max, size] = DATE_PARTS[key]
+      const [min, max, size] = this.limits(key)
       if (!values[key] || key === "meridiem") continue
       let n = Math.min(Math.max(+values[key], min), max)
       if (key === "year" && n < 100) n += 2000
@@ -353,7 +394,8 @@ export const LanternDatetimeField = {
     // A typed 29 may come before its leap year, so the day waits for the last part of the date.
     const dates = this.parts().map((part) => part.dataset.key).filter((key) => /month|day|year/.test(key))
     if (!typed || !dates.slice(0, -1).includes(this.at)) values.day = this.realDay()
-    if (values.hour && !values.meridiem) values.meridiem = "AM"
+    // A typed 12:30 is after noon, a typed 8:45 before it.
+    if (this.twelve && values.hour && !values.meridiem) values.meridiem = values.hour === "12" ? "PM" : "AM"
 
     const value = this.text()
     const changed = value !== this.value
@@ -370,7 +412,7 @@ export const LanternDatetimeField = {
     const { year, month, hour, minute, second, millisecond, meridiem } = this.values
     const day = this.realDay()
     const { mode } = this.el.dataset
-    const h = String((hour % 12) + (meridiem === "PM" ? 12 : 0)).padStart(2, "0")
+    const h = this.twelve ? String((hour % 12) + (meridiem === "PM" ? 12 : 0)).padStart(2, "0") : hour
     const date = year && month && day && `${year}-${month}-${day}`
     const time = hour && minute && `${h}:${minute}:${second || "00"}.${millisecond || "000"}`
     if (mode === "date") return date || ""
@@ -383,15 +425,17 @@ export const LanternDatetimeField = {
     // A half-filled field must not be saved as empty.
     const parts = this.parts()
     const half = !this.value && parts.some((part) => this.values[part.dataset.key])
-    this.input.setCustomValidity(half ? "Fill in every part, or clear the field." : "")
+    const [empty, incomplete] = (this.el.dataset.words || FIELD_WORDS).split("|")
+    this.input.setCustomValidity(half ? incomplete : "")
     if (!this.part()) this.at = parts[0].dataset.key
     for (const part of parts) {
       const { key } = part.dataset
       const text = this.values[key] || ""
       if (!this.typing || key !== this.at) part.value = text
       part.tabIndex = key === this.at ? 0 : -1
+      if (key !== "meridiem") part.inputMode = "numeric"
       toggleAttr(part, "aria-valuenow", text ? (key === "meridiem" ? +(text === "PM") : +text) : null)
-      toggleAttr(part, "aria-valuetext", key === "meridiem" || !text ? text || "empty" : null)
+      toggleAttr(part, "aria-valuetext", key === "meridiem" || !text ? text || empty : null)
     }
   },
 }

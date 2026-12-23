@@ -7,28 +7,22 @@ defmodule LanternUI.Components.DatetimeField do
   use Phoenix.Component
 
   alias LanternUI.Class
-  alias LanternUI.Components.Icon
+  alias LanternUI.Dates
   alias LanternUI.Shared
 
-  @parts [
-    month: {"", "mm"},
-    day: {"/", "dd"},
-    year: {"/", "yyyy"},
-    hour: {"", "--"},
-    minute: {":", "--"},
-    second: {":", "--"},
-    millisecond: {".", "---"},
-    meridiem: {" ", "--"}
-  ]
+  @placeholders %{month: "mm", day: "dd", year: "yyyy", millisecond: "---"}
+  @precisions ~w(minute second millisecond)
 
   @doc """
   A field with one box for each part of a date or time.
 
       <.datetime_field name="start" value={@start} aria-label="First day" />
       <.datetime_field name="ran_at" mode="time" precision="second" value={~T[08:45:30]} />
+      <.datetime_field name="due" format="dd.mm.yyyy" aria-label="Due" />
 
-  People type the digits and the next part gets the focus. Up and down change a part, left and
-  right move between parts. The whole field is one tab stop.
+  People type the digits and the next part gets the focus, or paste a date. Up and down change a
+  part, Home and End go to its ends, left and right move between parts. The whole field is one
+  tab stop.
 
   The form gets one value, always with a 24-hour clock, and `""` while a part is missing:
 
@@ -56,8 +50,15 @@ defmodule LanternUI.Components.DatetimeField do
 
   attr(:precision, :string,
     default: "minute",
-    values: ~w(minute second millisecond),
+    values: @precisions,
     doc: "The smallest part of a time that is shown."
+  )
+
+  attr(:format, :string,
+    default: nil,
+    doc:
+      "Order of the date and the clock, such as `dd.mm.yyyy 24h`, or one of the two. " <>
+        "`date_picker/1` tells how to set it for the whole app."
   )
 
   attr(:disabled, :boolean,
@@ -93,7 +94,7 @@ defmodule LanternUI.Components.DatetimeField do
       |> Shared.put_id(assigns.id, "date")
       |> assign(:mode, mode)
       |> assign(:text, value && text)
-      |> assign(:parts, parts(mode, to_string(assigns.precision || "minute"), value))
+      |> assign(:parts, parts(mode, assigns, value))
       |> assign(:aria, Keyword.put(aria, :"aria-label", aria[:"aria-label"] || label(mode)))
       |> assign(:rest, rest)
 
@@ -104,6 +105,7 @@ defmodule LanternUI.Components.DatetimeField do
       phx-hook="LanternDatetimeField"
       role="group"
       data-mode={@mode}
+      data-words={Dates.words(:field)}
       data-disabled={@disabled}
       data-invalid={@aria[:"aria-invalid"]}
       {@aria}
@@ -119,16 +121,13 @@ defmodule LanternUI.Components.DatetimeField do
         {@rest}
       />
       <span class="lui-input lui-dtf-parts" phx-no-format><%= for part <- @parts do %>{part.before}<input
-        class="lui-input"
         data-key={part.key}
         role="spinbutton"
-        aria-label={part.key}
+        aria-label={part.label}
         aria-valuenow={part.number}
         aria-valuetext={part.spoken}
         value={part.text}
         placeholder={part.placeholder}
-        inputmode={part.key != :meridiem && "numeric"}
-        tabindex={if part.first?, do: 0, else: -1}
         disabled={@disabled}
       /><% end %></span>
       <button
@@ -136,46 +135,50 @@ defmodule LanternUI.Components.DatetimeField do
         type="button"
         class="lui-dtf-btn"
         data-part="clear"
-        aria-label="Clear"
+        aria-label={Dates.translate("Clear")}
         tabindex="-1"
-      ><Icon.icon name="x-mark" /></button>
+      >×</button>
       {render_slot(@suffix)}
     </div>
     """
   end
 
-  defp label("date"), do: "Date"
-  defp label("time"), do: "Time"
-  defp label("datetime"), do: "Date and time"
+  defp label("date"), do: Dates.translate("Date")
+  defp label("time"), do: Dates.translate("Time")
+  defp label("datetime"), do: Dates.translate("Date and time")
 
-  defp parts(mode, precision, value) do
-    date = [:month, :day, :year]
-    hidden = %{"minute" => [:second, :millisecond], "second" => [:millisecond]}[precision] || []
-    time = Keyword.keys(@parts) -- (date ++ hidden)
+  defp parts(mode, assigns, value) do
+    %{date: date, clock: clock} = Dates.format(assigns.format)
+    smallest = Enum.find_index(@precisions, &(&1 == to_string(assigns.precision || "minute")))
 
-    keys = %{"date" => date, "time" => time, "datetime" => date ++ time}[mode]
+    time =
+      [hour: if(mode == "datetime", do: ", ", else: ""), minute: ":"] ++
+        Enum.take([second: ":", millisecond: "."], smallest) ++
+        if(clock == 12, do: [meridiem: " "], else: [])
 
-    for key <- keys do
-      {before, placeholder} = @parts[key]
-      number = value && number(key, value)
+    parts = %{"date" => date, "time" => time, "datetime" => date ++ time}[mode]
+
+    for {key, before} <- parts do
+      placeholder = @placeholders[key] || "--"
+      number = value && number(key, value, clock)
       text = number && text(key, number, placeholder)
 
       %{
         key: key,
-        first?: key == hd(keys),
-        before: if(key == :hour and mode == "datetime", do: ", ", else: before),
+        label: if(key == :meridiem, do: "AM/PM", else: Dates.translate("#{key}")),
+        before: before,
         placeholder: placeholder,
         number: number,
         text: text,
-        spoken: if(key == :meridiem or text == nil, do: text || "empty")
+        spoken: if(key == :meridiem or text == nil, do: text || Dates.translate("empty"))
       }
     end
   end
 
-  defp number(:hour, value), do: rem(value.hour + 11, 12) + 1
-  defp number(:meridiem, value), do: div(value.hour, 12)
-  defp number(:millisecond, value), do: value.microsecond |> elem(0) |> div(1000)
-  defp number(key, value), do: Map.fetch!(value, key)
+  defp number(:hour, value, 12), do: rem(value.hour + 11, 12) + 1
+  defp number(:meridiem, value, _), do: div(value.hour, 12)
+  defp number(:millisecond, value, _), do: value.microsecond |> elem(0) |> div(1000)
+  defp number(key, value, _), do: Map.fetch!(value, key)
 
   defp text(:meridiem, number, _), do: Enum.at(~w(AM PM), number)
 

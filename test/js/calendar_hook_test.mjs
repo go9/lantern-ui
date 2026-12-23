@@ -156,3 +156,15 @@ test("the picked day that comes back from the server does not turn the page", ()
   assert.equal(title(m), "December 2026")
   m.unmount()
 })
+
+test("the names of months and days are the ones the server sent", () => {
+  const m = mount('data-value="2026-12-24"')
+  const words = Array.from({ length: 33 }, (_, i) => `w${i}`)
+  words[26] = "%Y. %B"
+  words[27] = "%A, %-d. %B %Y (%m)"
+  patch(m, { "data-words": words.join("|") })
+  assert.equal(m.el.querySelector("[role=grid]").getAttribute("aria-label"), "2026. w11")
+  assert.equal(day(m, "2026-12-24").getAttribute("aria-label"), "w16, 24. w11 2026 (12)")
+  assert.equal(m.el.querySelector(".lui-cal-wd").textContent, "w19")
+  m.unmount()
+})

@@ -74,10 +74,40 @@ defmodule LanternUI.DatetimeFieldTest do
     end
   end
 
-  test "it is one tab stop" do
+  test "format sets the order of the date and the clock, each half on its own" do
+    at = ~N[2026-02-03 14:30:00]
+    first = fn doc -> Floki.attribute(doc, "[role=spinbutton]", "placeholder") end
+
+    for {format, keys, parts, between} <- [
+          {"dd.mm.yyyy 24h", ~w(day month year hour minute), ~w(03 02 2026 14 30), ".., :"},
+          {"yyyy-mm-dd", ~w(year month day hour minute meridiem), ~w(2026 02 03 02 30 PM),
+           "--, :"},
+          {"yyyy. mm. dd.", ~w(year month day hour minute meridiem), ~w(2026 02 03 02 30 PM),
+           ". . , :"},
+          {"24h", ~w(month day year hour minute), ~w(02 03 2026 14 30), "//, :"},
+          {"12h", ~w(month day year hour minute meridiem), ~w(02 03 2026 02 30 PM), "//, :"}
+        ] do
+      doc = parse(mode: "datetime", format: format, value: at)
+      assert keys(doc) == keys
+      assert parts(doc) == parts
+      assert Floki.text(doc) =~ between
+      assert value(doc) == ["2026-02-03T14:30:00.000"]
+    end
+
+    assert first.(parse(format: "dd.mm.yyyy")) == ~w(dd mm yyyy)
+    assert parts(parse(mode: "time", format: "24h", value: ~T[00:15:00])) == ~w(00 15)
+
+    for wrong <- ["dd/mm/yy", "mm/mm/yyyy", "dd.mm.yyyy 24", "de", ""],
+        do: assert_raise(ArgumentError, ~r/dd.mm.yyyy/, fn -> parse(format: wrong) end)
+  end
+
+  test "the parts have names, and only the browser knows which one is the tab stop" do
     doc = parse(mode: "datetime")
-    assert Floki.attribute(doc, "[tabindex='0']", "data-key") == ["month"]
-    assert Floki.find(doc, "input:not([tabindex]), button:not([tabindex])") == []
+
+    assert Floki.attribute(doc, "[role=spinbutton]", "aria-label") ==
+             ["month", "day", "year", "hour", "minute", "AM/PM"]
+
+    assert Floki.attribute(doc, "button", "tabindex") == ["-1"]
   end
 
   test "aria-* names the group, the rest goes to the input" do
