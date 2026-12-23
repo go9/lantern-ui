@@ -82,8 +82,8 @@
 .lui-agent-prompt [data-glyph] { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .lui-agent-prompt [data-glyph="stop"] { fill: currentColor; }
 .lui-agent-prompt [data-glyph="microphone"] { stroke-width: 1.8; }
-.lui-agent-prompt-tools { display: flex; align-items: center; gap: 0.25rem; min-width: 0; }
-.lui-agent-prompt-tools > * { min-width: 0; }
+.lui-agent-prompt-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; min-width: 0; }
+.lui-agent-prompt-tools > * { min-width: 0; max-width: 100%; }
 
 .lui-agent-prompt-bars { display: none; align-items: center; gap: 2.5px; height: 0.875rem; }
 [aria-pressed="true"] > .lui-agent-prompt-bars { display: flex; }
