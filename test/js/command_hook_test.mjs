@@ -580,9 +580,11 @@ describe("empty state", () => {
 })
 
 test("an item can keep the palette open for a page, where the keys are the page's own", () => {
-  const ctx = mountHook(LanternCommand, fixture({ open: true, items: [item({ id: "ask", label: "Ask", click: "ask" }).replace('data-part="item"', 'data-part="item" data-keep-open')] }), { rootId: "cmd" })
-  const input = ctx.el.querySelector('[data-part="input"]')
+  const ctx = mount({ onSearch: null, items: [item({ id: "ask", label: "Ask", click: "ask" }).replace('data-part="item"', 'data-part="item" data-keep-open')] })
+  open(ctx)
+  const input = ctx.input
   type(input, "ask")
+  assert.equal(ctx.el.querySelector("#ask").getAttribute("aria-selected"), "true")
   ctx.el.querySelector("#ask").click()
   assert.equal(ctx.el.hidden, false)
 
@@ -604,15 +606,11 @@ test("an item can keep the palette open for a page, where the keys are the page'
   ctx.hook.updated()
   assert.equal(document.activeElement, input)
   assert.equal(input.value, "ask")
-  ctx.unmount()
 })
 
 test("Enter with the command key says so", () => {
-  const h = mountHook(LanternCommand, fixture({ open: true, onSelect: "open", items: [item({ id: "a", label: "A", value: "a" })] }), { rootId: "cmd" })
-  const input = h.el.querySelector('[data-part="input"]')
-  keydown(input, "Enter")
-  h.hook.show()
-  keydown(input, "Enter", { metaKey: true })
-  assert.deepEqual(h.pushEvent.filter(({ event }) => event === "open").map(({ payload }) => payload), [{ value: "a" }, { value: "a", mod: true }])
-  h.unmount()
+  const h = mount()
+  open(h)
+  keydown(h.input, "Enter", { metaKey: true })
+  assert.deepEqual(h.pushEvent, [{ event: "command_select", payload: { value: "t-1", mod: true } }])
 })
