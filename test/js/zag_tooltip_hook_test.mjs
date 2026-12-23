@@ -154,3 +154,27 @@ test("server and DOM set-open events drive the machine", async () => {
   await sleep()
   assert.equal(component().api.open, false)
 })
+
+test("a tip around a button adds no tab stop, one around text keeps its own", async () => {
+  const button = mount(fixture())
+  await sleep()
+  const trigger = button.el.querySelector('[data-part="trigger"]')
+  assert.equal(trigger.hasAttribute("tabindex"), false)
+
+  // The server copy still has it, so a patch puts it back.
+  trigger.setAttribute("tabindex", "0")
+  button.component().render()
+  assert.equal(trigger.hasAttribute("tabindex"), false)
+
+  const text = mount(fixture().replace("<button>Hover me</button>", "Hover me"))
+  await sleep()
+  assert.equal(text.el.querySelector('[data-part="trigger"]').getAttribute("tabindex"), "0")
+})
+
+test("focus on the button inside opens the tip", async () => {
+  const { el, component } = mount(fixture())
+  await sleep()
+  el.ownerDocument.dispatchEvent(new el.ownerDocument.defaultView.KeyboardEvent("keydown", { key: "Tab", bubbles: true }))
+  el.querySelector("button").focus()
+  await waitFor(() => component().api.open === true)
+})

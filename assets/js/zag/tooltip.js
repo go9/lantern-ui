@@ -45,7 +45,12 @@ export class LanternTooltip extends Component {
 
   render() {
     const trigger = this.el.querySelector(part("trigger"))
-    if (trigger) this.spreadProps(trigger, this.api.getTriggerProps())
+    if (trigger) {
+      this.spreadProps(trigger, this.api.getTriggerProps())
+      // A control inside is its own tab stop. Its focus events reach the trigger.
+      if (trigger.querySelector("a, button, input, select, textarea, summary, [tabindex]"))
+        trigger.removeAttribute("tabindex")
+    }
 
     const positioner = this.el.querySelector(part("positioner"))
     if (positioner) {
