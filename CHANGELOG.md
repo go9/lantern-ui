@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- Tailwind token layer rewritten on Lantern's own theme tokens; colors may shift slightly. It is now `lantern_ui_tailwind.css`; `lantern_ui_compat.css` is deprecated and only imports it.
+
 ## [0.11.0] - 2026-11-30
 
 ### Added

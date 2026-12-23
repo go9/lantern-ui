@@ -363,12 +363,16 @@ Components read colors from CSS variables with chained fallbacks:
 | muted text | `--lantern-fg-muted` → `--foreground-softer` → `#6b7280` |
 | surface (tooltip) | `--lantern-surface` → `--background-base` → `#ffffff` |
 
-Two stylesheets ship in `priv/static`:
+Three stylesheets ship in `priv/static`:
 
 - **`lantern_ui.css` — component styles, always import it** when using any
   `lui-*` component (button, pickers, modal, dropdown, …). Charts don't need it.
 - **`lantern_ui_theme.css` — the optional default theme** (tokens, light/dark,
   density modes).
+- **`lantern_ui_tailwind.css` — lantern's tokens as Tailwind 4 utilities**
+  (`bg-base`, `text-foreground-soft`, `border-danger`, `rounded-base`, …). It
+  brings the theme along; import it right after `tailwindcss`.
+  `lantern_ui_compat.css` is its deprecated old name.
 
 Pick per host:
 

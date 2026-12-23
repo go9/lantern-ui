@@ -4563,7 +4563,7 @@ a.lui-waterfall-lane-inner:focus-visible {
  * Named replacements for `text-[11px]` on ticket rows, inspectors, and rails.
  * Pixel values on purpose: rem would shrink under a 14px density root, which
  * is exactly why hosts were writing arbitrary px. Comfortable density bumps
- * the tokens; these classes follow. Grey roles live in lantern_ui_compat.css
+ * the tokens; these classes follow. Grey roles live in lantern_ui_tailwind.css
  * (`text-foreground` / `-soft` / `-softest` / `text-muted-foreground`).
  */
 .text-meta {
