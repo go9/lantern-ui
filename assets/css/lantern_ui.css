@@ -4162,10 +4162,14 @@ div.lui-list-fold { position: relative; }
 .lui-list-empty { display: flex; align-items: center; gap: 0.5rem; min-height: var(--lui-list-row-h); box-sizing: border-box; padding: 0.25rem 0.75rem; color: var(--lantern-fg-muted); }
 .lui-list-rows:has(> *) + .lui-list-empty { display: none; }
 .lui-list-footer > .lui-btn { width: 100%; border-radius: 0; color: var(--lantern-fg-muted); }
-/* On a phone the end of the row goes under the title when there is no room for both. */
+/* On a phone the end of the row goes under the title when there is no room for both. The title asks
+   for its text, at most this wide, and then grows: a percentage counts in the layout only. A row that
+   ends in icons, a menu, a switch or the chevron stays on one line down to 6rem of title. */
 @container (max-width: 26rem) {
   .lui-list-row { flex-wrap: wrap; row-gap: 0.125rem; }
-  .lui-list-row > .lui-list-row-title { flex: 1 1 60%; }
+  .lui-list-row > .lui-list-row-title { flex: 1 1 auto; }
+  .lui-list-row-title > * { min-width: 100%; max-width: calc(60cqi - 0.9rem); } /* 60% inside the padding */
+  .lui-list-row:has(> :is(.lui-list-row-action, .lui-list-row-chevron)):not(:has(> .lui-list-row-action .lui-btn:not([data-size^="icon"]))) > .lui-list-row-title > * { max-width: 6rem; }
 }
 .lui-show-more { font-size: var(--lantern-text); }
 .lui-show-more > summary { display: flex; align-items: center; min-height: var(--lui-list-row-h, 2rem); box-sizing: border-box; padding-inline: 0.75rem;

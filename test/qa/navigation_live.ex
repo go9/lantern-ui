@@ -16,6 +16,8 @@ defmodule LanternUI.QA.NavigationLive do
 
   def handle_event(_, _, socket), do: {:noreply, socket}
 
+  defp long, do: "The key that the deploy script uses at night"
+
   def render(%{case: "header-" <> brand} = assigns) do
     assigns = assign(assigns, brand: brand)
 
@@ -141,6 +143,30 @@ defmodule LanternUI.QA.NavigationLive do
         </.danger_zone_item>
       </.danger_zone>
     </.settings_page>
+    """
+  end
+
+  # Rows in a phone and in a side column.
+  def render(%{case: "rows"} = assigns) do
+    ~H"""
+    <div :for={width <- ["358px", "20rem", "280px"]} style={"width: #{width}"}>
+      <.list_rows label={width}>
+        <.list_row :for={title <- ["Key", long()]} title={title}>
+          <:leading><.icon name="folder" /></:leading>
+          <:trailing>23 files · 100%</:trailing>
+          <:action>
+            <.button size="icon-sm" variant="ghost" label="Open"><.icon name="arrow-right" /></.button>
+          </:action>
+        </.list_row>
+        <.list_row title={long()}>
+          <:trailing>3 h</:trailing>
+          <:content>Text</:content>
+        </.list_row>
+        <.list_row :for={title <- ["Key", long()]} title={title} data-buttons>
+          <:action><.button size="sm">Edit</.button><.button size="sm">Delete</.button></:action>
+        </.list_row>
+      </.list_rows>
+    </div>
     """
   end
 

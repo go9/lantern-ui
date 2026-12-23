@@ -143,6 +143,22 @@ await check("settings page", "settings", 390, async (page) => {
   assert.deepEqual(broken, [], "words in a table stay whole")
 })
 
+await check("list rows in a narrow column", "rows", 390, async (page) => {
+  const lists = await page.$$eval(".lui-list", (all) => all.map((list) => {
+    // The end of the row is beside the title, not under it.
+    const beside = (row) => row.lastElementChild.getBoundingClientRect().top < row.querySelector(".lui-list-row-title").getBoundingClientRect().bottom
+    const rows = [...list.querySelectorAll(".lui-list-row")]
+    return {
+      small: rows.filter((row) => !row.matches("[data-buttons]")).map(beside),
+      buttons: rows.filter((row) => row.matches("[data-buttons]")).map(beside),
+      wide: rows.some((row) => row.scrollWidth > row.clientWidth),
+    }
+  }))
+  assert.deepEqual(lists.map(({ small }) => small), Array(3).fill([true, true, true]), "an icon or the chevron on a line of its own")
+  assert.deepEqual(lists.map(({ buttons }) => buttons), [[true, true], [true, false], [true, false]], "buttons go down only under a long title")
+  assert.ok(lists.every(({ wide }) => !wide))
+})
+
 await check("settings forms after a reconnect", "forms", 1000, async (page) => {
   await page.type('[name="user[email]"]', "a@b.c")
   await page.type('[name="user[password]"]', "secret")
