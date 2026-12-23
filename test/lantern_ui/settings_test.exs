@@ -135,9 +135,8 @@ defmodule LanternUI.SettingsTest do
           parts: 2
         )
 
-      for size <- ~w(xs sm lg xl) do
-        assert after_sizes =~ ~s(.lui-field[data-size="#{size}"] .lui-select-native-wrap)
-      end
+      assert after_sizes =~
+               ".lui-field[data-size] .lui-select-native-wrap { --lui-select-px: var(--lui-px);"
 
       assert after_sizes =~
                ".lui-select-native, .lui-field[data-size] .lui-select-native {\n  padding-right: calc(var(--lui-select-px) + var(--lui-select-icon) + var(--lui-gap-8));"

@@ -160,12 +160,12 @@
   box-shadow: none;
 }
 [data-lantern-preset="app"] .lui-btn[data-variant="outline"] {
-  background: var(--lantern-surface);
+  background-color: var(--lantern-surface);
 }
 [data-lantern-preset="app"].dark .lui-btn[data-variant="outline"],
 .dark[data-lantern-preset="app"] .lui-btn[data-variant="outline"],
 .dark [data-lantern-preset="app"] .lui-btn[data-variant="outline"] {
-  background: color-mix(in oklab, var(--input) 30%, transparent);
+  background-color: color-mix(in oklab, var(--input) 30%, transparent);
   border-color: var(--input);
 }
 [data-lantern-preset="app"] .lui-datatable .lui-tr:hover .lui-td,

@@ -9,6 +9,7 @@ All notable changes to this project are documented here. The format follows
 ### Added
 - `button`: `kbd` also shows on a button with text. It did nothing there.
 - `button`: `popovertarget`, `popovertargetaction`, `command`, `commandfor`, `formaction`, `formnovalidate` and `replace` are accepted without a warning.
+- `button`: every variant gets a shade darker (lighter in dark mode) while the mouse is down.
 - Tokens `--lantern-danger-fg` (now also per mode) and `--lantern-info-fg`: the text on a solid fill.
 
 ### Changed
@@ -18,6 +19,7 @@ All notable changes to this project are documented here. The format follows
 - Text on a solid `danger` button or badge is dark on a dark theme (3.8:1 before, 5.3:1 now), also in the `shadcn` preset.
 - `button`: a disabled link has no `href`, so a screen reader cannot follow it either. It has `role="link"` instead of `tabindex="-1"`.
 - `button`: `href` is typed `:string`, like `navigate` and `patch`.
+- `button` and form fields have five heights: `xs` 24px, `sm` 28px, `md` 32px, `lg` 36px, `xl` 40px. `xs` was as tall as `sm` and `xl` as `lg`. New tokens `--lui-control-h-xl`, `--lui-control-px-xl`; `--lui-control-h-xs` and `--lui-control-px-xs` have a value now.
 - `button` no longer sets `data-part="button"`.
 - Colors: subtle text (times, row numbers, placeholders, calendar weekdays) is a step stronger: `#696972` in light, `#8e8e97` in dark. It reaches 4.5:1 on hovered and selected rows too.
 - Colors: text in its own color on a tint is mixed towards the text color: soft `badge`, active `navlink`, selected-row count, drop zone, failed log line, tree item and matrix cell. The tints and solid fills are the same.
@@ -28,6 +30,7 @@ All notable changes to this project are documented here. The format follows
 ### Fixed
 - `button`: text on a `soft` button, and on a hovered one of any variant, reaches 4.5:1.
 - `button`: text in a `span` ends in "…" when there is no room, instead of running out of its container.
+- `button`: a disabled link drops `phx-*` and `on*` attributes, so a scripted click does nothing either.
 - `button_group` joins icon buttons, dropdowns and popovers. They kept their round corners.
 - Text and icon buttons side by side in running text line up.
 - A `tooltip` around a button or link is one tab stop, not two.

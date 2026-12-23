@@ -146,10 +146,10 @@ charts do not gain selection events unless configured.
 
 ### Control sizing (0.12, unreleased)
 
-Sized controls now share `--lui-control-h-sm`, `--lui-control-h-md`, and
-`--lui-control-h-lg` tokens (28px, 32px, and 36px). Button sizes `xs`/`sm`
-map to 28px, `md` to 32px, and `lg`/`xl` to 36px; related controls use
-matching font, icon, radius, focus-ring, and gap tokens. Badges keep their
+Sized controls now share the `--lui-control-h-xs`, `-sm`, `-md`, `-lg` and
+`-xl` tokens (24px, 28px, 32px, 36px and 40px). A button is as tall as a form
+field of the same size; related controls use matching font, icon, radius,
+focus-ring, and gap tokens. Badges keep their
 compact component-specific heights. The default metrics and focus outline
 change for controls covered by the scale.
 

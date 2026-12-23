@@ -61,7 +61,7 @@ defmodule LanternUI.Components.Button do
     default: "md",
     values: @sizes,
     doc:
-      "Three heights: `xs` and `sm` are 28px, `md` is 32px, `lg` and `xl` are 36px. " <>
+      "Height: `xs` 24px, `sm` 28px, `md` 32px, `lg` 36px, `xl` 40px, like the inputs. " <>
         "The `icon-*` sizes are square, and `icon` is `icon-md`."
   )
 
@@ -77,7 +77,8 @@ defmodule LanternUI.Components.Button do
 
   attr(:disabled, :boolean,
     default: false,
-    doc: "Dims it and blocks clicks. A disabled link loses its target and leaves the tab order."
+    doc:
+      "Dims it and blocks clicks. A disabled link loses its target and events and leaves the tab order."
   )
 
   attr(:pressed, :boolean,
@@ -155,7 +156,7 @@ defmodule LanternUI.Components.Button do
     >
       {content(assigns)}
     </.link>
-    <%!-- Without an href there is nothing to follow or to tab to. --%>
+    <%!-- No href and no events: nothing to follow, to tab to or to click from a script. --%>
     <a
       :if={@link? && @disabled}
       class={@class}
@@ -166,7 +167,7 @@ defmodule LanternUI.Components.Button do
       role="link"
       aria-disabled="true"
       aria-label={@label}
-      {@rest}
+      {Map.reject(@rest, fn {name, _} -> String.starts_with?(to_string(name), ~w(phx- on)) end)}
     >
       {content(assigns)}
     </a>
