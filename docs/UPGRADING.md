@@ -83,8 +83,8 @@ What works differently:
   while no row matches the filters.
 - The header of the table stays in view too. Directly in a shell it stops under the
   bars of the page. Deeper in it, set `--lui-table-top` to their height.
-- The selection events have the id of the table as `table`. After a Shift-click
-  `toggle_select` also has `ids`. A handler that ignores them selects one row.
+- The selection events have the id of the table as `table`. A Shift-click
+  sends one `toggle_select` for each row that changes, so a handler stays as it is.
 - The search box shows the filter with its field and `search_op` only. Write the
   operator in a link of your own: `filters[0][op]=ilike`.
 - A `:tab` is the current one only when the operators match too.

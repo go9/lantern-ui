@@ -72,27 +72,35 @@ function mountBoxes(some = "") {
       <tbody>${["a", "b", "c", "d", "e"].map(box).join("")}</tbody></table>`,
     { rootId: "t" }
   )
-  const sent = []
-  mount.hook.liveSocket = { execJS: (el, code) => sent.push([el.getAttribute("phx-value-id"), JSON.parse(code)]) }
   const boxes = [...mount.el.querySelectorAll(".lui-dt-check")]
-  let seen = 0 // clicks that LiveView gets to see
-  mount.document.addEventListener("click", () => { seen += 1 })
-  return { ...mount, sent, boxes, seen: () => seen, checked: () => boxes.map((one) => +one.checked).join("") }
+  // A server that knows only the `id` of each click, as LiveView sends it.
+  const clicks = []
+  const selected = new Set()
+  mount.document.addEventListener("click", ({ target }) => {
+    const id = target.getAttribute("phx-value-id")
+    clicks.push(id)
+    if (!selected.delete(id)) selected.add(id)
+  })
+  return { ...mount, clicks, boxes, server: () => [...selected].sort().join(""), checked: () => boxes.map((one) => +one.checked).join("") }
 }
 
-test("Shift-click gives every row from the last box the state of this one, in one event", () => {
+test("Shift-click sends the click of every box that changes, so a handler with only an id keeps up", () => {
   const m = mountBoxes()
-  click(m.boxes[3])
-  assert.deepEqual([m.sent.length, m.seen()], [0, 1])
+  click(m.boxes[2])
+  click(m.boxes[4])
+  click(m.boxes[0], { shiftKey: true })
+  assert.deepEqual(m.clicks, ["c", "e", "b", "d", "a"])
+  assert.equal(m.checked(), "11111")
+  assert.equal(m.server(), "abcde")
 
-  click(m.boxes[1], { shiftKey: true })
-  assert.deepEqual(m.sent, [["b", [["push", { event: "toggle_select", value: { ids: ["b", "c", "d"] } }]]]])
-  assert.equal(m.seen(), 1)
-  assert.equal(m.checked(), "01110")
+  click(m.boxes[3], { shiftKey: true })
+  assert.equal(m.checked(), "00001")
+  assert.equal(m.server(), "e")
 
-  click(m.boxes[2], { shiftKey: true })
-  assert.deepEqual(m.sent[1][1][0][1].value.ids, ["b", "c"])
-  assert.equal(m.checked(), "00010")
+  // The range starts at the box that the person clicked, not at the last one that changed.
+  click(m.boxes[4], { shiftKey: true })
+  assert.equal(m.checked(), "00000")
+  assert.equal(m.server(), "")
   m.unmount()
 })
 
@@ -101,7 +109,7 @@ test("Shift-click selects one row when the last box is on another page", () => {
   click(m.boxes[0])
   m.boxes.forEach((box, i) => box.setAttribute("phx-value-id", `page-2-${i}`))
   click(m.boxes[4], { shiftKey: true })
-  assert.deepEqual([m.sent.length, m.seen()], [0, 2])
+  assert.deepEqual(m.clicks, ["a", "page-2-4"])
   m.unmount()
 })
 

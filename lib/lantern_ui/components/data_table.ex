@@ -53,8 +53,7 @@ defmodule LanternUI.Components.DataTable do
   A `:bulk_action` adds checkboxes. The server keeps the selection and handles the events
   `toggle_select`, `select_all_page`, `select_all_matching`, `clear_selection` and the event of
   each action. Each comes with the id of the table as `table`, and `toggle_select` with the
-  row's `id`. After a Shift-click it also has `ids`, every row from the last box to this one:
-  give them all the state that `id` gets.
+  row's `id`. A Shift-click sends one `toggle_select` for each row that changes.
 
       <.data_table id="users" rows={@users} meta={@meta} path={~p"/users"} selected_ids={@selected}>
         <:col :let={user} label="Email">{user.email}</:col>

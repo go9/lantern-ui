@@ -272,16 +272,8 @@ models explicit row selections. For a large matching result set, set
 selected count as `meta.total_count - excluded_ids` and marks rows selected
 without building a set of every matching ID. Selection events remain generic:
 `toggle_select`, `select_all_page`, `select_all_matching`, and
-`clear_selection`. Each has the id of the table as `table`. After a Shift-click
-`toggle_select` also has `ids`, every row from the last checkbox to this one:
-
-```elixir
-def handle_event("toggle_select", %{"id" => id} = params, socket) do
-  ids = MapSet.new(params["ids"] || [id])
-  change = if id in socket.assigns.selected, do: &MapSet.difference/2, else: &MapSet.union/2
-  {:noreply, update(socket, :selected, &change.(&1, ids))}
-end
-```
+`clear_selection`. Each has the id of the table as `table`. A Shift-click
+sends one `toggle_select` for each row whose checkbox changes, as clicks would.
 
 `selection_label`, `select_all_label`, and `clear_label` provide caller-owned
 labels for translation. The first two accept `%{count}` as a placeholder,

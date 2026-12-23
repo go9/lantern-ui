@@ -2515,15 +2515,11 @@ const LanternRowClick = {
   // Remembers the id and not the box: on another page the same box stands for another row.
   select(e, box) {
     const boxes = [...this.el.querySelectorAll(".lui-dt-check")]
-    const ids = boxes.map((one) => one.getAttribute("phx-value-id"))
-    const [from, to] = [ids.indexOf(this.last), boxes.indexOf(box)].sort((a, b) => a - b)
-    this.last = box.getAttribute("phx-value-id")
-    if (!e.shiftKey || from < 0 || from === to) return
-    // One event with every id, instead of the one that LiveView would send for this box.
-    e.stopPropagation()
-    boxes.slice(from, to + 1).forEach((one) => { one.checked = box.checked })
-    const value = { ids: ids.slice(from, to + 1) }
-    this.liveSocket.execJS(box, JSON.stringify([["push", { event: "toggle_select", value }]]))
+    const id = (one) => one.getAttribute("phx-value-id")
+    const [from, to] = [boxes.findIndex((one) => id(one) === this.last), boxes.indexOf(box)].sort((a, b) => a - b)
+    // A real click on each, so the server hears of every box that changes.
+    if (e.shiftKey && from >= 0) boxes.slice(from, to + 1).forEach((one) => { if (one.checked !== box.checked) one.click() })
+    this.last = id(box)
   },
 }
 
