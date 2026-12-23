@@ -67,21 +67,7 @@ defmodule LanternUI.Components.FieldRows do
 
     ~H"""
     <div class={Class.merge(["lui-field-rows", @class])} role="group" aria-label={@label} {@rest}>
-      <div class="lui-field-rows-head">
-        <span class="lui-label">{@label}</span>
-        <Button.button
-          :if={!@disabled && !@full?}
-          type="button"
-          size="xs"
-          variant="ghost"
-          name={@param && "#{@param}_sort][]"}
-          value={@param && "new"}
-          phx-click={if @param, do: JS.dispatch("change"), else: @on_add}
-          phx-target={@rest[:"phx-target"]}
-        >
-          <Icon.icon name="plus" /> {@add || Shared.translate("Add")}
-        </Button.button>
-      </div>
+      <span class="lui-label">{@label}</span>
       <%= if @field do %>
         <.inputs_for :let={row} field={@field} default={[]}>
           <div class="lui-field-row">
@@ -120,6 +106,20 @@ defmodule LanternUI.Components.FieldRows do
         </div>
       <% end %>
       <p :if={@count == 0 && @empty != []} class="lui-description">{render_slot(@empty)}</p>
+      <%!-- Last, so that a new row is the last one in `links_sort`. The style sheet puts it above. --%>
+      <Button.button
+        :if={!@disabled && !@full?}
+        type="button"
+        class="lui-field-rows-add"
+        size="xs"
+        variant="ghost"
+        name={@param && "#{@param}_sort][]"}
+        value={@param && "new"}
+        phx-click={if @param, do: JS.dispatch("change"), else: @on_add}
+        phx-target={@rest[:"phx-target"]}
+      >
+        <Icon.icon name="plus" /> {@add || Shared.translate("Add")}
+      </Button.button>
     </div>
     """
   end

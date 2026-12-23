@@ -5256,9 +5256,10 @@ a.lui-tree-label::after { content: ""; position: absolute; inset: 0; }
 .lui-selection-bar > fieldset:disabled { opacity: 0.5; }
 
 /* ── Rows of fields ── */
-.lui-field-rows { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
-.lui-field-rows-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; min-height: var(--lui-control-h-xs, 1.5rem); }
-.lui-field-rows-head > .lui-label { margin: 0; }
+.lui-field-rows { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.5rem; min-width: 0; }
+.lui-field-rows > * { grid-column: 1 / -1; }
+.lui-field-rows > .lui-label { grid-area: 1 / 1; margin: 0; min-height: var(--lui-control-h-xs, 1.5rem); align-content: center; }
+.lui-field-rows > .lui-field-rows-add { grid-area: 1 / 2; }
 .lui-field-row { display: flex; align-items: flex-start; gap: 0.5rem; }
 .lui-field-row > :is(.lui-field, .lui-select-field) { flex: 1 1 0; }
 .lui-field-row > .lui-btn { flex: none; }

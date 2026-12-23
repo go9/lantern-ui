@@ -411,6 +411,8 @@ defmodule LanternUI.AppPartsTest do
       assert Floki.attribute(doc, ".lui-field-row .lui-input", "value") == ["/a", "/b"]
       add = "button[name='shop[links_sort][]']"
       assert Floki.attribute(doc, add, "value") == ["new"]
+      # In the order of the page a new row is the last one.
+      assert Floki.attribute(doc, "[name='shop[links_sort][]']", "value") == ["0", "1", "new"]
       drop = "button[name='shop[links_drop][]']"
       assert Floki.attribute(doc, drop, "value") == ["0", "1"]
       assert Floki.attribute(doc, drop, "aria-label") == ["Remove 1", "Remove 2"]
@@ -419,8 +421,8 @@ defmodule LanternUI.AppPartsTest do
     end
 
     test "max, disabled and empty" do
-      assert text(shop(["/a"], %{max: 2}), ".lui-field-rows-head button") == "Add"
-      assert Floki.find(shop(["/a"], %{max: 1}), ".lui-field-rows-head button") == []
+      assert text(shop(["/a"], %{max: 2}), ".lui-field-rows-add") == "Add"
+      assert Floki.find(shop(["/a"], %{max: 1}), ".lui-field-rows-add") == []
       assert Floki.find(shop(["/a"], %{off: true}), "button") == []
       assert text(shop([]), "p") == "None yet."
     end
