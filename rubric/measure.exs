@@ -52,7 +52,8 @@ defmodule Rubric.Measure do
       {"list_row", 0, title: %{n: "two"}},
       {"description_list", 5, one_item: %{n: "two"}},
       {"pagination", 7, page: %{page: 2}},
-      {"charts", 270, [type: %{type: :area}], %{series: series()}},
+      {"charts", 270, [type: %{type: :area}, one_value: %{series: series(55)}],
+       %{series: series()}},
       {"stat", 0, value: %{n: "two"}},
       {"timeline", 5, one_item: %{n: "two"}},
       {"log_view", 20, one_line: %{n: "two"}},
@@ -85,9 +86,15 @@ defmodule Rubric.Measure do
     ]
   end
 
-  defp series do
+  # With another value at one place when it is given.
+  defp series(new \\ nil) do
     for s <- 1..3 do
-      points = for i <- 1..90, do: %{x: i, y: :math.sin(i / 9 + s) * 50 + s * 10}
+      points =
+        for i <- 1..90 do
+          y = :math.sin(i / 9 + s) * 50 + s * 10
+          %{x: i, y: if({s, i} == {2, 40} && new, do: new, else: y)}
+        end
+
       %{id: "s#{s}", label: "S#{s}", points: points}
     end
   end
