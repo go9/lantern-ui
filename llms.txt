@@ -36,6 +36,24 @@ One line per component: name, then when to use it. Deprecated entries name
 their replacement. Full attribute tables are in llms-full.txt. The
 `LanternUI.Agent.*` modules are an optional part: see `LanternUI.Agent`.
 
+### LanternUI.Agent.AgentAsk
+
+- `agent_ask/1` — A form with one question.
+- `agent_asks/1` — Several questions in one place.
+
+### LanternUI.Agent.ApprovalCard
+
+- `approval_card/1` — A card with a page for each question.
+- `choices/1` — Answers to pick from, in a form of your own or on a page of `approval_card/1`.
+
+### LanternUI.Agent.ApprovalExpired
+
+- `approval_expired/1` — Your LiveView decides the state.
+
+### LanternUI.Agent.CredentialSetup
+
+- `credential_setup/1` — The keys go to `on_submit` once, as params with the names of the fields.
+
 ### LanternUI.Agent.LoadingState
 
 - `loading_state/1` — Render it while the work goes on, and remove it when the result is there.

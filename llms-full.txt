@@ -32,6 +32,151 @@
 
 ## Components by module
 
+### LanternUI.Agent.AgentAsk
+
+`agent_ask/1` is one question from an agent, with the control its answer needs.
+
+#### `agent_ask/1`
+
+A form with one question.
+
+- `class` (:any) — Extra classes.
+- `decline` (:string) — Text of the other button of `approve` and `yes_no`.
+- `discuss` (:string) — Text of a button that answers by talking first.
+- `dismiss` (:string) — Text of a button that puts the question away.
+- `error` (:string) — What is wrong with the answer.
+- `focus_next` (:string) — Id of what gets the focus when the question goes away while the focus is in it.
+- `id` (:string, required) — Element id.
+- `note` (:string) — What goes on or what was done.
+- `on_submit` (:any) — Event or `JS` command that gets the answer.
+- `options` (:list, default []) — What to pick from, as in `choices/1`.
+- `other` (:string) — Placeholder of a field for an answer of one's own.
+- `placeholder` (:string) — Hint in the field of `text` and `secret`.
+- `recommended` (:any) — The value of the option the agent recommends.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `state` (:string, values: waiting, working, done, default "waiting") — `working` while your server acts on the answer.
+- `submit` (:string) — Text of the main button.
+- `title` (:string, required) — The question.
+- `type` (:string, values: approve, yes_no, choice, choices, text, secret, file, default "approve") — How it is answered.
+- `upload` ({:struct, Phoenix.LiveView.UploadConfig}) — For `file`: `@uploads.name`.
+Slots:
+- `:evidence` — What made the agent ask, as lines on a small sheet at the side.
+  - `title` — Where it was seen.
+  - `detail` — When, in grey after the title.
+- `:inner_block` — The reason, in a sentence or two.
+- `:summary` — The evidence in two words, below the sheet.
+
+#### `agent_asks/1`
+
+Several questions in one place.
+
+- `class` (:any) — Extra classes.
+- `focus_next` (:string) — Id of what gets the focus when the last question goes away while the focus is in it.
+- `id` (:string, required) — Element id.
+- `label` (:string) — What the small button counts, such as `suggestions`.
+- `rest` (:global) — HTML and `phx-*` attributes.
+Slots:
+- `:ask` — One question: an `agent_ask/1`.
+  - `id` — Says which question it is, also when the list changes.
+  - `title` — The question, for the button that brings it forward.
+  - `icon` — Name of an `icon/1` for the small button.
+  - `image` — URL of a picture instead of the icon.
+- `:empty` — What to show when nothing is asked.
+
+### LanternUI.Agent.ApprovalCard
+
+`approval_card/1` holds the questions an agent has before it goes on, one at a time.
+
+#### `approval_card/1`
+
+A card with a page for each question.
+
+- `class` (:any) — Extra classes.
+- `done` (:string) — Says that the answers arrived, such as `Answers sent`.
+- `focus_next` (:string) — Id of what gets the focus when the card goes away while the focus is in it.
+- `id` (:string, required) — Element id.
+- `label` (:string, required) — What the questions are about, for screen readers.
+- `on_dismiss` (:any) — Event or `JS` command that closes the card without sending.
+- `on_submit` (:any) — Event or `JS` command that gets the answers.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `submit` (:string) — Text of the button on the last page.
+Slots:
+- `:page` — One question.
+  - `id` — Says which question it is, also when the list changes.
+  - `title` — The question.
+
+#### `choices/1`
+
+Answers to pick from, in a form of your own or on a page of `approval_card/1`.
+
+- `class` (:any) — Extra classes.
+- `id` (:string) — Element id.
+- `label` (:string) — Names the list for screen readers.
+- `multiple` (:boolean, default false) — More than one can be picked.
+- `name` (:string, required) — Name of the answer in the params.
+- `options` (:list, required) — What there is to pick from.
+- `other` (:string) — Placeholder of a field for an answer that is not in the list.
+- `recommended` (:any) — The value the agent recommends.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `value` (:any) — What is picked: a value, or a list with `multiple`.
+
+### LanternUI.Agent.ApprovalExpired
+
+`approval_expired/1` asks for one approval, and stays honest when nobody answers: it says what became of the request and offers one way on.
+
+#### `approval_expired/1`
+
+Your LiveView decides the state.
+
+- `approve` (:string) — Text of the main button.
+- `class` (:any) — Extra classes.
+- `decline` (:string) — Text of the button beside it.
+- `expires_at` ({:struct, DateTime}) — Counts down in minutes and seconds.
+- `focus_next` (:string) — Id of what gets the focus when the card goes away while the focus is in it.
+- `id` (:string, required) — Element id.
+- `note` (:string) — The line at the foot, or all of it when it is over.
+- `on_submit` (:any) — Event or `JS` command that gets the `answer`.
+- `reason` (:string) — The strip above the card.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `retry` (:string) — Text of the button once it lapsed.
+- `state` (:string, values: waiting, sending, expired, timed_out, failed, approved, declined, default "waiting") — What became of the request.
+- `title` (:string, required) — What is asked.
+- `undo` (:string) — Text of a button to take the answer back, if you can.
+Slots:
+- `:icon` — A small picture of what it is about.
+- `:inner_block` — Details in one or two lines.
+
+### LanternUI.Agent.CredentialSetup
+
+`credential_setup/1` connects a service by hand: a field for each key and one button.
+
+#### `credential_setup/1`
+
+The keys go to `on_submit` once, as params with the names of the fields.
+
+- `class` (:any) — Extra classes.
+- `focus_next` (:string) — Id of what gets the focus when the card goes away while the focus is in it.
+- `id` (:string, required) — Element id.
+- `note` (:string) — What goes on while it is `checking`.
+- `on_submit` (:any) — Event or `JS` command that gets the keys, or an `action`.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `state` (:string, values: editing, checking, connected, default "editing") — The form, the form while you try the keys, or what is saved.
+- `submit` (:string) — Text of the button.
+- `title` (:string, required) — Screen readers hear it when it changes.
+Slots:
+- `:field` (required) — One key.
+  - `name` — Name of the key in the params.
+  - `label` — What the service calls it.
+  - `hint` — Where on their page it is, at the right of the label.
+  - `placeholder` — What it looks like.
+  - `prefix` — How every such key starts.
+  - `pattern` — A regular expression for the whole key, as in HTML.
+  - `error` — What is wrong and what to copy instead.
+  - `ending` — The end of the saved key.
+- `:icon` — Logo of the service.
+- `:link` — Where the keys are found.
+  - `href` — The page of the service.
+
 ### LanternUI.Agent.LoadingState
 
 `loading_state/1` shows that an agent is working: a grid of nine cells in motion, what it is doing, and for how long.
