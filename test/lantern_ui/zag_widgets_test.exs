@@ -205,7 +205,8 @@ defmodule LanternUI.ZagWidgetsTest do
         end)
 
       assert html =~ ~s(phx-hook="LanternTabs")
-      refute html =~ ~s(data-zag)
+      # The attribute; the mounted command's selector also spells it.
+      refute html =~ ~r/\sdata-zag[\s>=]/
     end
   end
 end

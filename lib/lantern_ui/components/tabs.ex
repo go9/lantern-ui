@@ -161,7 +161,7 @@ defmodule LanternUI.Components.Tabs do
       data-size={@size || "md"}
       role={if @radio?, do: "radiogroup", else: "tablist"}
       phx-hook={@hook}
-      phx-mounted={@zag? && Shared.ignore_zag_attrs("tabs")}
+      phx-mounted={Shared.ignore_zag_attrs("tabs")}
       data-zag={@zag?}
       data-scope={@zag? && "tabs"}
       data-active-tab={@active_tab}
