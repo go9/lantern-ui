@@ -109,7 +109,7 @@ defmodule LanternUI.SheetTest do
 
     log =
       ExUnit.CaptureLog.capture_log(fn ->
-        for {open, value} <- [{true, "true"}, {false, "false"}, {nil, "false"}] do
+        for open <- [true, false, nil] do
           document =
             render(
               fn assigns ->
@@ -121,8 +121,7 @@ defmodule LanternUI.SheetTest do
             )
             |> Floki.parse_fragment!()
 
-          assert Floki.attribute(document, "#s", "data-controlled") != []
-          assert Floki.attribute(document, "#s", "data-value") == [value]
+          assert Floki.attribute(document, "#s", "data-open") != [] == (open == true)
           assert Floki.attribute(document, "#s", "data-on-change") == ["toggled"]
         end
       end)

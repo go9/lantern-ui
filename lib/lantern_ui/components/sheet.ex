@@ -67,7 +67,7 @@ defmodule LanternUI.Components.Sheet do
     doc: "Extra classes on the panel. At the side it is at most 28rem wide."
   )
 
-  attr(:controlled, :boolean, default: false, doc: "Deprecated. Use `open` with `on_close`.")
+  attr(:controlled, :boolean, default: false, doc: "Deprecated. `open` alone does it.")
   attr(:on_change, :string, default: nil, doc: "Deprecated. Use `on_close`.")
   attr(:rest, :global, doc: "HTML attributes for the element around the panel.")
 
@@ -76,10 +76,7 @@ defmodule LanternUI.Components.Sheet do
   slot(:inner_block, required: true, doc: "The content.")
 
   def sheet(assigns) do
-    Deprecated.warn_attrs(:sheet, assigns,
-      controlled: "open with on_close",
-      on_change: "on_close"
-    )
+    Deprecated.warn_attrs(:sheet, assigns, controlled: "open alone", on_change: "on_close")
 
     ~H"""
     <div
@@ -90,8 +87,6 @@ defmodule LanternUI.Components.Sheet do
       phx-mounted={Shared.ignore_popup_attrs("dialog")}
       data-zag
       data-open={@open}
-      data-controlled={@controlled}
-      data-value={@controlled && to_string(@open || false)}
       data-placement={@placement || "right"}
       data-close-on-outside={!!@close_on_outside_click}
       data-prevent-closing={@prevent_closing}

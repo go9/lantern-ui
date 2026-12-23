@@ -22,8 +22,8 @@ const FAMILIES = [
   { name: "sheet", Hook: LanternZagSheet, key: "__lanternSheet", outside: true },
 ]
 
-const fixture = ({ role = "dialog", outside, controlled }) => `
-  <div id="dlg" data-zag ${controlled ? 'data-controlled data-value="false"' : 'data-default-value="false"'}
+const fixture = ({ role = "dialog", outside }) => `
+  <div id="dlg" data-zag
     data-close-on-outside="${outside}"
     data-on-change="dlg_changed" data-on-close="CLOSE-CMD" hidden>
     <div id="dialog:dlg:backdrop" data-scope="dialog" data-part="backdrop"></div>
@@ -35,9 +35,9 @@ const fixture = ({ role = "dialog", outside, controlled }) => `
   </div>
   <input id="elsewhere" />`
 
-function mount(family, { controlled = false } = {}) {
+function mount(family) {
   const execJS = []
-  const ctx = mountZag(family.Hook, fixture({ ...family, controlled }), {
+  const ctx = mountZag(family.Hook, fixture(family), {
     rootId: "dlg",
     componentKey: family.key,
     liveSocket: { execJS: (el, cmd) => execJS.push(cmd) },
@@ -54,7 +54,7 @@ const open = async (ctx) => {
 }
 
 // What a LiveView patch of the dialog's slot content looks like to the hook:
-// the server re-renders the same markup, no `data-open`/`data-value` change.
+// the server re-renders the same markup, no `data-open` change.
 const rerender = (ctx) => ctx.patch((root) => root.querySelector("#field").setAttribute("value", "a"))
 const closes = (ctx) => ctx.pushEvent.filter((e) => e.payload.open === false)
 
@@ -75,23 +75,14 @@ for (const family of FAMILIES) {
     assert.deepEqual(ctx.execJS, [])
   })
 
-  test(`${family.name}: a patch inside a controlled dialog keeps it open and emits no on_change(open=false)`, async () => {
-    const ctx = mount(family, { controlled: true })
+  test(`${family.name}: a popup inside it that closes does not close it`, async () => {
+    const ctx = mount(family)
     await sleep()
     await open(ctx)
-    const before = ctx.pushEvent.length
-
-    rerender(ctx)
-    await sleep(80)
-
+    const event = new ctx.window.CustomEvent("lantern:dialog:close", { bubbles: true })
+    ctx.document.getElementById("bump").dispatchEvent(event)
+    await sleep(60)
     assert.equal(ctx.component().api.open, true)
-    assert.deepEqual(closes(ctx), [])
-    assert.equal(ctx.pushEvent.length, before)
-
-    // The server asserting a new value still wins.
-    ctx.patch((root) => root.setAttribute("data-value", "true"))
-    ctx.patch((root) => root.setAttribute("data-value", "false"))
-    await waitFor(() => ctx.component().api.open === false)
   })
 
   test(`${family.name}: focus leaving the panel (phx-submit blur) does not dismiss`, async () => {

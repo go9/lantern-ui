@@ -22,20 +22,17 @@ afterEach(() => {
 function fixture({
   id = "confirm",
   role = "dialog",
-  mode = "client",
   open = false,
   outside = true,
   extraRoot = "",
 } = {}) {
-  const binding =
-    mode === "controlled" ? `data-controlled data-value="${open}"` : `data-default-value="${open}"`
   // `data-open` mirrors the server render (`data-open={@open || nil}`):
   // present only when the server asserts open.
-  const serverOpen = open && mode !== "controlled" ? `data-open=""` : ""
+  const serverOpen = open ? `data-open=""` : ""
   // Mirrors `Modal.modal` HEEx: `hidden={!@open}` lives on the ROOT, never
   // on the content — Zag owns both after mount.
   return `
-  <div id="${id}" data-zag ${binding}
+  <div id="${id}" data-zag
     ${serverOpen} data-close-on-outside="${outside}" ${extraRoot}${open ? "" : " hidden"}>
     <div data-scope="dialog" data-part="backdrop" class="lui-modal-backdrop"></div>
     <div data-scope="dialog" data-part="positioner">
@@ -184,25 +181,6 @@ test("outside pointerdown dismisses a dismissible modal", async () => {
 
   await dismissOutside(document, () => component().api.open)
   assertVisibility(el, false)
-})
-
-test("controlled mode: the server value is strict truth", async () => {
-  const ctx = mount(fixture({ mode: "controlled", open: true }))
-  const { el, component, serverPush } = ctx
-  await sleep(50)
-
-  assert.equal(component().api.open, true)
-
-  ctx.patch((root) => root.setAttribute("data-value", "false"))
-  await sleep()
-  assert.equal(component().api.open, false)
-  assertVisibility(el, false)
-
-  // open_dialog still works in controlled mode (routed through updateProps,
-  // which a controlled machine honors unlike api.setOpen).
-  serverPush("lantern:dialog:open", { id: "confirm" })
-  await waitFor(() => component().api.open === true)
-  assertVisibility(el, true)
 })
 
 test("initial-focus selector resolves to the machine's focus target", async () => {

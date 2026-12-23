@@ -18,7 +18,7 @@ defmodule LanternUI.PopoverTest do
     assert root(doc, "data-placement") == ["bottom-start"]
     assert root(doc, "class") == ["lui-popover"]
 
-    for name <- ~w(data-modal data-controlled data-value data-default-value data-on-change),
+    for name <- ~w(data-modal data-open data-on-close data-on-change),
         do: assert(root(doc, name) == [], name)
 
     panel = Floki.find(doc, "[data-part=content]")
@@ -38,7 +38,7 @@ defmodule LanternUI.PopoverTest do
         id="p"
         placement="top-end"
         modal
-        on_change="toggled"
+        on_close={Phoenix.LiveView.JS.push("closed")}
         class="wide"
         container_class="end"
         data-x="1"
@@ -50,32 +50,43 @@ defmodule LanternUI.PopoverTest do
 
     assert root(doc, "data-placement") == ["top-end"]
     assert root(doc, "data-modal") != []
-    assert root(doc, "data-on-change") == ["toggled"]
+    assert [command] = root(doc, "data-on-close")
+    assert command =~ "closed"
     assert root(doc, "class") == ["lui-popover end"]
     assert root(doc, "data-x") == ["1"]
     assert Floki.attribute(doc, "[data-part=content]", "class") == ["lui-popover-panel wide"]
   end
 
-  test "open is where it starts, or with controlled what it is" do
-    for {controlled, open, default, value} <- [
-          {false, false, [], []},
-          {false, true, ["true"], []},
-          {true, false, [], ["false"]},
-          {true, nil, [], ["false"]},
-          {true, true, [], ["true"]}
-        ] do
-      assigns = %{controlled: controlled, open: open}
-
-      doc =
-        parse(~H"""
-        <.popover id="p" controlled={@controlled} open={@open}>
-          <button>Filters</button><:content>Body</:content>
-        </.popover>
-        """)
-
-      assert root(doc, "data-controlled") != [] == controlled
-      assert root(doc, "data-default-value") == default
-      assert root(doc, "data-value") == value
+  test "open is what the server wants" do
+    for {open, value} <- [{false, []}, {nil, []}, {true, ["data-open"]}] do
+      assigns = %{open: open}
+      doc = parse(~H|<.popover id="p" open={@open}>
+  x<:content>Body</:content>
+</.popover>|)
+      assert root(doc, "data-open") == value
     end
+  end
+
+  test "controlled and on_change still work, with a warning" do
+    for attr <- [:controlled, :on_change],
+        do: :persistent_term.erase({LanternUI.Deprecated, {:popover, attr}})
+
+    log =
+      ExUnit.CaptureLog.capture_log(fn ->
+        assigns = %{}
+
+        doc =
+          parse(~H"""
+          <.popover id="p" controlled open on_change="toggled">
+            x<:content>Body</:content>
+          </.popover>
+          """)
+
+        assert root(doc, "data-open") != []
+        assert root(doc, "data-on-change") == ["toggled"]
+      end)
+
+    assert log =~ "popover/1 controlled is deprecated"
+    assert log =~ "popover/1 on_change is deprecated"
   end
 end

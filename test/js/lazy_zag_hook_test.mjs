@@ -25,7 +25,7 @@ for (const name of ZAG_HOOKS) {
 
 test("a hook destroyed while its chunk is loading never starts a machine", async () => {
   const ctx = mountZag(hooks.LanternSheet, `
-    <div id="s" data-zag data-default-value="false" data-close-on-esc="true" hidden>
+    <div id="s" data-zag data-close-on-esc="true" hidden>
       <div data-scope="dialog" data-part="content" role="dialog" aria-modal="true"></div>
     </div>`, { rootId: "s" })
   // A live navigation destroys the old view's hooks before its DOM is swapped.
@@ -37,7 +37,7 @@ test("a hook destroyed while its chunk is loading never starts a machine", async
 
 test("a patch that lands while the chunk is loading is not lost", async () => {
   const ctx = mountZag(hooks.LanternSheet, `
-    <div id="s" data-zag data-default-value="false" hidden>
+    <div id="s" data-zag hidden>
       <div data-scope="dialog" data-part="content" role="dialog"></div>
     </div>`, { rootId: "s", componentKey: "__lanternSheet" })
   ctx.patch((el) => {

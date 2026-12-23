@@ -361,6 +361,50 @@ export function notifyChange({ el, canPushServer, pushEvent, payload, serverEven
 }
 
 // ---------------------------------------------------------------------------
+// Open and closed: modal, alert dialog, sheet and popover.
+//
+// `data-open` is what the server says. When that changes it wins; until then, what the person
+// did stays. `on_close` runs when the browser closes the popup. When the server does, it knows.
+// ---------------------------------------------------------------------------
+
+export const startOpen = (el) => ({ defaultOpen: el.dataset.open !== undefined })
+
+/** For the machine's `onOpenChange`. Returns whether it was the person, not the server. */
+export function reportOpen({ el, liveSocket, pushEvent }, { open }) {
+  const byServer = el.__lanternServerDriven === true
+  el.__lanternServerDriven = false
+  if (byServer) return false
+
+  const onClose = !open && getString(el, "onClose")
+  if (onClose) liveSocket?.execJS?.(el, onClose)
+  notifyChange({
+    el,
+    canPushServer: canPushEvent(liveSocket),
+    pushEvent,
+    payload: { id: el.id, open },
+    serverEventName: getString(el, "onChange"),
+  })
+  return true
+}
+
+/** After a patch. Needs `controlledKeys: ["open"]`. */
+export function applyServerOpen({ el, beforeAttrs }, component) {
+  const open = el.dataset.open !== undefined
+  if (!datasetKeyChanged(beforeAttrs, el, "open") || open === component.api.open) return
+  el.__lanternServerDriven = true
+  component.api.setOpen(open)
+}
+
+/** `LanternUI.open_dialog` and `close_dialog`, sent by the browser or by the server. */
+export function addOpenEvents({ dom, server }, el, component) {
+  for (const [name, open] of [["lantern:dialog:open", true], ["lantern:dialog:close", false]]) {
+    // The event bubbles, and one popup can be inside another.
+    dom.add(name, (event) => event.target === el && component.api.setOpen(open))
+    server.add(name, (payload) => idMatches(el.id, readPayloadId(payload)) && component.api.setOpen(open))
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Component base (core.ts)
 // ---------------------------------------------------------------------------
 
