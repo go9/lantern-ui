@@ -11,7 +11,6 @@ defmodule LanternUI.Components.DiffViewer do
   alias LanternUI.Deprecated
   alias LanternUI.Diff
   alias LanternUI.Shared
-  alias Phoenix.HTML.Engine
   alias Phoenix.LiveView.JS
 
   defp word(:before), do: "Before"
@@ -129,7 +128,7 @@ defmodule LanternUI.Components.DiffViewer do
       <td class="lui-diff-no">{@row.old_no}</td>
       <td class="lui-diff-no">{@row.new_no}</td>
       <td class="lui-diff-sign"><.sign kind={@row.kind} /></td>
-      <td class="lui-diff-text"><span class="lui-diff-line">{marked(@row.text)}</span></td>
+      <td class="lui-diff-text"><.line text={@row.text} /></td>
     </tr>
     """
   end
@@ -151,7 +150,7 @@ defmodule LanternUI.Components.DiffViewer do
 
   defp cell(assigns) do
     ~H"""
-    <.sign kind={@row.kind} /><span class="lui-diff-line">{marked(@row.text)}</span>
+    <.sign kind={@row.kind} /><.line text={@row.text} />
     """
   end
 
@@ -164,15 +163,16 @@ defmodule LanternUI.Components.DiffViewer do
     """
   end
 
-  defp marked(text) when is_binary(text), do: text
+  attr(:text, :any, required: true)
 
-  defp marked(parts) do
-    {:safe,
-     Enum.map(parts, fn
-       {:eq, text} -> Engine.html_escape(text)
-       {_, text} -> ["<mark>", Engine.html_escape(text), "</mark>"]
-     end)}
+  defp line(assigns) do
+    ~H"""
+    <span class="lui-diff-line" phx-no-format><%= for {kind, text} <- pieces(@text) do %><mark :if={kind != :eq}>{text}</mark>{if kind == :eq, do: text}<% end %></span>
+    """
   end
+
+  defp pieces(text) when is_binary(text), do: [eq: text]
+  defp pieces(pieces), do: pieces
 
   # The rows in parts. `fold` is the number of its first old line, and nil for a part that shows.
   defp parts(old, new, context) do
