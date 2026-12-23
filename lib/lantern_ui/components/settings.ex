@@ -23,6 +23,8 @@ defmodule LanternUI.Components.Settings do
         </.danger_zone>
       </.settings_page>
 
+  A row that saves by itself, without a Save button, is `setting/1`.
+
   Sections stack with a divider between them; each is a label column (title +
   one-line description) beside the fields, collapsing to one column when the
   page is narrower than 48rem. There is no card or border around a section.
@@ -67,6 +69,8 @@ defmodule LanternUI.Components.Settings do
   use Phoenix.Component
 
   alias LanternUI.Class
+  alias LanternUI.Components.Form
+  alias LanternUI.Components.Icon
 
   attr(:title, :string, required: true, doc: "Page heading.")
   attr(:subtitle, :string, default: nil, doc: "One supporting line under the title.")
@@ -214,6 +218,83 @@ defmodule LanternUI.Components.Settings do
         </div>
       </div>
     </section>
+    """
+  end
+
+  @doc """
+  One setting that saves by itself: a label, a line of help and the control, in its own form.
+
+      <.setting
+        for="digest"
+        label="Weekly digest"
+        help="Every Monday at 9."
+        on_change="save-setting"
+        saved={@saved == "digest"}
+        error={@errors["digest"]}
+      >
+        <.switch id="digest" name="digest" checked={@settings.digest} />
+      </.setting>
+
+  The event is an ordinary form change:
+
+      def handle_event("save-setting", %{"_target" => [name]} = params, socket) do
+        case Settings.save(socket.assigns.settings, name, params[name]) do
+          {:ok, settings} -> {:noreply, assign(socket, settings: settings, saved: name, errors: %{})}
+          {:error, message} -> {:noreply, assign(socket, saved: nil, errors: %{name => message})}
+        end
+      end
+
+  The row hides its message while the next change is on its way. For a text field, put
+  `phx-debounce="blur"` on the field, so it saves when people leave it.
+  """
+  attr(:for, :string, required: true, doc: "The `id` of the control inside.")
+  attr(:label, :string, required: true, doc: "What the setting is.")
+  attr(:help, :string, default: nil, doc: "One line under the label.")
+  attr(:on_change, :any, required: true, doc: "Event for a change, with the control's `name`.")
+  attr(:saved, :boolean, default: false, doc: "True for the row that was just saved.")
+  attr(:error, :string, default: nil, doc: "Why it was not saved.")
+  attr(:disabled, :boolean, default: false, doc: "People can see the value but not change it.")
+  attr(:disabled_reason, :string, default: nil, doc: "Why they cannot. Shows while `disabled`.")
+  attr(:class, :any, default: nil, doc: "Extra classes.")
+  attr(:rest, :global, doc: "Form attributes, such as `phx-target`.")
+  slot(:inner_block, required: true, doc: "One control, with `for` as its `id`.")
+
+  # A reconnect must not save again, so the form is not recovered.
+  def setting(assigns) do
+    assigns =
+      assign(
+        assigns,
+        :notes,
+        Enum.filter([assigns.help, assigns.disabled && assigns.disabled_reason], & &1)
+      )
+
+    ~H"""
+    <form
+      id={"#{@for}-setting"}
+      class={Class.merge(["lui-setting", @class])}
+      phx-change={@on_change}
+      phx-submit={@on_change}
+      phx-auto-recover="ignore"
+      {@rest}
+    >
+      <div class="lui-setting-text">
+        <label class="lui-setting-label" for={@for}>{@label}</label>
+        <div :if={@notes != []} id={"#{@for}-setting-help"} class="lui-settings-section-desc">
+          <p :for={note <- @notes}>{note}</p>
+        </div>
+      </div>
+      <div class="lui-setting-status" role="status">
+        <Form.error :if={@error}>{@error}</Form.error>
+        <span :if={@saved && !@error}><Icon.icon name="check" /> Saved</span>
+      </div>
+      <fieldset
+        disabled={@disabled}
+        aria-label={@label}
+        aria-describedby={if @notes != [], do: "#{@for}-setting-help"}
+      >
+        {render_slot(@inner_block)}
+      </fieldset>
+    </form>
     """
   end
 
