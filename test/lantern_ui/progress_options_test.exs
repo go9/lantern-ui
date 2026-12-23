@@ -52,6 +52,16 @@ defmodule LanternUI.ProgressOptionsTest do
     assert width(doc(value: 5, max: 0)) == ["width: 0%"]
   end
 
+  test "a value may have a fraction, and only a finished bar is full" do
+    doc = doc(value: 33.5)
+    assert root(doc, "aria-valuenow") == ["33.5"]
+    assert width(doc) == ["width: 33%"]
+    assert width(doc(value: 0.4, max: 0.5)) == ["width: 80%"]
+    assert width(doc(value: 999, max: 1000)) == ["width: 99%"]
+    assert width(doc(value: 1.5, max: 1.5)) == ["width: 100%"]
+    assert root(doc(shape: "ring", value: 1.5, max: 3, label: "Used"), "aria-valuenow") == ["1.5"]
+  end
+
   test "without a value, or when told to, the bar moves and claims no amount" do
     for extra <- [[], [value: 50, indeterminate: true]] do
       doc = doc(extra ++ [shimmer: true])

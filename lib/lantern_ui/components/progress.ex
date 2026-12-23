@@ -6,6 +6,8 @@ defmodule LanternUI.Components.Progress do
 
   alias LanternUI.Class
 
+  defp word(:progress), do: "Progress"
+
   # The ring is a circle of radius 14.
   @circumference 2 * :math.pi() * 14
 
@@ -22,8 +24,8 @@ defmodule LanternUI.Components.Progress do
   A ring with no `label` and no text is decoration, hidden from screen readers.
   """
   attr(:shape, :string, default: "bar", values: ~w(bar ring), doc: "A track or a circle.")
-  attr(:value, :integer, default: nil, doc: "Amount done, from 0 to `max`.")
-  attr(:max, :integer, default: nil, doc: "Amount that is all of it. 100 when not given.")
+  attr(:value, :any, default: nil, doc: "Amount done, a number from 0 to `max`.")
+  attr(:max, :any, default: nil, doc: "Amount that is all of it. 100 when not given.")
 
   attr(:indeterminate, :boolean,
     default: false,
@@ -82,7 +84,7 @@ defmodule LanternUI.Components.Progress do
       data-size={@size}
       data-color={@color}
       role={@named? && "progressbar"}
-      aria-label={@named? && (@label || "Progress")}
+      aria-label={@named? && (@label || word(:progress))}
       aria-valuemin={@named? && 0}
       aria-valuemax={@named? && @max_now}
       aria-valuenow={@named? && @value_now}
@@ -105,7 +107,7 @@ defmodule LanternUI.Components.Progress do
 
     width =
       unless moving?,
-        do: "width: #{div(assigns.value_now * 100, max(assigns.max_now, 1))}%"
+        do: "width: #{percent(assigns.value_now, assigns.max_now)}%"
 
     assigns = assign(assigns, moving?: moving?, width: width)
 
@@ -113,7 +115,7 @@ defmodule LanternUI.Components.Progress do
     <div
       class={Class.merge(["lui-progress", @class])}
       role="progressbar"
-      aria-label={@label || "Progress"}
+      aria-label={@label || word(:progress)}
       aria-valuemin="0"
       aria-valuemax={@max_now}
       aria-valuenow={!@moving? && @value_now}
@@ -127,4 +129,8 @@ defmodule LanternUI.Components.Progress do
     </div>
     """
   end
+
+  # Rounded down, so only a finished task looks full.
+  defp percent(_value, max) when max == 0, do: 0
+  defp percent(value, max), do: trunc(value * 100 / max)
 end

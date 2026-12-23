@@ -4821,6 +4821,7 @@ a.lui-waterfall-lane-inner:focus-visible {
   stroke-linecap: round;
 }
 .lui-progress-ring-label {
+  overflow-wrap: anywhere;
   font-size: var(--lantern-text-sm);
   color: var(--lantern-fg-muted);
 }
