@@ -1,10 +1,17 @@
 // The questions and forms of LanternUI.Agent: what a person typed, picked and opened is theirs.
 import assert from "node:assert/strict"
 import test from "node:test"
+import { readFileSync } from "node:fs"
 import { keydown, mountHook, sleep, type } from "./helpers/dom.mjs"
 import hooks from "../../priv/static/lantern_ui_agent.js"
 
-const { LanternAgentApproval, LanternAgentChoices, LanternAgentAsk, LanternAgentAsks, LanternAgentCredentials } = hooks
+const { LanternAgentApproval, LanternAgentExpired, LanternAgentChoices, LanternAgentAsk, LanternAgentAsks, LanternAgentCredentials } = hooks
+
+// jsdom has none.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  disconnect() {}
+}
 
 const drive = async (hook, html, fn) => {
   const h = mountHook(hook, html)
@@ -20,10 +27,14 @@ const drive = async (hook, html, fn) => {
     h.hook.updated?.()
   }
   globalThis.Event = h.window.Event
+  globalThis.getComputedStyle = h.window.getComputedStyle
   h.$ = (selector) => h.el.querySelector(selector)
   try {
     await fn(h)
   } finally {
+    h.hook.destroyed?.()
+    h.hook.destroyed = null
+    await sleep(60) // the focus is put somewhere a moment later
     h.unmount()
   }
 }
@@ -41,11 +52,12 @@ const submit = (form, submitter) => {
 const section = (id, content) => `<section id="c-${id}" tabindex="-1" hidden>${content}</section>`
 const radios = (name) =>
   ["x", "y"].map((v) => `<label class="lui-agent-choice"><input type="radio" name="${name}" value="${v}"></label>`).join("")
-const card = (pages) => `<form id="c">
+const card = (pages) => `<form id="c" tabindex="-1">
+  <button type="button" class="lui-agent-approval-dismiss"></button>
   <div class="lui-agent-approval-pages">${pages}</div>
   <div class="lui-agent-approval-pager">
     <button type="button" data-step="back"></button><span class="lui-agent-approval-count">1/3</span>
-    <button type="button" data-step="on"></button><span class="lui-agent-approval-status"></span></div>
+    <button type="button" data-step="on"></button><span role="status"></span></div>
   <button type="button" data-step="skip" class="lui-agent-approval-skip"></button>
   <button type="button" data-step="next" class="lui-agent-approval-next"></button>
   <button type="submit" class="lui-agent-approval-send"></button></form>`
@@ -59,7 +71,7 @@ test("LanternAgentApproval turns the pages and says where it is", () =>
     click(h.$("[data-step=on]"))
     assert.equal(shown(h), "c-b")
     assert.equal(h.$(".lui-agent-approval-count").textContent, "2/3")
-    assert.equal(h.$(".lui-agent-approval-status").textContent, "2 of 3")
+    assert.equal(h.$("[role=status]").textContent, "2 of 3")
     click(h.$("[data-step=skip]"))
     assert.equal(shown(h), "c-c")
     assert.equal(h.document.activeElement.id, "c-c")
@@ -104,6 +116,26 @@ test("LanternAgentApproval lets the server write a new value", () =>
     assert.equal(h.$("[name=b]").value, "Plum")
   }))
 
+test("LanternAgentApproval keeps the text when a new id makes a new field", () =>
+  drive(LanternAgentApproval, card(section("a", radios("a") + `<input name="b">`)), (h) => {
+    h.$("[value=y]").checked = true
+    type(h.$("[name=b]"), "Peach")
+    h.patch((el) => (el.querySelector("#c-a").innerHTML = radios("a") + `<input name="b">`))
+    assert.equal(h.$("[name=b]").value, "Peach")
+    assert.deepEqual([h.$("[value=x]").checked, h.$("[value=y]").checked], [false, true])
+  }))
+
+test("LanternAgentApproval: the focus goes to the next question, then to the card", () =>
+  drive(LanternAgentApproval, three, async (h) => {
+    h.$("[name=a]").focus()
+    h.patch((el) => el.querySelector("#c-a").remove())
+    await sleep(70)
+    assert.equal(h.document.activeElement.id, "c-b")
+    h.patch((el) => el.querySelector(".lui-agent-approval-pages").remove())
+    await sleep(70)
+    assert.equal(h.document.activeElement, h.el)
+  }))
+
 test("LanternAgentApproval goes on after a click on a choice, not after an arrow key, and never sends", () =>
   drive(LanternAgentApproval, three, async (h) => {
     let sent = 0
@@ -124,9 +156,68 @@ test("LanternAgentApproval goes on after a click on a choice, not after an arrow
     await sleep(550)
     assert.equal(shown(h), "c-c")
     assert.equal(sent, 0)
-    click(h.$("[data-step=skip]"))
-    assert.equal(sent, 1)
   }))
+
+test("LanternAgentApproval: Skip on the last page closes the card and sends nothing", () =>
+  drive(LanternAgentApproval, three, (h) => {
+    let [sent, closed] = [0, 0]
+    h.el.requestSubmit = () => sent++
+    h.$(".lui-agent-approval-dismiss").addEventListener("click", () => closed++)
+    for (const _ of [1, 2]) click(h.$("[data-step=skip]"))
+    assert.deepEqual([shown(h), sent, closed], ["c-c", 0, 0])
+    click(h.$("[data-step=skip]"))
+    assert.deepEqual([shown(h), sent, closed], ["c-c", 0, 1])
+  }))
+
+const request = `<form tabindex="-1"><div class="lui-agent-reveal"><div></div></div><p></p><a href="#x"></a><input name="note">
+  <button name="answer" value="decline"></button><button name="answer" value="approve"></button></form>`
+
+test("LanternAgentExpired: Enter approves from the card and its field, once, and Escape does nothing", () =>
+  drive(LanternAgentExpired, request, (h) => {
+    const sent = []
+    h.el.requestSubmit = (button) => sent.push(button.value)
+    for (const target of [h.el, h.$("p"), h.$("input")]) assert.ok(keydown(target, "Enter").defaultPrevented)
+    assert.deepEqual(sent, ["approve", "approve", "approve"])
+    for (const target of [h.$("a"), h.$("[value=decline]"), h.$("[value=approve]")])
+      assert.ok(!keydown(target, "Enter").defaultPrevented, "a control does what it does")
+    for (const init of [{ repeat: true }, { metaKey: true }, { shiftKey: true }, { isComposing: true }]) keydown(h.el, "Enter", init)
+    keydown(h.el, "Escape")
+    keydown(h.document.body, "Enter")
+    h.$("[value=approve]").disabled = true
+    keydown(h.el, "Enter")
+    assert.equal(sent.length, 3)
+  }))
+
+test("LanternAgentExpired: the focus stays on the card when its button goes, and never comes uninvited", () =>
+  drive(LanternAgentExpired, request, async (h) => {
+    h.patch((el) => el.querySelector("p").remove())
+    await sleep(70)
+    assert.equal(h.document.activeElement, h.document.body)
+    h.$("[value=approve]").focus()
+    h.patch((el) => el.querySelector("[value=approve]").remove())
+    await sleep(70)
+    assert.equal(h.document.activeElement, h.el)
+  }))
+
+// The app takes the whole card away.
+for (const [what, next, expected] of [["what the app names", "composer", "composer"], ["what is around it", "gone", "home"]])
+  test(`LanternAgentExpired: when the card goes, the focus goes to ${what}`, async () => {
+    const h = mountHook(LanternAgentExpired, `<main id="home"><div>${request}</div><input id="composer"></main>`, { rootId: "home" })
+    // The harness mounts on the root; mount again on the card itself.
+    h.hook.destroyed()
+    const el = h.document.querySelector("form")
+    el.dataset.focusNext = next
+    const hook = Object.assign(Object.create(LanternAgentExpired), { el })
+    hook.mounted()
+    el.querySelector("button").focus()
+    el.parentElement.remove()
+    hook.destroyed()
+    await sleep(70)
+    assert.equal(h.document.activeElement.id, expected)
+    h.document.activeElement.blur()
+    assert.ok(!h.document.querySelector("#home").hasAttribute("tabindex"))
+    h.unmount()
+  })
 
 test("LanternAgentApproval: Enter goes on, and only sends on the last page", () =>
   drive(LanternAgentApproval, three, (h) => {
@@ -166,6 +257,18 @@ test("LanternAgentAsk knows a file by what LiveView keeps of it", () =>
     assert.ok(h.$("button").disabled)
     h.patch((el) => el.querySelector("input").setAttribute("data-phx-active-refs", "0"))
     assert.ok(!h.$("button").disabled)
+  }))
+
+test("LanternAgentAsk does not send a file that was refused", () =>
+  drive(LanternAgentAsk, `<form><input type="file" aria-invalid="true" data-phx-active-refs="0"><button class="lui-agent-go"></button></form>`, (h) =>
+    assert.ok(h.$("button").disabled)))
+
+test("LanternAgentAsk keeps the focus when its buttons give way", () =>
+  drive(LanternAgentAsk, `<form tabindex="-1"><button class="lui-agent-go"></button></form>`, async (h) => {
+    h.$("button").focus()
+    h.patch((el) => el.querySelector("button").remove())
+    await sleep(70)
+    assert.equal(h.document.activeElement, h.el)
   }))
 
 test("LanternAgentAsk does not send a secret along with Dismiss", () =>
@@ -209,6 +312,33 @@ test("LanternAgentAsks: when the front question leaves, the next one comes and g
     assert.equal(h.document.activeElement, h.$("#b > div"))
   }))
 
+test("LanternAgentAsks: after the last question the focus goes to what the app names, or to what is said then", async () => {
+  for (const named of [true, false])
+    await drive(LanternAgentAsks, `<div><div class="lui-agent-asks-deck">${ask("a", 0)}</div><input id="composer"></div>`, async (h) => {
+      if (named) h.el.dataset.focusNext = "composer"
+      h.$("[name=a]").focus()
+      h.patch((el) => {
+        el.querySelector("#a").setAttribute("data-leaving", "")
+        el.firstElementChild.insertAdjacentHTML("beforeend", `<div class="lui-agent-asks-empty" tabindex="-1"></div>`)
+      })
+      await sleep(200)
+      assert.equal(h.document.activeElement, h.$(named ? "#composer" : ".lui-agent-asks-empty"))
+    })
+})
+
+test("LanternAgentAsks takes Escape before a dialog around it, and only while it has something to fold", () =>
+  drive(LanternAgentAsks, deck, (h) => {
+    let closed = 0
+    h.document.addEventListener("keydown", () => closed++, true)
+    keydown(h.$("[name=a]"), "Escape")
+    assert.deepEqual([h.el.hasAttribute("data-folded"), closed], [true, 0])
+    keydown(h.$(".lui-agent-asks-pill"), "Escape")
+    assert.equal(closed, 1)
+    h.hook.destroyed()
+    keydown(h.$("[name=a]"), "Escape")
+    assert.equal(closed, 2)
+  }))
+
 test("LanternAgentAsks folds away with the arrow and Escape, and a patch leaves it folded", () =>
   drive(LanternAgentAsks, deck, (h) => {
     const folded = () => h.el.hasAttribute("data-folded")
@@ -227,6 +357,37 @@ const key = (name, data) =>
   `<div class="lui-agent-credential-key" ${data}><input name="${name}"></div>`
 const keys = `<form data-state="editing">${key("token", `data-prefix="xoxb-"`)}${key("secret", `data-pattern="[a-f0-9]{4}"`)}
   <button name="action" value="replace"></button></form>`
+test("LanternAgentCredentials leaves Enter to the form", () =>
+  drive(LanternAgentCredentials, keys, (h) => assert.ok(!keydown(h.$("input"), "Enter").defaultPrevented)))
+
+test("LanternAgentCredentials keeps the focus while the keys are tried", () =>
+  drive(LanternAgentCredentials, keys.replace("<form", `<form tabindex="-1"`), async (h) => {
+    h.$("button").focus()
+    h.patch((el) => {
+      el.dataset.state = "checking"
+      el.querySelector("button").remove()
+    })
+    await sleep(70)
+    assert.equal(h.document.activeElement, h.el)
+  }))
+
+test("LanternAgentCredentials: after Replace the focus waits for the first field, and goes nowhere before", () =>
+  drive(LanternAgentCredentials, keys.replace("<form", `<form tabindex="-1"`).replace("editing", "connected"), async (h) => {
+    h.$("button").focus()
+    submit(h.el, h.$("button"))
+    const seen = []
+    h.document.addEventListener("focusin", ({ target }) => seen.push(target.name || target.tagName))
+    h.$("input").style.visibility = "hidden" // the fold still opens
+    h.patch((el) => {
+      el.dataset.state = "editing"
+      el.querySelector("button").remove()
+    })
+    await sleep(70)
+    h.$("input").style.visibility = ""
+    await sleep(70)
+    assert.deepEqual(seen, ["token"])
+  }))
+
 const paste = (h, name, text) => {
   const event = new h.window.Event("paste", { bubbles: true, cancelable: true })
   event.clipboardData = { getData: () => text }
@@ -265,6 +426,7 @@ test("LanternAgentCredentials sends no keys with Cancel", () =>
 
 test("LanternAgentCredentials: after a refusal the focus is on the wrong key, until it changes", () =>
   drive(LanternAgentCredentials, keys, async (h) => {
+    h.$("[name=token]").focus()
     type(h.$("[name=secret]"), "no")
     submit(h.el)
     h.patch((el) => el.querySelector("[name=secret]").setAttribute("aria-invalid", "true"))
@@ -276,3 +438,14 @@ test("LanternAgentCredentials: after a refusal the focus is on the wrong key, un
     h.patch()
     assert.ok("edited" in dataset)
   }))
+
+// jsdom has no layout, so these read the rules.
+const css = (name) => readFileSync(new URL(`../../assets/agent/${name}.css`, import.meta.url), "utf8")
+test("agent_ask has a width of its own in a dialog or a column that fits its content", () => {
+  const boxes = css("agent_ask").match(/[^}]*\{[^}]*container-type: inline-size[^}]*\}/g)
+  assert.equal(boxes.length, 2)
+  for (const box of boxes) assert.match(box, /contain-intrinsic-inline-size: min\(30rem, 75vw\)/)
+})
+test("approval_expired: long buttons go below the countdown", () => {
+  assert.match(css("approval_expired"), /\.lui-agent-expired-foot \{[^}]*flex-wrap: wrap/)
+})
