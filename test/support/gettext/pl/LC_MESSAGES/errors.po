@@ -1,0 +1,10 @@
+msgid ""
+msgstr ""
+"Language: pl\n"
+"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+msgid "should be at least %{count} character(s)"
+msgid_plural "should be at least %{count} character(s)"
+msgstr[0] "co najmniej %{count} znak"
+msgstr[1] "co najmniej %{count} znaki"
+msgstr[2] "co najmniej %{count} znaków"

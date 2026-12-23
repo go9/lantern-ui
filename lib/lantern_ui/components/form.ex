@@ -20,10 +20,8 @@ defmodule LanternUI.Components.Form do
       </.form>
 
   A field shows its errors once it was used. `type="textarea"` and `type="checkbox"` render
-  `textarea/1` and `checkbox/1`; for a select, call `select/1`. To translate errors with
-  your gettext function:
-
-      config :lantern_ui, :translate_error, {MyAppWeb.CoreComponents, :translate_error}
+  `textarea/1` and `checkbox/1`; for a select, call `select/1`. For errors in another
+  language, see "Other languages" in `LanternUI`.
 
   ## Money
 
@@ -410,7 +408,7 @@ defmodule LanternUI.Components.Form do
   # carry values that cannot be stringified — a unique-constraint error ships
   # `[:email]`, and `to_string([:email])` raises ArgumentError. That crashed
   # every "email has already been taken" render.
-  @doc "Fills the `%{count}` style placeholders of a changeset error. The default translator."
+  @doc "Fills the `%{count}` style placeholders of a changeset error. What a `field` uses without Gettext."
   def translate_error({msg, opts}) do
     Enum.reduce(opts, msg, fn {key, value}, acc ->
       String.replace(acc, "%{#{key}}", fn _ -> to_string(value) end)

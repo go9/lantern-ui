@@ -124,7 +124,7 @@ defmodule LanternUI.Charts do
     doc: "The values as a table: for screen readers only, or also under a button for everyone."
   )
 
-  attr(:empty_message, :string,
+  attr(:empty, :string,
     default: nil,
     doc: "Shown when there is nothing to draw. Without it: `No data`."
   )
@@ -183,7 +183,7 @@ defmodule LanternUI.Charts do
         grid={@grid}
         axes={@axes}
         disclosure={one_of(:data_table, @data_table) == "disclosure"}
-        empty_message={@empty_message || Shared.translate("No data")}
+        empty={@empty || Shared.translate("No data")}
       />
     </div>
     """
@@ -241,7 +241,7 @@ defmodule LanternUI.Charts do
 
   defp content(%{chart: nil} = assigns) do
     ~H"""
-    <div class="lui-time-series-chart__empty">{@empty_message}</div>
+    <div class="lui-time-series-chart__empty">{@empty}</div>
     """
   end
 
@@ -702,7 +702,7 @@ defmodule LanternUI.Charts do
 
   attr(:zero_baseline, :boolean, default: true, doc: "Start the axis at zero.")
 
-  attr(:empty_message, :string,
+  attr(:empty, :string,
     default: nil,
     doc: "Shown when there are no points. Without it: `No data`."
   )
@@ -727,7 +727,7 @@ defmodule LanternUI.Charts do
       baseline={if @zero_baseline, do: "zero", else: "auto"}
       height={@height}
       value_format={@value_format}
-      empty_message={@empty_message}
+      empty={@empty}
       aria_label={@aria_label}
       class={@class}
       {@rest}
@@ -750,7 +750,7 @@ defmodule LanternUI.Charts do
   attr(:height, :integer, default: 200, doc: "Height of the plot in pixels.")
   attr(:value_format, :any, default: :number, doc: "As in `time_series_chart/1`.")
 
-  attr(:empty_message, :string,
+  attr(:empty, :string,
     default: nil,
     doc: "Shown when there are no points. Without it: `No data`."
   )
@@ -790,7 +790,7 @@ defmodule LanternUI.Charts do
       curve="monotone"
       height={@height}
       value_format={@value_format}
-      empty_message={@empty_message}
+      empty={@empty}
       aria_label={@aria_label}
       class={@class}
       {@rest}

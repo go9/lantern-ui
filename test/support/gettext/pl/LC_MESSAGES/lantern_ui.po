@@ -1,0 +1,10 @@
+msgid ""
+msgstr ""
+"Language: pl\n"
+"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+msgid "%{count} selected"
+msgid_plural "%{count} selected"
+msgstr[0] "Zaznaczono %{count} element"
+msgstr[1] "Zaznaczono %{count} elementy"
+msgstr[2] "Zaznaczono %{count} elementów"

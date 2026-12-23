@@ -8,7 +8,7 @@ The compiler warns about each removed attribute or slot, and about a removed val
 write it as a plain string. What still works until 1.0 warns too.
 
 An optional attribute that is `nil` has its default. The words that Lantern writes itself, such as
-"Close", can be translated: see `config :lantern_ui, :translate` in the `LanternUI` module.
+"Close", can be translated: see "Other languages" in the `LanternUI` module.
 
 ### One name for one thing
 
@@ -36,6 +36,11 @@ around", also change the value: `x={true}` becomes `open={false}`, and `x={@y}` 
 | `board_column` | `collapsed` | `open`, **turns around** |
 | `code_block` | `folded` | `open`, **turns around** |
 | `agent_ask`, `approval_card`, `credential_setup` | `submit` | `submit_label` |
+| `select` | `search_no_results_text` | `no_results_text` |
+| `search` | `empty` | `no_results_text` |
+| `time_series_chart`, `area_chart`, `line_chart` | `empty_message` | `empty` |
+| `media_tile` | `empty_text` | `empty` |
+| `autocomplete` | `<:empty_state>` | `<:empty>` |
 | `agent_ask`, `alert_dialog`, `danger_zone_item`, `drop_zone`, `empty_state`, `list_row` | `<:action>` | `<:actions>` |
 
 ### Parts that are gone
@@ -207,7 +212,7 @@ What changed without a new attribute:
 | The hidden columns that a browser had saved | Nothing: people hide them once more |
 | `available_views` | `views` |
 | `info_modal_id` | A button in `:header_action` |
-| `apply_label`, `reset_label`, `clear_filters_label`, `expand_label`, `expanded_label`, `expand_aria_label`, `expanded_aria_label` | `config :lantern_ui, :translate` |
+| `apply_label`, `reset_label`, `clear_filters_label`, `expand_label`, `expanded_label`, `expand_aria_label`, `expanded_aria_label` | `config :lantern_ui, gettext: MyAppWeb.Gettext` |
 | `bordered` | `flush` for a table without a border |
 | `DataTable.sort_direction/2` | Your own `aria-sort`, in a table of your own |
 | The content of `table_placeholder_row` | `label`, `icon` and `kbd` |

@@ -9,16 +9,8 @@ defmodule LanternUI.AdditionsTranslateTest do
   alias Phoenix.LiveView.UploadConfig
   alias Phoenix.LiveView.UploadEntry
 
-  # Keeps the places for values, such as %{name}.
-  def shout(text),
-    do: Regex.replace(~r/%\{\w+\}|[^%]+/, text, &if(&1 =~ "%{", do: &1, else: String.upcase(&1)))
-
-  setup do
-    Application.put_env(:lantern_ui, :translate, {__MODULE__, :shout})
-    on_exit(fn -> Application.delete_env(:lantern_ui, :translate) end)
-  end
-
   test "the words of the smaller parts go through `translate`" do
+    LanternUI.TestGettext.use()
     file = %UploadEntry{ref: "1", upload_ref: "up", client_name: "7.7", client_size: 1}
     errors = [{"1", :external_client_failure}, {"up", :too_many_files}]
     upload = %UploadConfig{name: :f, ref: "up", accept: :any, max_entries: 2}
@@ -63,10 +55,10 @@ defmodule LanternUI.AdditionsTranslateTest do
     english =
       words
       |> Enum.join(" ")
-      |> String.replace(~r/%\{\w+\}/, "")
+      |> String.replace(~r{\[[^\]]*\]|%\{tag\}}, "")
       |> then(&Regex.scan(~r/[a-z]{2,}/, &1))
 
     assert english == []
-    assert Floki.attribute(doc, "li button", "aria-label") |> hd() == "REMOVE 4"
+    assert Floki.attribute(doc, "li button", "aria-label") |> hd() == "[Remove 4]"
   end
 end

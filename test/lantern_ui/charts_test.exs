@@ -414,7 +414,7 @@ defmodule LanternUI.ChartsTest do
       nothing = [%{label: "A", points: [%{x: 1, y: nil}]}]
 
       for series <- [[], nil, nothing] do
-        doc = chart(series: series, empty_message: "No sales yet", data_table: "disclosure")
+        doc = chart(series: series, empty: "No sales yet", data_table: "disclosure")
         assert text(doc, part("empty")) == ["No sales yet"]
         assert Floki.find(doc, "svg, table, details, [tabindex]") == []
       end

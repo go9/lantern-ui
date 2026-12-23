@@ -59,7 +59,7 @@ defmodule LanternUI.Dates do
 
   @doc "The words of the `:field` or the `:calendar` for the browser. English ones it has."
   def words(what) do
-    if Application.get_env(:lantern_ui, :translate),
+    if Application.get_env(:lantern_ui, :gettext),
       do: Enum.map_join(@words[what], "|", &translate/1)
   end
 

@@ -143,10 +143,16 @@ defmodule LanternUI.Agent.SidebarNav do
             <% end %>
           </div>
           <button
-            :for={part <- if(@collapsible, do: ~w(Collapse Expand), else: [])}
+            :for={
+              {part, label} <-
+                if(@collapsible,
+                  do: [{"collapse", "Collapse sidebar"}, {"expand", "Expand sidebar"}],
+                  else: []
+                )
+            }
             type="button"
-            data-part={String.downcase(part)}
-            aria-label={Shared.translate(part <> " sidebar")}
+            data-part={part}
+            aria-label={Shared.translate(label)}
           >
             <svg class="lui-icon" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M5.5 4h13A2.5 2.5 0 0 1 21 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5v-11A2.5 2.5 0 0 1 5.5 4zM8.5 4v16M16 9.5 13.5 12l2.5 2.5" />
@@ -216,7 +222,7 @@ defmodule LanternUI.Agent.SidebarNav do
               id={"#{@id}-empty"}
               role="status"
               phx-update="ignore"
-              data-text={Shared.translate("No %{list} found", list: String.downcase(@list_label))}
+              data-text={Shared.translate("No results")}
             >
             </p>
           </Parts.reveal>

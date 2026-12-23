@@ -402,6 +402,5 @@ defmodule LanternUI.Agent.TaskPlan do
   defp summary(done, total),
     do: Shared.translate("%{done} of %{total} steps", done: done, total: total)
 
-  defp count(1), do: Shared.translate("1 step")
-  defp count(n), do: Shared.translate("%{count} steps", count: n)
+  defp count(n), do: Shared.translate({"1 step", "%{count} steps"}, count: n)
 end

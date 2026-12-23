@@ -84,7 +84,7 @@ defmodule LanternUI.Agent.SidebarNavTest do
              )
 
     assert [_] = Floki.find(html, ~s(input[aria-label="Search tickets"]))
-    assert [_] = Floki.find(html, ~s([role=status][data-text="No tickets found"]))
+    assert [_] = Floki.find(html, ~s([role=status][data-text="No results"]))
     assert ["Filter"] = texts(html, ".lui-agent-sidebar-label u")
     assert ["Mine"] = texts(html, ".lui-agent-sidebar-head b")
     assert Floki.find(html, ".lui-dropdown") == []

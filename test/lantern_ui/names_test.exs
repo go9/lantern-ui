@@ -31,5 +31,8 @@ defmodule LanternUI.NamesTest do
   defp old?(component, :expanded), do: component != :data_table
   # How `type="money"` is posted.
   defp old?(component, :submit), do: component != :input
-  defp old?(_component, name), do: name in ~w(subtitle help folded expanded_ids)a
+
+  defp old?(_component, name),
+    do:
+      name in ~w(subtitle help folded expanded_ids empty_message empty_text search_no_results_text)a
 end

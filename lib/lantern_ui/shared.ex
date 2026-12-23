@@ -84,24 +84,17 @@ defmodule LanternUI.Shared do
 
   @doc """
   Unwraps a form field into `id`, `name`, `value` and `errors`. Errors show once the field was
-  used, translated by the app's `config :lantern_ui, :translate_error, {Module, :function}`.
+  used, in the language of the page: see `translate/2`.
   """
   def assign_field(%{field: %FormField{} = field} = assigns) do
     errors = if Component.used_input?(field), do: field.errors, else: []
-
-    {module, function} =
-      Application.get_env(
-        :lantern_ui,
-        :translate_error,
-        {LanternUI.Components.Form, :translate_error}
-      )
 
     Component.assign(assigns,
       field: nil,
       id: assigns.id || field.id,
       name: assigns.name || field.name,
       value: if(is_nil(assigns.value), do: field.value, else: assigns.value),
-      errors: Enum.map(errors, &apply(module, function, [&1]))
+      errors: Enum.map(errors, &error/1)
     )
   end
 
@@ -117,17 +110,33 @@ defmodule LanternUI.Shared do
   end
 
   @doc """
-  A text of the library itself, through the app's `config :lantern_ui, :translate`. `values` go in
-  the `%{name}` places of the translation.
+  A text of the library itself, in the language of the page when the app names its Gettext
+  module. `values` go in the `%{name}` places; one without a value stays, for the browser to
+  fill. With a `count`, a language can have a form for each number, and so can English:
+  `translate({"1 file", "%{count} files"}, count: 3)`.
   """
   def translate(text, values \\ []) do
-    text =
-      case Application.get_env(:lantern_ui, :translate) do
-        {module, function} -> apply(module, function, [text])
-        nil -> text
-      end
+    {one, many} = if is_tuple(text), do: text, else: {text, text}
 
-    Form.translate_error({text, values})
+    places =
+      for [place, name] <- Regex.scan(~r/%\{(\w+)\}/, many), do: {String.to_atom(name), place}
+
+    gettext("lantern_ui", one, many, Keyword.merge(places, values), values[:count])
+  end
+
+  # An app without Gettext has no such module.
+  @compile {:no_warn_undefined, Gettext}
+
+  # As the `translate_error` that Phoenix writes in an app.
+  defp error({text, values}), do: gettext("errors", text, text, values, values[:count])
+  defp error(text), do: text
+
+  defp gettext(domain, one, many, values, count) do
+    case Application.get_env(:lantern_ui, :gettext) do
+      nil -> Form.translate_error({if(count == 1, do: one, else: many), values})
+      app when is_integer(count) -> Gettext.dngettext(app, domain, one, many, count, values)
+      app -> Gettext.dgettext(app, domain, one, values)
+    end
   end
 
   @doc """

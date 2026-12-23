@@ -172,20 +172,19 @@ defmodule LanternUI.Agent.DiffTable do
         nil
 
       applied ->
-        changes |> Enum.count(&elem(&1, 1)) |> plural("1 edit applied", "%{count} edits applied")
+        Shared.translate({"1 edit applied", "%{count} edits applied"},
+          count: Enum.count(changes, &elem(&1, 1))
+        )
 
       true ->
-        for {kind, one, many} <- [
-              {"removed", "1 removal", "%{count} removals"},
-              {"added", "1 addition", "%{count} additions"}
+        for {kind, words} <- [
+              {"removed", {"1 removal", "%{count} removals"}},
+              {"added", {"1 addition", "%{count} additions"}}
             ],
             List.keymember?(changes, kind, 0) do
-          changes |> Enum.count(&(&1 == {kind, true})) |> plural(one, many)
+          Shared.translate(words, count: Enum.count(changes, &(&1 == {kind, true})))
         end
         |> Enum.join(" · ")
     end
   end
-
-  defp plural(1, one, _many), do: Shared.translate(one)
-  defp plural(count, _one, many), do: Shared.translate(many, count: count)
 end

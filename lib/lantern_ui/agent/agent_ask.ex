@@ -751,7 +751,7 @@ defmodule LanternUI.Agent.AgentAsk do
       |> assign(
         :label,
         assigns.label ||
-          Shared.translate(if(length(assigns.ask) == 1, do: "question", else: "questions"))
+          Shared.translate({"question", "questions"}, count: length(assigns.ask))
       )
 
     ~H"""

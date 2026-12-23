@@ -43,13 +43,13 @@ defmodule LanternUI.Components.Autocomplete do
   replies before its results are there should ignore the results of an older search, as
   `start_async/3` with one name does.
 
-  Use `:option` to show more than the label, and `:empty_state` to offer a way on:
+  Use `:option` to show more than the label, and `:empty` to offer a way on:
 
       <.autocomplete name="customer" options={@customers} on_search="search_customers">
         <:option :let={{name, id}}>{name} <small>{id}</small></:option>
-        <:empty_state>
+        <:empty>
           No such customer. <.button size="sm" phx-click="new_customer">Add one</.button>
-        </:empty_state>
+        </:empty>
       </.autocomplete>
   """
   attr(:field, Phoenix.HTML.FormField,
@@ -129,7 +129,7 @@ defmodule LanternUI.Components.Autocomplete do
   slot(:inner_prefix, doc: "Inside the control, before the text. For an icon.")
   slot(:inner_suffix, doc: "Inside the control, after the text.")
   slot(:option, doc: "Content of an option. Gets `{label, value}`.")
-  slot(:empty_state, doc: "Replaces `no_results_text`.")
+  slot(:empty, doc: "Replaces `no_results_text`.")
 
   def autocomplete(%{field: %Phoenix.HTML.FormField{}} = assigns),
     do: assigns |> Shared.assign_field() |> autocomplete()
@@ -244,11 +244,11 @@ defmodule LanternUI.Components.Autocomplete do
           <div
             class="lui-select-noresults"
             data-part="no-results"
-            data-text={@empty_state == [] && @no_results}
+            data-text={@empty == [] && @no_results}
             role="status"
             hidden
           >
-            {if @empty_state == [], do: @no_results, else: render_slot(@empty_state)}
+            {if @empty == [], do: @no_results, else: render_slot(@empty)}
           </div>
         </div>
       </div>

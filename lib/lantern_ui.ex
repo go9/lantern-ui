@@ -30,16 +30,18 @@ defmodule LanternUI do
   ## Other languages
 
   The words that Lantern writes itself, such as "Close" and the names of the months, are English.
-  Name a function that gets such a text and returns it in the language of the page:
+  For another language, name the Gettext module of your app in `config/config.exs`:
 
-      config :lantern_ui, :translate, {MyAppWeb.CoreComponents, :translate_ui}
+      config :lantern_ui, gettext: MyAppWeb.Gettext
 
-      def translate_ui(text), do: Gettext.gettext(MyAppWeb.Gettext, text)
+  Lantern then shows them in the language of the page, from the domain `lantern_ui`, and the
+  errors of a form field from the domain `errors`, where Phoenix has them. All its words are in one
+  file. Copy it, make the files of your languages, and translate those:
 
-  `mix gettext.extract` cannot see these texts, so add them yourself: those that
-  `LanternUI.Components.DatePicker` lists, and the ones this prints:
+      cp deps/lantern_ui/priv/gettext/lantern_ui.pot priv/gettext/
+      mix gettext.merge priv/gettext --locale de
 
-      grep -rhoE 'translate\("[^"]+"' deps/lantern_ui/lib | sort -u
+  Do both again after an update of Lantern, to get the new words.
 
   An attribute such as `save_label` of `settings_form` replaces one of them in one place.
   """

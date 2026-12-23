@@ -34,6 +34,8 @@ defmodule LanternUI.MixProject do
     [
       {:phoenix_live_view, "~> 1.1 and >= 1.1.18"},
       {:jason, "~> 1.0"},
+      # Only an app that translates Lantern's words needs it: see `LanternUI`.
+      {:gettext, "~> 0.26 or ~> 1.0", optional: true},
       {:floki, ">= 0.30.0", only: :test},
       # live_isolated/2 needs it
       {:lazy_html, ">= 0.1.0", only: :test},
