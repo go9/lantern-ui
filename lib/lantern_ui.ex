@@ -144,6 +144,7 @@ defmodule LanternUI do
     shortcut: LanternUI.Components.Shortcut,
     tags_input: LanternUI.Components.TagsInput,
     file_upload: LanternUI.Components.FileUpload,
+    filter_bar: LanternUI.Components.FilterBar,
     toggle_group: LanternUI.Components.ToggleGroup
   }
 

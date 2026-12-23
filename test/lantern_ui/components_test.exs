@@ -231,6 +231,7 @@ defmodule LanternUI.ComponentsTest do
                :empty_state,
                :evidence_badge,
                :file_upload,
+               :filter_bar,
                :flow_canvas,
                :form,
                :funnel_line,

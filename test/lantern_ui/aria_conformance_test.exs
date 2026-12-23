@@ -84,6 +84,7 @@ defmodule LanternUI.ARIAConformanceTest do
   alias LanternUI.Components.Switch
   alias LanternUI.Components.Table
   alias LanternUI.Components.Tabs
+  alias LanternUI.Components.FilterBar
   alias LanternUI.Components.TagsInput
   alias LanternUI.Components.Textarea
   alias LanternUI.Components.ToggleGroup
@@ -766,6 +767,17 @@ defmodule LanternUI.ARIAConformanceTest do
           on_cancel="cancel"
           label="Files"
         />
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "filter_bar: a combobox over its list, and named buttons" do
+      render(fn assigns ->
+        ~H"""
+        <FilterBar.filter_bar on_change="filter">
+          <:filter key="status" label="Status" options={["Open", "Closed"]} value="Open" multiple />
+        </FilterBar.filter_bar>
         """
       end)
       |> assert_conformant()

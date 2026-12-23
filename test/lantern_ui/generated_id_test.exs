@@ -102,6 +102,9 @@ defmodule LanternUI.GeneratedIdTest do
       </section>
       <section data-case="shortcut"><.shortcut key="c" phx-value-n={@tick} /></section>
       <section data-case="tags input">
+        <.filter_bar :for={v <- ["a", "b"]} on_change="x">
+          <:filter key="k" label={"F #{@tick}"} options={["a"]} value={@tick > 0 && v} />
+        </.filter_bar>
         <.tags_input name="t" label={"T #{@tick}"} value={["#{@tick}"]} />
       </section>
       <section data-case="file upload">

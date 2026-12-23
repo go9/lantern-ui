@@ -30,6 +30,9 @@ defmodule LanternUI.AdditionsTranslateTest do
       <.copy_field value="1" label="3" secret />
       <.tags_input name="t" value={["4"]} />
       <.file_upload upload={@upload} on_cancel="x" />
+      <.filter_bar on_change="x">
+        <:filter key="1" label="2" options={["3"]} value="3" />
+      </.filter_bar>
       <.setting for="s" label="5" on_change="x" saved>6</.setting>
       <.alert_dialog id="d" confirm="7" on_confirm="x">
         <:title>8</:title>
@@ -40,7 +43,9 @@ defmodule LanternUI.AdditionsTranslateTest do
       """)
 
     doc = Floki.parse_document!(html)
-    names = ~w(aria-label data-copied-text data-failed-text data-added data-removed data-there)
+
+    names =
+      ~w(aria-label placeholder data-placeholder data-copied-text data-failed-text data-added data-removed data-there)
 
     words = [
       Floki.text(doc, sep: " ") | Enum.flat_map(names, &Floki.attribute(doc, "[#{&1}]", &1))

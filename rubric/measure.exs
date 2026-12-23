@@ -102,6 +102,7 @@ defmodule Rubric.Measure do
       {"flow_canvas", 39, one_box: %{n: "two"}, selected: %{v: "n3"}},
       {"copy_button", 0, value: %{n: "two"}},
       {"tags_input", 2, value: %{n: "two"}},
+      {"filter_bar", 21, value: %{n: "two"}},
       {"toggle_group", 0, value: %{n: "two"}},
       {"file_upload", 0, label: %{n: "two"}},
       {"shortcut", 0, value: %{n: "two"}},
@@ -518,6 +519,14 @@ defmodule Rubric.Measure do
 
   defp html("tags_input", assigns),
     do: ~H|<.tags_input name="tags" label="Tags" value={["bug", @n]} />|
+
+  defp html("filter_bar", assigns) do
+    ~H"""
+    <.filter_bar on_change="filter">
+      <:filter key="k" label="K" options={for i <- 1..20, do: {"Option #{i}", i}} value={@n} />
+    </.filter_bar>
+    """
+  end
 
   defp html("toggle_group", assigns) do
     ~H"""
