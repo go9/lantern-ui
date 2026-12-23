@@ -59,7 +59,7 @@ defmodule LanternUI.Components.FieldRows do
   slot(:empty, doc: "What to say when there are none.")
 
   def field_rows(assigns) do
-    assigns = assign(assigns, :rows, assigns.rows || [])
+    assigns = assigns |> assign(:rows, assigns.rows || []) |> Shared.put_target()
     %{field: field} = assigns
 
     count =
@@ -83,36 +83,26 @@ defmodule LanternUI.Components.FieldRows do
           <div class="lui-field-row">
             <input type="hidden" name={"#{@param}_sort][]"} value={row.index} />
             {render_slot(@row, row)}
-            <Button.button
+            <.remove
               :if={!@disabled}
-              type="button"
-              size="icon-sm"
-              variant="ghost"
-              aria-label={Shared.translate("Remove %{n}", n: row.index + 1)}
+              index={row.index}
               name={"#{@param}_drop][]"}
               value={row.index}
               phx-click={JS.dispatch("change")}
-            >
-              <Icon.icon name="trash" />
-            </Button.button>
+            />
           </div>
         </.inputs_for>
         <input type="hidden" name={"#{@param}_drop][]"} />
       <% else %>
         <div :for={{row, index} <- Enum.with_index(@rows)} class="lui-field-row">
           {render_slot(@row, row)}
-          <Button.button
+          <.remove
             :if={!@disabled && @on_remove}
-            type="button"
-            size="icon-sm"
-            variant="ghost"
-            aria-label={Shared.translate("Remove %{n}", n: index + 1)}
+            index={index}
             phx-click={@on_remove}
             phx-value-index={index}
-            phx-target={@rest[:"phx-target"]}
-          >
-            <Icon.icon name="trash" />
-          </Button.button>
+            phx-target={@target}
+          />
         </div>
       <% end %>
       <p :if={@count == 0 && @empty != []} class="lui-description">{render_slot(@empty)}</p>
@@ -126,11 +116,28 @@ defmodule LanternUI.Components.FieldRows do
         name={@param && "#{@param}_sort][]"}
         value={@param && "new"}
         phx-click={if @param, do: JS.dispatch("change"), else: @on_add}
-        phx-target={@rest[:"phx-target"]}
+        phx-target={@target}
       >
         <Icon.icon name="plus" /> {@add || Shared.translate("Add")}
       </Button.button>
     </div>
+    """
+  end
+
+  attr(:index, :integer, required: true)
+  attr(:rest, :global, include: ~w(name value))
+
+  defp remove(assigns) do
+    ~H"""
+    <Button.button
+      type="button"
+      size="icon-sm"
+      variant="ghost"
+      aria-label={Shared.translate("Remove %{n}", n: @index + 1)}
+      {@rest}
+    >
+      <Icon.icon name="x-mark" />
+    </Button.button>
     """
   end
 end

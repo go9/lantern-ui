@@ -108,11 +108,8 @@ defmodule LanternUI.Agent.TaskPlan do
     assigns =
       assigns
       |> Shared.put_id(assigns.id, "task-plan")
-      |> assign(
-        state: state,
-        live?: state in ~w(running waiting),
-        target: assigns.rest[:"phx-target"]
-      )
+      |> Shared.put_target()
+      |> assign(state: state, live?: state in ~w(running waiting))
       |> assign(at: at && at + 1, done: done, total: length(states))
       |> assign(:took, took(assigns))
 

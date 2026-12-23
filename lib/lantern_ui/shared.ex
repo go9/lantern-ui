@@ -49,6 +49,14 @@ defmodule LanternUI.Shared do
   def put_id(assigns, key, given, _prefix), do: Component.assign(assigns, key, given)
 
   @doc """
+  The caller's `phx-target` as `target`. LiveView marks all of `rest` as changed at every patch,
+  so each row that reads it there is sent again.
+  """
+  # shortcut: a target that changes later does not reach the parts that are there already.
+  # Assign it, at the price of those bytes, when somebody needs that.
+  def put_target(assigns), do: Map.put(assigns, :target, assigns.rest[:"phx-target"])
+
+  @doc """
   The id of a list item that people can open. Without a given id the client finds an item by its
   place in the list. So other `content` in this place gets another id, and what was open closes
   instead of staying open at the wrong item.
