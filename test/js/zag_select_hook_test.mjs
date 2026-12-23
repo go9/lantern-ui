@@ -213,12 +213,24 @@ describe("choosing", () => {
     }
   })
 
-  test("a form with phx-change gets it too, for a select outside of it with `form`", async () => {
-    const ctx = await start({}, (html) => `<form id="f" phx-change="x"></form>${html.replace('name="status"', 'name="status" form="f"')}`)
-    const { changes } = record(ctx)
-    await pick(ctx.el, "archived")
-    assert.deepEqual(changes, [["archived"]])
-  })
+  // LiveView 1.1 throws on an event whose target has no form, such as the form itself.
+  for (const [place, wrap] of [
+    ["in it", (html) => `<form phx-change="x">${html}</form>`],
+    ["outside of it", (html) => `<form id="f" phx-change="x"></form>${html.replaceAll(/name="status[^"]*"/g, '$& form="f"')}`],
+  ])
+    for (const multiple of [false, true])
+      test(`a form with phx-change gets one event, from a ${multiple ? "multiple " : ""}select ${place}, with the new value`, async () => {
+        const { el, window } = await start({ value: ["active"], multiple }, wrap)
+        const name = multiple ? "status[]" : "status"
+        const seen = []
+        for (const type of ["input", "change"])
+          window.addEventListener(type, ({ target }) => seen.push([type, target.name, target.form && new window.FormData(target.form).getAll(name)]))
+        await pick(el, "archived")
+        assert.deepEqual(seen, [["change", name, multiple ? ["active", "archived"] : ["archived"]]])
+        el.__lanternSelect.api.clearValue()
+        await sleep()
+        assert.deepEqual(seen.slice(1), [["change", name, multiple ? [] : [""]]])
+      })
 
   test("multiple keeps the list open, names the picks while they fit, and sends them", async () => {
     const ctx = await start({ value: [], multiple: true }, inForm)

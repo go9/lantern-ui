@@ -1702,7 +1702,7 @@ Shows one page of rows, with the controls that the slots and attributes ask for.
 - `card_layout` (:string, values: row, tile, default "row") — `tile` puts the checkbox and the row actions on top of the card, for cards with a picture.
 - `class` (:any) — Extra classes.
 - `clear_label` (:string) — Text of the button that selects nothing.
-- `column_settings` (:boolean, default false) — Adds a button to show and hide every column but the first.
+- `column_settings` (:boolean, default false) — Adds a button to show and hide every column but the main one.
 - `current_id` (:any) — Id of the row that the page is about.
 - `density` (:string, values: compact, comfortable, default "comfortable") — Height of the rows.
 - `excluded_ids` (:any, default []) — Ids left out of `all_matching?`.
@@ -1752,6 +1752,8 @@ Slots:
   - `sortable` — The header sorts by `field`.
   - `numeric` — Lines up numbers on the right.
   - `truncate` — One line, cut off at the end.
+  - `main` — The column that names the row, with its link and arrow.
+  - `hidden` — Not shown until people tick it.
   - `hide_below` — Hides the column when the table is narrower than `sm` (40rem), `md` (48) or `lg` (64).
   - `class` — Extra classes for the header.
   - `td_class` — Extra classes for the cells.
@@ -1779,7 +1781,7 @@ Slots:
   - `href` — Load a page, here or on another site.
 - `:row_action` — The end of each row, usually a `row_menu`.
 - `:row_detail` — Full width under a row that `row_expanded` opens.
-- `:stacked` — A line under the first cell when the table is narrower than 40rem.
+- `:stacked` — A line under the main cell when the table is narrower than 40rem.
 - `:stat` — A number in the overview.
   - `label` — What it counts.
   - `value` — The number.
@@ -2585,6 +2587,7 @@ The box around the rows.
 - `label` (:string) — Name for screen readers, without a heading above it.
 - `rest` (:global) — HTML attributes for the element that holds the rows.
 - `size` (:string, values: sm, md, lg, default "md") — Least height of a row: 36px, 40px or 44px.
+- `wrap` (:boolean, default false) — Titles and the lines under them go on to a next line, instead of ending in ….
 Slots:
 - `:empty` — One quiet line while there are no rows.
 - `:footer` — Under the rows, such as a button that loads more.

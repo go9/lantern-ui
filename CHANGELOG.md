@@ -95,6 +95,10 @@ All notable changes to this project are documented here. The format follows
 - Agent: `loading_state` shows the command that runs and when it was last heard.
 - `message_scroller`: `on_earlier` loads older messages at the top.
 - `LanternUI.open` and `LanternUI.close`: short names of `open_dialog` and `close_dialog`, which still work. They also open and close a popover, a select and an `editable`.
+- `toast_group` says when the connection to the server is lost.
+- `command`: `on_tab` does a second thing with the text.
+- `list_rows`: `wrap` shows long lines whole. `data_table`: any column can be the main one, and a column can start hidden.
+- The class `lui-link` for a link in text.
 
 ### Changed
 - `button`: `color` shows in every variant. An `outline` or `ghost` `danger` button has red text, and the outline a red border; it looked like a neutral one.
@@ -149,7 +153,6 @@ All notable changes to this project are documented here. The format follows
 - One skill, `lantern-page`, replaces `phoenix-page-design` and `lantern-recipes`. `mix lantern.install_skills` installs it for Claude and for other agents.
 - `llms.txt` starts with how to choose a page and its parts. The attributes of every component are in `llms-full.txt`.
 - `data_table`: a `:tab` replaces only the filters on the fields that the tabs use, and the others stay.
-- `action_bar` and `page_shell` with one action have no "…" menu.
 - `settings_page` needs no `title`, because `page_shell` shows it.
 - The words that a component writes itself are no longer the default of an attribute, so the translator gets every one of them.
 - `side_panel` starts open; `open={false}` hides it. `side_panel_section` replaces the inspector.
@@ -159,6 +162,9 @@ All notable changes to this project are documented here. The format follows
 - `modal` is at most 32rem wide by default. It was 28rem; `size="sm"` is that width.
 - An `alert` with `:actions` and no title is one line.
 - `progress`: the word of a part that has started stands out.
+- Lantern's CSS is in the layer `components`, so a Tailwind class on a component wins. Your own rules for bare tags, such as `button { … }`, belong in `@layer base`; see `docs/UPGRADING.md`.
+- `action_bar` and `page_shell`: the "…" menu has only the actions without a button in sight, and is gone when there are none.
+- `select`: `on_change` sends the id that you gave.
 
 ### Deprecated
 - `area_chart` and `line_chart`: use `time_series_chart`. `alert` `hide_close`, `stat_card` `href` inside the app, `sparkline` `color` and the chart's `select_event` and `hover_event` also warn; `docs/UPGRADING.md` says what to write.
@@ -232,6 +238,9 @@ All notable changes to this project are documented here. The format follows
 - `table` is as wide as its place, also in a flex row.
 - `select` follows an `aria-label` that changes on the server.
 - `phx-target` on `tree`, `select`, `popover`, `modal`, `sheet`, `tabs_list`, `accordion`, `autocomplete`, `message_scroller` and the charts sends their own events to that LiveComponent. They went to the page.
+- A row of tabs that scrolls keeps the open one in view.
+- A list or a board that scrolls no longer makes the page wider or longer than it is.
+- `select`: one change event for each choice. With LiveView 1.1 the second one raised an error.
 
 ## [0.12.0] - 2026-12-22
 

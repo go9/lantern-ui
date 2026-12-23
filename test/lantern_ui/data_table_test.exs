@@ -46,8 +46,8 @@ defmodule LanternUI.DataTableTest do
     do:
       entry(:col, Keyword.merge([label: "Name", field: :name, sortable: true], attrs), & &1.name)
 
-  defp age_col,
-    do: entry(:col, [label: "Age", field: :age, sortable: true, numeric: true], & &1.age)
+  defp age_col(attrs \\ []),
+    do: entry(:col, [label: "Age", field: :age, sortable: true, numeric: true] ++ attrs, & &1.age)
 
   defp html(attrs) do
     defaults = %{
@@ -664,6 +664,55 @@ defmodule LanternUI.DataTableTest do
       cells = Floki.attribute(doc, "[data-part=column-toggle]", "data-cell")
       assert cells == ["3", "4", "5"]
       assert text(doc, "tbody tr:first-child td:nth-child(#{hd(cells)})") == ["36"]
+    end
+
+    test "a hidden column is there, unticked, and the page hides it before any script" do
+      doc = doc(column_settings: true, col: [name_col(), age_col(hidden: true)])
+      assert Floki.find(doc, "[data-part=column-toggle][checked]") == []
+      assert text(doc, "td[data-hidden]") == ["36", "41"]
+      assert [_] = Floki.find(doc, "th[data-hidden]")
+      assert File.read!("assets/css/lantern_ui.css") =~ "display: var(--lui-dt-shown, none)"
+    end
+
+    test "a hidden column that nobody could show is an error" do
+      hidden = [name_col(), age_col(hidden: true)]
+      assert_raise ArgumentError, ~r/column_settings/, fn -> doc(col: hidden) end
+
+      assert_raise ArgumentError, ~r/main/, fn ->
+        doc(column_settings: true, col: [name_col(), age_col(hidden: true, main: true)])
+      end
+    end
+
+    test "the main column holds the link, the name, the second line and the arrow, and stays" do
+      main = [
+        col: [age_col(), name_col(main: true)],
+        column_settings: true,
+        row_navigate: &"/p/#{&1.id}",
+        stacked: [entry(:stacked, [], &"about #{&1.name}")]
+      ]
+
+      for depth <- [[], [row_depth: &(&1.id - 1)]] do
+        doc = doc(main ++ depth)
+
+        assert Floki.find(
+                 doc,
+                 "td:first-child a, td:first-child button, td:first-child .lui-dt-stacked"
+               ) == []
+
+        assert text(doc, "td:nth-child(2) .lui-dt-stacked") == ["about Ada", "about Alan"]
+
+        assert Floki.attribute(doc, "td:nth-child(2) > a", "aria-labelledby") == [
+                 "t-row-1-main",
+                 "t-row-2-main"
+               ]
+
+        assert [_] =
+                 Floki.find(doc, "td:nth-child(2)#t-row-1-main, td:nth-child(2) #t-row-1-main")
+
+        assert length(Floki.find(doc, "td:nth-child(2) [data-part=tree-toggle]")) == length(depth)
+        assert Floki.attribute(doc, "[data-part=column-toggle]", "data-column") == ["age"]
+        assert Floki.attribute(doc, "[data-part=column-toggle]", "data-cell") == ["1"]
+      end
     end
 
     test "cards have no columns to hide" do

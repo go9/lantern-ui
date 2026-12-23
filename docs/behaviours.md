@@ -228,8 +228,9 @@ of applied filters patch the URL at once.
 With several `:filter` slots the panel offers the fields to add. Nothing changes
 until "Apply filter" or Enter. Every filter is removed with its chip.
 
-`column_settings` adds a button that shows and hides every column but the first.
-The browser remembers the choice for each table `id`.
+`column_settings` adds a button that shows and hides every column but the main one,
+which is the first unless another `:col` has `main`. The browser remembers the choice
+for each table `id`. A `:col` with `hidden` starts hidden.
 
 ## Expandable data tables
 

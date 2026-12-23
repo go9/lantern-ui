@@ -206,10 +206,26 @@ const layout = async () => {
   await page.close()
 }
 
+// LiveView 1.1 throws on an event that comes from the form itself, so listen for errors too.
+const selects = async () => {
+  const page = await open("")
+  const errors = []
+  page.on("pageerror", (error) => errors.push(error.message))
+  for (const id of ["in", "out"]) {
+    await page.click(`#${id}`)
+    await (await page.waitForSelector(`[id="select:${id}-select:option:b"], #${id}-select [data-part=item][data-value=b]`, { visible: true })).click()
+    await settle(page)
+  }
+  assert.deepEqual(errors, [])
+  assert.equal(await page.$eval("#picked", (el) => el.textContent), '[[["in"], "b", "a"], [["out"], "b", "b"]]')
+  await page.close()
+}
+
 try {
   await (await open("")).close() // sets the session cookie that the other pages share
   await check("swatch, commas, slider number and fill follow the value", extras)
   await check("a control fits where it is put", layout)
+  await check("a select sends one change, in its form and outside of it", selects)
   const queue = Object.entries(checks).filter(([name]) => name.includes(process.argv[2] || ""))
   const worker = async () => {
     for (let next; (next = queue.shift()); ) await compare(next)

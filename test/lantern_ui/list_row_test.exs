@@ -113,6 +113,17 @@ defmodule LanternUI.ListRowTest do
     assert css =~ ~r/\.lui-list-row-id \{[^}]*max-width: 35%;[^}]*text-overflow: ellipsis;/
   end
 
+  test "with wrap, and in a row that is open, the lines go on instead" do
+    row = [%{__slot__: :inner_block, inner_block: fn _, _ -> "x" end}]
+    assert render_component(&list_rows/1, wrap: true, inner_block: row) =~ "data-wrap"
+    refute render_component(&list_rows/1, inner_block: row) =~ "data-wrap"
+
+    css = File.read!("assets/css/lantern_ui.css")
+    lines = ":is(.lui-list-row-line, .lui-list-row-subtitle)"
+    assert css =~ ~r/#{Regex.escape(".lui-list[data-wrap] #{lines}")}[^{]*\{ white-space: normal;/
+    assert css =~ "[open] > summary #{lines}"
+  end
+
   test "slots land in their columns" do
     assigns = %{}
 
