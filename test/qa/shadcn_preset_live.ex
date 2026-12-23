@@ -61,8 +61,6 @@ defmodule LanternUI.QA.ShadcnPresetLive do
             path="/shadcn_preset"
             search_field={:name}
             search_placeholder="Search projects"
-            show_checkboxes={false}
-            column_settings={false}
             pagination={false}
             active_view="table"
             row_navigate={fn row -> "/shadcn_preset?p=#{row.id}" end}

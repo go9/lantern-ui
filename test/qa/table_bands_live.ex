@@ -51,8 +51,6 @@ defmodule LanternUI.QA.TableBandsLive do
           meta={@meta}
           path="/table_bands"
           active_view={@view}
-          column_settings={false}
-          show_checkboxes={false}
           pagination={false}
         >
           <:col :let={row} field={:name} label="Project" sortable>{row.name}</:col>
