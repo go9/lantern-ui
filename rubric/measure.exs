@@ -85,7 +85,11 @@ defmodule Rubric.Measure do
       {"tree", 20, one_item: %{n: "two"}},
       {"loading_state", 0, label: %{n: "two"}},
       {"text", 0, text: %{n: "two"}},
-      {"thinking", 5, one_item: %{n: "two"}, state: %{v: "done"}}
+      {"thinking", 5, one_item: %{n: "two"}, state: %{v: "done"}},
+      {"diff_table", 10, one_item: %{n: "two"}, excluded: %{page: 2}},
+      {"filter_table", 10, one_item: %{n: "two"}, value: %{v: "done"}},
+      {"records_table", 50, one_item: %{n: "two"}, selected: %{page: 3}},
+      {"insight_cards", 2, one_item: %{n: "two"}}
     ]
   end
 
@@ -354,6 +358,71 @@ defmodule Rubric.Measure do
     <.shimmer>{@n}</.shimmer>
     <.entity_chip name={@n} />
     <.pill dot>{@n}</.pill>
+    """
+  end
+
+  defp html("diff_table", assigns) do
+    ~H"""
+    <.diff_table
+      id="dt"
+      title="Menu"
+      rows={for i <- 1..10, do: %{id: i, change: if(rem(i, 4) == 0, do: "added")}}
+      excluded={[@page * 4]}
+      on_toggle="toggle"
+    >
+      <:col :let={row} label="Flavor">{if row.id == 3, do: @n, else: "Flavor #{row.id}"}</:col>
+      <:col :let={row} label="Supplier">Supplier {row.id}</:col>
+    </.diff_table>
+    """
+  end
+
+  defp html("filter_table", assigns) do
+    ~H"""
+    <.filter_table
+      id="ft"
+      label="Tasks"
+      rows={for i <- 1..10, do: %{id: i, status: if(rem(i, 2) == 0, do: "done", else: "todo")}}
+      value={@v}
+      on_change="filter"
+    >
+      <:filter value="todo" color="warning">To do</:filter>
+      <:filter value="done" color="success">Done</:filter>
+      <:col :let={row} label="Task">{if row.id == 3, do: @n, else: "Task #{row.id}"}</:col>
+      <:col label="Status" />
+    </.filter_table>
+    """
+  end
+
+  defp html("records_table", assigns) do
+    ~H"""
+    <.records_table
+      id="rt"
+      label="Companies"
+      rows={for i <- 1..50, do: %{id: i, name: "Company #{i}"}}
+      selected={[@page]}
+      on_select="select"
+      on_sort="sort"
+    >
+      <:col :let={row} label="Company" key="name" sortable>{row.name}</:col>
+      <:col :let={row} label="Links">company-{row.id}.example.com</:col>
+      <:col :let={row} label="Note">{if row.id == 3, do: @n, else: "Note"}</:col>
+    </.records_table>
+    """
+  end
+
+  defp html("insight_cards", assigns) do
+    ~H"""
+    <.insight_cards id="ic">
+      <:card>
+        <p>{@n}</p>
+        <.insight_chart id="ic1" label="Trend">
+          <:series name="Mint" values={[3, 1, 4, 1, 5]} />
+        </.insight_chart>
+      </:card>
+      <:card>
+        <p>Two</p>
+      </:card>
+    </.insight_cards>
     """
   end
 

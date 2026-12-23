@@ -274,7 +274,7 @@ defmodule LanternUI.Agent.InsightCards do
           data-part={i}
           data-on={i == 0}
         >
-          <strong>{part.name}</strong>{render_slot(part)}
+          <strong>{part.name}</strong>{if part.inner_block, do: render_slot(part)}
         </div>
       </div>
     </div>

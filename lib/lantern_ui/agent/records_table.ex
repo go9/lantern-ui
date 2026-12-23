@@ -174,26 +174,15 @@ defmodule LanternUI.Agent.RecordsTable do
             </tr>
           </thead>
           <tbody>
-            <tr :for={row <- @rows} :key={row.id} id={"#{@id}-#{row.id}"}>
-              <th scope="row">
-                <div>
-                  <.box
-                    :if={@on_select}
-                    aria-label={"Select #{row.name}"}
-                    checked={to_string(row.id) in @chosen}
-                    phx-click={@on_select}
-                    phx-value-id={row.id}
-                  />
-                  <i aria-hidden="true">{String.first(row.name)}</i>
-                  <span>{render_slot(hd(@cols), row)}</span>
-                </div>
-              </th>
-              <td :for={col <- tl(@cols)}>
-                <span :if={pending?(col, row)} class="lui-agent-records-pending">Calculating…</span>
-                {if !pending?(col, row), do: render_slot(col, row)}
-              </td>
-              <td></td>
-            </tr>
+            <tr :for={row <- @rows} :key={row.id} id={"#{@id}-#{row.id}"} phx-no-format><th scope="row"><div><.box
+              :if={@on_select}
+              aria-label={"Select #{row.name}"}
+              checked={to_string(row.id) in @chosen}
+              phx-click={@on_select}
+              phx-value-id={row.id}
+            /><i aria-hidden="true">{String.first(row.name)}</i><span>{render_slot(hd(@cols), row)}</span></div></th><td
+              :for={col <- tl(@cols)}
+            ><span :if={pending?(col, row)} class="lui-agent-records-pending">Calculating…</span>{if !pending?(col, row), do: render_slot(col, row)}</td><td></td></tr>
           </tbody>
           <tfoot :if={@foot != []}>
             <tr>
@@ -263,6 +252,7 @@ defmodule LanternUI.Agent.RecordsTable do
     ~H"""
     <Popover.popover
       id={"#{@id}-#{@col.key}-menu"}
+      label={@col.label}
       class="lui-agent-records-menu lui-agent-records-config"
       on_change_client="lantern:records:menu"
     >
@@ -336,7 +326,7 @@ defmodule LanternUI.Agent.RecordsTable do
 
   defp box(assigns) do
     ~H"""
-    <label><input type="checkbox" {@rest} /><.icon name="check" /></label>
+    <label><input type="checkbox" {@rest} /></label>
     """
   end
 
@@ -388,7 +378,7 @@ defmodule LanternUI.Agent.RecordsTable do
   def records_setting(assigns) do
     ~H"""
     <div class={Class.merge(["lui-agent-records-setting", @class])} {@rest}>
-      <span>{@label}</span>{render_slot(@inner_block)}
+      <span>{@label}</span> {render_slot(@inner_block)}
     </div>
     """
   end

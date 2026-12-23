@@ -1,0 +1,96 @@
+defmodule LanternUI.Agent.InsightCardsTest do
+  use ExUnit.Case, async: true
+
+  import Phoenix.Component
+  import Phoenix.LiveViewTest, only: [rendered_to_string: 1]
+
+  alias LanternUI.Agent.InsightCards
+
+  defp parse(rendered), do: rendered |> rendered_to_string() |> Floki.parse_fragment!()
+
+  test "one card shows, and one card alone has no arrows" do
+    assigns = %{__changed__: nil}
+
+    html =
+      parse(~H"""
+      <InsightCards.insight_cards id="i">
+        <:card ask="Why?" on_ask="why">One</:card>
+        <:card id="mine">Two</:card>
+      </InsightCards.insight_cards>
+      """)
+
+    assert Floki.attribute(html, "article", "id") == ["i-card-0", "mine"]
+    assert Floki.attribute(html, "article[data-current]", "id") == ["i-card-0"]
+    assert Floki.attribute(html, "article button", "phx-click") == ["why"]
+    assert Floki.attribute(html, "[data-step]", "data-step") == ["-1", "1"]
+
+    html =
+      parse(~H"""
+      <InsightCards.insight_cards id={nil} title={nil} class={nil}>
+        <:card id={nil} ask={nil} on_ask={nil}>One</:card>
+      </InsightCards.insight_cards>
+      """)
+
+    assert Floki.find(html, "button") == []
+    assert Floki.attribute(html, "section", "aria-label") == ["Insights"]
+  end
+
+  defp chart(values, labels \\ nil, format \\ nil) do
+    assigns = %{__changed__: nil, values: values, labels: labels, format: format}
+
+    parse(~H"""
+    <InsightCards.insight_chart id="c" label="Cost" labels={@labels} format={@format} class={nil}>
+      <:series name="Ice" values={@values} color={nil} value={nil} tone={nil} />
+      <:series name="Cream" values={Enum.map(@values, &(&1 * 2))} color="danger" />
+    </InsightCards.insight_chart>
+    """)
+  end
+
+  defp plot(html, name), do: html |> Floki.attribute("[role=slider]", name) |> hd()
+
+  test "every point can be read, with its label and format" do
+    html = chart([1, 2, 3], ~w(Jan Feb Mar), &"$#{&1}")
+    assert plot(html, "aria-valuemax") == "2"
+    assert plot(html, "aria-valuetext") == "Mar, Ice $3, Cream $6"
+    assert Jason.decode!(plot(html, "data-texts")) == [~w($1 $2 $3), ~w($2 $4 $6)]
+    assert hd(Jason.decode!(plot(html, "data-spoken"))) == "Jan, Ice $1, Cream $2"
+    assert html |> Floki.find(".lui-agent-insight-axis span") |> length() == 3
+    assert chart([1, 2]) |> plot("aria-valuetext") == "Ice 2, Cream 4"
+  end
+
+  test "a higher value is higher up, and no value leaves the plot" do
+    tops = fn html ->
+      for style <- Floki.attribute(html, ".lui-agent-insight-plot > i", "style"),
+          do: style |> String.replace(~r/[^\d.]/, "") |> Float.parse() |> elem(0)
+    end
+
+    assert [low, high] = tops.(chart([1, 2, 3]))
+    assert high < low
+    assert Enum.all?([low, high], &(&1 >= 0 and &1 <= 100))
+  end
+
+  test "one value, equal values and no values still draw" do
+    for values <- [[5], [0, 0, 0], []],
+        do: assert([_plot] = Floki.find(chart(values), "[role=slider]"))
+  end
+
+  test "split: the first part is chosen, and its click changes amount, bar and text together" do
+    assigns = %{__changed__: nil}
+
+    html =
+      parse(~H"""
+      <InsightCards.insight_split id="s" label="Stock" class={nil}>
+        <:part name="Vanilla" percent={72.5} amount="$51" color="warning">Most of it.</:part>
+        <:part name="Mint" percent={27.5} amount={nil} color={nil}>Two weeks left.</:part>
+      </InsightCards.insight_split>
+      """)
+
+    assert Floki.attribute(html, "button", "aria-pressed") == ["true", "false"]
+    assert Floki.attribute(html, "[data-on]", "data-part") == ["0", "0", "0"]
+    [_first, click] = Floki.attribute(html, "button", "phx-click")
+    assert click =~ "[data-part='1']"
+    assert click =~ "#s-1"
+    # The bar is for the pointer; its parts press the buttons.
+    assert Floki.attribute(html, "label", "for") == ["s-0", "s-1"]
+  end
+end
