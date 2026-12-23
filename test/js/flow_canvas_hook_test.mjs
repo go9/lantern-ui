@@ -52,14 +52,15 @@ test("the area around boxes has some air", () => {
 })
 
 // The same file is read by test/lantern_ui/flow_canvas_test.exs.
-for (const { name, from, to, path, at } of JSON.parse(readFileSync(new URL("../fixtures/flow_curves.json", import.meta.url)))) {
-  test(`a line to a box ${name}`, () => assert.deepEqual(curve(box(from), box(to)), [path, ...at]))
+for (const { name, from, to, down, path, at } of JSON.parse(readFileSync(new URL("../fixtures/flow_curves.json", import.meta.url)))) {
+  test(`a line to a box ${name}`, () => assert.deepEqual(curve(box(from), box(to), down), [path, ...at]))
 }
 
 test("a loose line starts at the handle and ends at the pointer, also behind it", () => {
   const from = box([0, 0, 200, 64])
   assert.match(loose(from, { x: 500, y: 90 }), /^M200 32C.* 500 90$/)
   assert.match(loose(from, { x: -50, y: 90 }), /^M200 32C320 32 -170 90 -50 90$/)
+  assert.match(loose(from, { x: 90, y: 500 }, true), /^M100 64C100 184 90 380 90 500$/)
 })
 
 test("who may connect to whom", () => {

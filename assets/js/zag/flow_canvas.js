@@ -44,8 +44,16 @@ export const areaOf = (boxes) => {
   }
 }
 
+// From left to right becomes from top to bottom, and back.
+const turn = ({ x, y, w, h }) => ({ x: y, y: x, w: h, h: w })
+const turnPath = (path) => path.replace(/([-\d.]+) ([-\d.]+)/g, "$2 $1")
+
 /** A line between two boxes: `[path, x, y]`. `FlowLayout.curve/2` in Elixir is the same sum. */
-export const curve = (from, to) => {
+export const curve = (from, to, down) => {
+  if (down) {
+    const [path, x, y] = curve(turn(from), turn(to))
+    return [turnPath(path), y, x]
+  }
   const [x1, y1] = [Math.round(from.x + from.w), Math.round(from.y + from.h / 2)]
   const [x2, y2] = [Math.round(to.x) - 3, Math.round(to.y + to.h / 2)]
   const x = Math.round((x1 + x2) / 2)
@@ -64,7 +72,8 @@ export const curve = (from, to) => {
 const bend = (x1, y1, x2, y2, by) => `M${x1} ${y1}C${x1 + by} ${y1} ${x2 - by} ${y2} ${x2} ${y2}`
 
 /** The line under the pointer. It never jumps, also when the pointer goes behind the box. */
-export const loose = (from, point) => {
+export const loose = (from, point, down) => {
+  if (down) return turnPath(loose(turn(from), turn(point)))
   const [x1, y1] = [from.x + from.w, from.y + from.h / 2]
   const by = clamp(Math.abs(point.x - x1) / 2, 24, 120)
   return bend(x1, y1, point.x, point.y, by)
@@ -173,6 +182,7 @@ export const LanternFlowCanvas = {
       this.boxes.set(id, box)
     }
     this.lines = [...this.el.querySelectorAll("[data-source]")].map((el) => ({ el, from: el.dataset.source, to: el.dataset.target }))
+    this.down = "down" in this.el.dataset
     this.rtl = this.win.getComputedStyle(this.el).direction === "rtl"
   },
 
@@ -277,7 +287,7 @@ export const LanternFlowCanvas = {
 
   route(which) {
     for (const line of this.lines.filter(which)) {
-      const [path, x, y] = curve(this.boxes.get(line.from), this.boxes.get(line.to))
+      const [path, x, y] = curve(this.boxes.get(line.from), this.boxes.get(line.to), this.down)
       line.el.querySelector("path").setAttribute("d", path)
       const text = line.el.querySelector("text")
       text?.setAttribute("x", x)
@@ -347,7 +357,7 @@ export const LanternFlowCanvas = {
   targets() {
     return [...this.boxes.keys()].filter((id) => !this.refuses(id)).sort((a, b) => {
       const [one, two] = [this.boxes.get(a), this.boxes.get(b)]
-      return one.x - two.x || one.y - two.y
+      return this.down ? one.y - two.y || one.x - two.x : one.x - two.x || one.y - two.y
     })
   },
 
@@ -385,8 +395,8 @@ export const LanternFlowCanvas = {
     let to = this.el.contains(under) ? under.dataset.node : null
     if (!to || to === link.from) {
       const near = this.targets().filter((id) => {
-        const box = this.boxes.get(id)
-        return Math.hypot(box.x - link.point.x, box.y + box.h / 2 - link.point.y) * this.view.z < 28
+        const { x, y } = this.entry(this.boxes.get(id))
+        return Math.hypot(x - link.point.x, y - link.point.y) * this.view.z < 28
       })
       to = near[0] ?? to
     }
@@ -398,6 +408,11 @@ export const LanternFlowCanvas = {
     this.paint()
   },
 
+  /** Where lines arrive at a box. */
+  entry({ x, y, w, h }) {
+    return this.down ? { x: x + w / 2, y } : { x, y: y + h / 2 }
+  },
+
   sentence(verb, to) {
     return `${this.boxes.get(this.link.from).label} ${verb} ${this.boxes.get(to).label}.`
   },
@@ -407,8 +422,8 @@ export const LanternFlowCanvas = {
     const draft = this.part("draft")
     const from = link && this.boxes.get(link.from)
     let path = ""
-    if (from && link.to && !this.refuses(link.to)) [path] = curve(from, this.boxes.get(link.to))
-    else if (from && link.point) path = loose(from, link.point)
+    if (from && link.to && !this.refuses(link.to)) [path] = curve(from, this.boxes.get(link.to), this.down)
+    else if (from && link.point) path = loose(from, link.point, this.down)
     draft.setAttribute("d", path)
   },
 
@@ -433,8 +448,9 @@ export const LanternFlowCanvas = {
     if (!onConnectEmpty) return this.endLink()
     const box = this.boxes.get(from)
     // The new box has its input handle where the line ended.
-    const { x, y } = point ?? { x: box.x + box.w + 96, y: box.y + box.h / 2 }
-    this.send(onConnectEmpty, { source: from, x: Math.round(x), y: Math.round(y - 32) }, null)
+    const { x, y } = point ?? this.entry(this.down ? { ...box, y: box.y + box.h + 96 } : { ...box, x: box.x + box.w + 96 })
+    const [left, up] = this.down ? [100, 0] : [0, 32] // half of a box without a size
+    this.send(onConnectEmpty, { source: from, x: Math.round(x - left), y: Math.round(y - up) }, null)
   },
 
   send(event, payload, to) {

@@ -44,6 +44,15 @@ defmodule LanternUI.FlowCanvasTest do
   defp values(doc, selector, name), do: doc |> Floki.find(selector) |> Floki.attribute(name)
 
   describe "flow_canvas/1" do
+    test "says when the lines go down, and draws them so" do
+      nodes = [%{id: "a", label: "A"}, %{id: "b", label: "B"}]
+      edges = [%{source: "a", target: "b"}]
+      down = canvas(nodes: nodes, edges: edges, rest: %{direction: "down"})
+      assert [_] = Floki.find(down, "#flow[data-down]")
+      assert Floki.attribute(down, "g path", "d") == ["M100 64C100 111 100 110 100 157"]
+      assert Floki.find(canvas(nodes: nodes, edges: edges), "[data-down]") == []
+    end
+
     test "the server decides which handles a box has" do
       doc = canvas()
       parts = &(doc |> node(&1) |> Floki.find("[data-part]") |> Floki.attribute("data-part"))
@@ -171,6 +180,19 @@ defmodule LanternUI.FlowCanvasTest do
       assert placed["d"].x == placed["b"].x, "next to the box it leads to"
     end
 
+    test "or from top to bottom" do
+      boxes = [%{hd(boxes(["a"])) | w: 300} | boxes(["b", "c"])]
+
+      placed =
+        boxes |> FlowLayout.place([{"a", "b"}, {"a", "c"}], 96, "down") |> Map.new(&{&1.id, &1})
+
+      assert placed["a"].y == 0
+      assert placed["b"].y == 64 + 96 and placed["c"].y == placed["b"].y
+      assert placed["b"].x + 200 < placed["c"].x
+      assert placed["a"].x + 150 == div(placed["b"].x + placed["c"].x + 200, 2)
+      assert placed["a"].w == 300
+    end
+
     test "cycles, self loops and boxes without lines" do
       placed = place(~w(a b c d), [{"a", "b"}, {"b", "c"}, {"c", "a"}, {"b", "b"}])
       assert placed["a"].x < placed["b"].x and placed["b"].x < placed["c"].x
@@ -215,7 +237,9 @@ defmodule LanternUI.FlowCanvasTest do
       [from, to] =
         for side <- ["from", "to"], [x, y, w, h] = curve[side], do: %{x: x, y: y, w: w, h: h}
 
-      assert FlowLayout.curve(from, to) == List.to_tuple([curve["path"] | curve["at"]]),
+      direction = if curve["down"], do: "down", else: "right"
+
+      assert FlowLayout.curve(from, to, direction) == List.to_tuple([curve["path"] | curve["at"]]),
              curve["name"]
     end
   end

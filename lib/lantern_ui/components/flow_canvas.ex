@@ -33,7 +33,7 @@ defmodule LanternUI.Components.FlowCanvas do
 
     * `output` - what a line from this box carries, such as `"app"`. Gives it an output handle.
     * `accepts` - the outputs this box takes, such as `["app"]`. Gives it an input handle.
-    * `x` and `y` - its place. Boxes without one are placed for you, from left to right.
+    * `x` and `y` - its place. Boxes without one are placed for you, along the lines.
     * `width` and `height` - 200 by 64 unless you say so. A box grows with its text, so give a
       taller one its height and the layout leaves room.
 
@@ -68,6 +68,12 @@ defmodule LanternUI.Components.FlowCanvas do
   attr(:label, :string, required: true, doc: "What the canvas shows, for screen readers.")
   attr(:nodes, :list, required: true, doc: "The boxes: maps with `id` and `label`, see above.")
   attr(:edges, :list, default: [], doc: "The lines: maps with `source` and `target`, see above.")
+
+  attr(:direction, :string,
+    default: "right",
+    values: ~w(right down),
+    doc: "Where the lines go: from left to right, or from top to bottom."
+  )
 
   attr(:selected, :string,
     default: nil,
@@ -128,7 +134,12 @@ defmodule LanternUI.Components.FlowCanvas do
     lines = lines(assigns.edges || [], by_id)
 
     boxes =
-      FlowLayout.place(boxes, Enum.map(lines, &{&1.source, &1.target}), column_gap(lines))
+      FlowLayout.place(
+        boxes,
+        Enum.map(lines, &{&1.source, &1.target}),
+        if(assigns.direction == "down", do: 96, else: column_gap(lines)),
+        assigns.direction
+      )
 
     by_id = Map.new(boxes, &{&1.id, &1})
     selected = assigns.selected && to_string(assigns.selected)
@@ -136,7 +147,7 @@ defmodule LanternUI.Components.FlowCanvas do
     assigns =
       assigns
       |> assign(:boxes, Enum.map(boxes, &Map.put(&1, :selected, &1.id == selected)))
-      |> assign(:lines, Enum.map(lines, &trace(&1, by_id, selected)))
+      |> assign(:lines, Enum.map(lines, &trace(&1, by_id, selected, assigns.direction)))
       |> assign(:view, view(boxes, Enum.map(assigns.start_at || [], fn id -> to_string(id) end)))
       |> assign(:joins, !!(assigns.on_connect || assigns.on_connect_empty))
 
@@ -145,6 +156,7 @@ defmodule LanternUI.Components.FlowCanvas do
       id={@id}
       class={Class.merge(["lui-flow", @class])}
       phx-hook="LanternFlowCanvas"
+      data-down={@direction == "down"}
       data-on-select={@on_select}
       data-on-connect={@on_connect}
       data-on-connect-empty={@on_connect_empty}
@@ -320,9 +332,9 @@ defmodule LanternUI.Components.FlowCanvas do
     (longest * 7 + 56) |> max(96) |> min(240)
   end
 
-  defp trace(line, by_id, selected) do
+  defp trace(line, by_id, selected, direction) do
     {from, to} = {by_id[line.source], by_id[line.target]}
-    {path, x, y} = FlowLayout.curve(from, to)
+    {path, x, y} = FlowLayout.curve(from, to, direction)
     words = "#{from.label} connects to #{to.label}#{line.label && ": " <> line.label}"
 
     Map.merge(line, %{
