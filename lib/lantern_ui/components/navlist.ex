@@ -52,7 +52,7 @@ defmodule LanternUI.Components.Navlist do
         <:item navigate="/settings/team">Team</:item>
       </.navlink>
   """
-  attr(:expanded, :boolean,
+  attr(:open, :boolean,
     default: false,
     doc: "Starts a group open when none of its items is active."
   )
@@ -85,7 +85,7 @@ defmodule LanternUI.Components.Navlist do
   end
 
   def navlink(%{item: [_ | _]} = assigns) do
-    assigns = assign(assigns, :open, assigns.expanded || Enum.any?(assigns.item, & &1[:active]))
+    assigns = assign(assigns, :open, assigns.open || Enum.any?(assigns.item, & &1[:active]))
 
     ~H"""
     <details

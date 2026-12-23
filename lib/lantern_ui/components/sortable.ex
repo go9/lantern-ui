@@ -198,7 +198,7 @@ defmodule LanternUI.Components.Sortable do
       <.sortable id="archive" key="archive" group="mail" on_drop="archive">
         <.drop_zone variant="target">
           Drop here to archive
-          <:action><.button size="xs" phx-click="archive-all">All</.button></:action>
+          <:actions><.button size="xs" phx-click="archive-all">All</.button></:actions>
         </.drop_zone>
       </.sortable>
   """
@@ -211,7 +211,7 @@ defmodule LanternUI.Components.Sortable do
   attr(:class, :any, default: nil, doc: "Extra classes.")
   attr(:rest, :global, doc: "HTML attributes.")
   slot(:inner_block, required: true, doc: "What happens on a drop.")
-  slot(:action, doc: "A control at the end.")
+  slot(:actions, doc: "A control at the end.")
 
   def drop_zone(assigns) do
     ~H"""
@@ -226,7 +226,7 @@ defmodule LanternUI.Components.Sortable do
         class="lui-drop-zone-icon"
       />
       <span class="lui-drop-zone-label">{render_slot(@inner_block)}</span>
-      <span :if={@action != []} class="lui-drop-zone-action">{render_slot(@action)}</span>
+      <span :if={@actions != []} class="lui-drop-zone-action">{render_slot(@actions)}</span>
     </div>
     """
   end

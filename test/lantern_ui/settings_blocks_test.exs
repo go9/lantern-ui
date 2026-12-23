@@ -21,7 +21,7 @@ defmodule LanternUI.SettingsBlocksTest do
       <Settings.settings_section id="plan" title="Plan">Team</Settings.settings_section>
       <Settings.danger_zone id="danger" title="Careful">
         <Settings.danger_zone_item title="Delete account">
-          <:action><button type="button">Delete</button></:action>
+          <:actions><button type="button">Delete</button></:actions>
         </Settings.danger_zone_item>
       </Settings.danger_zone>
     </Settings.settings_page>
@@ -67,7 +67,7 @@ defmodule LanternUI.SettingsBlocksTest do
         ~H"""
         <Settings.settings_page
           title="A"
-          subtitle={nil}
+          description={nil}
           layout={nil}
           panel={nil}
           nav_label={nil}
@@ -88,7 +88,7 @@ defmodule LanternUI.SettingsBlocksTest do
           </Settings.settings_form>
           <Settings.danger_zone title={nil} description={nil} id={nil}>
             <Settings.danger_zone_item title="C" description={nil}>
-              <:action>a</:action>
+              <:actions>a</:actions>
             </Settings.danger_zone_item>
           </Settings.danger_zone>
         </Settings.settings_page>

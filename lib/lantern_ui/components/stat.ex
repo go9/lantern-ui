@@ -22,7 +22,7 @@ defmodule LanternUI.Components.Stat do
       <.stat_card
         label="Error rate"
         value="2.8%"
-        subtitle="Up 1.2 points this week"
+        description="Up 1.2 points this week"
         color="danger"
         sparkline_series={[1, 1, 2, 3]}
         navigate="/errors"
@@ -31,7 +31,7 @@ defmodule LanternUI.Components.Stat do
   `hint` explains the number behind an "i", and what you write inside goes under it, such as
   whether it is good:
 
-      <.stat_card label="On time" value="93%" hint="Parcels at the door before 6 pm." subtitle="Target: 90%">
+      <.stat_card label="On time" value="93%" hint="Parcels at the door before 6 pm." description="Target: 90%">
         <.badge size="sm" color="success">On target</.badge>
       </.stat_card>
   """
@@ -44,7 +44,7 @@ defmodule LanternUI.Components.Stat do
     doc: "A `hero-*` class from your app, shown beside the label."
   )
 
-  attr(:subtitle, :string, default: nil, doc: "A quiet line under the value.")
+  attr(:description, :string, default: nil, doc: "A quiet line under the value.")
 
   attr(:hint, :string,
     default: nil,
@@ -117,7 +117,7 @@ defmodule LanternUI.Components.Stat do
           <LanternUI.Charts.sparkline series={@sparkline_series} style="color: inherit" />
         <% end %>
       </div>
-      <span :if={@subtitle} class="lui-dt-stat-sub">{@subtitle}</span>
+      <span :if={@description} class="lui-dt-stat-sub">{@description}</span>
       <div :if={@inner_block != []} class="lui-dt-stat-more">{render_slot(@inner_block)}</div>
     </.frame>
     """
@@ -169,7 +169,7 @@ defmodule LanternUI.Components.Stat do
     attr(:label, :string, required: true, doc: "What the number is.")
     attr(:value, :any, doc: "The number, formatted.")
     attr(:icon, :string, doc: "A `hero-*` class from your app.")
-    attr(:subtitle, :string, doc: "A quiet line under the value.")
+    attr(:description, :string, doc: "A quiet line under the value.")
     attr(:hint, :string, doc: "An explanation behind an \"i\" beside the label.")
     attr(:color, :string, doc: "What the number means.")
     attr(:sparkline_series, :list, doc: "Numbers for a trend line.")
@@ -189,7 +189,7 @@ defmodule LanternUI.Components.Stat do
         label={stat[:label]}
         value={if stat[:inner_block], do: render_slot(stat), else: stat[:value]}
         icon={stat[:icon]}
-        subtitle={stat[:subtitle]}
+        description={stat[:description]}
         hint={stat[:hint]}
         color={stat[:color]}
         sparkline_series={stat[:sparkline_series]}

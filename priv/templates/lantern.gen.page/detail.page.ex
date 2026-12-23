@@ -37,7 +37,7 @@ defmodule <%= @module %> do
     <Layouts.app flash={@flash}<%= @current %>>
       <.page_shell id="<%= @id %>-detail" title={@page_title} breadcrumbs={crumbs()}>
         <.empty_state kind="no_match" title="This page does not exist or was removed">
-          <:action><.button navigate={~p"<%= @path %>"}>Back to <%= String.downcase(@title) %></.button></:action>
+          <:actions><.button navigate={~p"<%= @path %>"}>Back to <%= String.downcase(@title) %></.button></:actions>
         </.empty_state>
       </.page_shell>
     </Layouts.app>
@@ -70,7 +70,7 @@ defmodule <%= @module %> do
               <:loading><.skeleton label="Loading activity" style="height: 8rem" /></:loading>
               <:failed>
                 <.empty_state kind="error" title="The activity did not load">
-                  <:action><.button phx-click="retry">Try again</.button></:action>
+                  <:actions><.button phx-click="retry">Try again</.button></:actions>
                 </.empty_state>
               </:failed>
               <.timeline :if={events != []}>

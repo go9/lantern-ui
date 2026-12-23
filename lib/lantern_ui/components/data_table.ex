@@ -202,7 +202,7 @@ defmodule LanternUI.Components.DataTable do
       "Heading of the table, on a page with more than the table. The title of the page is in `page_shell/1`."
   )
 
-  attr(:subtitle, :string, default: nil, doc: "One line under the title.")
+  attr(:description, :string, default: nil, doc: "One line under the title.")
   attr(:search_field, :atom, default: nil, doc: "Adds a search box that filters on this field.")
   attr(:search_op, :string, default: "ilike", doc: "Flop operator of the search.")
 
@@ -354,7 +354,7 @@ defmodule LanternUI.Components.DataTable do
     attr(:label, :string, doc: "What it counts.")
     attr(:value, :any, doc: "The number. The content of the slot replaces it.")
     attr(:icon, :string, doc: "Icon next to the label.")
-    attr(:subtitle, :string, doc: "One line under the number.")
+    attr(:description, :string, doc: "One line under the number.")
     attr(:href, :string, doc: "Makes it a link.")
     attr(:class, :any, doc: "Extra classes.")
   end
@@ -457,7 +457,7 @@ defmodule LanternUI.Components.DataTable do
             label={stat[:label]}
             value={if stat[:inner_block], do: render_slot(stat), else: stat[:value]}
             icon={stat[:icon]}
-            subtitle={stat[:subtitle]}
+            description={stat[:description]}
             navigate={stat[:href]}
             class={stat[:class]}
           />
@@ -472,7 +472,7 @@ defmodule LanternUI.Components.DataTable do
     <div :if={@title || @header_action != []} class="lui-dt-header">
       <div :if={@title} class="lui-dt-titles">
         <h2 class="lui-dt-title">{@title}</h2>
-        <p :if={@subtitle} class="lui-dt-subtitle">{@subtitle}</p>
+        <p :if={@description} class="lui-dt-subtitle">{@description}</p>
       </div>
       <div class="lui-dt-header-actions">{render_slot(@header_action)}</div>
     </div>

@@ -170,7 +170,7 @@ defmodule LanternUI.FormFeedbackTest do
       html =
         render(fn assigns ->
           ~H"""
-          <Alert.alert id="a1" color="success" title="Saved" subtitle="Just now">
+          <Alert.alert id="a1" color="success" title="Saved" description="Just now">
             All good.
           </Alert.alert>
           """

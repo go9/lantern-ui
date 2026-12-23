@@ -17,7 +17,7 @@ defmodule LanternUI.ListRowTest do
       title={@title}
       identifier={assigns[:identifier]}
       parent={assigns[:parent]}
-      subtitle={assigns[:subtitle]}
+      description={assigns[:description]}
       selected={assigns[:selected]}
       navigate={assigns[:navigate]}
       patch={assigns[:patch]}
@@ -73,7 +73,7 @@ defmodule LanternUI.ListRowTest do
         patch: "/t/1",
         identifier: "#1",
         parent: "Billing",
-        subtitle: "mail",
+        description: "mail",
         class: "mine"
       )
 
@@ -88,7 +88,7 @@ defmodule LanternUI.ListRowTest do
 
   test "a link, a button and plain content all show selected and a second line" do
     for as <- [[href: "/a"], [click: "open"], []] do
-      doc = render_row([selected: true, subtitle: "mail"] ++ as)
+      doc = render_row([selected: true, description: "mail"] ++ as)
       assert att(doc, "aria-current") == ["true"], inspect(as)
       assert att(doc, "data-selected") == ["data-selected"], inspect(as)
       assert att(doc, "data-lines") == ["2"], inspect(as)
@@ -101,7 +101,7 @@ defmodule LanternUI.ListRowTest do
 
   test "a long title, parent, second line or id ends in … and keeps its whole text" do
     long = String.duplicate("very long ", 30)
-    doc = render_row(title: long, parent: long, subtitle: long, identifier: long)
+    doc = render_row(title: long, parent: long, description: long, identifier: long)
     assert Floki.text(Floki.find(doc, ".lui-list-row-line > .lui-list-row-name")) == long
     assert Floki.find(doc, ".lui-list-row-line > .lui-list-row-parent") != []
 
@@ -149,7 +149,7 @@ defmodule LanternUI.ListRowTest do
     <.list_row title="Priya" navigate="/p" id="r" data-x="1" target="_blank">
       <:note><code>a1</code></:note>
       <:line>Yesterday</:line>
-      <:action><.button phx-click="remove">Remove</.button></:action>
+      <:actions><.button phx-click="remove">Remove</.button></:actions>
     </.list_row>
     """
 
@@ -169,7 +169,7 @@ defmodule LanternUI.ListRowTest do
 
     row = ~H"""
     <.list_row title="Frankfurt" pressed={false} phx-click="pick" phx-value-id="fra">
-      <:action><.button>More</.button></:action>
+      <:actions><.button>More</.button></:actions>
     </.list_row>
     <.list_row title="Paris" pressed phx-click="pick" />
     """
@@ -225,7 +225,7 @@ defmodule LanternUI.ListRowTest do
 
     row = ~H"""
     <.list_row title="Retry" navigate="/t/1" target="_blank" id="r" data-x="1" selected open>
-      <:action><.button phx-click="undo">Undo</.button></:action>
+      <:actions><.button phx-click="undo">Undo</.button></:actions>
       <:content>Why</:content>
     </.list_row>
     <.list_row title="Plain" selected>
@@ -253,10 +253,10 @@ defmodule LanternUI.ListRowTest do
 
     row = ~H"""
     <.list_row title="A" selected>
-      <:action><.button>x</.button></:action>
+      <:actions><.button>x</.button></:actions>
     </.list_row>
     <.list_row title="B" selected navigate="/b">
-      <:action><.button>x</.button></:action>
+      <:actions><.button>x</.button></:actions>
     </.list_row>
     """
 

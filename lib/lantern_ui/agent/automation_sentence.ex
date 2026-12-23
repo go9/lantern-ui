@@ -100,7 +100,7 @@ defmodule LanternUI.Agent.AutomationSentence do
     )
 
     attr(:after, :string, doc: "The word or sign that has to come before it.")
-    attr(:hint, :string, doc: "A few words at the end of its row. Its kind without them.")
+    attr(:description, :string, doc: "A few words at the end of its row. Its kind without them.")
   end
 
   def automation_sentence(assigns) do
@@ -213,7 +213,7 @@ defmodule LanternUI.Agent.AutomationSentence do
     >
       <.glyph option={@option} />
       <span phx-no-format><b></b>{@option.label}</span>
-      <small>{@option[:hint] || kind(@option)}</small>
+      <small>{@option[:description] || kind(@option)}</small>
     </div>
     """
   end

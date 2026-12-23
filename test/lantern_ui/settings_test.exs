@@ -22,7 +22,7 @@ defmodule LanternUI.SettingsTest do
         render(
           fn assigns ->
             ~H"""
-            <Settings.settings_page title="Account" subtitle="Manage your account.">
+            <Settings.settings_page title="Account" description="Manage your account.">
               <:actions><button>Export</button></:actions>
               <:tabs>
                 <Tabs.tabs_list active_tab={@tab} aria-label="Settings">
@@ -153,10 +153,10 @@ defmodule LanternUI.SettingsTest do
           ~H"""
           <Settings.danger_zone id="danger">
             <Settings.danger_zone_item title="Delete account" description="Cannot be undone.">
-              <:action><button>Delete</button></:action>
+              <:actions><button>Delete</button></:actions>
             </Settings.danger_zone_item>
             <Settings.danger_zone_item title="Transfer">
-              <:action><button>Transfer</button></:action>
+              <:actions><button>Transfer</button></:actions>
             </Settings.danger_zone_item>
           </Settings.danger_zone>
           """
@@ -177,7 +177,7 @@ defmodule LanternUI.SettingsTest do
   describe "navlink/1 with :item children" do
     defp group(assigns) do
       ~H"""
-      <Navlist.navlink icon="adjustments-horizontal" expanded={@expanded}>
+      <Navlist.navlink icon="adjustments-horizontal" open={@expanded}>
         Settings
         <:item navigate="/settings" active={@page == :general}>General</:item>
         <:item patch="/settings/workspace" active={@page == :workspace}>Workspace</:item>
@@ -233,7 +233,13 @@ defmodule LanternUI.SettingsTest do
 
   describe "setting/1" do
     defp setting(assigns) do
-      defaults = %{help: nil, saved: false, error: nil, disabled: false, disabled_reason: nil}
+      defaults = %{
+        description: nil,
+        saved: false,
+        error: nil,
+        disabled: false,
+        disabled_reason: nil
+      }
 
       render(
         fn assigns ->
@@ -242,7 +248,7 @@ defmodule LanternUI.SettingsTest do
             for="digest"
             label="Weekly digest"
             on_change="save"
-            help={@help}
+            description={@description}
             saved={@saved}
             error={@error}
             disabled={@disabled}
@@ -259,7 +265,7 @@ defmodule LanternUI.SettingsTest do
     end
 
     test "is its own form, with a label for the control, and does not save on a reconnect" do
-      doc = setting(%{help: "Every Monday."})
+      doc = setting(%{description: "Every Monday."})
       [form] = q(doc, "form#digest-setting")
       assert Floki.attribute(form, "phx-change") == ["save"]
       assert Floki.attribute(form, "phx-submit") == ["save"]
@@ -283,7 +289,7 @@ defmodule LanternUI.SettingsTest do
     end
 
     test "every optional attribute can be nil" do
-      nothing = Map.new(~w(help saved error disabled disabled_reason)a, &{&1, nil})
+      nothing = Map.new(~w(description saved error disabled disabled_reason)a, &{&1, nil})
       assert Floki.attribute(setting(nothing), "fieldset", "disabled") == []
     end
   end

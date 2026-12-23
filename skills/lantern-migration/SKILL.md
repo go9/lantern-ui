@@ -46,7 +46,7 @@ Read component attrs and slots before use. Named-slot components may render noth
 
 ## 3. Shell and navigation
 
-Use `app_shell` with `nav_group` and `nav_item`. Nested navigation belongs in `:subnav`, with initial `expanded` state derived from current route. Verify every child route remains reachable in expanded and collapsed shells.
+Use `app_shell` with `nav_group` and `nav_item`. Nested navigation belongs in `:subnav`, with initial `open` state derived from current route. Verify every child route remains reachable in expanded and collapsed shells.
 
 In flex columns, an `overflow-*` child may shrink unexpectedly. Add `shrink-0` to fixed chrome such as breadcrumb bars; keep scroll ownership intentional.
 

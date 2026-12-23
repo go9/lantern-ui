@@ -43,6 +43,19 @@ BASE=http://127.0.0.1:4013 CHROME_PATH="/Applications/Brave Browser.app/Contents
 - A native form field behaves like a plain HTML field in LiveView, no better and no worse. No hook holds its value. `test/qa/forms.mjs` compares the two.
 - An `id` is the caller's, else the form field's, else a generated one (`Shared.put_id`). Never build it from `name`: two controls may share one.
 - An optional attr that is `nil` means its default.
+- One name for one thing. `test/lantern_ui/names_test.exs` keeps the old names out:
+
+  | Name | What it is |
+  |---|---|
+  | `description` | A line under a title or a label |
+  | `help_text` | A line under a control. An error takes its place |
+  | `hint` | An explanation behind an "i" |
+  | `sublabel` | Quiet text beside a label |
+  | `open`, `open_ids` | What shows its content, never `expanded` or `collapsed`. Two are not about that: `collapsed` of `app_shell` (the rail stays) and `expanded` of `data_table` (the whole window) |
+  | `<name>_label` | The text of a button, such as `submit_label` |
+  | `:actions` | A slot for controls. `:action` only where each entry is one control with its own attributes, like `:col` |
+  | `errors`, `error` | The list of messages of a form field; one sentence from the app |
+
 - Style with `lui-*` classes and `--lantern-*` tokens. No hardcoded colours, no arbitrary pixel values.
 - The guidance for apps gives one answer to each question. These three are the same words in the skill, `priv/AGENTS.md` and `docs/recipes.md`, and a test compares them:
   - The title of a page is in its header, once: `title` of `page_shell`. Nothing in the body repeats it.

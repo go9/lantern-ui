@@ -18,7 +18,7 @@ defmodule LanternUI.AlertDialogTest do
         <:title>Delete this project?</:title>
         <:description>This action cannot be undone.</:description>
         <:cancel><button phx-click="cancel-delete">Keep project</button></:cancel>
-        <:action><button phx-click="confirm-delete">Delete project</button></:action>
+        <:actions><button phx-click="confirm-delete">Delete project</button></:actions>
       </AlertDialog.alert_dialog>
       """
     end)
@@ -92,7 +92,7 @@ defmodule LanternUI.AlertDialogTest do
               <:title>T</:title>
               <:description>D</:description>
               <:cancel>C</:cancel>
-              <:action>A</:action>
+              <:actions>A</:actions>
             </AlertDialog.alert_dialog>
             """
           end,
@@ -118,7 +118,7 @@ defmodule LanternUI.AlertDialogTest do
       |> Enum.map(& &1.name)
       |> Enum.sort()
 
-    assert required_slots == Enum.sort([:title, :description, :cancel, :action])
+    assert required_slots == Enum.sort([:title, :description, :cancel, :actions])
   end
 
   test "CSS uses theme and density tokens and includes a narrow layout" do
@@ -140,7 +140,7 @@ defmodule LanternUI.AlertDialogTest do
             <:title>Delete?</:title>
             <:description>Gone.</:description>
             <:cancel><button>Keep</button></:cancel>
-            <:action><button>Delete</button></:action>
+            <:actions><button>Delete</button></:actions>
           </AlertDialog.alert_dialog>
           """
         end,

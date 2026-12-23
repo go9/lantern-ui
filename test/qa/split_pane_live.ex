@@ -22,13 +22,13 @@ defmodule LanternUI.QA.SplitPaneLive do
         <:primary>
           <.list_row
             title="Search loses the selected filter"
-            subtitle="Bug · received today"
+            description="Bug · received today"
             href="#report-detail"
             phx-click="detail"
           />
           <.list_row
             title="Export filtered results"
-            subtitle="Feature request · received yesterday"
+            description="Feature request · received yesterday"
             href="#report-detail"
             phx-click="detail"
           />

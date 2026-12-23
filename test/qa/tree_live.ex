@@ -65,7 +65,7 @@ defmodule LanternUI.QA.TreeLive do
             id="qa-env-tree"
             label="Environments"
             current_id={@current_id}
-            expanded_ids={@expanded_ids}
+            open_ids={@expanded_ids}
             on_select="tree_select"
             on_toggle="tree_toggle"
           >

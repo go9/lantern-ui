@@ -55,7 +55,7 @@ A list is flat: status is a column and a filter, never a heading above rows. Onl
     id={metric.id}
     label={metric.label}
     value={metric.value}
-    subtitle={metric.context}
+    description={metric.context}
     tone={metric.tone}
     sparkline_series={metric.history}
     sparkline_label={metric.trend_label}
@@ -348,7 +348,7 @@ Live demo: run the QA host and open `/table_bands`. Browser coverage:
         :for={thread <- @threads}
         identifier={thread.identifier}
         title={thread.title}
-        subtitle={thread.preview}
+        description={thread.preview}
         navigate={thread.href}
         selected={thread.selected}
         data-lantern-list-item
@@ -670,13 +670,13 @@ end
         Every ticket, inbox item, and invite goes with it. Type the workspace name to confirm.
       </:description>
       <:cancel><.button variant="outline">Cancel</.button></:cancel>
-      <:action><.button variant="solid" color="danger">Delete workspace</.button></:action>
+      <:actions><.button variant="solid" color="danger">Delete workspace</.button></:actions>
     </.alert_dialog>
     <.card_grid min="16rem">
       <.card title="Empty">
         <.empty_state icon="document" title="No tickets yet">
           Create the first one to get the list going.
-          <:action><.button size="sm" variant="solid">New ticket</.button></:action>
+          <:actions><.button size="sm" variant="solid">New ticket</.button></:actions>
         </.empty_state>
       </.card>
       <.card title="Loading">
@@ -700,14 +700,14 @@ end
 ```
 ## Environment tree
 
-**When to use:** Nested environments, sources, or column choosers. Controlled `current_id` is the node the app is showing; `expanded_ids` are the open parents. Keyboard focus can move independently until Enter/Space selects. No drag-and-drop, no multi-select, no grouped list bands.
+**When to use:** Nested environments, sources, or column choosers. Controlled `current_id` is the node the app is showing; `open_ids` are the open parents. Keyboard focus can move independently until Enter/Space selects. No drag-and-drop, no multi-select, no grouped list bands.
 
 ```heex
 <.tree :let={t}
   id="envs"
   label="Environments"
   current_id={@current_id}
-  expanded_ids={@expanded_ids}
+  open_ids={@expanded_ids}
   on_select="tree_select"
   on_toggle="tree_toggle"
 >

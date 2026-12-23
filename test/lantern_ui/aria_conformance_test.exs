@@ -522,7 +522,7 @@ defmodule LanternUI.ARIAConformanceTest do
           <:title>Delete?</:title>
           <:description>This cannot be undone.</:description>
           <:cancel><Button.button>Keep it</Button.button></:cancel>
-          <:action><Button.button>Delete</Button.button></:action>
+          <:actions><Button.button>Delete</Button.button></:actions>
         </AlertDialog.alert_dialog>
         """
       end)
@@ -608,7 +608,7 @@ defmodule LanternUI.ARIAConformanceTest do
     test "tree: named tree with current vs selected and hidden groups still in the DOM" do
       render(fn assigns ->
         ~H"""
-        <Tree.tree :let={t} id="envs" label="Environments" current_id="prod-api" expanded_ids={["prod"]}>
+        <Tree.tree :let={t} id="envs" label="Environments" current_id="prod-api" open_ids={["prod"]}>
           <Tree.tree_item tree={t} id="prod" label="Production">
             <Tree.tree_item tree={t} id="prod-api" label="api" />
             <Tree.tree_item tree={t} id="prod-web" label="web" />
@@ -630,7 +630,7 @@ defmodule LanternUI.ARIAConformanceTest do
             <:header>Shipping</:header>
             <:panel>We ship worldwide.</:panel>
           </Accordion.accordion_item>
-          <Accordion.accordion_item id="returns" expanded>
+          <Accordion.accordion_item id="returns" open>
             <:header>Returns</:header>
             <:panel>Thirty days.</:panel>
           </Accordion.accordion_item>
@@ -818,7 +818,7 @@ defmodule LanternUI.ARIAConformanceTest do
         <Settings.settings_form for={%{}} id="profile" title="Profile" dirty>x</Settings.settings_form>
         <Settings.danger_zone id="danger" title="Careful">
           <Settings.danger_zone_item title="Delete">
-            <:action><button type="button">Delete</button></:action>
+            <:actions><button type="button">Delete</button></:actions>
           </Settings.danger_zone_item>
         </Settings.danger_zone>
         """
@@ -869,7 +869,13 @@ defmodule LanternUI.ARIAConformanceTest do
       render(fn assigns ->
         ~H"""
         <CopyButton.copy_field id="key" label="API key" value="abc" secret />
-        <Settings.setting for="digest" label="Digest" help="Weekly." error="Not saved" on_change="save">
+        <Settings.setting
+          for="digest"
+          label="Digest"
+          description="Weekly."
+          error="Not saved"
+          on_change="save"
+        >
           <Switch.switch id="digest" name="digest" aria-label="Digest" />
         </Settings.setting>
         """
@@ -1213,7 +1219,7 @@ defmodule LanternUI.ARIAConformanceTest do
         ~H"""
         <ListRow.list_rows label="Keys">
           <ListRow.list_row title="A" navigate="/a" selected>
-            <:action><button>Remove</button></:action>
+            <:actions><button>Remove</button></:actions>
           </ListRow.list_row>
           <ListRow.list_row title="B" id="b">
             <:content>Why</:content>
@@ -1247,7 +1253,7 @@ defmodule LanternUI.ARIAConformanceTest do
             board={b}
             key={fold}
             title="New"
-            collapsed={fold}
+            open={!fold}
             on_collapse="fold"
           >
             <Board.board_card id="order-1" value={1} on_click="open" busy>Order 1</Board.board_card>

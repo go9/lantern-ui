@@ -14,7 +14,7 @@ defmodule LanternUI.Agent.CredentialSetupTest do
         __changed__: nil,
         state: nil,
         note: nil,
-        submit: nil,
+        submit_label: nil,
         on_submit: nil,
         error: nil,
         ending: nil
@@ -26,7 +26,7 @@ defmodule LanternUI.Agent.CredentialSetupTest do
       title="Connect chat"
       state={@state}
       note={@note}
-      submit={@submit}
+      submit_label={@submit_label}
       on_submit={@on_submit}
       class={nil}
     >
@@ -37,7 +37,7 @@ defmodule LanternUI.Agent.CredentialSetupTest do
         prefix="xoxb-"
         error={@error}
         ending={@ending}
-        hint={nil}
+        description={nil}
         placeholder={nil}
         pattern={nil}
       />

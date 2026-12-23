@@ -17,7 +17,7 @@ defmodule LanternUI.TreeStateTest do
 
     def render(assigns) do
       ~H"""
-      <.tree :let={t} id="first" label="First" expanded_ids={@expanded} current_id={@current}>
+      <.tree :let={t} id="first" label="First" open_ids={@expanded} current_id={@current}>
         <.tree_item tree={t} id="a" label="A">
           <:trailing>
             <.tree :let={t} id="inner" label="Inner"><.tree_item tree={t} id="i" label="I" /></.tree>
@@ -28,7 +28,7 @@ defmodule LanternUI.TreeStateTest do
         </.tree_item>
         <.tree_item tree={t} id="b" label="B"><.tree_item tree={t} id="b1" label="B1" /></.tree_item>
       </.tree>
-      <.tree :let={t} id="second" label="Second" expanded_ids={["d"]} current_id="d">
+      <.tree :let={t} id="second" label="Second" open_ids={["d"]} current_id="d">
         <.tree_item tree={t} id="c" label="C"><.tree_item tree={t} id="c1" label="C1" /></.tree_item>
         <.tree_item tree={t} id="d" label="D"><.tree_item tree={t} id="d1" label="D1" /></.tree_item>
       </.tree>

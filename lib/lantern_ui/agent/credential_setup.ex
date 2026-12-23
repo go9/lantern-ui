@@ -28,7 +28,7 @@ defmodule LanternUI.Agent.CredentialSetup do
         <:field
           name="bot_token"
           label="Bot token"
-          hint="OAuth & Permissions"
+          description="OAuth & Permissions"
           prefix="xoxb-"
           error={@errors[:bot_token]}
           ending={@token_ending}
@@ -36,7 +36,7 @@ defmodule LanternUI.Agent.CredentialSetup do
         <:field
           name="signing_secret"
           label="Signing secret"
-          hint="Basic Information"
+          description="Basic Information"
           pattern="[a-f0-9]{32}"
           placeholder="32 characters"
           error={@errors[:signing_secret]}
@@ -69,7 +69,7 @@ defmodule LanternUI.Agent.CredentialSetup do
   )
 
   attr(:note, :string, default: nil, doc: "What goes on while it is `checking`.")
-  attr(:submit, :string, default: nil, doc: "Text of the button. `Connect` without it.")
+  attr(:submit_label, :string, default: nil, doc: "Text of the button. `Connect` without it.")
 
   attr(:on_submit, :any,
     default: nil,
@@ -97,7 +97,7 @@ defmodule LanternUI.Agent.CredentialSetup do
   slot :field, required: true, doc: "One key." do
     attr(:name, :string, required: true, doc: "Name of the key in the params.")
     attr(:label, :string, required: true, doc: "What the service calls it.")
-    attr(:hint, :string, doc: "Where on their page it is, at the right of the label.")
+    attr(:description, :string, doc: "Where on their page it is, at the right of the label.")
     attr(:placeholder, :string, doc: "What it looks like. The `prefix` and `…` without it.")
     attr(:prefix, :string, doc: "How every such key starts.")
     attr(:pattern, :string, doc: "A regular expression for the whole key, as in HTML.")
@@ -179,7 +179,7 @@ defmodule LanternUI.Agent.CredentialSetup do
               class="lui-agent-btn lui-agent-credential-send"
               disabled={@state != "editing"}
             >
-              {@submit || Shared.translate("Connect")}
+              {@submit_label || Shared.translate("Connect")}
             </.button>
             <.button
               :if={@saved? && @state == "editing"}
@@ -227,7 +227,7 @@ defmodule LanternUI.Agent.CredentialSetup do
       data-pattern={@field[:pattern]}
     >
       <label for={@id}>
-        {@field.label} <span :if={@field[:hint]}>{@field.hint}</span>
+        {@field.label} <span :if={@field[:description]}>{@field.description}</span>
       </label>
       <input
         type="text"

@@ -105,7 +105,7 @@ defmodule LanternUI.AppShellTest do
         render(
           fn assigns ->
             ~H"""
-            <Layout.nav_item label="Docs" expanded={@open}>
+            <Layout.nav_item label="Docs" open={@open}>
               <:subnav><Layout.nav_item label="Intro" navigate="/intro" /></:subnav>
             </Layout.nav_item>
             """
@@ -153,7 +153,7 @@ defmodule LanternUI.AppShellTest do
               <Layout.nav_item
                 id={nil}
                 label="Home"
-                expanded={nil}
+                open={nil}
                 icon={nil}
                 badge={nil}
                 active={nil}
@@ -258,7 +258,7 @@ defmodule LanternUI.AppShellTest do
         render(
           fn assigns ->
             ~H"""
-            <Layout.nav_item id="team" label="Team" navigate={@path} expanded={@expanded} storage_key="k">
+            <Layout.nav_item id="team" label="Team" navigate={@path} open={@expanded} storage_key="k">
               <:subnav>People</:subnav>
             </Layout.nav_item>
             """

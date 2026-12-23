@@ -91,7 +91,7 @@ defmodule LanternUI.Agent.DiffTableTest do
       <DiffTable.diff_table
         id={nil}
         title="Menu"
-        hint={nil}
+        description={nil}
         rows={@rows}
         excluded={nil}
         on_toggle={nil}

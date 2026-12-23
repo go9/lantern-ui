@@ -162,7 +162,7 @@ defmodule LanternUI.QA.FoundationLive do
       <:title>Delete this project?</:title>
       <:description>This removes the project and every file in it. You cannot undo it.</:description>
       <:cancel><.button>Cancel</.button></:cancel>
-      <:action><.button color="danger">Delete</.button></:action>
+      <:actions><.button color="danger">Delete</.button></:actions>
     </.alert_dialog>
     <.command id="command" label="Command">
       <.command_item value="a">A</.command_item>

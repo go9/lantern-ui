@@ -435,7 +435,7 @@ defmodule Rubric.Measure do
       <:title>Delete?</:title>
       <:description>Body {@n}</:description>
       <:cancel>Cancel</:cancel>
-      <:action>Delete</:action>
+      <:actions>Delete</:actions>
     </.alert_dialog>
     """
   end
@@ -660,7 +660,7 @@ defmodule Rubric.Measure do
       state={if @v == "checking", do: "checking", else: "editing"}
       on_submit="go"
     >
-      <:field name="token" label="Bot token" hint="Permissions" prefix="xoxb-" error={@n} />
+      <:field name="token" label="Bot token" description="Permissions" prefix="xoxb-" error={@n} />
       <:field name="secret" label="Signing secret" pattern="[a-f0-9]{32}" />
     </.credential_setup>
     """
