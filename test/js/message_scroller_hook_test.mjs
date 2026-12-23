@@ -224,6 +224,30 @@ test("jump button re-follows and scrolls to the bottom", () => {
   assert.equal(viewport.scrollTop, 900)
 })
 
+test("a conversation that was hidden is at its end when it shows, unless the reader left the end", () => {
+  let resized
+  let watching = true
+  globalThis.ResizeObserver = class {
+    constructor(fn) { resized = fn }
+    observe() {}
+    disconnect() { watching = false }
+  }
+  try {
+    const { hook, viewport } = setup()
+    viewport.scrollHeight = 800
+    resized()
+    assert.equal(viewport.scrollTop, 800)
+    viewport.scrollTop = 200
+    viewport.dispatchEvent({ type: "scroll", bubbles: false, target: null })
+    resized()
+    assert.equal(viewport.scrollTop, 200)
+    hook.destroyed()
+    assert.equal(watching, false)
+  } finally {
+    delete globalThis.ResizeObserver
+  }
+})
+
 test("a new scroll anchor lands near the top using the peek offset", () => {
   const { hook, viewport, content, document } = setup({ peek: 60 })
   viewport.scrollHeight = 800

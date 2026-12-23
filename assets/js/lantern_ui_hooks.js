@@ -4412,6 +4412,11 @@ const LanternMessageScroller = {
     this.observer.observe(this.content, { childList: true, subtree: true, characterData: true })
     this.resize = () => { if (this.following) this.scrollToBottom() }
     window.addEventListener("resize", this.resize)
+    // In a closed dialog there is no end to scroll to. This also runs when it opens.
+    if (typeof ResizeObserver === "function") {
+      this.sizes = new ResizeObserver(this.resize)
+      this.sizes.observe(this.viewport)
+    }
     requestAnimationFrame(() => { if (this.following) this.scrollToBottom(); else this.updateState() })
   },
   // Rendered (no display:none / visibility:hidden / content-visibility up the
@@ -4444,6 +4449,7 @@ const LanternMessageScroller = {
     this.el.removeEventListener("click", this._onRootClick)
     this.observer?.disconnect()
     window.removeEventListener("resize", this.resize)
+    this.sizes?.disconnect()
     document.removeEventListener("visibilitychange", this.onVisibility)
     this.seenObserver?.disconnect()
   },
