@@ -13,8 +13,13 @@ defmodule LanternUI.ARIAConformanceTest do
   import Phoenix.Component
   import Phoenix.LiveViewTest, only: [rendered_to_string: 1]
 
+  alias LanternUI.Agent.AgentAvatar
+  alias LanternUI.Agent.AgentScreen
   alias LanternUI.Agent.LoadingState
+  alias LanternUI.Agent.TaskPlan
+  alias LanternUI.Agent.TaskRows
   alias LanternUI.Agent.Thinking
+  alias LanternUI.Agent.ToolChips
   alias LanternUI.ARIAConformance
   alias LanternUI.Components.Accordion
   alias LanternUI.Components.Autocomplete
@@ -70,6 +75,29 @@ defmodule LanternUI.ARIAConformanceTest do
           <:step>Reading</:step>
           <:step on_click="show" selected>Writing</:step>
         </Thinking.thinking>
+        """
+      end)
+      |> assert_conformant(hook_owned: @hook_owned)
+    end
+
+    test "agent work: rows, a plan, tools, a screen and a face" do
+      render(fn assigns ->
+        ~H"""
+        <TaskRows.task_row id="row" state="failed" rank={1}>
+          Draft
+          <:step detail="sent">Ada</:step>
+        </TaskRows.task_row>
+        <TaskPlan.task_plan id="plan" title="Restock" on_edit="edit" on_run="run" on_approve="yes">
+          <:step id="a" state="waiting" ask="Send it?">Send</:step>
+        </TaskPlan.task_plan>
+        <ToolChips.tool_chips id="tools" label="2 tool calls" more={2} on_more="all">
+          <:tool label="Edit" target="a.ex" output="+a" />
+          <:file name="a.ex" added={1} diff="+a" />
+        </ToolChips.tool_chips>
+        <AgentScreen.agent_screen id="screen" name="Ada">
+          <img src="/a.png" alt="" />
+        </AgentScreen.agent_screen>
+        <AgentAvatar.agent_avatar id="face" name="Ada" />
         """
       end)
       |> assert_conformant(hook_owned: @hook_owned)

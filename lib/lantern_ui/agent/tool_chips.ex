@@ -156,7 +156,7 @@ defmodule LanternUI.Agent.ToolChips do
   defp changed(assigns) do
     ~H"""
     <span
-      id={@file[:diff] && @id}
+      id={@id}
       style={"--i: #{min(@index, 5)}"}
       phx-hook={@file[:diff] && "LanternAgentToolFile"}
     >

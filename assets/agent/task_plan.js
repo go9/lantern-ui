@@ -186,7 +186,7 @@ export const LanternAgentTaskPlan = {
 
     const passed = (other, i) => {
       const center = other.offsetTop + other.offsetHeight / 2
-      return i < from ? middle < center : i > from && middle > center
+      return i < from ? middle <= center : i > from && middle >= center
     }
     const before = rows.findIndex((other, i) => i < from && passed(other, i))
     held.to = before >= 0 ? before : from + rows.filter((other, i) => i > from && passed(other, i)).length

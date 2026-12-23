@@ -83,6 +83,29 @@ defmodule LanternUI.GeneratedIdTest do
           <:step>{@tick}</:step>
         </.thinking>
       </section>
+      <section data-case="task_row">
+        <.task_row :for={_ <- 1..2} state={if rem(@tick, 2) == 0, do: "running", else: "todo"}>
+          {@tick}
+          <:step>{@tick}</:step>
+        </.task_row>
+      </section>
+      <section data-case="task_plan">
+        <.task_plan :for={_ <- 1..2} title={"P #{@tick}"} on_edit="edit">
+          <:step doing={"D #{@tick}"}>{@tick}</:step>
+        </.task_plan>
+      </section>
+      <section data-case="tool_chips">
+        <.tool_chips :for={_ <- 1..2} label={"R #{@tick}"}>
+          <:tool label="Edit" output={"+#{@tick}"} />
+          <:file name="a.ex" diff={"+#{@tick}"} />
+        </.tool_chips>
+      </section>
+      <section data-case="agent_screen">
+        <.agent_screen :for={_ <- 1..2} name={"A #{@tick}"} />
+      </section>
+      <section data-case="agent_avatar">
+        <.agent_avatar :for={_ <- 1..2} name={"A #{@tick}"} />
+      </section>
       """
     end
   end
@@ -97,8 +120,11 @@ defmodule LanternUI.GeneratedIdTest do
     view |> element("button", "Tick") |> render_click()
     now = view |> render_click("tick") |> ids()
     assert for({name, ids} <- now, ids != before[name], do: name) == []
-    [{"id", ids} | _] = now["thinking"]
-    assert Enum.uniq(ids) == ids
+
+    for name <- ~w(thinking task_row task_plan tool_chips agent_screen agent_avatar) do
+      [{"id", ids} | _] = now[name]
+      assert Enum.uniq(ids) == ids, name
+    end
   end
 
   defp ids(html) do
