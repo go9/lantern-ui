@@ -30,6 +30,9 @@ defmodule LanternUI.Components.DataTable do
   alias LanternUI.Shared
   alias Phoenix.LiveView.LiveStream
 
+  # What decides how a row is marked.
+  @mark_sources [:row_id, :selected_ids, :all_matching?, :excluded_ids, :current_id]
+
   @doc """
   Shows one page of rows, with the controls that the slots and attributes ask for.
 
@@ -48,8 +51,10 @@ defmodule LanternUI.Components.DataTable do
       </.data_table>
 
   A `:bulk_action` adds checkboxes. The server keeps the selection and handles the events
-  `toggle_select` (with the row's `id`), `select_all_page`, `select_all_matching`,
-  `clear_selection` and the event of each action:
+  `toggle_select`, `select_all_page`, `select_all_matching`, `clear_selection` and the event of
+  each action. Each comes with the id of the table as `table`, and `toggle_select` with the
+  row's `id`. After a Shift-click it also has `ids`, every row from the last box to this one:
+  give them all the state that `id` gets.
 
       <.data_table id="users" rows={@users} meta={@meta} path={~p"/users"} selected_ids={@selected}>
         <:col :let={user} label="Email">{user.email}</:col>
@@ -116,7 +121,7 @@ defmodule LanternUI.Components.DataTable do
 
   attr(:show_checkboxes, :boolean,
     default: nil,
-    doc: "Checkboxes to select rows. Default: when there is a `:bulk_action`."
+    doc: "Checkboxes to select rows, in every layout. Default: when there is a `:bulk_action`."
   )
 
   attr(:selected_ids, :any, default: [], doc: "Ids of the selected rows, a `MapSet` or a list.")
@@ -291,11 +296,14 @@ defmodule LanternUI.Components.DataTable do
       |> Shared.put_defaults(__MODULE__, :data_table)
       |> derive(:layouts, [:views, :list_item, :card, :col], &layouts/1)
       |> derive(:view, [:active_view, :layouts], &view/1)
-      |> derive(:bands, [:rows, :group], &bands/1)
+      |> derive(:bands, [:rows, :group | @mark_sources], &bands/1)
+      # Never marked as changed: only the rows of a stream read it, and each is rendered once.
+      |> then(&Map.put(&1, :marks, stream?(&1) && Map.take(&1, @mark_sources)))
       |> derive(:empty?, [:bands, :meta], &empty?/1)
       |> derive(:params, [:meta, :layouts, :view, :expandable, :expanded], &params/1)
       |> derive(:chips, [:meta, :filter, :search_field, :search_op], &chips/1)
       |> derive(:checkboxes?, [:show_checkboxes, :bulk_action], &checkboxes?/1)
+      |> derive(:selected, [:meta | @mark_sources], &selected_count/1)
 
     ~H"""
     <div
@@ -311,7 +319,7 @@ defmodule LanternUI.Components.DataTable do
       }
       data-view={@view}
       data-density={@density}
-      phx-hook={@row_click && !@row_navigate && !@row_patch && "LanternRowClick"}
+      phx-hook={(@checkboxes? || (@row_click && !@row_navigate && !@row_patch)) && "LanternRowClick"}
       {@rest}
     >
       {overview(assigns)}
@@ -506,14 +514,10 @@ defmodule LanternUI.Components.DataTable do
   end
 
   defp sort_select(assigns) do
-    {by, _directions} = order(assigns.params, assigns.meta)
-    columns = Enum.filter(assigns.col, &sortable?/1)
-
     assigns =
-      assign(assigns,
-        columns: columns,
-        sorted: Enum.find(columns, &(by == [to_string(&1.field)]))
-      )
+      assigns
+      |> derive(:sortable, [:col], &Enum.filter(&1.col, fn col -> sortable?(col) end))
+      |> derive(:sorted, [:sortable, :params, :meta], &sorted/1)
 
     ~H"""
     <div class="lui-dt-sort">
@@ -522,7 +526,7 @@ defmodule LanternUI.Components.DataTable do
         <select id={"#{@id}-sort"} class="lui-select-native" data-part="sort">
           <option :if={!@sorted} value="" selected disabled>Choose field</option>
           <option
-            :for={col <- @columns}
+            :for={col <- @sortable}
             value={col.field}
             selected={col == @sorted}
             data-sort-path={sort_url(@path, @params, @meta, col.field)}
@@ -547,6 +551,11 @@ defmodule LanternUI.Components.DataTable do
       </Button.button>
     </div>
     """
+  end
+
+  defp sorted(%{sortable: columns, params: params, meta: meta}) do
+    {by, _directions} = order(params, meta)
+    Enum.find(columns, &(by == [to_string(&1.field)]))
   end
 
   # Fields first, then the chosen one, and nothing changes until Apply. The panel is the
@@ -753,8 +762,11 @@ defmodule LanternUI.Components.DataTable do
   # `data-cell` is the place of the column in a row, counted from 1. The first column stays: it
   # says which row this is, and holds its link.
   defp columns(assigns) do
-    before = Enum.count([assigns.row_toggle, assigns.checkboxes?], & &1)
-    assigns = assign(assigns, :cells, Enum.with_index(tl(assigns.col), before + 2))
+    assigns =
+      derive(assigns, :cells, [:col, :row_toggle, :checkboxes?], fn assigns ->
+        before = Enum.count([assigns.row_toggle, assigns.checkboxes?], & &1)
+        Enum.with_index(tl(assigns.col), before + 2)
+      end)
 
     ~H"""
     <Popover.popover id={"#{@id}-columns"} class="lui-dt-filterpanel" placement="bottom-end">
@@ -779,45 +791,57 @@ defmodule LanternUI.Components.DataTable do
 
   defp selection_bar(assigns) do
     ~H"""
-    <div :if={@selected > 0} class="lui-dt-bulkbar">
-      <span class="lui-dt-bulkcount">{count(@selection_label, @selected)}</span>
+    <div :if={@selected > 0 && !@empty?} class="lui-dt-bulkbar">
+      <span class="lui-dt-bulkcount" role="status">{count(@selection_label, @selected)}</span>
       <button
         :if={!@all_matching? && @selected < total(@meta)}
         type="button"
         class="lui-dt-selectall"
         phx-click="select_all_matching"
+        phx-value-table={@id}
         phx-target={@target}
       >
         {count(@select_all_label, total(@meta))}
       </button>
       <Button.button
-        :for={action <- @bulk_action}
+        type="button"
         size="sm"
-        variant={if action[:color] == "danger", do: "solid", else: "outline"}
-        color={action[:color] || "primary"}
-        phx-click={action[:event]}
+        variant="ghost"
+        phx-click="clear_selection"
+        phx-value-table={@id}
         phx-target={@target}
       >
-        <Icon.icon :if={action[:icon]} name={action[:icon]} /> {action[:label]}
-      </Button.button>
-      <Button.button size="sm" variant="ghost" phx-click="clear_selection" phx-target={@target}>
         {@clear_label}
       </Button.button>
+      <div class="lui-dt-bulkactions">
+        <Button.button
+          :for={action <- @bulk_action}
+          type="button"
+          size="sm"
+          variant={if action[:color] == "danger", do: "solid", else: "outline"}
+          color={action[:color] || "primary"}
+          phx-click={action[:event]}
+          phx-value-table={@id}
+          phx-target={@target}
+        >
+          <Icon.icon :if={action[:icon]} name={action[:icon]} /> {action[:label]}
+        </Button.button>
+      </div>
     </div>
     """
   end
 
   # ── The rows ──────────────────────────────────────────────────────────────
-  # Each expression in a row reads the row and the caller's own attributes, never a value
-  # computed here: LiveView then sends only the rows that changed.
+  # LiveView compares each `{at, row}` with the last one, and sends a row when it changed or when
+  # an assign in it did. So a row reads the caller's attributes and `at`, which holds its marks.
 
   defp body(%{view: "cards"} = assigns) do
     ~H"""
     <div class="lui-dt-cards" data-card-layout={@card_layout}>
       <div
         :for={{label, rows} <- @bands}
-        id={stream?(rows) && "#{@id}-rows"}
-        phx-update={stream?(rows) && "stream"}
+        id={@marks && "#{@id}-rows"}
+        phx-update={@marks && "stream"}
         class="lui-dt-card-band"
         role="list"
         aria-label={label}
@@ -833,8 +857,8 @@ defmodule LanternUI.Components.DataTable do
     ~H"""
     <div
       :for={{_label, rows} <- flat(@bands)}
-      id={stream?(rows) && "#{@id}-rows"}
-      phx-update={stream?(rows) && "stream"}
+      id={@marks && "#{@id}-rows"}
+      phx-update={@marks && "stream"}
       class="lui-dt-list"
     >
       {list_rows(assign(assigns, :entries, rows))}
@@ -843,6 +867,8 @@ defmodule LanternUI.Components.DataTable do
   end
 
   defp body(assigns) do
+    assigns = derive(assigns, :page, [:rows, :group, :meta | @mark_sources], &page_selected/1)
+
     ~H"""
     <div class="lui-table-wrap">
       <table class="lui-table">
@@ -855,8 +881,11 @@ defmodule LanternUI.Components.DataTable do
               <input
                 type="checkbox"
                 class="lui-checkbox"
-                checked={all_selected?(assigns)}
+                form=""
+                checked={@page == :all}
+                data-some={@page == :some}
                 phx-click="select_all_page"
+                phx-value-table={@id}
                 phx-target={@target}
                 aria-label="Select all on page"
               />
@@ -881,8 +910,8 @@ defmodule LanternUI.Components.DataTable do
         </thead>
         <tbody
           :for={{label, rows} <- @bands}
-          id={stream?(rows) && "#{@id}-rows"}
-          phx-update={stream?(rows) && "stream"}
+          id={@marks && "#{@id}-rows"}
+          phx-update={@marks && "stream"}
           class="lui-tbody"
           aria-label={label}
         >
@@ -904,6 +933,7 @@ defmodule LanternUI.Components.DataTable do
             patch={row[:patch]}
             href={row[:href]}
             phx-click={row[:event]}
+            phx-value-table={@id}
             phx-target={@target}
           />
         </tbody>
@@ -914,16 +944,16 @@ defmodule LanternUI.Components.DataTable do
 
   defp table_rows(assigns) do
     ~H"""
-    <%= for {dom_id, row} <- @entries do %>
+    <%= for {at, row} <- @entries do %>
       <tr
-        id={dom_id}
+        id={is_binary(at) && at}
         class={[
           "lui-tr",
-          selected?(row, @row_id, @selected_ids, @all_matching?, @excluded_ids) && "lui-tr-selected",
+          mark(at, row, @marks).selected? && "lui-tr-selected",
           linked?(row, @row_navigate, @row_patch, @row_click) && "lui-row-linked",
-          current?(row, @row_id, @current_id) && "lui-row-current"
+          mark(at, row, @marks).current? && "lui-row-current"
         ]}
-        aria-current={current?(row, @row_id, @current_id) && "true"}
+        aria-current={mark(at, row, @marks).current? && "true"}
         data-row-click={command(row, @row_navigate, @row_patch, @row_click)}
         tabindex={command(row, @row_navigate, @row_patch, @row_click) && "0"}
       >
@@ -940,19 +970,19 @@ defmodule LanternUI.Components.DataTable do
           </button>
         </td>
         <td :if={@checkboxes?} class="lui-td lui-td-check">
-          <input
-            type="checkbox"
-            class="lui-checkbox"
-            checked={selected?(row, @row_id, @selected_ids, @all_matching?, @excluded_ids)}
-            phx-click="toggle_select"
-            phx-value-id={id(row, @row_id)}
-            phx-target={@target}
-            aria-label="Select row"
+          <.row_check
+            checked={mark(at, row, @marks).selected?}
+            row={id(row, @row_id)}
+            table={@id}
+            target={@target}
           />
         </td>
         <td
           :for={{col, i} <- Enum.with_index(@col)}
-          id={i == 0 && link(row, @row_navigate, @row_patch) && "#{@id}-row-#{id(row, @row_id)}-main"}
+          id={
+            i == 0 && (@checkboxes? || link(row, @row_navigate, @row_patch)) &&
+              "#{@id}-row-#{id(row, @row_id)}-main"
+          }
           class={["lui-td", col[:numeric] && "lui-td-num", col[:td_class]]}
           data-hide-below={col[:hide_below]}
         >
@@ -983,18 +1013,26 @@ defmodule LanternUI.Components.DataTable do
   defp list_rows(assigns) do
     ~H"""
     <div
-      :for={{dom_id, row} <- @entries}
-      id={dom_id}
+      :for={{at, row} <- @entries}
+      id={is_binary(at) && at}
       class={[
         "lui-dt-list-row",
+        mark(at, row, @marks).selected? && "lui-row-selected",
         linked?(row, @row_navigate, @row_patch, @row_click) && "lui-row-linked",
-        current?(row, @row_id, @current_id) && "lui-row-current"
+        mark(at, row, @marks).current? && "lui-row-current"
       ]}
-      aria-current={current?(row, @row_id, @current_id) && "true"}
+      aria-current={mark(at, row, @marks).current? && "true"}
       data-lantern-list-item={linked?(row, @row_navigate, @row_patch, @row_click)}
       data-row-click={command(row, @row_navigate, @row_patch, @row_click)}
       tabindex={command(row, @row_navigate, @row_patch, @row_click) && "0"}
     >
+      <.row_check
+        :if={@checkboxes?}
+        checked={mark(at, row, @marks).selected?}
+        row={id(row, @row_id)}
+        table={@id}
+        target={@target}
+      />
       <div id={"#{@id}-row-#{id(row, @row_id)}-main"} class="lui-dt-list-main">
         {render_slot(@list_item, row)}
       </div>
@@ -1011,42 +1049,38 @@ defmodule LanternUI.Components.DataTable do
     """
   end
 
-  # A card in the `row` layout has links of its own; a tile is one link, like a table row.
-  defp cards(%{card_layout: "tile"} = assigns) do
+  defp cards(assigns) do
     ~H"""
     <div
-      :for={{dom_id, row} <- @entries}
-      id={dom_id}
+      :for={{at, row} <- @entries}
+      id={is_binary(at) && at}
       class={[
-        "lui-dt-card lui-dt-card-tile",
-        selected?(row, @row_id, @selected_ids, @all_matching?, @excluded_ids) &&
-          "lui-dt-card-selected",
+        "lui-dt-card",
+        @card_layout == "tile" && "lui-dt-card-tile",
+        mark(at, row, @marks).selected? && "lui-row-selected",
         linked?(row, @row_navigate, @row_patch, @row_click) && "lui-row-linked",
-        current?(row, @row_id, @current_id) && "lui-row-current"
+        mark(at, row, @marks).current? && "lui-row-current"
       ]}
       role="listitem"
-      aria-current={current?(row, @row_id, @current_id) && "true"}
+      aria-current={mark(at, row, @marks).current? && "true"}
       data-row-click={command(row, @row_navigate, @row_patch, @row_click)}
       tabindex={command(row, @row_navigate, @row_patch, @row_click) && "0"}
     >
-      <div id={"#{@id}-card-#{id(row, @row_id)}-main"} class="lui-dt-card-main">
+      <.row_check
+        :if={@checkboxes?}
+        checked={mark(at, row, @marks).selected?}
+        row={id(row, @row_id)}
+        table={@id}
+        target={@target}
+      />
+      <div id={"#{@id}-row-#{id(row, @row_id)}-main"} class="lui-dt-card-main">
         {render_slot(@card, row)}
       </div>
       <.row_link
         :if={link(row, @row_navigate, @row_patch)}
         navigate={call(@row_navigate, row)}
         patch={call(@row_patch, row)}
-        labelledby={"#{@id}-card-#{id(row, @row_id)}-main"}
-      />
-      <input
-        :if={@checkboxes?}
-        type="checkbox"
-        class="lui-checkbox lui-dt-card-check"
-        checked={selected?(row, @row_id, @selected_ids, @all_matching?, @excluded_ids)}
-        phx-click="toggle_select"
-        phx-value-id={id(row, @row_id)}
-        phx-target={@target}
-        aria-label="Select row"
+        labelledby={"#{@id}-row-#{id(row, @row_id)}-main"}
       />
       <div :if={@row_action != []} class="lui-dt-card-actions">
         {render_slot(@row_action, row)}
@@ -1055,20 +1089,26 @@ defmodule LanternUI.Components.DataTable do
     """
   end
 
-  defp cards(assigns) do
+  # Named by the first cell, or by the whole card or line.
+  attr(:checked, :boolean, required: true)
+  attr(:row, :any, required: true)
+  attr(:table, :string, required: true)
+  attr(:target, :any, required: true)
+
+  defp row_check(assigns) do
     ~H"""
-    <div
-      :for={{dom_id, row} <- @entries}
-      id={dom_id}
-      class={["lui-dt-card", current?(row, @row_id, @current_id) && "lui-row-current"]}
-      role="listitem"
-      aria-current={current?(row, @row_id, @current_id) && "true"}
-    >
-      <div class="lui-dt-card-main">{render_slot(@card, row)}</div>
-      <div :if={@row_action != []} class="lui-dt-card-actions">
-        {render_slot(@row_action, row)}
-      </div>
-    </div>
+    <input
+      type="checkbox"
+      class="lui-checkbox lui-dt-check"
+      form=""
+      checked={@checked}
+      phx-click="toggle_select"
+      phx-value-id={@row}
+      phx-value-table={@table}
+      phx-target={@target}
+      aria-label="Select row"
+      aria-labelledby={"#{@table}-row-#{@row}-main"}
+    />
     """
   end
 
@@ -1152,24 +1192,31 @@ defmodule LanternUI.Components.DataTable do
     end
   end
 
-  # `[{label, [{dom_id, row}]}]`, with a label only when there is more than one band. A stream
-  # goes through as it is: only `for` in a template can read it.
+  # `[{label, [{at, row}]}]`, with a label only when there is more than one band. `at` is the
+  # marks of the row. A stream goes through as it is: only `for` in a template can read it, its
+  # `at` is the DOM id, and its rows look up their marks in `@marks`.
   defp bands(%{group: nil, rows: %LiveStream{} = rows}), do: [{nil, rows}]
-  defp bands(%{group: nil, rows: rows}), do: [{nil, entries(rows || [])}]
+  defp bands(%{group: nil, rows: rows} = assigns), do: [{nil, entries(rows, assigns)}]
 
-  defp bands(%{group: groups}) do
+  defp bands(%{group: groups} = assigns) do
     case Enum.reject(groups, fn {_label, rows} -> rows == [] end) do
-      [_, _ | _] = many -> for {label, rows} <- many, do: {label, entries(rows)}
-      one_or_none -> [{nil, Enum.flat_map(one_or_none, fn {_, rows} -> entries(rows) end)}]
+      [_, _ | _] = many -> for {label, rows} <- many, do: {label, entries(rows, assigns)}
+      rest -> [{nil, rest |> Enum.flat_map(&elem(&1, 1)) |> entries(assigns)}]
     end
   end
 
-  defp entries(rows), do: Enum.map(rows, &{nil, &1})
+  defp entries(rows, assigns), do: Enum.map(rows, &{marks(&1, assigns), &1})
+
+  defp marks(row, assigns),
+    do: %{selected?: selected?(row, assigns), current?: current?(row, assigns)}
+
+  defp mark(%{} = marks, _row, _assigns), do: marks
+  defp mark(_dom_id, row, assigns), do: marks(row, assigns)
 
   defp flat([_one] = bands), do: bands
   defp flat(bands), do: [{nil, Enum.flat_map(bands, &elem(&1, 1))}]
 
-  defp stream?(rows), do: is_struct(rows, LiveStream)
+  defp stream?(%{group: group, rows: rows}), do: is_nil(group) and is_struct(rows, LiveStream)
 
   defp empty?(%{bands: [{nil, %LiveStream{}}], meta: meta}), do: total(meta) == 0
   defp empty?(%{bands: bands}), do: bands == [{nil, []}]
@@ -1197,41 +1244,40 @@ defmodule LanternUI.Components.DataTable do
   defp linked?(row, nil, nil, click), do: !!call(click, row)
   defp linked?(row, navigate, patch, _click), do: !!link(row, navigate, patch)
 
-  defp current?(_row, _row_id, nil), do: false
-  defp current?(row, row_id, current), do: to_string(id(row, row_id)) == to_string(current)
+  defp current?(_row, %{current_id: nil}), do: false
+  defp current?(row, a), do: to_string(id(row, a.row_id)) == to_string(a.current_id)
 
-  defp selected?(row, row_id, _selected, true, excluded),
-    do: id(row, row_id) not in (excluded || [])
+  defp selected?(row, %{all_matching?: true} = a), do: id(row, a.row_id) not in a.excluded_ids
+  defp selected?(row, a), do: id(row, a.row_id) in a.selected_ids
 
-  defp selected?(row, row_id, selected, _all?, _excluded), do: id(row, row_id) in (selected || [])
-
-  defp all_selected?(%{bands: [{nil, %LiveStream{}}]} = assigns), do: !!assigns.all_matching?
-
-  defp all_selected?(assigns) do
-    rows = for {_label, rows} <- assigns.bands, {_, row} <- rows, do: row
-
-    rows != [] and
-      Enum.all?(
-        rows,
-        &selected?(
-          &1,
-          assigns.row_id,
-          assigns.selected_ids,
-          assigns.all_matching?,
-          assigns.excluded_ids
-        )
-      )
+  # `:all`, `:some` or `:none` of the rows on this page.
+  defp page_selected(%{marks: %{}, selected: selected} = assigns) do
+    cond do
+      selected == 0 -> :none
+      selected == total(assigns.meta) -> :all
+      true -> :some
+    end
   end
 
-  defp selected_count(%{all_matching?: true, meta: meta, excluded_ids: excluded}),
-    do: max(total(meta) - Enum.count(excluded || []), 0)
+  defp page_selected(%{bands: bands}) do
+    marks = for {_label, rows} <- bands, {at, _row} <- rows, uniq: true, do: at.selected?
 
-  defp selected_count(%{selected_ids: selected}), do: Enum.count(selected || [])
+    case marks do
+      [true] -> :all
+      [_, _] -> :some
+      _ -> :none
+    end
+  end
+
+  defp selected_count(%{all_matching?: true} = a),
+    do: max(total(a.meta) - Enum.count(a.excluded_ids), 0)
+
+  defp selected_count(%{selected_ids: selected}), do: Enum.count(selected)
 
   # `Map.get`: a `Flop.Meta` is a struct.
   defp total(meta), do: Map.get(meta, :total_count) || 0
 
-  defp count(label, count), do: String.replace(label || "", "%{count}", to_string(count))
+  defp count(label, count), do: String.replace(label, "%{count}", to_string(count))
 
   defp name(filter), do: filter[:label] || to_string(filter.field)
 

@@ -678,7 +678,7 @@ defmodule LanternUI.DataTableTest do
       assert Floki.attribute(doc, ".lui-dt-card a", "href") == ["/p/1", "/p/2"]
       assert Floki.attribute(doc, ".lui-dt-card input", "phx-value-id") == ["1", "2"]
       assert Floki.attribute(doc, ".lui-dt-card input[checked]", "phx-value-id") == ["2"]
-      assert text(doc, ".lui-dt-card-selected") == ["card Alan"]
+      assert text(doc, ".lui-row-selected") == ["card Alan"]
       assert text(doc, "[aria-current=true]") == ["card Ada"]
     end
   end
@@ -741,12 +741,12 @@ defmodule LanternUI.DataTableTest do
         assert Floki.attribute(doc, "th input", "phx-click") == ["select_all_page"]
 
         assert text(doc, ".lui-dt-bulkcount") == ["1 selected"]
-        assert text(doc, ".lui-dt-bulkbar button") == ["Select all 100", "Delete", "Clear"]
+        assert text(doc, ".lui-dt-bulkbar button") == ["Select all 100", "Clear", "Delete"]
 
         assert Floki.attribute(doc, ".lui-dt-bulkbar button", "phx-click") == [
                  "select_all_matching",
-                 "delete",
-                 "clear_selection"
+                 "clear_selection",
+                 "delete"
                ]
 
         assert Floki.find(doc, "[phx-click]:not([phx-target='#here'])") == []
@@ -755,6 +755,41 @@ defmodule LanternUI.DataTableTest do
       assert [_] = Floki.find(selecting(selected_ids: [1, 2]), "th input[checked]")
       assert Floki.find(selecting([]), ".lui-dt-bulkbar") == []
       assert Floki.find(selecting(selected_ids: nil), ".lui-dt-bulkbar") == []
+    end
+
+    test "the header box says when some rows are selected" do
+      state = fn attrs ->
+        doc = selecting(attrs)
+        {Floki.find(doc, "th input[checked]") != [], Floki.find(doc, "th input[data-some]") != []}
+      end
+
+      assert state.(selected_ids: []) == {false, false}
+      assert state.(selected_ids: [1]) == {false, true}
+      assert state.(selected_ids: [1, 2]) == {true, false}
+      # Another page has the selected row.
+      assert state.(selected_ids: [9]) == {false, false}
+      assert state.(all_matching?: true, excluded_ids: [1]) == {false, true}
+      assert state.(rows: [], selected_ids: [1]) == {false, false}
+      assert Floki.attribute(selecting([]), "#t", "phx-hook") == ["LanternRowClick"]
+    end
+
+    test "every checkbox is named by its row, and every event says which table" do
+      for layout <- [[], [active_view: "list"] ++ @list, [active_view: "cards"] ++ @card] do
+        doc =
+          selecting(
+            [selected_ids: [1], placeholder: [entry(:placeholder, label: "Add", event: "add")]] ++
+              layout
+          )
+
+        names =
+          for id <- Floki.attribute(doc, ".lui-dt-check", "aria-labelledby"),
+              do: text(doc, "##{id}")
+
+        assert [[ada], [alan]] = names
+        assert ada =~ "Ada"
+        assert alan =~ "Alan"
+        assert Floki.find(doc, "[phx-click]:not([phx-value-table=t])") == []
+      end
     end
 
     test "everything can be selected, except some" do
@@ -768,7 +803,7 @@ defmodule LanternUI.DataTableTest do
 
       assert Floki.attribute(doc, "td input[checked]", "phx-value-id") == ["1"]
       assert text(doc, ".lui-dt-bulkcount") == ["99 gewählt"]
-      assert text(doc, ".lui-dt-bulkbar button") == ["Delete", "Keine"]
+      assert text(doc, ".lui-dt-bulkbar button") == ["Keine", "Delete"]
       assert Floki.find(doc, "th input[checked]") == []
       assert [_] = Floki.find(selecting(all_matching?: true), "th input[checked]")
 
@@ -778,9 +813,10 @@ defmodule LanternUI.DataTableTest do
       assert Floki.find(none, ".lui-dt-bulkbar") == []
     end
 
-    test "a tile and a line are marked like a row, with the same events" do
+    test "cards, tiles and lines are marked like a row, with the same events" do
       for {layout, attrs} <- [
             {"cards", [card: [entry(:card, [], & &1.name)], card_layout: "tile"]},
+            {"cards", [card: [entry(:card, [], & &1.name)]]},
             {"list", [list_item: [entry(:list_item, [], & &1.name)]]}
           ] do
         doc = selecting([active_view: layout, target: "#here", selected_ids: [1]] ++ attrs)
@@ -793,10 +829,8 @@ defmodule LanternUI.DataTableTest do
 
         assert text(doc, "[aria-current=true].lui-row-current") == ["Alan"]
 
-        if layout == "cards" do
-          assert text(doc, ".lui-dt-card-selected") == ["Ada"]
-          assert Floki.attribute(doc, "[role=listitem] input[checked]", "phx-value-id") == ["1"]
-        end
+        assert text(doc, ".lui-row-selected") == ["Ada"]
+        assert Floki.attribute(doc, ".lui-dt-check[checked]", "phx-value-id") == ["1"]
       end
     end
 
@@ -1015,6 +1049,15 @@ defmodule LanternUI.DataTableTest do
     assert text(doc, "#m [data-part=content] button") == ["Edit"]
   end
 
+  test "a card is a link, or runs a command, like a row" do
+    card = [active_view: "cards"] ++ @card
+    doc = doc([row_navigate: &"/p/#{&1.id}"] ++ card)
+    assert Floki.attribute(doc, ".lui-dt-card a.lui-row-link", "href") == ["/p/1", "/p/2"]
+
+    doc = doc([row_click: fn _ -> JS.push("open") end] ++ card)
+    assert length(Floki.find(doc, ".lui-dt-card[data-row-click][tabindex='0']")) == 2
+  end
+
   # A caller's value is often nil: `selected_ids={@selection && @selection.ids}`.
   for {name, %{attrs: attrs}} <- DataTable.__components__(),
       name in [:data_table, :row_menu],
@@ -1069,9 +1112,10 @@ defmodule LanternUI.DataTableTest do
       """
     end
 
-    defp patch(changes) do
+    defp patch(changes, before \\ %{}) do
       rows = for i <- 1..50, do: %{id: i, name: "Row #{i}", age: i}
       assigns = %{__changed__: nil, rows: rows, meta: meta(), selected_ids: [], current_id: nil}
+      assigns = Map.merge(assigns, before)
 
       {first, prints, components} =
         Diff.render(%Socket{}, page(assigns), Diff.new_fingerprints(), Diff.new_components())
@@ -1089,7 +1133,7 @@ defmodule LanternUI.DataTableTest do
       {size, _first, diff} = patch(rows: rows)
       assert diff =~ "999"
       refute diff =~ "Row 12"
-      assert size < 700
+      assert size < 500
     end
 
     test "of the page sends the links of the pages and headers, and no row" do
@@ -1097,6 +1141,14 @@ defmodule LanternUI.DataTableTest do
       assert diff =~ "page=4"
       refute diff =~ "Row 1"
       assert size < first / 10
+    end
+
+    test "of the selection sends the rows that it marks" do
+      {size, _first, diff} = patch([selected_ids: [1, 7]], %{selected_ids: [1]})
+      assert diff =~ "lui-tr-selected"
+      refute diff =~ "Row 7"
+      # With every row in it this was over 2,000.
+      assert size < 500
     end
 
     test "of the marked row sends no text of any row" do

@@ -2480,8 +2480,7 @@ const LanternTableChrome = {
     const query = new URLSearchParams()
     const put = (key, value) => [value].flat().forEach((one) => query.append(Array.isArray(value) ? `${key}[]` : key, one))
     Object.entries(JSON.parse(this.el.dataset.params || "{}")).forEach(([key, value]) => put(key, value))
-    query.delete("page")
-    ;[...kept, ...filters].forEach(({ field, op, value }, i) => {
+    ;[...kept, ...search, ...panel].forEach(({ field, op, value }, i) => {
       put(`filters[${i}][field]`, field)
       if (op && op !== "==") put(`filters[${i}][op]`, op)
       put(`filters[${i}][value]`, value)
@@ -2494,61 +2493,62 @@ const LanternTableChrome = {
     a.href = url
     a.setAttribute("data-phx-link", "patch")
     a.setAttribute("data-phx-link-state", "push")
-    a.style.display = "none"
+    a.hidden = true
+    // Stays until the answer: its class shows that the rows are on their way.
+    a.className = "phx-click-loading"
     this.el.appendChild(a)
+    window.addEventListener("phx:page-loading-stop", () => a.remove(), { once: true })
     a.click()
-    a.remove()
   },
 
   destroyed() {
     clearTimeout(this.debounce)
     this.hideColumns([])
-    this.el.removeEventListener("input", this.onInput)
-    this.el.removeEventListener("change", this.onChange)
-    this.el.removeEventListener("click", this.onClick)
     document.removeEventListener("keydown", this.onKeydown)
-    if (this.expanded) {
-      this.expanded = false
-      this.dispatchExpanded()
-    }
+    this.setExpanded(false)
   },
 }
 
-// data_table `row_click`: the whole row runs a JS command. Rows that link use a
-// real anchor instead (see `.lui-row-link`); this is only for rows that do not.
-// A click or Enter that lands on something interactive inside the row belongs to
-// that thing, so it is ignored here.
+// The rows of a data_table. With `row_click` the whole row runs a JS command: a click or Enter
+// on something interactive in it belongs to that thing. (Rows that link have a real anchor.)
+// With checkboxes, Shift-click selects every row from the last box to this one.
 const ROW_INTERACTIVE =
   'a, button, input, select, textarea, label, summary, [role="button"], [data-row-ignore]'
 
 const LanternRowClick = {
   mounted() {
-    this.run = (e, row) => {
-      const code = row.dataset.rowClick
-      if (code) this.liveSocket.execJS(row, code)
-    }
-    this.target = (e) => {
-      const row = e.target.closest("[data-row-click]")
-      if (!row || !this.el.contains(row)) return null
-      const hit = e.target.closest(ROW_INTERACTIVE)
-      return hit && hit !== row && row.contains(hit) ? null : row
-    }
-    this.onClick = (e) => {
+    const run = (row) => this.liveSocket.execJS(row, row.dataset.rowClick)
+    this.el.addEventListener("click", (e) => {
       if (e.defaultPrevented || e.button !== 0) return
-      const row = this.target(e)
-      if (row) this.run(e, row)
-    }
-    this.onKeydown = (e) => {
-      if (e.key !== "Enter" || e.target.closest("[data-row-click]") !== e.target) return
-      this.run(e, e.target)
-    }
-    this.el.addEventListener("click", this.onClick)
-    this.el.addEventListener("keydown", this.onKeydown)
+      if (e.target.matches(".lui-dt-check")) return this.select(e, e.target)
+      const row = e.target.closest("[data-row-click]")
+      const hit = e.target.closest(ROW_INTERACTIVE)
+      if (row && !(hit && hit !== row && row.contains(hit))) run(row)
+    })
+    this.el.addEventListener("keydown", ({ key, target }) => {
+      if (key === "Enter" && target.matches("[data-row-click]")) run(target)
+    })
+    this.updated()
   },
 
-  destroyed() {
-    this.el.removeEventListener("click", this.onClick)
-    this.el.removeEventListener("keydown", this.onKeydown)
+  // Only a script can set the third state of a checkbox.
+  updated() {
+    const all = this.el.querySelector(".lui-th-check input")
+    if (all) all.indeterminate = "some" in all.dataset
+  },
+
+  // Remembers the id and not the box: on another page the same box stands for another row.
+  select(e, box) {
+    const boxes = [...this.el.querySelectorAll(".lui-dt-check")]
+    const ids = boxes.map((one) => one.getAttribute("phx-value-id"))
+    const [from, to] = [ids.indexOf(this.last), boxes.indexOf(box)].sort((a, b) => a - b)
+    this.last = box.getAttribute("phx-value-id")
+    if (!e.shiftKey || from < 0 || from === to) return
+    // One event with every id, instead of the one that LiveView would send for this box.
+    e.stopPropagation()
+    boxes.slice(from, to + 1).forEach((one) => { one.checked = box.checked })
+    const value = { ids: ids.slice(from, to + 1) }
+    this.liveSocket.execJS(box, JSON.stringify([["push", { event: "toggle_select", value }]]))
   },
 }
 
