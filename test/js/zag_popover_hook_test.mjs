@@ -269,3 +269,9 @@ test("the button does not submit the form around it, also after a patch", async 
   ctx.patch(() => button.removeAttribute("type"))
   assert.equal(button.type, "button")
 })
+
+test("the hook shields the panel itself at mount: LiveView's own phx-mounted may have run on a copy", () => {
+  const shield = `[["ignore_attrs",{"attrs":["hidden"]}]]`
+  const { execJS } = mount(fixture().replace('id="pop1"', `id="pop1" phx-mounted='${shield}'`))
+  assert.deepEqual(execJS, [shield])
+})

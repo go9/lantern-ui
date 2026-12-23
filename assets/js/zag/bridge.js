@@ -15,6 +15,7 @@
 // file in this directory derives from Corex sources.
 
 import { VanillaMachine, spreadProps, normalizeProps } from "@zag-js/vanilla"
+import { runShield } from "../behaviours.js"
 
 // ---------------------------------------------------------------------------
 // Hook listener registries (zag-live-hook.ts)
@@ -61,6 +62,7 @@ export function createHookHandleEventRegistry(hook) {
  */
 export function createZagLiveHook(config) {
   const componentOf = (hook) => hook[config.key]
+  const shield = (hook) => runShield(hook.el, hook.liveSocket)
 
   return {
     mounted() {
@@ -70,6 +72,7 @@ export function createZagLiveHook(config) {
       }
       this[REGISTRIES] = registries
 
+      shield(this)
       const component = config.mount(this, registries) || undefined
       if (!component) return
 
@@ -89,8 +92,7 @@ export function createZagLiveHook(config) {
       if (!component) return
       component.restoreAttrs()
       // Shield the parts this patch added, like the ones there at mount.
-      const shield = this.el.getAttribute("phx-mounted")
-      if (shield) this.liveSocket?.execJS(this.el, shield)
+      shield(this)
       try {
         config.update?.(this, component)
       } finally {

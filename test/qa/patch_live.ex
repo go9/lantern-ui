@@ -2,6 +2,8 @@ defmodule LanternUI.QA.PatchLive do
   @moduledoc false
   # Host page for patch.mjs: every component shows `tick`, so each patch reaches all of them.
   # A reconnect mounts again, with a new `mount` id and none of the state.
+  # With `?late` they come while LiveView has their parent locked: its hook has pushed an event,
+  # and the answer waits behind the patch that brings them.
   use Phoenix.LiveView
   use LanternUI
   use LanternUI.Agent
@@ -17,10 +19,24 @@ defmodule LanternUI.QA.PatchLive do
     total_count: 3
   }
 
-  def mount(_params, _session, socket) do
+  def mount(params, _session, socket) do
     mount = System.unique_integer([:positive])
-    {:ok, assign(socket, tick: 0, mount: mount, options: @options, meta: @meta)}
+    late? = is_map_key(params, "late")
+
+    if late? and connected?(socket) do
+      send(self(), :wait)
+      send(self(), :show)
+    end
+
+    {:ok, assign(socket, tick: 0, mount: mount, options: @options, meta: @meta, show: !late?)}
   end
+
+  def handle_info(:wait, socket) do
+    Process.sleep(700)
+    {:noreply, socket}
+  end
+
+  def handle_info(:show, socket), do: {:noreply, assign(socket, :show, true)}
 
   def handle_event("tick", _params, socket), do: {:noreply, update(socket, :tick, &(&1 + 1))}
   def handle_event(_event, _params, socket), do: {:noreply, socket}
@@ -29,7 +45,12 @@ defmodule LanternUI.QA.PatchLive do
     ~H"""
     <button id="tick" phx-click="tick">Patch {@tick}</button>
     <output id="mount">{@mount}</output>
+    <div id="parent" phx-hook="QaLock">{if @show, do: components(assigns)}</div>
+    """
+  end
 
+  defp components(assigns) do
+    ~H"""
     <.select id="select" name="select" options={@options} label={"Select #{@tick}"} />
     <.autocomplete id="autocomplete" name="who" options={@options} label={"Who #{@tick}"} />
     <.date_picker id="date" name="date" label={"Date #{@tick}"} />
