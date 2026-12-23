@@ -126,6 +126,7 @@
  * row to row. A browser without anchor positioning lights up the row itself. */
 .lui-dropdown-menu.lui-agent-menu,
 .lui-agent-menu .lui-select-listbox { border-color: transparent; border-radius: var(--lantern-radius-lg); box-shadow: var(--lui-agent-shadow-raised); transform-origin: var(--transform-origin, top left); }
+.lui-dropdown-menu.lui-agent-menu:focus-visible { outline: none; } /* With the keyboard there is always a row lit. */
 .lui-dropdown-menu.lui-agent-menu:not([hidden]),
 .lui-agent-menu .lui-select-listbox:not([hidden]) { animation: lui-agent-pop 180ms var(--lui-agent-ease); }
 [data-lantern-positioning] > .lui-dropdown-menu.lui-agent-menu,
