@@ -110,7 +110,7 @@ defmodule LanternUI.Components.ActivityFeed do
 
   attr(:at, :any,
     default: nil,
-    doc: "When: a `DateTime`, shown as \"3 min ago\", or your own words."
+    doc: "When: a `DateTime`, shown as \"3m ago\", or your own words."
   )
 
   attr(:muted, :boolean, default: false, doc: "Quiet text, and at most four lines of it.")
@@ -141,12 +141,26 @@ defmodule LanternUI.Components.ActivityFeed do
         <span :if={@color in ~w(warning danger)} class="lui-sr-only">{Shared.translate(
           if @color == "danger", do: "Error", else: "Warning"
         )}:</span>
-        <div>{render_slot(@inner_block)}</div>
+        <div>{if @muted, do: trim(render_slot(@inner_block)), else: render_slot(@inner_block)}</div>
         <code :if={@code} title={@code}>{@code}</code>
       </div>
       <time :if={is_binary(@at)}>{@at}</time>
-      <.relative_time :if={@at && !is_binary(@at)} id={@id && "#{@id}-at"} datetime={@at} />
+      <.relative_time
+        :if={@at && !is_binary(@at)}
+        id={@id && "#{@id}-at"}
+        datetime={@at}
+        format="short"
+      />
     </li>
     """
   end
+
+  # Its line breaks are kept, so those around the text in the template must go.
+  defp trim(slot),
+    do:
+      slot
+      |> Phoenix.HTML.Safe.to_iodata()
+      |> IO.iodata_to_binary()
+      |> String.trim()
+      |> Phoenix.HTML.raw()
 end

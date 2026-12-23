@@ -2436,6 +2436,7 @@ const LanternMessageScroller = {
     }
     this.viewport.addEventListener("scroll", this.scroll)
     this._onRootClick = (event) => {
+      if (event.target.closest('[data-part="earlier"]')) this.following = false
       if (!event.target.closest('[data-part="jump-latest"]')) return
       // The button hides at the bottom; keep keyboard focus on the transcript.
       if (document.activeElement === this.button) this.viewport.focus({ preventScroll: true })
@@ -2475,8 +2476,24 @@ const LanternMessageScroller = {
     const right = Math.min(port.right, window.innerWidth)
     return rect.bottom > top && rect.top < bottom && rect.right > left && rect.left < right
   },
+  // A reader who is not at the end keeps their place, whatever comes in above it.
+  beforeUpdate() {
+    this.held = null
+    if (this.following) return
+    const { top } = this.viewport.getBoundingClientRect()
+    const item = [...this.content.querySelectorAll('[data-part="item"]')].find((el) => el.getBoundingClientRect().bottom > top)
+    if (item) this.held = { item, top: item.getBoundingClientRect().top }
+  },
   // A server patch resets the root's and the button's state.
   updated() {
+    const { held } = this
+    const moved = () => held.item.getBoundingClientRect().top - held.top
+    if (held?.item.isConnected && moved()) {
+      // Items out of sight have a guessed height until they were drawn once.
+      this.content.dataset.measure = ""
+      this.viewport.scrollTop += moved()
+      requestAnimationFrame(() => requestAnimationFrame(() => delete this.content.dataset.measure))
+    }
     this.updateState()
   },
   reconnected() {

@@ -23,6 +23,9 @@ test("the same words as the server", () => {
   }
   for (const [seconds, words] of Object.entries(cases)) assert.equal(relativeTime(+seconds), words)
   assert.equal(relativeTime(-86400, "de"), "vor 1 Tag")
+
+  const short = { "-59": "now", "-220": "3m ago", "-7200": "2h ago", "-86400": "1d ago", "-7776000": "3mo ago", "-69120000": "2y ago", 130: "in 2m" }
+  for (const [seconds, words] of Object.entries(short)) assert.equal(relativeTime(+seconds, "en", "narrow"), words)
 })
 
 test("counts on while the page is open, and stops when it is gone", () => {

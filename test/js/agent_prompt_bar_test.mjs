@@ -483,3 +483,34 @@ test("the rainbow runs when a flagship is chosen, not on every patch", () => {
   assert.equal(sweeps, 1)
   h.unmount()
 })
+
+test("a draft is kept for each chat, and goes when the message is taken", async () => {
+  const kept = new Map()
+  const storage = { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value) }
+  kept.set("lantern:persist:draft:chat-1", "Half a thought")
+  const html = BAR.replace('data-value=""', 'data-value="" data-draft="chat-1"')
+  await bar(async ({ window, hook, document, field, sent, write, answer }) => {
+    Object.defineProperty(window, "localStorage", { value: storage, configurable: true })
+    const box = document.querySelector(".lui-agent-prompt-box")
+    const open = (draft) => { box.dataset.draft = draft; hook.updated() }
+    open("chat-2")
+    assert.equal(field.value, "", "the other chat has none")
+    open("chat-1")
+    assert.equal(field.value, "Half a thought")
+
+    keydown(field, "Enter")
+    await answer(() => hook.el.setAttribute("data-error", ""))
+    assert.equal(kept.get("lantern:persist:draft:chat-1"), "Half a thought", "refused: it stays")
+    hook.el.removeAttribute("data-error")
+
+    write("Half a thought")
+    keydown(field, "Enter")
+    // Taking the first message can open the chat it made.
+    kept.set("lantern:persist:draft:chat-3", "Another")
+    await answer(() => (box.dataset.draft = "chat-3"))
+    assert.equal(sent.length, 2)
+    assert.equal(field.value, "Another")
+    assert.equal(kept.get("lantern:persist:draft:chat-1"), "")
+    assert.equal(kept.get("lantern:persist:draft:chat-3"), "Another")
+  }, html)
+})

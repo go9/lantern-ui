@@ -70,7 +70,7 @@ function storage(root) {
   }
 }
 
-function readPersist(root, key) {
+export function readPersist(root, key) {
   try {
     return storage(root)?.getItem(PERSIST_PREFIX + key) ?? null
   } catch {
@@ -78,7 +78,7 @@ function readPersist(root, key) {
   }
 }
 
-function writePersist(root, key, value) {
+export function writePersist(root, key, value) {
   try {
     storage(root)?.setItem(PERSIST_PREFIX + key, value)
   } catch {
@@ -178,7 +178,7 @@ export function installBehaviours(doc = typeof document === "undefined" ? null :
 }
 
 // What people typed in a field with a `draft`, until `LanternUI.clear_field`.
-const draftKey = (field) => `draft:${field.dataset.lanternDraft}`
+export const draftKey = (field) => `draft:${field.dataset.lanternDraft}`
 
 function onDraft({ target }) {
   if (target.matches?.("[data-lantern-draft]")) writePersist(target, draftKey(target), target.value)

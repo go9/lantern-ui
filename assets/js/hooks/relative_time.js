@@ -9,10 +9,10 @@ const UNITS = [
   ["minute", 60],
 ]
 
-export const relativeTime = (seconds, lang = "en") => {
+export const relativeTime = (seconds, lang = "en", style = "short") => {
   const [unit, size] = UNITS.find(([, size]) => Math.abs(seconds) >= size) || ["second", Infinity]
   const numeric = size === Infinity ? "auto" : "always" // "now", but never "yesterday"
-  return new Intl.RelativeTimeFormat(lang, { style: "short", numeric })
+  return new Intl.RelativeTimeFormat(lang, { style, numeric })
     .format(Math.trunc(seconds / size), unit)
     .replace(".", "")
 }
@@ -69,9 +69,9 @@ export const LanternRelativeTime = {
     const lang = this.el.closest("[lang]")?.lang || "en"
     const full = new Intl.DateTimeFormat(lang, { dateStyle: "long", timeStyle: "short" }).format(date)
     const { format, until } = this.el.dataset
-    const relative = !format || format === "relative"
+    const relative = !format || format === "relative" || format === "short"
     const text = relative
-      ? relativeTime((date - Date.now()) / 1000, lang)
+      ? relativeTime((date - Date.now()) / 1000, lang, format === "short" ? "narrow" : "short")
       : format === "elapsed" ? elapsed(((until ? new Date(until) : Date.now()) - date) / 1000, lang)
       : new Intl.DateTimeFormat(lang, FORMATS[format] ?? shortStamp(date)).format(date)
     if (this.el.firstChild.data !== text) this.el.firstChild.data = text

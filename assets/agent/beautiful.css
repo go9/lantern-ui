@@ -142,6 +142,11 @@
   @media (max-width: 48rem) { :is(.lui-input, .lui-textarea, .lui-select-native) { font-size: 1rem !important; } }
   .lui-tabs-list[data-variant="segmented"] { border: 0; border-radius: var(--lantern-radius-md); }
   .lui-tabs-list[data-variant="segmented"] .lui-tab-active { box-shadow: var(--lantern-shadow-sm), 0 0 0 1px light-dark(transparent, var(--lantern-border)); }
+  /* A dark line under the open tab only; a count is a quiet word. */
+  .lui-tabs-list[data-variant="underline"] { width: auto; box-shadow: none; }
+  .lui-tabs-list[data-variant="underline"] .lui-tab { border-radius: 0; }
+  .lui-tabs-list[data-variant="underline"] .lui-tab-active { border-bottom-color: var(--lantern-fg); }
+  .lui-tabs-list[data-variant="underline"] .lui-badge { height: auto; padding: 0; border: 0; background: none; color: var(--lantern-fg-muted); }
   .lui-field[data-size="md"] .lui-textarea { padding: 0.5rem 0.75rem; }
   /* A table has a line around it, not a shadow. */
   .lui-table-wrap:not(.lui-datatable *), .lui-datatable:not(.lui-datatable-flush) { border-width: 1px; border-radius: var(--lantern-radius-md); }

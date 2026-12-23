@@ -47,9 +47,9 @@ defmodule LanternUI.Components.RelativeTime do
 
   attr(:format, :string,
     default: "relative",
-    values: ~w(relative datetime date time full elapsed),
+    values: ~w(relative short datetime date time full elapsed),
     doc:
-      "`relative` \"3 min ago\", `datetime` \"Dec 23, 3:41 AM\", `date` \"Dec 23, 2026\", " <>
+      "`relative` \"3 min ago\", `short` \"3m ago\", `datetime` \"Dec 23, 3:41 AM\", `date` \"Dec 23, 2026\", " <>
         "`time` \"3:41:07 AM\", `full` \"Dec 23, 2026, 3:41:07 AM\", `elapsed` \"1h 4m\"."
   )
 
@@ -91,7 +91,7 @@ defmodule LanternUI.Components.RelativeTime do
       data-until={@until && DateTime.to_iso8601(@until)}
       phx-no-format
       {@rest}
-    >{@text}<span :if={@format == "relative"} class="lui-sr-only">, {@full}</span></time>
+    >{@text}<span :if={@format in ~w(relative short)} class="lui-sr-only">, {@full}</span></time>
     """
   end
 
@@ -114,6 +114,9 @@ defmodule LanternUI.Components.RelativeTime do
   # As the hook writes them for an American in UTC.
   defp text("relative", datetime),
     do: datetime |> DateTime.diff(DateTime.utc_now(), :millisecond) |> div(1000) |> relative()
+
+  defp text("short", datetime),
+    do: "relative" |> text(datetime) |> String.replace(~r/(\d+) (mo|[ydhm])\w*/, "\\1\\2")
 
   defp text("date", datetime), do: Calendar.strftime(datetime, "%b %-d, %Y")
   defp text("time", datetime), do: Calendar.strftime(datetime, "%-I:%M:%S %p")

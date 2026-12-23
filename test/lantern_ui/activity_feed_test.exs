@@ -14,7 +14,9 @@ defmodule LanternUI.ActivityFeedTest do
         <:trailing>2m so far</:trailing>
         <.activity_item id="a" icon="document" at={@at}>Read</.activity_item>
         <.activity_item color="danger" icon="x-mark" code="mix test" at="now">Failed</.activity_item>
-        <.activity_item muted highlighted>Said</.activity_item>
+        <.activity_item id="said" muted highlighted>
+          {"Said <this>\n\nand that"}
+        </.activity_item>
       </.activity_section>
       <:empty>Nothing yet</:empty>
     </.activity_feed>
@@ -36,11 +38,14 @@ defmodule LanternUI.ActivityFeedTest do
     doc = feed([])
     assert doc |> Floki.find(".lui-activity-heading span") |> Floki.text() == "2m so far"
     assert Floki.attribute(doc, ".lui-activity-section > ol", "aria-label") == ["Pack"]
-    assert doc |> Floki.find("#a-at") |> Floki.text() =~ "3 min ago"
+    assert doc |> Floki.find("#a-at") |> Floki.text() =~ "3m ago"
     assert Floki.attribute(doc, "[data-color=danger] code", "title") == ["mix test"]
     assert doc |> Floki.find("[data-color=danger] .lui-sr-only") |> Floki.text() == "Error:"
     assert doc |> Floki.find("[data-color=danger] > time") |> Floki.text() == "now"
     assert [_] = Floki.find(doc, "[data-muted][data-highlighted]")
+
+    assert doc |> Floki.find("#said .lui-activity-text > div") |> Floki.text() ==
+             "Said <this>\n\nand that"
   end
 
   test "a line takes an icon of the app" do

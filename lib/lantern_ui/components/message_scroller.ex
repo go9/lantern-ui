@@ -21,6 +21,7 @@ defmodule LanternUI.Components.MessageScroller do
 
   use Phoenix.Component
   alias LanternUI.Class
+  alias LanternUI.Components.Button
   alias LanternUI.Shared
 
   @doc """
@@ -31,6 +32,10 @@ defmodule LanternUI.Components.MessageScroller do
           <.message>Welcome.</.message>
         </.message_scroller_item>
       </.message_scroller>
+
+  Mark where the new ones start with a `separator/1` in an item of its own:
+
+      <.message_scroller_item :if={@unread} id="unread"><.separator text="New" /></.message_scroller_item>
   """
   attr(:id, :string, required: true, doc: "DOM id, needed by the hook.")
 
@@ -59,6 +64,13 @@ defmodule LanternUI.Components.MessageScroller do
   attr(:on_seen, :string,
     default: nil,
     doc: "LiveView event pushed with the `message_id` of the last item once it is in view."
+  )
+
+  attr(:on_earlier, :any,
+    default: nil,
+    doc:
+      "Event or `JS` command of a button at the top that loads earlier messages. Leave it out when " <>
+        "there are none. The reader keeps their place."
   )
 
   attr(:class, :any, default: nil, doc: "Extra classes on the root.")
@@ -92,6 +104,17 @@ defmodule LanternUI.Components.MessageScroller do
           aria-relevant="additions"
           aria-busy={to_string(@busy == true)}
         >
+          <Button.button
+            :if={@on_earlier}
+            type="button"
+            size="sm"
+            variant="ghost"
+            class="lui-message-scroller-earlier"
+            data-part="earlier"
+            phx-click={@on_earlier}
+          >
+            {Shared.translate("Earlier messages")}
+          </Button.button>
           {render_slot(@inner_block)}
         </div>
       </div>
