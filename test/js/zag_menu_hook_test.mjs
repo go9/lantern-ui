@@ -53,6 +53,9 @@ function mountDropdown(html, opts = {}) {
 const content = (el) => el.querySelector('[data-part="content"]')
 const openMenu = (el) => el.querySelector('[data-part="trigger"] button, [data-part="trigger"]').click()
 
+const press = ({ el, window }, key) =>
+  content(el).dispatchEvent(new window.KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }))
+
 test("dropdown: clicking the trigger toggles; item click closes", async () => {
   const { el, component } = mountDropdown(dropdownFixture())
   await sleep()
@@ -280,4 +283,45 @@ test("dropdown: an item the server enables is enabled for the machine too", asyn
   await sleep()
   assert.equal(item.hasAttribute("data-disabled"), false)
   assert.equal(item.hasAttribute("aria-disabled"), false)
+})
+
+// LiveView finds an item by the id the server gave it, and empties one it cannot find.
+test("dropdown: an item keeps its own id, and is the active one by that id", async () => {
+  const html = dropdownFixture().replace('<a role="menuitem"', '<a id="preview" role="menuitem"')
+  const ctx = mountDropdown(html)
+  await sleep()
+  openMenu(ctx.el)
+  await waitFor(() => ctx.component().api.open === true)
+  const link = ctx.el.querySelector("a")
+  for (let i = 0; i < 2; i++) press(ctx, "ArrowDown")
+  await waitFor(() => link.hasAttribute("data-highlighted"))
+  assert.equal(link.id, "preview")
+  assert.equal(content(ctx.el).getAttribute("aria-activedescendant"), "preview")
+
+  let clicks = 0
+  link.addEventListener("click", (event) => event.preventDefault() ?? clicks++)
+  press(ctx, "Enter")
+  await waitFor(() => ctx.component().api.open === false)
+  assert.equal(clicks, 1)
+})
+
+// WAI-ARIA APG, menu button pattern.
+test("dropdown: Home, End, the arrows, a letter and Enter", async () => {
+  const ctx = mountDropdown(dropdownFixture())
+  await sleep()
+  const marked = () => content(ctx.el).querySelector("[data-highlighted]")?.textContent
+  openMenu(ctx.el)
+  await waitFor(() => ctx.component().api.open === true)
+  // Delete is disabled, so Preview is the last one.
+  for (const [key, text] of [["End", "Preview"], ["Home", "Download"], ["ArrowDown", "Preview"], ["ArrowUp", "Download"], ["p", "Preview"]]) {
+    press(ctx, key)
+    await waitFor(() => marked() === text).catch(() => assert.fail(`${key}: ${marked()}, not ${text}`))
+  }
+  press(ctx, "Home")
+  let clicks = 0
+  content(ctx.el).querySelector("button").addEventListener("click", () => clicks++)
+  await waitFor(() => marked() === "Download")
+  press(ctx, "Enter")
+  await waitFor(() => ctx.component().api.open === false)
+  assert.equal(clicks, 1)
 })

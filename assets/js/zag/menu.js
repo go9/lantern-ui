@@ -44,35 +44,37 @@ const part = (name) => `[data-scope="${SCOPE}"][data-part="${name}"]`
 
 export class LanternMenuMachine extends Component {
   initMachine(props) {
-    return new VanillaMachine(machine, props)
+    const zag = new VanillaMachine(machine, props)
+    // Zag looks for an item as `<menu id>/<value>`. One with an id of its own keeps that id:
+    // LiveView finds it by the id, and empties an item it cannot find.
+    const { getById } = zag.scope
+    zag.scope.getById = (id) =>
+      getById(id) ?? this.items().find((item) => id === `${this.el.id}/${item.dataset.value}`)
+    return zag
   }
 
   initApi() {
     return this.zagConnect(connect)
   }
 
-  /** Value for an item element: explicit dataset value, real id, else index. */
-  static itemValue(itemEl, index) {
-    if (itemEl.dataset.value) return itemEl.dataset.value
-    if (itemEl.id) return itemEl.id
-    return `item-${index}`
+  /** The items of this list, not of a menu inside it. */
+  items() {
+    const content = this.el.querySelector(part("content"))
+    return [...content.querySelectorAll('[role^="menuitem"]')].filter((item) => item.closest(part("content")) === content)
   }
 
-  applyItemProps(content) {
-    const items = [...content.querySelectorAll('[role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"]')]
-    items.forEach((itemEl, index) => {
-      // Skip nested submenus' items: only direct content owns them.
-      const owner = itemEl.closest(part("content"))
-      if (owner !== content) return
-      const value = LanternMenuMachine.itemValue(itemEl, index)
-      itemEl.setAttribute("data-value", value)
+  applyItemProps() {
+    for (const item of this.items()) {
+      const value = item.dataset.value || item.id || `item-${(this.lastItem = (this.lastItem ?? 0) + 1)}`
       // The server says what is disabled. Zag only needs the mark to skip the item, and would
       // keep its own copy after the server enables it.
-      if ("disabled" in itemEl) itemEl.toggleAttribute("data-disabled", itemEl.disabled)
-      const disabled = itemEl.hasAttribute("data-disabled")
-      const { "aria-disabled": _aria, "data-disabled": _data, ...props } = this.api.getItemProps({ value, disabled })
-      this.spreadProps(itemEl, props)
-    })
+      if ("disabled" in item) item.toggleAttribute("data-disabled", item.disabled)
+      const disabled = item.hasAttribute("data-disabled")
+      const { id, "aria-disabled": _aria, "data-disabled": _data, ...props } =
+        this.api.getItemProps({ value, disabled })
+      const ownId = this.spreads.get(item)?.ownId ?? !item.id
+      this.spreadProps(item, ownId ? { ...props, id } : props)
+    }
   }
 
   render() {
@@ -87,8 +89,10 @@ export class LanternMenuMachine extends Component {
 
     const content = this.el.querySelector(part("content"))
     if (content) {
-      this.spreadProps(content, this.api.getContentProps())
-      this.applyItemProps(content)
+      this.applyItemProps()
+      const { "aria-activedescendant": active, ...props } = this.api.getContentProps()
+      const item = active && this.machine.scope.getById(active)
+      this.spreadProps(content, { ...props, "aria-activedescendant": item?.id })
     }
   }
 }
