@@ -355,3 +355,14 @@ test("Home and End go to the smallest and largest value of a part", () => {
   assert.equal(m.input.value, "2026-01-01T14:00:00.000")
   m.unmount()
 })
+
+test("a field that is gone no longer listens to its form", async () => {
+  const m = mount("2026-12-24")
+  m.hook.destroyed()
+  let updates = 0
+  m.hook.updated = () => updates++
+  m.input.form.reset()
+  await new Promise((resolve) => setTimeout(resolve))
+  assert.equal(updates, 0)
+  m.unmount()
+})

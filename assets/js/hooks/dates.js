@@ -231,11 +231,17 @@ export const LanternDatetimeField = {
       this.commit(values)
     })
     // The browser resets the inputs after this event.
-    this.input.form?.addEventListener("reset", () => {
+    this.form = this.input.form
+    this.onReset = () => {
       this.server = this.value = null
       setTimeout(() => this.updated())
-    })
+    }
+    this.form?.addEventListener("reset", this.onReset)
     this.updated()
+  },
+
+  destroyed() {
+    this.form?.removeEventListener("reset", this.onReset)
   },
 
   // A patch puts the server's copy back. Follow a value that changed, else keep the edits. A value
