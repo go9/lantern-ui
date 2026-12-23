@@ -65,9 +65,10 @@ form + .lui-agent-selection-actions::before, .lui-agent-selection-arrow::before 
 .lui-agent-selection-bar[data-more] .lui-agent-selection-actions::before { display: none; }
 .lui-agent-selection-more { display: flex; flex: none; gap: 2px; width: 0; overflow: hidden; opacity: 0; visibility: hidden; interpolate-size: allow-keywords; transition: width 400ms var(--lui-agent-ease), opacity 400ms var(--lui-agent-ease), visibility 400ms; }
 .lui-agent-selection-bar[data-more] .lui-agent-selection-more { width: max-content; opacity: 1; visibility: visible; }
-.lui-agent-selection-arrow { position: relative; margin-left: 5px !important; }
+/* It stays in view when the actions are wider than a phone and scroll. */
+.lui-agent-selection-bar .lui-agent-selection-arrow { position: sticky; right: 0; z-index: 1; margin-left: 5px; background: var(--lantern-surface-raised); }
 .lui-agent-selection-arrow::before { position: absolute; left: -4px; margin: 0; background: var(--lantern-border); }
-.lui-agent-selection-arrow:hover { background: var(--lantern-surface-hover); }
+.lui-agent-selection-bar .lui-agent-selection-arrow:hover { background: var(--lantern-surface-hover); }
 .lui-agent-selection-arrow .lui-icon { width: 0.875rem; height: 0.875rem; stroke-width: 1.8; transition: transform 400ms var(--lui-agent-ease); }
 .lui-agent-selection-bar[data-more] .lui-agent-selection-arrow .lui-icon { transform: rotate(180deg); }
 
