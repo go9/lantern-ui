@@ -17,7 +17,7 @@ Code wins when this guide drifts. Fix guide and code together.
 ## Keep component small
 
 1. Reuse an existing component or helper.
-2. Preserve Fluxon-compatible names and primary attrs when an equivalent exists.
+2. Keep existing names and primary attrs.
 3. Add no runtime dependency for behavior Phoenix, LiveView, CSS, or existing helpers cover.
 4. Keep app-specific policy in consuming app, not library.
 

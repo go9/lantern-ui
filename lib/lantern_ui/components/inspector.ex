@@ -6,7 +6,7 @@ defmodule LanternUI.Components.Inspector do
       <.inspector aria-label="Ticket">
         <.inspector_section title="Properties">
           <.description_list layout="dense">
-            <:item label="Repo">enventory_new</:item>
+            <:item label="Repo">my_app</:item>
             <:item label="Status">
               <.select id="status" name="status" value="in_progress" options={@statuses} />
             </:item>

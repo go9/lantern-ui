@@ -1,6 +1,6 @@
 ---
 name: lantern-migration
-description: Migrate a Phoenix LiveView application onto LanternUI. Covers dependency wiring, component replacement, import collisions, app shell and navigation, tables, breadcrumbs, tokens, slots, and regression checks. Use when replacing hand-built or Fluxon UI with LanternUI.
+description: Migrate a Phoenix LiveView application onto LanternUI. Covers dependency wiring, component replacement, import collisions, app shell and navigation, tables, breadcrumbs, tokens, slots, and regression checks. Use when replacing hand-built UI with LanternUI.
 license: MIT
 metadata:
   source: https://github.com/go9/lantern-ui

@@ -1,6 +1,6 @@
 defmodule LanternUI.Components.Badge do
   @moduledoc """
-  Status badge / pill. Mirrors Fluxon's `badge/1` surface.
+  Status badge / pill.
 
       <.badge>Default</.badge>
       <.badge color="success" variant="soft">Shipped</.badge>

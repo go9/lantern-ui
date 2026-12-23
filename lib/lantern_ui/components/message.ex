@@ -1,7 +1,6 @@
 defmodule LanternUI.Components.Message do
   @moduledoc """
-  Chat message rows with optional avatar, metadata, and footer. No Fluxon
-  equivalent.
+  Chat message rows with optional avatar, metadata, and footer.
 
   The component provides visual alignment and tone. The host owns the semantic
   author label and the message content:

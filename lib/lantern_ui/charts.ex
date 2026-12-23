@@ -11,7 +11,7 @@ defmodule LanternUI.Charts do
   ## Theming
 
   Colors come from CSS variables with chained fallbacks, so components match a host
-  design system (e.g. Fluxon) automatically and still render standalone:
+  design system automatically and still render standalone:
 
       accent   var(--lantern-accent,  var(--color-primary-500, #3b82f6))
       text     var(--lantern-fg,      var(--foreground,        #111827))

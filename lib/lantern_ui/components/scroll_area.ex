@@ -1,7 +1,6 @@
 defmodule LanternUI.Components.ScrollArea do
   @moduledoc """
-  ScrollArea — themed scrollbar wrapper around native overflow scrolling. No
-  Fluxon equivalent.
+  ScrollArea — themed scrollbar wrapper around native overflow scrolling.
 
   Pure CSS: the browser keeps ownership of wheel, touch, momentum, and
   scrollbar auto-hide behavior; LanternUI only themes the scrollbar

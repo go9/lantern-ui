@@ -2,7 +2,7 @@ defmodule LanternUI.Components.Breadcrumb do
   @moduledoc """
   Compact path breadcrumb — layout chrome + file/tree navigation.
 
-  Product-app chrome (goprint-style: home icon + chevrons + labels):
+  Product-app chrome (home icon + chevrons + labels):
 
       <.breadcrumb home="/" items={[
         %{label: "Acme", path: "/o/acme"},

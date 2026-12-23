@@ -10,7 +10,7 @@ defmodule LanternUI.Components.DescriptionList do
       </.description_list>
 
       <.description_list layout="dense">
-        <:item label="Repo">enventory_new</:item>
+        <:item label="Repo">my_app</:item>
         <:item label="Status">{@status}</:item>
       </.description_list>
 

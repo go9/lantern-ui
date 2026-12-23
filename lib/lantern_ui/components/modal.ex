@@ -12,10 +12,10 @@ defmodule LanternUI.Components.Modal do
 
       <.button phx-click={LanternUI.open_dialog("confirm-delete")}>Delete…</.button>
 
-  The API mirrors Fluxon's `modal/1`; open/close from the client with
+  Open and close it from the client with
   `LanternUI.open_dialog/1` / `close_dialog/1` (JS commands) or from the server
   with `LanternUI.open_dialog(socket, id)` / `close_dialog(socket, id)`.
-  Animation-tuning attrs (`animation*`) are accepted for Fluxon compatibility;
+  Animation-tuning attrs (`animation*`) are accepted and have no effect;
   the fade duration comes from the `--lantern-duration` token.
 
   The dialog is Zag-driven (a `@zag-js/dialog` state machine, loaded on
@@ -67,9 +67,13 @@ defmodule LanternUI.Components.Modal do
     doc: "Vertical panel placement within the viewport."
   )
 
-  attr(:animation, :string, default: nil, doc: "accepted for Fluxon compat; fade is token-driven")
-  attr(:animation_enter, :string, default: nil, doc: "accepted for Fluxon compat")
-  attr(:animation_leave, :string, default: nil, doc: "accepted for Fluxon compat")
+  attr(:animation, :string,
+    default: nil,
+    doc: "Accepted; has no effect, the fade is token-driven."
+  )
+
+  attr(:animation_enter, :string, default: nil, doc: "Accepted; has no effect.")
+  attr(:animation_leave, :string, default: nil, doc: "Accepted; has no effect.")
 
   attr(:controlled, :boolean,
     default: false,

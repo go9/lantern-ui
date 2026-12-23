@@ -32,10 +32,10 @@ defmodule LanternUI.Components.Progress do
 
   attr(:completed, :integer,
     default: nil,
-    doc: "Flicker alias of ring `value`; used with `scope`."
+    doc: "Alias of ring `value`; used with `scope`."
   )
 
-  attr(:scope, :integer, default: nil, doc: "Flicker alias of ring `max`.")
+  attr(:scope, :integer, default: nil, doc: "Alias of ring `max`.")
 
   attr(:indeterminate, :boolean,
     default: false,

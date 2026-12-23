@@ -5,12 +5,12 @@ defmodule LanternUI.Components.TopologySvg do
 
       <.topology_svg
         id="topology"
-        label="foodfeed resources on staging"
+        label="my_app resources on staging"
         on_select="pick_node"
         selected={@picked}
         nodes={[
-          %{id: "web", label: "web", detail: "Flicker", state: :degraded},
-          %{id: "worker", label: "worker", detail: "Flicker"},
+          %{id: "web", label: "web", detail: "Fly", state: :degraded},
+          %{id: "worker", label: "worker", detail: "Fly"},
           %{id: "primary", label: "primary", detail: "Neon", column: 1},
           %{id: "docs", label: "docs", detail: "not on staging", column: 1, state: :absent}
         ]}

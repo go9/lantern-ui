@@ -11,7 +11,7 @@ defmodule LanternUI.DatePickerTest do
   end
 
   describe "date_picker/1" do
-    test "composes field + toggle + calendar panel behind the Fluxon surface" do
+    test "composes field + toggle + calendar panel behind one component" do
       html =
         render(fn assigns ->
           ~H"""

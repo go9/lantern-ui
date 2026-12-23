@@ -1,7 +1,6 @@
 defmodule LanternUI.Components.Radio do
   @moduledoc """
-  Radio group for exclusive single selection. Mirrors Fluxon's `radio_group/1`
-  as `radio/1` so templates call `<.radio>`.
+  Radio group for exclusive single selection. Called as `<.radio>`.
 
       <.radio name="plan" value={@plan} label="Plan">
         <:radio value="basic" label="Basic" />

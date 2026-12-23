@@ -9,7 +9,7 @@ defmodule LanternUI.Llms do
 
   The catalog and attribute tables come from `LanternUI.__components__/0` plus
   `Code.fetch_docs/1`, so they cannot rot when components change. The HEEx
-  blocks are extracted from `docs/recipes.md` and `README.md` — the same
+  blocks are extracted from `docs/recipes.md` and `docs/components.md` — the same
   sources the `lantern-recipes` skill and the recipe tests use.
   """
 
@@ -193,9 +193,9 @@ defmodule LanternUI.Llms do
 
   @doc false
   # `[%{source:, heading:, code:}]` for every fenced heex block in theats
-  # recipes and README, in file order.
+  # recipes and component notes, in file order.
   def recipes(root \\ File.cwd!()) do
-    ["docs/recipes.md", "README.md"]
+    ["docs/recipes.md", "docs/components.md"]
     |> Enum.flat_map(fn rel ->
       path = Path.join(root, rel)
 
@@ -263,7 +263,7 @@ defmodule LanternUI.Llms do
 
     ## Copy-paste recipes
 
-    From docs/recipes.md and README.md (same sources the recipe tests render).
+    From docs/recipes.md and docs/components.md (same sources the recipe tests render).
     Copy these blocks instead of inventing markup.
 
     #{recipes_section(recipes)}
@@ -295,7 +295,7 @@ defmodule LanternUI.Llms do
 
     ## Copy-paste recipes
 
-    From docs/recipes.md and README.md (same sources the recipe tests render).
+    From docs/recipes.md and docs/components.md (same sources the recipe tests render).
 
     #{recipes_section(recipes)}
 
@@ -481,7 +481,7 @@ defmodule LanternUI.Llms do
     Grey roles: text-foreground, text-foreground-soft, text-foreground-softest,
     text-muted-foreground. Semantic: text-danger, bg-danger, text-success,
     bg-success, text-warning, bg-warning. Components read --lantern-* CSS
-    variables chained to host tokens; see README theming and docs/scale.md.
+    variables chained to host tokens; see docs/theming.md and docs/scale.md.
     Data-attribute behaviours (list keyboard nav, persist, collapse) install
     on JS import; see docs/behaviours.md. Hooks bundle:
     priv/static/lantern_ui_hooks.js.

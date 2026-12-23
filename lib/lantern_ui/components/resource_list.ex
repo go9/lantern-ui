@@ -1,7 +1,8 @@
 defmodule LanternUI.Components.ResourceList do
   @moduledoc """
   Resource list: a simple index of resources (projects, apps, databases,
-  buckets). No Fluxon equivalent. Pure presentational server render; no JS hook.
+  buckets).
+  Pure presentational server render; no JS hook.
 
       <.resource_list layout={:list}>
         <.resource_list_item

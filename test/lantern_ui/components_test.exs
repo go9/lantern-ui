@@ -26,7 +26,7 @@ defmodule LanternUI.ComponentsTest do
   end
 
   describe "button/1" do
-    test "defaults mirror Fluxon: outline/primary/md" do
+    test "defaults: outline/primary/md" do
       html =
         render(fn assigns ->
           ~H"""
@@ -78,7 +78,7 @@ defmodule LanternUI.ComponentsTest do
       assert html =~ "lui-btn-group"
     end
 
-    test "navigate/href render an <a> link styled as a button (Fluxon parity)" do
+    test "navigate/href render an <a> link styled as a button" do
       html =
         render(fn assigns ->
           ~H"""
@@ -472,7 +472,7 @@ defmodule LanternUI.ComponentsTest do
       assert html =~ "hidden"
     end
 
-    test "auto-generates an id when omitted (Fluxon drop-in parity)" do
+    test "auto-generates an id when omitted" do
       html =
         render(fn assigns ->
           ~H"""

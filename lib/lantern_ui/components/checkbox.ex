@@ -5,9 +5,9 @@ defmodule LanternUI.Components.Checkbox do
       <.checkbox field={@form[:accept]} label="Accept the terms" />
       <.checkbox name="notify" checked={@notify} label="Email me" description="At most one per day." />
 
-  The API mirrors Fluxon's `checkbox/1` (`field`/`name`/`checked`,
+  Attrs: `field`/`name`/`checked`,
   `checked_value`/`unchecked_value`, `label`/`sublabel`/`description`,
-  `errors`), so a `use Fluxon` app can swap imports without template changes.
+  `errors`.
   A hidden input submits `unchecked_value` when the box is unchecked, so forms
   always receive the param. (`checkbox_group/1` is not yet implemented.)
   """

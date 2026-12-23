@@ -1,8 +1,6 @@
 defmodule LanternUI.Components.DataTable do
   @moduledoc """
-  The admin data table — one Flop-driven table to replace the per-app
-  `admin_table` copies. API deliberately mirrors the enventory/skusync
-  baseline so swaps are mechanical.
+  The admin data table — one Flop-driven table.
 
       <.data_table id="orders" rows={@orders} meta={@meta} path={~p"/orders"}>
         <:col label="Order" field={:reference} sortable :let={o}>{o.reference}</:col>

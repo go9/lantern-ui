@@ -15,7 +15,7 @@ defmodule LanternUI.MixProject do
       name: "LanternUI",
       description:
         "Native Phoenix LiveView UI components — server-rendered SVG charts and more, " <>
-          "themeable via CSS variables (Fluxon-compatible). No React, no JS chart libraries.",
+          "themeable via CSS variables. No React, no JS chart libraries.",
       package: package(),
       docs: docs(),
       source_url: @source_url
@@ -48,7 +48,9 @@ defmodule LanternUI.MixProject do
       licenses: ["MIT"],
       links: %{"GitHub" => @source_url},
       files:
-        ~w(lib priv docs skills .formatter.exs mix.exs README.md CHANGELOG.md LICENSE THIRD_PARTY_NOTICES.md llms.txt llms-full.txt)
+        ~w(lib priv docs/*.md skills .formatter.exs mix.exs README.md CHANGELOG.md LICENSE THIRD_PARTY_NOTICES.md llms.txt llms-full.txt),
+      # A picture for the browser tests.
+      exclude_patterns: ["qa-"]
     ]
   end
 
@@ -58,6 +60,9 @@ defmodule LanternUI.MixProject do
       extras: [
         "README.md",
         "CHANGELOG.md",
+        "docs/theming.md",
+        "docs/components.md",
+        "docs/UPGRADING.md",
         "docs/chat-kit.md",
         "docs/funnel-line.md",
         "docs/cite-chip.md",

@@ -1,6 +1,6 @@
 defmodule LanternUI.Components.DatePicker do
   @moduledoc """
-  Date/time pickers — Fluxon-compatible API composed from LanternUI primitives.
+  Date/time pickers composed from LanternUI primitives.
 
       <.date_picker field={@form[:due]} label="Due date" />
       <.date_time_picker field={@form[:starts_at]} precision={:millisecond} />
@@ -15,8 +15,7 @@ defmodule LanternUI.Components.DatePicker do
 
   The trigger is a segmented, directly-editable `datetime_field` (keyboard-first:
   type straight into the segments); the calendar popover is for mouse users and
-  APG-grid keyboard navigation. `time_picker` is segments-only (no popover) —
-  a LanternUI extension Fluxon doesn't offer.
+  APG-grid keyboard navigation. `time_picker` is segments-only (no popover).
 
   ## Value contract
 
@@ -24,12 +23,12 @@ defmodule LanternUI.Components.DatePicker do
   `HH:MM:SS.mmm`, `YYYY-MM-DDTHH:MM:SS.mmm`); empty = null. `value` accepts
   that string or a `Date` / `Time` / `NaiveDateTime` / `DateTime` struct.
 
-  ## Fluxon compatibility
+  ## Shared attrs
 
-  Attrs mirror Fluxon's pickers: `field`/`name`/`value`, `label`, `sublabel`,
+  All pickers take `field`/`name`/`value`, `label`, `sublabel`,
   `description`, `help_text`, `errors`, `size`, `disabled`, `min`/`max`,
   `week_start`, and the `inner/outer_prefix/suffix` slots. `display_format` /
-  `time_format` are accepted for drop-in compatibility but not yet honored —
+  `time_format` are accepted but not yet honored —
   v1 renders the fixed segmented US format (`m/d/yyyy, h:mm AM`).
   """
 
@@ -81,7 +80,7 @@ defmodule LanternUI.Components.DatePicker do
     doc: "First weekday column; 0 is Sunday, 1 is Monday."
   )
 
-  attr(:display_format, :string, default: nil, doc: "accepted for Fluxon compat; not yet honored")
+  attr(:display_format, :string, default: nil, doc: "Accepted; has no effect yet.")
 
   attr(:form, :string,
     default: nil,
@@ -141,8 +140,8 @@ defmodule LanternUI.Components.DatePicker do
     doc: "Finest time segment shown in the field."
   )
 
-  attr(:display_format, :string, default: nil, doc: "accepted for Fluxon compat; not yet honored")
-  attr(:time_format, :string, default: nil, doc: "accepted for Fluxon compat; not yet honored")
+  attr(:display_format, :string, default: nil, doc: "Accepted; has no effect yet.")
+  attr(:time_format, :string, default: nil, doc: "Accepted; has no effect yet.")
 
   attr(:form, :string,
     default: nil,
@@ -408,10 +407,9 @@ defmodule LanternUI.Components.DatePicker do
   Each end submits its own canonical `YYYY-MM-DD` value, so the range lives in
   two ordinary form fields rather than one parsed string.
 
-  ## Fluxon compatibility
+  ## How it is built
 
-  Fluxon renders a range as ONE input driving a dual-month calendar; this
-  composes two `date_picker`s instead. Same field contract and same attrs
+  Two `date_picker`s side by side, not one input with a dual-month calendar. Same field contract and same attrs
   (`start_field`/`end_field`, `min`/`max`, `label`, `size`, `disabled`), so it
   is a drop-in at the call site, but the panel is per-field rather than a linked
   range calendar — picking a start does not constrain the end. `navigation`,
@@ -446,9 +444,9 @@ defmodule LanternUI.Components.DatePicker do
   )
 
   attr(:separator, :string, default: "to", doc: "Text rendered between the two controls.")
-  attr(:navigation, :string, default: nil, doc: "accepted for Fluxon compat; not honored")
-  attr(:placeholder, :string, default: nil, doc: "accepted for Fluxon compat; not honored")
-  attr(:display_format, :string, default: nil, doc: "accepted for Fluxon compat; not honored")
+  attr(:navigation, :string, default: nil, doc: "Accepted; has no effect.")
+  attr(:placeholder, :string, default: nil, doc: "Accepted; has no effect.")
+  attr(:display_format, :string, default: nil, doc: "Accepted; has no effect.")
   attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
 
   def date_range_picker(assigns) do

@@ -1,6 +1,6 @@
 defmodule LanternUI.Components.Switch do
   @moduledoc """
-  Toggle switch for binary settings. Mirrors Fluxon's `switch/1` surface.
+  Toggle switch for binary settings.
 
       <.switch field={@form[:notifications]} label="Enable notifications" />
       <.switch name="dark" checked={@dark} label="Dark mode" size="sm" color="accent" />

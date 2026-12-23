@@ -2,7 +2,7 @@
 
 Intake record + component gap/interactivity map for using **Mishka Chelekom** as
 a *reference corpus and selective contribution target* for LanternUI — never as a
-dependency, generator, or public API. See flicker ticket **#921**.
+dependency, generator, or public API.
 
 ## Provenance
 
@@ -29,8 +29,8 @@ dependency, generator, or public API. See flicker ticket **#921**.
 | Delivery | Code **generator** — copies component `.ex` files into the host app | **Runtime Hex dependency** — `use LanternUI` imports function components |
 | Ownership | Host owns generated snapshots; re-runs overwrite | Library owns the components; consumers upgrade the dep |
 | Styling | Tailwind utility classes baked into markup | `lui-*` classes + `--lantern-*` CSS variables, **no Tailwind, no build step** |
-| Theming | Tailwind config / class variants | CSS-variable tokens, bridged onto a host (Fluxon) design system |
-| API shape | Chelekom's own attrs/slots | **Fluxon-compatible** where applicable (drop-in `use Fluxon` → `use LanternUI`) |
+| Theming | Tailwind config / class variants | CSS-variable tokens, bridged onto a host design system |
+| API shape | Chelekom's own attrs/slots | Our own attrs/slots |
 | JS | Per-component hooks, declared per generated file | One namespaced hook bundle (`Lantern*`), reused (`LanternOverlay`, `trapFocus`, `position`) |
 | Floors | its own | Elixir `~> 1.15`, LiveView `~> 1.0`, **no new runtime deps** |
 
@@ -44,8 +44,7 @@ it fit. That reshaping, not the behavior, is where the cost lives (see the verdi
   *anatomy* (named parts, semantic state attrs, keyboard/focus contracts, the APG
   references); explicit per-component JS-hook dependency declarations; (later)
   metadata-driven docs and MCP discovery as Lantern-owned capabilities.
-- **Adapt (expression, gated):** only after (a) real Lantern consumer / Fluxon-migration
-  demand, (b) API stays Lantern-native + Fluxon-compatible, (c) styling is `lui-*` +
+- **Adapt (expression, gated):** only after (a) real consumer demand, (b) API stays Lantern-native, (c) styling is `lui-*` +
   `--lantern-*`, (d) the Elixir/LiveView floors hold, (e) a11y is independently tested,
   and (f) any copied/derived expression carries **pinned provenance + full Apache-2.0
   treatment** (source commit + path, attribution, modified-file marks, license file,

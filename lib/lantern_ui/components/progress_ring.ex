@@ -19,10 +19,10 @@ defmodule LanternUI.Components.ProgressRing do
 
   attr(:completed, :integer,
     default: nil,
-    doc: "Flicker alias of `value`; used with `scope`."
+    doc: "Alias of `value`; used with `scope`."
   )
 
-  attr(:scope, :integer, default: nil, doc: "Flicker alias of `max`.")
+  attr(:scope, :integer, default: nil, doc: "Alias of `max`.")
 
   attr(:size, :string, default: "md", values: ~w(sm md), doc: "sm is 28px; md is 40px.")
 

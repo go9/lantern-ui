@@ -18,9 +18,9 @@ defmodule LanternUI.Components.StateGlyph do
       <.state_glyph kind="sync" value="live" />
       <.state_glyph kind="source" value="repo" />
 
-  Flicker-shaped aliases `status_glyph/1`, `priority_glyph/1`, `run_glyph/1`,
+  The aliases `status_glyph/1`, `priority_glyph/1`, `run_glyph/1`,
   `sync_glyph/1`, and `source_glyph/1` take `status=` / `priority=` / `state=`
-  / `source=` so a consuming page is a rename, not a remap.
+  / `source=` instead of `value=`.
   `:selected_for_dev` draws the same empty ring as `:todo`.
   """
   use Phoenix.Component
@@ -309,7 +309,7 @@ defmodule LanternUI.Components.StateGlyph do
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the svg.")
   attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
 
-  @doc "Flicker-shaped alias of `state_glyph/1` with `kind=\"status\"`."
+  @doc "Alias of `state_glyph/1` with `kind=\"status\"`."
   def status_glyph(assigns) do
     assigns
     |> assign(:kind, "status")
@@ -323,7 +323,7 @@ defmodule LanternUI.Components.StateGlyph do
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the svg.")
   attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
 
-  @doc "Flicker-shaped alias of `state_glyph/1` with `kind=\"priority\"`."
+  @doc "Alias of `state_glyph/1` with `kind=\"priority\"`."
   def priority_glyph(assigns) do
     assigns
     |> assign(:kind, "priority")
@@ -337,7 +337,7 @@ defmodule LanternUI.Components.StateGlyph do
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the svg.")
   attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
 
-  @doc "Flicker-shaped alias of `state_glyph/1` with `kind=\"run\"`."
+  @doc "Alias of `state_glyph/1` with `kind=\"run\"`."
   def run_glyph(assigns) do
     assigns
     |> assign(:kind, "run")
@@ -351,7 +351,7 @@ defmodule LanternUI.Components.StateGlyph do
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the svg.")
   attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
 
-  @doc "Flicker-shaped alias of `state_glyph/1` with `kind=\"sync\"`."
+  @doc "Alias of `state_glyph/1` with `kind=\"sync\"`."
   def sync_glyph(assigns) do
     assigns
     |> assign(:kind, "sync")
@@ -365,7 +365,7 @@ defmodule LanternUI.Components.StateGlyph do
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the svg.")
   attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
 
-  @doc "Flicker-shaped alias of `state_glyph/1` with `kind=\"source\"`."
+  @doc "Alias of `state_glyph/1` with `kind=\"source\"`."
   def source_glyph(assigns) do
     assigns
     |> assign(:kind, "source")

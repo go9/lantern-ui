@@ -3,12 +3,11 @@ defmodule LanternUI do
   LanternUI — a dev-tool-native, open-source component system for Phoenix LiveView.
 
   Server-rendered HEEx/SVG components with thin JS hooks and no React or JS UI
-  libraries. Built for embeddable developer tools (lantern, livecode, s3) first,
-  and as a lightweight, drop-in replacement for Fluxon over time.
+  libraries. Built for embeddable developer tools.
 
   ## Usage
 
-  Import the whole component set the way you would Fluxon:
+  Import the whole component set:
 
       use LanternUI
 
@@ -17,14 +16,13 @@ defmodule LanternUI do
       use LanternUI, only: [:charts]
       use LanternUI, except: [:charts]     # drop a module, or `except: [icon: 1]` a function
 
-  Then call components directly in HEEx (`<.area_chart .../>`, and — as they land —
-  `<.button>`, `<.date_time_picker>`, …). The public API mirrors Fluxon's so a
-  consumer can migrate by swapping `use Fluxon` for `use LanternUI`.
+  Then call components directly in HEEx: `<.button>`, `<.date_time_picker>`,
+  `<.area_chart .../>`.
 
   ## Theming
 
   Components read every value from `--lantern-*` CSS variables, each chained to a
-  host (Fluxon) token then a hard fallback, so they match a host design system
+  host token then a hard fallback, so they match a host design system
   automatically and still render standalone via the optional theme + tokens in
   `priv/static/lantern_ui.css` (light/dark + a `data-lantern-density="compact"`
   dev-tool mode). See the README for installation and JS hook setup.
@@ -134,7 +132,6 @@ defmodule LanternUI do
       <.button phx-click={LanternUI.open_dialog("confirm")}>Open</.button>
       {:noreply, LanternUI.open_dialog(socket, "confirm")}
 
-  Mirrors `Fluxon.open_dialog/1,2`.
   """
   def open_dialog(id) when is_binary(id), do: open_dialog(%Phoenix.LiveView.JS{}, id)
 
@@ -146,7 +143,6 @@ defmodule LanternUI do
 
   @doc """
   Close a `LanternUI.Components.Modal` by id — client command or server push.
-  Mirrors `Fluxon.close_dialog/1,2`.
   """
   def close_dialog(id) when is_binary(id), do: close_dialog(%Phoenix.LiveView.JS{}, id)
 
@@ -194,7 +190,7 @@ defmodule LanternUI do
     except = List.wrap(Keyword.get(opts, :except, []))
 
     # `only:`/`except:` accept BOTH component-key atoms (e.g. `:charts`) and
-    # Fluxon-style `function: arity` pairs (e.g. `[icon: 1]`). Atoms filter
+    # `function: arity` pairs (e.g. `[icon: 1]`). Atoms filter
     # whole component modules; function pairs filter individual imports — so a
     # host can drop just one colliding function (`use LanternUI, except: [icon: 1]`).
     {only_keys, only_funs} = Enum.split_with(only, &is_atom/1)

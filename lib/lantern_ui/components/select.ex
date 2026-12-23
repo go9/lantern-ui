@@ -1,6 +1,6 @@
 defmodule LanternUI.Components.Select do
   @moduledoc """
-  Select — mirrors Fluxon's `select/1` surface: a `FormField`-aware select with
+  Select — a `FormField`-aware select with
   a rich listbox path and a `native` fallback.
 
       <.select field={@form[:channel]} label="Channel" options={["eBay", "Shopify"]} />
@@ -29,8 +29,7 @@ defmodule LanternUI.Components.Select do
   stays on the legacy hook for now — it is not Zag-driven. `multiple` turns
   the picker into a multi-select: options toggle, the panel stays open, the
   toggle shows a count, and one hidden `name[]` input is submitted per
-  selected value. Fluxon's `on_search` (server-driven options) is not yet
-  implemented.
+  selected value. Server-driven options are not implemented.
   """
   use Phoenix.Component
 
@@ -44,8 +43,7 @@ defmodule LanternUI.Components.Select do
     doc: """
     Element id. Derived from `field` when omitted. With a bare `name` and no
     `field`, the rich path falls back to `name` (the id feeds a hook, so it must
-    stay stable) while `native` auto-generates a unique `lui-select-<n>`,
-    mirroring Fluxon. Pass an explicit id to get a stable, predictable id on the
+    stay stable) while `native` auto-generates a unique `lui-select-<n>`. Pass an explicit id to get a stable, predictable id on the
     native path.
     """
   )
@@ -113,7 +111,7 @@ defmodule LanternUI.Components.Select do
 
   attr(:clearable, :boolean,
     default: false,
-    doc: "show a clear (×) button that resets the selection (Fluxon parity)."
+    doc: "show a clear (×) button that resets the selection."
   )
 
   attr(:controlled, :boolean,

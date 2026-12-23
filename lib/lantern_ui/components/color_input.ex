@@ -1,7 +1,6 @@
 defmodule LanternUI.Components.ColorInput do
   @moduledoc """
-  Native color picker paired with a hex readout. Mirrors Fluxon's `color_input/1`
-  and matches `Form.input` chrome (label, description, help, errors).
+  Native color picker paired with a hex readout. Matches `Form.input` chrome (label, description, help, errors).
 
       <.color_input field={@form[:brand]} label="Brand color" />
       <.color_input name="theme[primary]" value="#4f46e5" label="Primary" />
@@ -9,8 +8,7 @@ defmodule LanternUI.Components.ColorInput do
   Renders a real `<input type="color">` as the submitted control (styled as a
   swatch) alongside a read-only monospace hex display, so it works with no JS.
   The public surface — `field`/`name`/`value`, `label`/`sublabel`/`description`,
-  `help_text`, `errors`, `size`, `disabled` — matches the sibling inputs, so a
-  `use Fluxon` app can swap imports without template changes.
+  `help_text`, `errors`, `size`, `disabled`, like the sibling inputs.
   """
   use Phoenix.Component
 

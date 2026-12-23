@@ -1,7 +1,6 @@
 defmodule LanternUI.Components.Table do
   @moduledoc """
   Presentational table family — the styled substrate `data_table` composes.
-  Mirrors Fluxon's `table`/`table_head`/`table_body`/`table_row` surface.
 
       <.table>
         <.table_head>

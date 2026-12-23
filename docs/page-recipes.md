@@ -28,7 +28,7 @@ needs (search, view toggle, filters). Do not add bulk selection or a grid toggle
 ```heex
 <.page_shell id="projects" layout="bare" title="Projects">
   <.page_container>
-    <.page_heading title="Projects" lead="Everything Flicker is watching for you.">
+    <.page_heading title="Projects" lead="Everything we are watching for you.">
       <:actions><.button size="sm" variant="solid">New project</.button></:actions>
     </.page_heading>
     <.index_toolbar>
@@ -38,7 +38,7 @@ needs (search, view toggle, filters). Do not add bulk selection or a grid toggle
 
     <.skeleton :if={@loading?} label="Loading projects" style="height: 10rem" />
     <.empty_state :if={@empty? and not @loading?} kind="first_use" title="No projects yet">
-      Connect a repository and Flicker starts indexing it.
+      Connect a repository and we start indexing it.
       <:action><.button size="sm" variant="solid">New project</.button></:action>
     </.empty_state>
     <.empty_state :if={@no_match?} kind="no_match" title="No projects match">
@@ -92,7 +92,7 @@ Add `<:nav>` (a vertical section list) only for genuinely separate, large areas.
 ```heex
 <.page_container>
   <.settings_page layout="stacked" title="Settings" subtitle="Project identity and defaults.">
-    <.settings_form for={@form} dirty={@dirty} title="Project" description="How it appears across Flicker."
+    <.settings_form for={@form} dirty={@dirty} title="Project" description="How it appears across the app."
       phx-change="validate" phx-submit="save">
       <.input field={@form[:name]} label="Name" size="sm" />
     </.settings_form>

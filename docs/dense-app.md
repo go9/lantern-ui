@@ -1,7 +1,6 @@
 # Dense-app primitives
 
-Linear-shaped building blocks extracted from flicker tickets/suggestions/hub
-(#1404 / #1407 / #1408). Styled by default with `--lantern-*` tokens. Register
+Small building blocks for list, inbox and overview pages. Styled by default with `--lantern-*` tokens. Register
 the hooks bundle for `tabs_list` (`LanternTabs`; `LanternSegmented` still
 works this release) and `side_panel_toggle`.
 
@@ -31,7 +30,7 @@ tabs-free filter — see [Recipes](recipes.md).
 <.inspector aria-label="Ticket">
   <.inspector_section title="Properties">
     <.description_list layout="dense">
-      <:item label="Repo">enventory_new</:item>
+      <:item label="Repo">my_app</:item>
       <:item label="Status">{@status}</:item>
     </.description_list>
   </.inspector_section>
@@ -88,7 +87,7 @@ kinds are `repo`, `doc`, `ticket_memory`, `upload`.
 <.progress shape="ring" value={7} max={19} label="Completion">7 / 19</.progress>
 ```
 
-`completed`/`scope` is the flicker-shaped alias of `value`/`max`. The track uses
+`completed`/`scope` is an alias of `value`/`max`. The track uses
 `--lantern-border-strong` and the value stroke is thicker, so 7/19 is visible.
 
 ## Side panel

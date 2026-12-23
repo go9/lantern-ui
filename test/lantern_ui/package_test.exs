@@ -25,4 +25,37 @@ defmodule LanternUI.PackageTest do
         ],
         do: assert(notices =~ holder)
   end
+
+  test "ships no test material, private name or comparison with another library" do
+    files = shipped()
+    assert "docs/recipes.md" in files
+    assert Enum.filter(files, &(&1 =~ ~r"/qa-|docs/upstreams|\.png$")) == []
+
+    known =
+      "test/known_failures/package.txt"
+      |> File.read!()
+      |> String.split("\n", trim: true)
+      |> Enum.reject(&String.starts_with?(&1, "#"))
+
+    named =
+      for file <- files,
+          text = file |> File.read!() |> String.replace("lantern-demo.flickercloud.com", ""),
+          text =~ ~r/fluxon|flicker|goprint|enventory|skusync|foodfeed/i,
+          do: file
+
+    assert Enum.sort(named) == Enum.sort(known)
+  end
+
+  # What `mix hex.build` puts in the package.
+  defp shipped do
+    package = @project[:package]
+
+    for pattern <- package[:files],
+        path <- Path.wildcard(pattern, match_dot: true),
+        file <-
+          if(File.dir?(path), do: Path.wildcard(path <> "/**", match_dot: true), else: [path]),
+        File.regular?(file),
+        not Enum.any?(package[:exclude_patterns], &String.contains?(file, &1)),
+        do: file
+  end
 end

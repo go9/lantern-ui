@@ -1,13 +1,13 @@
 defmodule LanternUI.Components.Form do
   @moduledoc """
-  Form chrome — `label`, `error`, and a Fluxon-compatible `input`.
+  Form chrome — `label`, `error`, and `input`.
 
       <.input name="email" value="" label="Email" help_text="Used for billing." errors={["is required"]} />
       <.input name="q" value="" placeholder="Search…">
         <:inner_prefix><.icon name="magnifying-glass" /></:inner_prefix>
       </.input>
 
-  `input/1` mirrors Fluxon's surface: `field` (a `Phoenix.HTML.FormField`) or
+  `input/1` takes `field` (a `Phoenix.HTML.FormField`) or
   explicit `name`/`value`, plus `label`, `sublabel`, `description`, `help_text`,
   `errors`, `size`, and the four `inner/outer_prefix/suffix` slots. Styling is
   LanternUI's shadcn-density look; errors flip the border to danger and get
@@ -52,7 +52,7 @@ defmodule LanternUI.Components.Form do
 
   attr(:description, :string,
     default: nil,
-    doc: "Helper line under the label (Fluxon parity)."
+    doc: "Helper line under the label."
   )
 
   attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")

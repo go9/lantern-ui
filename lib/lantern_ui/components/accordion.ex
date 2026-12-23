@@ -1,6 +1,6 @@
 defmodule LanternUI.Components.Accordion do
   @moduledoc """
-  Accordion — a WAI-ARIA APG accordion with the Fluxon 2.3.1 composition API.
+  Accordion — a WAI-ARIA APG accordion composed from `accordion_item/1`.
 
       <.accordion id="faq">
         <.accordion_item id="shipping" expanded>

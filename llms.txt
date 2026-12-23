@@ -47,8 +47,8 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Accordion
 
-- `accordion/1` — Accordion — a WAI-ARIA APG accordion with the Fluxon 2.3.1 composition API.
-- `accordion_item/1` — Accordion — a WAI-ARIA APG accordion with the Fluxon 2.3.1 composition API.
+- `accordion/1` — Accordion — a WAI-ARIA APG accordion composed from `accordion_item/1`.
+- `accordion_item/1` — Accordion — a WAI-ARIA APG accordion composed from `accordion_item/1`.
 
 ### LanternUI.Components.ActionBar
 
@@ -68,7 +68,7 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Autocomplete
 
-- `autocomplete/1` — A Fluxon-compatible autocomplete for static or LiveView-backed search.
+- `autocomplete/1` — Autocomplete for static or LiveView-backed search.
 
 ### LanternUI.Components.Avatar
 
@@ -84,7 +84,7 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Button
 
-- `button/1` — Buttons — Fluxon-compatible API, shadcn-caliber styling.
+- `button/1` — Buttons and links that look like buttons.
 - `button_group/1` — Groups buttons into a single segmented control (shared borders, joined radius).
 
 ### LanternUI.Components.Calendar
@@ -123,7 +123,7 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.DataTable
 
-- `data_table/1` — The admin data table — one Flop-driven table to replace the per-app `admin_table` copies.
+- `data_table/1` — The admin data table — one Flop-driven table.
 - `row_menu/1` — The standard per-row menu for a `:row_action` slot: a ⋮ trigger with an accessible name and a 40px hit target, opening a dropdown of the given items.
 
 ### LanternUI.Components.DatePicker
@@ -164,7 +164,7 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.EmptyState
 
-- `empty_state/1` — Quiet empty/zero state for tables, lists, and panels (a lantern-ui extension — Fluxon has no equivalent).
+- `empty_state/1` — Quiet empty/zero state for tables, lists, and panels.
 
 ### LanternUI.Components.EvidenceBadge
 
@@ -172,11 +172,11 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Form
 
-- `error/1` — Form chrome — `label`, `error`, and a Fluxon-compatible `input`.
+- `error/1` — Form chrome — `label`, `error`, and `input`.
 - `form_actions/1` — The form's action row: right-aligned, cancel then the one primary submit.
 - `form_group/1` — A group of related fields: legend, one description line, fields on one gap.
-- `input/1` — Form chrome — `label`, `error`, and a Fluxon-compatible `input`.
-- `label/1` — Form chrome — `label`, `error`, and a Fluxon-compatible `input`.
+- `input/1` — Form chrome — `label`, `error`, and `input`.
+- `label/1` — Form chrome — `label`, `error`, and `input`.
 
 ### LanternUI.Components.FunnelLine
 
@@ -212,7 +212,7 @@ their replacement. Full attribute tables are in llms-full.txt.
 - `nav_group/1` — A labelled group of nav items.
 - `nav_item/1` — A sidebar nav item.
 - `nav_link/1` — A quiet link for the shell's `:sidebar_footer` — support, docs, legal.
-- `page_header/1` — Page title row — compact, goprint-density.
+- `page_header/1` — Page title row, compact.
 - `page_shell/1` — Page shell with breadcrumb-owned page identity, a visually hidden semantic title, a floating action bar, and the page content region.
 - `stack/1` — Vertical stack — one gap for a run of fields, sections, or cards, so a page never depends on margin collapsing or host utilities for its rhythm.
 
@@ -281,7 +281,7 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Pagination
 
-- `pagination/1` — Pager + page-size control for paginated collections (a lantern-ui extension; Fluxon has no pagination component — this replaces flop_phoenix's pager).
+- `pagination/1` — Pager + page-size control for paginated collections.
 
 ### LanternUI.Components.Passage
 
@@ -328,7 +328,7 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Select
 
-- `select/1` — Select — mirrors Fluxon's `select/1` surface: a `FormField`-aware select with a rich listbox path and a `native` fallback.
+- `select/1` — Select — a `FormField`-aware select with a rich listbox path and a `native` fallback.
 
 ### LanternUI.Components.Separator
 
@@ -379,12 +379,12 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.StateGlyph
 
-- `priority_glyph/1` — Flicker-shaped alias of `state_glyph/1` with `kind="priority"`.
-- `run_glyph/1` — Flicker-shaped alias of `state_glyph/1` with `kind="run"`.
-- `source_glyph/1` — Flicker-shaped alias of `state_glyph/1` with `kind="source"`.
+- `priority_glyph/1` — Alias of `state_glyph/1` with `kind="priority"`.
+- `run_glyph/1` — Alias of `state_glyph/1` with `kind="run"`.
+- `source_glyph/1` — Alias of `state_glyph/1` with `kind="source"`.
 - `state_glyph/1` — Status circles, priority signal bars, run-pipeline, sync, and source glyphs for dense lists.
-- `status_glyph/1` — Flicker-shaped alias of `state_glyph/1` with `kind="status"`.
-- `sync_glyph/1` — Flicker-shaped alias of `state_glyph/1` with `kind="sync"`.
+- `status_glyph/1` — Alias of `state_glyph/1` with `kind="status"`.
+- `sync_glyph/1` — Alias of `state_glyph/1` with `kind="sync"`.
 
 ### LanternUI.Components.StatusTrail
 
@@ -435,7 +435,7 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Tooltip
 
-- `tooltip/1` — Tooltip - mirrors Fluxon's `tooltip/1` API.
+- `tooltip/1` — Tooltip shown on hover and focus of its trigger.
 
 ### LanternUI.Components.TopShell
 
@@ -459,7 +459,7 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ## Copy-paste recipes
 
-From docs/recipes.md and README.md (same sources the recipe tests render).
+From docs/recipes.md and docs/components.md (same sources the recipe tests render).
 Copy these blocks instead of inventing markup.
 
 From `docs/recipes.md` (Media grid):
@@ -1526,8 +1526,7 @@ From `docs/recipes.md` (Inline citations):
 From `docs/recipes.md` (Host identity in resource lists and creation):
 
 ```heex
-<.host_badge host="Flicker" />
-<.host_badge host="Fly" coming_soon />
+<.host_badge host="Fly" />
 <.host_badge host="Neon" coming_soon />
 ```
 
@@ -1553,7 +1552,7 @@ From `docs/recipes.md` (Cockpit dock (right conversation panel)):
 </.cockpit_dock>
 ```
 
-From `README.md` (Usage):
+From `docs/components.md` (Charts):
 
 ```heex
 <LanternUI.Charts.area_chart
@@ -1581,7 +1580,7 @@ From `README.md` (Usage):
 />
 ```
 
-From `README.md` (Summary stats):
+From `docs/components.md` (Summary stats):
 
 ```heex
 <.stat_card label="Open orders" value={42} icon="hero-inbox" />
@@ -1599,7 +1598,7 @@ From `README.md` (Summary stats):
 </.stat_grid>
 ```
 
-From `README.md` (Skeleton placeholders):
+From `docs/components.md` (Skeleton placeholders):
 
 ```heex
 <section aria-busy="true" aria-label="Loading profile">
@@ -1612,7 +1611,7 @@ From `README.md` (Skeleton placeholders):
 </section>
 ```
 
-From `README.md` (Skeleton placeholders):
+From `docs/components.md` (Accordion):
 
 ```heex
 <.accordion id="faq" prevent_all_closed animation_duration={300}>
@@ -1627,7 +1626,7 @@ From `README.md` (Skeleton placeholders):
 </.accordion>
 ```
 
-From `README.md` (Skeleton placeholders):
+From `docs/components.md` (Destructive confirmations):
 
 ```heex
 <.button phx-click={LanternUI.open_dialog("delete-project")}>Delete…</.button>
@@ -1644,13 +1643,13 @@ From `README.md` (Skeleton placeholders):
 </.alert_dialog>
 ```
 
-From `README.md` (Autocomplete):
+From `docs/components.md` (Autocomplete):
 
 ```heex
 <.autocomplete field={@form[:country]} options={@countries} clearable />
 ```
 
-From `README.md` (Autocomplete):
+From `docs/components.md` (Autocomplete):
 
 ```heex
 <.autocomplete
@@ -1669,7 +1668,7 @@ From `README.md` (Autocomplete):
 </.autocomplete>
 ```
 
-From `README.md` (Command palette):
+From `docs/components.md` (Command palette):
 
 ```heex
 <.command id="cmd-k" on_search="command_search" on_select="command_select">
@@ -1686,7 +1685,7 @@ From `README.md` (Command palette):
 </.command>
 ```
 
-From `README.md` (Money input):
+From `docs/components.md` (Money input):
 
 ```heex
 <.input field={@form[:amount]} type="money" label="Amount" />

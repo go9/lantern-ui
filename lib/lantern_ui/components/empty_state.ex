@@ -1,7 +1,6 @@
 defmodule LanternUI.Components.EmptyState do
   @moduledoc """
-  Quiet empty/zero state for tables, lists, and panels (a lantern-ui extension —
-  Fluxon has no equivalent).
+  Quiet empty/zero state for tables, lists, and panels.
 
       <.empty_state icon="folder-open" title="No objects">
         Drop files here or

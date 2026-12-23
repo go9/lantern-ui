@@ -1,6 +1,6 @@
 defmodule LanternUI.Components.Avatar do
   @moduledoc """
-  Compact initials or fallback-content avatar. No Fluxon equivalent.
+  Compact initials or fallback-content avatar.
 
   The avatar renders `initials` when no inner content is supplied. Use the inner
   block for an image or other host-provided content:

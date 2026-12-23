@@ -60,7 +60,7 @@ defmodule LanternUI.AutocompleteTest do
     assert {"disabled", "disabled"} in attrs
   end
 
-  test "renders Fluxon-compatible async configuration and resolvable ARIA relationships" do
+  test "renders async configuration and resolvable ARIA relationships" do
     html =
       render(fn assigns ->
         ~H"""

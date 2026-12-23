@@ -2,8 +2,7 @@ defmodule LanternUI.Components.HostBadge do
   @moduledoc """
   Noninteractive host identity, built on `badge/1`.
 
-      <.host_badge host="Flicker" />
-      <.host_badge host="Fly" coming_soon />
+      <.host_badge host="Fly" />
       <.host_badge host="Neon" coming_soon />
 
   Use in resource tables, under a resource title, or beside a host radio choice.

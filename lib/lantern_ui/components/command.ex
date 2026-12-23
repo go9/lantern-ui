@@ -2,9 +2,8 @@ defmodule LanternUI.Components.Command do
   @moduledoc """
   Command palette (⌘K dialog) — a modal combobox over a listbox of actions.
 
-  There is **no Fluxon equivalent**; the structure mirrors shadcn's Base UI
-  `Command` (input → list → groups → items → empty), translated onto Lantern's
-  dialog runtime and tokens.
+  The parts nest as input → list → groups → items → empty, on Lantern's dialog
+  runtime and tokens.
 
   ## Filtering is the consumer's job
 

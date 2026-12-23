@@ -1,6 +1,6 @@
 # shadcn `app` preset
 
-Makes lantern components reproduce a dense, warm-accent shadcn app (the Flicker prototype) with
+Makes lantern components reproduce a dense, warm-accent shadcn app with
 **tokens and component default CSS only**: no forked components, no scoped class system.
 
 ```heex
@@ -16,7 +16,7 @@ The host ships the `@font-face` for `Inter Variable` and `Space Grotesk Variable
 ## Values (the spec: measured from the prototype at 1440px)
 
 All sizes are rem on a **14px root** (the preset sets `font-size: 14px` on the element carrying it, so on
-`<html>` the whole app follows; Flicker already runs a 14px root). Px below are the computed results.
+`<html>` the whole app follows). Px below are the computed results.
 
 | Role | Value | Token |
 |---|---|---|

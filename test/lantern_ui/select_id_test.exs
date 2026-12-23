@@ -20,7 +20,7 @@ defmodule LanternUI.SelectIdTest do
 
   defp ids(html), do: Regex.scan(~r/id="([^"]+)"/, html) |> Enum.map(&List.last/1)
 
-  describe "native path — bare name auto-generates (Fluxon drop-in parity)" do
+  describe "native path — bare name auto-generates" do
     test "auto-generates an id when neither id nor field is given" do
       html =
         render(fn assigns ->
@@ -120,7 +120,7 @@ defmodule LanternUI.SelectIdTest do
     end
   end
 
-  describe "rich path — id stays name-derived (hook stability, Fluxon parity)" do
+  describe "rich path — id stays name-derived (hook stability)" do
     test "bare name derives the id from name so the hook id stays stable" do
       html =
         render(fn assigns ->

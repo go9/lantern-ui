@@ -1,7 +1,6 @@
 defmodule LanternUI.Components.Sheet do
   @moduledoc """
-  Slide-over panel (drawer) that enters from a screen edge. Mirrors Fluxon's
-  `sheet/1`, and shares the dialog open/close runtime with `modal/1`, so it's
+  Slide-over panel (drawer) that enters from a screen edge. Shares the dialog open/close runtime with `modal/1`, so it's
   driven by `LanternUI.open_dialog/1` / `close_dialog/1`.
 
       <.sheet id="edit-theme" placement="right">
@@ -46,14 +45,14 @@ defmodule LanternUI.Components.Sheet do
   attr(:class, :any, default: nil, doc: "Extra classes on the sliding panel.")
   attr(:container_class, :any, default: nil, doc: "Extra classes on the overlay root.")
   attr(:backdrop_class, :any, default: nil, doc: "Extra classes on the dimmed backdrop.")
-  # Accepted for Fluxon compat; the slide is token-driven.
+  # Accepted without effect; the slide is token-driven.
   attr(:animation, :string,
     default: nil,
-    doc: "Accepted for Fluxon compat; slide is token-driven."
+    doc: "Accepted; has no effect, the slide is token-driven."
   )
 
-  attr(:animation_enter, :string, default: nil, doc: "Accepted for Fluxon compat.")
-  attr(:animation_leave, :string, default: nil, doc: "Accepted for Fluxon compat.")
+  attr(:animation_enter, :string, default: nil, doc: "Accepted; has no effect.")
+  attr(:animation_leave, :string, default: nil, doc: "Accepted; has no effect.")
 
   attr(:controlled, :boolean,
     default: false,

@@ -1,6 +1,6 @@
 defmodule LanternUI.Components.Alert do
   @moduledoc """
-  Inline status alert. Mirrors Fluxon's `alert/1` surface.
+  Inline status alert.
 
       <.alert color="success" title="Saved">Your changes were stored.</.alert>
       <.alert color="warning" title="Unsaved" hide_close={false}>
@@ -42,7 +42,7 @@ defmodule LanternUI.Components.Alert do
   attr(:on_close, :any,
     default: nil,
     doc:
-      "JS command run when the alert is dismissed (Fluxon parity); its presence shows the close button. Defaults to hiding the alert."
+      "JS command run when the alert is dismissed; its presence shows the close button. Defaults to hiding the alert."
   )
 
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")

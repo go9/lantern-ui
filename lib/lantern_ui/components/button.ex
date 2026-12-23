@@ -1,6 +1,6 @@
 defmodule LanternUI.Components.Button do
   @moduledoc """
-  Buttons — Fluxon-compatible API, shadcn-caliber styling.
+  Buttons and links that look like buttons.
 
       <.button>Save</.button>
       <.button variant="solid">Deploy</.button>
@@ -10,8 +10,7 @@ defmodule LanternUI.Components.Button do
         <.icon name="view-columns" />
       </.button>
 
-  The API mirrors Fluxon's `button/1` (`color` × `variant` × `size`), so a
-  consumer migrates by swapping imports. Styling is LanternUI's own: token-driven
+  The look is `color` × `variant` × `size`. Styling is token-driven
   (`--lantern-*`), 32px `md` control height, hairline borders, coral focus ring.
 
   Colors set a per-button `--lui-c` custom property; variants derive their

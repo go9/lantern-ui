@@ -1,7 +1,6 @@
 defmodule LanternUI.Components.Tabs do
   @moduledoc """
-  Tabs — segmented tab list + panels. Mirrors Fluxon's `tabs`/`tabs_list`/
-  `tabs_panel` surface, server-driven: the active tab is an assign, tabs emit
+  Tabs — segmented tab list + panels. Server-driven: the active tab is an assign, tabs emit
   `phx-click` (or `patch`/`navigate`) and panels render with `active`.
 
       <.tabs id="orders-tabs">

@@ -1,7 +1,7 @@
 defmodule LanternUI.Components.Slider do
   @moduledoc """
   Slider — a single-thumb range input built on the WAI-ARIA APG slider pattern.
-  No Fluxon equivalent; the form surface (`field`/`name`/`value`, label stack,
+  The form surface (`field`/`name`/`value`, label stack,
   errors) mirrors LanternUI's other form controls.
 
       <.slider field={@form[:volume]} label="Volume" />

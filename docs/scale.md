@@ -60,7 +60,7 @@ From a consuming app, or against a path:
 
 ```bash
 mix lantern.lint
-mix lantern.lint ../flicker
+mix lantern.lint ../my_app
 ```
 
 Fails on `text-[Npx]`, `w-[Npx]` / `h-[Npx]` / `size-[Npx]` (and min/max),

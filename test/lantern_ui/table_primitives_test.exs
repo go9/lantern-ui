@@ -228,7 +228,7 @@ defmodule LanternUI.TablePrimitivesTest do
         end)
 
       assert html =~ ~s(phx-hook="LanternSelect")
-      # value rides a visually-hidden native <select> (Fluxon-style) so real
+      # value rides a visually-hidden native <select> so real
       # form submission and LiveViewTest's form/3 both work.
       assert html =~ ~s(data-part="hidden-select" name="channel")
       assert html =~ ~s(<option value="ebay" selected>)
@@ -270,7 +270,7 @@ defmodule LanternUI.TablePrimitivesTest do
       # The custom listbox drives a hidden native <select> whose options ARE the
       # full choice set — so a form submission (or LiveViewTest form/3) can set
       # any of them, not just the currently-rendered value. This is the property
-      # that broke Fluxon→lantern migrations when the value rode a hidden input.
+      # that broke existing tests when the value rode a hidden input.
       html =
         render(fn assigns ->
           ~H"""

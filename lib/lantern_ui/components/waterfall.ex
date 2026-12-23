@@ -1,7 +1,7 @@
 defmodule LanternUI.Components.Waterfall do
   @moduledoc """
   Waterfall: horizontal spans laid out on ONE shared time axis, with a ruler.
-  No Fluxon equivalent. Pure presentational server render; no JS hook.
+  Pure presentational server render; no JS hook.
 
       <.waterfall id="run-phases" ticks={@ticks} label="Phase">
         <.waterfall_lane label="plan" status={:done} left={0.0} width={31.4} bar_label="4m 12s">

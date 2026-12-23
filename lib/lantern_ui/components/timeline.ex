@@ -1,18 +1,18 @@
 defmodule LanternUI.Components.Timeline do
   @moduledoc """
-  Timeline: a vertical sequence of events with a marker rail. No Fluxon
-  equivalent. Pure presentational server render; no JS hook.
+  Timeline: a vertical sequence of events with a marker rail.
+  Pure presentational server render; no JS hook.
 
       <.timeline label_position={:leading}>
-        <.timeline_item status={:done} label="Deployed" at="2h ago" title="enventory" />
-        <.timeline_item status={:active} label="Deploying" at="40s" title="foodfeed" open>
+        <.timeline_item status={:done} label="Deployed" at="2h ago" title="web" />
+        <.timeline_item status={:active} label="Deploying" at="40s" title="api" open>
           <:detail>
             <pre>==> Building release
     Compiling 12 files (.ex)
-    Generated foodfeed app</pre>
+    Generated my_app app</pre>
           </:detail>
         </.timeline_item>
-        <.timeline_item status={:pending} label="Queued" at="just now" title="skusync">
+        <.timeline_item status={:pending} label="Queued" at="just now" title="worker">
           Waiting on the build.
         </.timeline_item>
       </.timeline>

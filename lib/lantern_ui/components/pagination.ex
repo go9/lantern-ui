@@ -1,7 +1,6 @@
 defmodule LanternUI.Components.Pagination do
   @moduledoc """
-  Pager + page-size control for paginated collections (a lantern-ui extension;
-  Fluxon has no pagination component — this replaces flop_phoenix's pager).
+  Pager + page-size control for paginated collections.
 
   Meta is duck-typed against `Flop.Meta`'s shape (`current_page`,
   `total_pages`, `page_size`, `total_count`), so lantern_ui needs no flop

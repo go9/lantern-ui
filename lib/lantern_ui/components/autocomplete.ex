@@ -1,6 +1,6 @@
 defmodule LanternUI.Components.Autocomplete do
   @moduledoc """
-  A Fluxon-compatible autocomplete for static or LiveView-backed search.
+  Autocomplete for static or LiveView-backed search.
 
       <.autocomplete field={@form[:sku]} options={@sku_options} />
       <.autocomplete name="user_id" options={@users} on_search="search_users" />
@@ -9,10 +9,10 @@ defmodule LanternUI.Components.Autocomplete do
   LiveView owns the options and receives `%{"query" => query}` after the
   configured threshold and debounce.
 
-  Fluxon-style `{label, children}` groups are recognized when `children` is a
+  `{label, children}` groups are recognized when `children` is a
   non-empty list of tuples. Use `{:group, label, children}` for empty groups or
   groups of scalar options; other list-valued tuples remain ordinary options.
-  Animation attrs are accepted for Fluxon compatibility but are no-ops;
+  Animation attrs are accepted but are no-ops;
   Lantern's panel motion is CSS/token-driven, matching `LanternUI.Components.Modal`.
   """
   use Phoenix.Component
@@ -75,17 +75,17 @@ defmodule LanternUI.Components.Autocomplete do
 
   attr(:animation, :string,
     default: "transition duration-150 ease-in-out",
-    doc: "Accepted for Fluxon compatibility; currently a CSS/token-driven no-op."
+    doc: "Accepted; has no effect, the motion is token-driven."
   )
 
   attr(:animation_enter, :string,
     default: "opacity-100 scale-100",
-    doc: "Accepted for Fluxon compatibility; currently a no-op."
+    doc: "Accepted; has no effect."
   )
 
   attr(:animation_leave, :string,
     default: "opacity-0 scale-95",
-    doc: "Accepted for Fluxon compatibility; currently a no-op."
+    doc: "Accepted; has no effect."
   )
 
   attr(:clearable, :boolean, default: false, doc: "Show a button that clears the selection.")

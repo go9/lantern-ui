@@ -12,8 +12,6 @@ Copy these before writing any list/rail/inbox/overview/conversation/trace page i
 
 HEEx is built only from lantern components (lantern classes and `--lantern-*` tokens are fine; no raw Tailwind utilities, no arbitrary values). Same source as `docs/recipes.md` and `test/support/recipes/`.
 
-Origins: flicker #1404 tickets list, #1407 suggestions inbox, #1408 project hub.
-
 Use `<.page_shell layout="strip">` when the page should show the trail, notice and actions on one row under the app bar (opt-in; the default is the stacked topline). Put a workspace or org switcher in `app_shell`'s `<:sidebar_header>` slot, not the top bar.
 
 Every routed page renders exactly one `<.page_shell>`: it owns the breadcrumb row (the last crumb is the current page and title), one visually hidden `h1`, and the action row. Pass ancestors as `breadcrumbs`, the title as `title`, and page actions as `actions` descriptors. `<.page_header>` is deprecated and removed in 1.0. The one exception is the sign-in page (Block 7): it is not an app route and has no shell, so it uses a card title.
@@ -41,8 +39,6 @@ Whole pages that look finished — copy one block from the recipe index at the t
 
 **When to use:** A dense issue row — priority glyph, id, status glyph, title, tags, progress ring, date — in a flat list.
 
-**Origin:** flicker #1404 tickets list.
-
 ```heex
 <.list_row
   identifier={@ticket.identifier}
@@ -65,8 +61,6 @@ Whole pages that look finished — copy one block from the recipe index at the t
 ## Flat ticket list with toolbar
 
 **When to use:** A ticket index as one flat `data_table`: a status column on each row (glyph + name), rows ordered by status then recency, a status filter with counts, and search. Title and actions live in the table header; no tabs, no group bands. Row click opens the record.
-
-**Origin:** flicker #1404 tickets list.
 
 ```heex
 <.data_table
@@ -151,9 +145,7 @@ Whole pages that look finished — copy one block from the recipe index at the t
 
 ## Record page with inspector rail
 
-**When to use:** A record page: a `page_shell` names the record and carries its actions, the body card's header holds the panel toggle, the card body holds the long content (LiveCode in flicker; the description card is the host slot), and a collapsible side panel shows property rows.
-
-**Origin:** flicker #1404 ticket show.
+**When to use:** A record page: a `page_shell` names the record and carries its actions, the body card's header holds the panel toggle, the card body holds the long content (the description card is the host slot), and a collapsible side panel shows property rows.
 
 ```heex
 <.page_shell id="ticket-shell" title={@ticket.title} breadcrumbs={@crumbs}>
@@ -188,8 +180,6 @@ Whole pages that look finished — copy one block from the recipe index at the t
 ## Three-column inbox
 
 **When to use:** Inbox · reading pane · properties. List on the left, selected record in the middle, inspector on the right.
-
-**Origin:** flicker #1407 suggestions inbox.
 
 ```heex
 <.card_grid>
@@ -235,8 +225,6 @@ Whole pages that look finished — copy one block from the recipe index at the t
 
 **When to use:** A project hub: a `page_shell` names the project, a progress card leads the content, then a stats strip and flat children. Do not invent a custom overview grid.
 
-**Origin:** flicker #1408 project hub.
-
 ```heex
 <.page_shell
   id="project-shell"
@@ -278,8 +266,6 @@ Whole pages that look finished — copy one block from the recipe index at the t
 
 **When to use:** Icon-only actions with an accessible label and a keyboard hint in the tooltip. Used on the inbox thread chrome.
 
-**Origin:** flicker #1407 suggestions inbox.
-
 ```heex
 <.card>
   <:actions>
@@ -304,8 +290,6 @@ Whole pages that look finished — copy one block from the recipe index at the t
 
 **When to use:** N slots · busy · waiting · cost as lantern stats and badges. Do not hand-roll a metric row.
 
-**Origin:** flicker #1408 project hub (factory capacity on the hub).
-
 ```heex
 <.stat_grid>
   <:stat label="Slots" value={@capacity.slots} />
@@ -320,8 +304,6 @@ Whole pages that look finished — copy one block from the recipe index at the t
 ## Conversation thread
 
 **When to use:** An inbox thread: conversation list, follow-aware transcript, an action card in the stream, and a composer that keeps a pending or rejected draft. Do not add a chat framework. `follow={true}` starts at the latest message; scrolling away pauses follow and makes Jump to latest keyboard reachable; appending while the reader is in history must not steal the viewport. Keep `@draft` on send failure (the textarea value is the assign). Give action buttons stable ids so a patch cannot drop focus. Autosize and Enter-to-send are out of scope — use the existing textarea and an explicit Send.
-
-**Origin:** lantern-ui Chat Kit, composed for Ask / Inbox.
 
 ```heex
 <.card_grid>
@@ -423,8 +405,6 @@ Whole pages that look finished — copy one block from the recipe index at the t
 ## Run trace
 
 **When to use:** A live run or Ask trace: timeline events with disclosure payloads inside a follow-aware scroller. Mark each event as a scroller item (`data-part="item"`, `data-message-id`, optional `data-scroll-anchor`) so append/follow/jump-to-latest reuse Chat Kit. Keep collecting events when the reader has scrolled away — pausing follow is not pausing ingest. Live / paused / done is a text badge (never color or motion alone); the spinner is extra and already static under `prefers-reduced-motion`. Native `details` keep their open state across patches after mount. Do not group events into bands; filter or a phase column if you need grouping.
-
-**Origin:** lantern-ui timeline + log_view + message_scroller, composed for RunTrace / index logs.
 
 ```heex
 <.card title={@run.title} description={@run.summary}>

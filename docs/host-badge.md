@@ -18,8 +18,7 @@ server owns availability; there is no client state or motion. Keyboard users
 skip the badge, and reduced-motion users see the same static content.
 
 ```heex
-<.host_badge host="Flicker" />
-<.host_badge host="Fly" coming_soon />
+<.host_badge host="Fly" />
 <.host_badge host="Neon" coming_soon />
 ```
 

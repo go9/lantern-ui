@@ -211,7 +211,7 @@ defmodule LanternUI.FormFeedbackTest do
       assert html =~ "phx-click"
     end
 
-    test "on_close shows the close button and drives its phx-click (Fluxon parity)" do
+    test "on_close shows the close button and drives its phx-click" do
       html =
         render(fn assigns ->
           ~H"""

@@ -154,11 +154,11 @@ Render a generic series-first chart using server-computed SVG geometry.
 
 ### LanternUI.Components.Accordion
 
-Accordion — a WAI-ARIA APG accordion with the Fluxon 2.3.1 composition API.
+Accordion — a WAI-ARIA APG accordion composed from `accordion_item/1`.
 
 #### `accordion/1`
 
-Accordion — a WAI-ARIA APG accordion with the Fluxon 2.3.1 composition API.
+Accordion — a WAI-ARIA APG accordion composed from `accordion_item/1`.
 
 - `animation_duration` (:integer, default 300) — Expand/collapse indicator transition duration in milliseconds.
 - `class` (:any) — Extra classes merged onto the accordion root.
@@ -175,7 +175,7 @@ Slots:
 
 #### `accordion_item/1`
 
-Accordion — a WAI-ARIA APG accordion with the Fluxon 2.3.1 composition API.
+Accordion — a WAI-ARIA APG accordion composed from `accordion_item/1`.
 
 - `class` (:any) — Extra classes merged onto the item root.
 - `expanded` (:boolean, default false) — Whether this item starts expanded.
@@ -242,7 +242,7 @@ Inline status alert.
 - `hide_close` (:boolean, default true) — Hide the dismiss button (default).
 - `hide_icon` (:boolean, default false) — Omit the leading status icon.
 - `id` (:string) — Element id; auto-generated when omitted.
-- `on_close` (:any) — JS command run when the alert is dismissed (Fluxon parity); its presence shows the close button.
+- `on_close` (:any) — JS command run when the alert is dismissed; its presence shows the close button.
 - `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
 - `role` (:string, default "alert") — Announcement role; defaults to alert for compatibility.
 - `subtitle` (:string) — Secondary line under the title.
@@ -275,15 +275,15 @@ Slots:
 
 ### LanternUI.Components.Autocomplete
 
-A Fluxon-compatible autocomplete for static or LiveView-backed search.
+Autocomplete for static or LiveView-backed search.
 
 #### `autocomplete/1`
 
-A Fluxon-compatible autocomplete for static or LiveView-backed search.
+Autocomplete for static or LiveView-backed search.
 
-- `animation` (:string, default "transition duration-150 ease-in-out") — Accepted for Fluxon compatibility; currently a CSS/token-driven no-op.
-- `animation_enter` (:string, default "opacity-100 scale-100") — Accepted for Fluxon compatibility; currently a no-op.
-- `animation_leave` (:string, default "opacity-0 scale-95") — Accepted for Fluxon compatibility; currently a no-op.
+- `animation` (:string, default "transition duration-150 ease-in-out") — Accepted; has no effect, the motion is token-driven.
+- `animation_enter` (:string, default "opacity-100 scale-100") — Accepted; has no effect.
+- `animation_leave` (:string, default "opacity-0 scale-95") — Accepted; has no effect.
 - `autofocus` (:boolean, default false) — Focus the search input on page load.
 - `class` (:any) — Extra classes merged onto the field wrapper.
 - `clearable` (:boolean, default false) — Show a button that clears the selection.
@@ -385,11 +385,11 @@ Slots:
 
 ### LanternUI.Components.Button
 
-Buttons — Fluxon-compatible API, shadcn-caliber styling.
+Buttons and links that look like buttons.
 
 #### `button/1`
 
-Buttons — Fluxon-compatible API, shadcn-caliber styling.
+Buttons and links that look like buttons.
 
 - `class` (:any) — Extra classes merged onto the root element.
 - `color` (:string, values: primary, danger, warning, success, info, default "primary") — Semantic color token for the button surface.
@@ -627,11 +627,11 @@ Slots:
 
 ### LanternUI.Components.DataTable
 
-The admin data table — one Flop-driven table to replace the per-app `admin_table` copies.
+The admin data table — one Flop-driven table.
 
 #### `data_table/1`
 
-The admin data table — one Flop-driven table to replace the per-app `admin_table` copies.
+The admin data table — one Flop-driven table.
 
 - `active_filters_label` (:string, default "Active filters") — Accessible label for the active filter chips.
 - `active_saved_view` (:string) — Id or name of the currently active saved view.
@@ -759,7 +759,7 @@ Slots:
 
 ### LanternUI.Components.DatePicker
 
-Date/time pickers — Fluxon-compatible API composed from LanternUI primitives.
+Date/time pickers composed from LanternUI primitives.
 
 #### `date_picker/1`
 
@@ -768,7 +768,7 @@ Date-only picker (`YYYY-MM-DD`).
 - `class` (:any) — Extra classes merged onto the root element.
 - `description` (:string) — Helper text under the label stack.
 - `disabled` (:boolean, default false) — Render disabled and non-interactive.
-- `display_format` (:string) — accepted for Fluxon compat; not yet honored
+- `display_format` (:string) — Accepted; has no effect yet.
 - `errors` (:list, default []) — Validation messages; derived from field when used.
 - `field` ({:struct, Phoenix.HTML.FormField}) — Form field; derives id, name, value, and errors.
 - `form` (:string) — HTML form attribute forwarded to the hidden value input (for editors outside the form element)
@@ -795,14 +795,14 @@ Start/end date range, bound to two form fields.
 
 - `class` (:any) — Extra classes merged onto the root element.
 - `disabled` (:boolean, default false) — Render disabled and non-interactive.
-- `display_format` (:string) — accepted for Fluxon compat; not honored
+- `display_format` (:string) — Accepted; has no effect.
 - `end_field` ({:struct, Phoenix.HTML.FormField}, required) — Form field for the range end.
 - `id` (:any) — Element id prefix; derived from the start field when nil.
 - `label` (:string) — Primary label above the pair.
 - `max` (:any) — ISO string or Date; later days are disabled.
 - `min` (:any) — ISO string or Date; earlier days are disabled.
-- `navigation` (:string) — accepted for Fluxon compat; not honored
-- `placeholder` (:string) — accepted for Fluxon compat; not honored
+- `navigation` (:string) — Accepted; has no effect.
+- `placeholder` (:string) — Accepted; has no effect.
 - `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
 - `separator` (:string, default "to") — Text rendered between the two controls.
 - `size` (:string, values: xs, sm, md, lg, xl, default "md") — Control density / type scale.
@@ -816,7 +816,7 @@ Date + time picker (`YYYY-MM-DDTHH:MM:SS.mmm`).
 - `class` (:any) — Extra classes merged onto the root element.
 - `description` (:string) — Helper text under the label stack.
 - `disabled` (:boolean, default false) — Render disabled and non-interactive.
-- `display_format` (:string) — accepted for Fluxon compat; not yet honored
+- `display_format` (:string) — Accepted; has no effect yet.
 - `errors` (:list, default []) — Validation messages; derived from field when used.
 - `field` ({:struct, Phoenix.HTML.FormField}) — Form field; derives id, name, value, and errors.
 - `form` (:string) — HTML form attribute forwarded to the hidden value input (for editors outside the form element)
@@ -830,7 +830,7 @@ Date + time picker (`YYYY-MM-DDTHH:MM:SS.mmm`).
 - `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
 - `size` (:string, values: xs, sm, md, lg, xl, default "md") — Control density / type scale.
 - `sublabel` (:string) — Secondary label line under the primary label.
-- `time_format` (:string) — accepted for Fluxon compat; not yet honored
+- `time_format` (:string) — Accepted; has no effect yet.
 - `value` (:any) — Canonical datetime string or DateTime/NaiveDateTime.
 - `week_start` (:integer, values: 0, 1, 2, 3, 4, 5, 6, default 0) — First weekday column; 0 is Sunday, 1 is Monday.
 Slots:
@@ -983,21 +983,21 @@ Dropdown menu on the shared overlay runtime (anchored placement, focus return, E
 
 Dropdown menu on the shared overlay runtime (anchored placement, focus return, Escape/outside dismissal, arrow-key item navigation).
 
-- `animation` (:string) — accepted for Fluxon compat
-- `animation_enter` (:string) — accepted for Fluxon compat
-- `animation_leave` (:string) — accepted for Fluxon compat
+- `animation` (:string) — Accepted; has no effect.
+- `animation_enter` (:string) — Accepted; has no effect.
+- `animation_leave` (:string) — Accepted; has no effect.
 - `class` (:any) — classes for the menu panel
 - `container_class` (:any) — Extra classes on the dropdown root wrapper.
 - `controlled` (:boolean, default false) — Server-driven open state: `open` is truth, patches flow into the machine.
 - `disabled` (:boolean, default false) — Render disabled and non-interactive.
-- `hover_close_delay` (:integer) — accepted for Fluxon compat
-- `hover_open_delay` (:integer) — accepted for Fluxon compat
-- `id` (:string) — Stable DOM id for the dropdown hook; auto-generated when omitted, mirroring Fluxon's dropdown (drop-in parity).
+- `hover_close_delay` (:integer) — Accepted; has no effect.
+- `hover_open_delay` (:integer) — Accepted; has no effect.
+- `id` (:string) — Stable DOM id for the dropdown hook; auto-generated when omitted.
 - `label` (:string) — default toggle button text when no :toggle slot
 - `on_change` (:string) — Server event pushed on open change (`lantern:menu:set-open` replies).
 - `on_change_client` (:string) — Bubbling DOM CustomEvent dispatched on open change.
 - `open` (:boolean) — Open state for `controlled` mode (client mode ignores it).
-- `open_on_hover` (:boolean, default false) — accepted for Fluxon compat; click/keyboard only
+- `open_on_hover` (:boolean, default false) — Accepted; has no effect, the menu opens by click or keyboard.
 - `placement` (:string, values: bottom-start, bottom-end, top-start, top-end, default "bottom-start") — Where the menu anchors relative to the toggle.
 - `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
 - `toggle_class` (:any) — Classes on the default toggle button.
@@ -1052,11 +1052,11 @@ Dropdown menu on the shared overlay runtime (anchored placement, focus return, E
 
 ### LanternUI.Components.EmptyState
 
-Quiet empty/zero state for tables, lists, and panels (a lantern-ui extension — Fluxon has no equivalent).
+Quiet empty/zero state for tables, lists, and panels.
 
 #### `empty_state/1`
 
-Quiet empty/zero state for tables, lists, and panels (a lantern-ui extension — Fluxon has no equivalent).
+Quiet empty/zero state for tables, lists, and panels.
 
 - `class` (:any) — Extra classes merged onto the root element.
 - `icon` (:string) — Optional leading icon name (a `kind` supplies a default).
@@ -1081,11 +1081,11 @@ Who vouches for a statement: CI, the run's own report, or only the agent.
 
 ### LanternUI.Components.Form
 
-Form chrome — `label`, `error`, and a Fluxon-compatible `input`.
+Form chrome — `label`, `error`, and `input`.
 
 #### `error/1`
 
-Form chrome — `label`, `error`, and a Fluxon-compatible `input`.
+Form chrome — `label`, `error`, and `input`.
 
 - `class` (:any) — Extra classes merged onto the root element.
 - `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
@@ -1115,7 +1115,7 @@ Slots:
 
 #### `input/1`
 
-Form chrome — `label`, `error`, and a Fluxon-compatible `input`.
+Form chrome — `label`, `error`, and `input`.
 
 - `class` (:any) — Extra classes merged onto the root element.
 - `currency` (:any) — `type="money"`: prefix shown before the amount (default `"$"`; `false` hides it).
@@ -1145,10 +1145,10 @@ Slots:
 
 #### `label/1`
 
-Form chrome — `label`, `error`, and a Fluxon-compatible `input`.
+Form chrome — `label`, `error`, and `input`.
 
 - `class` (:any) — Extra classes merged onto the root element.
-- `description` (:string) — Helper line under the label (Fluxon parity).
+- `description` (:string) — Helper line under the label.
 - `for` (:string) — id of the labeled control.
 - `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
 - `sublabel` (:string) — Secondary line under the primary label text.
@@ -1391,7 +1391,7 @@ A quiet link for the shell's `:sidebar_footer` — support, docs, legal.
 
 #### `page_header/1`
 
-Page title row — compact, goprint-density.
+Page title row, compact.
 
 - `class` (:any) — Extra classes merged onto the root element.
 - `description` (:string) — Optional supporting line under the title.
@@ -1751,9 +1751,9 @@ Modal dialog on the shared overlay runtime (focus trap, Escape/outside dismissal
 
 Modal dialog on the shared overlay runtime (focus trap, Escape/outside dismissal, `prefers-reduced-motion`-aware fade).
 
-- `animation` (:string) — accepted for Fluxon compat; fade is token-driven
-- `animation_enter` (:string) — accepted for Fluxon compat
-- `animation_leave` (:string) — accepted for Fluxon compat
+- `animation` (:string) — Accepted; has no effect, the fade is token-driven.
+- `animation_enter` (:string) — Accepted; has no effect.
+- `animation_leave` (:string) — Accepted; has no effect.
 - `aria_describedby` (:string) — Id of the dialog description element.
 - `aria_label` (:string) — Accessible name for the dialog panel.
 - `aria_labelledby` (:string) — Id of the dialog title element.
@@ -1883,11 +1883,11 @@ Slots:
 
 ### LanternUI.Components.Pagination
 
-Pager + page-size control for paginated collections (a lantern-ui extension; Fluxon has no pagination component — this replaces flop_phoenix's pager).
+Pager + page-size control for paginated collections.
 
 #### `pagination/1`
 
-Pager + page-size control for paginated collections (a lantern-ui extension; Fluxon has no pagination component — this replaces flop_phoenix's pager).
+Pager + page-size control for paginated collections.
 
 - `class` (:any) — Extra classes merged onto the root element.
 - `id` (:string, default "pagination") — Base id for the page-size dropdown.
@@ -1929,16 +1929,16 @@ Click-triggered floating panel holding arbitrary content.
 - `class` (:any) — Extra classes merged onto the panel.
 - `container_class` (:any) — Extra classes on the popover root wrapper.
 - `controlled` (:boolean, default false) — Server-driven open state: `open` is truth, patches flow into the machine.
-- `id` (:string) — Stable DOM id for the overlay hook; auto-generated when omitted, mirroring Fluxon's popover (drop-in parity).
+- `id` (:string) — Stable DOM id for the overlay hook; auto-generated when omitted.
 - `modal` (:boolean, default false) — Trap focus inside the open popover and make it modal.
 - `on_change` (:string) — Server event pushed on open change (`lantern:popover:set-open` replies).
 - `on_change_client` (:string) — Bubbling DOM CustomEvent dispatched on open change.
 - `open` (:boolean) — Open state for `controlled` mode (client mode ignores it).
-- `open_on_focus` (:boolean, default false) — accepted for Fluxon compat; click only
-- `open_on_hover` (:boolean, default false) — accepted for Fluxon compat; click only
+- `open_on_focus` (:boolean, default false) — Accepted; has no effect, the popover opens on click.
+- `open_on_hover` (:boolean, default false) — Accepted; has no effect, the popover opens on click.
 - `placement` (:string, values: bottom-start, bottom-end, top-start, top-end, default "bottom-start") — Where the panel anchors relative to the trigger.
 - `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `target` (:string) — accepted for Fluxon compat
+- `target` (:string) — Accepted; has no effect.
 Slots:
 - `:content` (required) — Panel content.
 - `:inner_block` (required) — The trigger element.
@@ -1994,12 +1994,12 @@ Progress bar or completion ring.
 
 - `class` (:any) — Extra classes merged onto the root element.
 - `color` (:string, values: primary, accent, success, warning, danger, info, neutral, default "accent") — Semantic fill / stroke color token.
-- `completed` (:integer) — Flicker alias of ring `value`; used with `scope`.
+- `completed` (:integer) — Alias of ring `value`; used with `scope`.
 - `indeterminate` (:boolean, default false) — Force indeterminate bar (also true when bar value is nil).
 - `label` (:string) — Accessible name.
 - `max` (:integer) — Ring total.
 - `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `scope` (:integer) — Flicker alias of ring `max`.
+- `scope` (:integer) — Alias of ring `max`.
 - `shape` (:string, values: bar, ring, default "bar") — `bar` is a track fill; `ring` is the SVG completion circle.
 - `shimmer` (:boolean, default false) — Animated sheen on the determinate bar fill (e.g.
 - `size` (:string, values: sm, md, lg, default "md") — Bar track height, or ring diameter (sm 28px, md 40px, lg 48px).
@@ -2017,11 +2017,11 @@ Deprecated alias of `LanternUI.Components.Progress.progress/1` with `shape="ring
 
 - `class` (:any) — Extra classes merged onto the root element.
 - `color` (:string, values: success, accent, primary, danger, warning, info, default "success") — Semantic colour of the progress stroke.
-- `completed` (:integer) — Flicker alias of `value`; used with `scope`.
+- `completed` (:integer) — Alias of `value`; used with `scope`.
 - `label` (:string) — Accessible name.
 - `max` (:integer) — Total amount.
 - `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
-- `scope` (:integer) — Flicker alias of `max`.
+- `scope` (:integer) — Alias of `max`.
 - `size` (:string, values: sm, md, default "md") — sm is 28px; md is 40px.
 - `value` (:integer) — Completed amount.
 Slots:
@@ -2145,14 +2145,14 @@ Slots:
 
 ### LanternUI.Components.Select
 
-Select — mirrors Fluxon's `select/1` surface: a `FormField`-aware select with a rich listbox path and a `native` fallback.
+Select — a `FormField`-aware select with a rich listbox path and a `native` fallback.
 
 #### `select/1`
 
-Select — mirrors Fluxon's `select/1` surface: a `FormField`-aware select with a rich listbox path and a `native` fallback.
+Select — a `FormField`-aware select with a rich listbox path and a `native` fallback.
 
 - `class` (:any) — Extra classes merged onto the root element.
-- `clearable` (:boolean, default false) — show a clear (×) button that resets the selection (Fluxon parity).
+- `clearable` (:boolean, default false) — show a clear (×) button that resets the selection.
 - `controlled` (:boolean, default false) — server-driven mode: the server `value` is truth and patches flow into the Zag machine (non-searchable rich path only).
 - `description` (:string) — Helper text under the label stack.
 - `disabled` (:boolean, default false) — Render disabled and non-interactive.
@@ -2279,9 +2279,9 @@ Slide-over panel (drawer) that enters from a screen edge.
 
 Slide-over panel (drawer) that enters from a screen edge.
 
-- `animation` (:string) — Accepted for Fluxon compat; slide is token-driven.
-- `animation_enter` (:string) — Accepted for Fluxon compat.
-- `animation_leave` (:string) — Accepted for Fluxon compat.
+- `animation` (:string) — Accepted; has no effect, the slide is token-driven.
+- `animation_enter` (:string) — Accepted; has no effect.
+- `animation_leave` (:string) — Accepted; has no effect.
 - `backdrop_class` (:any) — Extra classes on the dimmed backdrop.
 - `class` (:any) — Extra classes on the sliding panel.
 - `close_on_esc` (:boolean, default true) — Close when Escape is pressed.
@@ -2488,7 +2488,7 @@ Status circles, priority signal bars, run-pipeline, sync, and source glyphs for 
 
 #### `priority_glyph/1`
 
-Flicker-shaped alias of `state_glyph/1` with `kind="priority"`.
+Alias of `state_glyph/1` with `kind="priority"`.
 
 - `class` (:any) — Extra classes merged onto the svg.
 - `label` (:string) — Accessible name; decorative when omitted.
@@ -2498,7 +2498,7 @@ Flicker-shaped alias of `state_glyph/1` with `kind="priority"`.
 
 #### `run_glyph/1`
 
-Flicker-shaped alias of `state_glyph/1` with `kind="run"`.
+Alias of `state_glyph/1` with `kind="run"`.
 
 - `class` (:any) — Extra classes merged onto the svg.
 - `label` (:string) — Accessible name; decorative when omitted.
@@ -2508,7 +2508,7 @@ Flicker-shaped alias of `state_glyph/1` with `kind="run"`.
 
 #### `source_glyph/1`
 
-Flicker-shaped alias of `state_glyph/1` with `kind="source"`.
+Alias of `state_glyph/1` with `kind="source"`.
 
 - `class` (:any) — Extra classes merged onto the svg.
 - `label` (:string) — Accessible name; decorative when omitted.
@@ -2529,7 +2529,7 @@ Status circles, priority signal bars, run-pipeline, sync, and source glyphs for 
 
 #### `status_glyph/1`
 
-Flicker-shaped alias of `state_glyph/1` with `kind="status"`.
+Alias of `state_glyph/1` with `kind="status"`.
 
 - `class` (:any) — Extra classes merged onto the svg.
 - `label` (:string) — Accessible name; decorative when omitted.
@@ -2539,7 +2539,7 @@ Flicker-shaped alias of `state_glyph/1` with `kind="status"`.
 
 #### `sync_glyph/1`
 
-Flicker-shaped alias of `state_glyph/1` with `kind="sync"`.
+Alias of `state_glyph/1` with `kind="sync"`.
 
 - `class` (:any) — Extra classes merged onto the svg.
 - `label` (:string) — Accessible name; decorative when omitted.
@@ -2814,17 +2814,17 @@ Toast notification stack.
 
 ### LanternUI.Components.Tooltip
 
-Tooltip - mirrors Fluxon's `tooltip/1` API.
+Tooltip shown on hover and focus of its trigger.
 
 #### `tooltip/1`
 
-Tooltip - mirrors Fluxon's `tooltip/1` API.
+Tooltip shown on hover and focus of its trigger.
 
 - `arrow` (:boolean, default true) — Show the small pointer arrow toward the trigger.
 - `class` (:any) — Extra classes merged onto the root element.
 - `controlled` (:boolean, default false) — Server-driven open state: `open` is truth, patches flow into the machine.
 - `delay` (:integer, default 200) — Milliseconds before the tip appears on hover/focus.
-- `id` (:string) — Stable DOM id for the tooltip hook; auto-generated when omitted, mirroring Fluxon's tooltip (drop-in parity).
+- `id` (:string) — Stable DOM id for the tooltip hook; auto-generated when omitted.
 - `on_change` (:string) — Server event pushed on open change (`lantern:tooltip:set-open` replies).
 - `on_change_client` (:string) — Bubbling DOM CustomEvent dispatched on open change.
 - `open` (:boolean) — Open state for `controlled` mode (client mode ignores it).
@@ -2975,7 +2975,7 @@ Slots:
 
 ## Copy-paste recipes
 
-From docs/recipes.md and README.md (same sources the recipe tests render).
+From docs/recipes.md and docs/components.md (same sources the recipe tests render).
 
 From `docs/recipes.md` (Media grid):
 
@@ -4041,8 +4041,7 @@ From `docs/recipes.md` (Inline citations):
 From `docs/recipes.md` (Host identity in resource lists and creation):
 
 ```heex
-<.host_badge host="Flicker" />
-<.host_badge host="Fly" coming_soon />
+<.host_badge host="Fly" />
 <.host_badge host="Neon" coming_soon />
 ```
 
@@ -4068,7 +4067,7 @@ From `docs/recipes.md` (Cockpit dock (right conversation panel)):
 </.cockpit_dock>
 ```
 
-From `README.md` (Usage):
+From `docs/components.md` (Charts):
 
 ```heex
 <LanternUI.Charts.area_chart
@@ -4096,7 +4095,7 @@ From `README.md` (Usage):
 />
 ```
 
-From `README.md` (Summary stats):
+From `docs/components.md` (Summary stats):
 
 ```heex
 <.stat_card label="Open orders" value={42} icon="hero-inbox" />
@@ -4114,7 +4113,7 @@ From `README.md` (Summary stats):
 </.stat_grid>
 ```
 
-From `README.md` (Skeleton placeholders):
+From `docs/components.md` (Skeleton placeholders):
 
 ```heex
 <section aria-busy="true" aria-label="Loading profile">
@@ -4127,7 +4126,7 @@ From `README.md` (Skeleton placeholders):
 </section>
 ```
 
-From `README.md` (Skeleton placeholders):
+From `docs/components.md` (Accordion):
 
 ```heex
 <.accordion id="faq" prevent_all_closed animation_duration={300}>
@@ -4142,7 +4141,7 @@ From `README.md` (Skeleton placeholders):
 </.accordion>
 ```
 
-From `README.md` (Skeleton placeholders):
+From `docs/components.md` (Destructive confirmations):
 
 ```heex
 <.button phx-click={LanternUI.open_dialog("delete-project")}>Delete…</.button>
@@ -4159,13 +4158,13 @@ From `README.md` (Skeleton placeholders):
 </.alert_dialog>
 ```
 
-From `README.md` (Autocomplete):
+From `docs/components.md` (Autocomplete):
 
 ```heex
 <.autocomplete field={@form[:country]} options={@countries} clearable />
 ```
 
-From `README.md` (Autocomplete):
+From `docs/components.md` (Autocomplete):
 
 ```heex
 <.autocomplete
@@ -4184,7 +4183,7 @@ From `README.md` (Autocomplete):
 </.autocomplete>
 ```
 
-From `README.md` (Command palette):
+From `docs/components.md` (Command palette):
 
 ```heex
 <.command id="cmd-k" on_search="command_search" on_select="command_select">
@@ -4201,7 +4200,7 @@ From `README.md` (Command palette):
 </.command>
 ```
 
-From `README.md` (Money input):
+From `docs/components.md` (Money input):
 
 ```heex
 <.input field={@form[:amount]} type="money" label="Amount" />
@@ -4236,7 +4235,7 @@ Type scale: text-meta (11px), text-caption (12px), text-mono-meta.
 Grey roles: text-foreground, text-foreground-soft, text-foreground-softest,
 text-muted-foreground. Semantic: text-danger, bg-danger, text-success,
 bg-success, text-warning, bg-warning. Components read --lantern-* CSS
-variables chained to host tokens; see README theming and docs/scale.md.
+variables chained to host tokens; see docs/theming.md and docs/scale.md.
 Data-attribute behaviours (list keyboard nav, persist, collapse) install
 on JS import; see docs/behaviours.md. Hooks bundle:
 priv/static/lantern_ui_hooks.js.

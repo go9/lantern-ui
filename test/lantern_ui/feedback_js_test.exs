@@ -42,7 +42,7 @@ defmodule LanternUI.FeedbackJSTest do
       assert html =~ "lui-tooltip-arrow"
     end
 
-    test "auto-generates an id when omitted (Fluxon drop-in parity)" do
+    test "auto-generates an id when omitted" do
       html =
         render(fn assigns ->
           ~H"""

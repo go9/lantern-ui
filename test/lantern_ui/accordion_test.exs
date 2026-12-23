@@ -9,7 +9,7 @@ defmodule LanternUI.AccordionTest do
 
   @hook_owned ["aria-expanded"]
 
-  defmodule FluxonMigrationFixture do
+  defmodule Fixture do
     use Phoenix.Component
     use LanternUI, only: [:accordion]
 
@@ -61,17 +61,17 @@ defmodule LanternUI.AccordionTest do
     """
   end
 
-  describe "Fluxon 2.3.1 migration parity" do
+  describe "composition" do
     test "registry imports and module introspection expose both public functions" do
       assert {:accordion, Accordion} in LanternUI.__components__()
       assert {:accordion, 1} in Accordion.__info__(:functions)
       assert {:accordion_item, 1} in Accordion.__info__(:functions)
 
-      assert {:representative, 1} in FluxonMigrationFixture.__info__(:functions)
+      assert {:representative, 1} in Fixture.__info__(:functions)
     end
 
-    test "representative use Fluxon call renders after changing only the importer" do
-      html = render(&FluxonMigrationFixture.representative/1)
+    test "a representative call renders" do
+      html = render(&Fixture.representative/1)
       doc = Floki.parse_fragment!(html)
 
       root = Floki.find(doc, "#migration")
@@ -99,7 +99,7 @@ defmodule LanternUI.AccordionTest do
       assert Floki.find(doc, "#second-trigger .lui-accordion-icon") != []
     end
 
-    test "Fluxon defaults are single-open, closable, 300ms, collapsed, and icon-visible" do
+    test "defaults are single-open, closable, 300ms, collapsed, and icon-visible" do
       html = render(&basic/1)
       doc = Floki.parse_fragment!(html)
       root = Floki.find(doc, "#faq")
@@ -172,7 +172,7 @@ defmodule LanternUI.AccordionTest do
     end
 
     test "consumer classes merge base-first on root, item, header, and panel" do
-      html = render(&FluxonMigrationFixture.representative/1)
+      html = render(&Fixture.representative/1)
       assert html =~ ~s(class="lui-accordion root-extra")
       assert html =~ ~s(class="lui-accordion-item item-extra")
       assert html =~ ~s(class="lui-accordion-trigger header-extra")

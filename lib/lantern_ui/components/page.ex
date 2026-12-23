@@ -7,7 +7,7 @@ defmodule LanternUI.Components.Page do
 
       <.page_shell id="projects" layout="bare" title="Projects">
         <.page_container>
-          <.page_heading title="Projects" lead="Everything Flicker is watching for you.">
+          <.page_heading title="Projects" lead="Everything we are watching for you.">
             <:actions><.button size="sm" variant="solid">New project</.button></:actions>
           </.page_heading>
           <.index_toolbar>

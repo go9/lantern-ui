@@ -2,7 +2,7 @@ defmodule LanternUI.Components.Meter do
   @moduledoc """
   Meter — a scalar measurement within a known range (`role="meter"`, WAI-ARIA
   APG Meter pattern). Distinct from `progress`, which conveys task completion.
-  Pure server-render + CSS; no Fluxon equivalent.
+  Pure server-render + CSS.
 
       <.meter value={68} label="Battery" />
       <.meter value={7.2} min={0} max={14} label="pH" value_text="7.2 pH" />

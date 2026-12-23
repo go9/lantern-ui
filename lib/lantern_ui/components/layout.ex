@@ -2,7 +2,7 @@ defmodule LanternUI.Components.Layout do
   @moduledoc """
   App shell — a full-width top bar (brand + inline context + actions) over a
   fixed, collapsible left sidebar and a main content column. Breadcrumb chrome
-  is a first-class layout region (goprint-style sticky trail under the appbar),
+  is a first-class layout region (sticky trail under the appbar),
   not a per-app one-off.
 
       <.app_shell id="app">
@@ -518,8 +518,8 @@ defmodule LanternUI.Components.Layout do
   rail, where there is no room for a number and none is needed: the point of a
   count on a rail is that there is something.
 
-  Pass a `:subnav` slot of nested `nav_item`s to make it an expandable section
-  (Fluxon parity): the item becomes a toggle with a chevron, and the subnav
+  Pass a `:subnav` slot of nested `nav_item`s to make it an expandable section:
+  the item becomes a toggle with a chevron, and the subnav
   slides open/closed client-side. Use `expanded` for the initial open state
   (e.g. `expanded={@in_this_section?}`). The subnav is hidden on the icon rail,
   and a closed subnav's links are out of the tab order.
@@ -982,7 +982,7 @@ defmodule LanternUI.Components.Layout do
   end
 
   @doc """
-  Page title row — compact, goprint-density. Renders under the breadcrumb bar
+  Page title row, compact. Renders under the breadcrumb bar
   inside main content. Title + optional description + right-side actions.
   """
   attr(:title, :string, default: nil, doc: "Page heading.")

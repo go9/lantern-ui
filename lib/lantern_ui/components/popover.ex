@@ -35,11 +35,11 @@ defmodule LanternUI.Components.Popover do
   the shared `LanternOverlay` runtime (anchored placement, focus return,
   Escape/outside-click dismissal); only these semantics differ.
 
-  ## Fluxon compatibility
+  ## Attrs
 
-  Mirrors Fluxon's `popover/1`: `id`, `target`, `class`, `placement`,
+  `id`, `target`, `class`, `placement`,
   `open_on_hover`, `open_on_focus`, and the trigger/`:content` slot shape.
-  `open_on_hover` / `open_on_focus` are accepted for drop-in compatibility but
+  `open_on_hover` / `open_on_focus` are accepted but
   not honored — open/close is click- and keyboard-driven, which keeps a panel
   containing form fields usable (a hover-close would fight the pointer on its
   way to an input).
@@ -52,8 +52,7 @@ defmodule LanternUI.Components.Popover do
 
   attr(:id, :string,
     default: nil,
-    doc:
-      "Stable DOM id for the overlay hook; auto-generated when omitted, mirroring Fluxon's popover (drop-in parity)."
+    doc: "Stable DOM id for the overlay hook; auto-generated when omitted."
   )
 
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the panel.")
@@ -65,9 +64,17 @@ defmodule LanternUI.Components.Popover do
     doc: "Where the panel anchors relative to the trigger."
   )
 
-  attr(:target, :string, default: nil, doc: "accepted for Fluxon compat")
-  attr(:open_on_hover, :boolean, default: false, doc: "accepted for Fluxon compat; click only")
-  attr(:open_on_focus, :boolean, default: false, doc: "accepted for Fluxon compat; click only")
+  attr(:target, :string, default: nil, doc: "Accepted; has no effect.")
+
+  attr(:open_on_hover, :boolean,
+    default: false,
+    doc: "Accepted; has no effect, the popover opens on click."
+  )
+
+  attr(:open_on_focus, :boolean,
+    default: false,
+    doc: "Accepted; has no effect, the popover opens on click."
+  )
 
   attr(:modal, :boolean,
     default: false,

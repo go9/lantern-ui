@@ -93,9 +93,7 @@ bundle and the entries — never duplicated. But an app only gets the
 on-demand behaviour if its own esbuild emits the dynamic `import()` as a
 separate chunk. With the default `iife` format esbuild inlines it: a
 minified app.js goes ~74KB → ~180KB for one widget, on every page.
-Verified against a scratch copy of the foodfeed esbuild setup (proof
-script kept out of the repo; static + jsdom-runtime checked): `iife`
-inlines, `esm` + `splitting` emits `app.js` + `chunks/` with zero Zag
+`iife` inlines, `esm` + `splitting` emits `app.js` + `chunks/` with zero Zag
 code in `app.js`, the chunk fetched only on `data-zag` pages (legacy
 pages work with the chunk file deleted).
 
@@ -103,19 +101,11 @@ Per app, two lines (no new dependency, no `Plug.Static` change —
 `priv/static` is already served, chunks land beside `app.js`):
 
 1. `config/config.exs`, esbuild args: add `--format=esm --splitting`.
-   flicker/skusync also want `--target=es2020` or newer (they pin `es2017`,
-   which predates dynamic `import()`; foodfeed/goprint_registry already set
-   `es2022`).
+   A target older than `es2020` also needs `--target=es2020`: dynamic
+   `import()` does not exist before it.
 2. `root.html.heex`: `type="text/javascript"` → `type="module"` on the
    `app.js` script tag (`defer` is then redundant — modules defer by
    default — but harmless to keep).
-
-| App | esbuild today | Change |
-|---|---|---|
-| flicker | iife, es2017, `assets/app.js` | +`--format=esm --splitting`, target → es2020+, script `type="module"` |
-| foodfeed | iife, es2022, `assets/js/app.js` | +`--format=esm --splitting`, script `type="module"` |
-| skusync | iife, es2017, `assets/app.js` | same as flicker |
-| goprint_registry | iife, es2022, `assets/app.js` | +`--format=esm --splitting`, script `type="module"` |
 
 Fallback: `priv/static/lantern_ui_hooks.standalone.js` is the same code as
 a single file with the Zag runtime inlined (~340KB raw / ~95KB gzip

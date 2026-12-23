@@ -1,7 +1,6 @@
 defmodule LanternUI.Components.Textarea do
   @moduledoc """
-  Multi-line text input. Mirrors Fluxon's `textarea/1` and matches `Form.input`
-  chrome (label, description, help, errors).
+  Multi-line text input. Matches `Form.input` chrome (label, description, help, errors).
 
       <.textarea field={@form[:bio]} label="Bio" help_text="A short intro." rows={5} />
       <.textarea name="notes" value={@notes} label="Notes" size="lg" />

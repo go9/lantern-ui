@@ -1,7 +1,7 @@
 defmodule LanternUI.Components.Navlist do
   @moduledoc """
-  Vertical nav list — heading + links. Mirrors Fluxon's `navlist` / `navheading`
-  / `navlink` surface (server-render only, no JS).
+  Vertical nav list — heading + links. Server-render only,
+  no JS.
 
       <.navlist heading="Workspace">
         <.navlink navigate="/" active>Dashboard</.navlink>

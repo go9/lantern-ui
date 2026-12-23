@@ -1,7 +1,6 @@
 defmodule LanternUI.Components.Separator do
   @moduledoc """
-  Visual divider — horizontal, vertical, or labeled. Mirrors Fluxon's
-  `separator/1`.
+  Visual divider — horizontal, vertical, or labeled.
 
       <.separator />
       <.separator text="or" />

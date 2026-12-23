@@ -1,7 +1,7 @@
 defmodule LanternUI.Components.LogView do
   @moduledoc """
   Log view: monospace lines with a timestamp gutter and per-line severity.
-  No Fluxon equivalent. Pure presentational server render; no JS hook.
+  Pure presentational server render; no JS hook.
 
       <.log_view id="run-trace" label="Trace">
         <.log_line at="12:04:03" channel="bash" severity={:neutral}>ls -la src</.log_line>

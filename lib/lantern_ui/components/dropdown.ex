@@ -14,12 +14,12 @@ defmodule LanternUI.Components.Dropdown do
         <.dropdown_button phx-click="delete" data-danger>Delete</.dropdown_button>
       </.dropdown>
 
-  The API mirrors Fluxon's dropdown family (`dropdown`, `dropdown_header`,
-  `dropdown_separator`, `dropdown_link`, `dropdown_button`, `dropdown_custom`).
+  The family: `dropdown`, `dropdown_header`,
+  `dropdown_separator`, `dropdown_link`, `dropdown_button`, `dropdown_custom`.
   `dropdown_header/1` labels a section, `dropdown_separator/1` divides sections,
   and `dropdown_custom/1` provides non-item content. Use `dropdown_link/1` for
   navigation and `dropdown_button/1` for actions.
-  Hover-open and animation-tuning attrs are accepted for Fluxon compatibility;
+  Hover-open and animation-tuning attrs are accepted and have no effect;
   open/close is click/keyboard-driven and the fade is token-driven.
 
   The menu is Zag-driven (a `@zag-js/menu` state machine, loaded on demand):
@@ -38,8 +38,7 @@ defmodule LanternUI.Components.Dropdown do
 
   attr(:id, :string,
     default: nil,
-    doc:
-      "Stable DOM id for the dropdown hook; auto-generated when omitted, mirroring Fluxon's dropdown (drop-in parity)."
+    doc: "Stable DOM id for the dropdown hook; auto-generated when omitted."
   )
 
   attr(:label, :string, default: nil, doc: "default toggle button text when no :toggle slot")
@@ -54,17 +53,17 @@ defmodule LanternUI.Components.Dropdown do
     doc: "Where the menu anchors relative to the toggle."
   )
 
-  attr(:animation, :string, default: nil, doc: "accepted for Fluxon compat")
-  attr(:animation_enter, :string, default: nil, doc: "accepted for Fluxon compat")
-  attr(:animation_leave, :string, default: nil, doc: "accepted for Fluxon compat")
+  attr(:animation, :string, default: nil, doc: "Accepted; has no effect.")
+  attr(:animation_enter, :string, default: nil, doc: "Accepted; has no effect.")
+  attr(:animation_leave, :string, default: nil, doc: "Accepted; has no effect.")
 
   attr(:open_on_hover, :boolean,
     default: false,
-    doc: "accepted for Fluxon compat; click/keyboard only"
+    doc: "Accepted; has no effect, the menu opens by click or keyboard."
   )
 
-  attr(:hover_open_delay, :integer, default: nil, doc: "accepted for Fluxon compat")
-  attr(:hover_close_delay, :integer, default: nil, doc: "accepted for Fluxon compat")
+  attr(:hover_open_delay, :integer, default: nil, doc: "Accepted; has no effect.")
+  attr(:hover_close_delay, :integer, default: nil, doc: "Accepted; has no effect.")
 
   attr(:controlled, :boolean,
     default: false,

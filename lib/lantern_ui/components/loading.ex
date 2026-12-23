@@ -1,7 +1,7 @@
 defmodule LanternUI.Components.Loading do
   @moduledoc """
-  Inline loading indicator — ring spinner or staggered dots. Mirrors Fluxon's
-  `loading/1` (server-render + CSS only, no JS).
+  Inline loading indicator — ring spinner or staggered dots. Server-render
+  and CSS only, no JS.
 
       <.loading />
       <.loading variant="dots-bounce" size="sm" label="Saving" />

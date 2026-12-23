@@ -1,7 +1,6 @@
 defmodule LanternUI.Components.MessageScroller do
   @moduledoc """
-  Accessible, follow-aware transcript viewport for chat messages. No Fluxon
-  equivalent.
+  Accessible, follow-aware transcript viewport for chat messages.
 
   Compose it with `message_scroller_item/1` and `message/1`:
 

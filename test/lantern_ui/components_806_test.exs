@@ -154,7 +154,7 @@ defmodule LanternUI.Components806Test do
       assert html =~ ~s(aria-haspopup="menu")
     end
 
-    test "auto-generates an id when omitted (Fluxon drop-in parity)" do
+    test "auto-generates an id when omitted" do
       html =
         render(fn assigns ->
           ~H"""

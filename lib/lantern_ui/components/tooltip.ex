@@ -1,6 +1,6 @@
 defmodule LanternUI.Components.Tooltip do
   @moduledoc """
-  Tooltip - mirrors Fluxon's `tooltip/1` API.
+  Tooltip shown on hover and focus of its trigger.
 
   The tip is Zag-driven (a `@zag-js/tooltip` state machine, loaded on
   demand): the hook root carries `data-zag` plus `data-scope="tooltip"` /
@@ -19,8 +19,7 @@ defmodule LanternUI.Components.Tooltip do
 
   attr(:id, :string,
     default: nil,
-    doc:
-      "Stable DOM id for the tooltip hook; auto-generated when omitted, mirroring Fluxon's tooltip (drop-in parity)."
+    doc: "Stable DOM id for the tooltip hook; auto-generated when omitted."
   )
 
   attr(:value, :string, default: nil, doc: "Plain-text tip when no :content slot is given.")
