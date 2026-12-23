@@ -34,7 +34,7 @@ defmodule LanternUI.SettingsBlocksTest do
     doc = render(&page/1, %{dirty: false}) |> Floki.parse_fragment!()
 
     assert text(doc, ".lui-settings-page-title") == "Account"
-    assert text(doc, "#profile-title") == "Profile"
+    assert text(doc, "form#profile #profile-section-title") == "Profile"
     assert text(doc, "#plan-title") == "Plan"
     assert text(doc, "#danger-title") == "Careful"
     assert text(doc, ".lui-danger-zone-item-title") == "Delete account"
@@ -50,6 +50,24 @@ defmodule LanternUI.SettingsBlocksTest do
     assert Floki.attribute(dirty, "button[type=submit]", "disabled") == []
     assert text(clean, "[role=status]") == ""
     assert text(dirty, "[role=status]") == "Unsaved changes"
+  end
+
+  # LiveView only sends a form's input again after a reconnect when the form has an id.
+  test "the form has an id, its own or the one in `for`" do
+    doc =
+      render(fn assigns ->
+        ~H"""
+        <Settings.settings_form for={to_form(%{}, as: :own)} id="given" title="A">
+          x
+        </Settings.settings_form>
+        <Settings.settings_form for={to_form(%{}, as: :profile)} title="B">x</Settings.settings_form>
+        """
+      end)
+      |> Floki.parse_fragment!()
+
+    assert Floki.attribute(doc, "form", "id") == ["given", "profile"]
+    ids = Floki.attribute(doc, "[id]", "id")
+    assert ids == Enum.uniq(ids)
   end
 
   test "optional attributes accept nil" do
