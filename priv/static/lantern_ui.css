@@ -1796,27 +1796,27 @@
   .lui-app[data-nav-open] .lui-app-sidebar { transition: none; }
 }
 
-/* ── Badge ── */
-.lui-badge { display: inline-flex; align-items: center; gap: 0.3em; font-weight: 600;
-  border-radius: 999px; border: 1px solid transparent; white-space: nowrap;
-  font-variant-numeric: tabular-nums; }
+/* ── Badge ── The defaults live in the first rule: neutral, md. */
+.lui-badge { --lui-badge-c: var(--lantern-fg-muted); --lui-badge-c-fg: var(--lantern-surface); --lui-badge-c-soft: var(--lantern-surface-sunken);
+  display: inline-flex; align-items: center; gap: 0.3em; height: 1.25rem; padding: 0 0.5625rem;
+  font-size: 0.71875rem; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums;
+  border-radius: 999px; border: 1px solid transparent; }
+.lui-badge:has(> span) { min-width: 0; max-width: 100%; }
+.lui-badge > span { min-width: 0; overflow-x: clip; text-overflow: ellipsis; }
 .lui-provenance-badge { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--lantern-space-xs); }
 .lui-badge[data-size="sm"] { font-size: 0.6875rem; padding: 0 0.5rem; height: 1.125rem; }
-.lui-badge[data-size="md"] { font-size: 0.71875rem; padding: 0 0.5625rem; height: 1.25rem; }
 .lui-badge[data-size="lg"] { font-size: 0.8125rem; padding: 0 0.7rem; height: 1.5rem; }
-.lui-badge[data-variant="soft"] { background: var(--lui-badge-c-soft); color: color-mix(in oklab, var(--lui-badge-c) 70%, var(--lantern-fg)); }
+.lui-badge[data-variant="soft"], .lui-badge[data-variant="outline"] { color: color-mix(in oklab, var(--lui-badge-c) 70%, var(--lantern-fg)); }
+.lui-badge[data-variant="soft"] { background: var(--lui-badge-c-soft); }
 .lui-badge[data-variant="solid"] { background: var(--lui-badge-c); color: var(--lui-badge-c-fg); }
-.lui-badge[data-variant="outline"] { border-color: var(--lantern-border); color: var(--lantern-fg); background: transparent; }
-.lui-badge[data-color="neutral"] { --lui-badge-c-fg: var(--lantern-surface); --lui-badge-c: var(--lantern-fg-muted); --lui-badge-c-soft: var(--lantern-surface-sunken); }
-/* Neutral's soft fill IS the sunken surface, so on a plain row the pill has no
-   edge and, in a column where every other value is a coloured badge, the
-   neutral ones read as unstyled text. A hairline restores the shape without
-   adding a colour; box-shadow so the box does not change size. */
-.lui-badge[data-color="neutral"][data-variant="soft"] { color: var(--lantern-fg);
-  box-shadow: inset 0 0 0 1px var(--lantern-border); }
-.lui-badge[data-color="primary"] { --lui-badge-c-fg: var(--lantern-primary-fg); --lui-badge-c: var(--lantern-primary); --lui-badge-c-soft: var(--lantern-surface-sunken); }
+.lui-badge[data-variant="outline"] { border-color: color-mix(in oklab, var(--lui-badge-c) 40%, var(--lantern-border)); }
+.lui-badge[data-color="neutral"]:not([data-variant="solid"]) { color: var(--lantern-fg); }
+/* Neutral's soft fill is the sunken surface, so on a plain row the pill needs a hairline.
+   box-shadow, so the box does not change size. */
+.lui-badge[data-color="neutral"][data-variant="soft"] { box-shadow: inset 0 0 0 1px var(--lantern-border); }
+.lui-badge[data-color="primary"] { --lui-badge-c-fg: var(--lantern-primary-fg); --lui-badge-c: var(--lantern-primary); }
 .lui-badge[data-color="accent"] { --lui-badge-c-fg: var(--lantern-accent-fg); --lui-badge-c: var(--lantern-accent); --lui-badge-c-soft: var(--lantern-accent-soft); }
-.lui-badge[data-color="info"] { --lui-badge-c-fg: var(--lantern-accent-fg); --lui-badge-c: var(--lantern-accent); --lui-badge-c-soft: var(--lantern-accent-soft); }
+.lui-badge[data-color="info"] { --lui-badge-c-fg: var(--lantern-info-fg, #ffffff); --lui-badge-c: var(--lantern-info); --lui-badge-c-soft: color-mix(in oklab, var(--lantern-info) 13%, transparent); }
 .lui-badge[data-color="success"] { --lui-badge-c-fg: var(--lantern-success-fg, #ffffff); --lui-badge-c: var(--lantern-success); --lui-badge-c-soft: color-mix(in oklab, var(--lantern-success) 13%, transparent); }
 .lui-badge[data-color="warning"] { --lui-badge-c-fg: var(--lantern-warning-fg, #ffffff); --lui-badge-c: var(--lantern-warning); --lui-badge-c-soft: color-mix(in oklab, var(--lantern-warning) 14%, transparent); }
 .lui-badge[data-color="danger"] { --lui-badge-c-fg: var(--lantern-danger-fg); --lui-badge-c: var(--lantern-danger); --lui-badge-c-soft: color-mix(in oklab, var(--lantern-danger) 12%, transparent); }

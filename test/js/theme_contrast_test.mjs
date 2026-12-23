@@ -69,7 +69,7 @@ for (const [name, body] of Object.entries(themes)) {
 
   test(`${name}: a soft badge reaches 4.5:1 on every surface`, () => {
     const share = Number(components.match(/color: color-mix\(in oklab, var\(--lui-badge-c\) (\d+)%/)[1])
-    for (const color of ["accent", "danger", "success", "warning"]) {
+    for (const color of ["accent", "info", "danger", "success", "warning"]) {
       const value = literal(body, `--lantern-${color}`)
       const rule = color === "accent" ? body : components
       const tint = rule.match(color === "accent" ? /--lantern-accent-soft:.*?(\d+)%/ : new RegExp(`--lui-badge-c-soft: color-mix\\(in oklab, var\\(--lantern-${color}\\) (\\d+)%`))[1] / 100
@@ -78,6 +78,13 @@ for (const [name, body] of Object.entries(themes)) {
         const ratio = contrastRgb(mix(value, share, literal(body, "--lantern-fg")), background)
         assert.ok(ratio >= 4.5, `${name} ${color} badge over ${surface} is ${ratio.toFixed(2)}:1`)
       }
+    }
+  })
+
+  test(`${name}: solid badge text reaches 4.5:1 on its fill`, () => {
+    for (const color of ["primary", "accent", "info", "danger", "success", "warning"]) {
+      const ratio = contrast(literal(body, `--lantern-${color}-fg`), literal(body, `--lantern-${color}`))
+      assert.ok(ratio >= 4.5, `${name} solid ${color} badge is ${ratio.toFixed(2)}:1`)
     }
   })
 
