@@ -129,6 +129,7 @@ defmodule LanternUI do
     collapsible: LanternUI.Components.Collapsible,
     copy_button: LanternUI.Components.CopyButton,
     shortcut: LanternUI.Components.Shortcut,
+    env_input: LanternUI.Components.EnvInput,
     tags_input: LanternUI.Components.TagsInput,
     activity_feed: LanternUI.Components.ActivityFeed,
     steps: LanternUI.Components.Steps,

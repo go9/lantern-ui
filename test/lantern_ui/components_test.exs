@@ -228,6 +228,7 @@ defmodule LanternUI.ComponentsTest do
                :dropdown,
                :editable,
                :empty_state,
+               :env_input,
                :field_rows,
                :file_upload,
                :filter_bar,

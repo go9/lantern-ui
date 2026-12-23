@@ -5375,6 +5375,12 @@ a.lui-tree-label::after { content: ""; position: absolute; inset: 0; }
 .lui-file-upload > .lui-btn:has(:focus-visible) { outline: 2px solid var(--lantern-ring); outline-offset: 2px; }
 .lui-file-upload > .lui-btn:has(:disabled) { opacity: 0.5; pointer-events: none; }
 
+/* ── Env input ── */
+.lui-env ul { display: flex; flex-wrap: wrap; gap: 0.25rem 0.375rem; margin: 0.375rem 0 0; padding: 0; list-style: none; }
+.lui-env ul[hidden] { display: none; }
+.lui-env li { max-width: 100%; padding: 0.0625rem 0.375rem; border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius-sm); font-family: var(--lantern-font-mono); font-size: var(--lantern-text-caption, 0.75rem); overflow-wrap: anywhere; }
+.lui-env li > span { color: var(--lantern-fg-muted); font-family: var(--lantern-font); }
+
 /* no iOS zoom on focus */
 @media (pointer: coarse) {
   :is(input, textarea, select)[class*="lui-"], input[data-part*="search"] { font-size: 16px !important; }

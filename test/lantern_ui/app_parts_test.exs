@@ -558,4 +558,17 @@ defmodule LanternUI.AppPartsTest do
 
     assert [_] = Floki.find(doc, ".lui-nav-action")
   end
+
+  test "env_input: the field itself has no name, so its text is never sent" do
+    doc =
+      doc(fn assigns ->
+        ~H|<.env_input id="env" name="env" label="Variables" known={["PORT"]} errors={["Too many."]} />|
+      end)
+
+    assert [field] = Floki.find(doc, "textarea#env")
+    assert Floki.attribute(field, "name") == []
+    assert Floki.attribute(field, "aria-describedby") == ["env-error"]
+    assert Floki.attribute(doc, "label", "for") == ["env"]
+    assert Floki.attribute(doc, "[phx-hook=LanternEnvInput]", "data-known") == [~s(["PORT"])]
+  end
 end
