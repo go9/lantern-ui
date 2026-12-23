@@ -194,7 +194,7 @@ defmodule LanternUI.ActionBarTest do
         end)
 
       doc = Floki.parse_fragment!(html)
-      assert [notice] = Floki.find(doc, "[data-action-bar-notice][data-tone='promo']")
+      assert [notice] = Floki.find(doc, "[data-action-bar-notice][data-color='promo']")
       assert Floki.attribute(notice, "data-notice-id") == ["sync-4"]
       assert Floki.attribute(notice, "data-tone-slots") == ["data-tone-slots"]
       assert Floki.attribute(notice, "role") == ["status"]

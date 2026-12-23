@@ -21,21 +21,23 @@ defmodule LanternUI.AlertTest do
     |> rendered_to_string()
   end
 
-  test "legacy info alert keeps its default role and does not opt in to tone slots" do
-    html =
-      render_alert(%{
-        id: "legacy-info",
-        color: "info",
-        title: "Saved",
-        tone_slots: false,
-        role: "alert"
-      })
+  test "only danger interrupts a screen reader, unless the caller says otherwise" do
+    attribute = fn color, role, name ->
+      %{id: "a", color: color, title: "T", tone_slots: false, role: role}
+      |> render_alert()
+      |> Floki.parse_fragment!()
+      |> Floki.attribute(name)
+    end
 
-    [alert] = Floki.parse_fragment!(html) |> Floki.find("#legacy-info")
-    assert Floki.attribute(alert, "data-color") == ["info"]
-    assert Floki.attribute(alert, "data-tone") == ["info"]
-    assert Floki.attribute(alert, "data-tone-slots") == []
-    assert Floki.attribute(alert, "role") == ["alert"]
+    assert attribute.("danger", nil, "role") == ["alert"]
+
+    for color <- ["neutral", "info", "success", "warning", "promo", nil],
+        do: assert(attribute.(color, nil, "role") == ["status"])
+
+    assert attribute.("info", "alert", "role") == ["alert"]
+    assert attribute.("danger", "status", "role") == ["status"]
+    assert attribute.("info", nil, "data-color") == ["info"]
+    assert attribute.("info", nil, "data-tone-slots") == []
   end
 
   test "semantic tone slots and custom announcement role are explicit opt-ins" do
@@ -60,15 +62,45 @@ defmodule LanternUI.AlertTest do
     assigns = %{}
     assert parse(~H'<Alert.alert title="A" />') |> Floki.find("button") == []
 
-    [open] = parse(~H'<Alert.alert id="a" hide_close={false} />') |> Floki.find("button")
+    [open] = parse(~H'<Alert.alert id="a" closable on_close={false} />') |> Floki.find("button")
     assert Floki.attribute(open, "aria-label") == ["Close"]
-    assert open |> Floki.attribute("phx-click") |> hd() =~ "#a"
 
     [server] =
       parse(~H'<Alert.alert on_close="dismiss" dismiss_label={nil} />') |> Floki.find("button")
 
-    assert Floki.attribute(server, "phx-click") == ["dismiss"]
     assert Floki.attribute(server, "aria-label") == ["Close"]
+  end
+
+  test "dismissing moves the focus to what comes next, then hides the alert or does on_close" do
+    assigns = %{js: Phoenix.LiveView.JS.push("bye")}
+
+    ops = fn rendered ->
+      [click] = rendered |> parse() |> Floki.attribute("button", "phx-click")
+      Jason.decode!(click)
+    end
+
+    focus = [["focus", %{"to" => "#a + *"}], ["focus_first", %{"to" => "#a + *"}]]
+
+    assert ops.(~H'<Alert.alert id="a" closable />') == focus ++ [["hide", %{"to" => "#a"}]]
+
+    assert ops.(~H'<Alert.alert id="a" on_close="bye" />') ==
+             focus ++ [["push", %{"event" => "bye"}]]
+
+    assert ops.(~H'<Alert.alert id="a" on_close={@js} />') ==
+             focus ++ [["push", %{"event" => "bye"}]]
+  end
+
+  test "hide_close={false} still shows the button, and says to use closable" do
+    :persistent_term.erase({LanternUI.Deprecated, :alert_hide_close})
+    assigns = %{}
+
+    log =
+      ExUnit.CaptureLog.capture_log(fn ->
+        assert [_] = parse(~H'<Alert.alert hide_close={false} />') |> Floki.find("button")
+        assert [] = parse(~H'<Alert.alert hide_close />') |> Floki.find("button")
+      end)
+
+    assert log =~ "use closable"
   end
 
   test "the color picks the icon" do

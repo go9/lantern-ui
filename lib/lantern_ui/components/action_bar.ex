@@ -85,7 +85,7 @@ defmodule LanternUI.Components.ActionBar do
         role={if @notice_data.tone == "danger" and not @dismissed, do: "alert", else: "status"}
         title={@notice_data.title}
         subtitle={@notice_data.body}
-        hide_close={false}
+        closable
         dismiss_label={@dismiss_label}
         on_close={@dismiss_command}
         hidden={@dismissed}

@@ -176,17 +176,17 @@ defmodule LanternUI.FormFeedbackTest do
           """
         end)
 
-      assert html =~ ~s(role="alert")
+      assert html =~ ~s(role="status")
       assert html =~ ~s(data-color="success")
       assert html =~ "Saved"
       assert html =~ "Just now"
       assert html =~ "All good."
       assert html =~ "lui-alert-title"
-      # default hide_close=true → no close button
+      # not closable by default
       refute html =~ "lui-alert-close"
     end
 
-    test "promo tone preserves data-color and adds the semantic tone hook" do
+    test "the color reaches the element once" do
       html =
         render(fn assigns ->
           ~H"""
@@ -195,14 +195,14 @@ defmodule LanternUI.FormFeedbackTest do
         end)
 
       assert html =~ ~s(data-color="promo")
-      assert html =~ ~s(data-tone="promo")
+      refute html =~ "data-tone"
     end
 
-    test "close button only when hide_close is false" do
+    test "closable shows the close button" do
       html =
         render(fn assigns ->
           ~H"""
-          <Alert.alert id="a2" title="Notice" hide_close={false}>Dismiss me</Alert.alert>
+          <Alert.alert id="a2" title="Notice" closable>Dismiss me</Alert.alert>
           """
         end)
 
@@ -221,7 +221,7 @@ defmodule LanternUI.FormFeedbackTest do
           """
         end)
 
-      # on_close implies dismissible even with the default hide_close=true
+      # on_close implies dismissible without closable
       assert html =~ "lui-alert-close"
       assert html =~ "phx-click"
       assert html =~ "clear"

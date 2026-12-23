@@ -237,7 +237,7 @@ defmodule LanternUI.ARIAConformanceTest do
       assert_conformant(
         render(fn assigns ->
           ~H"""
-          <Alert.alert id="a" title="Saved" hide_close={false}>Stored.</Alert.alert>
+          <Alert.alert id="a" title="Saved" closable>Stored.</Alert.alert>
           """
         end)
       )

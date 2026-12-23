@@ -6,6 +6,7 @@ defmodule LanternUI.Components.Alert do
 
   alias LanternUI.Class
   alias LanternUI.Components.Icon
+  alias LanternUI.Deprecated
   alias LanternUI.Shared
   alias Phoenix.LiveView.JS
 
@@ -14,10 +15,10 @@ defmodule LanternUI.Components.Alert do
 
       <.alert color="success" title="Saved">Your changes were stored.</.alert>
 
-  Give it `hide_close={false}` to let people dismiss it. Dismissing hides it in the browser;
-  use `on_close` to tell the server as well.
+  With `closable` people can dismiss it: that hides it in the browser. Use `on_close` to
+  tell the server instead. The focus moves on when the element after the alert can take it.
 
-      <.alert color="warning" title="Trial ends Friday" role="status" hide_close={false}>
+      <.alert color="warning" title="Trial ends Friday" closable>
         Add a card to keep your projects.
       </.alert>
   """
@@ -32,11 +33,13 @@ defmodule LanternUI.Components.Alert do
   )
 
   attr(:hide_icon, :boolean, default: false, doc: "Leave out the icon.")
-  attr(:hide_close, :boolean, default: true, doc: "`false` adds the dismiss button.")
+  attr(:closable, :boolean, default: false, doc: "Show the dismiss button.")
+  attr(:hide_close, :boolean, default: nil, doc: "Deprecated: use `closable`.")
 
   attr(:role, :string,
-    default: "alert",
-    doc: "`alert` interrupts a screen reader. Use `status` for news that can wait."
+    default: nil,
+    doc:
+      "`alert` interrupts a screen reader, `status` waits. By default only `danger` interrupts."
   )
 
   attr(:tone_slots, :boolean,
@@ -57,18 +60,25 @@ defmodule LanternUI.Components.Alert do
   slot(:inner_block, doc: "The message.")
 
   def alert(assigns) do
+    if assigns.hide_close != nil do
+      Deprecated.once(
+        :alert_hide_close,
+        "alert/1: hide_close goes away in 1.0; use closable for hide_close={false}"
+      )
+    end
+
     assigns =
       assigns
       |> Shared.put_id(assigns.id, "alert")
-      |> assign(:icon_name, default_icon(assigns.color))
+      |> assign(:color, assigns.color || "neutral")
+      |> assign(:closable, assigns.closable || assigns.hide_close == false || assigns.on_close)
 
     ~H"""
     <div
       id={@id}
-      role={@role}
+      role={@role || if(@color == "danger", do: "alert", else: "status")}
       class={Class.merge(["lui-alert", @class])}
       data-color={@color}
-      data-tone={@color}
       data-tone-slots={@tone_slots || nil}
       {@rest}
     >
@@ -76,7 +86,7 @@ defmodule LanternUI.Components.Alert do
         <%= if @icon != [] do %>
           {render_slot(@icon)}
         <% else %>
-          <Icon.icon name={@icon_name} />
+          <Icon.icon name={default_icon(@color)} />
         <% end %>
       </div>
 
@@ -87,17 +97,29 @@ defmodule LanternUI.Components.Alert do
       </div>
 
       <button
-        :if={!@hide_close || @on_close}
+        :if={@closable}
         type="button"
         class="lui-alert-close"
         data-part="dismiss"
         aria-label={@dismiss_label || "Close"}
-        phx-click={@on_close || JS.hide(to: "##{@id}")}
+        phx-click={dismiss(@id, @on_close)}
       >
         <Icon.icon name="x-mark" />
       </button>
     </div>
     """
+  end
+
+  # The button goes away with the focus on it, so what comes next gets the focus.
+  defp dismiss(id, on_close) do
+    next = "##{id} + *"
+    js = JS.focus(to: next) |> JS.focus_first(to: next)
+
+    case on_close do
+      %JS{} -> JS.concat(js, on_close)
+      event when is_binary(event) -> JS.push(js, event)
+      _ -> JS.hide(js, to: "##{id}")
+    end
   end
 
   defp default_icon("success"), do: "check-circle"
