@@ -1243,7 +1243,7 @@ const LanternTheme = {
 
 export const runtime = { position, trackPosition, trapFocus, onDismiss, installBehaviours }
 
-// `LanternUI.open_dialog/2` and `close_dialog/2`, from the page or from the server.
+// `LanternUI.open/2` and `close/2`, from the page or from the server.
 function followDialogEvents(hook) {
   for (const [name, run] of Object.entries({ open: () => hook.show(), close: () => hook.hide() })) {
     const event = `lantern:dialog:${name}`
@@ -1311,7 +1311,7 @@ const LanternModalLegacy = {
 // `LanternModal` serves two implementations behind one public hook name.
 // Roots carrying `data-zag` (every `<.modal>` and `<.alert_dialog>`) run the
 // Zag state machine, loaded on demand. Everything else — notably hand-rolled
-// dialog markup — stays on the legacy hook, so `LanternUI.open_dialog/close_dialog` keep working there.
+// dialog markup — stays on the legacy hook, so `LanternUI.open/close` keep working there.
 const LanternModal = lazyHook(() => import("./zag/dialog.js").then((m) => m.LanternZagDialog), LanternModalLegacy)
 
 // ── Command palette ──────────────────────────────────────────────────────────

@@ -27,7 +27,7 @@ export const LanternEditable = {
     this.el.addEventListener("click", this.onClick)
     this.el.addEventListener("keydown", this.onKeydown)
     this.el.addEventListener("focusout", this.onBlur)
-    // `LanternUI.open_dialog`, from the browser or the server.
+    // `LanternUI.open`, from the browser or the server.
     this.onOpen = () => this.open()
     this.el.addEventListener("lantern:dialog:open", this.onOpen)
     this.handleEvent("lantern:dialog:open", ({ id }) => id === this.el.id && this.open())

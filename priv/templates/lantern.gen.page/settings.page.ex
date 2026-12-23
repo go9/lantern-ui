@@ -79,7 +79,7 @@ defmodule <%= @module %> do
               description="Removes every record. This cannot be undone."
             >
               <:action>
-                <.button color="danger" phx-click={LanternUI.open_dialog("delete-dialog")}>
+                <.button color="danger" phx-click={LanternUI.open("delete-dialog")}>
                   Delete
                 </.button>
               </:action>
@@ -105,13 +105,13 @@ defmodule <%= @module %> do
           <:title>Delete the workspace?</:title>
           <:description>Every record goes with it. This cannot be undone.</:description>
           <:cancel>
-            <.button phx-click={LanternUI.close_dialog("delete-dialog")}>Cancel</.button>
+            <.button phx-click={LanternUI.close("delete-dialog")}>Cancel</.button>
           </:cancel>
           <:action>
             <.button
               variant="solid"
               color="danger"
-              phx-click={LanternUI.close_dialog("delete-dialog") |> JS.push("delete")}
+              phx-click={LanternUI.close("delete-dialog") |> JS.push("delete")}
             >
               Delete
             </.button>

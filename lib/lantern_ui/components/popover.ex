@@ -24,12 +24,12 @@ defmodule LanternUI.Components.Popover do
       </.popover>
 
   It closes with Escape, a click outside or the button, and the focus goes back to the button.
-  `LanternUI.close_dialog/1` closes it from inside, and `close_dialog/2` from the server:
+  `LanternUI.close/1` closes it from inside, and `close/2` from the server:
 
       <.popover id="invite">
         <.button>Invite</.button>
         <:content>
-          <.button phx-click={LanternUI.close_dialog("invite")}>Done</.button>
+          <.button phx-click={LanternUI.close("invite")}>Done</.button>
         </:content>
       </.popover>
 

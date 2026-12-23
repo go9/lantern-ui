@@ -183,7 +183,7 @@ defmodule LanternUI.Components.TopShell do
       class={Class.merge(["lui-command-trigger", @class])}
       aria-haspopup="dialog"
       aria-controls={@target}
-      phx-click={LanternUI.open_dialog(@target)}
+      phx-click={LanternUI.open(@target)}
       {@rest}
     >
       <Icon.icon name="magnifying-glass" />

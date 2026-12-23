@@ -57,7 +57,7 @@ defmodule LanternUI.Components.Select do
       </.select>
 
   `variant="text"` looks like text until people point at it, for the values of a detail page.
-  `LanternUI.open_dialog(id)` opens the list from somewhere else, such as a `shortcut`.
+  `LanternUI.open(id)` opens the list from somewhere else, such as a `shortcut`.
 
   In a form, `phx-change` on the form reports a pick, as with any input. Without a form, use
   `on_change`:

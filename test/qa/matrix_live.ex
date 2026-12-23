@@ -716,7 +716,7 @@ defmodule LanternUI.QA.MatrixLive do
       id="qa-sub-trigger"
       type="button"
       class="lui-btn"
-      phx-click={LanternUI.open_dialog("qa-sub")}
+      phx-click={LanternUI.open("qa-sub")}
     >Open command</button>
     <.command id="qa-sub">
       <.command_group label="Things">

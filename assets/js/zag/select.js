@@ -300,7 +300,7 @@ export const LanternZagSelect = createZagLiveHook({
       followServer(hook, component)
     })
 
-    // `LanternUI.open_dialog` with the id of the button.
+    // `LanternUI.open` with the id of the button.
     const open = () => {
       prepareLayerPositioning(el.querySelector(part("positioner")))
       component.api.setOpen(true)
