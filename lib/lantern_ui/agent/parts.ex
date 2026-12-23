@@ -9,7 +9,8 @@ defmodule LanternUI.Agent.Parts do
 
   @doc """
   A running clock. The browser counts, so a patch does not move it. `ms` is where it starts,
-  see `since/1`. A clock that has stopped is `clock/2`, as text.
+  see `since/1`. A clock that has stopped is `clock/2`, as text. Screen readers skip a running
+  one: when the time matters, the component says it in words.
   """
   attr(:id, :string, required: true)
   attr(:ms, :integer, default: 0)
@@ -22,7 +23,7 @@ defmodule LanternUI.Agent.Parts do
     <span
       id={@id}
       class={Class.merge(["lui-agent-timer", @class])}
-      role="timer"
+      aria-hidden="true"
       phx-hook="LanternAgentTimer"
       phx-update="ignore"
       data-ms={@ms}

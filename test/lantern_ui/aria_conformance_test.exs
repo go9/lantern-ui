@@ -54,7 +54,7 @@ defmodule LanternUI.ARIAConformanceTest do
   @hook_owned ["aria-expanded"]
 
   describe "conformant today (regression guard)" do
-    test "loading_state: a status and a timer beside it" do
+    test "loading_state: a status, and a clock that is hidden" do
       render(fn assigns ->
         ~H"""
         <LoadingState.loading_state id="loading" label="Reading 12 files" />

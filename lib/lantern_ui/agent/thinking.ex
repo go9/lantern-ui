@@ -21,8 +21,11 @@ defmodule LanternUI.Agent.Thinking do
         <:step :for={step <- @steps} detail={step.result}>{step.title}</:step>
       </.thinking>
 
-  It is open while the agent works and folds up when it is done. When the person opens or
-  closes it, it stays that way.
+  It is open while the agent works and folds up when it is done, or as `open` says. When the
+  person opens or closes it, it stays that way.
+
+  The last step is the one it works on, and the others are done. A step's own `state` says
+  otherwise: `failed`, or `working` when several run at once.
 
   `reasoning` is for sentences. `search` lists the pages that were read:
 
@@ -57,7 +60,7 @@ defmodule LanternUI.Agent.Thinking do
   attr(:state, :string,
     default: "working",
     values: ~w(working done),
-    doc: "`working` shimmers, and the last of the `steps` spins."
+    doc: "`working` shimmers, and the last step is under way."
   )
 
   attr(:label, :string,
@@ -82,6 +85,11 @@ defmodule LanternUI.Agent.Thinking do
   slot(:icon, doc: "Replaces the star before the label.")
 
   slot :step, doc: "One step. Its text is what was done." do
+    attr(:state, :string,
+      values: ~w(working done failed),
+      doc: "Without it the last one is `working` until all is done, and the others are `done`."
+    )
+
     attr(:detail, :string, doc: "A file, a site or a result, in grey after the text.")
     attr(:href, :string, doc: "Makes the step a link. It opens in a new tab.")
     attr(:image, :string, doc: "URL of a site's icon, for `search`. A globe without it.")
@@ -101,7 +109,7 @@ defmodule LanternUI.Agent.Thinking do
       |> assign(:working?, working?)
       |> assign(:open?, if(is_nil(assigns.open), do: working?, else: assigns.open))
       |> assign(:label, assigns.label || if(working?, do: "Thinking", else: "Thought"))
-      |> assign(:last, length(assigns.step) - 1)
+      |> assign(:steps, steps(assigns.step, working?))
 
     ~H"""
     <div
@@ -134,9 +142,10 @@ defmodule LanternUI.Agent.Thinking do
         <p :if={@query} class="lui-agent-thinking-query"><.icon name="magnifying-glass" />{@query}</p>
         <ul role="list" aria-label="Steps">
           <li
-            :for={{step, i} <- Enum.with_index(@step)}
+            :for={{step, state, i} <- @steps}
             style={"--i: #{min(i, 3)}"}
-            aria-current={@working? && i == @last && @variant == "steps" && "step"}
+            data-state={state}
+            aria-current={state == "working" && "step"}
           >
             <.link
               :if={step[:href]}
@@ -167,18 +176,32 @@ defmodule LanternUI.Agent.Thinking do
     """
   end
 
+  defp steps(steps, working?) do
+    last = length(steps) - 1
+
+    for {step, i} <- Enum.with_index(steps) do
+      {step, step[:state] || if(working? and i == last, do: "working", else: "done"), i}
+    end
+  end
+
   attr(:step, :map, required: true)
   attr(:index, :integer, required: true)
   attr(:variant, :string, required: true)
 
   defp content(assigns) do
     ~H"""
-    <span :if={@variant == "steps"} class="lui-agent-step-mark"><.icon name="check" /></span>
-    <span :if={@variant == "search"} class="lui-agent-step-site" data-tone={rem(@index, 3)}>
+    <span :if={@step[:state] == "failed"} class="lui-agent-step-mark"><.icon name="x-mark" /></span>
+    <span :if={@variant == "steps" && @step[:state] != "failed"} class="lui-agent-step-mark"><.icon name="check" /></span>
+    <span
+      :if={@variant == "search" && @step[:state] != "failed"}
+      class="lui-agent-step-site"
+      data-tone={rem(@index, 3)}
+    >
       <img :if={@step[:image]} src={@step[:image]} alt="" />
       <.icon :if={!@step[:image]} name="globe-alt" />
     </span>
     <span class="lui-agent-step-text">{render_slot(@step)}</span>
+    <span :if={@step[:state] == "failed"} class="lui-sr-only">Failed</span>
     <span :if={@step[:detail]} class="lui-agent-step-detail">{@step[:detail]}</span>
     <span :if={@step[:added] || @step[:removed]} class="lui-agent-step-lines">
       <ins>+{@step[:added] || 0}</ins> <del>−{@step[:removed] || 0}</del>

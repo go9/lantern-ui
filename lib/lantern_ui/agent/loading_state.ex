@@ -22,8 +22,8 @@ defmodule LanternUI.Agent.LoadingState do
 
       <.loading_state :if={@busy} label="Reading 12 files" started_at={@started_at} />
 
-  The clock runs in the browser. Without `started_at` it starts when the component appears,
-  and starts again when the page reconnects.
+  The clock runs in the browser and is still right after a reload. Without `started_at` it
+  starts when the component appears. Screen readers hear the label and not the clock.
 
   Something to look at during a long wait goes in the block. It appears in a small 16:9 card,
   and the card shows the grid until a picture or a video has loaded:

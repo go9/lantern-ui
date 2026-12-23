@@ -86,8 +86,9 @@ a.lui-agent-step:is(:hover, :focus-visible) > .lui-agent-step-text::after { tran
 
 .lui-agent-step-mark { display: grid; place-items: center; flex: none; width: 0.875rem; height: 0.875rem; color: var(--lui-agent-mark); }
 .lui-agent-step-mark .lui-icon { width: 0.9375rem; height: 0.9375rem; stroke-width: 2.3; }
-[aria-current="step"] .lui-agent-step-mark .lui-icon { display: none; }
-[aria-current="step"] .lui-agent-step-mark::before {
+[data-state="failed"] > * > .lui-agent-step-mark { color: var(--lui-agent-danger); }
+[data-state="working"] > * > .lui-agent-step-mark .lui-icon { display: none; }
+[data-state="working"] > * > .lui-agent-step-mark::before {
   content: "";
   box-sizing: border-box;
   width: 0.75rem;

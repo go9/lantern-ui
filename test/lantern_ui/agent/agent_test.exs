@@ -90,7 +90,7 @@ defmodule LanternUI.AgentTest do
     assert [_] =
              Floki.find(
                html,
-               ~s(#t[role="timer"][data-down][data-ms="65000"][phx-hook="LanternAgentTimer"])
+               ~s(#t[aria-hidden="true"][data-down][data-ms="65000"][phx-hook="LanternAgentTimer"])
              )
 
     assert html |> Floki.find("#t") |> Floki.text() == "1:05"

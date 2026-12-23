@@ -73,6 +73,7 @@ defmodule LanternUI.Agent.ThinkingTest do
           class={nil}
         >
           <:step
+            state={nil}
             detail={nil}
             href={nil}
             image={nil}
@@ -108,7 +109,27 @@ defmodule LanternUI.Agent.ThinkingTest do
     assert [first, second] = Floki.find(html, ~s(li a[target="_blank"][rel="noreferrer"]))
     assert [_] = Floki.find(first, ~s(img[src="/a.png"][alt=""]))
     assert Floki.find(second, "img") == []
-    assert spinning(html) == ""
+  end
+
+  test "a step has its own state when it says so" do
+    html =
+      render(fn assigns ->
+        ~H"""
+        <Thinking.thinking id="t">
+          <:step state="working">Reading</:step>
+          <:step state="failed">Asking the supplier</:step>
+          <:step state="done">Writing</:step>
+        </Thinking.thinking>
+        """
+      end)
+
+    assert ["working", "failed", "done"] =
+             html |> Floki.find("li") |> Floki.attribute("data-state")
+
+    assert spinning(html) == "Reading"
+    failed = Floki.find(html, ~s(li[data-state="failed"]))
+    assert failed |> Floki.find(".lui-sr-only") |> Floki.text() == "Failed"
+    assert length(Floki.find(html, ".lui-sr-only")) == 2
   end
 
   test "coding shows changed lines, and a step with on_click is a button" do

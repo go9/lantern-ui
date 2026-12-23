@@ -25,8 +25,11 @@ defmodule LanternUI.Agent.LoadingStateTest do
 
     assert [_] = Floki.find(html, "#l.mine[data-x]")
     assert html |> Floki.find(~s([role="status"])) |> Floki.text() == "Reading 12 files"
-    assert html |> Floki.find(~s([role="timer"])) |> Floki.text() =~ ~r/^1m 2\.\ds$/
-    assert Floki.find(html, ~s([role="status"] [role="timer"])) == []
+
+    assert html |> Floki.find(~s(.lui-agent-timer[aria-hidden="true"])) |> Floki.text() =~
+             ~r/^1m 2\.\ds$/
+
+    assert Floki.find(html, ~s([role="status"] .lui-agent-timer)) == []
     assert Floki.find(html, ".lui-agent-loading-media") == []
   end
 
@@ -40,7 +43,7 @@ defmodule LanternUI.Agent.LoadingStateTest do
 
     assert html |> Floki.find(~s([role="status"])) |> Floki.text() == "Working"
     assert [_] = Floki.find(html, ~s(.lui-agent-cells[data-variant="drive"]))
-    assert html |> Floki.find(~s([role="timer"])) |> Floki.text() == "0.0s"
+    assert html |> Floki.find(~s(.lui-agent-timer[aria-hidden="true"])) |> Floki.text() == "0.0s"
   end
 
   test "drive and dots sweep to the right, orbit goes round a dark middle" do
