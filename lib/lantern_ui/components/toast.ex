@@ -11,7 +11,7 @@ defmodule LanternUI.Components.Toast do
   @doc """
   Toast messages in one stack. Pass `flash` and the `:info` and `:error` flashes show here too.
 
-      <.toast_group flash={@flash} />
+      <.toast_group id="toasts" flash={@flash} />
 
   In an event, send a toast. `title`, `duration` in milliseconds (`0` stays) and one
   `action` are optional:
@@ -27,7 +27,10 @@ defmodule LanternUI.Components.Toast do
   Toasts show above every Lantern dialog and can be used there. Above a `dialog` element that
   your own code opens with `showModal()` they show too, but the browser lets nobody click them.
   """
-  attr(:id, :string, default: "lantern-toasts", doc: "DOM id. A page needs only one group.")
+  attr(:id, :string,
+    default: nil,
+    doc: "DOM id, generated when left out. With one, toasts stay when the page connects again."
+  )
 
   attr(:placement, :string,
     default: "top-right",
@@ -54,9 +57,10 @@ defmodule LanternUI.Components.Toast do
           do: %{key: to_string(key), title: title, message: message}
 
     assigns =
-      assign(assigns,
+      assigns
+      |> Shared.put_id(assigns.id, "toasts")
+      |> assign(
         flashes: flashes,
-        id: assigns.id || "lantern-toasts",
         placement: assigns.placement || "top-right",
         max: (assigns.max || 3) |> max(1) |> min(10)
       )

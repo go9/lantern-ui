@@ -93,6 +93,7 @@ smaller library to learn and to download.
 | `on_change` of `select` sends `"id" => "role-select"` | it sends the id that you gave: `"role"`. `lantern:select:set-value` takes that one too |
 | the "…" menu of an `action_bar` or `page_shell` repeats every action | it has only those without a button beside it, and it is gone when all have one |
 | `<Layouts.flash_group>` for the notice about a lost connection | `toast_group` has it. Keep only one of the two |
+| `<.toast_group>` without an `id` had `lantern-toasts` | it has a generated one, so two groups do not clash. Write `id="toasts"` in your layout: then toasts stay when the page connects again |
 | `data-confirm` inside `alert_dialog confirm=` | `data-answer`. The old name opened the browser's own question on every click |
 | `mix lantern.lint` | it also finds a title that is there twice, a card in a card, two solid buttons, a form without an `id`, and a click that only shows or hides something. `allow_rules` in `.lantern-lint.json` turns a rule off for a file |
 
