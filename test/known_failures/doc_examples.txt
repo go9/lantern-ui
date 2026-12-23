@@ -8,5 +8,4 @@ layout.moduledoc 1
 page.moduledoc 1
 settings.moduledoc 3
 theme.moduledoc 1
-timeline.moduledoc 1
 waterfall.moduledoc 1
