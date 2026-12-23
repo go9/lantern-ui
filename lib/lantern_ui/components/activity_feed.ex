@@ -135,7 +135,7 @@ defmodule LanternUI.Components.ActivityFeed do
       data-highlighted={@highlighted}
       {@rest}
     >
-      <.icon :if={@icon} name={@icon} class="lui-activity-icon" />
+      <.icon :if={@icon && @leading == []} name={@icon} class="lui-activity-icon" />
       <span :if={@leading != []} class="lui-activity-icon">{render_slot(@leading)}</span>
       <div class="lui-activity-text">
         <span :if={@color in ~w(warning danger)} class="lui-sr-only">{Shared.translate(
@@ -155,12 +155,14 @@ defmodule LanternUI.Components.ActivityFeed do
     """
   end
 
-  # Its line breaks are kept, so those around the text in the template must go.
+  # Its line breaks are kept, so those around the text in the template must go, also around the
+  # comments of `debug_heex_annotations`.
   defp trim(slot),
     do:
       slot
       |> Phoenix.HTML.Safe.to_iodata()
       |> IO.iodata_to_binary()
+      |> String.replace(~r/<!--.*?-->/s, "")
       |> String.trim()
       |> Phoenix.HTML.raw()
 end

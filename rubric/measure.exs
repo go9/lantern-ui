@@ -125,6 +125,7 @@ defmodule Rubric.Measure do
       {"filter_bar", 21, value: %{n: "two"}},
       {"toggle_group", 0, value: %{n: "two"}},
       {"file_upload", 0, label: %{n: "two"}},
+      {"steps", 5, one_item: %{n: "two"}, state: %{v: "done"}},
       {"board", 20, one_item: %{n: "two"}},
       {"browser_storage", 0, value: %{n: "two"}},
       {"shortcut", 0, value: %{n: "two"}},
@@ -715,6 +716,16 @@ defmodule Rubric.Measure do
       on_cancel="x"
       label={@n}
     />
+    """
+  end
+
+  defp html("steps", assigns) do
+    ~H"""
+    <.steps label="Progress">
+      <:step :for={i <- 1..5} state={if i == 2, do: @v, else: "todo"}>
+        {if i == 5, do: @n, else: "Step #{i}"}
+      </:step>
+    </.steps>
     """
   end
 

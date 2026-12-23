@@ -211,9 +211,13 @@ export const LanternGantt = {
     }, { capture: true })
 
     on("keydown", (e) => {
+      if (e.key === "Escape" && this.told) {
+        e.stopPropagation()
+        return this.say()
+      }
       if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented || e.target.closest("input, textarea, select, [popover]")) return
       const zoom = { "+": "in", "=": "in", "-": "out", 0: "fit" }[e.key]
-      const move = e.target.closest(".lui-gantt-map") && { ArrowLeft: -0.25, ArrowRight: 0.25 }[e.key]
+      const move = e.target.closest(".lui-gantt-map") && { ArrowLeft: -0.25, ArrowDown: -0.25, ArrowRight: 0.25, ArrowUp: 0.25, Home: -Infinity, End: Infinity }[e.key]
       if (!zoom && !move) return
       e.preventDefault()
       if (zoom) this.zoom(zoom)

@@ -62,12 +62,12 @@ defmodule LanternUI.BoardTest do
     assert doc |> Floki.find("section > footer") |> Floki.text() == "Newest 3 of 9"
     assert [_, _] = Floki.find(doc, "header #glyph, header #add")
     assert doc(assigns(%{reorder: true})) |> Floki.find("[data-reorder]") |> length() == 2
-    # A tooltip takes its name from its own text.
-    assert [%{role: "tooltip"}] = LanternUI.ARIAConformance.audit(Floki.raw_html(doc))
+    assert LanternUI.ARIAConformance.audit(Floki.raw_html(doc)) == []
   end
 
   test "a card opens as a whole, and a busy or locked one stays" do
     doc = doc(assigns(%{}))
+    assert Floki.attribute(doc, ".lui-board-card", "data-id") == ["1", "2", "3"]
     assert Floki.attribute(doc, "#o-1 > a", "href") == ["/orders/1"]
     assert Floki.attribute(doc, "#o-1", "data-color") == ["danger"]
     assert Floki.attribute(doc, "#o-1", "tabindex") == []
@@ -91,5 +91,28 @@ defmodule LanternUI.BoardTest do
 
     assert Floki.attribute(doc(assigns(%{})), "section:last-of-type header button", "aria-label") ==
              ["Hide Sent"]
+  end
+
+  test "folding a column and opening a card go to the phx-target too" do
+    assert doc(assigns(%{})) |> Floki.attribute("[phx-click=toggle]", "phx-target") == ["#list"]
+
+    assigns = %{}
+
+    card =
+      ~H|<.board_card id="o" value={1} on_click="open" phx-target="#list">Order</.board_card>|
+      |> rendered_to_string()
+      |> Floki.parse_fragment!()
+
+    assert Floki.attribute(card, "button", "phx-target") == ["#list"]
+  end
+
+  test "a card is a link or a button, not both" do
+    assigns = %{}
+
+    assert_raise ArgumentError, ~r/on_click/, fn ->
+      rendered_to_string(
+        ~H|<.board_card id="o" value={1} on_click="open" patch="/o">Order</.board_card>|
+      )
+    end
   end
 end

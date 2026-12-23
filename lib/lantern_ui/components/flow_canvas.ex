@@ -166,6 +166,13 @@ defmodule LanternUI.Components.FlowCanvas do
   slot(:node, doc: "What is in a box: `:let` is the map from `nodes`. Without it, the label.")
 
   def flow_canvas(assigns) do
+    for name <- [:on_connect_empty, :on_refuse],
+        assigns[name] && !assigns.on_connect,
+        do: raise(ArgumentError, "flow_canvas: `#{name}` needs `on_connect`")
+
+    if assigns.storage_key && assigns.on_move,
+      do: raise(ArgumentError, "flow_canvas: `storage_key` keeps nothing with `on_move`")
+
     boxes = boxes(assigns.nodes || [])
     by_id = Map.new(boxes, &{&1.id, &1})
     lines = lines(assigns.edges || [], by_id)

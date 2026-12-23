@@ -143,7 +143,7 @@ defmodule LanternUI.FlowCanvasTest do
       parts = &(canvas(rest: &1) |> values("[data-part]", "data-part") |> Enum.uniq())
       assert ~w(input output cut line) -- parts.(all) == []
 
-      for rest <- [Map.put(all, :readonly, true), %{on_connect_empty: "e"}],
+      for rest <- [Map.put(all, :readonly, true), %{on_disconnect: nil}],
           part <- ~w(input output cut line),
           do: refute(part in parts.(rest))
     end
@@ -284,5 +284,20 @@ defmodule LanternUI.FlowCanvasTest do
     assert Floki.attribute(doc, "#f", "style") == ["--lui-flow-h:528px;color: red"]
     assert Floki.attribute(doc, "[data-muted]", "data-node") == ["b"]
     assert doc |> Floki.find("#f-node-b") |> Floki.text() |> String.trim() == "Café"
+  end
+
+  test "events that could never come raise" do
+    for {given, words} <- [
+          {[on_connect_empty: "new"], ~r/on_connect_empty.*on_connect/},
+          {[on_refuse: "no"], ~r/on_refuse.*on_connect/},
+          {[on_move: "move", storage_key: "boxes"], ~r/storage_key.*on_move/}
+        ] do
+      assert_raise ArgumentError, words, fn ->
+        Phoenix.LiveViewTest.render_component(
+          &LanternUI.Components.FlowCanvas.flow_canvas/1,
+          [id: "f", label: "Shop", nodes: []] ++ given
+        )
+      end
+    end
   end
 end

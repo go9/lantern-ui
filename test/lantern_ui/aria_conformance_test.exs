@@ -40,11 +40,13 @@ defmodule LanternUI.ARIAConformanceTest do
   alias LanternUI.Agent.ToolChips
   alias LanternUI.Charts
   alias LanternUI.Components.Accordion
+  alias LanternUI.Components.ActivityFeed
   alias LanternUI.Components.ActionBar
   alias LanternUI.Components.Alert
   alias LanternUI.Components.AlertDialog
   alias LanternUI.Components.Autocomplete
   alias LanternUI.Components.Avatar
+  alias LanternUI.Components.Board
   alias LanternUI.Components.Breadcrumb
   alias LanternUI.Components.Button
   alias LanternUI.Components.Calendar
@@ -59,12 +61,14 @@ defmodule LanternUI.ARIAConformanceTest do
   alias LanternUI.Components.DescriptionList
   alias LanternUI.Components.DiffViewer
   alias LanternUI.Components.Dropdown
+  alias LanternUI.Components.Editable
   alias LanternUI.Components.EmptyState
   alias LanternUI.Components.EnvInput
   alias LanternUI.Components.FieldRows
   alias LanternUI.Components.FileUpload
   alias LanternUI.Components.FlowCanvas
   alias LanternUI.Components.Form
+  alias LanternUI.Components.Gantt
   alias LanternUI.Components.Layout
   alias LanternUI.Components.ListRow
   alias LanternUI.Components.Loading
@@ -1168,6 +1172,73 @@ defmodule LanternUI.ARIAConformanceTest do
         """
       end)
       |> assert_conformant(hook_owned: ["aria-expanded", "aria-label"])
+    end
+
+    test "activity_feed: a named log, with a list for each section" do
+      render(fn assigns ->
+        ~H"""
+        <ActivityFeed.activity_feed id="activity" label="Activity" follow>
+          <ActivityFeed.activity_section label="Pack">
+            <ActivityFeed.activity_item color="danger" code="mix test">Failed</ActivityFeed.activity_item>
+          </ActivityFeed.activity_section>
+        </ActivityFeed.activity_feed>
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "board: a named region, and columns named by their headings" do
+      render(fn assigns ->
+        ~H"""
+        <Board.board :let={b} id="orders" label="Orders" on_drop="move">
+          <Board.board_column
+            :for={fold <- [true, false]}
+            board={b}
+            key={fold}
+            title="New"
+            collapsed={fold}
+            on_collapse="fold"
+          >
+            <Board.board_card id="order-1" value={1} on_click="open" busy>Order 1</Board.board_card>
+          </Board.board_column>
+        </Board.board>
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "editable: the field points at its error" do
+      render(fn assigns ->
+        ~H"""
+        <Editable.editable id="title" value="Plan" label="Title" on_save="rename" error="Too short" />
+        <Editable.editable id="empty" label="Title" on_save="rename" />
+        <Editable.editable id="fixed" value="Plan" label="Title" on_save="rename" disabled />
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "gantt: a named group with a map as a slider, and bars and pins with names" do
+      render(fn assigns ->
+        assigns =
+          Map.merge(assigns, %{now: ~U[2026-12-02 00:00:00Z], from: ~U[2026-12-01 00:00:00Z]})
+
+        ~H"""
+        <Gantt.gantt id="jobs" label="Jobs" now={@now} from={@from} marks={[%{at: @from}]}>
+          <Gantt.gantt_heading>By hand</Gantt.gantt_heading>
+          <Gantt.gantt_row
+            from={@from}
+            id="import"
+            title="Import"
+            open
+            on_toggle="toggle"
+            bars={[%{from: @from, to: nil, label: "Running", tip: "Since 0:00"}]}
+            pins={[%{at: @now, label: "Errors", count: 2, href: "/errors"}]}
+          />
+        </Gantt.gantt>
+        """
+      end)
+      |> assert_conformant()
     end
   end
 end
