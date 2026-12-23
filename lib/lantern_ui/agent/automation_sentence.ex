@@ -113,6 +113,7 @@ defmodule LanternUI.Agent.AutomationSentence do
       |> assign(:parts, parts)
       |> assign(:tail, tail)
       |> assign(:title, assigns.title || "New automation")
+      |> assign(:placeholder, assigns.placeholder || "When something happens, do something…")
 
     ~H"""
     <div
@@ -143,7 +144,7 @@ defmodule LanternUI.Agent.AutomationSentence do
         autocapitalize="off"
         role="combobox"
         aria-label={@title}
-        aria-placeholder={@placeholder}
+        aria-description={@placeholder}
         aria-autocomplete="both"
         aria-expanded="false"
         aria-controls={"#{@id}-options"}
@@ -158,7 +159,7 @@ defmodule LanternUI.Agent.AutomationSentence do
         :if={@parts == []}
         class="lui-agent-sentence-placeholder"
         aria-hidden="true"
-      >{@placeholder || "When something happens, do something…"}</span></div>
+      >{@placeholder}</span></div>
       <div
         id={"#{@id}-options"}
         class="lui-agent-sentence-options"

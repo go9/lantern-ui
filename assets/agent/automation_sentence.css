@@ -2,7 +2,8 @@
 .lui-agent-sentence-title { padding: 0.75rem 0.875rem 0; font-size: var(--lui-agent-text-2xs); font-weight: 500; color: var(--lantern-fg-subtle); }
 .lui-agent-sentence-line { position: relative; box-sizing: border-box; min-height: 4rem; padding: 0.375rem 0.875rem 0.5rem; font-size: var(--lui-agent-text-lg); line-height: 2rem; overflow-wrap: anywhere; cursor: text; }
 .lui-agent-sentence-parts > span, .lui-agent-sentence-ghost { white-space: pre-wrap; }
-.lui-agent-sentence-editor { white-space: pre-wrap; outline: none; caret-color: var(--lantern-fg); }
+.lui-agent-sentence-editor { white-space: pre-wrap; caret-color: var(--lantern-fg); }
+.lui-agent-sentence-editor:focus-visible { outline: none; } /* The caret shows it. A box around half a line would not help. */
 /* An empty box in a line of text has no place for a caret. */
 .lui-agent-sentence-editor:empty { display: inline-block; min-width: 2px; height: 2rem; vertical-align: top; }
 .lui-agent-sentence-ghost { color: var(--lantern-fg-subtle); pointer-events: none; }

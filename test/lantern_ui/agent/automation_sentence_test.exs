@@ -83,7 +83,7 @@ defmodule LanternUI.Agent.AutomationSentenceTest do
     html = sentence(title: "Rule", placeholder: "When it rains")
 
     field =
-      ~s(#s-editor[role=combobox][aria-label="Rule"][aria-placeholder="When it rains"][tabindex="0"])
+      ~s(#s-editor[role=combobox][aria-label="Rule"][aria-description="When it rains"][tabindex="0"])
 
     assert [_] = Floki.find(html, field)
     assert html |> Floki.find(".lui-agent-sentence-title") |> Floki.text() == "Rule"
