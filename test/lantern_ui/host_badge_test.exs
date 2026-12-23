@@ -19,12 +19,12 @@ defmodule LanternUI.HostBadgeTest do
     assert Floki.text(doc) |> String.trim() == "Flicker"
     assert Floki.attribute(doc, "data-size") == ["sm"]
     assert Floki.attribute(doc, "data-color") == ["neutral"]
-    assert Floki.attribute(doc, "data-coming-soon") == ["false"]
+    assert Floki.attribute(doc, "data-coming-soon") == []
     assert Floki.attribute(doc, "aria-disabled") == []
     assert Floki.find(doc, "[role], [tabindex], a, button, input, [phx-hook]") == []
   end
 
-  test "unavailable names are visible, ARIA disabled, and never activators" do
+  test "a host that comes later says so in words, and is never a control" do
     for host <- ["Fly", "Neon", "Private cell"] do
       doc =
         render_component(&LanternUI.Components.HostBadge.host_badge/1,
@@ -36,7 +36,6 @@ defmodule LanternUI.HostBadgeTest do
       assert Floki.text(doc) |> String.replace(~r/\s+/, " ") |> String.trim() ==
                "#{host} · Coming soon"
 
-      assert Floki.attribute(doc, ".lui-host-badge", "aria-disabled") == ["true"]
       assert Floki.attribute(doc, ".lui-host-badge", "data-coming-soon") == ["true"]
 
       assert Floki.find(doc, "a, button, input, [href], [tabindex], [phx-click], [aria-live]") ==

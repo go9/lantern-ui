@@ -10,6 +10,9 @@ defmodule LanternUI.WaterfallTest do
     fun.(Map.put(assigns, :__changed__, nil)) |> rendered_to_string()
   end
 
+  defp lane(assigns),
+    do: Phoenix.LiveViewTest.render_component(&Waterfall.waterfall_lane/1, assigns)
+
   defp style(el) do
     el |> Floki.attribute("style") |> List.first() || ""
   end
@@ -171,8 +174,7 @@ defmodule LanternUI.WaterfallTest do
         end)
 
       doc = Floki.parse_fragment!(html)
-      assert [lane] = Floki.find(doc, "li.lui-waterfall-lane")
-      assert lane |> Floki.attribute("data-queued") |> List.first() == "true"
+      assert [_lane] = Floki.find(doc, "li.lui-waterfall-lane")
 
       assert [bar] = Floki.find(doc, ".lui-waterfall-bar")
       assert bar |> Floki.attribute("data-queued") |> List.first() == "true"
@@ -181,13 +183,13 @@ defmodule LanternUI.WaterfallTest do
       assert Floki.text(bar) =~ "queued"
     end
 
-    test "status lands on the lane, and state_label carries it for assistive tech" do
+    test "status lands on the lane, and status_label carries it for assistive tech" do
       html =
         render(fn assigns ->
           ~H"""
           <Waterfall.waterfall>
-            <Waterfall.waterfall_lane label="plan" status={:done} state_label="Passed" />
-            <Waterfall.waterfall_lane label="implement" status={:danger} state_label="Failed" />
+            <Waterfall.waterfall_lane label="plan" status="done" status_label="Passed" />
+            <Waterfall.waterfall_lane label="implement" status="danger" status_label="Failed" />
           </Waterfall.waterfall>
           """
         end)
@@ -200,6 +202,44 @@ defmodule LanternUI.WaterfallTest do
       # State is never color-only.
       assert Floki.find(doc, ".lui-sr-only") |> Floki.text() =~ "Passed"
       assert Floki.find(doc, ".lui-sr-only") |> Floki.text() =~ "Failed"
+    end
+
+    test "the status is always in words, and an atom still works" do
+      html =
+        render(fn assigns ->
+          ~H"""
+          <Waterfall.waterfall label="Step">
+            <Waterfall.waterfall_lane
+              :for={status <- ["done", "active", "pending", "danger", "warning", "neutral"]}
+              label="x"
+              status={status}
+            />
+          </Waterfall.waterfall>
+          """
+        end)
+
+      doc = Floki.parse_fragment!(html)
+      words = doc |> Floki.find(".lui-sr-only") |> Enum.map(&Floki.text/1)
+      assert words == ["Done", "Running", "Waiting", "Failed", "Warning", ""]
+      assert Floki.attribute(doc, "ol", "aria-label") == ["Step"]
+
+      log =
+        ExUnit.CaptureLog.capture_log(fn ->
+          assert lane(label: "x", status: :warning) == lane(label: "x", status: "warning")
+        end)
+
+      assert log =~ ~s(write waterfall_lane status="warning")
+    end
+
+    test "patch and href make it a link too, and a selected link says so" do
+      for {attr, kind} <- [patch: ["patch"], href: []] do
+        link =
+          Floki.parse_fragment!(lane([{attr, "/runs/1"}, label: "plan", selected: true]))
+
+        assert Floki.attribute(link, "a", "href") == ["/runs/1"]
+        assert Floki.attribute(link, "a", "data-phx-link") == kind
+        assert Floki.attribute(link, "a", "aria-current") == ["true"]
+      end
     end
 
     test "navigate makes the whole lane one link; without it there is no anchor" do

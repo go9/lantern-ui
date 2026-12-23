@@ -1,2 +1,1 @@
 # Doc examples that do not compile. Fix one and delete its line; never add one.
-waterfall.moduledoc 1

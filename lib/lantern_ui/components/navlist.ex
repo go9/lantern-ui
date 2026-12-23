@@ -1,12 +1,7 @@
 defmodule LanternUI.Components.Navlist do
   @moduledoc """
-  Vertical nav list — heading + links. Server-render only,
-  no JS.
-
-      <.navlist heading="Workspace">
-        <.navlink navigate="/" active>Dashboard</.navlink>
-        <.navlink navigate="/settings" icon="cog">Settings</.navlink>
-      </.navlist>
+  Links in a column, for a sidebar or beside a settings page. `app_shell/1` has its own
+  navigation, `nav_group/1` and `nav_item/1`.
   """
   use Phoenix.Component
 
@@ -14,73 +9,75 @@ defmodule LanternUI.Components.Navlist do
   alias LanternUI.Components.Icon
   alias Phoenix.LiveView.JS
 
-  attr(:heading, :string, default: nil, doc: "Optional top heading rendered above the links.")
-  attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
-  attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
-  slot(:inner_block, required: true, doc: "navlink / navheading children.")
+  @doc """
+  A list of links with a heading.
+
+      <.navlist heading="Workspace">
+        <.navlink navigate="/" icon="home" active>Dashboard</.navlink>
+        <.navlink navigate="/people" icon="users">People</.navlink>
+      </.navlist>
+
+  The heading names the `<nav>` too. Without one, give it an `aria-label`.
+  """
+  attr(:heading, :string, default: nil, doc: "Heading over the links.")
+  attr(:class, :any, default: nil, doc: "Extra classes.")
+  attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
+  slot(:inner_block, required: true, doc: "The `navlink/1`s.")
 
   def navlist(assigns) do
     ~H"""
-    <nav class={Class.merge(["lui-navlist", @class])} {@rest}>
+    <nav
+      class={Class.merge(["lui-navlist", @class])}
+      aria-label={!@rest[:"aria-label"] && @heading}
+      {@rest}
+    >
       <div :if={@heading} class="lui-navlist-heading">{@heading}</div>
       {render_slot(@inner_block)}
     </nav>
     """
   end
 
-  @doc "A section heading inside a navlist."
-  attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
-  attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
-  slot(:inner_block, required: true, doc: "Heading label content.")
-
-  def navheading(assigns) do
-    ~H"""
-    <div class={Class.merge(["lui-navlist-heading", @class])} {@rest}>
-      {render_slot(@inner_block)}
-    </div>
-    """
-  end
-
   @doc """
-  A nav list item. Renders a link when given `navigate`/`patch`/`href`, otherwise
-  a button (e.g. for `phx-click`).
+  One link, or a button when it has no address.
 
-  Give it `:item` entries to make it a collapsible group of child links (a
-  native `<details>`, no JS). The group renders open when `expanded` is set or
-  any child is `active`; after mount the browser owns the open state, so a
-  LiveView patch does not re-open a group the user closed. A group's own
-  `navigate`/`patch`/`href` are ignored: its label is the toggle.
+      <.navlink navigate="/people" active>People</.navlink>
+      <.navlink phx-click="invite" icon="plus">Invite someone</.navlink>
 
-      <.navlink icon="adjustments-horizontal">
+  With `:item`s it is a group that opens and closes. It starts open when one of them is `active`;
+  after that the browser keeps what the person chose. The group itself is not a link.
+
+      <.navlink icon="cog">
         Settings
-        <:item navigate="/settings" active={@page == :general}>General</:item>
-        <:item navigate="/settings/workspace" active={@page == :workspace}>Workspace</:item>
+        <:item navigate="/settings" active>General</:item>
+        <:item navigate="/settings/team">Team</:item>
       </.navlink>
   """
   attr(:expanded, :boolean,
     default: false,
-    doc: "Render an `:item` group open even when no child is active."
+    doc: "Starts a group open when none of its items is active."
   )
 
-  attr(:active, :boolean, default: false, doc: "Highlight as the current page.")
-  attr(:navigate, :string, default: nil, doc: "LiveView navigate target; renders as a link.")
-  attr(:patch, :string, default: nil, doc: "LiveView patch target; renders as a link.")
-  attr(:href, :string, default: nil, doc: "External or full-page href; renders as a link.")
-  attr(:icon, :string, default: nil, doc: "Leading icon name from the icon set.")
-  attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
+  attr(:active, :boolean, default: false, doc: "Marks the current page.")
+  attr(:navigate, :string, default: nil, doc: "Go to another LiveView.")
+  attr(:patch, :string, default: nil, doc: "Patch the current LiveView.")
+  attr(:href, :string, default: nil, doc: "Load a page.")
 
-  attr(:rest, :global,
-    include: ~w(phx-click phx-value-id phx-target method),
-    doc: "Arbitrary HTML/`phx-*` attributes passed through."
+  attr(:icon, :string,
+    default: nil,
+    doc: "Icon before the text: a Lantern icon name, or a `hero-*` class from your app."
   )
 
-  slot(:inner_block, required: true, doc: "Link or button label content.")
+  attr(:class, :any, default: nil, doc: "Extra classes.")
 
-  slot :item, doc: "Child links; when present the navlink becomes a collapsible group." do
-    attr(:navigate, :string, doc: "LiveView navigate target.")
-    attr(:patch, :string, doc: "LiveView patch target.")
-    attr(:href, :string, doc: "External or full-page href.")
-    attr(:active, :boolean, doc: "Highlight as the current page; opens the group.")
+  attr(:rest, :global, include: ~w(method), doc: "HTML and `phx-*` attributes.")
+
+  slot(:inner_block, required: true, doc: "The text.")
+
+  slot :item, doc: "Links of the group." do
+    attr(:navigate, :string, doc: "Go to another LiveView.")
+    attr(:patch, :string, doc: "Patch the current LiveView.")
+    attr(:href, :string, doc: "Load a page.")
+    attr(:active, :boolean, doc: "Marks the current page, and opens the group.")
   end
 
   def navlink(%{item: [_ | _]} = assigns) do

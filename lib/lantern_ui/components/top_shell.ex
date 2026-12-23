@@ -1,92 +1,67 @@
 defmodule LanternUI.Components.TopShell do
   @moduledoc """
-  Top-navigation app shell: a sticky top bar (brand, primary nav, a search
-  slot, actions) over a content column, with no sidebar. Use it for
-  consumer-facing tools where a sidebar is the wrong frame; `app_shell/1`
-  stays the sidebar shell for admin and dev tools.
-
-      <.top_shell id="web" width="wide">
-        <:brand><img src="/logo.svg" alt="" /> Acme</:brand>
-        <:nav>
-          <.top_nav_item label="Recipes" navigate="/app" active />
-          <.top_nav_item label="Settings" navigate="/app/settings" />
-        </:nav>
-        <:search>
-          <.command_trigger target="cmd-k" label="Search recipes" />
-        </:search>
-        <:actions>…add button, user menu…</:actions>
-        <:subheader>…optional sticky toolbar row…</:subheader>
-        main content…
-      </.top_shell>
-
-      <.command id="cmd-k">…</.command>
-
-  ## Regions
-
-  The bar is `brand`, `nav` (inline links), `search` (centred, grows), then
-  `actions` pushed right. `:subheader` is an optional second sticky row under
-  the bar for a page toolbar (filters, view switch). The content column is
-  centred and capped by `width`:
-
-    * `"prose"` — a reading column (~46rem)
-    * `"wide"` — the default workspace width (~84rem)
-    * `"full"` — edge to edge (tables, split panes)
-
-  The bar height is published as `--lantern-top-shell-h` on the root, so a
-  sticky rail in the content can sit under it with
-  `top: calc(var(--lantern-top-shell-h) + 1rem)`.
-
-  ## Narrow viewports
-
-  Below ~48rem the `nav` links move into a disclosure panel under the bar,
-  opened by a menu button (`aria-expanded` / `aria-controls`). It is plain
-  `Phoenix.LiveView.JS`, no hook: the button toggles the panel, Escape and a
-  click on a link close it. The search slot collapses to its icon.
-
-  ## Pattern sources
-
-  Ported as patterns, not code: shadcn/ui's "stacked" application shells and
-  `navigation-menu` / `command` blocks (MIT), Tailwind UI's stacked layouts,
-  Radix NavigationMenu semantics (a `nav` landmark of links with
-  `aria-current="page"`, not a menubar), and the Linear / NYT Cooking / Notion
-  web pattern of a slim top bar with a centred ⌘K search.
+  A page frame with the navigation in a bar at the top, for an app with a few sections.
+  With more, use `app_shell/1`, which has a sidebar.
   """
   use Phoenix.Component
 
-  alias LanternUI.Class
+  alias LanternUI.{Class, Shared}
   alias LanternUI.Components.Icon
   alias Phoenix.LiveView.JS
 
-  attr(:id, :string, required: true, doc: "Stable id; child ids derive from it.")
+  @doc """
+  The bar and the page under it.
+
+      <.top_shell id="web">
+        <:brand><a href="/">Acme</a></:brand>
+        <:nav>
+          <.top_nav_item label="Recipes" navigate="/recipes" active />
+          <.top_nav_item label="Settings" navigate="/settings" />
+        </:nav>
+        <:search><.command_trigger target="search" label="Search recipes" /></:search>
+        <:actions><.button size="sm">New recipe</.button></:actions>
+        Your page
+      </.top_shell>
+
+  The bar stays at the top while the page scrolls. On a narrow screen the links are behind a menu
+  button, and the search is its icon. Escape closes the menu.
+
+  `--lantern-top-shell-h` is the height of the bar, for something of yours that has to stick
+  under it.
+  """
+  attr(:id, :string, required: true, doc: "Element id. The parts get theirs from it.")
 
   attr(:width, :string,
     default: "wide",
     values: ~w(prose wide full),
-    doc: "Content column cap: `prose`, `wide` (default) or `full`."
+    doc: "Widest the page gets: a column to read, a workspace, or no limit."
   )
 
-  attr(:nav_label, :string, default: "Main", doc: "Accessible name of the nav landmark.")
+  attr(:nav_label, :string,
+    default: nil,
+    doc: "Name of the navigation for screen readers. Without it: `Main`."
+  )
 
   attr(:menu_label, :string,
-    default: "Menu",
-    doc: "Accessible name of the narrow-screen nav button."
+    default: nil,
+    doc: "Name of the menu button on a narrow screen. Without it: `Menu`."
   )
 
   attr(:main_id, :string,
     default: nil,
-    doc: "Id for `<main>` (skip-link target). Defaults to `<id>-main`."
+    doc: "Id of the `<main>` element, for a skip link. Without it: the id with `-main`."
   )
 
-  attr(:class, :any, default: nil, doc: "Extra classes merged onto the root.")
-  attr(:main_class, :any, default: nil, doc: "Extra classes merged onto `<main>`.")
-  attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through to the root.")
+  attr(:class, :any, default: nil, doc: "Extra classes.")
+  attr(:main_class, :any, default: nil, doc: "Extra classes on the `<main>` element.")
+  attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
 
-  slot(:brand, required: true, doc: "Logo and name, top-left. Usually a link home.")
-  slot(:nav, doc: "Primary links: `top_nav_item/1`s.")
-  slot(:search, doc: "Centred search, usually `command_trigger/1`.")
-  slot(:actions, doc: "Right side: primary action, user menu.")
-  slot(:subheader, doc: "Optional sticky toolbar row under the bar.")
-  slot(:inner_block, required: true, doc: "Page content.")
+  slot(:brand, required: true, doc: "Logo and name, often a link home.")
+  slot(:nav, doc: "The `top_nav_item/1`s.")
+  slot(:search, doc: "In the middle, usually a `command_trigger/1`.")
+  slot(:actions, doc: "At the end: a button, the user menu.")
+  slot(:subheader, doc: "A second row that stays at the top, such as a toolbar.")
+  slot(:inner_block, required: true, doc: "The page.")
 
   def top_shell(assigns) do
     assigns = assign(assigns, :main_id, assigns.main_id || "#{assigns.id}-main")
@@ -108,7 +83,7 @@ defmodule LanternUI.Components.TopShell do
             id={"#{@id}-nav-toggle"}
             class="lui-top-nav-toggle"
             data-part="nav-toggle"
-            aria-label={@menu_label}
+            aria-label={@menu_label || Shared.translate("Menu")}
             aria-expanded="false"
             aria-controls={"#{@id}-nav"}
             phx-click={toggle_nav(@id)}
@@ -121,7 +96,7 @@ defmodule LanternUI.Components.TopShell do
             id={"#{@id}-nav"}
             class="lui-top-nav"
             data-part="nav"
-            aria-label={@nav_label}
+            aria-label={@nav_label || Shared.translate("Main")}
             phx-click={close_nav(@id)}
           >
             {render_slot(@nav)}
@@ -151,17 +126,23 @@ defmodule LanternUI.Components.TopShell do
   end
 
   @doc """
-  A primary link in `top_shell/1`'s `:nav`. `active` marks the current section
-  with `aria-current="page"`.
+  A link in the bar.
+
+      <.top_nav_item label="Recipes" navigate="/recipes" icon="home" active />
   """
-  attr(:label, :string, required: true, doc: "Visible link text.")
-  attr(:navigate, :string, default: nil, doc: "LiveView navigate target.")
-  attr(:patch, :string, default: nil, doc: "LiveView patch target.")
-  attr(:href, :any, default: nil, doc: "Plain href.")
-  attr(:active, :boolean, default: false, doc: "Current section.")
-  attr(:icon, :string, default: nil, doc: "Optional leading icon.")
-  attr(:class, :any, default: nil, doc: "Extra classes merged onto the link.")
-  attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
+  attr(:label, :string, required: true, doc: "Text of the link.")
+  attr(:navigate, :string, default: nil, doc: "Go to another LiveView.")
+  attr(:patch, :string, default: nil, doc: "Patch the current LiveView.")
+  attr(:href, :string, default: nil, doc: "Load a page.")
+  attr(:active, :boolean, default: false, doc: "Marks the current section.")
+
+  attr(:icon, :string,
+    default: nil,
+    doc: "Icon before the text: a Lantern icon name, or a `hero-*` class from your app."
+  )
+
+  attr(:class, :any, default: nil, doc: "Extra classes.")
+  attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
 
   def top_nav_item(assigns) do
     ~H"""
@@ -171,7 +152,6 @@ defmodule LanternUI.Components.TopShell do
       href={@href}
       class={Class.merge(["lui-top-nav-item", @class])}
       aria-current={@active && "page"}
-      data-active={@active || nil}
       {@rest}
     >
       <Icon.icon :if={@icon} name={@icon} />
@@ -181,16 +161,19 @@ defmodule LanternUI.Components.TopShell do
   end
 
   @doc """
-  A search field look-alike that opens a `command/1` palette. It is a button
-  (the palette owns the real input), labelled by `label`, with the hotkey shown
-  as a hint. Pair it with `<.command id={target}>`, whose ⌘K hotkey is built in.
+  A button that looks like a search field and opens a `command/1` palette.
+
+      <.command_trigger target="search" label="Search recipes" />
+      <.command id="search" placeholder="Search recipes">
+        <.command_item phx-click="open_soup">Soup</.command_item>
+      </.command>
   """
-  attr(:target, :string, required: true, doc: "Id of the `command/1` palette to open.")
-  attr(:label, :string, default: "Search", doc: "Visible placeholder text and accessible name.")
-  attr(:shortcut, :string, default: "⌘K", doc: "Hint shown at the end. `nil` hides it.")
-  attr(:id, :string, default: nil, doc: "Optional DOM id.")
-  attr(:class, :any, default: nil, doc: "Extra classes merged onto the button.")
-  attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
+  attr(:target, :string, required: true, doc: "Id of the `command/1` to open.")
+  attr(:label, :string, default: nil, doc: "Text of the button. Without it: `Search`.")
+  attr(:shortcut, :string, default: "⌘K", doc: "Shown at the end. `nil` hides it.")
+  attr(:id, :string, default: nil, doc: "Element id.")
+  attr(:class, :any, default: nil, doc: "Extra classes.")
+  attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
 
   def command_trigger(assigns) do
     ~H"""
@@ -204,7 +187,7 @@ defmodule LanternUI.Components.TopShell do
       {@rest}
     >
       <Icon.icon name="magnifying-glass" />
-      <span class="lui-command-trigger-label">{@label}</span>
+      <span class="lui-command-trigger-label">{@label || Shared.translate("Search")}</span>
       <kbd :if={@shortcut} class="lui-command-trigger-kbd" aria-hidden="true">{@shortcut}</kbd>
     </button>
     """

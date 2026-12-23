@@ -62,7 +62,9 @@ defmodule LanternUI.Components.PriceCell do
       <span :if={@show_price} class="lui-price-cell-price">{@price || "—"}</span>
       <span :if={counted?(@count)} class="lui-price-cell-count">
         <span aria-hidden="true">×{@count}</span><span class="lui-sr-only">, {Shared.translate(
-          "%{count} held", count: @count)}</span>
+          "%{count} held",
+          count: @count
+        )}</span>
       </span>
     </button>
     """
