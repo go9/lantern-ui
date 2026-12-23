@@ -10,7 +10,7 @@
 //
 // QA_SHOTS=dir  screenshot directory for failures (default /tmp/lantern-qa)
 // QA_REPORT_ONLY=1  print the matrix, exit 0 even with failures
-// --page-shell-wide-table  run only the wideshell horizontal reachability check
+// --page-shell-wide-table  run only the page_shell horizontal reachability check
 import { createRequire } from "node:module"
 import fs from "node:fs"
 
@@ -428,7 +428,7 @@ for (const vw of VWS) {
   const errors = []
   page.on("pageerror", (e) => errors.push(e.message))
   for (const ctx of CTXS) {
-    if (ctx === "wideshell" || ctx === "action_bar" || ctx.startsWith("app_wideshell")) continue
+    if (ctx === "page_shell" || ctx === "action_bar" || ctx.startsWith("app_page_shell")) continue
     for (const cmp of CMPS) {
       const spec = SPEC[cmp]
       const row = { vw, ctx, cmp, problems: [] }
@@ -500,10 +500,10 @@ for (const vw of VWS) {
 if (VWS.includes(390)) {
   const page = await browser.newPage()
   await page.setViewport({ width: 390, height: 844 })
-  const row = { vw: 390, ctx: "wideshell", cmp: "wide-table-scroll", problems: [] }
+  const row = { vw: 390, ctx: "page_shell", cmp: "wide-table-scroll", problems: [] }
 
   try {
-    await page.goto(`${BASE}/qa?ctx=wideshell`, { waitUntil: "networkidle2" })
+    await page.goto(`${BASE}/qa?ctx=page_shell`, { waitUntil: "networkidle2" })
     await page.waitForSelector(".phx-connected", { timeout: 8000 })
     await page.waitForSelector("#qa-shell-table .lui-table-wrap", { timeout: 4000 })
     const result = await page.evaluate(() => {
@@ -541,7 +541,7 @@ if (VWS.includes(390)) {
 
   row.status = row.problems.length ? "FAIL" : "ok"
   rows.push(row)
-  if (row.problems.length) console.log(`FAIL 390 wideshell/wide-table-scroll: ${row.problems.join("; ")}`)
+  if (row.problems.length) console.log(`FAIL 390 page_shell/wide-table-scroll: ${row.problems.join("; ")}`)
   await page.close()
 }
 
@@ -550,7 +550,7 @@ if (VWS.includes(390)) {
 // pixels, so the visible inline count must not depend on the root size.
 if (!WIDE_TABLE_ONLY) {
   for (const vw of SHELL_VWS) {
-    for (const ctx of ["wideshell", "action_bar"]) {
+    for (const ctx of ["page_shell", "action_bar"]) {
       const page = await browser.newPage()
       await page.setViewport({ width: vw, height: 900 })
       const row = { vw, ctx, cmp: "shell-contract", problems: [] }
@@ -560,8 +560,8 @@ if (!WIDE_TABLE_ONLY) {
         await page.waitForSelector(".phx-connected", { timeout: 8000 })
         await page.waitForSelector("[data-action-bar]", { timeout: 4000 })
 
-        if (ctx === "wideshell") {
-          await page.screenshot({ path: `${SHOTS}/${vw}-wideshell-contract.png` })
+        if (ctx === "page_shell") {
+          await page.screenshot({ path: `${SHOTS}/${vw}-page_shell-contract.png` })
           const shell = await page.evaluate(() => {
             const breadcrumb = document.querySelector("[data-page-breadcrumb]")
             const title = document.querySelector("h1[data-page-title]")
@@ -587,13 +587,13 @@ if (!WIDE_TABLE_ONLY) {
               documentOverflows: document.documentElement.scrollWidth > innerWidth + 1,
             }
           })
-          if (shell.breadcrumbCount !== 1) row.problems.push("wideshell must render one breadcrumb row")
-          if (shell.titleCount !== 1) row.problems.push("wideshell must render one sr-only h1")
-          if (shell.actionsCount !== 1) row.problems.push("wideshell must render one actions region")
+          if (shell.breadcrumbCount !== 1) row.problems.push("page_shell must render one breadcrumb row")
+          if (shell.titleCount !== 1) row.problems.push("page_shell must render one sr-only h1")
+          if (shell.actionsCount !== 1) row.problems.push("page_shell must render one actions region")
           if (Math.abs(shell.toplineHeight - shell.toplineToken) > 1) row.problems.push("topline height exceeds its token")
           if (Math.abs(shell.actionHeight - shell.actionToken) > 1) row.problems.push("action row height exceeds its token")
           if (Math.abs(shell.contentInset - shell.actionHeight) > 1) row.problems.push("content inset does not equal the floating row height")
-          if (shell.documentOverflows) row.problems.push("wideshell document overflows horizontally")
+          if (shell.documentOverflows) row.problems.push("page_shell document overflows horizontally")
           row.shell = shell
 
           const alerts = await page.evaluate(() => {
@@ -649,8 +649,8 @@ if (!WIDE_TABLE_ONLY) {
           row[`promotion_${rootSize}`] = promotion
         }
 
-        if (ctx === "wideshell") {
-          await page.goto(`${BASE}/qa?ctx=wideshell&shell_empty=1`, { waitUntil: "networkidle2" })
+        if (ctx === "page_shell") {
+          await page.goto(`${BASE}/qa?ctx=page_shell&shell_empty=1`, { waitUntil: "networkidle2" })
           await page.waitForSelector(".phx-connected", { timeout: 8000 })
           const emptyShell = await page.evaluate(() => {
             const shell = document.querySelector("[data-page-shell]")
@@ -663,11 +663,11 @@ if (!WIDE_TABLE_ONLY) {
               contentGap: content.getBoundingClientRect().top - breadcrumb.getBoundingClientRect().bottom,
             }
           })
-          if (emptyShell.actions || emptyShell.hooks || emptyShell.marker) row.problems.push("empty wideshell rendered an empty action row")
-          if (Math.abs(emptyShell.contentGap) > 1) row.problems.push("empty wideshell left a content inset")
+          if (emptyShell.actions || emptyShell.hooks || emptyShell.marker) row.problems.push("empty page_shell rendered an empty action row")
+          if (Math.abs(emptyShell.contentGap) > 1) row.problems.push("empty page_shell left a content inset")
           row.emptyShell = emptyShell
 
-          await page.goto(`${BASE}/qa?ctx=wideshell&shell_dismissed_notice=1`, { waitUntil: "networkidle2" })
+          await page.goto(`${BASE}/qa?ctx=page_shell&shell_dismissed_notice=1`, { waitUntil: "networkidle2" })
           await page.waitForSelector(".phx-connected", { timeout: 8000 })
           const dismissedShell = await page.evaluate(() => {
             const shell = document.querySelector("[data-page-shell]")
@@ -734,9 +734,9 @@ if (!WIDE_TABLE_ONLY) {
     await page.setViewport({ width: 1440, height: 900 })
     const row = { cmp: "expanded-sidebar-toggle-lifecycle", problems: [] }
     try {
-      await page.goto(`${BASE}/qa?ctx=wideshell_strip`, { waitUntil: "networkidle2" })
+      await page.goto(`${BASE}/qa?ctx=page_shell_strip`, { waitUntil: "networkidle2" })
       await page.evaluate(() => localStorage.setItem("lui-sidebar:qa-strip-app-default", "true"))
-      await page.goto(`${BASE}/qa?ctx=wideshell_strip&expand=1`, { waitUntil: "networkidle2" })
+      await page.goto(`${BASE}/qa?ctx=page_shell_strip&expand=1`, { waitUntil: "networkidle2" })
       await page.waitForSelector(".phx-connected", { timeout: 8000 })
       await page.waitForSelector("#qa-strip-table.lui-datatable-expanded", { timeout: 4000 })
       await page.waitForSelector(".lui-app[data-table-expand]", { timeout: 3000 })
@@ -769,7 +769,7 @@ if (!WIDE_TABLE_ONLY) {
       if (await isCollapsed() || (await sidebarWidth()) < 200) row.problems.push("leaving Expand did not restore the explicit open choice")
 
       await page.evaluate(() => localStorage.removeItem("lui-sidebar:qa-strip-app-default"))
-      await page.goto(`${BASE}/qa?ctx=wideshell_strip&expand=1`, { waitUntil: "networkidle2" })
+      await page.goto(`${BASE}/qa?ctx=page_shell_strip&expand=1`, { waitUntil: "networkidle2" })
       await page.waitForSelector(".phx-connected", { timeout: 8000 })
       await page.waitForFunction(() => document.querySelector(".lui-app")?.hasAttribute("data-collapsed"), { timeout: 3000 })
       await page.waitForSelector(".lui-app[data-table-expand]", { timeout: 3000 })
@@ -777,9 +777,9 @@ if (!WIDE_TABLE_ONLY) {
       await page.waitForFunction(() => document.querySelector(".lui-app-sidebar")?.getBoundingClientRect().width > 200, { timeout: 4000 })
       if (await isCollapsed() || (await sidebarWidth()) < 200) row.problems.push("reload with ?expand=1 left the sidebar toggle inoperative")
 
-      await page.goto(`${BASE}/qa?ctx=wideshell_strip`, { waitUntil: "networkidle2" })
+      await page.goto(`${BASE}/qa?ctx=page_shell_strip`, { waitUntil: "networkidle2" })
       await page.evaluate(() => localStorage.setItem("lui-sidebar:qa-strip-app-default", "false"))
-      await page.goto(`${BASE}/qa?ctx=wideshell_strip&expand=1`, { waitUntil: "networkidle2" })
+      await page.goto(`${BASE}/qa?ctx=page_shell_strip&expand=1`, { waitUntil: "networkidle2" })
       await page.waitForSelector("#qa-strip-table.lui-datatable-expanded", { timeout: 4000 })
       await page.click('#qa-strip-table [data-part="expand"]')
       await page.waitForFunction(() => !document.querySelector("#qa-strip-table")?.classList.contains("lui-datatable-expanded"), { timeout: 4000 })
@@ -799,7 +799,7 @@ if (!WIDE_TABLE_ONLY) {
 // The app shell's appbar is fixed. Verify nested page-shell sticky chrome at
 // both appbar sizes, including mobile where the document is the scrollport.
 for (const vw of [1440, 768, 390]) {
-  for (const ctx of ["app_wideshell", "app_wideshell_compact"]) {
+  for (const ctx of ["app_page_shell", "app_page_shell_compact"]) {
     const page = await browser.newPage()
     const h = vw < 600 ? 844 : 900
     await page.setViewport({ width: vw, height: h })
@@ -858,7 +858,7 @@ for (const vw of [1440, 768, 390]) {
       if (Math.abs(measurements.header.top - measurements.wrapper.top - 1) > 2) {
         row.problems.push("fill table header did not remain pinned to its own scroll region")
       }
-      if (measurements.compact !== (ctx === "app_wideshell_compact")) row.problems.push("app_shell compact mode does not match the context")
+      if (measurements.compact !== (ctx === "app_page_shell_compact")) row.problems.push("app_shell compact mode does not match the context")
       if (!measurements.noticeLabel) row.problems.push("nested notice is missing its accessible full-message label")
         if (measurements.documentOverflows) row.problems.push("nested page shell document overflows horizontally")
       row.measurements = measurements
@@ -965,14 +965,14 @@ if (!WIDE_TABLE_ONLY) {
 }
 
 
-// wideshell layout="strip" inside app_shell (default and compact appbar). After
+// page_shell layout="strip" inside app_shell (default and compact appbar). After
 // scrolling, the strip is pinned under the appbar, sits above (never under) any
 // table header that reaches it, and the page keeps one trail, one h1, one actions
 // region and the promotion tier its width implies. Desktop scrolls <main>; mobile
 // scrolls the document.
 if (!WIDE_TABLE_ONLY) {
   for (const vw of SHELL_VWS) {
-    for (const ctx of ["wideshell_strip", "wideshell_strip_compact"]) {
+    for (const ctx of ["page_shell_strip", "page_shell_strip_compact"]) {
       const page = await browser.newPage()
       await page.setViewport({ width: vw, height: vw < 600 ? 844 : 900 })
       const row = { vw, ctx, cmp: "strip-contract", problems: [] }
@@ -1191,7 +1191,7 @@ if (!WIDE_TABLE_ONLY) {
       await page.setViewport({ width: vw, height: h })
       const row = { vw, collapsed, cmp: "expanded-shell-stack", problems: [] }
       try {
-        await page.goto(`${BASE}/qa?ctx=wideshell_strip&expand=1`, { waitUntil: "networkidle2" })
+        await page.goto(`${BASE}/qa?ctx=page_shell_strip&expand=1`, { waitUntil: "networkidle2" })
         await page.waitForSelector(".phx-connected", { timeout: 8000 })
         await page.waitForSelector("#qa-strip-table.lui-datatable-expanded .lui-th", { timeout: 4000 })
         await page.evaluate((collapsed) => {
@@ -1289,7 +1289,7 @@ if (!WIDE_TABLE_ONLY) {
         if (m.controls.some((c) => Math.abs(c.height - 32) > 1)) row.problems.push("expanded toolbar controls do not share the 32px height")
         if (m.overflow) row.problems.push("expanded shell overflows horizontally")
         row.stack = m
-        await page.screenshot({ path: `${SHOTS}/${vw}-wideshell_strip-expanded-${collapsed ? "collapsed" : "expanded"}.png` })
+        await page.screenshot({ path: `${SHOTS}/${vw}-page_shell_strip-expanded-${collapsed ? "collapsed" : "expanded"}.png` })
         await page.emulateMediaType("print")
         const printed = await page.evaluate(() => ({
           tablePosition: getComputedStyle(document.querySelector("#qa-strip-table") || document.documentElement).position,
