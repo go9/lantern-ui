@@ -169,7 +169,7 @@ test("menu: component-owned trigger keeps stable ids and toggles", async () => {
     data-placement="bottom-start" data-trigger-id="file-actions-trigger" data-content-id="file-actions-menu">
     <span data-scope="menu" data-part="trigger" id="file-actions-trigger"
       aria-haspopup="menu" aria-expanded="false" aria-controls="file-actions-menu">
-      <button type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="file-actions-menu">File</button>
+      <button type="button" aria-haspopup="menu" aria-expanded="false">File</button>
     </span>
     <div data-scope="menu" data-part="positioner">
       <div id="file-actions-menu" data-scope="menu" data-part="content"
@@ -197,6 +197,9 @@ test("menu: component-owned trigger keeps stable ids and toggles", async () => {
     assert.equal(wrapper.hasAttribute(name), false, `${name} on the wrapper span`)
   }
   assert.equal(wrapper.querySelector("button").getAttribute("aria-expanded"), "true")
+  assert.equal(wrapper.querySelector("button").getAttribute("aria-controls"), "file-actions-menu")
+  // The server does not render it, so a patch of the button takes it away.
+  ctx.patch(() => wrapper.querySelector("button").removeAttribute("aria-controls"))
   assert.equal(wrapper.querySelector("button").getAttribute("aria-controls"), "file-actions-menu")
 
   // Stable ids survive the machine spread (aria wiring intact).

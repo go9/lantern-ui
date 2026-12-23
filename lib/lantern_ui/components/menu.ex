@@ -122,7 +122,6 @@ defmodule LanternUI.Components.Menu do
           class={@trigger_class}
           aria-haspopup="menu"
           aria-expanded="false"
-          aria-controls={"#{@id}-menu"}
         >
           <%= if @trigger == [] do %>
             {@label}

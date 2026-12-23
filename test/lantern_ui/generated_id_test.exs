@@ -27,8 +27,7 @@ defmodule LanternUI.GeneratedIdTest do
         <.dropdown label={"D #{@tick}"}><.dropdown_button>{@tick}</.dropdown_button></.dropdown>
       </section>
       <section data-case="menu">
-        <%!-- A changed label re-sends aria-controls, which the hook then corrects. --%>
-        <.menu label="M">
+        <.menu label={"M #{@tick}"}>
           <.menu_item>{@tick}</.menu_item>
         </.menu>
       </section>

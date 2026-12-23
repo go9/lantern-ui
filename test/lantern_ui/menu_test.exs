@@ -92,7 +92,7 @@ defmodule LanternUI.MenuTest do
       assert length(Floki.find(doc, ~s([data-scope="menu"][data-part="content"]))) == 1
     end
 
-    test "the component-owned trigger button carries the full menu-button ARIA contract" do
+    test "the component-owned trigger button carries the menu-button ARIA; the hook adds aria-controls" do
       doc = Floki.parse_fragment!(render(&basic_menu/1))
       trigger = Floki.find(doc, "#actions-trigger")
 
@@ -107,7 +107,6 @@ defmodule LanternUI.MenuTest do
       button = Floki.find(doc, ~s(#actions-trigger > button[type="button"]))
       assert Floki.attribute(button, "aria-haspopup") == ["menu"]
       assert Floki.attribute(button, "aria-expanded") == ["false"]
-      assert Floki.attribute(button, "aria-controls") == ["actions-menu"]
     end
 
     test "the popup is a hidden, trigger-labelled role=menu with tabindex=-1 items" do
@@ -184,7 +183,7 @@ defmodule LanternUI.MenuTest do
 
       assert html =~ "Custom trigger"
       # the trigger is still the component's button — ARIA stays wired
-      assert html =~ ~s(aria-controls="m-menu")
+      assert html =~ ~s(aria-haspopup="menu")
     end
 
     test "consumer classes merge base-first; global attrs pass through" do
