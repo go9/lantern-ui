@@ -111,10 +111,16 @@ export function enterLayer(el) {
   if (!supported()) return
   if (!el.hasAttribute("popover")) el.setAttribute("popover", "manual")
   if (!isOpen(el)) {
+    // The browser would focus an `autofocus` field in it at once. The focus trap comes later, and has
+    // to find the opener: that is where the focus goes back to. What is inert takes no focus.
+    const { inert } = el
+    if (!el.contains(document.activeElement)) el.inert = true
     try {
       el.showPopover()
     } catch (_) {
       return
+    } finally {
+      el.inert = inert
     }
     raiseToasts()
   }

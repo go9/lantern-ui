@@ -26,6 +26,7 @@ Code.require_file("foundation_live.ex", __DIR__)
 Code.require_file("patch_live.ex", __DIR__)
 Code.require_file("forms_live.ex", __DIR__)
 Code.require_file("navigation_live.ex", __DIR__)
+Code.require_file("focus_live.ex", __DIR__)
 Code.require_file("flow_canvas_live.ex", __DIR__)
 
 defmodule LanternUI.QA.Layouts do
@@ -99,6 +100,7 @@ defmodule LanternUI.QA.Router do
     live("/patch", LanternUI.QA.PatchLive)
     live("/forms", LanternUI.QA.FormsLive)
     live("/navigation", LanternUI.QA.NavigationLive)
+    live("/focus", LanternUI.QA.FocusLive)
     live("/flow_canvas", LanternUI.QA.FlowCanvasLive)
   end
 end
