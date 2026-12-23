@@ -5290,6 +5290,7 @@ a.lui-tree-label::after { content: ""; position: absolute; inset: 0; }
 
 /* ── Prose ── */
 .lui-prose { min-width: 0; font-size: var(--lantern-text); line-height: 1.6; color: var(--lantern-fg); overflow-wrap: anywhere; }
+.lui-prose :where(mark) { padding: 0.05em 0.15em; border-radius: 3px; background: color-mix(in oklab, var(--lantern-warning) 25%, transparent); color: inherit; }
 .lui-prose[data-size="sm"] { font-size: var(--lantern-text-sm); }
 .lui-prose :where(p, ul, ol, blockquote, pre, table, figure, dl) { margin: 0.6em 0; }
 .lui-prose :where(h1, h2, h3, h4, h5, h6) { margin: 1.4em 0 0.5em; font-weight: var(--lui-weight-strong, 600); line-height: 1.3; }
