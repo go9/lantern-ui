@@ -2,7 +2,7 @@ defmodule LanternUI.CommandTest do
   use ExUnit.Case, async: true
 
   import Phoenix.Component
-  import Phoenix.LiveViewTest, only: [rendered_to_string: 1]
+  import Phoenix.LiveViewTest, only: [render_component: 2, rendered_to_string: 1]
 
   alias LanternUI.Components.Command
 
@@ -54,13 +54,10 @@ defmodule LanternUI.CommandTest do
       assert html =~ ~s(data-on-select="command_select")
       assert html =~ ~s(data-debounce="200")
       assert html =~ ~s(data-hotkey="k")
-      assert html =~ ~s(data-search-on-open="true")
-      assert html =~ ~s(data-close-on-esc="true")
-      assert html =~ ~s(data-close-on-outside="true")
-      assert html =~ ~s(data-close-on-select="true")
+      for name <- ~w(esc outside select), do: assert(html =~ "data-close-on-#{name}")
     end
 
-    test "opt-outs render as false / absent, never as a silently ignored attr" do
+    test "opt-outs are absent, never a silently ignored attr" do
       html =
         render(fn assigns ->
           ~H"""
@@ -71,7 +68,6 @@ defmodule LanternUI.CommandTest do
             on_search={nil}
             on_select={nil}
             debounce={50}
-            search_on_open={false}
             close_on_esc={false}
             close_on_outside_click={false}
             close_on_select={false}
@@ -82,11 +78,9 @@ defmodule LanternUI.CommandTest do
         end)
 
       assert html =~ "data-open"
+      assert html |> Floki.parse_fragment!() |> Floki.attribute("#cmd", "hidden") == []
       assert html =~ ~s(data-debounce="50")
-      assert html =~ ~s(data-search-on-open="false")
-      assert html =~ ~s(data-close-on-esc="false")
-      assert html =~ ~s(data-close-on-outside="false")
-      assert html =~ ~s(data-close-on-select="false")
+      refute html =~ "data-close-on"
       refute html =~ "data-hotkey"
       refute html =~ "data-on-search"
       refute html =~ "data-on-select"
@@ -96,7 +90,7 @@ defmodule LanternUI.CommandTest do
       html =
         render(fn assigns ->
           ~H"""
-          <Command.command id="cmd" label="Search flicker" placeholder="Find anything…">
+          <Command.command id="cmd" label="Search tickets" placeholder="Find anything…">
             <Command.command_empty>None</Command.command_empty>
           </Command.command>
           """
@@ -105,8 +99,13 @@ defmodule LanternUI.CommandTest do
       [dialog] = Floki.parse_fragment!(html) |> Floki.find(~s([role="dialog"]))
       [listbox] = Floki.parse_fragment!(html) |> Floki.find(~s([role="listbox"]))
 
-      assert Floki.attribute(dialog, "aria-label") == ["Search flicker"]
-      assert Floki.attribute(listbox, "aria-label") == ["Search flicker"]
+      assert Floki.attribute(dialog, "aria-label") == ["Search tickets"]
+      assert Floki.attribute(listbox, "aria-label") == ["Search tickets"]
+
+      assert html |> Floki.parse_fragment!() |> Floki.attribute("input", "aria-label") == [
+               "Search tickets"
+             ]
+
       assert html =~ ~s(placeholder="Find anything…")
     end
 
@@ -146,7 +145,7 @@ defmodule LanternUI.CommandTest do
     end
   end
 
-  describe "global-mount safety (flicker: a global phx-change=\"search\" broke 5 tests)" do
+  describe "global-mount safety " do
     test "renders no form element and no phx-change/phx-submit binding" do
       html = palette()
 
@@ -191,6 +190,7 @@ defmodule LanternUI.CommandTest do
 
       assert String.starts_with?(id, "lui-cmd-group-")
       assert Floki.attribute(group, "aria-label") == ["Tickets"]
+      assert Floki.text(Floki.find(group, ".lui-command-group-label")) == "Tickets"
       assert Floki.attribute(group, "role") == ["group"]
     end
 
@@ -293,7 +293,7 @@ defmodule LanternUI.CommandTest do
             <Command.command_item value="t-1">
               Fix the proxy
               <:icon>ICON</:icon>
-              <:description>flicker #1234</:description>
+              <:description>Shop #1234</:description>
               <:shortcut>⌘1</:shortcut>
             </Command.command_item>
           </Command.command>
@@ -303,7 +303,7 @@ defmodule LanternUI.CommandTest do
       assert html =~ "lui-command-item-icon"
       assert html =~ "ICON"
       assert html =~ "lui-command-item-description"
-      assert html =~ "flicker #1234"
+      assert html =~ "Shop #1234"
       assert html =~ "lui-command-shortcut"
       assert html =~ "⌘1"
     end
@@ -323,32 +323,16 @@ defmodule LanternUI.CommandTest do
     end
   end
 
-  describe "empty, separator, shortcut" do
-    test "empty state is a status region the hook can toggle" do
-      [empty] = palette() |> Floki.parse_fragment!() |> Floki.find(~s([data-part="empty"]))
+  describe "empty and separator" do
+    # The hook repeats the text in the status region outside of the listbox.
+    test "the empty text and the line are no options, so they have no role in the list" do
+      doc = Floki.parse_fragment!(palette())
 
-      assert Floki.attribute(empty, "role") == ["status"]
-      assert Floki.attribute(empty, "class") == ["lui-command-empty"]
-      assert Floki.text(empty) =~ "No results"
-    end
-
-    test "separator carries role=separator" do
-      [sep] = palette() |> Floki.parse_fragment!() |> Floki.find(~s([data-part="separator"]))
-
-      assert Floki.attribute(sep, "role") == ["separator"]
-    end
-
-    test "standalone shortcut renders a kbd" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <Command.command_shortcut>⌘K</Command.command_shortcut>
-          """
-        end)
-
-      assert html =~ "<kbd"
-      assert html =~ "lui-command-shortcut"
-      assert html =~ "⌘K"
+      assert Floki.attribute(doc, ~s([data-part="empty"]), "role") == ["presentation"]
+      assert Floki.text(Floki.find(doc, ~s([data-part="empty"]))) =~ "No results"
+      assert Floki.attribute(doc, ~s([data-part="separator"]), "aria-hidden") == ["true"]
+      assert Floki.find(doc, "[role=listbox] [role=status]") == []
+      assert [_] = Floki.find(doc, ~s(p[role="status"][data-part="status"]))
     end
   end
 
@@ -362,7 +346,6 @@ defmodule LanternUI.CommandTest do
             container_class="mine-root"
             class="mine-panel"
             backdrop_class="mine-backdrop"
-            list_class="mine-list"
           >
             <Command.command_group label="G" class="mine-group">
               <Command.command_item value="a" class="mine-item">A</Command.command_item>
@@ -376,7 +359,6 @@ defmodule LanternUI.CommandTest do
       assert html =~ ~s(class="lui-command mine-root")
       assert html =~ ~s(class="lui-command-panel mine-panel")
       assert html =~ ~s(class="lui-command-backdrop mine-backdrop")
-      assert html =~ ~s(class="lui-command-list mine-list")
       assert html =~ ~s(class="lui-command-group mine-group")
       assert html =~ ~s(class="lui-command-item mine-item")
       assert html =~ ~s(class="lui-command-separator mine-sep")
@@ -389,7 +371,7 @@ defmodule LanternUI.CommandTest do
       assert LanternUI.__components__()[:command] == Command
     end
 
-    test "a LiveComponent target routes events to the component, not the parent" do
+    test "target becomes phx-target, for the hook and for LiveViewTest" do
       html =
         render(fn assigns ->
           ~H"""
@@ -399,24 +381,6 @@ defmodule LanternUI.CommandTest do
           """
         end)
 
-      assert html =~ ~s(data-target="#my-component")
-    end
-
-    test "a target also emits phx-target so LiveView and its test harness route correctly" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <Command.command id="cmd" target="#my-component">
-            <Command.command_empty>none</Command.command_empty>
-          </Command.command>
-          """
-        end)
-
-      # data-target drives the hook's own pushEventTo; phx-target is what
-      # LiveView and LiveViewTest understand. This is a RENDER assertion, so it
-      # survived the cull of the source-string tests — it checks output, not
-      # that a string appears somewhere in a JS file.
-      assert html =~ ~s(data-target="#my-component")
       assert html =~ ~s(phx-target="#my-component")
     end
 
@@ -434,8 +398,6 @@ defmodule LanternUI.CommandTest do
         Regex.scan(~r/data-part="([a-z-]+)"/, hook)
         |> Enum.map(&Enum.at(&1, 1))
         |> Enum.uniq()
-        # rendered by modal/sheet, optional here
-        |> List.delete("close")
 
       html = palette()
 
@@ -443,6 +405,17 @@ defmodule LanternUI.CommandTest do
         assert html =~ ~s(data-part="#{part}"),
                "hook queries [data-part=#{part}] but the component never renders it"
       end
+    end
+  end
+
+  # Callers pass `label={@x && ...}`, which can be nil. The types do not stop that.
+  for {name, %{attrs: attrs}} <- Command.__components__(),
+      %{required: false, type: type, name: attr} <- attrs,
+      type != :global do
+    test "#{name} renders with #{attr}={nil}" do
+      slot = [%{__slot__: :inner_block, inner_block: fn _, _ -> "Save" end}]
+      assigns = Map.put(%{id: "x", inner_block: slot}, unquote(attr), nil)
+      assert render_component(&(Command.unquote(name) / 1), assigns) =~ "lui-command"
     end
   end
 end

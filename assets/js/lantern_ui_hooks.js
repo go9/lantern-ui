@@ -2539,9 +2539,9 @@ const LanternModal = lazyZag(() => import("./zag/dialog.js").then((m) => m.Lante
 // Modal combobox over a listbox. Same dialog runtime as the modal (focus trap,
 // scroll lock, Escape/backdrop dismissal) plus a global Meta/Ctrl+<hotkey>.
 //
-// The hook NEVER filters items — the server renders exactly what it wants
-// shown. The hook owns: the query push (debounced), the highlight, and
-// aria-activedescendant. It also pushes selection, so the component carries no
+// With `on_search` the server renders exactly what it wants shown; without it
+// the hook filters. The hook owns: the query push (debounced), the highlight,
+// and aria-activedescendant. It also pushes selection, so the component carries no
 // phx-change/phx-submit and no <form> that could collide with a host app's own
 // test selectors.
 const LanternCommand = {
@@ -2580,10 +2580,6 @@ const LanternCommand = {
     this.handleEvent("lantern:dialog:open", ({ id }) => id === this.el.id && this.show())
     this.handleEvent("lantern:dialog:close", ({ id }) => id === this.el.id && this.hide())
 
-    this.el.querySelectorAll('[data-part="close"]').forEach((btn) =>
-      btn.addEventListener("click", () => this.hide())
-    )
-
     this.syncEmpty()
     if (this.el.dataset.open != null) this.show()
   },
@@ -2593,6 +2589,7 @@ const LanternCommand = {
     this.input = this.el.querySelector('[data-part="input"]')
     this.list = this.el.querySelector('[data-part="list"]')
     this.emptyEl = this.el.querySelector('[data-part="empty"]')
+    this.status = this.el.querySelector('[data-part="status"]')
   },
 
   beforeUpdate() {
@@ -2600,6 +2597,7 @@ const LanternCommand = {
       activeValue: this.items()[this.activeIndex]?.dataset.value,
       focused: document.activeElement === this.input,
       query: this.input?.value || "",
+      serverOpen: this.el.dataset.open != null,
     }
   },
 
@@ -2616,9 +2614,12 @@ const LanternCommand = {
     // server-patched while open. A search palette's contents are patched on
     // every keystroke, so here it is the normal case rather than an edge one.
     this.el.hidden = !this.open
+    const serverOpen = this.el.dataset.open != null
+    if (serverOpen !== state.serverOpen) serverOpen ? this.show() : this.hide()
     // The server re-renders the input without a value attribute; morphdom can
     // still drop the live value when the node is replaced outright.
     if (this.input && this.input.value !== state.query) this.input.value = state.query
+    this.filter()
     this.syncEmpty()
     const byValue = this.items().findIndex((i) => i.dataset.value === state.activeValue)
     this.setActive(byValue >= 0 ? byValue : Math.max(this.activeIndex, this.answered ? 0 : -1))
@@ -2627,7 +2628,7 @@ const LanternCommand = {
 
   // pushEvent goes to the parent LiveView. When the palette is rendered from a
   // LiveComponent that is the wrong target — the parent would have to define
-  // handlers it does not own — so route to the component when data-target is
+  // handlers it does not own — so route to the component when phx-target is
   // present.
   //
   // Keep this name distinct from every other method on the hook. An object
@@ -2636,7 +2637,7 @@ const LanternCommand = {
   // routing became dead code and the surviving method recursed into itself on
   // every keystroke.
   pushTo(event, payload, onReply) {
-    const target = this.el.dataset.target
+    const target = this.el.getAttribute("phx-target")
     if (target) {
       this.pushEventTo(target, event, payload, onReply)
     } else {
@@ -2645,13 +2646,31 @@ const LanternCommand = {
   },
 
   items() {
-    return [...this.el.querySelectorAll('[data-part="item"]')].filter((i) => !i.disabled)
+    return [...this.el.querySelectorAll('[data-part="item"]')].filter((i) => !i.disabled && !i.hidden)
+  },
+
+  /** Without `on_search` the items are all here, and typing hides the others. */
+  filter() {
+    if (this.el.dataset.onSearch) return
+    const query = this.input.value.trim().toLowerCase()
+    this.el.querySelectorAll('[data-part="item"]').forEach((item) => {
+      item.hidden = !item.textContent.toLowerCase().includes(query)
+    })
+    this.answered = query !== ""
+    this.syncEmpty()
   },
 
   // Visibility only, never filtering: an explicit empty state must not sit
   // alongside results when a patch races the consumer's own `:if`.
   syncEmpty() {
-    if (this.emptyEl) this.emptyEl.hidden = this.items().length > 0
+    const none = this.items().length === 0
+    // A listbox has options. Without any this is just a place for the text.
+    this.list?.setAttribute("role", none ? "group" : "listbox")
+    this.input?.setAttribute("aria-expanded", String(!none))
+    const empty = none ? this.emptyEl : null
+    if (this.emptyEl) this.emptyEl.hidden = !empty
+    const text = empty?.textContent.trim() ?? ""
+    if (this.status && this.status.textContent !== text) this.status.textContent = text
   },
 
   show() {
@@ -2662,18 +2681,16 @@ const LanternCommand = {
     document.body.style.overflow = "hidden"
     if (this.input) this.input.value = ""
     this.answered = false
+    this.filter()
     this.setActive(-1)
     this.cleanup.push(trapFocus(this.panel, '[data-part="input"]'))
-    const esc = this.el.dataset.closeOnEsc === "true"
-    const outside = this.el.dataset.closeOnOutside === "true"
     this.cleanup.push(
       onDismiss(this.panel, (reason) => {
-        if (reason === "escape" && !esc) return
-        if (reason === "outside" && !outside) return
-        this.hide()
+        const { closeOnEsc, closeOnOutside } = this.el.dataset
+        if ((reason === "escape" ? closeOnEsc : closeOnOutside) != null) this.hide()
       })
     )
-    if (this.el.dataset.searchOnOpen === "true") this.pushSearch()
+    this.pushSearch()
   },
 
   hide() {
@@ -2690,6 +2707,8 @@ const LanternCommand = {
 
   search() {
     clearTimeout(this.searchTimer)
+    this.filter()
+    if (!this.el.dataset.onSearch) return this.setActive(this.answered ? 0 : -1)
     const debounce = Math.max(0, parseInt(this.el.dataset.debounce || "200", 10))
     this.searchTimer = setTimeout(() => {
       const typed = this.input.value
@@ -2715,7 +2734,7 @@ const LanternCommand = {
     if (event && !item.hasAttribute("phx-click")) {
       this.pushTo(event, { value: item.dataset.value ?? null })
     }
-    if (this.el.dataset.closeOnSelect === "true") this.hide()
+    if (this.el.dataset.closeOnSelect != null) this.hide()
   },
 
   setActive(index) {
