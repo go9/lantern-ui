@@ -19,8 +19,7 @@ defmodule LanternUI.AutocompleteTest do
     assigns = %{options: @options}
     doc = parse(~H|<.autocomplete name="sku" label="SKU" value="2" options={@options} />|)
 
-    assert html_attr(doc, "label", "for") == ["sku"]
-    assert html_attr(doc, @input, "id") == ["sku"]
+    assert html_attr(doc, "label", "for") == html_attr(doc, @input, "id")
     assert html_attr(doc, @input, "value") == ["SKU Two"]
     assert html_attr(doc, @input, "name") == []
     assert html_attr(doc, @control, "name") == ["sku"]
@@ -31,6 +30,14 @@ defmodule LanternUI.AutocompleteTest do
     assert [list] = html_attr(doc, @input, "aria-controls")
     assert html_attr(doc, "##{list}", "role") == ["listbox"]
     assert Floki.find(doc, "[role=listbox] [role=status]") == []
+  end
+
+  test "two that share a name in different forms have their own ids" do
+    assigns = %{options: @options}
+    doc = parse(~H|<.autocomplete :for={_ <- 1..2} name="sku" options={@options} />|)
+    ids = html_attr(doc, "[id]", "id")
+    assert ids == Enum.uniq(ids)
+    assert html_attr(parse(~H|<.autocomplete id="a" name="sku" />|), @input, "id") == ["a"]
   end
 
   test "looks like a text field, with the spinner of a search inside" do

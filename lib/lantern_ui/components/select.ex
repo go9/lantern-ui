@@ -62,7 +62,9 @@ defmodule LanternUI.Components.Select do
 
   attr(:id, :any,
     default: nil,
-    doc: "Id of the button or `<select>`. Defaults to the name. A `native` one gets a unique id."
+    doc:
+      "Id of the button or `<select>`. Defaults to the field's, else to a generated one, which " <>
+        "changes on a reconnect. The hook's element is `<id>-select`."
   )
 
   attr(:label, :string, default: nil, doc: "Label above it. Without one, pass `aria-label`.")
@@ -138,15 +140,11 @@ defmodule LanternUI.Components.Select do
     if assigns.include_hidden == false,
       do: Deprecated.warn({:select, :include_hidden}, "a select without `name`")
 
-    # Callers push to a rich select by its `name`. A native one has no hook, and two forms may
-    # share a name, so it gets an id of its own.
-    id = assigns.id || if(assigns.native, do: nil, else: assigns.name)
-
     assigns
-    |> Shared.put_id(id, "select")
+    |> Shared.put_id(assigns.id, "select")
     |> assign(
       # Zag's own item ids, so that a patch finds the items again.
-      options: put_option_ids(options, id && "select:#{id}-select:option:"),
+      options: put_option_ids(options, assigns.id && "select:#{assigns.id}-select:option:"),
       values: values,
       errors: errors
     )

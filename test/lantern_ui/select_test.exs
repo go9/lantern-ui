@@ -22,8 +22,7 @@ defmodule LanternUI.SelectTest do
     doc =
       parse(~H|<.select name="status" label="Status" value="active" options={@options} />|)
 
-    assert html_attr(doc, "label", "for") == ["status"]
-    assert html_attr(doc, @button, "id") == ["status"]
+    assert html_attr(doc, "label", "for") == html_attr(doc, @button, "id")
     assert text(doc, @button) == "Active"
     assert html_attr(doc, @control, "name") == ["status"]
     assert html_attr(doc, "#{@control} option", "value") == ["", "active", "archived"]
@@ -250,18 +249,28 @@ defmodule LanternUI.SelectTest do
       assert html_attr(doc, "select", "id") == ["thing_status"]
     end
 
-    test "native ones that share a name differ, and their label and error follow" do
-      assigns = %{}
+    test "two that share a name differ, and their label and error follow" do
+      for {native, control} <- [{true, "select"}, {false, @button}] do
+        assigns = %{native: native, options: @options}
 
-      doc =
-        parse(~H"""
-        <.select :for={_ <- 1..2} native name="policy" label="Policy" errors={["no"]} />
-        """)
+        doc =
+          parse(~H"""
+          <.select
+            :for={_ <- 1..2}
+            native={@native}
+            name="policy"
+            label="Policy"
+            options={@options}
+            errors={["no"]}
+          />
+          """)
 
-      assert [a, b] = html_attr(doc, "select", "id")
-      assert a != b
-      assert html_attr(doc, "label", "for") == [a, b]
-      assert html_attr(doc, "select", "aria-describedby") == [a <> "-error", b <> "-error"]
+        ids = html_attr(doc, "[id]", "id")
+        assert ids == Enum.uniq(ids)
+        assert [a, b] = html_attr(doc, control, "id")
+        assert html_attr(doc, "label", "for") == [a, b]
+        assert html_attr(doc, control, "aria-describedby") == [a <> "-error", b <> "-error"]
+      end
     end
   end
 

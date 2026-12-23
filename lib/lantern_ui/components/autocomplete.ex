@@ -62,7 +62,13 @@ defmodule LanternUI.Components.Autocomplete do
 
   attr(:value, :any, default: nil, doc: "The chosen value.")
   attr(:name, :any, default: nil, doc: "Input name.")
-  attr(:id, :any, default: nil, doc: "Id of the text input. Defaults to the name.")
+
+  attr(:id, :any,
+    default: nil,
+    doc:
+      "Id of the text input. Defaults to the field's, else to a generated one, which changes " <>
+        "on a reconnect."
+  )
 
   attr(:on_search, :string,
     default: nil,
@@ -122,12 +128,12 @@ defmodule LanternUI.Components.Autocomplete do
   def autocomplete(assigns) do
     {options, values} = Select.choices(assigns.options, assigns.value)
     {control, input} = Map.split(assigns.rest, [:form, :"phx-change", :"phx-target"])
-    id = assigns.id || assigns.name
-    assigns = Shared.put_id(assigns, id, "autocomplete")
 
     assigns =
-      assign(assigns,
-        options: Select.put_option_ids(options, id && "#{id}-option-"),
+      assigns
+      |> Shared.put_id(assigns.id, "autocomplete")
+      |> assign(
+        options: Select.put_option_ids(options, assigns.id && "#{assigns.id}-option-"),
         value: List.first(values),
         text: Enum.find_value(options, &(&1.selected && &1.label)),
         errors: assigns.errors || [],
