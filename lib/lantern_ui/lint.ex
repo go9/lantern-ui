@@ -215,7 +215,7 @@ defmodule LanternUI.Lint do
         {Atom.to_string(entry.component), entry.replacement}
       end)
 
-    for {_key, mod} <- LanternUI.__components__(),
+    for {_key, mod} <- LanternUI.__all__(),
         {name, spec} <- mod.__components__(),
         {fname, 1} <- mod.__info__(:functions),
         fname == name,

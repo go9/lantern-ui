@@ -1,7 +1,7 @@
 // Colour maths and theme text shared by the contrast tests.
 import { readFileSync } from "node:fs"
 
-const raw = readFileSync(new URL("../../../priv/static/lantern_ui_theme.css", import.meta.url), "utf8")
+const raw = readFileSync(new URL("../../../assets/css/lantern_ui_theme.css", import.meta.url), "utf8")
 
 // The theme with its palette (`--lantern-light-*` / `--lantern-dark-*`) written back in place.
 export const themeCss = raw.replace(/var\((--lantern-(?:light|dark)-[\w-]+)\)/g, (_, token) =>

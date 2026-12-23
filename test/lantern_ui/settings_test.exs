@@ -101,7 +101,7 @@ defmodule LanternUI.SettingsTest do
   end
 
   describe "section dividers" do
-    @css File.read!("priv/static/lantern_ui.css")
+    @css File.read!("assets/css/lantern_ui.css")
 
     test "draw between bare sections and between sections each wrapped in a form" do
       assert @css =~

@@ -185,7 +185,7 @@ defmodule LanternUI.SheetTest do
   end
 
   test "left/right sheet panels size against the containing block, not the viewport" do
-    css = File.read!("priv/static/lantern_ui.css")
+    css = File.read!("assets/css/lantern_ui.css")
 
     assert css =~
              ~r/\.lui-sheet\[data-placement="right"\] \.lui-sheet-panel \{[^}]*width: min\(28rem, 85%\);/

@@ -211,7 +211,7 @@ defmodule LanternUI.ResourceListTest do
     end
 
     test "CSS owns list separators between items and the grid card layout" do
-      css = File.read!("priv/static/lantern_ui.css")
+      css = File.read!("assets/css/lantern_ui.css")
 
       assert css =~
                ~r/\.lui-resource-list\[data-layout="list"\]\s*>\s*\.lui-resource-list-item\s*\+\s*\.lui-resource-list-item/

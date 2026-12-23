@@ -8,6 +8,7 @@ defmodule LanternUI.GeneratedIdTest do
   defmodule Live do
     use Phoenix.LiveView
     use LanternUI
+    use LanternUI.Agent
 
     def mount(_params, _session, socket), do: {:ok, assign(socket, :tick, 0)}
     def handle_event("tick", _params, socket), do: {:noreply, update(socket, :tick, &(&1 + 1))}
@@ -123,6 +124,15 @@ defmodule LanternUI.GeneratedIdTest do
         <.breadcrumb_bar>
           <:actions label="Edit">{@tick}</:actions>
         </.breadcrumb_bar>
+      </section>
+      <section data-case="loading_state"><.loading_state label={"L #{@tick}"} /></section>
+      <section data-case="thinking">
+        <.thinking label={"T #{@tick}"}>
+          <:step>{@tick}</:step>
+        </.thinking>
+        <.thinking label={"T #{@tick}"}>
+          <:step>{@tick}</:step>
+        </.thinking>
       </section>
       """
     end

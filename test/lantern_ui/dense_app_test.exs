@@ -154,7 +154,7 @@ defmodule LanternUI.DenseAppTest do
     end
 
     test "tip display override does not out-specify the hidden state" do
-      css = File.read!("priv/static/lantern_ui.css")
+      css = File.read!("assets/css/lantern_ui.css")
 
       # `.a .b {display}` (0,2,0) would beat `.lui-tooltip[hidden]` (0,1,1) and
       # render every icon-button tip open on load; keep the override scoped.
@@ -556,7 +556,7 @@ defmodule LanternUI.DenseAppTest do
     end
 
     test "CSS uses tokens, a visible ring track, and hidden side panels" do
-      css = File.read!("priv/static/lantern_ui.css")
+      css = File.read!("assets/css/lantern_ui.css")
       assert css =~ ".lui-list-row"
 
       assert css =~ ".lui-inspector"
