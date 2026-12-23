@@ -3803,8 +3803,16 @@ const LanternTree = {
     this.syncTabindex()
   },
 
+  // The focused item and its parents: a patch may hide or remove the item.
+  beforeUpdate() {
+    this.path = []
+    for (let item = this.itemFrom(document.activeElement); item; item = this.parentOf(item)) this.path.push(item.id)
+  },
+
   updated() {
-    this.syncTabindex({ restore: true })
+    const items = this.visibleItems()
+    const id = this.path?.find((id) => items.some((item) => item.id === id))
+    this.syncTabindex({ focus: items.find((item) => item.id === id) })
   },
 
   destroyed() {
@@ -3870,19 +3878,14 @@ const LanternTree = {
     if (!silent) item.focus()
   },
 
-  syncTabindex({ restore } = {}) {
+  syncTabindex({ focus } = {}) {
     const items = this.visibleItems()
     if (items.length === 0) return
     // The server's tab stop for a tree with no current item; the items take over.
     this.el.removeAttribute("tabindex")
-    const fromFocus = this.itemFrom(this.el.ownerDocument.activeElement)
-    const focused = restore && items.includes(fromFocus) ? fromFocus : null
     const current = items.find((el) => el.getAttribute("aria-current") === "true")
     const existing = items.find((el) => el.tabIndex === 0)
-    this.focusItem(focused || current || existing || items[0], {
-      silent: !focused,
-    })
-    if (focused) focused.focus()
+    this.focusItem(focus || current || existing || items[0], { silent: !focus })
   },
 
   push(attr, payload) {
