@@ -9,7 +9,7 @@ const PEOPLE = [["Ada", "1"], ["Grace", "2"], ["Alan", "3"]]
 
 const optionsHTML = (options, value) =>
   options
-    .map(([label, v]) => `<div id="who-option-${v}" class="lui-select-option" role="option" data-part="option"
+    .map(([label, v]) => `<div id="who-option-${v}" class="lui-select-option" role="option" data-part="item"
       data-value="${v}" aria-selected="${v === value}">${label}</div>`)
     .join("")
 

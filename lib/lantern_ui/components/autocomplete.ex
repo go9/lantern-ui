@@ -204,7 +204,7 @@ defmodule LanternUI.Components.Autocomplete do
               id={option.id || "#{@id}-option-#{option.value}"}
               class="lui-select-option"
               role="option"
-              data-part="option"
+              data-part="item"
               data-value={option.value}
               data-label={@option != [] && option.label}
               aria-selected={to_string(option.selected)}

@@ -1666,8 +1666,8 @@ const LanternAutocomplete = {
 
     // On the root, which outlives a patch of the parts.
     this.el.addEventListener("click", (e) => {
-      const option = e.target.closest('[data-part="option"]')
-      if (option) this.choose(option.dataset.value)
+      const item = e.target.closest('[data-part="item"]')
+      if (item) this.choose(item.dataset.value)
       else if (e.target.closest('[data-part="clear"]')) {
         this.choose("")
         this.input.focus()
@@ -1710,7 +1710,7 @@ const LanternAutocomplete = {
     this.control = this.el.querySelector(".lui-autocomplete-control")
     this.panel = this.el.querySelector('[data-part="panel"]')
     this.empty = this.el.querySelector('[data-part="no-results"]')
-    for (const option of this.options()) this.labels.set(option.dataset.value, this.labelOf(option))
+    for (const item of this.items()) this.labels.set(item.dataset.value, this.labelOf(item))
   },
 
   beforeUpdate() {
@@ -1737,20 +1737,20 @@ const LanternAutocomplete = {
     this.render()
   },
 
-  options() {
-    return [...this.el.querySelectorAll('[data-part="option"]')]
+  items() {
+    return [...this.el.querySelectorAll('[data-part="item"]')]
   },
 
   visible() {
-    return this.options().filter((option) => !option.hidden)
+    return this.items().filter((item) => !item.hidden)
   },
 
   list() {
-    return this.options().map((option) => option.dataset.value).join("\n")
+    return this.items().map((item) => item.dataset.value).join("\n")
   },
 
-  labelOf(option) {
-    return option.dataset.label || option.textContent.trim()
+  labelOf(item) {
+    return item.dataset.label || item.textContent.trim()
   },
 
   /** What the input shows while nobody types. */
@@ -1762,20 +1762,20 @@ const LanternAutocomplete = {
   render() {
     const query = this.query()
     const short = this.short()
-    const matches = (option) => this.labelOf(option).toLowerCase().includes(query.toLowerCase())
-    for (const option of this.options()) {
-      option.hidden = short || !(this.el.dataset.serverSearch || matches(option))
-      option.setAttribute("aria-selected", String(option.dataset.value === this.hidden.value))
+    const matches = (item) => this.labelOf(item).toLowerCase().includes(query.toLowerCase())
+    for (const item of this.items()) {
+      item.hidden = short || !(this.el.dataset.serverSearch || matches(item))
+      item.setAttribute("aria-selected", String(item.dataset.value === this.hidden.value))
     }
     const visible = this.visible()
-    let active = visible.find((option) => option.dataset.value === this.active)
+    let active = visible.find((item) => item.dataset.value === this.active)
     if (this.typed) {
       // A handler may reply before its options are there. Until the list changes only a match counts.
       const old = this.old === this.list()
-      active = this.search ? null : visible.find((option) => !old || matches(option))
+      active = this.search ? null : visible.find((item) => !old || matches(item))
     }
     this.active = active?.dataset.value ?? null
-    for (const option of this.options()) option.toggleAttribute("data-active", option === active)
+    for (const item of this.items()) item.toggleAttribute("data-active", item === active)
     if (active) this.input.setAttribute("aria-activedescendant", active.id)
     else this.input.removeAttribute("aria-activedescendant")
     active?.scrollIntoView?.({ block: "nearest" })
@@ -1868,17 +1868,17 @@ const LanternAutocomplete = {
     if (step) {
       e.preventDefault()
       this.show()
-      const options = this.visible()
-      if (!options.length) return
-      const from = options.findIndex((option) => option.dataset.value === this.active)
-      const to = from < 0 && step < 0 ? options.length - 1 : (from + step + options.length) % options.length
-      this.active = options[to]?.dataset.value ?? null
+      const items = this.visible()
+      if (!items.length) return
+      const from = items.findIndex((item) => item.dataset.value === this.active)
+      const to = from < 0 && step < 0 ? items.length - 1 : (from + step + items.length) % items.length
+      this.active = items[to]?.dataset.value ?? null
       this.typed = false
       this.render()
     } else if (e.key === "Enter" && this.open) {
       e.preventDefault()
-      const option = this.visible().find((o) => o.dataset.value === this.active)
-      if (option) this.choose(option.dataset.value)
+      const item = this.visible().find((o) => o.dataset.value === this.active)
+      if (item) this.choose(item.dataset.value)
     }
   },
 

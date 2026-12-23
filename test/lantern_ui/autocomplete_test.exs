@@ -26,7 +26,7 @@ defmodule LanternUI.AutocompleteTest do
     assert html_attr(doc, @control, "name") == ["sku"]
     assert html_attr(doc, @control, "value") == ["2"]
     assert html_attr(doc, @hook, "data-value") == ["2"]
-    assert html_attr(doc, "[role=option]", "data-value") == ["sku-1", "2"]
+    assert html_attr(doc, "[role=option][data-part=item]", "data-value") == ["sku-1", "2"]
     assert html_attr(doc, "[role=option]", "aria-selected") == ["false", "true"]
     assert [list] = html_attr(doc, @input, "aria-controls")
     assert html_attr(doc, "##{list}", "role") == ["listbox"]
