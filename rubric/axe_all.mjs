@@ -39,7 +39,10 @@ async function visit(path, scheme, work) {
 
 const links = (page) =>
   page.$$eval("a[href]", (all) => all.map((a) => new URL(a.href)).filter((url) => url.origin === location.origin).map((url) => url.pathname))
-const paths = [...new Set((await Promise.all(["/", "/components"].map((path) => visit(path, "light", links)))).flat())]
+// The first page alone: two at once would each get a session cookie of their own, and LiveView
+// loads the page again whose cookie lost.
+const home = await visit("/", "light", links)
+const paths = [...new Set([...home, ...(await visit("/components", "light", links))])]
   .filter((path) => /^\/(components|docs)\/./.test(path))
   .sort()
 if (!paths.length) throw new Error(`no docs pages found at ${base}`)
