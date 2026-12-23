@@ -83,6 +83,7 @@ defmodule Rubric.Measure do
       {"avatar", 0, initials: %{n: "two"}},
       {"theme", 0, preset: %{n: "two"}},
       {"tree", 20, one_item: %{n: "two"}},
+      {"automation_sentence", 7, value: %{n: "When {o1} o"}, state: %{v: "edited"}},
       {"fine_tune_card", 8, value: %{page: 2}, state: %{v: "edited"}},
       {"loading_state", 0, label: %{n: "two"}},
       {"text", 0, text: %{n: "two"}},
@@ -344,6 +345,20 @@ defmodule Rubric.Measure do
     <.tree id="tr" label="Files">
       <.tree_item :for={i <- 1..20} id={"tr-#{i}"} label={if i == 5, do: @n, else: "Node #{i}"} />
     </.tree>
+    """
+  end
+
+  defp html("automation_sentence", assigns) do
+    ~H"""
+    <.automation_sentence
+      id="as"
+      value={if @n == "one", do: "When {o1} ", else: @n}
+      on_change="write"
+      on_toggle="toggle"
+      enabled={if(@v == "edited", do: true)}
+    >
+      <:option :for={i <- 1..5} value={"o#{i}"} label={"option #{i}"} kind="trigger" after="when" />
+    </.automation_sentence>
     """
   end
 

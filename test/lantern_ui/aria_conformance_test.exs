@@ -13,6 +13,7 @@ defmodule LanternUI.ARIAConformanceTest do
   import Phoenix.Component
   import Phoenix.LiveViewTest, only: [rendered_to_string: 1]
 
+  alias LanternUI.Agent.AutomationSentence
   alias LanternUI.Agent.FineTuneCard
   alias LanternUI.Agent.LoadingState
   alias LanternUI.Agent.Thinking
@@ -62,6 +63,23 @@ defmodule LanternUI.ARIAConformanceTest do
         """
       end)
       |> assert_conformant()
+    end
+
+    test "automation_sentence: the field controls the options, the switch has a name" do
+      render(fn assigns ->
+        ~H"""
+        <AutomationSentence.automation_sentence
+          id="rule"
+          value="When"
+          on_change="write"
+          on_toggle="toggle"
+          enabled
+        >
+          <:option value="review" label="a review comes in" kind="trigger" after="when" />
+        </AutomationSentence.automation_sentence>
+        """
+      end)
+      |> assert_conformant(hook_owned: @hook_owned)
     end
 
     test "fine_tune_card: every field has a name" do
