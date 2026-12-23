@@ -163,6 +163,20 @@ const components = {
       ].join(),
     selected: "kept,true,false",
   },
+  thinking: {
+    open: async (page) => {
+      await page.click("#thinking > button")
+      await settle()
+      await settle() // it unfolds for 400ms
+      await page.focus("#thinking li button")
+    },
+    panel: "#thinking li",
+    selection: () => {
+      const { height, opacity } = getComputedStyle(document.querySelector("#thinking-steps"))
+      return [document.querySelector("#thinking > button").ariaExpanded, parseFloat(height) > 20, opacity].join()
+    },
+    selected: "true,true,1",
+  },
 }
 
 const state = async (page, { panel, selection }) => ({

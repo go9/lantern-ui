@@ -33,7 +33,22 @@
 ## Component catalog
 
 One line per component: name, then when to use it. Deprecated entries name
-their replacement. Full attribute tables are in llms-full.txt.
+their replacement. Full attribute tables are in llms-full.txt. The
+`LanternUI.Agent.*` modules are an optional part: see `LanternUI.Agent`.
+
+### LanternUI.Agent.LoadingState
+
+- `loading_state/1` — Render it while the work goes on, and remove it when the result is there.
+
+### LanternUI.Agent.Text
+
+- `entity_chip/1` — Names a person, company or record in a sentence.
+- `pill/1` — Sets off a value in a sentence.
+- `shimmer/1` — Text that shimmers while work goes on.
+
+### LanternUI.Agent.Thinking
+
+- `thinking/1` — Add a step when the agent takes it, and set `state="done"` at the end.
 
 ### LanternUI.Charts
 

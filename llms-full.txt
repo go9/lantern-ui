@@ -32,6 +32,85 @@
 
 ## Components by module
 
+### LanternUI.Agent.LoadingState
+
+`loading_state/1` shows that an agent is working: a grid of nine cells in motion, what it is doing, and for how long.
+
+#### `loading_state/1`
+
+Render it while the work goes on, and remove it when the result is there.
+
+- `class` (:any) — Extra classes.
+- `id` (:string) — Element id.
+- `label` (:string) — What it is doing.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `started_at` ({:struct, DateTime}) — When the work started, in UTC.
+- `variant` (:string, values: drive, dots, orbit, default "drive") — `drive` sweeps to the right, `dots` does it with round cells, `orbit` runs in circles.
+Slots:
+- `:inner_block` — A picture or a video to look at meanwhile.
+
+### LanternUI.Agent.Text
+
+Small pieces for running text: a label that shimmers while work goes on, the name of a person or record, and a value that stands out.
+
+#### `entity_chip/1`
+
+Names a person, company or record in a sentence.
+
+- `class` (:any) — Extra classes.
+- `color` (:string, values: neutral, accent, success, warning, danger, default "neutral") — Color of the mark.
+- `name` (:string, required) — The name.
+- `rest` (:global) — HTML and `phx-*` attributes.
+
+#### `pill/1`
+
+Sets off a value in a sentence.
+
+- `class` (:any) — Extra classes.
+- `color` (:string, values: neutral, accent, success, warning, danger, default "neutral") — How good or bad it is.
+- `dot` (:boolean, default false) — Show it as a status: larger, with a dot.
+- `rest` (:global) — HTML and `phx-*` attributes.
+Slots:
+- `:inner_block` (required) — The value.
+
+#### `shimmer/1`
+
+Text that shimmers while work goes on.
+
+- `class` (:any) — Extra classes.
+- `rest` (:global) — HTML and `phx-*` attributes.
+Slots:
+- `:inner_block` (required) — The text, without other elements.
+
+### LanternUI.Agent.Thinking
+
+`thinking/1` shows what an agent did to get to its answer: a line that says what goes on, and under it the steps, one by one.
+
+#### `thinking/1`
+
+Add a step when the agent takes it, and set `state="done"` at the end.
+
+- `class` (:any) — Extra classes.
+- `id` (:string) — Element id.
+- `label` (:string) — What goes on, or what was done.
+- `more` (:integer) — How many steps are left out: `+7 more` below the rest.
+- `open` (:boolean) — Show the steps.
+- `query` (:string) — What was searched for, above the steps.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `state` (:string, values: working, done, default "working") — `working` shimmers, and the last step is under way.
+- `variant` (:string, values: steps, reasoning, search, coding, default "steps") — What the steps are: things to do, sentences, web pages, or files and commands.
+Slots:
+- `:icon` — Replaces the star before the label.
+- `:step` — One step.
+  - `state` — Without it the last one is `working` until all is done, and the others are `done`.
+  - `detail` — A file, a site or a result, in grey after the text.
+  - `href` — Makes the step a link.
+  - `image` — URL of a site's icon, for `search`.
+  - `added` — Lines added.
+  - `removed` — Lines removed.
+  - `on_click` — Event or `JS` command.
+  - `selected` — Marks the button whose output is shown.
+
 ### LanternUI.Charts
 
 Charts the server draws as SVG.
@@ -2600,7 +2679,7 @@ Runtime theming — persisted `--lantern-*` token overrides.
 An invisible element that applies the theme.
 
 - `id` (:string) — Element id.
-- `preset` (:string, values: shadcn, shadcn-app, ) — Built-in theme preset.
+- `preset` (:string, values: shadcn, shadcn-app, beautiful, ) — Built-in theme preset.
 - `storage_key` (:string, default "lui-theme") — localStorage key for persisted token overrides.
 
 ### LanternUI.Components.Thumbnail

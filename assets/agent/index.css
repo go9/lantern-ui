@@ -1,0 +1,9 @@
+/* LanternUI.Agent, built into priv/static/lantern_ui_agent.css by `npm run build`. */
+@import "./base.css";
+@import "./parts.css";
+@import "./text.css";
+/* One line per component, in alphabetical order. */
+@import "./loading_state.css";
+@import "./thinking.css";
+/* Last: it overrides the tokens above. */
+@import "./beautiful.css";

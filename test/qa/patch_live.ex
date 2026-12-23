@@ -4,6 +4,7 @@ defmodule LanternUI.QA.PatchLive do
   # A reconnect mounts again, with a new `mount` id and none of the state.
   use Phoenix.LiveView
   use LanternUI
+  use LanternUI.Agent
 
   @options [{"Active", "active"}, {"Archived", "archived"}, {"Deleted", "deleted"}]
 
@@ -86,6 +87,9 @@ defmodule LanternUI.QA.PatchLive do
       <:col :let={{name, _}} label="Name">{name} {@tick}</:col>
       <:col :let={{_, state}} label="State">{state}</:col>
     </.data_table>
+    <.thinking id="thinking" state="done" label={"Thought #{@tick}"}>
+      <:step on_click="look">Step {@tick}</:step>
+    </.thinking>
     """
   end
 end

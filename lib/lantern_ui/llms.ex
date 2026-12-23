@@ -68,7 +68,7 @@ defmodule LanternUI.Llms do
   # `[%{module: mod, summary: binary, components: [%{name:, doc:, attrs:, slots:}]}]`,
   # modules and components sorted. Only components with public docs.
   def catalog(_root \\ File.cwd!()) do
-    LanternUI.__components__()
+    LanternUI.__all__()
     |> Enum.map(fn {_key, mod} -> mod end)
     |> Enum.uniq()
     |> Enum.sort_by(&inspect/1)
@@ -257,7 +257,8 @@ defmodule LanternUI.Llms do
     ## Component catalog
 
     One line per component: name, then when to use it. Deprecated entries name
-    their replacement. Full attribute tables are in llms-full.txt.
+    their replacement. Full attribute tables are in llms-full.txt. The
+    `LanternUI.Agent.*` modules are an optional part: see `LanternUI.Agent`.
 
     #{catalog_compact(modules)}
 
