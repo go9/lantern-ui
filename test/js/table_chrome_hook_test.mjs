@@ -54,15 +54,14 @@ function apply(mount) {
 
 const richSelect = (field, options, { op = "==", multiple = false } = {}) => `
   <div data-part="filter-rich" data-field="${field}" data-op="${op}">
-    <select data-part="native" ${multiple ? "multiple" : ""} hidden>
+    <select data-part="hidden-select" ${multiple ? "multiple" : ""} hidden>
       ${options.map((o) => `<option value="${o}">${o}</option>`).join("")}
     </select>
-    <button type="button" data-part="clear">Clear</button>
   </div>`
 
 test("a rich filter applies the value on its native select", () => {
   const mount = mountChrome(richSelect("user_id", ["", "7", "15"]))
-  const native = mount.el.querySelector('select[data-part="native"]')
+  const native = mount.el.querySelector('select[data-part="hidden-select"]')
 
   native.value = "15"
   change(native)
@@ -78,7 +77,7 @@ test("a rich filter applies the value on its native select", () => {
 
 test("a multiple rich filter sends every selected value under op=in", () => {
   const mount = mountChrome(richSelect("status", ["new", "active", "completed"], { op: "in", multiple: true }))
-  const native = mount.el.querySelector('select[data-part="native"]')
+  const native = mount.el.querySelector('select[data-part="hidden-select"]')
 
   native.options[0].selected = true
   native.options[2].selected = true
@@ -99,7 +98,7 @@ test("an unset rich filter contributes nothing", () => {
     `<input data-part="search" data-field="search" data-op="ilike" value="" />` +
       richSelect("user_id", ["", "7"])
   )
-  const native = mount.el.querySelector('select[data-part="native"]')
+  const native = mount.el.querySelector('select[data-part="hidden-select"]')
 
   native.value = ""
   change(native)
@@ -114,7 +113,7 @@ test("filters the row does not own survive a rich filter change", () => {
     params: { "order_by[]": "inserted_at" },
     keepFilters: [{ field: "status", op: "==", value: "completed" }],
   })
-  const native = mount.el.querySelector('select[data-part="native"]')
+  const native = mount.el.querySelector('select[data-part="hidden-select"]')
 
   native.value = "15"
   change(native)

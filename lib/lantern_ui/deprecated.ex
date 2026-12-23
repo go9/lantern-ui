@@ -11,7 +11,7 @@ defmodule LanternUI.Deprecated do
   require Logger
 
   @doc """
-  Emit a deprecation warning once per BEAM node per component name.
+  Emit a deprecation warning once per BEAM node per component name, or per `{component, attr}`.
 
   `removed_in` is the version the component goes away in.
   """

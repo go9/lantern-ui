@@ -156,6 +156,41 @@ Selectors: `.lui-dt-card-selected` is `.lui-dt-card.lui-row-selected`,
 `[data-part=apply-filters]`, `tr[data-placeholder]` is `tr.lui-tr-placeholder`,
 and the panel `<id>-display` (`.lui-dt-displaypanel`) is `<id>-columns`.
 
+### `select`, `autocomplete` and `command`
+
+| Before | Now |
+|---|---|
+| `controlled` on `select` | still works and warns: leave it out |
+| `max` on `select` | Check the count in your changeset, and show the error |
+| `animation`, `animation_enter`, `animation_leave` on `autocomplete` | Nothing: they had no effect |
+| `open_on_focus` on `autocomplete` | Nothing: a click or an arrow key opens the list |
+| `search_mode` on `autocomplete` | `on_search`, and match on the server |
+| Slots `:header` and `:footer` of `autocomplete` | `description` or `help_text`; `:empty_state` when nothing matches |
+| Slots `:outer_prefix` and `:outer_suffix` of `autocomplete` | Your own markup before and after it |
+| `class` on a slot of `autocomplete` | `class` on your own element inside the slot |
+| `list_class` on `command` | `class` on the panel |
+| `search_on_open` on `command` | Nothing: opening sends `on_search` with an empty query |
+| `<.command_shortcut>`, which did not compile | The `:shortcut` slot of an item, or `<.kbd>` |
+
+What works differently:
+
+- A `value` that changes on the server always wins; until then the pick stays. To take a pick back
+  while your `value` stays the same, push the old one:
+  `push_event(socket, "lantern:select:set-value", %{id: "role-select", value: ["member"]})`.
+- An id is never made from `name`. Without an `id` or a `field` it is a generated one. Give an `id`
+  where code, a test or `lantern:select:set-value` names the element: the button is `<id>`, the
+  hook's element `<id>-select`.
+- `command` with `on_search={nil}` filters its own items while people type. It showed all of them.
+  `on_select` and `hotkey` also take `nil` as "none".
+- The first item of a `command` is marked as soon as it opens, and Enter runs it.
+- A `select` with several choices shows their names, and "3 selected" only when they do not fit.
+- Tab in an open `select` takes the marked option along.
+- After a search the first result is marked, and Enter takes it. Where a handler replies first and
+  sends its results later, an old result is not marked, unless none came in 2 seconds.
+
+Selectors: an option of `autocomplete` and of a searchable `select` has `data-part="item"`, no longer
+`data-part="option"`.
+
 ## 0.9.x to 0.10.x
 
 ### Breaking changes and required review

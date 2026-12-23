@@ -44,14 +44,15 @@ defmodule LanternUI.Shared do
 
   def put_id(assigns, key, given, _prefix), do: Component.assign(assigns, key, given)
 
-  @doc "Puts the default of each attribute where the caller passed `nil`."
-  def put_defaults(assigns, module, component) do
+  @doc """
+  Gives every optional attribute that is `nil` its default, except those where `nil` means "none".
+  Like a generated id it is not marked as changed.
+  """
+  def put_defaults(assigns, module, component, none \\ []) do
     for %{name: name, opts: opts} <- module.__components__()[component].attrs,
-        is_nil(assigns[name]),
-        default = opts[:default],
-        reduce: assigns do
-      assigns -> Map.put(assigns, name, default)
-    end
+        opts[:default] != nil and is_nil(assigns[name]) and name not in none,
+        into: assigns,
+        do: {name, opts[:default]}
   end
 
   @doc "Unwraps a form field into `id`, `name`, `value` and translated `errors`."

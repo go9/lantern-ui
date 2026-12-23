@@ -485,6 +485,17 @@ defmodule LanternUI.ARIAConformanceTest do
       |> assert_conformant(hook_owned: ["aria-expanded", "aria-controls", "aria-selected"])
     end
 
+    test "select: with a search box, a dialog that holds a combobox and its listbox" do
+      render(fn assigns ->
+        ~H"""
+        <Select.select name="channel" label="Channel" options={["eBay", "Shopify"]} searchable multiple />
+        """
+      end)
+      |> assert_conformant(
+        hook_owned: ["aria-expanded", "aria-controls", "aria-selected", "aria-activedescendant"]
+      )
+    end
+
     test "tabs: tab role is missing its APG companions" do
       html =
         render(fn assigns ->

@@ -132,8 +132,8 @@ const components = {
   command: {
     open: async (page) => {
       await openDialog("command")(page)
-      await type(page, "command-input")
-      await new Promise((resolve) => setTimeout(resolve, 700)) // the search answers and highlights the first item
+      await page.type("#command-input", "o")
+      await new Promise((resolve) => setTimeout(resolve, 700)) // the search answers with the same items: the first with an "o" is marked
       await press(page, "ArrowDown")
     },
     panel: '#command [data-part="panel"]',
@@ -142,7 +142,7 @@ const components = {
         document.querySelector("#command-input").value,
         document.querySelector('#command [data-part="item"][aria-selected="true"]')?.id,
       ].join(),
-    selected: "kept,command-two",
+    selected: "^o,command-two$",
   },
   data_table: {
     open: async (page) => {
