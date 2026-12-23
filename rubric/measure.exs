@@ -76,6 +76,7 @@ defmodule Rubric.Measure do
       {"host_badge", 0, host: %{n: "two"}},
       {"top_shell", 3, one_item: %{n: "two"}, body: %{v: "b"}},
       {"side_panel", 0, body: %{n: "two"}, open: %{on: true}},
+      {"page", 0, body: %{n: "two"}},
       {"waterfall", 10, one_item: %{n: "two"}},
       {"empty_state", 0, title: %{n: "two"}},
       {"skeleton", 0, label: %{n: "two"}},
@@ -225,6 +226,19 @@ defmodule Rubric.Measure do
     <.side_panel id="sp" open={@on} aria-label="Properties">
       <.side_panel_section title="Properties">{@n}</.side_panel_section>
     </.side_panel>
+    """
+  end
+
+  defp html("page", assigns) do
+    ~H"""
+    <.page_container>
+      <.detail_layout>
+        <.page_section id="about" title="About">{@n}</.page_section>
+        <:rail>
+          <.page_section id="details" title="Details">Paid</.page_section>
+        </:rail>
+      </.detail_layout>
+    </.page_container>
     """
   end
 
