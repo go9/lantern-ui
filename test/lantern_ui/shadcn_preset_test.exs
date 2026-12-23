@@ -7,6 +7,7 @@ defmodule LanternUI.ShadcnPresetTest do
   alias LanternUI.ShadcnGallery
 
   @theme_css File.read!("priv/static/lantern_ui_theme.css")
+  # `UPDATE_GALLERY=1 mix test` rewrites these files; a plain run leaves them alone.
   @gallery_dir "test/fixtures/shadcn_gallery"
   @sections ~w(button input textarea select badge card alert table tabs separator)
 
@@ -72,9 +73,7 @@ defmodule LanternUI.ShadcnPresetTest do
   end
 
   describe "gallery baseline" do
-    test "writes the four theme documents with all ten sections" do
-      File.mkdir_p!(@gallery_dir)
-
+    test "renders the four theme documents with all ten sections" do
       for {theme, dark, name} <- [
             {nil, false, "default-light.html"},
             {nil, true, "default-dark.html"},
@@ -90,7 +89,7 @@ defmodule LanternUI.ShadcnPresetTest do
                  "missing #{section} in #{name}"
         end
 
-        File.write!(Path.join(@gallery_dir, name), html)
+        if System.get_env("UPDATE_GALLERY"), do: File.write!(Path.join(@gallery_dir, name), html)
       end
     end
   end

@@ -6,6 +6,7 @@ defmodule LanternUI.BlocksTest do
   alias LanternUI.Blocks
   alias LanternUI.BlocksGallery
 
+  # `UPDATE_GALLERY=1 mix test` rewrites these files; a plain run leaves them alone.
   @gallery_dir "test/fixtures/blocks_gallery"
 
   @heex_dir Path.expand("../support/blocks", __DIR__)
@@ -159,9 +160,7 @@ defmodule LanternUI.BlocksTest do
   end
 
   describe "gallery baseline" do
-    test "writes every block in all four theme documents" do
-      File.mkdir_p!(@gallery_dir)
-
+    test "renders every block in all four theme documents" do
       variants = [
         {"default", nil, false},
         {"default", nil, true},
@@ -178,7 +177,7 @@ defmodule LanternUI.BlocksTest do
           |> rendered_to_string()
 
         assert html =~ "lantern-ui block: #{block}", "missing block marker in #{name}"
-        File.write!(Path.join(@gallery_dir, name), html)
+        if System.get_env("UPDATE_GALLERY"), do: File.write!(Path.join(@gallery_dir, name), html)
       end
     end
   end
