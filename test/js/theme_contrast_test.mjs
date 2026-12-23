@@ -4,7 +4,10 @@
 // these fallbacks and own their contrast (see CHANGELOG).
 import assert from "node:assert/strict"
 import test from "node:test"
-import { contrast, themeCss as css } from "./helpers/color.mjs"
+import { readFileSync } from "node:fs"
+import { contrast, contrastRgb, mix, over, srgb, themeCss as css } from "./helpers/color.mjs"
+
+const components = readFileSync(new URL("../../priv/static/lantern_ui.css", import.meta.url), "utf8")
 
 // Body of the first rule whose selector line starts with `selector {`.
 const block = (selector) => {
@@ -42,9 +45,26 @@ for (const [name, body] of Object.entries(themes)) {
     }
   })
 
-  test(`${name}: accent-fg on accent reaches 4.5:1`, () => {
-    const ratio = contrast(literal(body, "--lantern-accent-fg"), literal(body, "--lantern-accent"))
-    assert.ok(ratio >= 4.5, `${name} accent-fg on accent is ${ratio.toFixed(2)}:1`)
+  test(`${name}: text on a solid fill reaches 4.5:1`, () => {
+    for (const color of ["accent", "danger", "success", "warning", "info"]) {
+      const ratio = contrast(literal(body, `--lantern-${color}-fg`), literal(body, `--lantern-${color}`))
+      assert.ok(ratio >= 4.5, `${name} ${color}-fg on ${color} is ${ratio.toFixed(2)}:1`)
+    }
+  })
+
+  test(`${name}: button text in its own color reaches 4.5:1 on its tint`, () => {
+    // The shares the stylesheet mixes: text with the text color, tint with the surface.
+    const share = (rule) => Number(components.match(rule)[1])
+    const text = share(/--lui-c-text: color-mix\(in oklab, var\(--lui-c\) (\d+)%/)
+    const tint = share(/\[data-variant="soft"\]:hover \{\s*background: color-mix\(in oklab, var\(--lui-c\) (\d+)%/)
+    for (const token of ["accent", "danger", "success", "warning", "info"]) {
+      const color = literal(body, `--lantern-${token}`)
+      for (const surface of SURFACES) {
+        const background = over(srgb(color), tint / 100, srgb(literal(body, `--lantern-${surface}`)))
+        const ratio = contrastRgb(mix(color, text, literal(body, "--lantern-fg")), background)
+        assert.ok(ratio >= 4.5, `${name} ${token} text on its tint over ${surface} is ${ratio.toFixed(2)}:1`)
+      }
+    }
   })
 }
 
@@ -61,4 +81,6 @@ test("shadcn preset: subtle text reaches 4.5:1 on its surfaces", () => {
     const ratio = contrast(darkSubtle, literal(dark, token))
     assert.ok(ratio >= 4.5, `dark preset subtle on ${token} is ${ratio.toFixed(2)}:1`)
   }
+  const destructive = contrast(literal(dark, "--destructive-foreground"), literal(dark, "--destructive"))
+  assert.ok(destructive >= 4.5, `dark preset destructive-foreground on destructive is ${destructive.toFixed(2)}:1`)
 })

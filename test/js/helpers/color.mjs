@@ -25,8 +25,31 @@ export const srgb = (value) => {
   })
 }
 
+const toLinear = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+
+const oklab = (rgb) => {
+  const [r, g, b] = rgb.map(toLinear)
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
+  return [
+    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+  ]
+}
+
+// `color-mix(in oklab, a p%, b)`, and a color at `alpha` over a background.
+export const mix = (a, p, b) => {
+  const [x, y] = [oklab(srgb(a)), oklab(srgb(b))]
+  const [L, A, B] = x.map((v, i) => (v * p + y[i] * (100 - p)) / 100)
+  return srgb(`oklch(${L} ${Math.hypot(A, B)} ${((Math.atan2(B, A) * 180) / Math.PI + 360) % 360})`)
+}
+export const over = (color, alpha, background) =>
+  color.map((v, i) => v * alpha + background[i] * (1 - alpha))
+
 const luminanceRgb = (rgb) => {
-  const [r, g, b] = rgb.map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+  const [r, g, b] = rgb.map(toLinear)
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 

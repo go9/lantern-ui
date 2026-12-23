@@ -76,23 +76,21 @@
 }
 
 /* ── Button ──
- * Colors set --lui-c; variants derive bg/border/fg from it, so all
- * color × variant combinations work without a compiled class matrix. */
+ * A color sets --lui-c (fill), --lui-c-fg (text on the fill) and --lui-c-text
+ * (text in the color, readable on its tint). Sizes: "Shared control scale". */
 .lui-btn {
   --lui-c: var(--lantern-primary);
   --lui-c-fg: var(--lantern-primary-fg);
+  --lui-c-text: var(--lantern-fg);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.375rem;
   height: var(--lantern-control-h);
   padding: 0 var(--lantern-control-px);
   font-family: var(--lantern-font);
-  font-size: var(--lantern-text);
   font-weight: 500;
   letter-spacing: -0.006em;
   white-space: nowrap;
-  border-radius: var(--lantern-radius);
   border: 1px solid transparent;
   cursor: pointer;
   outline: none;
@@ -104,21 +102,30 @@
     box-shadow var(--lantern-duration) var(--lantern-ease),
     opacity var(--lantern-duration) var(--lantern-ease);
 }
-.lui-btn[data-color="danger"]  { --lui-c: var(--lantern-danger);  --lui-c-fg: var(--lantern-danger-fg); }
+.lui-btn[data-color="danger"]  { --lui-c: var(--lantern-danger);  --lui-c-fg: var(--lantern-danger-fg, #ffffff); }
 .lui-btn[data-color="warning"] { --lui-c: var(--lantern-warning); --lui-c-fg: var(--lantern-warning-fg, #ffffff); }
 .lui-btn[data-color="success"] { --lui-c: var(--lantern-success); --lui-c-fg: var(--lantern-success-fg, #ffffff); }
-.lui-btn[data-color="info"]    { --lui-c: var(--lantern-accent);  --lui-c-fg: var(--lantern-accent-fg); }
+.lui-btn[data-color="info"]    { --lui-c: var(--lantern-info, var(--lantern-accent)); --lui-c-fg: var(--lantern-info-fg, #ffffff); }
+.lui-btn[data-variant="soft"],
+.lui-btn[aria-pressed="true"],
+.lui-btn[data-color]:not([data-color="primary"]) {
+  --lui-c-text: color-mix(in oklab, var(--lui-c) 75%, var(--lantern-fg));
+  --lui-c-line: color-mix(in oklab, var(--lui-c) 40%, var(--lantern-border));
+}
 
 .lui-btn[data-variant="solid"] {
   background: var(--lui-c);
   color: var(--lui-c-fg);
   box-shadow: var(--lantern-shadow);
 }
-.lui-btn[data-variant="solid"]:hover { opacity: 0.9; }
+/* Towards grey: black lightens, a color moves away from the text on it. */
+.lui-btn[data-variant="solid"]:hover {
+  background: color-mix(in oklab, var(--lui-c) 82%, color-mix(in oklab, var(--lantern-fg) 65%, var(--lantern-surface)));
+}
 
 .lui-btn[data-variant="soft"] {
   background: color-mix(in oklab, var(--lui-c) 10%, transparent);
-  color: var(--lui-c);
+  color: var(--lui-c-text);
 }
 .lui-btn[data-variant="soft"]:hover {
   background: color-mix(in oklab, var(--lui-c) 16%, transparent);
@@ -126,28 +133,42 @@
 
 .lui-btn[data-variant="surface"] {
   background: var(--lantern-surface-sunken);
-  color: var(--lantern-fg);
+  color: var(--lui-c-text);
 }
-.lui-btn[data-variant="surface"]:hover { background: var(--lantern-surface-hover); }
+.lui-btn[data-variant="surface"]:hover { background: color-mix(in oklab, var(--lantern-surface-sunken) 94%, var(--lantern-fg)); }
 
 .lui-btn[data-variant="outline"],
 .lui-btn[data-variant="dashed"] {
   background: var(--lantern-surface-raised);
-  color: var(--lantern-fg);
-  border-color: var(--lantern-border);
+  color: var(--lui-c-text);
+  border-color: var(--lui-c-line, var(--lantern-border));
   box-shadow: var(--lantern-shadow);
 }
-.lui-btn[data-variant="dashed"] { border-style: dashed; }
+.lui-btn[data-variant="dashed"] { border-style: dashed; border-color: var(--lui-c-line, var(--lantern-border-strong)); box-shadow: none; }
 .lui-btn[data-variant="outline"]:hover,
 .lui-btn[data-variant="dashed"]:hover { background: var(--lantern-surface-sunken); }
 
 .lui-btn[data-variant="ghost"] {
   background: transparent;
-  color: var(--lantern-fg);
+  color: var(--lui-c-text);
 }
 .lui-btn[data-variant="ghost"]:hover { background: var(--lantern-surface-sunken); }
 
-.lui-btn:focus-visible,
+/* A toggle that is on looks the same in every variant. */
+.lui-btn[aria-pressed="true"],
+.lui-btn[aria-pressed="true"]:hover {
+  --lui-c: var(--lantern-accent);
+  background: var(--lantern-accent-soft);
+  color: var(--lui-c-text);
+}
+
+/* An icon has no baseline to line up by. */
+.lui-btn, .lui-btn-group, .lui-icon-btn-tip { vertical-align: middle; }
+
+/* Text in a span gives way when there is no room; bare text never does. */
+.lui-btn:has(> span) { max-width: 100%; }
+.lui-btn > span { min-width: 0; overflow-x: clip; text-overflow: ellipsis; }
+
 .lui-input-wrap:focus-within,
 .lui-cal-day:focus-visible,
 .lui-cal-nav:focus-visible {
@@ -163,18 +184,6 @@
   opacity: 0.5;
   pointer-events: none;
 }
-
-.lui-btn[data-size="xs"] { height: 1.5rem;  padding: 0 0.5rem;  font-size: var(--lantern-text-sm); }
-.lui-btn[data-size="sm"] { height: 1.75rem; padding: 0 0.625rem; font-size: var(--lantern-text-sm); }
-.lui-btn[data-size="lg"] { height: 2.25rem; padding: 0 1rem; }
-.lui-btn[data-size="xl"] { height: 2.5rem;  padding: 0 1.25rem; font-size: 0.875rem; }
-.lui-btn[data-size^="icon"] { padding: 0; }
-.lui-btn[data-size="icon-xs"] { width: 1.5rem;  height: 1.5rem; }
-.lui-btn[data-size="icon-sm"] { width: 1.75rem; height: 1.75rem; }
-.lui-btn[data-size="icon-md"],
-.lui-btn[data-size="icon"]    { width: var(--lantern-control-h); height: var(--lantern-control-h); }
-.lui-btn[data-size="icon-lg"] { width: 2.25rem; height: 2.25rem; }
-.lui-btn[data-size="icon-xl"] { width: 2.5rem;  height: 2.5rem; }
 
 .lui-btn-group {
   display: inline-flex;
@@ -4815,11 +4824,11 @@ a.lui-waterfall-lane-inner:focus-visible {
 }
 .lui-icon-btn-kbd {
   font-family: var(--lantern-font-mono);
-  font-size: 0.7em;
-  padding: 0.05rem 0.3rem;
-  border: 1px solid var(--lantern-border);
+  font-size: var(--lantern-text-meta, 11px);
+  line-height: 1.35;
+  padding: 0 0.3rem;
+  border: 1px solid color-mix(in oklab, currentColor 30%, transparent);
   border-radius: 0.25rem;
-  color: var(--lantern-fg-subtle);
 }
 
 .lui-segmented {
@@ -5632,6 +5641,7 @@ a.lui-waterfall-lane-inner:focus-visible {
 [data-lui-control-scale="legacy"] .lui-select-native { padding-right: 1.9rem; }
 [data-lui-control-scale="legacy"] .lui-select-native-wrap .lui-select-caret { right: 0.6rem; width: 1.05em; height: 1.05em; font-size: 0.9em; }
 [data-lui-control-scale="legacy"] .lui-action-bar-more-trigger, [data-lui-control-scale="legacy"] .lui-action-bar-menu .lui-menu-trigger .lui-btn { padding-inline: 0.375rem; }
+[data-lui-control-scale="legacy"] .lui-btn:focus-visible { border-color: var(--lantern-ring); }
 [data-lui-control-scale="legacy"] .lui-btn:focus-visible,
 [data-lui-control-scale="legacy"] .lui-input-wrap:focus-within,
 [data-lui-control-scale="legacy"] .lui-select-native:focus-visible,
@@ -5920,8 +5930,8 @@ a.lui-waterfall-lane-inner:focus-visible {
   .lui-tree-expander-icon { transition: none; }
 }
 
-/* Toggle actions share nav action semantics; reveal never removes tab stops. */
-.lui-btn[aria-pressed="true"], .lui-nav-action[aria-pressed="true"] { color: var(--lantern-accent); opacity: 1; }
+/* reveal never removes tab stops. */
+.lui-nav-action[aria-pressed="true"] { color: var(--lantern-accent); opacity: 1; }
 .lui-btn[aria-pressed="true"] .lui-icon-fillable,
 .lui-nav-action[aria-pressed="true"] .lui-icon-fillable { fill: currentColor; }
 @media (hover: hover) and (pointer: fine) {
