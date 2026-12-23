@@ -108,7 +108,8 @@ defmodule LanternUI.Agent.AutomationSentence do
 
     assigns =
       assigns
-      |> Shared.put_id(assigns.id, "sentence")
+      # `id` stays what was given: a menu with an id made from a generated one would be a new one.
+      |> Shared.put_id(:root_id, assigns.id, "sentence")
       |> assign(:parts, parts)
       |> assign(:tail, tail)
       |> assign(:title, assigns.title || Shared.translate("New automation"))
@@ -119,7 +120,7 @@ defmodule LanternUI.Agent.AutomationSentence do
 
     ~H"""
     <div
-      id={@id}
+      id={@root_id}
       class={Class.merge(["lui-agent-card lui-agent-sentence", @class])}
       phx-hook="LanternAgentAutomationSentence"
       data-value={@value}
@@ -133,12 +134,12 @@ defmodule LanternUI.Agent.AutomationSentence do
         class="lui-agent-sentence-parts"
       ><.part
         :for={{part, i} <- Enum.with_index(@parts)}
-        :key={part[:id] || i}
-        id={@id}
+        :key={part[:key] || i}
+        id={part[:key] && @id && "#{@id}-#{part.key}"}
         part={part}
         options={@option}
       /></span><span
-        id={"#{@id}-editor"}
+        id={"#{@root_id}-editor"}
         class="lui-agent-sentence-editor"
         data-tail={@tail}
         contenteditable="plaintext-only"
@@ -149,11 +150,11 @@ defmodule LanternUI.Agent.AutomationSentence do
         aria-description={@placeholder}
         aria-autocomplete="both"
         aria-expanded="false"
-        aria-controls={"#{@id}-options"}
+        aria-controls={"#{@root_id}-options"}
         tabindex="0"
         phx-update="ignore"
       >{@tail}</span><i class="lui-agent-sentence-caret"></i><span
-        id={"#{@id}-ghost"}
+        id={"#{@root_id}-ghost"}
         class="lui-agent-sentence-ghost"
         aria-hidden="true"
         phx-update="ignore"
@@ -163,32 +164,22 @@ defmodule LanternUI.Agent.AutomationSentence do
         aria-hidden="true"
       >{@placeholder}</span></div>
       <div
-        id={"#{@id}-options"}
+        id={"#{@root_id}-options"}
         class="lui-agent-sentence-options"
         role="listbox"
         aria-label={Shared.translate("Suggestions")}
         hidden
       >
         <span class="lui-agent-glide-mark"></span>
-        <div
-          :for={{option, i} <- Enum.with_index(@option)}
-          id={"#{@id}-#{i}"}
-          role="option"
-          aria-selected="false"
-          data-value={option.value}
-          data-after={option[:after]}
-        >
-          <.glyph option={option} />
-          <span phx-no-format><b></b>{option.label}</span>
-          <small>{option[:hint] || kind(option)}</small>
-        </div>
+        <.row :for={{option, i} <- Enum.with_index(@option)} id={@root_id} i={i} option={option} />
       </div>
       <div :if={@on_toggle} class="lui-agent-sentence-foot">
         <span class="lui-agent-sentence-hint" aria-hidden="true">
           {Shared.translate("Tab to complete")}
         </span>
+        <%!-- Both are there from the start, so that turning it on sends only what changes. --%>
         <.button
-          :if={is_nil(@enabled)}
+          hidden={@enabled != nil}
           type="button"
           size="sm"
           variant="solid"
@@ -197,11 +188,32 @@ defmodule LanternUI.Agent.AutomationSentence do
         >
           {Shared.translate("Turn on")}
         </.button>
-        <span :if={!is_nil(@enabled)} class="lui-agent-sentence-switch" data-on={@enabled}>
+        <span hidden={@enabled == nil} class="lui-agent-sentence-switch" data-on={@enabled}>
           {Shared.translate(if @enabled, do: "On", else: "Off")}
-          <.switch id={"#{@id}-switch"} form="" checked={@enabled} aria-label={@title} />
+          <.switch id={@id && "#{@id}-switch"} form="" checked={@enabled} aria-label={@title} />
         </span>
       </div>
+    </div>
+    """
+  end
+
+  attr(:id, :string, required: true)
+  attr(:i, :integer, required: true)
+  attr(:option, :map, required: true)
+
+  # Of its own, so that a generated id is not sent again with the words.
+  defp row(assigns) do
+    ~H"""
+    <div
+      id={"#{@id}-#{@i}"}
+      role="option"
+      aria-selected="false"
+      data-value={@option.value}
+      data-after={@option[:after]}
+    >
+      <.glyph option={@option} />
+      <span phx-no-format><b></b>{@option.label}</span>
+      <small>{@option[:hint] || kind(@option)}</small>
     </div>
     """
   end
@@ -216,7 +228,7 @@ defmodule LanternUI.Agent.AutomationSentence do
     assigns = assign(assigns, :option, option)
 
     ~H"""
-    <.dropdown id={"#{@id}-#{@part.id}"} class="lui-agent-menu lui-agent-sentence-menu">
+    <.dropdown id={@id} class="lui-agent-menu lui-agent-sentence-menu">
       <:toggle>
         <button
           type="button"
@@ -252,17 +264,14 @@ defmodule LanternUI.Agent.AutomationSentence do
 
   # Texts and tags, and the text after the last tag, which is the part to write in.
   defp parse(value, options) do
-    options =
-      for {option, i} <- Enum.with_index(options),
-          into: %{},
-          do: {"{#{option.value}}", {option, i}}
+    options = Map.new(options, &{"{#{&1.value}}", &1})
 
     {parts, _} =
       ~r/\{[^{}]*\}/
       |> Regex.split(value, include_captures: true, trim: true)
       |> Enum.map_reduce(%{}, fn part, seen ->
         case options do
-          %{^part => {option, i}} -> tag_part(option, i, seen)
+          %{^part => option} -> tag_part(option, seen)
           _ -> {%{text: part}, if(part =~ ~r/^{.*}$/, do: count(seen, :all), else: seen)}
         end
       end)
@@ -271,10 +280,10 @@ defmodule LanternUI.Agent.AutomationSentence do
     {Enum.reverse(parts), tail |> Enum.reverse() |> Enum.map_join(& &1.text)}
   end
 
-  # The id is of its option, so that a tag and its open menu stay the same when others come and go.
-  defp tag_part(option, i, seen) do
-    part = %{option: option, n: seen[:all] || 0, id: "tag-#{i}-#{seen[i] || 0}"}
-    {part, seen |> count(:all) |> count(i)}
+  # The key is of its value, so that a tag and its open menu stay when others come and go.
+  defp tag_part(%{value: value} = option, seen) do
+    key = "tag-#{:erlang.phash2({value, seen[value]})}"
+    {%{option: option, n: seen[:all] || 0, key: key}, seen |> count(:all) |> count(value)}
   end
 
   defp kind(option), do: option.kind |> to_string() |> String.capitalize() |> Shared.translate()

@@ -7,10 +7,12 @@ defmodule LanternUI.Agent.AutomationSentenceTest do
   alias LanternUI.Agent.AutomationSentence
 
   defp sentence(attrs \\ []) do
-    assigns = %{__changed__: nil, attrs: [id: "s", on_change: "write"] ++ attrs}
+    {first, attrs} = Keyword.pop(attrs, :first, [])
+    assigns = %{__changed__: nil, first: first, attrs: [id: "s", on_change: "write"] ++ attrs}
 
     ~H"""
     <AutomationSentence.automation_sentence {@attrs}>
+      <:option :for={value <- @first} value={value} label={value} kind="trigger" />
       <:option value="review" label="a review comes in" kind="trigger" after="when" />
       <:option value="order" label="an order ships" kind="trigger" after="when" />
       <:option value="mail" label="send an email" kind="action" after="," hint="Mail">
@@ -45,26 +47,16 @@ defmodule LanternUI.Agent.AutomationSentenceTest do
 
   test "a tag can become another of its kind, and go" do
     html = sentence(value: "{gone} {review} {mail} {order}")
-    menu = fn id -> Floki.find(html, "#s-tag-#{id} [role=menu]") end
+    [review, mail, order] = Floki.find(html, "[role=menu]")
 
-    assert Floki.attribute(menu.("1-0"), "[role=menuitemradio]", "data-to") ==
-             ~w(review order)
-
-    assert Floki.attribute(menu.("1-0"), "[role=menuitemradio]", "aria-checked") ==
-             ~w(false true)
-
-    assert Floki.attribute(menu.("2-0"), "[data-to]", "data-to") == ["mail"]
+    assert Floki.attribute(order, "[role=menuitemradio]", "data-to") == ~w(review order)
+    assert Floki.attribute(order, "[role=menuitemradio]", "aria-checked") == ~w(false true)
+    assert Floki.attribute(mail, "[data-to]", "data-to") == ["mail"]
 
     # The numbers count every tag in the string, also one that has no option.
-    assert menu.("0-0") |> Floki.attribute("[data-tag]", "data-tag") |> Enum.uniq() == [
-             "1"
-           ]
-
-    assert menu.("2-0") |> Floki.attribute("[data-tag]", "data-tag") |> Enum.uniq() == [
-             "2"
-           ]
-
-    assert Floki.attribute(menu.("1-0"), "[role=menuitem][data-tag]", "data-to") == []
+    assert review |> Floki.attribute("[data-tag]", "data-tag") |> Enum.uniq() == ["1"]
+    assert mail |> Floki.attribute("[data-tag]", "data-tag") |> Enum.uniq() == ["2"]
+    assert Floki.attribute(order, "[role=menuitem][data-tag]", "data-to") == []
   end
 
   test "offers every option, with a hint or its kind, and a picture in place of the icon" do
@@ -102,7 +94,7 @@ defmodule LanternUI.Agent.AutomationSentenceTest do
 
     html = sentence(on_toggle: "toggle")
     assert Floki.attribute(html, "#s", "data-on-toggle") == ["toggle"]
-    assert [button] = Floki.find(html, "button.lui-agent-btn:not([disabled])")
+    assert [button] = Floki.find(html, "button.lui-agent-btn:not([disabled], [hidden])")
     assert Floki.text(button) =~ "Turn on"
 
     assert [_] =
@@ -111,10 +103,11 @@ defmodule LanternUI.Agent.AutomationSentenceTest do
                "button.lui-agent-btn[disabled]"
              )
 
-    assert Floki.find(html, "[type=checkbox]") == []
+    assert [_] = Floki.find(html, ".lui-agent-sentence-switch[hidden]")
 
     on = sentence(on_toggle: "toggle", enabled: true)
-    assert Floki.find(on, "button.lui-agent-btn") == []
+    assert [_] = Floki.find(on, "button.lui-agent-btn[hidden]")
+    assert Floki.find(on, ".lui-agent-sentence-switch[hidden]") == []
 
     assert [_] =
              Floki.find(on, ~s([data-on] [type=checkbox][checked][aria-label="New automation"]))
@@ -126,12 +119,13 @@ defmodule LanternUI.Agent.AutomationSentenceTest do
     assert off |> Floki.find(".lui-agent-sentence-switch") |> Floki.text() =~ "Off"
   end
 
-  test "a tag keeps its id when another comes in front, so that an open menu stays with it" do
-    ids =
-      &(sentence(value: &1) |> Floki.attribute(".lui-agent-sentence-parts .lui-dropdown", "id"))
+  test "a tag keeps its id when a tag or an option comes in front, and its menu stays open" do
+    ids = &(&1 |> sentence() |> Floki.attribute(".lui-agent-sentence-parts .lui-dropdown", "id"))
 
-    assert ids.("{order}") == ["s-tag-1-0"]
-    assert ids.("{review} {order} {order}") == ["s-tag-0-0", "s-tag-1-0", "s-tag-1-1"]
+    [order] = ids.(value: "{order}")
+    assert [review, ^order, again] = ids.(value: "{review} {order} {order}")
+    assert Enum.uniq([review, order, again]) == [review, order, again]
+    assert ids.(value: "{order}", first: ["new", "more"]) == [order]
   end
 
   test "is no part of a form around it" do

@@ -2,6 +2,7 @@ import { claimEscape, leaveLayer, reopenLayers, topLayer } from "../js/layer.js"
 import { moveMark } from "./parts.js"
 
 const TAG = /\{([^{}]*)\}/g
+const BUTTON = ".lui-agent-btn:not([hidden])"
 const SHOWN = 5 // options under the sentence
 
 // Whether an option may start after the text `before`.
@@ -108,8 +109,8 @@ export const LanternAgentAutomationSentence = {
     if (!this.away) this.follow()
     reopenLayers(this.el)
     const { held } = this
-    if (held && (!held.isConnected || held.disabled)) {
-      const foot = held.matches(".lui-agent-btn, [type=checkbox]") && this.el.querySelector(".lui-agent-btn:enabled, [type=checkbox]")
+    if (held && (!held.isConnected || held.disabled || held.closest("[hidden]"))) {
+      const foot = held.matches(".lui-agent-btn, [type=checkbox]") && this.el.querySelector(`${BUTTON}:enabled, :not([hidden]) > * > * > [type=checkbox]`)
       ;(foot || this.changed() || this.editor).focus()
     }
     // Its tag was moved.
@@ -289,7 +290,7 @@ export const LanternAgentAutomationSentence = {
     } else if (key === "Enter") {
       done()
       this.flush()
-      this.el.querySelector(".lui-agent-btn")?.click()
+      this.el.querySelector(BUTTON)?.click()
     } else if (key === "Backspace" && getSelection().isCollapsed && this.at() <= this.skip) {
       if (this.skip) return done() // Those words are a tag any moment now.
       if (this.at() || !this.base) return

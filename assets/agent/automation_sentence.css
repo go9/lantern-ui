@@ -64,7 +64,7 @@
 
 .lui-agent-sentence-options { position: relative; margin: 0 0.5rem 0.5rem; padding-top: 0.25rem; border-top: 1px solid var(--lantern-border); animation: lui-agent-fade 160ms var(--lui-agent-ease); }
 .lui-agent-sentence-options [role="option"] { position: relative; display: flex; align-items: center; gap: 0.625rem; height: 2rem; padding: 0 0.6875rem; font-size: var(--lui-agent-text-sm); font-weight: 500; color: var(--lantern-fg-muted); white-space: nowrap; cursor: pointer; }
-.lui-agent-sentence-options [hidden], .lui-agent-sentence-options[hidden] { display: none; }
+.lui-agent-sentence [hidden] { display: none; }
 .lui-agent-sentence-options span { overflow: hidden; text-overflow: ellipsis; }
 .lui-agent-sentence-options b { font-weight: inherit; color: var(--lantern-fg); }
 .lui-agent-sentence-options small { flex: 1; overflow: hidden; text-overflow: ellipsis; text-align: end; font-size: var(--lui-agent-text-2xs); font-weight: 400; color: var(--lantern-fg-subtle); }

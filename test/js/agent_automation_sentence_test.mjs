@@ -19,7 +19,7 @@ const HTML = `<div data-on-change="write" data-on-toggle="toggle" data-value="">
   <div role="listbox" hidden><span class="lui-agent-glide-mark"></span>${OPTIONS.map(
     ([value, label, after], i) => `<div role="option" id="o${i}" data-value="${value}" ${after && `data-after="${after}"`}><i></i><span><b></b>${label}</span><small></small></div>`,
   ).join("")}</div>
-  <button class="lui-agent-btn">Turn on</button><input type="checkbox" checked>
+  <button class="lui-agent-btn">Turn on</button><span class="lui-agent-sentence-switch" hidden><div><label><input type="checkbox" checked></label></div></span>
 </div>`
 
 const sentence = (value, fn) => async () => {
@@ -316,20 +316,23 @@ test("the right arrow takes an option at the end of the text", sentence("", (s) 
 
 test("the focus stays here when the server takes away what had it", sentence("When {review}", (s) => {
   const { document } = s.window
-  s.el.querySelector("[type=checkbox]").remove()
-  const foot = (html) => (s.el.querySelector(".lui-agent-btn, [type=checkbox]").outerHTML = html)
+  const [button, on] = ["button", "span:has([type=checkbox])"].map((el) => s.el.querySelector(el))
   const patch = (fn) => {
     s.hook.beforeUpdate()
     fn()
     s.hook.updated()
   }
-  const button = '<button class="lui-agent-btn">Turn on</button>'
-  s.el.querySelector(".lui-agent-btn").focus()
-  patch(() => foot('<input type="checkbox">'))
+  const enabled = (is) => () => ([button.hidden, on.hidden] = [is, !is])
+  button.focus()
+  patch(enabled(true))
   assert.equal(document.activeElement.type, "checkbox")
-  patch(() => foot(button))
+  s.focus()
+  s.key("Enter")
+  assert.equal(s.sent.length, 0, "there is no button to press")
+  on.querySelector("input").focus()
+  patch(enabled(false))
   assert.equal(document.activeElement.className, "lui-agent-btn")
-  patch(() => (s.el.querySelector(".lui-agent-btn").disabled = true))
+  patch(() => (button.disabled = true))
   assert.equal(document.activeElement, s.editor)
 
   const parts = s.el.querySelector(".lui-agent-sentence-parts")
