@@ -184,20 +184,43 @@ defmodule LanternUI.TreeTest do
       assert html =~ "failed"
     end
 
-    test "empty slot renders inside the tree when there are no items" do
+    test "the empty slot replaces the tree, which must not be empty" do
       html =
         render(fn assigns ->
           ~H"""
-          <Tree.tree id="empty" label="Sources">
+          <Tree.tree id="empty" label="Sources" data-testid="t">
             <:empty><span class="empty-copy">No sources</span></:empty>
           </Tree.tree>
           """
         end)
 
-      assert html =~ ~s(role="tree")
-      assert html =~ ~s(class="lui-tree-empty")
-      assert html =~ "No sources"
-      refute html =~ ~s(role="treeitem")
+      root = html |> Floki.parse_fragment!() |> Floki.find("#empty")
+      assert Floki.attribute(root, "class") == ["lui-tree lui-tree-empty"]
+      assert Floki.attribute(root, "data-testid") == ["t"]
+      assert Floki.text(root) =~ "No sources"
+      refute html =~ "role="
+      refute html =~ "phx-hook"
+    end
+
+    test "only a tree with no current item is a tab stop itself, until the hook takes over" do
+      tab_stops = fn current ->
+        render(
+          fn assigns ->
+            ~H"""
+            <Tree.tree :let={t} id="x" label="X" current_id={@current} expanded_ids={nil}>
+              <Tree.tree_item tree={t} id="a" label="A" disabled={nil} state={nil} />
+            </Tree.tree>
+            """
+          end,
+          %{current: current}
+        )
+        |> Floki.parse_fragment!()
+        |> Floki.find("[tabindex='0']")
+        |> Enum.flat_map(&Floki.attribute(&1, "id"))
+      end
+
+      assert tab_stops.(nil) == ["x"]
+      assert tab_stops.("a") == ["a"]
     end
 
     test "consumer classes merge base-first and rest attrs pass through" do

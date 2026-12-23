@@ -144,7 +144,7 @@ defmodule LanternUI.Components.Stat do
     else
       Deprecated.once(
         :stat_href,
-        ~s|LanternUI stat_card/1: href="/#{path}" navigates inside the LiveView only until 1.0; use navigate instead|
+        ~s|stat_card/1: href="/#{path}" navigates inside the LiveView only until 1.0; use navigate instead|
       )
 
       assign(assigns, navigate: assigns.href, href: nil)

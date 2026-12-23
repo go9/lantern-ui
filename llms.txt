@@ -151,7 +151,7 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.DiffViewer
 
-- `diff_viewer/1` — Line diff of two texts, unified or side by side.
+- `diff_viewer/1` — Renders the changes from `old` to `new`.
 
 ### LanternUI.Components.Dropdown
 
@@ -449,8 +449,8 @@ their replacement. Full attribute tables are in llms-full.txt.
 
 ### LanternUI.Components.Tree
 
-- `tree/1` — Accessible nested tree for environments and source choosers.
-- `tree_item/1` — One node in a tree.
+- `tree/1` — Renders the tree.
+- `tree_item/1` — Renders one node.
 
 ### LanternUI.Components.Waterfall
 

@@ -86,6 +86,15 @@ test("with no current item the first enabled one is the tab stop", () => {
   assert.deepEqual([...m.document.querySelectorAll('[tabindex="0"]')].map((el) => el.id), ["prod-api"])
 })
 
+test("the root's own tab stop goes once the items take over, and again after a patch", () => {
+  const m = mount(TREE.replace('id="tree"', 'id="tree" tabindex="0"'))
+  const root = $(m, "#tree")
+  assert.equal(root.hasAttribute("tabindex"), false)
+  root.setAttribute("tabindex", "0") // LiveView restores the server markup
+  m.hook.updated()
+  assert.equal(root.hasAttribute("tabindex"), false)
+})
+
 test("arrows, Home, and End move roving focus without pushing select", () => {
   const m = mount()
   $ (m, "#prod-api").focus()
