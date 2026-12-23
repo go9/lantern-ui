@@ -326,10 +326,9 @@ defmodule LanternUI.Components.DataTable do
       phx-hook={(@checkboxes? || (@row_click && !@row_navigate && !@row_patch)) && "LanternRowClick"}
       {@rest}
     >
-      {overview(assigns)}
       {header(assigns)}
+      {overview(assigns)}
       {if toolbar?(assigns), do: toolbar(assigns)}
-      {selection_bar(assign(assigns, :selected, selected_count(assigns)))}
       {body(assigns)}
       <div
         :if={@empty? && (@empty != [] || @placeholder == [] || @view != "table")}
@@ -338,6 +337,7 @@ defmodule LanternUI.Components.DataTable do
         {render_slot(@empty)}
         <EmptyState.empty_state :if={@empty == []} icon="inbox" title="Nothing here yet" />
       </div>
+      {selection_bar(assigns)}
       <%!-- Also on a single page: the number of results says that nothing is missing. --%>
       <Pagination.pagination
         :if={@pagination && !@empty?}
@@ -801,6 +801,8 @@ defmodule LanternUI.Components.DataTable do
     """
   end
 
+  # Under the rows, so that they stay in place when it comes. Rows that a filter hides are not
+  # there to act on.
   defp selection_bar(assigns) do
     ~H"""
     <div :if={@selected > 0 && !@empty?} class="lui-dt-bulkbar">
@@ -1353,7 +1355,7 @@ defmodule LanternUI.Components.DataTable do
 
   defp arrow("ascending"), do: "↑"
   defp arrow("descending"), do: "↓"
-  defp arrow("none"), do: ""
+  defp arrow("none"), do: "↕"
 
   defp order(params, meta) do
     [by, directions] =

@@ -96,7 +96,7 @@ defmodule LanternUI.DataTableTest do
       assert text(doc, "h2") == ["People"]
       assert text(doc, ".lui-dt-header p") == ["All of them"]
       assert text(doc, ".lui-dt-header-actions") == ["Invite"]
-      assert text(doc, "th") == ["Name ↑", "Age"]
+      assert text(doc, "th") == ["Name ↑", "Age ↕"]
       assert text(doc, "tbody tr") == ["Ada 36", "Alan 41"]
 
       assert text(doc, "td.lui-td-num") == ["36", "41"]
@@ -137,7 +137,7 @@ defmodule LanternUI.DataTableTest do
           row_action: [entry(:row_action, [], &"menu #{&1.id}")]
         )
 
-      assert ["Details", "", "Name ↑", "Age", "Actions"] = text(doc, "th")
+      assert ["Details", "", "Name ↑", "Age ↕", "Actions"] = text(doc, "th")
       assert Floki.attribute(doc, "th input", "aria-label") == ["Select all on page"]
       assert text(doc, "td.lui-td-actions") == ["menu 1", "menu 2"]
     end
@@ -806,6 +806,12 @@ defmodule LanternUI.DataTableTest do
       end
     end
 
+    test "the bar comes after the rows, and not when a filter hides them all" do
+      doc = selecting(selected_ids: [1])
+      assert [_] = Floki.find(doc, ".lui-table-wrap ~ .lui-dt-bulkbar")
+      assert Floki.find(selecting(rows: [], selected_ids: [1]), ".lui-dt-bulkbar") == []
+    end
+
     test "everything can be selected, except some" do
       doc =
         selecting(
@@ -1061,6 +1067,11 @@ defmodule LanternUI.DataTableTest do
 
     assert Floki.attribute(doc, "#m", "data-x") == ["1"]
     assert text(doc, "#m [data-part=content] button") == ["Edit"]
+  end
+
+  test "the title is over the overview" do
+    doc = doc(title: "People", overview: [entry(:overview)])
+    assert [_] = Floki.find(doc, ".lui-dt-header + #t-overview")
   end
 
   test "a card is a link, or runs a command, like a row" do

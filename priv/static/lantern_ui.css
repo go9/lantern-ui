@@ -1825,7 +1825,7 @@
 /* ── Table ── */
 /* Positioned, so hidden labels in the cells stay inside the scroller. */
 .lui-table-wrap { border: 1px solid var(--lantern-border); border-radius: var(--lui-table-radius, var(--lantern-radius));
-  overflow-x: auto; background: var(--lui-table-bg, var(--lantern-surface-raised));
+  overflow-x: auto; overflow-y: clip; background: var(--lui-table-bg, var(--lantern-surface-raised));
   box-shadow: var(--lui-table-shadow, none); container-type: inline-size; position: relative; }
 /* The edge that hides more columns fades out. A table that fits has no fade. */
 @property --lui-fade-start { syntax: "<length>"; inherits: false; initial-value: 0px; }
@@ -1862,7 +1862,6 @@
 .lui-td-num, .lui-th-num { text-align: right; font-variant-numeric: tabular-nums; }
 /* The arrow of a sorted column goes before the title, so titles line up with their numbers. */
 .lui-th-num .lui-th-sort { flex-direction: row-reverse; }
-.lui-th-num .lui-th-sort-icon:empty { display: none; }
 .lui-tr-placeholder,
 .lui-tr-placeholder:hover { background: transparent; }
 .lui-td-placeholder {
@@ -2016,10 +2015,12 @@
 .lui-dt-title { font-size: 0.95rem; font-weight: 650; letter-spacing: -0.01em; margin: 0;
   color: var(--lantern-fg); }
 .lui-dt-header-actions { display: flex; align-items: center; gap: 0.5rem; }
-.lui-dt-bulkbar { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem;
-  padding: 0.4rem var(--lui-table-cell-px, 0.7rem); border-bottom: 1px solid var(--lantern-border); }
-.lui-dt-bulkcount { font-size: var(--lantern-text-sm); font-weight: 600;
-  margin-right: 0.25rem; font-variant-numeric: tabular-nums; }
+/* At the bottom of the window while the table is longer than that. */
+.lui-dt-bulkbar { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; position: sticky; bottom: 0; z-index: 3;
+  padding: 0.4rem var(--lui-table-cell-px, 0.7rem); border-top: 1px solid var(--lantern-border);
+  background: var(--lantern-surface-raised); }
+.lui-dt-bulkcount { font-size: var(--lantern-text-sm); font-weight: 600; font-variant-numeric: tabular-nums; }
+.lui-dt-bulkactions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-left: auto; }
 .lui-th-check, .lui-td-check { width: 2rem; text-align: center; }
 .lui-th-actions, .lui-td-actions { width: 2.25rem; text-align: right; }
 .lui-td-actions { white-space: nowrap; }
@@ -2031,8 +2032,9 @@
   text-decoration: none; cursor: pointer; }
 .lui-th-sort:hover { color: var(--lantern-fg); }
 .lui-th-sort-icon { color: var(--lantern-accent); font-size: 0.85em; min-width: 0.7em; }
+[aria-sort="none"] .lui-th-sort-icon { color: var(--lantern-fg-subtle); }
 .lui-dt-empty { padding: 2rem 1rem; }
-.lui-dt-pagination { flex-wrap: wrap; justify-content: flex-end; row-gap: 0.5rem; padding: 0.55rem var(--lui-table-cell-px, 0.7rem);
+.lui-dt-pagination { position: relative; z-index: 4; flex-wrap: wrap; justify-content: flex-end; row-gap: 0.5rem; padding: 0.55rem var(--lui-table-cell-px, 0.7rem);
   border-top: 1px solid var(--lantern-border); }
 
 /* ── Stat cards / data table chrome ── */
@@ -2087,14 +2089,8 @@
 .lui-dt-search input { flex: 1; border: none; background: none; outline: none;
   font: inherit; font-size: var(--lui-control-font-md); color: var(--lantern-fg); }
 .lui-dt-search input::placeholder { color: var(--lantern-fg-subtle); }
-/* Grid view. The tile keeps its border — it is the thing being bounded — but
-   loses the raised fill and shadow so it reads as an index entry rather than
-   a floating panel. The wrapper's own outline is dropped in the [data-view]
-   rules below, so there is one box per item instead of a box around boxes.
-   align-content: start is load-bearing. In fill mode the grid gets a definite
-   height from the page, and grid's default `normal` align-content behaves as
-   `stretch` — which inflates the auto rows to fill it, so a 107px tile became
-   244px and any mt-auto footer floated ~114px below its content. */
+/* Without `align-content: start` the cards stretch to the height of a table that fills
+   the page. */
 .lui-dt-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
   gap: 0.5rem; align-content: start; padding: var(--lui-table-cell-px, 0.7rem); }
 .lui-dt-card { display: flex; align-items: flex-start; gap: 0.5rem;
@@ -2125,7 +2121,8 @@
 /* Separators only between rows (no leading or trailing rule) */
 .lui-dt-list-row + .lui-dt-list-row { border-top: 1px solid var(--lantern-border); }
 .lui-dt-list-row { display: flex; align-items: center; gap: 1rem; min-width: 0;
-  min-height: 2.5rem; padding: 0.45rem 0.15rem; box-sizing: border-box; }
+  min-height: 2.5rem; padding: 0.45rem var(--lui-table-cell-px, 0.7rem); box-sizing: border-box; }
+.lui-datatable-flush .lui-dt-list-row { padding-inline: 0.15rem; }
 /* Same class of bug as .lui-list-row[hidden]: author `display: flex` beats UA [hidden]. */
 .lui-dt-list-row[hidden] { display: none; }
 .lui-dt-list-row:hover { background: var(--lantern-surface-hover); }
@@ -2146,7 +2143,7 @@
 
 /* ── Data table card shell ── */
 .lui-datatable { border: 1px solid var(--lantern-border); border-radius: var(--lui-table-radius, var(--lantern-radius-lg));
-  background: var(--lui-table-bg, var(--lantern-surface-raised)); overflow: hidden;
+  background: var(--lui-table-bg, var(--lantern-surface-raised)); overflow: clip;
   box-shadow: var(--lui-table-shadow, var(--lantern-shadow)); }
 /* A table inside a card is part of that card: no second box (no card-in-card). */
 .lui-card .lui-datatable { border: 0; border-radius: 0; box-shadow: none; }
@@ -2191,11 +2188,12 @@
 .lui-dt-chromerow .lui-btn[data-variant="outline"] { box-shadow: none; }
 @media (max-width: 40rem) {
   .lui-dt-chromerow { justify-content: flex-start; }
-  .lui-dt-quickfilters { order: 0; flex: 1 0 100%; }
-  .lui-dt-chips { order: 1; flex: 1 0 100%; }
-  .lui-dt-search { order: 1; flex: 1 0 100%; width: 100%; min-width: 0; }
+  .lui-dt-chromerow > * { order: 1; }
+  .lui-dt-chromerow > :is(.lui-dt-quickfilters, .lui-dt-chips) { order: 0; flex: 1 0 100%; }
+  /* The search shares its line with the button that expands the table. */
+  .lui-dt-chromerow > .lui-dt-search { order: 0; flex: 1 0 calc(100% - 3rem); min-width: 0; }
+  .lui-dt-search ~ :has([data-part="expand"]) { order: 0; }
   .lui-dt-search input { width: 100%; min-width: 0; }
-  .lui-dt-chromerow > .lui-popover { order: 2; flex: none; }
   .lui-dt-spacer { display: none; }
 }
 .lui-datatable .lui-table-wrap { border: none; border-radius: 0; }
@@ -2214,7 +2212,6 @@
 .lui-datatable .lui-tr-selected:has(+ .lui-tr-selected) .lui-td {
   border-bottom-color: transparent;
 }
-.lui-datatable .lui-tr .lui-td { border-radius: 0; }
 /* The row a link pointed at (data_table current_id): a soft tint and an accent edge. */
 .lui-datatable .lui-row-current .lui-td {
   background: color-mix(in oklab, var(--lantern-accent) 8%, var(--lantern-surface));
@@ -2231,17 +2228,28 @@
    colour as the segmented tabs sitting rounded and inset directly above it. The
    hairline under it already says "header", and every other chrome row here —
    the toolbar, the bulk bar, the pagination — is a hairline and nothing else.
-   The surface is stated rather than dropped because in fill mode the header is
-   sticky and rows must not show through it. */
+   The surface is stated rather than dropped because the header is sticky and rows
+   must not show through it. */
 .lui-datatable .lui-th { background: var(--lui-table-head-bg, var(--lantern-surface-raised)); }
+@media screen {
+  /* It stops under the bars of the page that stick too. A browser without `overflow-y: clip`
+     beside a sideways scroll leaves it in place. */
+  .lui-datatable > .lui-table-wrap > .lui-table > .lui-thead .lui-th { position: sticky;
+    top: var(--lui-table-top, var(--lui-shell-appbar-offset, 0px)); z-index: 2; }
+  /* No rows between the header, or the selection, and the edge of the page. The frame clips both. */
+  .lui-datatable > .lui-table-wrap > .lui-table > .lui-thead .lui-th::before, .lui-dt-bulkbar::after {
+    content: ""; position: absolute; bottom: 100%; inset-inline: 0; height: 100vh; background: inherit; }
+  .lui-dt-bulkbar::after { inset-block: 100% auto; }
+}
+.lui-top { --lui-table-top: var(--lantern-top-shell-h); }
+.lui-app-main:has(> .lui-app-breadcrumb) { --lui-table-top: max(2.5rem, var(--lui-shell-appbar-offset)); }
+.lui-page-shell { --lui-table-top: calc(var(--lui-shell-appbar-offset, 0px) + var(--lui-topline-h)); }
+.lui-page-shell:has(> .lui-action-bar) { --lui-table-top: calc(var(--lui-shell-appbar-offset, 0px) + var(--lui-shell-h)); }
+.lui-page-shell-strip { --lui-table-top: calc(var(--lui-shell-appbar-offset, 0px) + var(--lui-strip-h)); }
+.lui-datatable-fill, .lui-datatable-expanded, [role="dialog"], [role="alertdialog"] { --lui-table-top: 0px; }
 
-/* Fill mode (`<.data_table fill>`): the datatable stretches to its flex parent's
-   height, the rows area becomes the vertical scroll region, and the overview /
-   header / chrome / pagination stay pinned and always visible. Opt-in so the
-   default table keeps its natural content height. Only `.lui-table-wrap` used
-   to scroll, so a long list grew with its rows and pushed pagination below
-   the fold. List and cards take the same remaining-height + internal-scroll
-   contract as the table wrap. */
+/* Fill mode (`<.data_table fill>`): takes the height that its flex parent has left, and
+   only the rows scroll. */
 .lui-datatable-fill {
   display: flex;
   flex-direction: column;
@@ -2296,40 +2304,8 @@
     --lui-table-expand-top: calc(var(--lui-appbar-h) + var(--lui-strip-h) + var(--lui-page-gap));
   }
 }
-/* In fill mode the root is a bounded flex column; clip list/card content so it
-   cannot paint past the pinned pagination. */
-.lui-datatable-fill[data-view="list"],
-.lui-datatable-fill[data-view="cards"] {
-  overflow: hidden;
-}
-/* In fill mode the wrap is the scroll region, so the column header would scroll
-   away with the rows. Pin it. `.lui-table` uses border-collapse: collapse, and a
-   collapsed border belongs to the TABLE rather than to the cell, so it does not
-   travel with a sticky th — the hairline is redrawn as an inset shadow, which
-   does. The cell's own bottom border has to go with it: left in place it kept
-   painting one pixel below the shadow, and the header ended up underlined at
-   twice the weight of every row divider beneath it. It is zeroed by colour
-   rather than by `none` so collapsed-border resolution still picks this edge
-   and a neighbour's border cannot surface in its place. The th carries an
-   opaque surface, so rows cannot show through it. */
-.lui-datatable-fill > .lui-table-wrap .lui-th {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  border-bottom-color: transparent;
-  box-shadow: inset 0 -1px 0 var(--lantern-border);
-}
-
-/* Flush (`<.data_table flush>`): the de-panelling the list and card views get
-   from their data-view, for the TABLE view, which has no such hook. Border,
-   radius, shadow and raised surface go; the header, toolbar, bulk bar, cells and
-   pagination come out to the page gutter, so the table reads as the page rather
-   than as a card sitting on it. The rows have to move with the chrome, or the
-   first column starts 0.7rem inside a header that starts at 0 and the left edge
-   reads as a misprint — but only the OUTER edges are zeroed, since the padding
-   between columns is doing real work. Every selector is doubled up on
-   `.lui-datatable` because it has to outrank the panel rules above, which are
-   written against that class and come later in this sheet. */
+/* Flush (`<.data_table flush>`): no frame, and everything starts at the edge of the page.
+   The doubled class outranks the frame rules above. */
 .lui-datatable.lui-datatable-flush { border: none; border-radius: 0;
   background: transparent; box-shadow: none; overflow: visible; }
 .lui-datatable.lui-datatable-flush .lui-dt-header,
@@ -2339,23 +2315,15 @@
 /* Cell padding gives the first and last columns room to breathe while the table
    edge stays aligned with the overview, toolbar, and pagination. */
 .lui-datatable.lui-datatable-flush { --lui-dt-cell-inset: 0.6rem; }
-.lui-datatable.lui-datatable-flush .lui-table-wrap {
-  margin-inline: 0;
-}
 .lui-datatable.lui-datatable-flush .lui-th:first-child,
 .lui-datatable.lui-datatable-flush .lui-td:first-child { padding-left: var(--lui-dt-cell-inset); }
 .lui-datatable.lui-datatable-flush .lui-th:last-child,
 .lui-datatable.lui-datatable-flush .lui-td:last-child { padding-right: var(--lui-dt-cell-inset); }
 .lui-datatable.lui-datatable-flush .lui-dt-cards { padding: 0.75rem 0 0; }
 
-/* The wrap carries the raised surface that makes a standalone table a panel, and
-   flush takes the panel away — so left alone it stays a hard-cornered raised
-   rectangle bleeding to the page gutter, which is the slab flush exists to get
-   rid of. Give the page back its own surface. The header cell cannot simply go
-   transparent with it: in fill mode it is sticky and rows scroll underneath, so
-   it is painted in that same page surface instead, opaque and invisible. */
+/* The sticky parts stay opaque, in the color of the page. */
 .lui-datatable.lui-datatable-flush .lui-table-wrap { background: transparent; }
-.lui-datatable.lui-datatable-flush .lui-th { background: var(--lantern-surface); }
+.lui-datatable.lui-datatable-flush :is(.lui-th, .lui-dt-bulkbar) { background: var(--lantern-surface); }
 .lui-dt-filtertext { box-sizing: border-box; width: 100%; min-width: 0; padding: 0 var(--lui-control-px-sm);
   border: 1px solid var(--lantern-border); border-radius: var(--lui-control-radius);
   background: var(--lantern-surface); color: var(--lantern-fg); font: inherit; font-size: var(--lui-control-font-md); }
@@ -4919,7 +4887,6 @@ a.lui-waterfall-lane-inner:focus-visible {
   .lui-datatable .lui-table-wrap,
   .lui-datatable .lui-dt-list,
   .lui-datatable .lui-dt-cards { flex: none; overflow: visible; }
-  .lui-datatable .lui-th { position: static; }
   .lui-datatable .lui-table { width: 100%; }
   .lui-datatable .lui-thead { display: table-header-group; }
   .lui-datatable .lui-tr { break-inside: avoid; page-break-inside: avoid; }
