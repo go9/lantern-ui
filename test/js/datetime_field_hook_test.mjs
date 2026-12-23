@@ -455,3 +455,54 @@ test("the parts bring up the number keys of a phone, and speak the language of t
   assert.equal(m.input.validationMessage, "Bitte alles ausfüllen.")
   m.unmount()
 })
+
+function paste(m, key, text) {
+  m.part(key).focus()
+  const event = new m.window.Event("paste", { bubbles: true, cancelable: true })
+  event.clipboardData = { getData: () => text }
+  m.part(key).dispatchEvent(event)
+  assert.equal(event.defaultPrevented, true)
+}
+
+const DMY = ["day", "month", "year"]
+for (const [mode, keys, text, value] of [
+  ["date", DATE, "2027-03-15", "2027-03-15"],
+  ["date", DATE, " 03/15/2027 ", "2027-03-15"],
+  ["date", DATE, "3/5/27", "2027-03-05"],
+  ["date", DATE, "03152027", "2027-03-15"],
+  ["date", DATE, "2027-03-15T14:30:00Z", "2027-03-15"],
+  ["date", DMY, "15.03.2027", "2027-03-15"],
+  ["date", DMY, "2027-03-15", "2027-03-15"],
+  ["datetime", [...DATE, ...TIME], "2027-03-15T14:30:05.123456", "2027-03-15T14:30:05.123"],
+  ["datetime", [...DATE, ...TIME], "2027-03-15T14:30:00+02:00", "2027-03-15T14:30:00.000"],
+  ["datetime", [...DATE, ...TIME], "03/15/2027, 02:30 PM", "2027-03-15T14:30:00.000"],
+  ["datetime", [...DATE, ...CLOCK], "03/15/2027 12:30 a.m.", "2027-03-15T00:30:00.000"],
+  ["time", TIME, "14:30", "14:30:00.000"],
+  ["time", CLOCK, "2:30 pm", "14:30:00.000"],
+  ["time", TIME, "1430", "14:30:00.000"],
+  ["time", TIME, "2027-03-15T14:30:00.000", "14:30:00.000"],
+])
+  test(`pasting ${text} into a ${mode} that starts with ${keys[0]}`, () => {
+    const m = mount("", mode, keys)
+    paste(m, keys[1], text)
+    assert.equal(m.input.value, value)
+    assert.deepEqual(m.heard, [`input due ${value}`, `change due ${value}`])
+    m.unmount()
+  })
+
+test("pasted text that is no date changes nothing, a lone number fills its part", () => {
+  const m = mount("2026-12-24")
+  for (const text of ["", "soon", "15/03/2027", "2027-02-30", "12/2027", "-1", "20270315x"]) paste(m, "month", text)
+  assert.equal(m.shown(), "12 24 2026")
+  assert.deepEqual(m.heard, [])
+  paste(m, "day", "15")
+  assert.equal(m.input.value, "2026-12-15")
+  paste(m, "year", "2030")
+  assert.equal(m.input.value, "2030-12-15")
+  m.unmount()
+
+  const at = mount("2026-12-24T08:45:00.000", "datetime")
+  paste(at, "day", "2027-03-15")
+  assert.equal(at.input.value, "2027-03-15T08:45:00.000")
+  at.unmount()
+})

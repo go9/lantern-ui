@@ -206,6 +206,7 @@ export const LanternDatetimeField = {
         if (type === "input") this.type(e.target)
       })
     this.el.addEventListener("keydown", (e) => this.key(e))
+    this.el.addEventListener("paste", (e) => this.paste(e))
     this.el.addEventListener("focusin", ({ target }) => {
       // The label, a failed validation and JS.focus all lead here.
       if (target === this.input) (this.parts().find((part) => !part.value) || this.parts()[0]).focus()
@@ -271,6 +272,10 @@ export const LanternDatetimeField = {
     return [...this.el.querySelectorAll("[data-key]")]
   },
 
+  dateKeys() {
+    return this.parts().map((part) => part.dataset.key).filter((key) => /month|day|year/.test(key))
+  },
+
   part() {
     return this.parts().find((part) => part.dataset.key === this.at)
   },
@@ -296,6 +301,49 @@ export const LanternDatetimeField = {
     const [, hour, minute, second, millisecond] =
       /^(2[0-3])([0-5]\d)(?:([0-5]\d)(\d{3})?)?$/.exec(this.digits) || []
     if (hour) this.commit({ ...this.values, hour, minute, second, millisecond })
+  },
+
+  // Takes "2027-03-15T14:30", the format on show, and both without separators. Text that is no
+  // date changes nothing.
+  paste(e) {
+    if (!e.target.dataset.key) return
+    e.preventDefault()
+    let text = e.clipboardData.getData("text").trim().replace(/(Z|[+-]\d\d:\d\d)$/, "")
+    const time = this.el.dataset.mode === "time"
+    if (time) text = text.replace(/^\d{4}-\d\d-\d\d\D/, "")
+    let groups = text.match(/\d+/g) || []
+    const date = groups[0]?.length === 4 ? ["year", "month", "day"] : this.dateKeys()
+    const keys = [...(time ? [] : date), "hour", "minute", "second", "millisecond"]
+    const enough = time ? 2 : 3
+
+    if (groups.length === 1 && text.length > (time ? 2 : 4)) {
+      let at = 0
+      groups = keys.map((key) => text.slice(at, (at += DATE_PARTS[key][2]))).filter(Boolean)
+    }
+    if (groups.length < enough) {
+      if (!/^\d+$/.test(text)) return
+      e.target.value = text // one part
+      return this.type(e.target)
+    }
+
+    const values = {}
+    keys.slice(0, this.el.dataset.mode === "date" ? 3 : groups.length).forEach((key, i) => (values[key] = groups[i]))
+    if (values.year?.length === 2) values.year = `20${values.year}`
+    if (values.hour) {
+      const [, half] = /([ap])\.?m/i.exec(text) || []
+      if (half) values.hour = String((values.hour % 12) + (/p/i.test(half) ? 12 : 0))
+      values.minute ||= "00"
+      values.second ||= "00"
+      values.millisecond = (values.millisecond || "").padEnd(3, "0").slice(0, 3)
+    }
+    for (const key in values) {
+      const [min, max] = key === "hour" ? [0, 23] : DATE_PARTS[key]
+      if (!(values[key] >= min && values[key] <= max)) return
+    }
+    if (values.day > daysIn(+values.year, +values.month)) return
+    if (values.hour) Object.assign(values, onClock(values.hour, this.twelve))
+    this.commit({ ...this.values, ...values })
+    e.target.select()
   },
 
   // Smallest, largest and digits of a part.
@@ -392,8 +440,7 @@ export const LanternDatetimeField = {
     }
     this.values = values
     // A typed 29 may come before its leap year, so the day waits for the last part of the date.
-    const dates = this.parts().map((part) => part.dataset.key).filter((key) => /month|day|year/.test(key))
-    if (!typed || !dates.slice(0, -1).includes(this.at)) values.day = this.realDay()
+    if (!typed || !this.dateKeys().slice(0, -1).includes(this.at)) values.day = this.realDay()
     // A typed 12:30 is after noon, a typed 8:45 before it.
     if (this.twelve && values.hour && !values.meridiem) values.meridiem = values.hour === "12" ? "PM" : "AM"
 
