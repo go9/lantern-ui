@@ -29,7 +29,7 @@ import {
   syncInputFormAssociation,
 } from "./bridge.js"
 
-import { floating, markLayerPositioned, prepareLayerPositioning, syncLayer } from "../layer.js"
+import { floating, isComposing, markLayerPositioned, prepareLayerPositioning, syncLayer } from "../layer.js"
 const SCOPE = "select"
 
 const part = (name) => `[data-scope="${SCOPE}"][data-part="${name}"]`
@@ -226,6 +226,7 @@ export const LanternZagSelect = createZagLiveHook({
     }
     dom.add("pointerdown", prepareOpen, true)
     dom.add("keydown", (event) => {
+      if (isComposing(event)) return event.stopPropagation()
       if (["Enter", " ", "ArrowDown"].includes(event.key)) prepareOpen(event)
       // In the search box these keys edit the text. Zag would choose or move with them.
       if (event.target === component.searchInput && [" ", "Home", "End"].includes(event.key)) event.stopPropagation()

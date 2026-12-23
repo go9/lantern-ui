@@ -15,7 +15,7 @@
 // (viewBox coordinates) and paints the hover layer. No chart library, no React.
 
 import { computePosition, flip, offset, shift, size, autoUpdate } from "@floating-ui/dom"
-import { claimEscape, enterLayer, leaveLayer, topLayer, FLOATING } from "./layer.js"
+import { claimEscape, enterLayer, isComposing, leaveLayer, topLayer, FLOATING } from "./layer.js"
 import { installBehaviours } from "./behaviours.js"
 
 export { installBehaviours }
@@ -697,7 +697,7 @@ function onDismiss(el, cb, { anchor = null } = {}) {
   // Window capture runs before Zag's own listener. preventDefault marks the key
   // as used: Zag and the other layers then leave it alone.
   const onKey = (e) => {
-    if (e.key !== "Escape" || e.isComposing || e.defaultPrevented) return
+    if (e.key !== "Escape" || isComposing(e) || e.defaultPrevented) return
     const top = topLayer()
     if (top && top !== el && !top.contains(el)) return
     e.preventDefault()
@@ -1828,7 +1828,7 @@ const LanternAutocomplete = {
   },
 
   onKey(e) {
-    if (e.target !== this.input || e.isComposing) return
+    if (e.target !== this.input || isComposing(e)) return
     const step = { ArrowDown: 1, ArrowUp: -1 }[e.key]
     if (step) {
       e.preventDefault()
@@ -2756,7 +2756,7 @@ const LanternCommand = {
   },
 
   onKey(e) {
-    if (!this.open) return
+    if (!this.open || isComposing(e)) return
     const items = this.items()
     switch (e.key) {
       case "ArrowDown":

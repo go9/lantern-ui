@@ -121,6 +121,15 @@ describe("choosing", () => {
     assert.deepEqual(h.marked(), ["Ada"])
   })
 
+  test("Enter that ends a composed word chooses nothing", () => {
+    const h = mount()
+    type(h.part("input"), "al")
+    keydown(h.part("input"), "Enter", { isComposing: true })
+    keydown(h.part("input"), "Enter", { keyCode: 229 })
+    assert.deepEqual(h.events, [])
+    assert.ok(h.isOpen())
+  })
+
   test("Enter with a closed list submits the form", () => {
     const h = mount()
     assert.equal(keydown(h.part("input"), "Enter").defaultPrevented, false)

@@ -299,6 +299,16 @@ describe("keyboard", () => {
     assert.deepEqual(activeValues(h), ["t-2"])
   })
 
+  test("Enter that ends a composed word runs nothing", () => {
+    const h = mount()
+    open(h)
+    keydown(h.input, "ArrowDown")
+    keydown(h.input, "Enter", { isComposing: true })
+    keydown(h.input, "Enter", { keyCode: 229 })
+    assert.deepEqual(h.pushEvent, [])
+    assert.equal(h.el.hidden, false)
+  })
+
   test("Home and End jump to the ends", () => {
     const h = mount()
     open(h)

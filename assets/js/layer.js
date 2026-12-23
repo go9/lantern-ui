@@ -55,6 +55,10 @@ function raiseToasts() {
   }
 }
 
+// The key belongs to the text an input method is composing. Safari sends the Enter that ends it
+// after the composition, with this key code.
+export const isComposing = (event) => event.isComposing || event.keyCode === 229
+
 // Open panels in opening order, so one Escape closes only the last one.
 // Tooltips and toasts never own the key.
 let openLayers = []

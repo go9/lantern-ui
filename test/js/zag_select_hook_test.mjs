@@ -155,9 +155,11 @@ async function pick(el, value) {
   await sleep()
 }
 
+/** A key is its name, or an object with more about the event. */
 async function press(ctx, target, ...keys) {
   for (const key of keys) {
-    target.dispatchEvent(new ctx.window.KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }))
+    const init = typeof key === "string" ? { key } : key
+    target.dispatchEvent(new ctx.window.KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init }))
     await sleep()
   }
 }
@@ -340,6 +342,14 @@ describe("search", () => {
     assert.deepEqual(chosen(ctx.el), ["12"])
     assert.equal(ctx.search.value, "", "the next opening starts with every option")
     assert.deepEqual(visible(ctx.el), ["1", "120", "12"])
+  })
+
+  test("Enter that ends a composed word chooses nothing", async () => {
+    const ctx = await places()
+    await type(ctx, "garage")
+    await press(ctx, ctx.search, { key: "Enter", isComposing: true }, { key: "Enter", keyCode: 229 })
+    assert.deepEqual(chosen(ctx.el), [])
+    assert.ok(isOpen(ctx.el))
   })
 
   test("says when nothing matches", async () => {
