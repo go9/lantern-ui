@@ -129,6 +129,7 @@ defmodule LanternUI do
     message_scroller: LanternUI.Components.MessageScroller,
     message_scroller_item: LanternUI.Components.MessageScroller,
     kbd: LanternUI.Components.Kbd,
+    flow_canvas: LanternUI.Components.FlowCanvas,
     topology_svg: LanternUI.Components.TopologySvg,
     tree: LanternUI.Components.Tree,
     status_trail: LanternUI.Components.StatusTrail,

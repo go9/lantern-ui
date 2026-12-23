@@ -39,6 +39,7 @@ All notable changes to this project are documented here. The format follows
 - Agent: `loading_state` and `thinking` show what goes on, with the texts `shimmer`, `entity_chip` and `pill`.
 - The preset `beautiful` for a whole app, light and dark: `data-lantern-theme="beautiful"`. It is in the CSS of `LanternUI.Agent`.
 - 21 variables for the look of buttons, fields, panels, navigation and labels, such as `--lui-button-radius`. See `docs/theming.md`.
+- `flow_canvas`: boxes with lines between them, and people join two by dragging, by touch or with the keyboard. Your server decides what may be joined, and the layout is done for you.
 
 ### Changed
 - `button`: `color` shows in every variant. An `outline` or `ghost` `danger` button has red text, and the outline a red border; it looked like a neutral one.
@@ -95,6 +96,7 @@ All notable changes to this project are documented here. The format follows
 - `menu`: use `dropdown`, which takes the same items. `controlled` and `on_change` on `popover` and `sheet`, `toggle_class` on `dropdown`, and `aria_label` and `aria_labelledby` on `modal` warn too.
 - `select`: `controlled`, `include_hidden` and `search_threshold`.
 - `sortable` `event`: use `on_drop`. `message` `tone`: use `color`. Atoms where a string is documented.
+- `topology_svg`: use `flow_canvas`, which finds the columns itself and also draws lines that go back.
 
 ### Removed
 - `bar_chart`, `chart_settings`, `kbd_group`, and the hooks `ChartHover` and `LineHover`. See `docs/UPGRADING.md`.

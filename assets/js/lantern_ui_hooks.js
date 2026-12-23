@@ -2788,3 +2788,8 @@ const LanternSplitPane = {
 }
 Hooks.LanternSplitPane = LanternSplitPane
 export { LanternSplitPane }
+
+// Canvas of boxes and lines: gestures, on demand. The server renders the picture.
+const LanternFlowCanvas = lazyZag(() => import("./hooks/flow_canvas.js").then((m) => m.LanternFlowCanvas))
+Hooks.LanternFlowCanvas = LanternFlowCanvas
+export { LanternFlowCanvas }

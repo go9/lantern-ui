@@ -36,6 +36,7 @@ defmodule LanternUI.ARIAConformanceTest do
   alias LanternUI.Components.DiffViewer
   alias LanternUI.Components.Dropdown
   alias LanternUI.Components.EmptyState
+  alias LanternUI.Components.FlowCanvas
   alias LanternUI.Components.Form
   alias LanternUI.Components.Layout
   alias LanternUI.Components.Loading
@@ -416,6 +417,26 @@ defmodule LanternUI.ARIAConformanceTest do
           <div id="one" data-part="item" data-id="1" draggable="true" tabindex="0">One</div>
           <Sortable.drop_zone>Drop here</Sortable.drop_zone>
         </Sortable.sortable>
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "flow_canvas: named group whose keys are described, with a live region" do
+      render(fn assigns ->
+        ~H"""
+        <FlowCanvas.flow_canvas
+          id="deps"
+          label="Dependencies"
+          nodes={[
+            %{id: "web", label: "web", output: "app"},
+            %{id: "db", label: "db", accepts: ["app"]}
+          ]}
+          edges={[%{source: "web", target: "db"}]}
+          selected="db"
+          on_select="select"
+          on_connect="connect"
+        />
         """
       end)
       |> assert_conformant()

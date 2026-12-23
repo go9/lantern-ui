@@ -93,7 +93,9 @@ defmodule Rubric.Measure do
       {"loading_state", 0, label: %{n: "two"}},
       {"text", 0, text: %{n: "two"}},
       {"thinking", 5, one_item: %{n: "two"}, state: %{v: "done"}},
-      {"diff_viewer", 20, one_line: %{n: "two"}}
+      {"diff_viewer", 20, one_line: %{n: "two"}},
+      # 20 boxes and 19 lines
+      {"flow_canvas", 39, one_box: %{n: "two"}, selected: %{v: "n3"}}
     ]
   end
 
@@ -426,6 +428,28 @@ defmodule Rubric.Measure do
       id="dv"
       old={Enum.map_join(1..20, "\n", &"Line #{&1}")}
       new={Enum.map_join(1..20, "\n", &if(&1 == 10, do: "Line #{@n}", else: "Line #{&1}"))}
+    />
+    """
+  end
+
+  defp html("flow_canvas", assigns) do
+    ~H"""
+    <.flow_canvas
+      id="fc"
+      label="Services"
+      on_connect="connect"
+      on_select="select"
+      selected={@v}
+      nodes={
+        for i <- 1..20,
+            do: %{
+              id: "n#{i}",
+              label: if(i == 5, do: @n, else: "Box #{i}"),
+              output: "x",
+              accepts: ["x"]
+            }
+      }
+      edges={for i <- 2..20, do: %{source: "n#{div(i, 2)}", target: "n#{i}"}}
     />
     """
   end
