@@ -152,3 +152,20 @@ test("a lost connection raises nothing", async () => {
   console.error = error
   assert.deepEqual(errors.filter(([first]) => first instanceof Error), [])
 })
+
+test("turning follow on goes to the end", async () => {
+  follow = false
+  page = await live({
+    hooks: { LanternLogView },
+    render: () => [["<div>", `<div id="log" phx-hook="LanternLogView" ${follow ? "data-follow" : ""}><ol data-part="lines"></ol></div>`, "</div>"]],
+  })
+  const view = page.document.querySelector("#log")
+  Object.defineProperty(view, "clientHeight", { value: 100 })
+  Object.defineProperty(view, "scrollHeight", { value: 400 })
+  await page.settle()
+  sizes()
+  assert.equal(view.scrollTop, 0)
+  follow = true
+  await page.patch()
+  assert.equal(view.scrollTop, 400)
+})

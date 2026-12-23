@@ -209,6 +209,7 @@ defmodule LanternUI.ComponentsTest do
                :avatar,
                :badge,
                :breadcrumb,
+               :browser_storage,
                :button,
                :calendar,
                :card,

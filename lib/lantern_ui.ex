@@ -120,6 +120,7 @@ defmodule LanternUI do
     message_scroller_item: LanternUI.Components.MessageScroller,
     kbd: LanternUI.Components.Kbd,
     info_tip: LanternUI.Components.InfoTip,
+    browser_storage: LanternUI.Components.BrowserStorage,
     status_dot: LanternUI.Components.StatusDot,
     flow_canvas: LanternUI.Components.FlowCanvas,
     tree: LanternUI.Components.Tree,
@@ -200,6 +201,16 @@ defmodule LanternUI do
   """
   def reset_field(%Phoenix.LiveView.Socket{} = socket, id) when is_binary(id),
     do: Phoenix.LiveView.push_event(socket, "lantern:reset-field", %{id: id})
+
+  @doc """
+  Keeps a value in the browser, for the `browser_storage` on the page with this key. `nil` forgets it.
+
+      {:noreply, LanternUI.store(socket, "news:7", ["a1", "b2"])}
+
+  The value is anything that turns into JSON.
+  """
+  def store(%Phoenix.LiveView.Socket{} = socket, key, value) when is_binary(key),
+    do: Phoenix.LiveView.push_event(socket, "lantern:store", %{key: key, value: value})
 
   @doc """
   Push a toast notification to a `LanternUI.Components.Toast.toast_group/1`.

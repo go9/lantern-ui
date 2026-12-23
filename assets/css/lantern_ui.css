@@ -696,15 +696,16 @@ a:is(.lui-gantt-bar, .lui-gantt-pin):focus-visible { outline: 2px solid var(--la
 .lui-activity-heading h3 { margin: 0; font: inherit; font-weight: 600; }
 .lui-activity-heading > span { margin-inline-start: auto; font-variant-numeric: tabular-nums; }
 .lui-activity-item { display: flex; align-items: flex-start; gap: 0.5rem; margin-top: 0.125rem; padding-block: 0.25rem; }
-.lui-activity-item > .lui-icon { flex: none; width: 0.875rem; height: 0.875rem; margin-top: 0.1875rem; color: var(--lantern-fg-muted); }
+.lui-activity-icon { display: flex; flex: none; width: 0.875rem; height: 0.875rem; margin-top: 0.1875rem; color: var(--lantern-fg-muted); }
 .lui-activity-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .lui-activity-text > code { display: block; overflow: hidden; color: var(--lantern-fg-muted); font-family: var(--lantern-font-mono); font-size: 0.75rem; line-height: 1rem; text-overflow: ellipsis; white-space: nowrap; }
 .lui-activity-item > time { flex: none; padding-top: 0.125rem; color: var(--lantern-fg-muted); font-size: 0.75rem; line-height: 1rem; font-variant-numeric: tabular-nums; }
 .lui-activity-item[data-muted] .lui-activity-text > div { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 4; color: var(--lantern-fg-muted); white-space: pre-line; }
 .lui-activity-item[data-highlighted] { margin-inline: -0.375rem; padding-inline: 0.375rem; border-radius: var(--lantern-radius-sm); background: color-mix(in srgb, var(--lantern-primary) 6%, transparent); }
-.lui-activity-item[data-color="success"] > .lui-icon { color: var(--lantern-success); }
-.lui-activity-item[data-color="warning"] > .lui-icon { color: var(--lantern-warning); }
-.lui-activity-item[data-color="danger"] > .lui-icon, .lui-activity-item[data-color="danger"] .lui-activity-text > div { color: var(--lantern-danger); }
+span.lui-activity-icon > * { width: 100%; height: 100%; }
+.lui-activity-item[data-color="success"] > .lui-activity-icon { color: var(--lantern-success); }
+.lui-activity-item[data-color="warning"] > .lui-activity-icon { color: var(--lantern-warning); }
+.lui-activity-item[data-color="danger"] > .lui-activity-icon, .lui-activity-item[data-color="danger"] .lui-activity-text > div { color: var(--lantern-danger); }
 .lui-activity-empty { padding-block: 1.5rem; color: var(--lantern-fg-muted); text-align: center; }
 .lui-activity-lines:has(> li) + .lui-activity-empty { display: none; }
 
@@ -1932,6 +1933,8 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
   font-size: 1.2rem; font-weight: var(--lui-weight-strong, 650); letter-spacing: -0.02em;
   color: var(--lantern-fg); font-variant-numeric: tabular-nums; }
 .lui-dt-stat-sub { font-size: var(--lantern-text-sm); color: var(--lantern-fg-muted); margin-top: 0.1rem; }
+.lui-dt-stat-head > .lui-info-tip { margin-inline: -0.25rem auto; }
+.lui-dt-stat-more { margin-top: 0.25rem; }
 .lui-dt-stat-sparkline { margin-top: 0.35rem; width: 100%; height: 1.75rem; color: var(--lui-stat-c, var(--lantern-chart-1)); }
 .lui-dt-stat-sparkline svg { display: block; width: 100%; height: 100%; }
 .lui-dt-stat[data-color="info"] { --lui-stat-c: var(--lantern-info); --lui-stat-bg: var(--lantern-tone-info-bg); }
@@ -3620,9 +3623,10 @@ a.lui-waterfall-row:focus-visible {
 
 /* A column nothing uses takes no width. */
 .lui-log-view:not(:has(.lui-log-line-at)) { --lui-log-view-gutter-w: 0rem; }
-.lui-log-view:not(:has(.lui-log-line-channel)) { --lui-log-view-channel-w: 0rem; }
+.lui-log-view:has(.lui-log-line-icon) { --lui-log-view-channel-w: 0.875rem; }
+.lui-log-view:not(:has(.lui-log-line-channel, .lui-log-line-icon)) { --lui-log-view-channel-w: 0rem; }
 /* A long line is as wide as its text, so the view can scroll to the end. */
-.lui-log-view:not([data-wrap]) .lui-log-line { width: max-content; min-width: 100%; }
+.lui-log-view:not([data-wrap], [data-truncate]) .lui-log-line { width: max-content; min-width: 100%; }
 
 .lui-log-view-header {
   position: sticky;
@@ -3648,6 +3652,9 @@ a.lui-waterfall-row:focus-visible {
 
 .lui-log-view-actions {
   display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   gap: 0.375rem;
 }
@@ -3670,7 +3677,7 @@ a.lui-waterfall-row:focus-visible {
   display: grid;
   grid-template-columns:
     var(--lui-log-view-gutter-w) var(--lui-log-view-channel-w)
-    minmax(0, 1fr) auto;
+    minmax(0, 1fr) auto auto;
   column-gap: 0.75rem;
   align-items: baseline;
   padding: 0.1875rem 0.75rem;
@@ -3716,6 +3723,18 @@ a.lui-waterfall-row:focus-visible {
   overflow-wrap: anywhere;
 }
 .lui-log-view[data-wrap="true"] .lui-log-line-body[data-markup] { white-space: normal; }
+
+.lui-log-view[data-truncate] .lui-log-line-body { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The browser skips lines that are off screen. */
+.lui-log-view[data-truncate] .lui-log-line { content-visibility: auto; contain-intrinsic-block-size: auto 1.5rem; }
+.lui-log-line-icon { grid-column: 2; align-self: center; display: flex; color: var(--lantern-fg-muted); }
+.lui-log-line-icon > * { width: 0.875rem; height: 0.875rem; }
+.lui-log-view-empty { margin: 0; padding: 0.75rem; color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm); }
+.lui-log-view-lines:has(> li) + .lui-log-view-empty { display: none; }
+/* A line that opens says so at its end. */
+.lui-log-line-details > summary::after { content: ""; grid-column: 5; align-self: center; width: 0.3125rem; height: 0.3125rem;
+  margin-inline-end: 0.125rem; border: solid var(--lantern-fg-muted); border-width: 1.5px 1.5px 0 0; rotate: 45deg; }
+.lui-log-line-details[open] > summary::after { rotate: 135deg; }
 
 .lui-log-line-details > summary {
   cursor: pointer;
@@ -5078,6 +5097,31 @@ a.lui-tree-label::after { content: ""; position: absolute; inset: 0; }
 .lui-tr-empty > .lui-td { padding-block: 1rem; color: var(--lantern-fg-muted); }
 /* A small control in a cell leaves the height of the row alone. */
 .lui-td:not(.lui-datatable *) :is(.lui-btn:not([data-variant="link"]), .lui-select, .lui-select-native-wrap, .lui-input-wrap, .lui-switch):not(:is(.lui-dropdown-menu, .lui-popover-panel, .lui-modal-panel, .lui-tr-placeholder) *) { margin-block: -0.3125rem; }
+
+/* ── Table: a cell to press, a row below another, a first column and a header that stay ── */
+.lui-table { --lui-td-tint: transparent; }
+.lui-table :is(.lui-td, .lui-th):has(.lui-td-press:hover) { --lui-td-tint: var(--lantern-surface-hover); }
+.lui-table .lui-td-selected.lui-td-selected { --lui-td-tint: color-mix(in oklab, var(--lantern-accent) 18%, transparent); }
+:is(.lui-td, .lui-th):is(.lui-td-selected, :has(.lui-td-press)) { background: linear-gradient(var(--lui-td-tint), var(--lui-td-tint)), var(--lui-td-base, transparent); }
+.lui-th.lui-td-selected { color: var(--lantern-fg); }
+:is(.lui-td, .lui-th):has(> .lui-td-press, > div > .lui-td-press) { position: relative; }
+.lui-td-press { font: inherit; color: inherit; text-align: inherit; text-decoration: none; padding: 0; border: 0; background: none; cursor: pointer; }
+.lui-td-press::after { content: ""; position: absolute; inset: 0; }
+.lui-td-press:focus-visible { outline: none; }
+.lui-td-press:focus-visible::after { outline: 2px solid var(--lantern-ring); outline-offset: -2px; }
+.lui-tree-branch::before { content: ""; flex: none; box-sizing: border-box; width: 0.5rem; height: 0.5lh; margin-inline-end: 0.5rem;
+  border: solid var(--lantern-fg-muted); border-width: 0 0 1px 1px; border-end-start-radius: 3px; opacity: 0.6; }
+.lui-table-wrap[aria-busy="true"] > .lui-table { opacity: 0.55; }
+.lui-table-sticky { overflow: auto; background: var(--lantern-surface-raised); mask-image: linear-gradient(to right, #000 calc(100% - var(--lui-fade-end)), transparent); }
+.lui-table-sticky > .lui-table { border-collapse: separate; border-spacing: 0; }
+.lui-table-sticky .lui-tr:hover { --lui-td-tint: var(--lantern-surface-hover); }
+.lui-table-sticky .lui-tr-selected.lui-tr-selected { --lui-td-tint: var(--lantern-accent-soft); }
+.lui-table-sticky .lui-th { position: sticky; top: 0; z-index: 2; }
+.lui-table-sticky :is(.lui-th, .lui-td):first-child { position: sticky; inset-inline-start: 0; z-index: 1; white-space: nowrap; }
+.lui-table-sticky .lui-th:first-child { z-index: 3; }
+.lui-table-sticky :is(.lui-th, .lui-td:first-child) { --lui-td-base: var(--lantern-surface-raised); background: linear-gradient(var(--lui-td-tint), var(--lui-td-tint)), var(--lui-td-base); }
+.lui-table-sticky .lui-td-truncate { width: auto; }
+.lui-table-sticky .lui-td-truncate > div { contain: none; min-width: 0; max-width: 20rem; }
 
 /* ── Secrets ── */
 .lui-copy-field[data-size="sm"] { padding: 0; border: 0; background: none; gap: 0; }

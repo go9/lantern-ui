@@ -34,14 +34,30 @@ defmodule LanternUI.Components.Table do
       <.table tabindex="0" role="region" aria-label="Orders">
         <.table_body><.table_row><:cell>Desk lamp</:cell></.table_row></.table_body>
       </.table>
+
+  For more rows and columns than fit, such as the result of a query, `sticky` keeps the first
+  column in place, and the header too once the frame has a height. `aria-busy="true"` dims the
+  rows while the next ones load:
+
+      <.table sticky aria-busy={to_string(@loading)} style="max-height: 24rem" tabindex="0" role="region" aria-label="Result">
+        <.table_head><:col :for={name <- @columns}>{name}</:col></.table_head>
+        <.table_body>
+          <.table_row :for={row <- @rows}><:cell :for={value <- row} truncate>{value}</:cell></.table_row>
+        </.table_body>
+      </.table>
   """
+  attr(:sticky, :boolean,
+    default: false,
+    doc: "The first column and the header stay in place while the rest scrolls."
+  )
+
   attr(:class, :any, default: nil, doc: "Extra classes for the frame.")
   attr(:rest, :global, doc: "HTML and `phx-*` attributes for the frame.")
   slot(:inner_block, required: true, doc: "A `table_head` and a `table_body`.")
 
   def table(assigns) do
     ~H"""
-    <div class={Class.merge(["lui-table-wrap", @class])} {@rest}>
+    <div class={Class.merge(["lui-table-wrap", @sticky && "lui-table-sticky", @class])} {@rest}>
       <table class="lui-table">
         {render_slot(@inner_block)}
       </table>
@@ -64,6 +80,8 @@ defmodule LanternUI.Components.Table do
         <:col sort="name">Project</:col>
         <:col sort="cost" sort_first="desc" numeric>Cost</:col>
       </.table_head>
+
+  A title with `patch` or `on_click` chooses its column. See `table_row/1` for the cells.
   """
   attr(:sort, :string, default: nil, doc: "The order now: a column's `sort`, with `-` when down.")
 
@@ -78,6 +96,9 @@ defmodule LanternUI.Components.Table do
   slot :col, doc: "The header of one column." do
     attr(:sort, :string, doc: "Name of this column in the order. Makes the title a link.")
     attr(:sort_first, :string, values: ~w(asc desc), doc: "Direction of the first press. `asc`.")
+    attr(:selected, :boolean, doc: "Tints the title: this column is the chosen one.")
+    attr(:patch, :string, doc: "The whole title is a link that changes the URL.")
+    attr(:on_click, :any, doc: "The whole title is a button. Event name or `JS` command.")
     attr(:numeric, :boolean, doc: "Lines up with cells that are `numeric`.")
     attr(:class, :any, doc: "Extra classes.")
   end
@@ -90,7 +111,14 @@ defmodule LanternUI.Components.Table do
       <tr>
         <th
           :for={col <- @col}
-          class={Class.merge(["lui-th", col[:numeric] && "lui-th-num", col[:class]])}
+          class={
+            Class.merge([
+              "lui-th",
+              col[:numeric] && "lui-th-num",
+              col[:selected] && "lui-td-selected",
+              col[:class]
+            ])
+          }
           scope="col"
           aria-sort={col[:sort] && direction(@sort, col.sort)}
         >
@@ -102,7 +130,7 @@ defmodule LanternUI.Components.Table do
               </span>
             </.link>
           <% else %>
-            {render_slot(col)}
+            <.press slot={col}>{render_slot(col)}</.press>
           <% end %>
         </th>
         {render_slot(@inner_block)}
@@ -171,8 +199,18 @@ defmodule LanternUI.Components.Table do
 
   Color alone does not tell a screen reader which row it is. Say it in a cell, or with
   `aria-current="true"`.
+
+  In a table that people choose from, each cell can be the thing to press. `selected` tints it and
+  tells a screen reader, and `depth` puts a row below another one:
+
+      <.table_row depth={1}>
+        <:cell>Friday</:cell>
+        <:cell selected={@slot == "fri-9"} on_click={JS.push("pick", value: %{slot: "fri-9"})}>Free</:cell>
+        <:cell colspan={2}>Closed in the afternoon</:cell>
+      </.table_row>
   """
   attr(:selected, :boolean, default: false, doc: "Tints the row.")
+  attr(:depth, :integer, default: 0, doc: "Moves the first cell in, below the row it belongs to.")
   attr(:navigate, :string, default: nil, doc: "Go to another LiveView.")
   attr(:patch, :string, default: nil, doc: "Change the URL of this LiveView.")
   attr(:href, :string, default: nil, doc: "Load a page, here or on another site.")
@@ -180,6 +218,10 @@ defmodule LanternUI.Components.Table do
   attr(:rest, :global, doc: "HTML and `phx-*` attributes for the `tr`.")
 
   slot :cell, doc: "One cell." do
+    attr(:selected, :boolean, doc: "Tints the cell: it is the chosen one.")
+    attr(:patch, :string, doc: "The whole cell is a link that changes the URL.")
+    attr(:on_click, :any, doc: "The whole cell is a button. Event name or `JS` command.")
+    attr(:colspan, :integer, doc: "Number of columns it takes.")
     attr(:numeric, :boolean, doc: "Lines up numbers on the right.")
 
     attr(:truncate, :boolean,
@@ -213,11 +255,13 @@ defmodule LanternUI.Components.Table do
             "lui-td",
             cell[:numeric] && "lui-td-num",
             cell[:truncate] && "lui-td-truncate",
+            cell[:selected] && "lui-td-selected",
             cell[:class]
           ])
         }
+        colspan={cell[:colspan]}
       >
-        <.cell truncate={cell[:truncate]}>
+        <.cell truncate={cell[:truncate]} depth={index == 0 && @depth}>
           <.link
             :if={@linked? && index == 0}
             navigate={@navigate}
@@ -228,7 +272,7 @@ defmodule LanternUI.Components.Table do
             {render_slot(cell)}
           </.link>
           <%= if !@linked? || index > 0 do %>
-            {render_slot(cell)}
+            <.press slot={cell}>{render_slot(cell)}</.press>
           <% end %>
         </.cell>
       </td>
@@ -237,8 +281,40 @@ defmodule LanternUI.Components.Table do
     """
   end
 
+  defp cell(%{depth: depth} = assigns) when is_integer(depth) and depth > 0 do
+    ~H"""
+    <div class="lui-tree-cell lui-tree-branch" style={"--lui-depth: #{@depth}"}>
+      <div class="lui-tree-main">{render_slot(@inner_block)}</div>
+    </div>
+    """
+  end
+
   defp cell(%{truncate: true} = assigns), do: ~H"<div>{render_slot(@inner_block)}</div>"
   defp cell(assigns), do: ~H"{render_slot(@inner_block)}"
+
+  # What fills a cell or a column title that people press.
+  defp press(%{slot: %{patch: to}} = assigns) when is_binary(to) do
+    ~H"""
+    <.link patch={@slot.patch} class="lui-td-press" aria-current={@slot[:selected] && "true"}>
+      {render_slot(@inner_block)}
+    </.link>
+    """
+  end
+
+  defp press(%{slot: %{on_click: click}} = assigns) when click not in [nil, false] do
+    ~H"""
+    <button
+      type="button"
+      class="lui-td-press"
+      phx-click={@slot.on_click}
+      aria-pressed={to_string(@slot[:selected] == true)}
+    >
+      {render_slot(@inner_block)}
+    </button>
+    """
+  end
+
+  defp press(assigns), do: ~H"{render_slot(@inner_block)}"
 
   @doc """
   A last row that is one button, to add a row or to show more of them.

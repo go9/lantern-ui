@@ -23,10 +23,21 @@ defmodule LanternUI.Components.LogView do
 
   With a height the lines scroll and the header stays in place. A long line scrolls inside the
   view, never the page. `--lui-log-view-gutter-w` sets the width of the time column.
+
+  For thousands of lines, `truncate` cuts each one to the width of the view, and the browser draws
+  only what is on screen. `follow` can be a switch in the header: turning it on goes to the end.
+
+      <.log_view id="trace" follow={@follow} truncate class="max-h-96">
+        <:actions><.switch id="follow" name="follow" label="Follow" checked={@follow} phx-click="follow" /></:actions>
+        <.log_line id="line-1" at="12:04:03" text="Read the plan"><:detail><pre>{@json}</pre></:detail></.log_line>
+        <:empty>Nothing yet.</:empty>
+      </.log_view>
   """
   attr(:id, :string, default: nil, doc: "DOM id. Generated for `follow` and `copy`.")
   attr(:label, :string, default: nil, doc: "Heading, and the name screen readers hear.")
   attr(:wrap, :boolean, default: false, doc: "Break long lines instead of scrolling them.")
+
+  attr(:truncate, :boolean, default: false, doc: "Cut long lines off instead of scrolling them.")
 
   attr(:follow, :boolean,
     default: false,
@@ -37,6 +48,7 @@ defmodule LanternUI.Components.LogView do
   attr(:class, :any, default: nil, doc: "Extra classes.")
   attr(:rest, :global, doc: "HTML and `phx-*` attributes for the view.")
   slot(:actions, doc: "Controls at the end of the header, such as a filter.")
+  slot(:empty, doc: "A line for when there are none.")
   slot(:inner_block, required: true, doc: "The `log_line/1` lines.")
 
   def log_view(assigns) do
@@ -50,6 +62,7 @@ defmodule LanternUI.Components.LogView do
       id={@id}
       class={Class.merge(["lui-log-view", @class])}
       data-wrap={@wrap && "true"}
+      data-truncate={@truncate}
       data-follow={@follow}
       phx-hook={(@follow || @copy) && "LanternLogView"}
       role="group"
@@ -58,7 +71,7 @@ defmodule LanternUI.Components.LogView do
       {@rest}
     >
       <div :if={@label || @actions != [] || @copy} class="lui-log-view-header">
-        <span class="lui-log-view-label">{@label}</span>
+        <span :if={@label} class="lui-log-view-label">{@label}</span>
         <span class="lui-log-view-actions">
           {render_slot(@actions)}
           <Button.button :if={@copy} type="button" variant="ghost" size="xs" data-part="copy">
@@ -73,6 +86,7 @@ defmodule LanternUI.Components.LogView do
       <ol class="lui-log-view-lines" data-part="lines">
         {render_slot(@inner_block)}
       </ol>
+      <p :if={@empty != []} class="lui-log-view-empty">{render_slot(@empty)}</p>
     </div>
     """
   end
@@ -96,7 +110,8 @@ defmodule LanternUI.Components.LogView do
   `text` keeps its spaces. For a line with markup, such as a link, write it inside instead.
 
   `detail` is folded under the line. What people opened stays open while the server adds lines.
-  For that, give lines with a `detail` an `id`, or the loop a `:key`.
+  For that, give lines with a `detail` an `id`, or the loop a `:key`. With large details, add a
+  `phx-click` that says which line was opened, and render the detail's content only then.
   """
   attr(:id, :string, default: nil, doc: "DOM id. Generated for a line with `detail`.")
   attr(:text, :string, default: nil, doc: "The line itself.")
@@ -119,6 +134,7 @@ defmodule LanternUI.Components.LogView do
   attr(:open, :boolean, default: false, doc: "Show the `detail` at first.")
   attr(:class, :any, default: nil, doc: "Extra classes.")
   attr(:rest, :global, doc: "HTML and `phx-*` attributes for the line.")
+  slot(:leading, doc: "Your own icon before the text, instead of `channel`.")
   slot(:inner_block, doc: "The line as markup, instead of `text`.")
   slot(:detail, doc: "Folded under the line. A `pre` in it keeps its line breaks.")
 
@@ -150,6 +166,7 @@ defmodule LanternUI.Components.LogView do
           <.cells
             at={@at}
             channel={@channel}
+            leading={@leading}
             severity={@severity}
             text={@text}
             body={@inner_block}
@@ -162,6 +179,7 @@ defmodule LanternUI.Components.LogView do
         <.cells
           at={@at}
           channel={@channel}
+          leading={@leading}
           severity={@severity}
           text={@text}
           body={@inner_block}
@@ -185,6 +203,7 @@ defmodule LanternUI.Components.LogView do
     />
     <time :if={@at && !is_struct(@at)} class="lui-log-line-at">{@at}</time>
     <span :if={@channel} class="lui-log-line-channel">{@channel}</span>
+    <span :if={@leading != []} class="lui-log-line-icon">{render_slot(@leading)}</span>
     <span :if={@text} class="lui-log-line-body">{@text}</span>
     <span :if={!@text} class="lui-log-line-body" data-markup>{render_slot(@body)}</span>
     <span :if={@meta} class="lui-log-line-meta">{@meta}</span>

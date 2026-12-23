@@ -639,6 +639,27 @@ const LanternTags = lazyHook(() => import("./hooks/tags_input.js").then((m) => m
 const LanternFileUpload = lazyHook(() => import("./hooks/file_upload.js").then((m) => m.LanternFileUpload))
 const LanternFilterBar = lazyHook(() => import("./hooks/filter_bar.js").then((m) => m.LanternFilterBar))
 const LanternGantt = lazyHook(() => import("./hooks/gantt.js").then((m) => m.LanternGantt))
+// browser_storage/1: sends the kept value to the page, and keeps what the page says.
+const LanternBrowserStorage = {
+  mounted() {
+    this.handleEvent("lantern:store", ({ key, value }) => {
+      if (key === this.el.dataset.key) stored(`lantern:store:${key}`, value === null ? null : JSON.stringify(value))
+    })
+    this.load()
+  },
+
+  // A new process on the server knows nothing of it.
+  reconnected() {
+    this.load()
+  },
+
+  load() {
+    const { key, onLoad } = this.el.dataset
+    const value = storedJson(`lantern:store:${key}`)
+    if (value !== null) this.pushEventTo(this.el, onLoad, { key, value })
+  },
+}
+
 const LanternShortcut = lazyHook(() => import("./hooks/shortcut.js").then((m) => m.LanternShortcut))
 
 // Only a script can set the third state of a checkbox.
@@ -2302,6 +2323,7 @@ export const Hooks = {
   LanternSecretDialog,
   LanternConfirm,
   LanternShortcut,
+  LanternBrowserStorage,
   LanternTags,
   LanternCheckbox,
   LanternFileUpload,
@@ -2344,6 +2366,7 @@ export {
   LanternSecretDialog,
   LanternConfirm,
   LanternShortcut,
+  LanternBrowserStorage,
   LanternTags,
   LanternCheckbox,
   LanternFileUpload,

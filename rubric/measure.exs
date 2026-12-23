@@ -118,6 +118,7 @@ defmodule Rubric.Measure do
       {"filter_bar", 21, value: %{n: "two"}},
       {"toggle_group", 0, value: %{n: "two"}},
       {"file_upload", 0, label: %{n: "two"}},
+      {"browser_storage", 0, value: %{n: "two"}},
       {"shortcut", 0, value: %{n: "two"}},
       {"collapsible", 0, header: %{n: "two"}, open: %{on: true}},
       {"relative_time", 0, datetime: %{date: ~D[2026-12-02]}},
@@ -675,6 +676,8 @@ defmodule Rubric.Measure do
     />
     """
   end
+
+  defp html("browser_storage", assigns), do: ~H|<.browser_storage key={@n} on_load="kept" />|
 
   defp html("shortcut", assigns), do: ~H|<.shortcut id="sc" key="c" phx-value-n={@n} />|
   defp html("copy_button", assigns), do: ~H|<.copy_button id="cb" value={@n} />|

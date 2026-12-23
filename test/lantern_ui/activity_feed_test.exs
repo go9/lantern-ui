@@ -42,4 +42,21 @@ defmodule LanternUI.ActivityFeedTest do
     assert doc |> Floki.find("[data-color=danger] > time") |> Floki.text() == "now"
     assert [_] = Floki.find(doc, "[data-muted][data-highlighted]")
   end
+
+  test "a line takes an icon of the app" do
+    assigns = %{}
+
+    doc =
+      ~H"""
+      <.activity_feed id="a" label="Activity">
+        <.activity_item color="success"><:leading><svg id="robot" /></:leading>Done</.activity_item>
+        <.activity_item>No icon</.activity_item>
+      </.activity_feed>
+      """
+      |> Phoenix.LiveViewTest.rendered_to_string()
+      |> Floki.parse_fragment!()
+
+    assert [_] = Floki.find(doc, "[data-color=success] > .lui-activity-icon > #robot")
+    assert [_] = Floki.find(doc, ".lui-activity-icon")
+  end
 end
