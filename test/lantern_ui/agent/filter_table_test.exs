@@ -89,4 +89,31 @@ defmodule LanternUI.Agent.FilterTableTest do
 
     assert html =~ "lost"
   end
+
+  test "says so when no row shows" do
+    empty = fn html -> html |> Floki.find(".lui-empty") |> words() end
+    assert empty.(table("todo")) == ""
+    assert empty.(table("gone")) == "Nothing here yet"
+
+    assigns = %{__changed__: nil}
+
+    html =
+      ~H"""
+      <FilterTable.filter_table label="T" rows={[]} on_change="f">
+        <:filter value="todo">To do</:filter>
+        <:col label="Status" />
+        <:empty>No tasks</:empty>
+      </FilterTable.filter_table>
+      """
+      |> rendered_to_string()
+
+    assert html =~ "No tasks"
+    refute html =~ "Nothing here yet"
+  end
+
+  test "two without an id have ids of their own" do
+    ids = Floki.attribute(table(nil) ++ table(nil), "[id]", "id")
+    assert length(ids) == 8
+    assert ids == Enum.uniq(ids)
+  end
 end

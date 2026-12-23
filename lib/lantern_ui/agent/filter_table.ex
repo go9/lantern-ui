@@ -5,8 +5,8 @@ defmodule LanternUI.Agent.FilterTable do
   """
   use Phoenix.Component
 
-  alias LanternUI.Agent.RecordsTable
   alias LanternUI.Class
+  alias LanternUI.Components.EmptyState
   alias LanternUI.Shared
 
   @doc """
@@ -50,7 +50,7 @@ defmodule LanternUI.Agent.FilterTable do
     attr(:value, :string, required: true, doc: "The status as the rows have it.")
 
     attr(:color, :any,
-      doc: "A color of Lantern, or 1 to 6 from its charts, for the dot and the tag."
+      doc: "A color of Lantern, `cyan`, or 1 to 6 from its charts, for the dot and the tag."
     )
 
     attr(:count, :integer, doc: "How many rows have it. Counted from the rows without it.")
@@ -60,6 +60,8 @@ defmodule LanternUI.Agent.FilterTable do
     attr(:label, :string, required: true, doc: "The heading.")
     attr(:width, :string, doc: "A width for a CSS grid, such as `1.3fr` or `6rem`.")
   end
+
+  slot(:empty, doc: "What to show when there are no rows with the status.")
 
   def filter_table(assigns) do
     rows = for row <- assigns.rows, do: {row, to_string(row.status)}
@@ -74,7 +76,7 @@ defmodule LanternUI.Agent.FilterTable do
       |> Shared.put_id(assigns.id, "filter")
       |> assign(:value, assigns.value || "")
       |> assign(:rows, rows)
-      |> assign(:filter, filters)
+      |> assign(:chips, filters)
       |> assign(:all, filters |> Enum.map(& &1.count) |> Enum.sum() |> max(length(rows)))
       |> assign(:widths, Enum.map_join(assigns.col, " ", &"minmax(0, #{&1[:width] || "1fr"})"))
 
@@ -88,7 +90,7 @@ defmodule LanternUI.Agent.FilterTable do
           phx-value-status=""
         >All <span>{@all}</span></button>
         <button
-          :for={filter <- @filter}
+          :for={filter <- @chips}
           type="button"
           aria-pressed={to_string(@value == filter.value)}
           data-color={filter[:color]}
@@ -116,21 +118,33 @@ defmodule LanternUI.Agent.FilterTable do
               <div role="presentation">
                 <div :for={col <- @col} role="cell">
                   <span :if={col.inner_block}>{render_slot(col, row)}</span>
-                  <RecordsTable.tags :if={!col.inner_block} tags={tag(@filter, status)} />
+                  <.tag
+                    :if={!col.inner_block}
+                    filter={Enum.find(@filter, &(&1.value == status))}
+                    status={status}
+                  />
                 </div>
               </div>
             </div>
           </div>
         </div>
+        <%= if Enum.all?(@rows, fn {_row, status} -> @value not in ["", status] end) do %>
+          {render_slot(@empty)}
+          <EmptyState.empty_state :if={@empty == []} icon="inbox" title="Nothing here yet" />
+        <% end %>
       </div>
     </div>
     """
   end
 
-  defp tag(filters, status) do
-    filter = Enum.find(filters, %{}, &(&1.value == status))
-    assigns = %{filter: filter, status: status}
-    name = ~H"{if @filter[:inner_block], do: render_slot(@filter), else: @status}"
-    [{name, filter[:color]}]
+  attr(:filter, :map, required: true)
+  attr(:status, :string, required: true)
+
+  defp tag(assigns) do
+    ~H"""
+    <span class="lui-agent-tags">
+      <span data-color={@filter[:color]}>{if @filter, do: render_slot(@filter), else: @status}</span>
+    </span>
+    """
   end
 end

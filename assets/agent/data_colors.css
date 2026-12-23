@@ -1,4 +1,5 @@
-/* Colors of tags, dots, lines and parts in the tables and charts: Lantern's names, or 1 to 6 of its chart palette. */
+/* Colors of tags, dots, lines and parts in the tables and charts: Lantern's names, or 1 to 6 of its chart palette.
+   A chart color follows the theme; cyan is cyan in all of them. */
 :is(.lui-agent-tags, .lui-agent-filter, .lui-agent-insight, .lui-agent-insights p) {
   --lui-agent-color: var(--lui-agent-mark);
   [data-color="primary"] { --lui-agent-color: var(--lantern-primary); }
@@ -7,6 +8,7 @@
   [data-color="success"] { --lui-agent-color: var(--lui-agent-success); }
   [data-color="warning"] { --lui-agent-color: var(--lui-agent-warning); }
   [data-color="danger"] { --lui-agent-color: var(--lui-agent-danger); }
+  [data-color="cyan"] { --lui-agent-color: light-dark(oklch(0.67 0.117 217), oklch(0.76 0.117 217)); }
   [data-color="promo"] { --lui-agent-color: var(--lantern-promo); }
   [data-color="1"] { --lui-agent-color: var(--lantern-chart-1); }
   [data-color="2"] { --lui-agent-color: var(--lantern-chart-2); }
