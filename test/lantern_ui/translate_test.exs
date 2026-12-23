@@ -35,7 +35,11 @@ defmodule LanternUI.TranslateTest do
   test "every text of the agent components is translated" do
     use_translator(:mark)
     soon = DateTime.add(DateTime.utc_now(), 60)
-    assigns = %{soon: soon, later: DateTime.add(soon, 600)}
+
+    changes =
+      for {change, id} <- Enum.with_index(~w(added removed added)), do: %{id: id, change: change}
+
+    assigns = %{changes: changes, soon: soon, later: DateTime.add(soon, 600)}
 
     html =
       rendered_to_string(~H"""
@@ -65,6 +69,34 @@ defmodule LanternUI.TranslateTest do
       />
       <.approval_expired id="later" title="7" expires_at={@later} />
       <.approval_expired id="open" title="7" />
+      <.diff_table title="7" rows={@changes} on_toggle="t">
+        <:col :let={r} label="7">{r.id}</:col>
+      </.diff_table>
+      <.diff_table title="7" rows={@changes} applied>
+        <:col :let={r} label="7">{r.id}</:col>
+      </.diff_table>
+      <.filter_table label="7" rows={[]} on_change="f">
+        <:col label="7" /><:filter value="7">7</:filter>
+      </.filter_table>
+      <.records_table
+        :for={rows <- [[], [%{id: 7, name: "7"}]]}
+        id={"r#{length(rows)}"}
+        label="7"
+        rows={rows}
+        on_select="s"
+        on_sort="s"
+      >
+        <:col label="7" sortable>7</:col>
+        <:col label="8" pending={fn _ -> true end}>7</:col>
+        <:new_col on_click="n">7</:new_col>
+      </.records_table>
+      <.insight_cards>
+        <:card :for={_ <- 1..2}>
+          <.insight_chart label="7">
+            <:series :for={n <- ["7", "8"]} name={n} values={[7, 8]} />
+          </.insight_chart>
+        </:card>
+      </.insight_cards>
       <.credential_setup
         :for={state <- ~w(editing checking connected)}
         id={state}

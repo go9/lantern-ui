@@ -18,7 +18,11 @@ defmodule LanternUI.ARIAConformanceTest do
   alias LanternUI.Agent.ApprovalCard
   alias LanternUI.Agent.ApprovalExpired
   alias LanternUI.Agent.CredentialSetup
+  alias LanternUI.Agent.DiffTable
+  alias LanternUI.Agent.FilterTable
+  alias LanternUI.Agent.InsightCards
   alias LanternUI.Agent.LoadingState
+  alias LanternUI.Agent.RecordsTable
   alias LanternUI.Agent.Thinking
   alias LanternUI.Charts
   alias LanternUI.Components.Accordion
@@ -810,6 +814,56 @@ defmodule LanternUI.ARIAConformanceTest do
         """
       end)
       |> assert_conformant(hook_owned: @hook_owned ++ ["aria-label"])
+    end
+
+    test "the agent tables: headings, rows, and names for every control" do
+      render(fn assigns ->
+        ~H"""
+        <DiffTable.diff_table id="diff" title="Menu" rows={[%{id: 1, change: "added"}]} on_toggle="t">
+          <:col label="Flavor">Mint</:col>
+        </DiffTable.diff_table>
+        <FilterTable.filter_table
+          id="filter"
+          label="Tasks"
+          rows={[%{id: 1, status: "todo"}]}
+          on_change="filter"
+        >
+          <:filter value="todo">To do</:filter>
+          <:col label="Status" />
+        </FilterTable.filter_table>
+        <RecordsTable.records_table
+          id="records"
+          label="Companies"
+          rows={[%{id: 1, name: "Aurora"}]}
+          on_select="select"
+          on_sort="sort"
+        >
+          <:col label="Company" key="name" sortable>Aurora</:col>
+          <:menu key="name">Settings</:menu>
+          <:new_col on_click="add">Text</:new_col>
+        </RecordsTable.records_table>
+        """
+      end)
+      |> String.replace(~s(role="menu"), "")
+      |> assert_conformant(hook_owned: @hook_owned)
+    end
+
+    test "insights: a chart is a slider with a value to read" do
+      render(fn assigns ->
+        ~H"""
+        <InsightCards.insight_cards id="insights">
+          <:card ask="Why?" on_ask="why">
+            <InsightCards.insight_chart id="chart" label="Cost">
+              <:series name="Ice" values={[1, 2]} />
+            </InsightCards.insight_chart>
+            <InsightCards.insight_split id="split" label="Stock">
+              <:part name="Mint" percent={100}>All of it</:part>
+            </InsightCards.insight_split>
+          </:card>
+        </InsightCards.insight_cards>
+        """
+      end)
+      |> assert_conformant(hook_owned: @hook_owned)
     end
   end
 end

@@ -31,7 +31,11 @@ defmodule LanternUI.Agent do
     approval_card: LanternUI.Agent.ApprovalCard,
     approval_expired: LanternUI.Agent.ApprovalExpired,
     credential_setup: LanternUI.Agent.CredentialSetup,
+    diff_table: LanternUI.Agent.DiffTable,
+    filter_table: LanternUI.Agent.FilterTable,
+    insight_cards: LanternUI.Agent.InsightCards,
     loading_state: LanternUI.Agent.LoadingState,
+    records_table: LanternUI.Agent.RecordsTable,
     text: LanternUI.Agent.Text,
     thinking: LanternUI.Agent.Thinking
   }

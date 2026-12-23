@@ -106,7 +106,11 @@ defmodule Rubric.Measure do
       {"file_upload", 0, label: %{n: "two"}},
       {"shortcut", 0, value: %{n: "two"}},
       {"collapsible", 0, header: %{n: "two"}, open: %{on: true}},
-      {"relative_time", 0, datetime: %{date: ~D[2026-12-02]}}
+      {"relative_time", 0, datetime: %{date: ~D[2026-12-02]}},
+      {"diff_table", 10, one_item: %{n: "two"}, excluded: %{page: 2}},
+      {"filter_table", 10, one_item: %{n: "two"}, value: %{v: "done"}},
+      {"records_table", 50, one_item: %{n: "two"}, selected: %{page: 3}},
+      {"insight_cards", 2, one_item: %{n: "two"}}
     ]
   end
 
@@ -554,6 +558,73 @@ defmodule Rubric.Measure do
       }
       edges={for i <- 2..20, do: %{source: "n#{div(i, 2)}", target: "n#{i}"}}
     />
+    """
+  end
+
+  defp html("diff_table", assigns) do
+    ~H"""
+    <.diff_table
+      id="dt"
+      title="Menu"
+      rows={for i <- 1..10, do: %{id: i, change: if(rem(i, 4) == 0, do: "added")}}
+      excluded={[@page * 4]}
+      on_toggle="toggle"
+    >
+      <:col :let={row} label="Flavor">{if row.id == 3, do: @n, else: "Flavor #{row.id}"}</:col>
+      <:col :let={row} label="Supplier">Supplier {row.id}</:col>
+    </.diff_table>
+    """
+  end
+
+  defp html("filter_table", assigns) do
+    ~H"""
+    <.filter_table
+      id="ft"
+      label="Tasks"
+      rows={for i <- 1..10, do: %{id: i, status: if(rem(i, 2) == 0, do: "done", else: "todo")}}
+      value={@v}
+      on_change="filter"
+    >
+      <:filter value="todo" color="warning">To do</:filter>
+      <:filter value="done" color="success">Done</:filter>
+      <:col :let={row} label="Task">{if row.id == 3, do: @n, else: "Task #{row.id}"}</:col>
+      <:col label="Status" />
+    </.filter_table>
+    """
+  end
+
+  defp html("records_table", assigns) do
+    ~H"""
+    <.records_table
+      id="rt"
+      label="Companies"
+      rows={
+        for i <- 1..50, do: %{id: i, name: "Company #{i}", note: if(i == 3, do: @n, else: "Note")}
+      }
+      selected={[@page]}
+      on_select="select"
+      on_sort="sort"
+    >
+      <:col :let={row} label="Company" key="name" sortable>{row.name}</:col>
+      <:col :let={row} label="Links">company-{row.id}.example.com</:col>
+      <:col :let={row} label="Note">{row.note}</:col>
+    </.records_table>
+    """
+  end
+
+  defp html("insight_cards", assigns) do
+    ~H"""
+    <.insight_cards id="ic">
+      <:card>
+        <p>{@n}</p>
+        <.insight_chart id="ic1" label="Trend">
+          <:series name="Mint" values={[3, 1, 4, 1, 5]} />
+        </.insight_chart>
+      </:card>
+      <:card>
+        <p>Two</p>
+      </:card>
+    </.insight_cards>
     """
   end
 

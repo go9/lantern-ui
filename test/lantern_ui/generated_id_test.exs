@@ -137,6 +137,28 @@ defmodule LanternUI.GeneratedIdTest do
           <:step>{@tick}</:step>
         </.thinking>
       </section>
+      <section data-case="agent tables">
+        <.diff_table title={"T #{@tick}"} rows={[%{id: 1, change: "added"}]} on_toggle="tick">
+          <:col label="A">{@tick}</:col>
+        </.diff_table>
+        <.filter_table label="F" rows={[%{id: 1, status: "a"}]} on_change="tick">
+          <:filter value="a">{@tick}</:filter>
+          <:col label="A">{@tick}</:col>
+        </.filter_table>
+        <.records_table label="R" rows={[%{id: 1, name: "A"}]}>
+          <:col label="A" key="a">{@tick}</:col>
+          <:menu key="a">{@tick}</:menu>
+          <:new_col on_click="tick">{@tick}</:new_col>
+        </.records_table>
+        <.insight_cards>
+          <:card>
+            <.insight_chart label={"C #{@tick}"}>
+              <:series name="A" values={[1, @tick]} />
+            </.insight_chart>
+            <.insight_split label={"S #{@tick}"}><:part name="A" percent={@tick} /></.insight_split>
+          </:card>
+        </.insight_cards>
+      </section>
       """
     end
   end
