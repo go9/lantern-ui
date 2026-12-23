@@ -736,7 +736,9 @@ a.lui-gantt-bar:hover { filter: brightness(1.08); }
 @keyframes lui-board-fresh { from, 70% { box-shadow: 0 0 0 2px var(--lantern-ring); } }
 .lui-board > nav { display: none; }
 @media (max-width: 639px) {
-  .lui-board > nav { display: flex; flex: none; gap: 0.25rem; overflow-x: auto; scrollbar-width: none; }
+  /* Its height and the width of a count are held: the script fills it, and counts may come later. */
+  .lui-board > nav { display: flex; flex: none; gap: 0.25rem; min-height: 2.25rem; overflow-x: auto; scrollbar-width: none; }
+  .lui-board > nav span { display: inline-block; min-width: 3ch; text-align: start; }
   .lui-board > nav button { flex: none; min-height: 2.25rem; padding: 0 0.75rem; border: 0; border-radius: var(--lantern-radius-md); background: none; color: var(--lantern-fg-muted); font: inherit; font-weight: 500; cursor: pointer; }
   .lui-board > nav button[aria-current] { background: var(--lantern-surface-sunken); color: var(--lantern-fg); }
   .lui-board > nav button:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: -2px; }
@@ -3251,6 +3253,9 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
 .lui-skeleton[data-variant="text"] {
   height: 1em;
 }
+
+/* Rows and cards that are held: as high as the line of text to come. */
+:is(.lui-gantt-row, .lui-board-card) .lui-skeleton { margin-block: calc((1lh - 1em) / 2); }
 
 .lui-skeleton[data-variant="circle"] {
   width: 2.5rem;

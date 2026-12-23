@@ -10,6 +10,7 @@ defmodule LanternUI.Components.Gantt do
   import LanternUI.Components.Button
   import LanternUI.Components.Icon
   import LanternUI.Components.Popover
+  import LanternUI.Components.Skeleton
 
   alias LanternUI.Class
   alias LanternUI.Shared
@@ -50,6 +51,11 @@ defmodule LanternUI.Components.Gantt do
         <:legend color="success">Done</:legend>
         <:legend color="primary" variant="striped">Waiting for a worker</:legend>
       </.gantt>
+
+  While the first rows are read, `loading` holds the place of that many, with the map and the axis
+  above them, so that nothing moves when they come. `from` may still change then:
+
+      <.gantt id="jobs" label="Jobs" now={@now} from={@oldest || @week_ago} loading={!@jobs && 12} />
   """
   attr(:id, :string, required: true, doc: "DOM id.")
 
@@ -82,9 +88,11 @@ defmodule LanternUI.Components.Gantt do
     doc: "For the map of the whole history: maps with `at` and maybe a `color`."
   )
 
+  attr(:loading, :any, default: nil, doc: "How many rows to hold a place for, instead of rows.")
+
   attr(:class, :any, default: nil, doc: "Extra classes.")
   attr(:rest, :global, doc: "HTML attributes, and `phx-target` for `on_range`.")
-  slot(:inner_block, required: true, doc: "The rows.")
+  slot(:inner_block, doc: "The rows.")
   slot(:actions, doc: "Before the zoom buttons, such as filters.")
 
   slot :legend, doc: "What a kind of bar means, behind a button with a question mark." do
@@ -118,6 +126,7 @@ defmodule LanternUI.Components.Gantt do
       class={Class.merge(["lui-gantt", @class])}
       role="group"
       aria-label={@label}
+      aria-busy={@loading && "true"}
       phx-hook="LanternGantt"
       phx-mounted={JS.ignore_attributes("style")}
       data-epoch={DateTime.to_unix(@from)}
@@ -172,7 +181,7 @@ defmodule LanternUI.Components.Gantt do
         </div>
       </div>
       <div
-        :if={@marks != []}
+        :if={@marks != [] || @loading}
         id={"#{@id}-map"}
         class="lui-gantt-map"
         role="slider"
@@ -188,13 +197,24 @@ defmodule LanternUI.Components.Gantt do
           data-color={mark[:color]}
           style={"left:#{percent(mark.at, @from, @history)}%"}
         ></i>
-        <b></b>
+        <b :if={!@loading}></b>
       </div>
       <div class="lui-gantt-axis">
         <span class="lui-gantt-head" aria-hidden="true">{@label}</span>
         <div id={"#{@id}-axis"} phx-update="ignore" aria-hidden="true"></div>
       </div>
-      <ul class="lui-gantt-rows">{render_slot(@inner_block)}</ul>
+      <ul class="lui-gantt-rows">
+        <li :for={_ <- 1..(@loading || 0)//1} class="lui-gantt-row" aria-hidden="true">
+          <div class="lui-gantt-head">
+            <div class="lui-gantt-name">
+              <.skeleton variant="text" style="width:60%" />
+              <div class="lui-gantt-status"><.skeleton variant="text" style="width:40%" /></div>
+            </div>
+          </div>
+          <div class="lui-gantt-track"></div>
+        </li>
+        {if !@loading, do: render_slot(@inner_block)}
+      </ul>
       <div :if={@empty != []} class="lui-gantt-empty">{render_slot(@empty)}</div>
       <div
         id={"#{@id}-tip"}

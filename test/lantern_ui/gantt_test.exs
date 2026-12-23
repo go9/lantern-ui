@@ -138,4 +138,21 @@ defmodule LanternUI.GanttTest do
   test "on_range without loaded would never fire, so it says so" do
     assert_raise ArgumentError, ~r/loaded/, fn -> chart(%{more: [on_range: "load"]}) end
   end
+
+  test "while it loads it holds the place of its rows, below its map and its axis" do
+    assigns = %{now: @now}
+
+    doc =
+      ~H"""
+      <.gantt id="g" label="Jobs" now={@now} from={@now} loading={4}>
+        <:empty>Nothing has run yet.</:empty>
+      </.gantt>
+      """
+      |> rendered_to_string()
+      |> Floki.parse_fragment!()
+
+    assert [_] = Floki.find(doc, "#g[aria-busy=true] .lui-gantt-map")
+    assert Floki.find(doc, ".lui-gantt-map b") == []
+    assert length(Floki.find(doc, "li.lui-gantt-row[aria-hidden=true] .lui-gantt-track")) == 4
+  end
 end

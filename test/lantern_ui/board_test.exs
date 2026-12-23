@@ -115,4 +115,23 @@ defmodule LanternUI.BoardTest do
       )
     end
   end
+
+  test "a column that loads holds the place of its cards and of its count" do
+    assigns = %{}
+
+    doc =
+      ~H"""
+      <.board :let={b} id="o" label="Orders" on_drop="move">
+        <.board_column board={b} key="new" title="New" loading={3} empty="Nothing">Card</.board_column>
+      </.board>
+      """
+      |> rendered_to_string()
+      |> Floki.parse_fragment!()
+
+    assert [_] = Floki.find(doc, "section[aria-busy=true]")
+    assert [_, _, _] = cards = Floki.find(doc, "ol > li.lui-board-card[aria-hidden=true]")
+    assert length(Floki.find(cards, ".lui-skeleton")) == 9
+    assert [{"span", _, []}] = Floki.find(doc, "[data-part=count]")
+    refute Floki.text(doc) =~ "Card"
+  end
 end
