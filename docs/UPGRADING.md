@@ -10,12 +10,14 @@ the right column says what to do.
 | `:view` slot, `saved_view_event`, `saved_views_label`, `active_saved_view`, `save_view_label`, `load_view_label` | Links or a menu of your own in `:toolbar` |
 | `view_label`, `display_event` | `column_settings` for columns, `density` for the row height |
 | `hidden_columns` | Leave the `:col` out |
+| The hidden columns that a browser had saved | Nothing: people hide them once more |
 | `available_views` | `views` |
 | `info_modal_id` | A button in `:header_action` |
 | `apply_label`, `reset_label`, `clear_filters_label`, `expand_label`, `expanded_label`, `expand_aria_label`, `expanded_aria_label` | Nothing: the text is fixed |
 | `bordered` | `flush` for a table without a border |
 | `DataTable.sort_direction/2` | Your own `aria-sort`, in a table of your own |
 | The content of `table_placeholder_row` | `label`, `icon` and `kbd` |
+| `icon={nil}` on `table_placeholder_row` | Nothing: `nil` is the default of every optional attribute |
 
 Two defaults changed:
 
@@ -23,11 +25,26 @@ Two defaults changed:
 - Checkboxes show when there is a `:bulk_action`. `show_checkboxes` turns them
   on without one, and `show_checkboxes={false}` can go.
 
+What works differently:
+
+- `nil` for an optional attribute is its default. `pagination={nil}` shows the
+  pages; write `pagination={false}` to hide them.
+- Cards of the `row` layout and lines of a list have checkboxes too, and a card
+  follows `row_navigate`, `row_patch` and `row_click`.
+- The bar with the bulk actions is under the rows and stays in view. It is gone
+  while no row matches the filters.
+- The selection events have the id of the table as `table`. After a Shift-click
+  `toggle_select` also has `ids`. A handler that ignores them selects one row.
+- The search box shows the filter with its field and `search_op` only. Write the
+  operator in a link of your own: `filters[0][op]=ilike`.
+- A `:tab` is the current one only when the operators match too.
+
 `kbd` on a placeholder row shows the key and no longer binds it, because it also
 fired while people typed in a field. Bind the key with `phx-window-keydown` in
 your own view.
 
-Selectors: `.lui-dt-expand` is `[data-part=expand]`, `.lui-dt-applyfilters` is
+Selectors: `.lui-dt-card-selected` is `.lui-dt-card.lui-row-selected`,
+`.lui-dt-card-check` is `.lui-dt-check`, `.lui-dt-expand` is `[data-part=expand]`, `.lui-dt-applyfilters` is
 `[data-part=apply-filters]`, `tr[data-placeholder]` is `tr.lui-tr-placeholder`,
 and the panel `<id>-display` (`.lui-dt-displaypanel`) is `<id>-columns`.
 
