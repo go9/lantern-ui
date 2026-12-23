@@ -2,47 +2,6 @@
 
 Longer notes on some components. Every attribute and slot is in the component's module docs.
 
-## Charts
-
-```heex
-<LanternUI.Charts.area_chart
-  id="price-history"
-  series={[%{date: "2024-01-01", value: 24.5}, %{date: "2024-02-01", value: 27.1}]}
-  value_format={:currency}
-  height={250}
-/>
-
-<LanternUI.Charts.sparkline id="trend" series={[3, 5, 4, 6, 8, 7, 9]} />
-
-<LanternUI.Charts.bar_chart
-  id="sales"
-  series={[%{label: "Q1", value: 42}, %{label: "Q2", value: 31}]}
-/>
-
-<LanternUI.Charts.line_chart
-  id="pod-cpu"
-  series={[
-    %{label: "web-1", color: "var(--color-primary)",
-      points: [{~U[2024-11-20 14:00:00Z], 0.25}, {~U[2024-11-20 14:05:00Z], 0.31}]},
-    %{label: "web-2", points: [{~U[2024-11-20 14:00:00Z], 0.18}, {~U[2024-11-20 14:05:00Z], 0.22}]}
-  ]}
-  value_format={&"#{&1} cores"}
-/>
-```
-
-`line_chart` `series`: a list of `%{label, color, points: [{datetime, number}]}`
-(`color` optional; `points` accept `{datetime, value}` tuples or `%{time, value}`
-maps; datetime = `DateTime`/`NaiveDateTime`/`Date`/ISO-8601 string).
-
-`area_chart` `series`: a list of `%{date: iso8601 | Date, value: number}`.
-
-## Value formatting
-
-`area_chart` and `bar_chart` accept `value_format`: `:number` (default),
-`:currency` (USD-style `$` prefix), or a 1-arity function `(number -> String.t())`.
-Any other value is treated as `:number`. Custom-function output is rendered as
-plain text — it is HTML-escaped before it reaches the tooltip.
-
 ## Summary stats
 
 `stat_card/1` exposes the same compact metric presentation used by the data

@@ -2,7 +2,7 @@ defmodule LanternUI.Components.DateRangePopover do
   @moduledoc """
   Anchored popover for date-range selection with standard presets and comparison toggling.
 
-  Follows a server-owned state contract (similar to `chart_settings/1`).
+  Follows a server-owned state contract.
   When any preset or date input changes, the enclosed form emits a `phx-change`
   event with a structured params map:
 

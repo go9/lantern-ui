@@ -1,117 +1,44 @@
 defmodule LanternUI.Charts.GeometryTest do
   use ExUnit.Case, async: true
 
-  alias LanternUI.Charts.Geometry
+  alias LanternUI.Charts.{Format, Geometry}
 
-  describe "scale/5" do
-    test "maps a value from domain to range" do
-      assert Geometry.scale(0, 10, 0, 100, 5) == 50.0
-    end
-
-    test "supports an inverted range (SVG y axis)" do
-      assert Geometry.scale(0, 10, 100, 0, 0) == 100.0
-      assert Geometry.scale(0, 10, 100, 0, 10) == 0.0
-    end
-
-    test "degenerate domain maps to range midpoint" do
-      assert Geometry.scale(5, 5, 0, 100, 5) == 50.0
-    end
+  test "scale maps a value to 0 to 10000, and to the middle of a flat range" do
+    assert Geometry.scale(5, 0, 20) == 2500
+    assert Geometry.scale(7, 7, 7) == 5000
   end
 
-  describe "nice_ticks/3" do
-    test "returns ascending ticks covering the range" do
-      ticks = Geometry.nice_ticks(2, 38, 5)
-      assert ticks == Enum.sort(ticks)
-      assert hd(ticks) <= 2
-      assert List.last(ticks) >= 38
-    end
-
-    test "handles a flat range without crashing" do
-      ticks = Geometry.nice_ticks(10, 10, 5)
-      assert length(ticks) > 1
-    end
-
-    test "a flat range of zeros stays at or above zero" do
-      ticks = Geometry.nice_ticks(0, 0, 5)
-      assert hd(ticks) == 0.0
-      assert List.last(ticks) > 0
-    end
-
-    test "a flat negative range still widens both ways" do
-      ticks = Geometry.nice_ticks(-3, -3, 5)
-      assert hd(ticks) < -3
-      assert List.last(ticks) > -3
-    end
-
-    test "integer ticks never fall between whole numbers" do
-      assert Geometry.nice_ticks(0, 0, 5, integer: true) == [0.0, 1.0]
-
-      for max <- [1, 2, 3, 7, 13] do
-        ticks = Geometry.nice_ticks(0, max, 5, integer: true)
-        assert Enum.all?(ticks, &(Float.round(&1) == &1)), "fractional tick for 0..#{max}"
-        assert List.last(ticks) >= max
-      end
-    end
+  test "nice_ticks are round, cover the range and stay whole for whole values" do
+    assert Geometry.nice_ticks(2, 38, 5) == [0, 10, 20, 30, 40]
+    assert Geometry.nice_ticks(-0.31, 0.3, 5) == [-0.4, -0.2, 0, 0.2, 0.4]
+    assert Geometry.nice_ticks(0, 2, 5, integer: true) == [0, 1, 2]
+    assert Geometry.nice_ticks(0, 1.0e-10, 3) == [0, 5.0e-11, 1.0e-10]
+    assert Geometry.nice_ticks(0.7, 1.1, 5) == [0.7, 0.8, 0.9, 1, 1.1]
   end
 
-  describe "line_path/2 and area_path/3" do
-    test "straight path uses line segments, no curves" do
-      d = Geometry.line_path([{0, 0}, {10, 5}, {20, 0}], false)
-      assert String.starts_with?(d, "M0.0,0.0")
-      assert String.contains?(d, "L10.0,5.0")
-      refute String.contains?(d, "C")
-    end
-
-    test "smooth path uses cubic bezier segments" do
-      d = Geometry.line_path([{0, 0}, {10, 5}, {20, 0}], true)
-      assert String.contains?(d, "C")
-    end
-
-    test "single point yields a move only" do
-      assert Geometry.line_path([{3, 4}], true) == "M3.0,4.0"
-    end
-
-    test "empty points yield empty path" do
-      assert Geometry.line_path([], true) == ""
-    end
-
-    test "area path closes back to the baseline" do
-      d = Geometry.area_path([{0, 0}, {10, 5}], 100, false)
-      assert String.ends_with?(d, "Z")
-      assert String.contains?(d, "100.0")
-    end
+  test "nice_ticks widen a flat range, and not below zero for values that are not" do
+    assert [0 | _] = ticks = Geometry.nice_ticks(0, 0, 5)
+    assert List.last(ticks) >= 1
+    ticks = Geometry.nice_ticks(-10, -10, 5)
+    assert hd(ticks) < -10 and List.last(ticks) > -10
   end
 
-  describe "time-series geometry" do
-    test "signed ticks include zero for positive and negative domains" do
-      assert 0.0 in Geometry.signed_nice_ticks(-8, 12)
-      assert 0.0 in Geometry.signed_nice_ticks(-12, -2)
-      assert 0.0 in Geometry.signed_nice_ticks(2, 12)
+  test "a time scale takes the step that fits: minutes, days, months, years" do
+    unix = &DateTime.to_unix(&1, :microsecond)
+
+    labels = fn from, to ->
+      for {label, _} <- Format.scale(:time, [unix.(from), unix.(to)], 6), do: label
     end
 
-    test "all curve modes produce finite paths for irregular points" do
-      points = [{10, -4}, {22, 3}, {61, 2}, {97, 8}]
+    assert labels.(~U[2026-12-01 14:01:00Z], ~U[2026-12-01 14:05:00Z]) ==
+             ~w(14:01 14:02 14:03 14:04 14:05)
 
-      for curve <- [:linear, :monotone, :step, :cardinal] do
-        path = Geometry.curve_path(points, curve)
-        assert path =~ "M"
-        refute path =~ ~r/NaN|Infinity|nan|inf/
-      end
+    assert labels.(~U[2026-12-01 00:00:00Z], ~U[2026-12-29 00:00:00Z]) ==
+             ["Dec 1", "Dec 8", "Dec 15", "Dec 22", "Dec 29"]
 
-      assert Geometry.curve_path(points, :monotone) =~ "C"
-      assert Geometry.curve_path(points, :step) =~ "H"
-    end
+    assert labels.(~U[2025-11-20 00:00:00Z], ~U[2026-05-20 00:00:00Z]) ==
+             ["Dec 2025", "Jan 2026", "Feb 2026", "Mar 2026", "Apr 2026", "May 2026"]
 
-    test "stack bands close into one finite SVG subpath" do
-      upper = [{0, 4}, {5, 2}, {10, 4}]
-      lower = [{0, 5}, {5, 7}, {10, 5}]
-
-      for curve <- [:linear, :monotone, :step, :cardinal] do
-        path = Geometry.band_path(upper, lower, curve)
-        assert String.ends_with?(path, "Z")
-        assert length(Regex.scan(~r/M/, path)) == 1
-        refute path =~ ~r/NaN|Infinity|nan|inf/
-      end
-    end
+    assert labels.(~U[1990-06-01 00:00:00Z], ~U[2026-05-20 00:00:00Z]) == ~w(2000 2010 2020)
   end
 end

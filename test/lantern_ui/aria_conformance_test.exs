@@ -14,6 +14,7 @@ defmodule LanternUI.ARIAConformanceTest do
   import Phoenix.LiveViewTest, only: [rendered_to_string: 1]
 
   alias LanternUI.ARIAConformance
+  alias LanternUI.Charts
   alias LanternUI.Components.Accordion
   alias LanternUI.Components.Stat
   alias LanternUI.Components.Skeleton
@@ -108,6 +109,33 @@ defmodule LanternUI.ARIAConformanceTest do
       end)
       # The tooltip takes its name from its own text.
       |> assert_conformant(hook_owned: ["aria-label"])
+    end
+
+    test "chart_card, time_series_chart and sparkline: a region named by its title, a slider and a picture" do
+      render(fn assigns ->
+        ~H"""
+        <Charts.chart_card title="Sales" value="12">
+          <Charts.sparkline series={[1, 2]} aria_label="Rising" />
+          <Charts.time_series_chart
+            series={[%{label: "Sales", points: [%{x: 1, y: 2}, %{x: 2, y: 3}]}]}
+            aria_label="Sales per day"
+          />
+        </Charts.chart_card>
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "area_chart and line_chart, until they go" do
+      for name <- [:area_chart, :line_chart] do
+        point = %{date: ~D[2026-12-01], value: 1}
+        series = if name == :area_chart, do: [point], else: [%{label: "A", points: [point]}]
+
+        Charts
+        |> Function.capture(name, 1)
+        |> Phoenix.LiveViewTest.render_component(series: series)
+        |> assert_conformant()
+      end
     end
 
     test "sheet: dialog has an accessible name and no dangling idrefs" do

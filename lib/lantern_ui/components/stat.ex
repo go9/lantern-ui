@@ -8,7 +8,6 @@ defmodule LanternUI.Components.Stat do
 
   alias LanternUI.Class
   alias LanternUI.Deprecated
-  alias LanternUI.Shared
 
   @colors ~w(neutral info success warning danger promo)
 
@@ -70,10 +69,6 @@ defmodule LanternUI.Components.Stat do
     # The plain card carries no color at all.
     assigns = assign(assigns, :color, assigns.color != "neutral" && assigns.color)
 
-    # Generated here: the id is not marked as changed, so a patch keeps the chart.
-    assigns =
-      Shared.put_id(assigns, :spark_id, assigns.id && "#{assigns.id}-spark", "stat-spark")
-
     ~H"""
     <.frame
       id={@id}
@@ -99,7 +94,7 @@ defmodule LanternUI.Components.Stat do
         <%= if @sparkline != [] do %>
           {render_slot(@sparkline)}
         <% else %>
-          <LanternUI.Charts.sparkline id={@spark_id} series={@sparkline_series} color="currentColor" />
+          <LanternUI.Charts.sparkline series={@sparkline_series} style="color: inherit" />
         <% end %>
       </div>
       <span :if={@subtitle} class="lui-dt-stat-sub">{@subtitle}</span>

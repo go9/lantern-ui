@@ -337,17 +337,18 @@ for (const theme of ["light", "dark"]) {
   }, os(theme))
 }
 
-check("line_chart: the tooltip lists only series that have a point at its time", async (page) => {
+check("time_series_chart: the tooltip lists only series that have a point at its time", async (page) => {
   const hover = async (share) => {
-    await page.$eval("#line-chart svg", (svg) => svg.scrollIntoView({ block: "center" }))
-    const box = await (await page.$("#line-chart svg")).boundingBox()
+    await page.$eval("#line-chart [data-part=plot]", (plot) => plot.scrollIntoView({ block: "center" }))
+    const box = await (await page.$("#line-chart [data-part=plot]")).boundingBox()
     await page.mouse.move(box.x + box.width * share, box.y + box.height / 2)
-    return page.$$eval("#line-chart .lantern-hover text", (els) => els.map((el) => el.textContent))
+    return page.$$eval("#line-chart [data-part=tooltip] :is([data-part=label], [data-part=row])", (els) =>
+      els.filter((el) => el.offsetWidth).map((el) => el.textContent.trim().split(/\s/)[0]))
   }
   const [early, both, late] = [await hover(0.1), await hover(0.53), await hover(0.95)]
   assert.deepEqual([early, both, late].map((rows) => rows.filter((row) => /Early|Late/.test(row))),
     [["Early"], ["Early", "Late"], ["Late"]])
-  assert.match(late[0], /^1[012]:00$/)
+  assert.equal(late[0], "Dec")
 })
 
 check("time_series_chart: the hidden data table takes no space", async (page) => {

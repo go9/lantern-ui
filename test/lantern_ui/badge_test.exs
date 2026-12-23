@@ -75,7 +75,7 @@ defmodule LanternUI.BadgeTest do
   test "promo is one color on a badge, an alert and a stat card" do
     for component <- ~w(badge alert dt-stat) do
       assert css() =~
-               ~r/\.lui-#{component}\[data-color="promo"\] \{[^}]*var\(--lantern-accent-text, var\(--lantern-chart-6\)\)/
+               ~r/\.lui-#{component}\[data-color="promo"\] \{[^}]*var\(--lantern-accent-text, var\(--lantern-promo\)\)/
     end
   end
 end

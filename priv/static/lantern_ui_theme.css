@@ -104,18 +104,18 @@
   --lantern-info-fg: #ffffff;
   /* info is blue, not the brand colour: accent-as-info read as an error next to danger */
   --lantern-info: var(--info, var(--lantern-light-info));
+  --lantern-promo: oklch(0.58 0.16 300);
 
-  /* Accessible, host-overridable series palette for generic charts. */
-  --lantern-chart-1: var(--chart-1, oklch(0.646 0.222 41.116));
-  --lantern-chart-2: var(--chart-2, oklch(0.6 0.118 184.704));
-  --lantern-chart-3: var(--chart-3, oklch(0.398 0.07 227.392));
-  --lantern-chart-4: var(--chart-4, oklch(0.828 0.189 84.429));
-  --lantern-chart-5: var(--chart-5, oklch(0.769 0.188 70.08));
-  --lantern-chart-6: oklch(0.58 0.16 300);
+  --lantern-chart-1: var(--chart-1, #f54900);
+  --lantern-chart-2: var(--chart-2, #009689);
+  --lantern-chart-3: var(--chart-3, #6a4ce2);
+  --lantern-chart-4: var(--chart-4, #bf7e00);
+  --lantern-chart-5: var(--chart-5, #257de0);
+  --lantern-chart-6: #d6558f;
 
   /* Optional --lantern-tone-*-bg and --lantern-accent-text slots are undefined
      by default. Alerts then mix their background from their color, and promo
-     is --lantern-chart-6. */
+     is --lantern-promo. */
 
   /* ── Focus ring ── */
   --lantern-ring: var(--lantern-accent);
@@ -244,12 +244,13 @@
   --lantern-warning-fg: #ffffff;
   --lantern-info-fg: #ffffff;
   --lantern-info: var(--info, var(--lantern-light-info));
-  --lantern-chart-1: var(--chart-1, oklch(0.646 0.222 41.116));
-  --lantern-chart-2: var(--chart-2, oklch(0.6 0.118 184.704));
-  --lantern-chart-3: var(--chart-3, oklch(0.398 0.07 227.392));
-  --lantern-chart-4: var(--chart-4, oklch(0.828 0.189 84.429));
-  --lantern-chart-5: var(--chart-5, oklch(0.769 0.188 70.08));
-  --lantern-chart-6: oklch(0.58 0.16 300);
+  --lantern-promo: oklch(0.58 0.16 300);
+  --lantern-chart-1: var(--chart-1, #f54900);
+  --lantern-chart-2: var(--chart-2, #009689);
+  --lantern-chart-3: var(--chart-3, #6a4ce2);
+  --lantern-chart-4: var(--chart-4, #bf7e00);
+  --lantern-chart-5: var(--chart-5, #257de0);
+  --lantern-chart-6: #d6558f;
 
   /* ── Spacing ── */
   --lantern-space-xs: 0.25rem;
@@ -300,12 +301,13 @@
   --lantern-warning-fg: #09090b;
   --lantern-info-fg: #09090b;
   --lantern-info: var(--info, var(--lantern-dark-info));
-  --lantern-chart-1: var(--chart-1, oklch(0.7 0.18 41.116));
-  --lantern-chart-2: var(--chart-2, oklch(0.7 0.12 184.704));
-  --lantern-chart-3: var(--chart-3, oklch(0.72 0.1 227.392));
-  --lantern-chart-4: var(--chart-4, oklch(0.82 0.16 84.429));
-  --lantern-chart-5: var(--chart-5, oklch(0.78 0.16 70.08));
-  --lantern-chart-6: oklch(0.74 0.14 300);
+  --lantern-promo: oklch(0.74 0.14 300);
+  --lantern-chart-1: var(--chart-1, #f77038);
+  --lantern-chart-2: var(--chart-2, #18b6a8);
+  --lantern-chart-3: var(--chart-3, #9887ef);
+  --lantern-chart-4: var(--chart-4, #d28e05);
+  --lantern-chart-5: var(--chart-5, #338ced);
+  --lantern-chart-6: #e24d8b;
 
   /* ── Spacing ── */
   --lantern-space-xs: 0.25rem;
@@ -352,12 +354,13 @@
     --lantern-warning-fg: #09090b;
     --lantern-info-fg: #09090b;
     --lantern-info: var(--info, var(--lantern-dark-info));
-    --lantern-chart-1: var(--chart-1, oklch(0.7 0.18 41.116));
-    --lantern-chart-2: var(--chart-2, oklch(0.7 0.12 184.704));
-    --lantern-chart-3: var(--chart-3, oklch(0.72 0.1 227.392));
-    --lantern-chart-4: var(--chart-4, oklch(0.82 0.16 84.429));
-    --lantern-chart-5: var(--chart-5, oklch(0.78 0.16 70.08));
-    --lantern-chart-6: oklch(0.74 0.14 300);
+    --lantern-promo: oklch(0.74 0.14 300);
+    --lantern-chart-1: var(--chart-1, #f77038);
+    --lantern-chart-2: var(--chart-2, #18b6a8);
+    --lantern-chart-3: var(--chart-3, #9887ef);
+    --lantern-chart-4: var(--chart-4, #d28e05);
+    --lantern-chart-5: var(--chart-5, #338ced);
+    --lantern-chart-6: #e24d8b;
 
     /* ── Spacing ── */
     --lantern-space-xs: 0.25rem;

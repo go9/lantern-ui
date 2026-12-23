@@ -1,9 +1,11 @@
 # Upgrade guide
 
-## Unreleased: badges, alerts, cards and the other basics
+## 0.13 (unreleased)
 
 The compiler warns about each removed attribute or slot, and about a removed value when you
-write it as a plain string.
+write it as a plain string. What still works until 1.0 warns too.
+
+### Badges, alerts, cards and the other basics
 
 | Before | Now |
 |---|---|
@@ -19,25 +21,31 @@ write it as a plain string.
 CSS and tests that look inside:
 
 - `[data-tone]` on `.lui-alert` and `.lui-dt-stat` is `[data-color]`, `--lui-stat-tone-c` is `--lui-stat-c`, and `.lui-kbd-sep` is gone.
-- `promo` is violet (`--lantern-chart-6`) on badges, alerts and stat cards, unless you set `--lantern-accent-text`.
+- `promo` is violet (`--lantern-promo`) on badges, alerts and stat cards, unless you set `--lantern-accent-text`.
 
-## Unreleased table View control
+### Charts
 
-`data_table` now presents column visibility, density, layout choices, and optional
-saved views in one **View** popover. The existing `:view` slots,
-`saved_view_event`, `active_saved_view`, and save/load event payloads remain
-valid. Pages without saved-view assigns get no Saved views section. The public
-`view_label` attr still overrides the button label; its default is now `"View"`.
-Browser selectors targeting `-views`, `.lui-dt-views-trigger`, or the menu item
-markup should target `-display` and its View popover instead.
+`time_series_chart/1` draws every chart, with a new structure of its HTML and new class names inside it.
+CSS and tests of an app that reach inside a chart have to follow.
 
-Expanded tables now omit their overview while `expanded` is true and restore it
-when the URL-owned state becomes false.
-
-This guide covers the package released as `lantern_ui 0.9.0` through the current
-`0.10.1` main line. Hex published `0.10.0` on 2026-10-08. Main is newer than
-the latest Hex release: its 0.10.1 and Unreleased entries have not been
-published. Check `mix hex.info lantern_ui` before choosing a dependency pin.
+| Before | Now |
+|---|---|
+| `<.area_chart>`, `<.line_chart>` | still work and warn: `<.time_series_chart type="area">`, `<.time_series_chart>` |
+| `<.bar_chart>` | removed: `<.time_series_chart type="bar">`, with `on_select` instead of an `href` per bar |
+| `<.chart_settings>`, and the card slots `tabs` and `settings_trigger` | removed: put your own controls in `<:actions>` |
+| `empty` and `<:empty_action>` of `<.chart_card>` | removed: `empty_message` of the chart, or `<.empty_state>` |
+| `<:range_controls>` | still works and warns: `<:actions>` |
+| `type={:bar}` and other atoms | still work, with a warning when you compile: `type="bar"` |
+| `type={:grouped_bar}` | still works: `type="bar"` |
+| `select_event`, `hover_event` | still work and warn: `on_select`, `on_hover` |
+| `color` of `<.sparkline>` | still works and warns: `style="color: ..."`. For a gain or a loss: `style={if @up?, do: "color: var(--lantern-success)", else: "color: var(--lantern-danger)"}` |
+| `width` of `<.time_series_chart>` | does nothing and warns: a chart fills its container, so give that a width |
+| `y_min` of `<.time_series_chart>` | does nothing and warns: `baseline="auto"` fits the axis to the values |
+| `legend` of `<.line_chart>` | does nothing and warns: two series have a legend, one has none |
+| a `y` that is not a number, or an unknown `type`, is ignored | it raises and says which one. A `y` of nil is still a gap, and a point whose `x` is nil is still skipped |
+| a missing `x` breaks the line | a `y` of nil does |
+| an area is green when it rises and red when it falls | it has the color of its series, like the legend. Give the series `color: "var(--lantern-danger)"` for a loss |
+| hooks `ChartHover`, `LineHover` | removed: `ChartInteraction` is the only one. It loads from `zag/charts.js` when a page has a chart |
 
 ## 0.9.x to 0.10.x
 
@@ -137,7 +145,7 @@ package.
   change, including form-associated controls in overlays. This is a behavior
   correction for consumers that depended on the old missed change event.
 
-## 0.10.1 (main only; not yet on Hex)
+## 0.10.1
 
 `page_shell layout="strip"` and the `app_shell` `:sidebar_header` slot are
 opt-in. Without either, the 0.10.0 shell markup and behavior are retained.
@@ -145,7 +153,7 @@ Strip adds `--lui-strip-h`, folds ancestor crumbs into a menu at narrow widths,
 and is hidden in print. A sidebar header remains visible on the collapsed icon
 rail; reduce it to an avatar at that breakpoint.
 
-## 0.11 (Unreleased on main): table chrome and media
+## 0.11: table chrome and media
 
 Additive features include filter chips and staged filter/view popover, optional
 URL-owned expanded tables, server-owned select-all-matching state, print
@@ -155,9 +163,20 @@ filter interaction listed above without using the new optional attrs. The
 table toolbar selector/markup change therefore needs an app review even when
 the app does not opt into expanded tables or all-matching selection.
 
-## 0.12 (Unreleased on main): charts and date ranges
+`data_table` now presents column visibility, density, layout choices, and optional
+saved views in one **View** popover. The existing `:view` slots,
+`saved_view_event`, `active_saved_view`, and save/load event payloads remain
+valid. Pages without saved-view assigns get no Saved views section. The public
+`view_label` attr still overrides the button label; its default is now `"View"`.
+Browser selectors targeting `-views`, `.lui-dt-views-trigger`, or the menu item
+markup should target `-display` and its View popover instead.
 
-Additive APIs include `time_series_chart/1`, `chart_card/1`, `chart_settings/1`,
+Expanded tables now omit their overview while `expanded` is true and restore it
+when the URL-owned state becomes false.
+
+## 0.12: charts and date ranges
+
+Additive APIs include `time_series_chart/1`, `chart_card/1`,
 chart select/hover events, reference lines, `date_range_popover/1` and `kbd/1`.
 The chart palette adds `--lantern-chart-1` through
 `--lantern-chart-6`; promo styling may use `--lantern-accent-text`. Existing
@@ -165,7 +184,7 @@ charts do not gain selection events unless configured.
 
 ## Styling changes and how to keep the old look or adopt the new look
 
-### Control sizing (0.12, unreleased)
+### Control sizing (0.12)
 
 Sized controls now share the `--lui-control-h-xs`, `-sm`, `-md`, `-lg` and
 `-xl` tokens (24px, 28px, 32px, 36px and 40px). A button is as tall as a form

@@ -56,18 +56,21 @@ defmodule LanternUI.GeneratedIdTest do
           </.accordion_item>
         </.accordion>
       </section>
+      <section data-case="chart">
+        <.chart_card :for={_ <- 1..2} title={"C #{@tick}"}>
+          <.time_series_chart
+            variant="hero"
+            aria_label={"C #{@tick}"}
+            series={[%{points: [%{x: 1, y: 1}, %{x: 2, y: @tick}]}]}
+          />
+        </.chart_card>
+      </section>
       <section data-case="command">
         <.command id="command" label={"C #{@tick}"}>
           <.command_group label={"G #{@tick}"}>
             <.command_item value={@tick}>{@tick}</.command_item>
           </.command_group>
         </.command>
-      </section>
-      <section data-case="stat">
-        <.stat_grid>
-          <:stat label={"S #{@tick}"} value={@tick} sparkline_series={[1, 2, @tick]} />
-          <:stat label="Twin" value="1" sparkline_series={[1, 2]} />
-        </.stat_grid>
       </section>
       <section data-case="breadcrumb">
         <.breadcrumb_bar>
@@ -94,7 +97,7 @@ defmodule LanternUI.GeneratedIdTest do
   test "two instances without an id get different ids, before and after a patch" do
     {:ok, view, html} = live_isolated(Phoenix.ConnTest.build_conn(), Live)
 
-    for html <- [html, render_click(view, "tick")], name <- ["alert", "stat"] do
+    for html <- [html, render_click(view, "tick")], name <- ["alert", "chart"] do
       {"id", ids} = html |> ids() |> Map.fetch!(name) |> List.keyfind("id", 0)
       assert length(ids) >= 2
       assert ids == Enum.uniq(ids), "#{name} repeats an id: #{inspect(ids)}"

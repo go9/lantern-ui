@@ -79,7 +79,7 @@ defmodule LanternUI.BlocksTest do
     assert html =~ "Open tickets"
     assert html =~ "P95 review lag"
     assert html =~ "Merged per day"
-    assert html =~ ~s(role="img")
+    assert html =~ ~s(role="slider")
     assert html =~ "Recent activity"
     assert html =~ "lui-list-row"
     assert html =~ "#241"

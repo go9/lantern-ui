@@ -55,6 +55,20 @@ defmodule LanternUI.Deprecated do
   def deprecated do
     [
       %{
+        component: :area_chart,
+        replacement: ~s|<.time_series_chart type="area">|,
+        since: "0.13",
+        removed_in: "1.0",
+        evidence: "drew the same chart with an engine, a tooltip and a color of its own"
+      },
+      %{
+        component: :line_chart,
+        replacement: "<.time_series_chart>",
+        since: "0.13",
+        removed_in: "1.0",
+        evidence: "drew the same chart with an engine, a tooltip and a color of its own"
+      },
+      %{
         component: :icon_button,
         replacement: ~s|<.button size="icon" label="...">|,
         since: "0.8.2",
