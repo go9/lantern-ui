@@ -168,9 +168,10 @@ defmodule LanternUI.Charts do
       id={@id}
       class={@class}
       viewBox={"0 0 160 #{@height}"}
+      preserveAspectRatio="none"
       role="img"
       aria-label={@aria_label}
-      style={"display:block;width:100%;height:auto;color:#{@accent}"}
+      style={"display:block;width:100%;color:#{@accent}"}
     >
       <defs>
         <linearGradient id={"#{@id}-grad"} x1="0" y1="0" x2="0" y2="1">
@@ -179,8 +180,22 @@ defmodule LanternUI.Charts do
         </linearGradient>
       </defs>
       <path d={@area_d} fill={"url(##{@id}-grad)"} />
-      <path d={@line_d} fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" />
-      <circle cx={@end_x} cy={@end_y} r="2.6" fill="currentColor" />
+      <%!-- A box of any shape stretches the drawing; the strokes do not stretch with it. --%>
+      <path
+        d={@line_d}
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.75"
+        stroke-linejoin="round"
+        vector-effect="non-scaling-stroke"
+      />
+      <path
+        d={"M#{@end_x} #{@end_y}h0"}
+        stroke="currentColor"
+        stroke-width="5.2"
+        stroke-linecap="round"
+        vector-effect="non-scaling-stroke"
+      />
     </svg>
     """
   end

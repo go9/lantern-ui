@@ -128,6 +128,14 @@ defmodule LanternUI.ChartsTest do
       assert html =~ "<path"
     end
 
+    test "fills a box of any shape without stretching the line or the dot" do
+      html = render_component(&LanternUI.Charts.sparkline/1, id: "s", series: [1, 3, 2])
+      assert html =~ ~s(preserveAspectRatio="none")
+      refute html =~ "height:auto"
+      refute html =~ "<circle"
+      assert length(Regex.scan(~r/vector-effect="non-scaling-stroke"/, html)) == 2
+    end
+
     test "empty series renders nothing" do
       html = render_component(&LanternUI.Charts.sparkline/1, id: "s", series: [])
       refute html =~ "<svg"
