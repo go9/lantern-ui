@@ -166,6 +166,12 @@
   color: var(--lui-c-text);
 }
 
+/* Mouse down: a grey film over whatever fill the button has. */
+.lui-btn:active:not(:disabled, [data-disabled]) {
+  --lui-film: color-mix(in oklab, color-mix(in oklab, var(--lantern-fg) 65%, var(--lantern-surface)) 14%, transparent);
+  background-image: linear-gradient(var(--lui-film), var(--lui-film));
+}
+
 /* An icon has no baseline to line up by. */
 .lui-btn, .lui-btn-group, .lui-icon-btn-tip { vertical-align: middle; }
 

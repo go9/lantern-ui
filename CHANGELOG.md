@@ -9,6 +9,7 @@ All notable changes to this project are documented here. The format follows
 ### Added
 - `button`: `kbd` also shows on a button with text. It did nothing there.
 - `button`: `popovertarget`, `popovertargetaction`, `command`, `commandfor`, `formaction`, `formnovalidate` and `replace` are accepted without a warning.
+- `button`: every variant gets a shade darker (lighter in dark mode) while the mouse is down.
 - Tokens `--lantern-danger-fg` (now also per mode) and `--lantern-info-fg`: the text on a solid fill.
 
 ### Changed
