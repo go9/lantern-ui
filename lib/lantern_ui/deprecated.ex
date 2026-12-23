@@ -17,14 +17,26 @@ defmodule LanternUI.Deprecated do
   """
   def warn(component, replacement, removed_in \\ "1.0")
       when is_atom(component) and is_binary(replacement) and is_binary(removed_in) do
-    key = {__MODULE__, component}
+    warn_once(
+      component,
+      "LanternUI #{component}/1 is deprecated and will be removed in #{removed_in}; use #{replacement} instead"
+    )
+  end
+
+  @doc "Says once per BEAM node that an attribute has no effect and goes away in 1.0."
+  def warn_attr(component, attr) do
+    warn_once(
+      {component, attr},
+      "LanternUI #{component}/1: `#{attr}` has no effect and will be removed in 1.0; delete it"
+    )
+  end
+
+  defp warn_once(what, message) do
+    key = {__MODULE__, what}
 
     unless :persistent_term.get(key, false) do
       :persistent_term.put(key, true)
-
-      Logger.warning(
-        "LanternUI #{component}/1 is deprecated and will be removed in #{removed_in}; use #{replacement} instead"
-      )
+      Logger.warning(message)
     end
 
     :ok
