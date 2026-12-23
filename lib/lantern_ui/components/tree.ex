@@ -28,8 +28,10 @@ defmodule LanternUI.Components.Tree do
   alias LanternUI.Components.Icon
   alias Phoenix.LiveView.JS
 
+  # Items sit in the caller's template, so the tree cannot hand them its state as
+  # an attribute. Each parent puts it here right before its children render:
+  # templates are lazy, so by then another tree may have been called.
   @tree_key {__MODULE__, :tree}
-  @tab_taken_key {__MODULE__, :tab_taken}
 
   attr(:id, :string, required: true, doc: "Stable tree id. Required; the hook root.")
 
@@ -70,14 +72,16 @@ defmodule LanternUI.Components.Tree do
   Accessible nested tree for environments and source choosers.
   """
   def tree(assigns) do
-    Process.put(@tree_key, %{
-      current_id: assigns.current_id,
-      expanded_ids: MapSet.new(Enum.map(assigns.expanded_ids || [], &to_string/1))
-    })
+    state = %{
+      current_id: assigns.current_id && to_string(assigns.current_id),
+      expanded_ids: MapSet.new(assigns.expanded_ids || [], &to_string/1)
+    }
 
-    Process.put(@tab_taken_key, false)
+    # Only a full render knows which item is the first tab stop.
+    full? = changed?(assigns, :current_id) or changed?(assigns, :expanded_ids)
+    assigns = assign(assigns, :ctx, Map.put(state, :first?, full?))
 
-    ~H"""
+    rendered = ~H"""
     <ul
       id={@id}
       class={Class.merge(["lui-tree", @class])}
@@ -94,9 +98,14 @@ defmodule LanternUI.Components.Tree do
       <li :if={@empty != []} role="none" class="lui-tree-empty">
         {render_slot(@empty)}
       </li>
+      <% put_ctx(@ctx) %>
       {render_slot(@inner_block)}
     </ul>
     """
+
+    # LiveView cannot see that the items depend on this state, so it would skip
+    # them when only the state changes. A new fingerprint renders the tree anew.
+    %{rendered | fingerprint: :erlang.phash2({rendered.fingerprint, state})}
   end
 
   attr(:id, :string,
@@ -127,36 +136,23 @@ defmodule LanternUI.Components.Tree do
   One node in a tree. Nest `tree_item/1` children to build parentage.
   """
   def tree_item(assigns) do
-    ctx = tree_ctx()
+    ctx = Process.get(@tree_key) || %{current_id: nil, expanded_ids: [], first?: true}
+    put_ctx(%{ctx | first?: false})
     has_children = children?(assigns.inner_block)
     node_id = to_string(assigns.id)
-    expanded = has_children and MapSet.member?(ctx.expanded_ids, node_id)
-    current = ctx.current_id != nil and to_string(ctx.current_id) == node_id
-
-    tabindex =
-      cond do
-        current ->
-          Process.put(@tab_taken_key, true)
-          0
-
-        ctx.current_id ->
-          -1
-
-        not Process.get(@tab_taken_key, false) ->
-          Process.put(@tab_taken_key, true)
-          0
-
-        true ->
-          -1
-      end
+    expanded = has_children and node_id in ctx.expanded_ids
+    current = ctx.current_id == node_id
+    tabindex = if current or (is_nil(ctx.current_id) and ctx.first?), do: 0, else: -1
 
     assigns =
       assign(assigns,
         has_children: has_children,
         expanded: expanded,
         current: current,
-        tabindex: tabindex
+        ctx: %{ctx | first?: false}
       )
+      # Not marked as changed: after a full render the hook owns it.
+      |> Map.put(:tabindex, tabindex)
 
     ~H"""
     <li
@@ -190,15 +186,14 @@ defmodule LanternUI.Components.Tree do
         data-part="group"
         hidden={!@expanded}
       >
+        <% put_ctx(@ctx) %>
         {render_slot(@inner_block)}
       </ul>
     </li>
     """
   end
 
-  defp tree_ctx do
-    Process.get(@tree_key) || %{current_id: nil, expanded_ids: MapSet.new()}
-  end
+  defp put_ctx(ctx), do: Process.put(@tree_key, ctx)
 
   # Named slots (:icon, :trailing) still produce a default inner_block whose
   # HEEx static is empty / whitespace. Real children add dynamics, so static

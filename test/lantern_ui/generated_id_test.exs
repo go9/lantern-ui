@@ -5,11 +5,6 @@ defmodule LanternUI.GeneratedIdTest do
 
   import Phoenix.LiveViewTest
 
-  defmodule Endpoint do
-    use Phoenix.Endpoint, otp_app: :lantern_ui
-    socket("/live", Phoenix.LiveView.Socket)
-  end
-
   defmodule Live do
     use Phoenix.LiveView
     use LanternUI
@@ -83,19 +78,9 @@ defmodule LanternUI.GeneratedIdTest do
     end
   end
 
-  @endpoint Endpoint
+  @endpoint LanternUI.TestEndpoint
   @moduletag :capture_log
   @idrefs ~w(id for data-input-id aria-controls aria-labelledby aria-describedby)
-
-  setup_all do
-    Application.put_env(:lantern_ui, Endpoint,
-      secret_key_base: String.duplicate("a", 64),
-      live_view: [signing_salt: "generated-id"]
-    )
-
-    start_supervised!(Endpoint)
-    :ok
-  end
 
   test "generated ids survive patches, and references keep pointing at them" do
     {:ok, view, html} = live_isolated(Phoenix.ConnTest.build_conn(), Live)
