@@ -48,8 +48,9 @@ function fixture({
       </button>`
     )
     .join("")
+  const multiple = extraRoot.includes("data-multiple")
   const hiddenOptions =
-    `<option value="">Select…</option>` +
+    (multiple ? "" : `<option value=""${value.length === 0 ? " selected" : ""}>Select…</option>`) +
     items
       .map(
         ({ value: v, label }) =>
@@ -63,7 +64,7 @@ function fixture({
     ${binding}
     data-trigger-id="${id}" data-placeholder="Select…" data-name="${id}" ${extraRoot}>
     <div data-scope="select" data-part="root">
-      <select data-scope="select" data-part="hidden-select" name="${id}">${hiddenOptions}</select>
+      <select data-scope="select" data-part="hidden-select" name="${id}${multiple ? '[]" multiple' : '"'}>${hiddenOptions}</select>
       <div data-scope="select" data-part="control">
         <button type="button" id="${id}" data-scope="select" data-part="trigger"
           aria-haspopup="listbox" aria-expanded="false">
@@ -351,3 +352,69 @@ test("server push lantern:select:set-value drives the machine", async () => {
   assert.deepEqual(component().api.value.map(String), ["archived"])
   assert.equal(el.id, "status-select")
 })
+
+// No starting value and no `phx-change`: a plain form, or a LiveView form that
+// only submits.
+const pick = async (el, value) => {
+  el.querySelector('[data-part="trigger"]').click()
+  await sleep()
+  el.querySelector(`[data-part="item"][data-value="${value}"]`).click()
+  await sleep()
+}
+
+test("a select with no starting value keeps the pick in a form without phx-change", async () => {
+  const { el, component, document, window } = mount(`<form>${fixture({ value: [] })}</form>`, { rootId: "status-select" })
+  await sleep()
+  const changes = []
+  document.querySelector("form").addEventListener("change", (e) => changes.push(e.target.value))
+  await pick(el, "archived")
+
+  assert.deepEqual(component().api.value.map(String), ["archived"])
+  assert.equal(triggerText(el), "Archived")
+  assert.equal(new window.FormData(document.querySelector("form")).get("status"), "archived")
+  assert.deepEqual(changes, ["archived"])
+
+  component().api.setValue([])
+  await sleep()
+  assert.equal(new window.FormData(document.querySelector("form")).get("status"), "")
+  assert.deepEqual(changes, ["archived", ""])
+})
+
+test("a multi-select with no starting value reports every pick in a form without phx-change", async () => {
+  const { el, document, window } = mount(
+    `<form>${fixture({ value: [], extraRoot: "data-multiple" })}</form>`,
+    { rootId: "status-select" }
+  )
+  await sleep()
+  const form = document.querySelector("form")
+  const picked = () => new window.FormData(form).getAll("status[]")
+  const changes = []
+  form.addEventListener("change", () => changes.push(picked()))
+  await pick(el, "archived")
+  el.querySelector('[data-part="item"][data-value="active"]').click()
+  await sleep()
+
+  assert.deepEqual(picked(), ["active", "archived"])
+  assert.deepEqual(changes, [["archived"], ["active", "archived"]])
+})
+
+for (const value of [[], ["active"]]) {
+  test(`a controlled select starting at ${JSON.stringify(value)} waits for the server`, async () => {
+    const ctx = mount(
+      `<form>${fixture({ value, mode: "controlled", extraRoot: 'data-on-change="picked"' })}</form>`,
+      { rootId: "status-select" }
+    )
+    const { el, component, pushEvent } = ctx
+    await sleep()
+    await pick(el, "archived")
+
+    assert.deepEqual(pushEvent, [{ event: "picked", payload: { id: "status-select", value: ["archived"] } }])
+    assert.deepEqual(component().api.value.map(String), value)
+    assert.equal(hiddenSelect(el).value, value[0] ?? "")
+
+    ctx.patch((root) => root.setAttribute("data-value", '["archived"]'))
+    await sleep()
+    assert.deepEqual(component().api.value.map(String), ["archived"])
+    assert.equal(hiddenSelect(el).value, "archived")
+  })
+}

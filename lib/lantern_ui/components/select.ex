@@ -244,7 +244,6 @@ defmodule LanternUI.Components.Select do
         data-invalid={@errors != [] || nil}
         data-multiple={@multiple || nil}
         data-max={@max}
-        data-name={@name}
         data-on-change={@on_change}
         data-on-change-client={@on_change_client}
       >

@@ -134,30 +134,24 @@ export class LanternSelect extends Component {
     }
   }
 
-  syncHiddenSelect(valueOverride = null) {
-    const hiddenSelect = this.el.querySelector(part("hidden-select"))
-    if (!hiddenSelect || !hiddenSelect.name) return false
-    const formChange = hiddenSelect.form?.hasAttribute("phx-change")
-    const valueSet = new Set((formChange && valueOverride ? valueOverride : this.api.value ?? []).map(String))
-    let changed = false
+  /** Mirror `values` onto the form control. */
+  setHiddenValue(hiddenSelect, values) {
+    const wanted = new Set(values.map(String))
     for (const option of hiddenSelect.options) {
-      if (option.value === "") {
-        if (option.selected) {
-          option.selected = false
-          changed = true
-        }
-        continue
-      }
-      const selected = valueSet.has(option.value)
-      if (option.selected !== selected) {
-        option.selected = selected
-        changed = true
-      }
+      option.selected = wanted.has(option.value) || (option.value === "" && wanted.size === 0)
     }
-    if (changed || formChange) {
-      dispatchInputFormEvents(hiddenSelect)
-    }
-    return changed
+  }
+
+  /**
+   * A form with `phx-change` needs its own events, with `values` already set
+   * (`api.value` still holds the old one here). Everywhere else Zag updates the
+   * control and fires its change event itself.
+   */
+  syncHiddenSelect(values) {
+    const hiddenSelect = this.el.querySelector(part("hidden-select"))
+    if (!hiddenSelect?.name || !hiddenSelect.form?.hasAttribute("phx-change")) return
+    this.setHiddenValue(hiddenSelect, values)
+    dispatchInputFormEvents(hiddenSelect)
   }
 
   render() {
@@ -166,16 +160,11 @@ export class LanternSelect extends Component {
 
     const hiddenSelect = this.el.querySelector(part("hidden-select"))
     if (hiddenSelect) {
-      this.spreadProps(hiddenSelect, this.api.getHiddenSelectProps())
+      // The server's name stays: Zag would drop the `[]` of a multi-select.
+      const { name: _name, ...props } = this.api.getHiddenSelectProps()
+      this.spreadProps(hiddenSelect, props)
       syncInputFormAssociation(hiddenSelect, this.el)
-      const valueSet = new Set((this.api.value ?? []).map(String))
-      for (const option of hiddenSelect.options) {
-        if (option.value === "") {
-          option.selected = false
-          continue
-        }
-        option.selected = valueSet.has(option.value)
-      }
+      this.setHiddenValue(hiddenSelect, this.api.value ?? [])
       syncInputFormAssociation(hiddenSelect, this.el)
     }
 
@@ -217,7 +206,6 @@ function selectLayoutProps(el) {
     multiple: getBoolean(el, "multiple"),
     invalid: getBoolean(el, "invalid"),
     dir: getDir(el),
-    name: getString(el, "name"),
     form: getString(el, "form"),
     positioning: floating({
       placement: "bottom-start",

@@ -1,0 +1,75 @@
+// Shared hook behaviour in a real browser: node test/qa/foundation.mjs [name filter]
+// BASE=http://127.0.0.1:4013 CHROME_PATH=/usr/bin/chromium (server: see server.exs)
+import assert from "node:assert/strict"
+import puppeteer from "puppeteer-core"
+
+const BASE = process.env.BASE || "http://127.0.0.1:4013"
+const browser = await puppeteer.launch({
+  executablePath: process.env.CHROME_PATH || "/usr/bin/chromium",
+  headless: true,
+  args: ["--no-sandbox"],
+})
+const checks = []
+const check = (name, run, options = {}) => checks.push({ name, run, options })
+
+async function open(page, path = "/foundation") {
+  await page.goto(`${BASE}${path}`)
+  await page.waitForSelector(".phx-connected")
+  await page.waitForFunction(() => !document.querySelector("[data-loading]"))
+  await new Promise((resolve) => setTimeout(resolve, 200))
+}
+const settle = () => new Promise((resolve) => setTimeout(resolve, 250))
+const text = (page, selector) => page.$eval(selector, (el) => el.textContent.trim())
+
+const pick = async (page, id, value) => {
+  await page.click(`#${id}`)
+  await settle()
+  await page.click(`#${id}-select [data-part="item"][data-value="${value}"]`)
+  await settle()
+}
+const formData = (page, id) =>
+  page.$eval(`#${id}`, (form) => [...new FormData(form)].map(([k, v]) => `${k}=${v}`))
+
+check("select: a first pick survives and is submitted without phx-change", async (page) => {
+  await pick(page, "one", "archived")
+  assert.equal(await text(page, "#one"), "Archived")
+  await pick(page, "many", "active")
+  await page.click('#many-select [data-part="item"][data-value="archived"]')
+  await settle()
+  assert.deepEqual(await formData(page, "live-form"), ["one=archived", "many[]=active", "many[]=archived"])
+  await page.keyboard.press("Escape")
+  await settle()
+  await page.click('#live-form button[type="submit"]')
+  await settle()
+  assert.equal(await text(page, "#submitted"), '%{"many" => ["active", "archived"], "one" => "archived"}')
+})
+
+check("select: a controlled select follows the server", async (page) => {
+  await pick(page, "controlled", "archived")
+  assert.equal(await text(page, "#controlled"), "Archived")
+  await page.click("#refuse")
+  await pick(page, "controlled", "active")
+  assert.equal(await text(page, "#controlled"), "Archived")
+  assert.equal(await page.$eval('#controlled-select [data-part="hidden-select"]', (el) => el.value), "archived")
+})
+
+let failed = 0
+for (const { name, run, options } of checks.filter(({ name }) => name.includes(process.argv[2] || ""))) {
+  const page = await browser.newPage()
+  const errors = []
+  page.on("pageerror", (error) => errors.push(error.message))
+  try {
+    await page.setViewport({ width: 1280, height: 900, ...options.viewport })
+    if (options.media) await page.emulateMediaFeatures(options.media)
+    await open(page, options.path)
+    await run(page)
+    assert.deepEqual(errors, [])
+    console.log(`ok - ${name}`)
+  } catch (error) {
+    failed++
+    console.log(`not ok - ${name}\n  ${error.message.split("\n").join("\n  ")}`)
+  }
+  await page.close()
+}
+await browser.close()
+process.exit(failed ? 1 : 0)
