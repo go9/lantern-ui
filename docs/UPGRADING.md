@@ -40,6 +40,9 @@ smaller library to learn and to download.
 | `<.progress_ring value={7} max={19}>` | `<.progress shape="ring" value={7} max={19}>` |
 | `<.property_row label="Repo">` | `<.description_list layout="dense">` with `<:item label="Repo">` |
 | `<.resource_list>` with `<.resource_list_item title="…">` | `<.list_row title="…">` for each one, in a `<.card flush>` |
+| `<.date_range_popover preset="30D">` | `<.date_range_picker start_field={@form[:from]} end_field={@form[:to]}>`; for presets, your own buttons that set the two dates. `preset_range/2`, `comparison_range/2` and the other functions of the module are gone too |
+| `<.price_grid rows={…} columns={…}>` | your own `<table>` with a `<.price_cell>` in each `<td>`. If you wrote `lui-price-grid`, `lui-price-grid-scroll` or `lui-price-cell-compact` in your own markup, copy their rules from the old `lantern_ui.css` first |
+| `LanternUI.Components.PriceGrid`, `only: [:price_grid, :price_cell_group]` | `LanternUI.Components.PriceCell`, `only: [:price_cell]` |
 
 ### Badges, alerts, cards and the other basics
 
@@ -98,10 +101,6 @@ CSS and tests of an app that reach inside a chart have to follow.
 
 `date_range_picker` has one calendar for both days, and one button. Without an `id` its root gets
 one made from the start field.
-
-`date_range_popover` uses `button`, `icon` and `error`, so its classes
-`lui-date-range-popover__calendar-icon`, `__trigger-text`, `__chevron`, `__error` and
-`__label` are gone. Style the button through `lui-date-range-popover__trigger`.
 
 ### Popups and menus
 
