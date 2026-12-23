@@ -220,4 +220,44 @@ defmodule LanternUI.AppPartsTest do
       assert text(doc, ".lui-error") == "Wrong password"
     end
   end
+
+  describe "data_table with rows below rows" do
+    defp tasks(assigns) do
+      ~H"""
+      <.data_table
+        id="tasks"
+        rows={[%{id: 1, d: 0}, %{id: 2, d: 1}, %{id: 3, d: 2}, %{id: 4, d: 1}, %{id: 5, d: 0}]}
+        meta={%{flop: %{}, params: %{}, total_count: 5}}
+        path="/tasks"
+        pagination={false}
+        row_depth={& &1.d}
+        row_open={@open}
+        row_navigate={&"/tasks/#{&1.id}"}
+      >
+        <:col :let={task} label="Title" truncate>Task {task.id}</:col>
+        <:stacked :let={task}>Line {task.id}</:stacked>
+      </.data_table>
+      """
+    end
+
+    test "starts closed, and only rows with rows below have a button" do
+      doc = doc(&tasks/1, open: nil)
+      assert Floki.attribute(doc, "tbody tr", "data-depth") == ~w(0 1 2 1 0)
+      assert Floki.attribute(doc, "tr[hidden]", "data-row") == ~w(2 3 4)
+      assert length(Floki.find(doc, "[data-part=tree-toggle][aria-expanded=false]")) == 2
+      assert text(doc, "tr[data-row='3'] .lui-tree-main .lui-dt-stacked") == "Line 3"
+    end
+
+    test "a closed row inside an open one hides only its own" do
+      doc = doc(&tasks/1, open: &(&1.id == 1))
+      assert Floki.attribute(doc, "tr[hidden]", "data-row") == ["3"]
+      assert Floki.attribute(doc, "[data-open]", "aria-expanded") == ["true"]
+    end
+
+    test "the link of the row has the name of the first cell" do
+      doc = doc(&tasks/1, open: nil)
+      [id | _] = Floki.attribute(doc, ".lui-row-link", "aria-labelledby")
+      assert text(doc, "##{id}") =~ "Task 1"
+    end
+  end
 end

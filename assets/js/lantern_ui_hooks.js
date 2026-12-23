@@ -624,6 +624,7 @@ function onAnswer(hook, list, mark) {
 const LanternRelativeTime = lazyHook(() => import("./hooks/relative_time.js").then((m) => m.LanternRelativeTime))
 const LanternCopy = lazyHook(() => import("./hooks/copy_button.js").then((m) => m.LanternCopy))
 const LanternSecret = lazyHook(() => import("./hooks/copy_button.js").then((m) => m.LanternSecret))
+const LanternRowTree = lazyHook(() => import("./hooks/row_tree.js").then((m) => m.LanternRowTree))
 const LanternConfirm = lazyHook(() => import("./hooks/confirm.js").then((m) => m.LanternConfirm))
 const LanternTags = lazyHook(() => import("./hooks/tags_input.js").then((m) => m.LanternTags))
 const LanternFileUpload = lazyHook(() => import("./hooks/file_upload.js").then((m) => m.LanternFileUpload))
@@ -2437,6 +2438,7 @@ export const Hooks = {
   LanternAccordion,
   LanternTableChrome,
   LanternRowClick,
+  LanternRowTree,
   LanternMediaTile,
   LanternThumbnail,
   LanternTheme,
@@ -2478,6 +2480,7 @@ export {
   LanternAccordion,
   LanternTableChrome,
   LanternRowClick,
+  LanternRowTree,
   LanternMediaTile,
   LanternThumbnail,
   LanternTheme,

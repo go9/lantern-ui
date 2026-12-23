@@ -11,7 +11,7 @@ function listItems(list) {
   )
 }
 
-function roveList(list, target) {
+export function roveList(list, target) {
   const items = listItems(list)
   if (items.length === 0) return
   for (const item of items) item.tabIndex = item === target ? 0 : -1
@@ -19,7 +19,7 @@ function roveList(list, target) {
 }
 
 function openListItem(item) {
-  const link = item.matches("a[href]") ? item : item.querySelector("a[href]")
+  const link = item.matches("a[href]") ? item : item.querySelector(".lui-row-link, .lui-row-main") || item.querySelector("a[href]")
   if (link) {
     link.click()
     return
