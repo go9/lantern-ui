@@ -493,6 +493,7 @@ export class Component {
   /**
    * Zag describes the popup on the trigger part. Without a role that part is a wrapper, which
    * may not carry these attributes and takes no focus: both belong to the control inside.
+   * In a form that control would also submit, which nobody means by opening a popup.
    */
   spreadTrigger(trigger, props) {
     this.spreadProps(trigger, props)
@@ -502,6 +503,7 @@ export class Component {
       trigger.querySelector("button, a[href]") ||
       trigger.querySelector('[tabindex]:not([tabindex="-1"])')
     if (control) trigger.focus = (options) => control.focus(options)
+    if (control?.matches("button")) control.type = "button"
     for (const name of ["aria-haspopup", "aria-controls", "aria-expanded"]) {
       control?.setAttribute(name, String(props[name]))
       trigger.removeAttribute(name)

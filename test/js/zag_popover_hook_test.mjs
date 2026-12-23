@@ -229,3 +229,12 @@ test("Escape gives the focus back to the button", async () => {
   await waitFor(() => component().api.open === false)
   await waitFor(() => document.activeElement === button)
 })
+
+test("the button does not submit the form around it, also after a patch", async () => {
+  const ctx = mount(fixture())
+  const button = ctx.el.querySelector("button")
+  await sleep()
+  assert.equal(button.type, "button")
+  ctx.patch(() => button.removeAttribute("type"))
+  assert.equal(button.type, "button")
+})

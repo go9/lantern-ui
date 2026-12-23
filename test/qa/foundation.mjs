@@ -57,6 +57,39 @@ check("select: a first pick by keyboard survives in a plain form", async (page) 
   assert.deepEqual(await formData(page, "plain-form"), ["plain=archived"])
 })
 
+check("dropdown: items with an id keep it, their text and the keyboard after a patch", async (page) => {
+  const items = () =>
+    page.$$eval("#own-ids [role=menuitem]", (els) => els.map((el) => `${el.id} ${el.textContent.trim()}`))
+  await page.click("#own-ids button")
+  await settle()
+  for (const tick of [0, 1]) {
+    assert.deepEqual(await items(), ["item-a Apple", "item-b Banana", `item-c Cherry ${tick}`, "item-d Date"])
+    await page.keyboard.press("End")
+    await page.keyboard.press("ArrowUp")
+    await settle()
+    const list = '#own-ids [role="menu"]'
+    assert.equal(await page.$eval(list, (el) => el.getAttribute("aria-activedescendant")), "item-c")
+    assert.equal(await page.$eval("#item-c", (el) => el.hasAttribute("data-highlighted")), true)
+    await page.$eval("#tick", (el) => el.click())
+    await settle()
+  }
+})
+
+check("popups: the button that opens one does not submit the form around it", async (page) => {
+  for (const id of ["form-dropdown", "form-popover"]) {
+    for (const _patched of [0, 1]) {
+      await page.click(`#${id} button`)
+      await settle()
+      assert.equal(await page.$eval(`#${id} [data-part="content"]`, (el) => el.hidden), false, id)
+      assert.equal(await text(page, "#submitted"), "")
+      await page.keyboard.press("Escape")
+      await settle()
+      await page.$eval("#tick", (el) => el.click())
+      await settle()
+    }
+  }
+})
+
 check("menus: keyboard open reaches the items, Escape returns focus to the button", async (page) => {
   for (const [trigger, root] of [["#dropdown button", "#dropdown"], ["#menu button", "#menu"]]) {
     for (const openWith of ["click", "Enter"]) {
