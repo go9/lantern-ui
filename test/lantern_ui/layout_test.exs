@@ -567,7 +567,7 @@ defmodule LanternUI.LayoutTest do
       assert css =~
                ~r/@media \(hover: none\) \{\s*\.lui-nav-action:not\(:focus-visible\) \{ opacity: 1; \}/
 
-      assert css =~ ".lui-app[data-collapsed] .lui-nav-action { display: none; }"
+      assert css =~ ".lui-app[data-collapsed] .lui-app-sidebar .lui-nav-action { display: none; }"
     end
   end
 
@@ -1022,7 +1022,10 @@ defmodule LanternUI.LayoutTest do
       refute css =~ ~r/\.lui-app-sidebar-links\s*\{\s*display:\s*none/
       # Only a label with an icon in front of it leaves the rail.
       assert css =~
-               ".lui-app[data-collapsed] .lui-nav-item-icon ~ :is(.lui-nav-item-label, .lui-nav-item-text) {"
+               ".lui-app[data-collapsed] .lui-app-sidebar .lui-nav-item-icon ~ :is(.lui-nav-item-label, .lui-nav-item-text) {"
+
+      # The same parts in the page stay whole when the sidebar is folded.
+      refute css =~ ~r/\.lui-app\[data-collapsed\] \.lui-nav-/
     end
   end
 

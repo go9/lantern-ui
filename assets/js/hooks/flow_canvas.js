@@ -753,16 +753,20 @@ export const LanternFlowCanvas = {
 
   /** Pans while something is held near an edge. */
   edgePan() {
-    const step = () => {
+    let last
+    const step = (now) => {
       const { gesture } = this
       if (!gesture?.live || gesture.kind === "pan") return
+      // As fast on every screen: `push` is for a sixtieth of a second.
+      const frames = Math.min((now - (last ?? now)) / (1000 / 60), 6)
+      last = now
       const { x, y } = this.local(gesture.at)
       const { w, h } = this.size()
       const push = (at, room) => clamp((36 - at) / 3, 0, 12) - clamp((at - room + 36) / 3, 0, 12)
       const by = { x: push(x, w), y: push(y, h) }
       if (by.x || by.y) {
         this.fitted = null
-        this.show({ ...this.view, x: this.view.x + by.x, y: this.view.y + by.y })
+        this.show({ ...this.view, x: this.view.x + by.x * frames, y: this.view.y + by.y * frames })
         this.follow()
       }
       this.panning = this.win.requestAnimationFrame(step)

@@ -1599,7 +1599,7 @@ a.lui-settings-nav-item:hover { background: var(--lui-nav-fill, var(--lantern-su
 .lui-nav-item-trailing { display: inline-flex; flex: none; margin-left: auto; color: var(--lantern-fg-subtle); }
 .lui-nav-item-badge ~ .lui-nav-item-trailing { margin-left: 0; }
 /* As the button of a switcher it is as wide as the other rows. */
-.lui-app-sidebar :is(.lui-popover, .lui-dropdown):has(> [data-part="trigger"] > .lui-nav-item) { display: block; width: 100%; }
+:is(.lui-popover, .lui-dropdown):has(> [data-part="trigger"] > .lui-nav-item) { display: block; width: 100%; }
 
 /* A count on a nav item. `margin-left: auto` parks it at the end of the row so
    several of them line up down the nav, and `flex-shrink: 0` means a long label
@@ -1679,34 +1679,34 @@ a.lui-settings-nav-item:hover { background: var(--lui-nav-fill, var(--lantern-su
 /* Collapsed rail: hide text, center icons, flip the collapse chevron. Desktop
    only — the mobile drawer has room for the full labels. */
 @media (min-width: 769px) {
-  .lui-app[data-collapsed] .lui-nav-item-icon ~ :is(.lui-nav-item-label, .lui-nav-item-text) { position: absolute; width: 1px; height: 1px;
+  .lui-app[data-collapsed] .lui-app-sidebar .lui-nav-item-icon ~ :is(.lui-nav-item-label, .lui-nav-item-text) { position: absolute; width: 1px; height: 1px;
     overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .lui-app[data-collapsed] .lui-nav-group-label,
+  .lui-app[data-collapsed] .lui-app-sidebar .lui-nav-group-label,
   .lui-app[data-collapsed] .lui-brand-name,
-  .lui-app[data-collapsed] .lui-nav-sub-chevron,
-  .lui-app[data-collapsed] .lui-nav-item-trailing,
-  .lui-app[data-collapsed] .lui-collapse-label { display: none; }
+  .lui-app[data-collapsed] .lui-app-sidebar .lui-nav-sub-chevron,
+  .lui-app[data-collapsed] .lui-app-sidebar .lui-nav-item-trailing,
+  .lui-app[data-collapsed] .lui-app-sidebar .lui-collapse-label { display: none; }
   /* On the rail, don't expand the subnav panel, and drop the row's chevron
      and actions: the rail shows one icon per row. */
-  .lui-app[data-collapsed] .lui-nav-sub .lui-nav-sub-panel { grid-template-rows: 0fr;
+  .lui-app[data-collapsed] .lui-app-sidebar .lui-nav-sub .lui-nav-sub-panel { grid-template-rows: 0fr;
     visibility: hidden; }
-  .lui-app[data-collapsed] .lui-nav-disclosure,
-  .lui-app[data-collapsed] .lui-nav-action { display: none; }
+  .lui-app[data-collapsed] .lui-app-sidebar .lui-nav-disclosure,
+  .lui-app[data-collapsed] .lui-app-sidebar .lui-nav-action { display: none; }
   /* Without an icon the start of the label stands in for it. */
-  .lui-app[data-collapsed] .lui-nav-item { justify-content: center; padding-inline: 0;
+  .lui-app[data-collapsed] .lui-app-sidebar .lui-nav-item { justify-content: center; padding-inline: 0;
     font-size: 0.6875rem; }
-  .lui-app[data-collapsed] .lui-nav-link::after { content: none; }
+  .lui-app[data-collapsed] .lui-app-sidebar .lui-nav-link::after { content: none; }
   /* On the rail a count has nowhere to sit and nothing to sit beside, so it
      becomes a dot on the icon. The number stays in the markup for anyone
      reading the tooltip or the accessibility tree. */
-  .lui-app[data-collapsed] .lui-nav-item .lui-nav-item-badge { position: absolute;
+  .lui-app[data-collapsed] .lui-app-sidebar .lui-nav-item .lui-nav-item-badge { position: absolute;
     top: 0.2rem; right: 0.4rem; margin-left: 0; min-width: 0; padding: 0;
     width: 0.5rem; height: 0.5rem; font-size: 0; line-height: 0;
     background: var(--lui-badge-c, var(--lui-nav-fg, var(--lantern-accent-soft)));
     box-shadow: 0 0 0 2px var(--lui-sidebar-bg, var(--lantern-surface)); }
-  .lui-app[data-collapsed] .lui-collapse-btn { justify-content: center; }
-  .lui-app[data-collapsed] .lui-collapse-icon { transform: rotate(180deg); }
-  .lui-app[data-collapsed] .lui-nav-group { margin-bottom: 0.5rem; }
+  .lui-app[data-collapsed] .lui-app-sidebar .lui-collapse-btn { justify-content: center; }
+  .lui-app[data-collapsed] .lui-app-sidebar .lui-collapse-icon { transform: rotate(180deg); }
+  .lui-app[data-collapsed] .lui-app-sidebar .lui-nav-group { margin-bottom: 0.5rem; }
 }
 
 /* Close button of the mobile drawer; hidden on desktop. */
