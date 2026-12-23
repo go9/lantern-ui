@@ -229,6 +229,17 @@ test("a panel filter like the search replaces it, and one with another operator 
   mount.unmount()
 })
 
+test("a table with the answer still to come has a link that says so", () => {
+  const mount = mountChrome(search)
+  delete mount.hook.patch
+  document.addEventListener("click", (event) => event.preventDefault())
+  mount.hook.patch("/settlements?a=1")
+  assert.equal(mount.el.querySelectorAll("a.phx-click-loading").length, 1)
+  window.dispatchEvent(new window.Event("phx:page-loading-stop"))
+  assert.equal(mount.el.querySelectorAll("a").length, 0)
+  mount.unmount()
+})
+
 test("non-table Sort patches the server-generated sort URL and destroys cleanly", () => {
   const path = '/projects?view=cards&order_by[]=tickets&order_directions[]=asc&filters[0][value]=open'
   const mount = mountChrome(`<select data-part="sort"><option value="tickets" data-sort-path="${path.replaceAll('&', '&amp;')}">Tickets</option></select>`)
