@@ -406,7 +406,8 @@
   cursor: pointer;
 }
 .lui-cal-title select { appearance: none; field-sizing: content; width: auto; padding: 0 0.375rem; }
-.lui-cal-nav::before {
+.lui-cal-title select + select { padding-right: 1.25rem; }
+.lui-cal-nav::before, .lui-cal-title:has(select)::after {
   content: "";
   width: 0.4375rem;
   height: 0.4375rem;
@@ -415,6 +416,7 @@
   rotate: -45deg;
 }
 .lui-cal-nav[data-part="next"]::before { rotate: 135deg; }
+.lui-cal-title:has(select)::after { display: inline-block; margin-left: -1rem; vertical-align: 0.1875em; rotate: 225deg; scale: 0.75; pointer-events: none; }
 .lui-cal-grid, .lui-cal-row { display: grid; gap: 2px; }
 .lui-cal-row { grid-template-columns: repeat(7, 2rem); text-align: center; }
 .lui-cal-wd {
@@ -425,7 +427,7 @@
 .lui-cal-day { font-variant-numeric: tabular-nums; }
 .lui-cal-day[data-outside] { color: var(--lantern-fg-subtle); }
 .lui-cal-day[aria-current] { color: var(--lantern-accent-text, var(--lantern-accent)); font-weight: 600; }
-:is(.lui-cal-nav, .lui-cal-day, .lui-dtf-btn, .lui-cal-title select):hover { background: var(--lantern-surface-sunken); }
+:is(.lui-cal-nav, .lui-cal-day, .lui-dtf-btn):hover, .lui-cal-title select:hover { background: var(--lantern-surface-sunken); }
 .lui-cal-day[aria-selected] {
   background: var(--lantern-primary);
   color: var(--lantern-primary-fg);
@@ -440,10 +442,11 @@
 .lui-cal[data-range] .lui-cal-head { grid-column: 1 / -1; }
 .lui-cal[data-range] .lui-cal-title { flex: 1; text-align: center; }
 @media (max-width: 40rem) {
+  .lui-cal[data-range]:popover-open { grid-template-columns: auto; }
   .lui-cal[data-range] :is([role="grid"], .lui-cal-title) ~ :is([role="grid"], .lui-cal-title) { display: none; }
 }
 
-/* ── Date and time field: the chrome is .lui-input-wrap ── */
+/* ── Date and time field ── */
 .lui-dtf { flex: none; position: relative; cursor: text; }
 .lui-dtf-parts { color: var(--lantern-fg-subtle); white-space: nowrap; overflow: hidden; }
 .lui-dtf-parts input {
@@ -469,7 +472,7 @@
 /* Room for a finger, and text that iOS does not zoom in on. */
 @media (pointer: coarse) {
   .lui-dtf-parts input, .lui-cal-title select { font-size: max(1rem, 1em); }
-  .lui-dtf-btn { width: 2.5rem; height: 2.5rem; margin-block: -0.5rem; }
+  .lui-dtf-btn, .lui-dtf-btn:hover { width: 2.5rem; height: 2.5rem; margin-block: -0.5rem; background: none; }
 }
 .lui-dtf-parts:not(:has(:not(:placeholder-shown))) + [data-part="clear"] { visibility: hidden; }
 
@@ -638,40 +641,14 @@
 /* Fallback ladder: a menu inside a dialog must still clear the dialog. */
 :is(.lui-modal, .lui-sheet) :is(.lui-dropdown-menu, .lui-menu-panel) { z-index: var(--lantern-z-popover, 70); }
 
-/* ── Dropdown menu ── */
 .lui-date-range-row { display: flex; align-items: center; gap: 0.5rem; }
 .lui-date-range-row > .lui-dtf { flex: 1; }
 .lui-date-range-sep { color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm); }
 @media (max-width: 30rem) { .lui-date-range-row { flex-direction: column; align-items: stretch; } }
 
 /* ── Date range popover ── */
-.lui-date-range-popover__trigger {
-  display: inline-flex; align-items: center; gap: 0.5rem;
-  min-height: 2rem; padding: 0 0.65rem;
-  font-family: inherit; font-size: var(--lantern-text-sm); font-weight: 500;
-  color: var(--lantern-fg); background: var(--lantern-surface);
-  border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius-sm);
-  cursor: pointer; transition: all var(--lantern-duration) var(--lantern-ease);
-}
-.lui-date-range-popover__trigger:hover:not(:disabled) {
-  background: var(--lantern-surface-hover); border-color: var(--lantern-border-strong);
-}
-.lui-date-range-popover__trigger:focus-visible {
-  outline: 2px solid var(--lantern-ring); outline-offset: 2px;
-}
-.lui-date-range-popover__trigger:disabled {
-  opacity: 0.5; cursor: not-allowed;
-}
-.lui-date-range-popover__calendar-icon { width: 0.95rem; height: 0.95rem; color: var(--lantern-fg-muted); flex-shrink: 0; }
-.lui-date-range-popover__trigger-text { white-space: nowrap; }
-.lui-date-range-popover__chevron { width: 0.85rem; height: 0.85rem; color: var(--lantern-fg-muted); flex-shrink: 0; }
-.lui-date-range-popover__panel {
-  width: 270px; max-width: calc(100vw - 2rem);
-  padding: 0.75rem; border-radius: var(--lantern-radius-md, 9px);
-  background: var(--lantern-surface-raised); border: 1px solid var(--lantern-border);
-  box-shadow: var(--lantern-shadow-md);
-}
-.lui-date-range-popover__form { display: flex; flex-direction: column; gap: 0.75rem; }
+.lui-date-range-popover__panel { width: 18rem; }
+.lui-date-range-popover__form { display: flex; flex-direction: column; gap: 0.75rem; padding: 0.75rem; }
 .lui-date-range-popover__presets {
   display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.375rem;
 }
@@ -680,23 +657,22 @@
   padding: 0.35rem 0.25rem; font-size: var(--lantern-text-xs, 0.75rem); font-weight: 500;
   border-radius: var(--lantern-radius-sm); border: 1px solid var(--lantern-border);
   background: var(--lantern-surface); color: var(--lantern-fg-muted);
-  cursor: pointer; user-select: none; transition: all var(--lantern-duration) var(--lantern-ease);
+  cursor: pointer;
 }
 .lui-date-range-popover__preset-pill:hover {
   background: var(--lantern-surface-hover); color: var(--lantern-fg);
 }
 .lui-date-range-popover__preset-pill.is-active {
-  background: var(--lantern-primary); color: var(--lantern-primary-fg, #ffffff);
+  background: var(--lantern-primary); color: var(--lantern-primary-fg);
   border-color: var(--lantern-primary); font-weight: 600;
 }
 .lui-date-range-popover__inputs {
   display: flex; align-items: flex-end; gap: 0.375rem;
+  font-size: var(--lantern-text-xs, 0.75rem); color: var(--lantern-fg-muted);
 }
+.lui-date-range-popover__sep { padding-bottom: 0.4rem; }
 .lui-date-range-popover__field {
-  flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.2rem;
-}
-.lui-date-range-popover__label {
-  font-size: var(--lantern-text-xs, 0.75rem); color: var(--lantern-fg-muted); font-weight: 500;
+  flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.2rem; font-weight: 500;
 }
 .lui-date-range-popover__input {
   width: 100%; min-height: 1.85rem; padding: 0.2rem 0.35rem;
@@ -708,48 +684,18 @@
 .lui-date-range-popover__input:focus {
   border-color: var(--lantern-ring); box-shadow: 0 0 0 1px var(--lantern-ring);
 }
-.lui-date-range-popover__input[aria-invalid="true"] {
-  border-color: var(--lantern-danger, #dc2626);
-}
-.lui-date-range-popover__input:disabled {
-  opacity: 0.6; cursor: not-allowed; background: var(--lantern-surface-subtle, transparent);
-}
-.lui-date-range-popover__sep {
-  align-self: center; font-size: var(--lantern-text-xs, 0.75rem); color: var(--lantern-fg-muted);
-  padding: 0 0.1rem; margin-bottom: 0.2rem;
-}
+.lui-date-range-popover__input[aria-invalid="true"] { border-color: var(--lantern-danger); }
+.lui-date-range-popover__input:disabled { opacity: 0.6; cursor: not-allowed; }
 .lui-date-range-popover__compare {
   display: flex; align-items: center; gap: 0.5rem;
   font-size: var(--lantern-text-xs, 0.75rem); color: var(--lantern-fg-muted);
-  cursor: pointer; user-select: none;
+  cursor: pointer;
 }
 .lui-date-range-popover__compare input[type="checkbox"] {
-  accent-color: var(--lantern-primary); cursor: pointer;
+  accent-color: var(--lantern-primary);
 }
-.lui-date-range-popover__error {
-  display: flex; align-items: center; gap: 0.375rem;
-  padding: 0.375rem 0.5rem; border-radius: var(--lantern-radius-sm);
-  background: var(--lantern-tone-danger-bg, #fef2f2);
-  color: var(--lantern-danger, #dc2626);
-  font-size: var(--lantern-text-xs, 0.75rem); font-weight: 500;
-}
-.lui-date-range-popover__error svg { width: 1rem; height: 1rem; flex-shrink: 0; }
 .lui-date-range-popover__actions {
-  display: flex; justify-content: flex-end; padding-top: 0.25rem;
-}
-.lui-date-range-popover__apply-btn {
-  display: inline-flex; align-items: center; justify-content: center;
-  min-height: 1.75rem; padding: 0 0.75rem;
-  font-family: inherit; font-size: var(--lantern-text-xs, 0.75rem); font-weight: 600;
-  border-radius: var(--lantern-radius-sm); border: none;
-  background: var(--lantern-primary); color: var(--lantern-primary-fg, #ffffff);
-  cursor: pointer; transition: background var(--lantern-duration) var(--lantern-ease);
-}
-.lui-date-range-popover__apply-btn:hover:not(:disabled) {
-  opacity: 0.9;
-}
-.lui-date-range-popover__apply-btn:disabled {
-  opacity: 0.5; cursor: not-allowed;
+  display: flex; justify-content: flex-end;
 }
 
 .lui-popover { display: inline-block; position: relative; }

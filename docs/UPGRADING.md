@@ -17,6 +17,10 @@ These did nothing, or can be written another way, and are gone. The compiler war
 `date_range_picker` has one calendar for both days, and one button. Without an `id` its root gets
 one made from the start field.
 
+`date_range_popover` uses `button`, `icon` and `error`, so its classes
+`lui-date-range-popover__calendar-icon`, `__trigger-text`, `__chevron`, `__error` and
+`__label` are gone. Style the button through `lui-date-range-popover__trigger`.
+
 ## Unreleased table View control
 
 `data_table` now presents column visibility, density, layout choices, and optional
