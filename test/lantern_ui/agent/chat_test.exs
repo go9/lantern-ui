@@ -82,4 +82,29 @@ defmodule LanternUI.Agent.ChatTest do
     assert [_] = Floki.find(html, ~s(section[aria-label="Chat"] [data-align="start"]))
     assert [_] = Floki.find(html, ~s(button[aria-pressed="false"]))
   end
+
+  test "two of them without an id do not share one" do
+    html =
+      render(fn assigns ->
+        ~H"""
+        <Chat.chat>
+          <Chat.chat_message>A</Chat.chat_message>
+        </Chat.chat>
+        <Chat.chat>
+          <Chat.chat_message>A</Chat.chat_message>
+        </Chat.chat>
+        """
+      end)
+
+    ids = html |> Floki.find("[id]") |> Enum.flat_map(&Floki.attribute(&1, "id"))
+    assert ids != []
+    assert ids == Enum.uniq(ids)
+  end
+
+  test "a writer nobody knows is not the person" do
+    html =
+      render(fn assigns -> ~H|<Chat.chat_message from={"tool" <> ""}>A</Chat.chat_message>| end)
+
+    assert [_] = Floki.find(html, ~s([data-align="start"]))
+  end
 end

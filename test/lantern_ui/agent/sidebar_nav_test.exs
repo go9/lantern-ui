@@ -147,4 +147,51 @@ defmodule LanternUI.Agent.SidebarNavTest do
     assert length(Floki.find(html, "li button[type=button]")) == 2
     assert Floki.find(html, "[aria-current], [data-active], small, form") == []
   end
+
+  test "two of them without an id do not share one" do
+    html =
+      render(fn assigns ->
+        ~H"""
+        <SidebarNav.sidebar_nav>
+          <:workspace name="W">Menu</:workspace>
+          <:item label="A" />
+          <:chat label="B" />
+        </SidebarNav.sidebar_nav>
+        <SidebarNav.sidebar_nav>
+          <:workspace name="W">Menu</:workspace>
+          <:item label="A" />
+          <:chat label="B" />
+        </SidebarNav.sidebar_nav>
+        """
+      end)
+
+    ids = html |> Floki.find("[id]") |> Enum.flat_map(&Floki.attribute(&1, "id"))
+    assert ids != []
+    assert ids == Enum.uniq(ids)
+  end
+
+  test "a row keeps its id, and a bad address is not a link" do
+    html =
+      render(fn assigns ->
+        ~H"""
+        <SidebarNav.sidebar_nav id="s" collapsible={false} search={false}>
+          <:chat id="mine" label={nil} href="/a:b">A</:chat>
+          <:chat label={nil} href="https://a.b">A</:chat>
+          <:chat label={nil} href="mailto:a@b.c">A</:chat>
+          <:chat label={nil} patch="?q=a:b">A</:chat>
+          <:chat label={nil} href="javascript:alert(1)">A</:chat>
+          <:chat label={nil} href=" \tJavaScript:alert(1)">A</:chat>
+          <:chat label={nil} navigate="javascript:alert(1)">A</:chat>
+          <:chat label={nil} patch="mailto:a@b.c">A</:chat>
+          <:chat label={nil} href="data:text/html,x">A</:chat>
+        </SidebarNav.sidebar_nav>
+        """
+      end)
+
+    assert ["/a:b", "https://a.b", "mailto:a@b.c", "?q=a:b"] =
+             html |> Floki.find("a") |> Floki.attribute("href")
+
+    assert [_] = Floki.find(html, "li#mine > a")
+    assert length(Floki.find(html, "li > button")) == 5
+  end
 end

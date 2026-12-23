@@ -23,7 +23,12 @@ defmodule LanternUI.Agent.SidebarNav do
         </:workspace>
         <:item label="New chat" navigate="/chats/new"><.icon name="pencil-square" /></:item>
         <:item label="Inbox" navigate="/inbox" count="3" active><.icon name="inbox" /></:item>
-        <:chat :for={chat <- @chats} label={chat.title} patch={"/chats/" <> chat.id} />
+        <:chat
+          :for={chat <- @chats}
+          id={"chat-" <> chat.id}
+          label={chat.title}
+          patch={"/chats/" <> chat.id}
+        />
         <:footer><.button phx-click="upgrade">Upgrade</.button></:footer>
       </.sidebar_nav>
 
@@ -78,6 +83,10 @@ defmodule LanternUI.Agent.SidebarNav do
   end
 
   slot :chat, doc: "One row of the list. Content, if any, is a mark before the text." do
+    attr(:id, :string,
+      doc: "Element id of the row. With one, the focus stays on it when others come in front."
+    )
+
     attr(:label, :string, required: true, doc: "Its text.")
     attr(:active, :boolean, doc: "The one that is open now.")
     attr(:count, :any, doc: "A number at the end.")
@@ -158,7 +167,7 @@ defmodule LanternUI.Agent.SidebarNav do
               aria-controls={"#{@id}-fold"}
               phx-click={Parts.toggle("#{@id}-fold")}
             >
-              <.icon name="chevron-down" />{@list_label}
+              <.icon name="chevron-down" /><span>{@list_label}</span>
             </button>
             {render_slot(@list_action)}
             <button
@@ -196,7 +205,7 @@ defmodule LanternUI.Agent.SidebarNav do
           <Parts.reveal id={"#{@id}-fold"} open={true}>
             <Parts.glide id={"#{@id}-rows"}>
               <ul :if={@list == []}>
-                <.row :for={chat <- @chat} row={chat} />
+                <.row :for={{chat, i} <- Enum.with_index(@chat)} :key={chat[:id] || i} row={chat} />
               </ul>
               {render_slot(@list)}
             </Parts.glide>
@@ -220,13 +229,13 @@ defmodule LanternUI.Agent.SidebarNav do
   attr(:row, :map, required: true)
 
   defp row(assigns) do
+    assigns = assign(assigns, :to, Parts.destination(assigns.row))
+
     ~H"""
-    <li>
-      <%= if @row[:navigate] || @row[:patch] || @row[:href] do %>
+    <li id={@row[:id]}>
+      <%= if @to != [] do %>
         <.link
-          navigate={@row[:navigate]}
-          patch={@row[:patch]}
-          href={@row[:href]}
+          {@to}
           title={@row.label}
           aria-current={@row[:active] && "page"}
           data-active={@row[:active]}

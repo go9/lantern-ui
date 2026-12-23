@@ -131,4 +131,47 @@ defmodule LanternUI.Agent.SearchTest do
     assert [_] = Floki.find(html, "form[data-limit=5] div[role=option]:not([hidden])")
     assert [_] = Floki.find(html, ~s(input[aria-label="Search"]))
   end
+
+  test "two of them without an id do not share one" do
+    html =
+      draw(fn assigns ->
+        ~H"""
+        <Search.search>
+          <:result>A</:result>
+        </Search.search>
+        <Search.search>
+          <:result>A</:result>
+        </Search.search>
+        """
+      end)
+
+    ids = html |> Floki.find("[id]") |> Enum.flat_map(&Floki.attribute(&1, "id"))
+    assert ids != []
+    assert ids == Enum.uniq(ids)
+  end
+
+  test "a row keeps its id, and a bad address is not a link" do
+    html =
+      draw(fn assigns ->
+        ~H"""
+        <Search.search id="s">
+          <:result id="mine" href="/a:b">A</:result>
+          <:result href="https://a.b">A</:result>
+          <:result href="mailto:a@b.c">A</:result>
+          <:result patch="?q=a:b">A</:result>
+          <:result href="javascript:alert(1)">A</:result>
+          <:result href=" \tJavaScript:alert(1)">A</:result>
+          <:result navigate="javascript:alert(1)">A</:result>
+          <:result patch="mailto:a@b.c">A</:result>
+          <:result href="data:text/html,x">A</:result>
+        </Search.search>
+        """
+      end)
+
+    assert ["/a:b", "https://a.b", "mailto:a@b.c", "?q=a:b"] =
+             html |> Floki.find("a") |> Floki.attribute("href")
+
+    assert [_] = Floki.find(html, "a#mine[role=option]")
+    assert length(Floki.find(html, "div[role=option]")) == 5
+  end
 end

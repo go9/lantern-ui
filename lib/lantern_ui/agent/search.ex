@@ -7,6 +7,7 @@ defmodule LanternUI.Agent.Search do
 
   import LanternUI.Components.Icon
 
+  alias LanternUI.Agent.Parts
   alias LanternUI.Class
   alias LanternUI.Shared
 
@@ -14,7 +15,7 @@ defmodule LanternUI.Agent.Search do
   It filters the results in the browser while the person types.
 
       <.search placeholder="Search chats" on_select="open_chat">
-        <:result :for={chat <- @chats} value={chat.id}>{chat.title}</:result>
+        <:result :for={chat <- @chats} id={"chat-" <> chat.id} value={chat.id}>{chat.title}</:result>
       </.search>
 
   In the LiveView:
@@ -61,6 +62,10 @@ defmodule LanternUI.Agent.Search do
   attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
 
   slot :result, doc: "One result. Its content is what people search in." do
+    attr(:id, :string,
+      doc: "Element id. With one, only new results are sent when they come in front."
+    )
+
     attr(:value, :any, doc: "What `on_select` gets.")
     attr(:navigate, :string, doc: "Go to another LiveView.")
     attr(:patch, :string, doc: "Change the URL of this LiveView.")
@@ -111,34 +116,14 @@ defmodule LanternUI.Agent.Search do
       <div class="lui-agent-glide">
         <span class="lui-agent-glide-mark" aria-hidden="true"></span>
         <div id={"#{@id}-list"} role="listbox" aria-label={@label}>
-          <%= for {result, i} <- Enum.with_index(@result) do %>
-            <.link
-              :if={result[:navigate] || result[:patch] || result[:href]}
-              id={"#{@id}-#{i}"}
-              role="option"
-              aria-selected="false"
-              hidden={!@on_search && i >= @limit}
-              tabindex="-1"
-              data-glide-row
-              navigate={result[:navigate]}
-              patch={result[:patch]}
-              href={result[:href]}
-            >
-              {render_slot(result)}
-            </.link>
-            <div
-              :if={!(result[:navigate] || result[:patch] || result[:href])}
-              id={"#{@id}-#{i}"}
-              role="option"
-              aria-selected="false"
-              hidden={!@on_search && i >= @limit}
-              data-glide-row
-              phx-click={@on_select}
-              phx-value-value={result[:value]}
-            >
-              {render_slot(result)}
-            </div>
-          <% end %>
+          <.row
+            :for={{result, i} <- Enum.with_index(@result)}
+            :key={result[:id] || i}
+            id={result[:id] || "#{@id}-#{i}"}
+            result={result}
+            hidden={!@on_search && i >= @limit}
+            on_select={@on_select}
+          />
         </div>
       </div>
       <div class="lui-agent-search-empty" data-part="empty" hidden={@result != []}>
@@ -148,6 +133,40 @@ defmodule LanternUI.Agent.Search do
       </div>
       <span id={"#{@id}-status"} class="lui-sr-only" role="status" phx-update="ignore"></span>
     </form>
+    """
+  end
+
+  attr(:id, :string, required: true)
+  attr(:result, :map, required: true)
+  attr(:hidden, :boolean, required: true)
+  attr(:on_select, :any, required: true)
+
+  defp row(assigns) do
+    assigns = assign(assigns, :to, Parts.destination(assigns.result))
+
+    ~H"""
+    <.link
+      :if={@to != []}
+      id={@id}
+      role="option"
+      aria-selected="false"
+      hidden={@hidden}
+      tabindex="-1"
+      data-glide-row
+      {@to}
+    ><span>{render_slot(@result)}</span></.link>
+    <div
+      :if={@to == []}
+      id={@id}
+      role="option"
+      aria-selected="false"
+      hidden={@hidden}
+      data-glide-row
+      phx-click={@on_select}
+      phx-value-value={@result[:value]}
+    >
+      <span>{render_slot(@result)}</span>
+    </div>
     """
   end
 end

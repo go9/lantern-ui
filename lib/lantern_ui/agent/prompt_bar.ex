@@ -30,7 +30,8 @@ defmodule LanternUI.Agent.PromptBar do
 
   The field belongs to the person: no patch changes it, and it empties when your event is done.
   With an `error` the text stays. `message_id` is the same when the same text is sent again, for
-  instance after a lost connection. Use it as a unique key, and no message is there twice.
+  instance after a lost connection. Use it as a unique key, and no message is there twice. The
+  bar is a form itself, so put it outside of others.
 
   `@` opens the sources and `/` the commands. Choosing one writes its name, or runs `on_click`:
 
@@ -209,6 +210,8 @@ defmodule LanternUI.Agent.PromptBar do
       <div :if={@files != []} class="lui-agent-prompt-files">
         <.prompt_file
           :for={entry <- @files}
+          :key={entry.ref}
+          id={"#{@id}-file-#{entry.ref}"}
           name={entry.client_name}
           progress={if !entry.done?, do: entry.progress}
           error={@upload |> upload_errors(entry) |> List.first() |> reason()}
@@ -238,6 +241,7 @@ defmodule LanternUI.Agent.PromptBar do
           variant="ghost"
           data-part="plus"
           aria-label={if @source == [], do: "Add files", else: "Add files and sources"}
+          aria-expanded={@source != [] && "false"}
           disabled={@disabled}
         >
           <.glyph name="plus" />
@@ -298,6 +302,7 @@ defmodule LanternUI.Agent.PromptBar do
           :if={@streaming && @on_stop}
           type="button"
           id={"#{@id}-stop"}
+          data-part="stop"
           size="icon-sm"
           variant="solid"
           aria-label="Stop"
@@ -370,7 +375,7 @@ defmodule LanternUI.Agent.PromptBar do
       <.row
         :for={{command, i} <- Enum.with_index(@command)}
         id={"#{@id}-command-#{i}"}
-        name={"/" <> command.name}
+        name={"/#{command.name}"}
         description={command[:description]}
       />
     </.menu>
@@ -414,7 +419,7 @@ defmodule LanternUI.Agent.PromptBar do
       role="option"
       aria-selected="false"
       data-glide-row
-      data-name={@name}
+      data-name={to_string(@name)}
       data-connected={@connected != nil && to_string(@connected)}
       {@rest}
     >
@@ -532,7 +537,12 @@ defmodule LanternUI.Agent.PromptBar do
   )
 
   attr(:search, :boolean, default: false, doc: "Show a field that filters the models.")
-  attr(:levels, :list, default: [], doc: "How long it may think: `{label, value}` pairs.")
+
+  attr(:levels, :list,
+    default: [],
+    doc: "How long it may think: `{label, value}` pairs, or names."
+  )
+
   attr(:level, :string, default: nil, doc: "The level that is used now.")
   attr(:on_level, :any, default: nil, doc: "Event or `JS` command. It gets the `level`.")
   attr(:class, :any, default: nil, doc: "Extra classes.")
@@ -563,7 +573,7 @@ defmodule LanternUI.Agent.PromptBar do
 
     ~H"""
     <%!-- `rest` stays off the popover: a spread there makes LiveView send a new id. --%>
-    <div id={@id} class={@class} {@rest}>
+    <div id={@id} class={Class.merge(["lui-agent-models-picker", @class])} {@rest}>
       <.popover id={"#{@id}-popover"} placement="top-start" class="lui-agent-models">
         <.button type="button" size="sm" variant="ghost" class="lui-agent-models-button">
           <span>
@@ -651,6 +661,7 @@ defmodule LanternUI.Agent.PromptBar do
   end
 
   defp level_name({label, value}, value), do: label
+  defp level_name(value, value), do: value
   defp level_name(_option, _value), do: nil
 
   attr(:name, :string, required: true)

@@ -345,4 +345,86 @@ defmodule LanternUI.Agent.PromptBarTest do
     assert length(inputs) == 5
     assert Enum.all?(inputs, &(Floki.attribute(&1, "form") == [""]))
   end
+
+  test "two of them without an id do not share one" do
+    html =
+      draw(fn assigns ->
+        ~H"""
+        <PromptBar.prompt_bar on_send="send">
+          <:source name="Mail" />
+          <:command name="go" />
+          <:tools>
+            <PromptBar.model_picker on_change="m" search>
+              <:model value="a">A</:model>
+            </PromptBar.model_picker>
+          </:tools>
+          <:action value="q">Queue</:action>
+        </PromptBar.prompt_bar>
+        <PromptBar.prompt_bar on_send="send">
+          <:source name="Mail" />
+          <:command name="go" />
+          <:tools>
+            <PromptBar.model_picker on_change="m" search>
+              <:model value="a">A</:model>
+            </PromptBar.model_picker>
+          </:tools>
+          <:action value="q">Queue</:action>
+        </PromptBar.prompt_bar>
+        """
+      end)
+
+    ids = html |> Floki.find("[id]") |> Enum.flat_map(&Floki.attribute(&1, "id"))
+    assert ids != []
+    assert ids == Enum.uniq(ids)
+  end
+
+  test "names that are missing, levels that are only names and a file that is gone do no harm" do
+    html =
+      draw(fn assigns ->
+        ~H"""
+        <PromptBar.prompt_bar id="p" on_send="send">
+          <:source name={nil} />
+          <:command name={nil} />
+          <:tools>
+            <PromptBar.model_picker id="m" value="a" on_change="m" levels={~w(Low High)} level="High">
+              <:model value="a">A</:model>
+            </PromptBar.model_picker>
+            <PromptBar.model_picker id="n" value="gone" on_change="m" levels={["Low"]} level="gone">
+              <:model value={nil}>A</:model>
+            </PromptBar.model_picker>
+          </:tools>
+        </PromptBar.prompt_bar>
+        """
+      end)
+
+    # The hook filters by it.
+    assert ["", "/"] =
+             html |> Floki.find("[role=option][data-name]") |> Floki.attribute("data-name")
+
+    button = fn id ->
+      html |> Floki.find("##{id} .lui-agent-models-button") |> Floki.text() |> String.split()
+    end
+
+    assert button.("m") == ~w(Model: A · High)
+    assert button.("n") == ~w(Model: Choose a model)
+  end
+
+  test "the plus button says that it opens something only when it does" do
+    bar = fn assigns ->
+      ~H"""
+      <PromptBar.prompt_bar id="p" on_send="send" on_change="c" upload={@upload}>
+        <:source :for={name <- @names} name={name} />
+      </PromptBar.prompt_bar>
+      """
+    end
+
+    upload = %Phoenix.LiveView.UploadConfig{ref: "r", name: :files, entries: [], errors: []}
+
+    plus = fn names ->
+      draw(bar, %{upload: upload, names: names}) |> Floki.find("[data-part=plus]")
+    end
+
+    assert plus.(["Mail"]) |> Floki.attribute("aria-expanded") == ["false"]
+    assert plus.([]) |> Floki.attribute("aria-expanded") == []
+  end
 end
