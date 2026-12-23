@@ -28,6 +28,31 @@ test("new toasts are first in the deck and old items are removed past the hard c
   assert.equal(cards[3].dataset.stackHidden, "true")
 })
 
+test("the first toast raises the stack above a dialog that opened before it", () => {
+  const { hook, el, window } = mount()
+  let open = true
+  let raised = 0
+  el.className = "lui-toasts"
+  el.setAttribute("popover", "manual")
+  const matches = el.matches.bind(el)
+  el.matches = (selector) => (selector === ":popover-open" ? open : matches(selector))
+  el.hidePopover = () => { open = false }
+  el.showPopover = () => { open = true; raised += 1 }
+
+  hook.add({ message: "one", duration: 0 })
+  assert.equal(raised, 1)
+  hook.add({ message: "two", duration: 0 })
+  assert.equal(raised, 1)
+  el.querySelectorAll(".lui-toast").forEach((toast) => toast.remove())
+  hook.updated()
+
+  // A flash comes with a patch.
+  el.querySelector('[data-part="flashes"]').innerHTML = '<div class="lui-toast" data-flash-key="info"></div>'
+  hook.updated()
+  assert.equal(raised, 2)
+  assert.equal(window.document.contains(el), true)
+})
+
 test("hover expands the stack and pauses then resumes the remaining timer", () => {
   const { hook, el, window } = mount()
   hook.add({ message: "temporary", duration: 1000 })

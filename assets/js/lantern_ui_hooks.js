@@ -15,7 +15,7 @@
 // (viewBox coordinates) and paints the hover layer. No chart library, no React.
 
 import { computePosition, flip, offset, shift, size, autoUpdate } from "@floating-ui/dom"
-import { claimEscape, enterLayer, leaveLayer, topLayer, FLOATING } from "./layer.js"
+import { claimEscape, enterLayer, leaveLayer, raiseToasts, topLayer, FLOATING } from "./layer.js"
 import { installBehaviours } from "./behaviours.js"
 
 export { installBehaviours }
@@ -36,7 +36,7 @@ const lazyZag = (load, legacy) => {
   const forward = (name) =>
     function () {
       if (legacy && !this.el.hasAttribute("data-zag")) return legacy[name]?.call(this)
-      this._zagDelegate?.[name]()
+      this._zagDelegate?.[name]?.()
     }
 
   return {
@@ -3565,6 +3565,9 @@ const LanternToast = {
     const max = Math.min(Math.max(Number(this.el.dataset.max) || 3, 1), 10)
     const toasts = [...this.el.querySelectorAll(".lui-toast")]
       .sort((a, b) => Number(b.dataset.createdAt) - Number(a.dataset.createdAt))
+    // An empty stack stays below a dialog that opens. Its first toast must show above it.
+    if (toasts.length && !this.raised) raiseToasts()
+    this.raised = toasts.length > 0
     toasts.forEach((toast, index) => {
       toast.style.setProperty("--toast-index", index)
       toast.dataset.stackBack = index > 0 ? "true" : "false"
