@@ -1,0 +1,3 @@
+# What patch.mjs finds broken after a patch or a reconnect. Fix one and delete its line; never add one.
+autocomplete patch selection
+autocomplete reconnect selection

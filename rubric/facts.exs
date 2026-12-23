@@ -26,7 +26,13 @@ defmodule Rubric.Facts do
 
     gates(stem, path, source, hooks, module)
 
-    hook_tasks = Task.async(fn -> Enum.map(hooks, &{&1, break_hook(&1, stem)}) end)
+    hook_tasks =
+      Task.async(fn ->
+        hooks
+        |> Task.async_stream(&{&1, break_hook(&1, stem)}, max_concurrency: 2, timeout: :infinity)
+        |> Enum.map(fn {:ok, result} -> result end)
+      end)
+
     survived = break_attr(path, source, module)
     hook_results = Task.await(hook_tasks, :infinity)
     for {hook, result} <- hook_results, do: IO.puts("   hook #{hook} -> #{result}")
@@ -48,8 +54,8 @@ defmodule Rubric.Facts do
     own_js =
       for hook <- hooks, range = hook_lines(hook) do
         case hook_source(hook) do
-          {@hooks, _, _} -> {@hooks, elem(range, 0), elem(range, 1)}
-          {zag_file, _, _} -> {zag_file, 0, 1_000_000}
+          {@hooks, _} -> {@hooks, elem(range, 0), elem(range, 1)}
+          {zag_file, _} -> {zag_file, 0, 1_000_000}
         end
       end
 
@@ -205,7 +211,7 @@ defmodule Rubric.Facts do
       nil ->
         "not defined in #{@hooks}: break it by hand"
 
-      {file, object, callback} ->
+      {file, object} ->
         copy = Path.join(System.tmp_dir!(), "rubric-#{hook}-#{System.pid()}")
         File.mkdir_p!(copy)
 
@@ -215,12 +221,18 @@ defmodule Rubric.Facts do
               do: File.cp_r!(entry, Path.join(copy, entry))
 
           File.ln_s!(Path.expand("node_modules"), Path.join(copy, "node_modules"))
-          File.write!(Path.join(copy, file), "\n#{object}.#{callback} = () => {}\n", [:append])
+
+          File.write!(
+            Path.join(copy, file),
+            "\n#{object}[#{object}.updated ? 'updated' : 'mounted'] = () => {}\n",
+            [:append]
+          )
+
           {_, 0} = System.cmd("npm", ["run", "build"], cd: copy, stderr_to_stdout: true)
 
           near = js_tests(~r/\b#{hook}\b|zag\/#{stem}\.js/)
           killed? = (near != [] and js_fails?(copy, near)) or js_fails?(copy, js_tests(~r//))
-          "#{if killed?, do: "killed", else: "SURVIVED"} (#{object}.#{callback} in #{file})"
+          "#{if killed?, do: "killed", else: "SURVIVED"} (#{object} in #{file})"
         after
           File.rm_rf!(copy)
         end
@@ -232,21 +244,14 @@ defmodule Rubric.Facts do
     status != 0
   end
 
-  # `{file, object, callback}`; a hook that loads its Zag part on demand is broken there.
+  # `{file, object}`; a hook that loads its Zag part on demand is broken there.
   defp hook_source(hook) do
     if range = hook_lines(hook) do
-      lines = lines(@hooks)
       zag = ~r/import\("\.\/(zag\/\w+\.js)"\)\.then\(\(m\) => m\.(\w+)\)/
 
-      case Regex.run(zag, Enum.at(lines, elem(range, 0))) do
-        [_, file, object] ->
-          {"assets/js/" <> file, object, "updated"}
-
-        nil ->
-          block = Enum.slice(lines, elem(range, 0)..elem(range, 1))
-
-          {@hooks, hook,
-           if(Enum.any?(block, &(&1 =~ ~r/^\s*updated\s*\(/)), do: "updated", else: "mounted")}
+      case Regex.run(zag, Enum.at(lines(@hooks), elem(range, 0))) do
+        [_, file, object] -> {"assets/js/" <> file, object}
+        nil -> {@hooks, hook}
       end
     end
   end
