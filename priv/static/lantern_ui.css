@@ -4470,8 +4470,9 @@ a.lui-waterfall-lane-inner:focus-visible {
 @media (max-width: 48rem) {
   .lui-log-view {
     --lui-log-view-gutter-w: 4rem;
-    --lui-log-view-channel-w: 5rem;
+    --lui-log-view-channel-w: 3.5rem;
   }
+  .lui-log-line-row { column-gap: 0.5rem; }
 }
 
 /* ═══ Dense type scale (see docs/scale.md) ═══
@@ -5940,6 +5941,7 @@ a.lui-waterfall-lane-inner:focus-visible {
   user-select: none;
 }
 .lui-diff-sign { text-align: center; }
+.lui-diff-text > [aria-hidden] { margin-right: 0.5ch; }
 .lui-diff-text {
   padding: 0 var(--lantern-space-md);
   overflow-wrap: anywhere;
