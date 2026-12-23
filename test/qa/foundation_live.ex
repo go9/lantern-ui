@@ -14,6 +14,8 @@ defmodule LanternUI.QA.FoundationLive do
        controlled: [],
        accept: true,
        tick: 0,
+       form: %{},
+       results: ["Alpha", "Beta"],
        other?: false
      )}
   end
@@ -24,6 +26,16 @@ defmodule LanternUI.QA.FoundationLive do
   def handle_event("controlled", %{"value" => value}, socket),
     do:
       {:noreply, if(socket.assigns.accept, do: assign(socket, :controlled, value), else: socket)}
+
+  def handle_event("change", params, socket), do: {:noreply, assign(socket, :form, params)}
+
+  def handle_event("command_search", %{"query" => query}, socket),
+    do:
+      {:noreply,
+       assign(socket, :results, Enum.filter(["Alpha", "Beta"], &(&1 =~ String.capitalize(query))))}
+
+  def handle_event("command_select", %{"value" => value}, socket),
+    do: {:noreply, assign(socket, :submitted, value)}
 
   def handle_event("refuse", _params, socket), do: {:noreply, assign(socket, :accept, false)}
   def handle_event("other", _params, socket), do: {:noreply, assign(socket, :other?, true)}
@@ -39,6 +51,37 @@ defmodule LanternUI.QA.FoundationLive do
       <.select id="one" name="one" options={@options} placeholder="Pick" />
       <.select id="many" name="many" options={@options} placeholder="Pick" multiple />
       <button type="submit">Submit</button>
+    </form>
+    <form id="change-form" phx-change="change">
+      <.slider id="c-slider" name="slider" value={@form["slider"] || 20} label="Volume" />
+      <.radio id="c-radio" name="radio" value={@form["radio"] || "a"}>
+        <:radio value="a" label="A" /><:radio value="b" label="B" />
+      </.radio>
+      <.switch id="c-switch" name="switch" value={@form["switch"]} label="Switch" />
+      <.checkbox id="c-checkbox" name="checkbox" value={@form["checkbox"]} label="Checkbox" />
+      <.select
+        id="c-select"
+        name="select"
+        options={@options}
+        value={@form["select"]}
+        placeholder="Pick"
+      />
+      <.select
+        id="c-search"
+        name="search"
+        options={@options}
+        value={@form["search"]}
+        searchable
+        placeholder="Pick"
+      />
+      <.autocomplete
+        id="c-who"
+        name="who"
+        options={@options}
+        value={@form["who"]}
+        label="Who"
+      />
+      <.date_picker id="c-date" name="date" value={@form["date"] || "2026-12-22"} label="Day" />
     </form>
     <form id="plain-form">
       <.select id="plain" name="plain" options={@options} placeholder="Pick" />
@@ -70,6 +113,9 @@ defmodule LanternUI.QA.FoundationLive do
     <.command id="command" label="Command">
       <.command_item value="a">A</.command_item>
       <.select id="in-command" name="in_command" options={@options} placeholder="Pick" />
+    </.command>
+    <.command id="palette" label="Palette" hotkey={nil}>
+      <.command_item :for={name <- @results} id={"result-#{name}"} value={name}>{name}</.command_item>
     </.command>
     <.modal id="layers">
       <.date_picker id="in-modal-date" name="in_modal_date" label="Date" />
@@ -134,6 +180,37 @@ defmodule LanternUI.QA.FoundationLive do
     />
     <.tree id="tree" label="Tree"><.tree_item id="tree-a" label="A" /></.tree>
     <div id="outsider" data-part="item" aria-selected={to_string(@other?)}>Not in the tree</div>
+    <.button id="solid-success" variant="solid" color="success">Success</.button>
+    <.button id="solid-warning" variant="solid" color="warning">Warning</.button>
+    <.badge
+      :for={color <- ~w(neutral primary accent info success warning promo)}
+      id={"badge-#{color}"}
+      variant="solid"
+      color={color}
+    >
+      {color}
+    </.badge>
+    <div id="lines" style="width: 760px">
+      <.line_chart
+        id="line-chart"
+        series={
+          for {label, from} <- [{"Early", 0}, {"Late", 6}] do
+            %{
+              label: label,
+              points:
+                for(h <- from..(from + 6), do: {DateTime.add(~U[2026-12-22 00:00:00Z], h, :hour), h})
+            }
+          end
+        }
+      />
+    </div>
+    <div id="long-chart" style="overflow: auto; position: relative">
+      <.time_series_chart
+        id="long"
+        aria_label="Long"
+        series={[%{id: "a", label: "A", points: for(n <- 1..60, do: %{x: "Day #{n}", y: n})}]}
+      />
+    </div>
     <button id="refuse" phx-click="refuse">Refuse changes</button>
     """
   end

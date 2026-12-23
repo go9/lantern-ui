@@ -116,6 +116,29 @@ check("patch: a slider keeps focus and its value", async (page) => {
   assert.equal(await page.$eval("#free-slider-slider [role=slider]", (el) => el.getAttribute("aria-valuenow")), "22")
 })
 
+for (const [name, selector, keys] of [
+  ["slider", "#c-slider-slider [role=slider]", ["ArrowRight"]],
+  ["radio", "#c-radio input[type=radio]", ["ArrowDown"]],
+  ["switch", "#c-switch", ["Space"]],
+  ["checkbox", "#c-checkbox", ["Space"]],
+  ["select", "#c-select", ["Enter", "ArrowDown", "Enter"]],
+  ["search", "#c-search", ["Enter", "ArrowDown", "Enter"]],
+  ["who", "#c-who", ["ArrowDown", "Enter"]],
+  ["date", "#c-date-fieldset [data-segment=day], #c-date-fieldset [role=spinbutton]", ["ArrowUp"]],
+]) {
+  check(`form: ${name} keeps keyboard focus when its own change patches it`, async (page) => {
+    const submitted = () => formData(page, "change-form")
+    const before = await submitted()
+    await page.focus(selector)
+    for (const key of keys) {
+      await page.keyboard.press(key)
+      await settle()
+    }
+    assert.notDeepEqual(await submitted(), before)
+    assert.equal(await page.evaluate((s) => document.activeElement.matches(s), selector), true)
+  })
+}
+
 check("patch: an open dropdown stays open and keeps the keyboard", async (page) => {
   await page.focus("#dropdown [data-part=trigger] button")
   await page.keyboard.press("Enter")
