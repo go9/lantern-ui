@@ -249,6 +249,8 @@ defmodule LanternUI.Agent.ApprovalCard do
   attr(:options, :list, required: true, doc: "What there is to pick from.")
   attr(:value, :any, default: nil, doc: "What is picked: a value, or a list with `multiple`.")
   attr(:multiple, :boolean, default: false, doc: "More than one can be picked.")
+  attr(:min, :integer, default: nil, doc: "With `multiple`: how many to pick at least.")
+  attr(:max, :integer, default: nil, doc: "With `multiple`: how many to pick at most.")
   attr(:recommended, :any, default: nil, doc: "The value the agent recommends.")
 
   attr(:other, :string,
@@ -268,6 +270,7 @@ defmodule LanternUI.Agent.ApprovalCard do
     assigns =
       assigns
       |> Shared.put_id(assigns.id, "choices")
+      |> assign(:hint, assigns.multiple && hint(assigns.min || 0, assigns.max))
       |> assign(:picked, assigns.value |> List.wrap() |> Enum.map(&to_string/1))
 
     ~H"""
@@ -276,6 +279,8 @@ defmodule LanternUI.Agent.ApprovalCard do
       class={Class.merge(["lui-agent-choices", @class])}
       aria-label={@label}
       phx-hook="LanternAgentChoices"
+      data-min={@min}
+      data-max={@max}
       {@rest}
     >
       <Parts.glide id={"#{@id}-rows"}>
@@ -301,9 +306,16 @@ defmodule LanternUI.Agent.ApprovalCard do
           <input type="text" name={other(@name)} placeholder={@other} aria-label={@other} />
         </label>
       </Parts.glide>
+      <p :if={@hint} class="lui-agent-choices-hint">{@hint}</p>
     </fieldset>
     """
   end
+
+  defp hint(min, nil) when min < 2, do: nil
+  defp hint(min, nil), do: Shared.translate("Pick at least %{min}", min: min)
+  defp hint(n, n), do: Shared.translate("Pick %{count}", count: n)
+  defp hint(min, max) when min < 1, do: Shared.translate("Pick up to %{max}", max: max)
+  defp hint(min, max), do: Shared.translate("Pick %{min} to %{max}", min: min, max: max)
 
   defp option({label, value}), do: %{label: label, value: value}
   defp option(%{} = option), do: option

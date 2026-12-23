@@ -278,6 +278,73 @@ test("LanternAgentAsk does not send a secret along with Dismiss", () =>
     assert.equal(h.$("input").value, "")
   }))
 
+test("LanternAgentAsk waits for a reason that is asked for, and not for one that is free", () =>
+  drive(LanternAgentAsk, `<form><textarea name="comment" required></textarea><button class="lui-agent-go"></button></form>`, (h) => {
+    assert.ok(h.$("button").disabled)
+    type(h.$("textarea"), "It is a hotfix")
+    assert.ok(!h.$("button").disabled)
+    h.patch((el) => {
+      el.querySelector("textarea").required = false
+      el.querySelector("textarea").defaultValue = " "
+    })
+    assert.ok(!h.$("button").disabled)
+  }))
+
+test("LanternAgentAsk leaves a button off that the server turned off", () =>
+  drive(LanternAgentAsk, `<form><button class="lui-agent-go" data-off disabled></button></form>`, (h) => assert.ok(h.$("button").disabled)))
+
+test("LanternAgentAsk wants the word before it takes a secret", () =>
+  drive(LanternAgentAsk, `<form><input type="password" required><input name="confirm" pattern="pre-prod" required><button class="lui-agent-go"></button></form>`, (h) => {
+    type(h.$("[type=password]"), "hunter2")
+    assert.ok(h.$("button").disabled)
+    type(h.$("[name=confirm]"), "pre-prox")
+    assert.ok(h.$("button").disabled)
+    type(h.$("[name=confirm]"), "pre-prod")
+    assert.ok(!h.$("button").disabled)
+  }))
+
+test("LanternAgentAsk: Enter in the words of one's own sends those, and an option sends only itself", () =>
+  drive(LanternAgentAsk, `<form><button name="answer" value="a"></button><div class="lui-agent-ask-other"><div><input name="answer_other"><button class="lui-agent-go"></button></div></div></form>`, (h) => {
+    const sent = []
+    h.el.requestSubmit = (button) => sent.push(button)
+    keydown(h.$("input"), "Enter")
+    assert.deepEqual(sent, [])
+    type(h.$("input"), "Later")
+    keydown(h.$("input"), "Enter")
+    assert.deepEqual(sent, [h.$(".lui-agent-go")])
+    submit(h.el, h.$(".lui-agent-go"))
+    assert.equal(h.$("input").value, "Later")
+    submit(h.el, h.$("[name=answer]"))
+    assert.equal(h.$("input").value, "")
+  }))
+
+test("LanternAgentAsk sends the answer that the agent recommends in one press", () =>
+  drive(LanternAgentAsk, `<form><button type="button" data-answer="Peach"></button><input name="answer"><button class="lui-agent-go"></button></form>`, (h) => {
+    let sent = 0
+    h.el.requestSubmit = () => sent++
+    click(h.$("[data-answer]"))
+    assert.equal(sent, 1)
+    assert.equal(h.$("input").value, "Peach")
+  }))
+
+test("LanternAgentChoices takes no more than the most, and no fewer than the least", () =>
+  drive(LanternAgentChoices, `<fieldset data-min="2" data-max="2">${[1, 2, 3].map((i) => `<input type="checkbox" value="${i}">`).join("")}<p class="lui-agent-choices-hint">Pick 2</p></fieldset>`, (h) => {
+    const boxes = [...h.el.querySelectorAll("input")]
+    const pick = (box) => {
+      box.checked = !box.checked
+      box.dispatchEvent(new h.window.Event("input", { bubbles: true }))
+    }
+    pick(boxes[1])
+    assert.equal(boxes[0].validationMessage, "Pick 2")
+    pick(boxes[2])
+    assert.ok(boxes[0].disabled && !boxes[1].disabled)
+    boxes[0].disabled = false // a patch
+    h.hook.updated()
+    assert.ok(boxes[0].disabled)
+    pick(boxes[2])
+    assert.ok(!boxes[0].disabled)
+  }))
+
 const ask = (id, depth) => `<div class="lui-agent-asks-card" id="${id}" data-depth="${depth}">
   <div tabindex="-1"><input name="${id}"><button data-fold></button></div><button class="lui-agent-asks-front"></button></div>`
 const deck = `<div><div class="lui-agent-asks-deck">${ask("a", 0)}${ask("b", 1)}${ask("c", 2)}

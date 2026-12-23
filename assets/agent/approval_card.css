@@ -118,3 +118,4 @@
   .lui-agent-approval :is(.lui-agent-approval-pager, .lui-agent-approval-skip, .lui-agent-approval-next, .lui-agent-approval-dismiss) { display: none; }
   .lui-agent-approval.lui-agent-approval .lui-agent-approval-send { display: inline-flex; }
 }
+.lui-agent-choices-hint { margin: 0.375rem 0 0; color: var(--lantern-fg-muted); font-size: var(--lui-agent-text-xs); }

@@ -27,7 +27,7 @@ export const hold = (el) => {
 
 // Whether there is something to send: a field with an answer, or no field at all.
 export const answered = (el) => {
-  const fields = [...el.querySelectorAll(`${FIELDS}, [type=file]`)]
+  const fields = [...el.querySelectorAll(`${FIELDS}, [type=file]`)].filter((c) => c.name !== "comment" || (c.required && !c.matches(":disabled")))
   // LiveView empties a file input and keeps what was picked in `data-phx-active-refs`.
   return !fields.length || fields.some((c) => (/^(radio|checkbox)$/.test(c.type) ? c.checked : (c.value.trim() || c.dataset.phxActiveRefs) && !(c.type === "file" && c.hasAttribute("aria-invalid"))))
 }
