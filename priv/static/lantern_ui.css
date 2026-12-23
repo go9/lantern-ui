@@ -6101,7 +6101,7 @@ a.lui-matrix-state:focus-visible, a.lui-matrix-name:focus-visible {
 .lui-flow-lines marker { stroke: context-stroke; }
 .lui-flow-lines :is([data-line="dashed"], [data-line="live"]) path { stroke-dasharray: 6 4; }
 .lui-flow-lines :is([data-lit], [data-part="draft"]) { stroke: var(--lantern-accent); stroke-width: 2; }
-.lui-flow-lines text { fill: var(--lantern-fg-muted); stroke: var(--lantern-surface-sunken); stroke-width: 5; paint-order: stroke; font-size: var(--lantern-text-sm); text-anchor: middle; dominant-baseline: central; transform-box: fill-box; transform-origin: center; scale: var(--d) 1; }
+.lui-flow-lines text { fill: var(--lantern-fg-muted); stroke: var(--lantern-surface-sunken); stroke-width: 9; paint-order: stroke; font-size: var(--lantern-text-sm); text-anchor: middle; dominant-baseline: central; transform-box: fill-box; transform-origin: center; scale: var(--d) 1; }
 .lui-flow-node { position: absolute; inset-inline-start: 0; box-sizing: border-box; display: grid; align-items: center; width: calc(var(--w) * 1px); min-height: calc(var(--h) * 1px); padding: 0.5rem 0.875rem; translate: calc(var(--x) * var(--d) * 1px) calc(var(--y) * 1px);
   background: var(--lantern-surface-raised); border: 1px solid var(--lantern-border-strong); border-radius: var(--lantern-radius-md); box-shadow: var(--lantern-shadow); }
 .lui-flow-node:is(:hover, [data-selected], [data-can="true"]) { border-color: var(--lantern-accent); }

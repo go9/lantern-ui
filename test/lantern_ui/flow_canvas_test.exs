@@ -219,4 +219,8 @@ defmodule LanternUI.FlowCanvasTest do
              curve["name"]
     end
   end
+
+  test "the live region is empty until something happens, so its pill stays hidden" do
+    assert [{"p", _, []}] = Floki.find(canvas(), "[role=status]")
+  end
 end

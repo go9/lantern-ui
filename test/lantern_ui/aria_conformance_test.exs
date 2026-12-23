@@ -18,6 +18,7 @@ defmodule LanternUI.ARIAConformanceTest do
   alias LanternUI.Components.Autocomplete
   alias LanternUI.Components.Button
   alias LanternUI.Components.Command
+  alias LanternUI.Components.FlowCanvas
   alias LanternUI.Components.Menu
   alias LanternUI.Components.MessageScroller
   alias LanternUI.Components.Modal
@@ -116,6 +117,26 @@ defmodule LanternUI.ARIAConformanceTest do
       render(fn assigns ->
         ~H"""
         <Slider.slider name="volume" value={40} label="Volume" value_text="{value}%" />
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "flow_canvas: named group whose keys are described, with a live region" do
+      render(fn assigns ->
+        ~H"""
+        <FlowCanvas.flow_canvas
+          id="deps"
+          label="Dependencies"
+          nodes={[
+            %{id: "web", label: "web", output: "app"},
+            %{id: "db", label: "db", accepts: ["app"]}
+          ]}
+          edges={[%{source: "web", target: "db"}]}
+          selected="db"
+          on_select="select"
+          on_connect="connect"
+        />
         """
       end)
       |> assert_conformant()
