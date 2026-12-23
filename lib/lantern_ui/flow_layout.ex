@@ -206,10 +206,10 @@ defmodule LanternUI.FlowLayout do
       y =
         if between >= 24,
           do: round(max(from.y, to.y) - between / 2),
-          else: round(max(from.y + from.h, to.y + to.h) + 12 + min((x1 - x2) / 50, 16))
+          else: round(max(from.y + from.h, to.y + to.h) + 12 + min((x1 - x2) / 25, 26))
 
-      {"M#{x1} #{y1}C#{x1 + 40} #{y1} #{x1 + 40} #{y} #{x1} #{y}L#{x2} #{y}" <>
-         "C#{x2 - 40} #{y} #{x2 - 40} #{y2} #{x2} #{y2}", round((x1 + x2) / 2), y}
+      {"M#{x1} #{y1}C#{x1 + 32} #{y1} #{x1 + 32} #{y} #{x1} #{y}L#{x2} #{y}" <>
+         "C#{x2 - 32} #{y} #{x2 - 32} #{y2} #{x2} #{y2}", round((x1 + x2) / 2), y}
     end
   end
 end

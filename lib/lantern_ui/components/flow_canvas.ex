@@ -136,7 +136,7 @@ defmodule LanternUI.Components.FlowCanvas do
     assigns =
       assigns
       |> assign(:boxes, Enum.map(boxes, &Map.put(&1, :selected, &1.id == selected)))
-      |> assign(:lines, Enum.map(lines, &draw(&1, by_id, selected)))
+      |> assign(:lines, Enum.map(lines, &trace(&1, by_id, selected)))
       |> assign(:view, view(boxes, Enum.map(assigns.start_at || [], fn id -> to_string(id) end)))
       |> assign(:joins, !!(assigns.on_connect || assigns.on_connect_empty))
 
@@ -251,8 +251,8 @@ defmodule LanternUI.Components.FlowCanvas do
         data-part="status"
         role="status"
         phx-update="ignore"
-      >
-      </p>
+        phx-no-format
+      ></p>
       <p id={"#{@id}-keys"} hidden>
         Arrow keys pan, plus and minus zoom, zero fits everything. On a box, arrow keys move it.
       </p>
@@ -320,7 +320,7 @@ defmodule LanternUI.Components.FlowCanvas do
     (longest * 7 + 56) |> max(96) |> min(240)
   end
 
-  defp draw(line, by_id, selected) do
+  defp trace(line, by_id, selected) do
     {from, to} = {by_id[line.source], by_id[line.target]}
     {path, x, y} = FlowLayout.curve(from, to)
     words = "#{from.label} connects to #{to.label}#{line.label && ": " <> line.label}"

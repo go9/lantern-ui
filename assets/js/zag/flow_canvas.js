@@ -53,9 +53,9 @@ export const curve = (from, to) => {
 
   const top = Math.max(from.y, to.y)
   const between = top - Math.min(from.y + from.h, to.y + to.h)
-  const y = Math.round(between >= 24 ? top - between / 2 : Math.max(from.y + from.h, to.y + to.h) + 12 + Math.min((x1 - x2) / 50, 16))
+  const y = Math.round(between >= 24 ? top - between / 2 : Math.max(from.y + from.h, to.y + to.h) + 12 + Math.min((x1 - x2) / 25, 26))
   return [
-    `M${x1} ${y1}C${x1 + 40} ${y1} ${x1 + 40} ${y} ${x1} ${y}L${x2} ${y}C${x2 - 40} ${y} ${x2 - 40} ${y2} ${x2} ${y2}`,
+    `M${x1} ${y1}C${x1 + 32} ${y1} ${x1 + 32} ${y} ${x1} ${y}L${x2} ${y}C${x2 - 32} ${y} ${x2 - 32} ${y2} ${x2} ${y2}`,
     x,
     y,
   ]
