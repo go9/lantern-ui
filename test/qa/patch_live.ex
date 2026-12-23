@@ -68,6 +68,20 @@ defmodule LanternUI.QA.PatchLive do
     <.thinking id="thinking" state="done" label={"Thought #{@tick}"}>
       <:step on_click="look">Step {@tick}</:step>
     </.thinking>
+    <.sent_message id="sent" text="Cones?" on_edit="look" data-tick={@tick} />
+    <.streaming_text id="answer" copy_text={"#{@tick}"}>
+      Answer {@tick}
+      <:source title={"Page #{@tick}"} href="https://example.com" />
+    </.streaming_text>
+    <.recommendation_card id="card" title={"Order #{@tick}?"} on_select="look">
+      <:option value="a" title="A">A</:option>
+      <:option value="b" title="B">B {@tick}</:option>
+    </.recommendation_card>
+    <.selection_actions id="passage" on_action="look">
+      <p id="passage-text" phx-no-format>Number {@tick} One two three</p>
+      <:action name="explain">Explain {@tick}</:action>
+      <:action name="shorten" more>Shorten</:action>
+    </.selection_actions>
     """
   end
 end

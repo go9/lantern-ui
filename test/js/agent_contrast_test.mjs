@@ -50,6 +50,24 @@ for (const [i, name] of ["light", "dark"].entries()) {
     }
   })
 
+  // axe cannot see these: the line number of `code_block` is a pseudo element.
+  test(`beautiful ${name}: code on added and removed lines`, () => {
+    const code = readFileSync(new URL("../../assets/agent/code_block.css", import.meta.url), "utf8")
+    const part = (rule) => Number(code.match(rule)[1]) / 100
+    const line = part(/\[data-kind\] > span \{ color: color-mix\(in srgb, var\(--ink\) (\d+)%/)
+    const word = part(/\[data-changed\] \{ color: color-mix\(in srgb, var\(--ink\) (\d+)%/)
+    const marker = part(/background: color-mix\(in srgb, var\(--tint\) (\d+)%/)
+    for (const tone of ["success", "danger"]) {
+      const tint = color(`tone-${tone}-bg`, color("surface-raised"))
+      check(tone, "its line", tint)
+      for (const ink of ["fg-muted", "fg", "accent-text", "warning", "fg-subtle"])
+        for (const [what, share, ground] of [["line", line, tint], ["word", word, over(color(tone), marker, tint)]]) {
+          const ratio = contrastRgb(over(color(ink), share, color("fg")), ground)
+          assert.ok(ratio >= 4.5, `${name} ${ink} on a ${tone} ${what} is ${ratio.toFixed(2)}:1`)
+        }
+    }
+  })
+
   test(`beautiful ${name}: text on solid fills`, () => {
     for (const fill of ["primary", "secondary", "accent", "success", "warning", "danger", "info"])
       check(`${fill}-fg`, fill, color(fill))

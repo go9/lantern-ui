@@ -13,7 +13,12 @@ defmodule LanternUI.ARIAConformanceTest do
   import Phoenix.Component
   import Phoenix.LiveViewTest, only: [rendered_to_string: 1]
 
+  alias LanternUI.Agent.CodeBlock
+  alias LanternUI.Agent.ContextCards
   alias LanternUI.Agent.LoadingState
+  alias LanternUI.Agent.RecommendationCard
+  alias LanternUI.Agent.SelectionActions
+  alias LanternUI.Agent.StreamingText
   alias LanternUI.Agent.Thinking
   alias LanternUI.ARIAConformance
   alias LanternUI.Components.Accordion
@@ -32,7 +37,8 @@ defmodule LanternUI.ARIAConformanceTest do
   alias LanternUI.Components.Tooltip
   alias LanternUI.Components.Tree
 
-  defp render(fun), do: fun.(%{__changed__: nil}) |> rendered_to_string()
+  defp render(fun, assigns \\ %{}),
+    do: fun.(Map.put(assigns, :__changed__, nil)) |> rendered_to_string()
 
   defp assert_conformant(html, opts \\ []) do
     case ARIAConformance.audit(html, opts) do
@@ -73,6 +79,64 @@ defmodule LanternUI.ARIAConformanceTest do
         """
       end)
       |> assert_conformant(hook_owned: @hook_owned)
+    end
+
+    test "streaming_text: the buttons control the sources, the message has a named field" do
+      render(fn assigns ->
+        ~H"""
+        <StreamingText.sent_message id="sent" text="Cones?" on_edit="resend" />
+        <StreamingText.streaming_text id="answer" on_retry="again" on_feedback="rate" feedback="up">
+          Yes <StreamingText.citation href="https://example.com" />
+          <:source title="Page" href="https://example.com" />
+          <:follow_up on_click="ask">How many?</:follow_up>
+        </StreamingText.streaming_text>
+        """
+      end)
+      # A tooltip takes its name from its own text.
+      |> assert_conformant(hook_owned: ["aria-expanded", "aria-label"])
+    end
+
+    test "context_cards and code_block: named, with nothing to control" do
+      render(fn assigns ->
+        ~H"""
+        <ContextCards.context_cards label="Found" count={1}>
+          <:card title="Rule" source="a.pdf" badge="PDF" href="https://example.com">Text</:card>
+        </ContextCards.context_cards>
+        <CodeBlock.code_block id="code" code="a" />
+        <CodeBlock.code_block id="diff" code="a" old="b" />
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "recommendation_card: the button controls the other options" do
+      render(fn assigns ->
+        ~H"""
+        <RecommendationCard.recommendation_card id="card" title="Order?" accepted>
+          <:option value="a" title="A" confidence={3}>A</:option>
+          <:option value="b" title="B">B</:option>
+        </RecommendationCard.recommendation_card>
+        """
+      end)
+      |> assert_conformant(hook_owned: @hook_owned)
+    end
+
+    test "selection_actions: the text is described, and the arrow controls the other actions" do
+      for state <- ~w(idle working review) do
+        render(
+          fn assigns ->
+            ~H"""
+            <SelectionActions.selection_actions id="selection" on_action="edit" state={@state}>
+              <SelectionActions.selected_text id="mark" text="Text" />
+              <:action name="explain">Explain</:action>
+              <:action name="shorten" more>Shorten</:action>
+            </SelectionActions.selection_actions>
+            """
+          end,
+          %{state: state}
+        )
+        |> assert_conformant(hook_owned: ["aria-expanded", "aria-label"])
+      end
     end
 
     test "autocomplete: combobox controls a named listbox with resolvable option ids" do

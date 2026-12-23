@@ -85,7 +85,12 @@ defmodule Rubric.Measure do
       {"tree", 20, one_item: %{n: "two"}},
       {"loading_state", 0, label: %{n: "two"}},
       {"text", 0, text: %{n: "two"}},
-      {"thinking", 5, one_item: %{n: "two"}, state: %{v: "done"}}
+      {"thinking", 5, one_item: %{n: "two"}, state: %{v: "done"}},
+      {"streaming_text", 5, text: %{n: "one two"}, state: %{on: true}},
+      {"context_cards", 5, one_item: %{n: "two"}},
+      {"code_block", 20, one_item: %{n: "two"}},
+      {"recommendation_card", 3, selected: %{v: "b"}, accepted: %{on: true}},
+      {"selection_actions", 5, state: %{v: "working"}, text: %{n: "two"}}
     ]
   end
 
@@ -362,6 +367,51 @@ defmodule Rubric.Measure do
     <.thinking id="th" state={if(@v == "done", do: "done", else: "working")}>
       <:step :for={i <- 1..5} detail="6 files">{if i == 3, do: @n, else: "Step #{i}"}</:step>
     </.thinking>
+    """
+  end
+
+  defp html("streaming_text", assigns) do
+    ~H"""
+    <.streaming_text id="st" streaming={@on} on_retry="again" on_feedback="rate">
+      <p>{@n}</p>
+      <:source :for={i <- 1..3} title={"Page #{i}"} href={"https://example.com/#{i}"} image="/a.svg" />
+      <:follow_up :for={i <- 1..2} on_click="ask">Question {i}</:follow_up>
+    </.streaming_text>
+    """
+  end
+
+  defp html("context_cards", assigns) do
+    ~H"""
+    <.context_cards label="Found" count={5}>
+      <:card :for={i <- 1..5} title={"Rule #{i}"} source="rules.pdf" badge="PDF" href="/rules">
+        {if i == 3, do: @n, else: "Text #{i}"}
+      </:card>
+    </.context_cards>
+    """
+  end
+
+  defp html("code_block", assigns) do
+    lines = for i <- 1..20, do: if(i == 7, do: "call(#{assigns.n})", else: "line(#{i})")
+    assigns = assign(assigns, :code, Enum.join(lines, "\n"))
+    ~H|<.code_block id="cb" filename="a.ex" code={@code} />|
+  end
+
+  defp html("recommendation_card", assigns) do
+    ~H"""
+    <.recommendation_card id="rc" title="Order?" selected={@v} accepted={@on} on_accept="order">
+      <:option value="a" title="Cones" confidence={3}>Order cones</:option>
+      <:option value="b" title="Cups" confidence={2}>Order cups</:option>
+      <:option value="c" title="All">Order it all</:option>
+    </.recommendation_card>
+    """
+  end
+
+  defp html("selection_actions", assigns) do
+    ~H"""
+    <.selection_actions id="sa" on_action="edit" state={if(@v == "a", do: "idle", else: @v)}>
+      <p id="sa-p">{@n}</p>
+      <:action :for={i <- 1..5} name={"do-#{i}"} more={i > 2}>Do {i}</:action>
+    </.selection_actions>
     """
   end
 
