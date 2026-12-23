@@ -75,3 +75,24 @@ test("a picker loads with what it needs to float", async () => {
   await sleep(20)
   m.unmount()
 })
+
+// Attributes a hook writes must survive patches, which takes `this.js()`.
+test("the Zag delegate keeps the hook's js() API", async () => {
+  const ctx = mountZag(hooks.LanternTabs, `
+    <div class="lui-tabs">
+      <div id="t" data-zag data-active-tab="a" data-scope="tabs" role="tablist">
+        <button type="button" data-scope="tabs" data-part="trigger" data-value="a" role="tab">A</button>
+      </div>
+      <div data-scope="tabs" data-part="content" data-value="a" role="tabpanel">first</div>
+    </div>`, { rootId: "t", componentKey: "__lanternTabs" })
+  const sticky = []
+  ctx.hook.js = () => ({
+    setAttribute: (node, name, value) => {
+      sticky.push(name)
+      node.setAttribute(name, value)
+    },
+  })
+  await waitFor(() => sticky.includes("aria-labelledby"))
+  assert.ok(sticky.includes("id"))
+  ctx.unmount()
+})

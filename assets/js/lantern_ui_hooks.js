@@ -39,6 +39,7 @@ const lazyZag = (load, legacy) => {
           pushEventTo: this.pushEventTo?.bind(this),
           handleEvent: this.handleEvent.bind(this),
           removeHandleEvent: this.removeHandleEvent?.bind(this),
+          js: this.js?.bind(this),
           liveSocket: this.liveSocket,
         })
         this._zagDelegate.mounted()
