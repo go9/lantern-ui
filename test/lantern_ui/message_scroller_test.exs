@@ -26,10 +26,9 @@ defmodule LanternUI.MessageScrollerTest do
     assert html =~ ~s(aria-relevant="additions")
     assert html =~ ~s(aria-busy="false")
     assert html =~ ~s(data-follow="true")
-    assert html =~ ~s(aria-label="Jump to latest")
-    assert html =~ ~s(aria-hidden="true")
-    assert html =~ ~s(tabindex="-1")
-    assert html =~ ~s(data-active="false")
+    # A native button named by its text; CSS hides it until data-active is true.
+    assert html =~ ~r/<button[^>]*data-active="false"/
+    assert html =~ "Jump to latest"
   end
 
   test "renders follow and peek data attributes" do
@@ -83,5 +82,33 @@ defmodule LanternUI.MessageScrollerTest do
       end)
 
     refute html =~ "data-scroll-anchor"
+  end
+
+  test "follow, busy and label hold their defaults when nil, and switch when set" do
+    html =
+      render(fn assigns ->
+        ~H"""
+        <MessageScroller.message_scroller id="a" follow={nil} busy={nil} label={nil} peek={nil}>
+          x
+        </MessageScroller.message_scroller>
+        """
+      end)
+
+    assert html =~ ~s(data-follow="true")
+    assert html =~ ~s(aria-busy="false")
+    assert html =~ ~s(aria-label="Messages")
+
+    html =
+      render(fn assigns ->
+        ~H"""
+        <MessageScroller.message_scroller id="b" follow={false} busy label="Support">
+          x
+        </MessageScroller.message_scroller>
+        """
+      end)
+
+    assert html =~ ~s(data-follow="false")
+    assert html =~ ~s(aria-busy="true")
+    assert html =~ ~s(aria-label="Support")
   end
 end

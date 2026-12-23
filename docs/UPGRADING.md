@@ -223,6 +223,30 @@ What works differently:
 Selectors: an option of `autocomplete` and of a searchable `select` has `data-part="item"`, no longer
 `data-part="option"`.
 
+### Lists, logs and progress
+
+| Before | Now |
+|---|---|
+| `completed`, `scope` on `progress` | `value`, `max` |
+| `label_position` on `timeline_item` | `label_position` on the `timeline` around it |
+| `optimistic` on `sortable` | Nothing: a card moves at once |
+| `event` on `sortable` | still works and warns: `on_drop` |
+| `tone` on `message` | still works and warns: `color`; `surface` is now `neutral` |
+| Atoms, as in `status={:done}` | still work and warn: strings, as in `status="done"` |
+
+What works differently:
+
+- `log_line`: a line written inside the tag no longer keeps its spaces and line breaks. Write
+  `<.log_line text={line} />`, which does. Put a stack trace in `:detail` inside a `pre`.
+- `log_line` and `timeline_item` with a `:detail`: give each an `id`, or the loop a `:key`.
+  Without one, an open detail closes when the server puts another line in its place.
+- `sortable`: a card moves at once, and goes back when the server renders another order. To
+  refuse a move, change nothing. A drop that changes nothing sends no event. Name each list with
+  `aria-label`, for screen readers.
+- `tree`: write `:empty` always, also when there are items. It shows only when there are none.
+- `diff_viewer`: the page also has the lines of a folded part. A test that counts rows sees them.
+- `list_row` with `phx-click` is a `button`, so it cannot hold another button.
+
 ## 0.9.x to 0.10.x
 
 ### Breaking changes and required review

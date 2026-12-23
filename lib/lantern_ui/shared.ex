@@ -48,6 +48,21 @@ defmodule LanternUI.Shared do
   def put_id(assigns, key, given, _prefix), do: Component.assign(assigns, key, given)
 
   @doc """
+  The id of a list item that people can open. Without a given id the client finds an item by its
+  place in the list. So other `content` in this place gets another id, and what was open closes
+  instead of staying open at the wrong item.
+  """
+  def put_item_id(%{id: nil, detail: []} = assigns, _prefix, _content), do: assigns
+
+  def put_item_id(assigns, prefix, content) do
+    with_id = put_id(assigns, assigns.id, prefix)
+
+    if Enum.any?(content, &Component.changed?(assigns, &1)),
+      do: Component.assign(assigns, :id, with_id.id),
+      else: with_id
+  end
+
+  @doc """
   Gives every optional attribute that is `nil` its default, except those where `nil` means "none".
   Like a generated id it is not marked as changed.
   """
@@ -92,12 +107,18 @@ defmodule LanternUI.Shared do
     end)
   end
 
-  @doc "A text of the library itself, through the app's `config :lantern_ui, :translate`."
-  def translate(text) do
-    case Application.get_env(:lantern_ui, :translate) do
-      {module, function} -> apply(module, function, [text])
-      nil -> text
-    end
+  @doc """
+  A text of the library itself, through the app's `config :lantern_ui, :translate`. `values` go in
+  the `%{name}` places of the translation.
+  """
+  def translate(text, values \\ []) do
+    text =
+      case Application.get_env(:lantern_ui, :translate) do
+        {module, function} -> apply(module, function, [text])
+        nil -> text
+      end
+
+    Form.translate_error({text, values})
   end
 
   # These describe a dialog, not the element around it.

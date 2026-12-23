@@ -44,8 +44,8 @@ const isOpen = (el) => {
   }
 }
 
-// Re-stack toasts above a layer that just opened.
-function raiseToasts() {
+// Re-stack toasts above a layer that just opened, and a first toast above the layers before it.
+export function raiseToasts() {
   for (const t of document.querySelectorAll(".lui-toasts[popover]")) {
     if (!isOpen(t) || !t.querySelector(".lui-toast")) continue
     try {

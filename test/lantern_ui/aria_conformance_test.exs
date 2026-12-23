@@ -30,14 +30,17 @@ defmodule LanternUI.ARIAConformanceTest do
   alias LanternUI.Components.DatePicker
   alias LanternUI.Components.DatetimeField
   alias LanternUI.Components.DescriptionList
+  alias LanternUI.Components.DiffViewer
   alias LanternUI.Components.Dropdown
   alias LanternUI.Components.EmptyState
   alias LanternUI.Components.Form
   alias LanternUI.Components.Loading
+  alias LanternUI.Components.LogView
   alias LanternUI.Components.Menu
   alias LanternUI.Components.MessageScroller
   alias LanternUI.Components.Modal
   alias LanternUI.Components.Popover
+  alias LanternUI.Components.Progress
   alias LanternUI.Components.Radio
   alias LanternUI.Components.ScrollArea
   alias LanternUI.Components.Select
@@ -194,6 +197,41 @@ defmodule LanternUI.ARIAConformanceTest do
           start_field={@form[:from]}
           end_field={@form[:to]}
         />
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "progress: the bar and the ring are named progressbars with values" do
+      render(fn assigns ->
+        ~H"""
+        <Progress.progress value={3} max={5} label="Steps" />
+        <Progress.progress shape="ring" value={40} />
+        <Progress.progress indeterminate />
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "diff_viewer: the scroll region is named" do
+      render(fn assigns ->
+        ~H"""
+        <DiffViewer.diff_viewer old="a" new="b" />
+        <DiffViewer.diff_viewer old="a" new="a" mode="split" />
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "log_view and log_line: a named group, with a current and a folded line" do
+      render(fn assigns ->
+        ~H"""
+        <LogView.log_view label="Run">
+          <LogView.log_line selected severity="error">
+            boom<:detail>trace</:detail>
+          </LogView.log_line>
+          <LogView.log_line>ok</LogView.log_line>
+        </LogView.log_view>
         """
       end)
       |> assert_conformant()

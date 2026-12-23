@@ -4,7 +4,7 @@ import { hooks, mountHook } from "./helpers/dom.mjs"
 
 const mounts = []
 const realNow = Date.now
-function mount(markup = '<div id="toasts" data-max="3" phx-hook="LanternToast" aria-live="polite"><div data-part="flashes" class="lui-toast-layer"></div><div id="toasts-client" data-part="client" class="lui-toast-layer" phx-update="ignore"></div></div>') {
+function mount(markup = '<div id="toasts" data-max="3" data-close="Schließen" phx-hook="LanternToast" aria-live="polite"><div data-part="flashes" class="lui-toast-layer"></div><div id="toasts-client" data-part="client" class="lui-toast-layer" phx-update="ignore"></div></div>') {
   const context = mountHook(hooks.LanternToast, markup, { rootId: "toasts" })
   mounts.push(context)
   return context
@@ -26,6 +26,31 @@ test("new toasts are first in the deck and old items are removed past the hard c
   assert.equal(cards[0].dataset.stackHidden, "false")
   assert.equal(cards[2].dataset.stackHidden, "false")
   assert.equal(cards[3].dataset.stackHidden, "true")
+})
+
+test("the first toast raises the stack above a dialog that opened before it", () => {
+  const { hook, el, window } = mount()
+  let open = true
+  let raised = 0
+  el.className = "lui-toasts"
+  el.setAttribute("popover", "manual")
+  const matches = el.matches.bind(el)
+  el.matches = (selector) => (selector === ":popover-open" ? open : matches(selector))
+  el.hidePopover = () => { open = false }
+  el.showPopover = () => { open = true; raised += 1 }
+
+  hook.add({ message: "one", duration: 0 })
+  assert.equal(raised, 1)
+  hook.add({ message: "two", duration: 0 })
+  assert.equal(raised, 1)
+  el.querySelectorAll(".lui-toast").forEach((toast) => toast.remove())
+  hook.updated()
+
+  // A flash comes with a patch.
+  el.querySelector('[data-part="flashes"]').innerHTML = '<div class="lui-toast" data-flash-key="info"></div>'
+  hook.updated()
+  assert.equal(raised, 2)
+  assert.equal(window.document.contains(el), true)
 })
 
 test("hover expands the stack and pauses then resumes the remaining timer", () => {
@@ -143,4 +168,31 @@ test("only nonnegative integer durations are accepted; invalid values default to
   const sticky = el.querySelector('[data-part="client"] .lui-toast')
   assert.equal(hook.toastTimers.has(sticky), false)
   assert.equal(sticky.style.getPropertyValue("--duration"), "0ms")
+})
+
+test("an update takes over new flash cards and forgets removed ones", () => {
+  const { hook, el } = mount()
+  hook.add({ message: "kept", duration: 4000 })
+  const flashes = el.querySelector('[data-part="flashes"]')
+  flashes.innerHTML = '<div class="lui-toast" data-flash-key="info"></div>'
+  hook.updated()
+  assert.equal(flashes.querySelector(".lui-toast").dataset.initialized, "true")
+  flashes.innerHTML = ""
+  hook.updated()
+  assert.equal(el.querySelectorAll(".lui-toast").length, 1)
+  assert.equal(hook.toastTimers.size, 1)
+})
+
+test("the close control is a native button, so Enter and Space work, and it removes the toast", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] })
+  const { hook, el, window } = mount()
+  hook.add({ message: "hello", duration: 0 })
+  const close = el.querySelector('[data-part="client"] [data-part="close"]')
+  assert.equal(close.getAttribute("aria-label"), "Schließen")
+  assert.equal(close.tagName, "BUTTON")
+  assert.equal(close.type, "button")
+  assert.equal(close.tabIndex, 0)
+  close.dispatchEvent(new window.MouseEvent("click", { bubbles: true }))
+  t.mock.timers.tick(400)
+  assert.equal(el.querySelector(".lui-toast"), null)
 })

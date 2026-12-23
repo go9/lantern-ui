@@ -27,11 +27,11 @@ defmodule LanternUI.DiffViewerTest do
              ["Changes from Server to Draft: 1 line added, 1 line removed"]
 
     assert Floki.attribute(Floki.find(root, "tr.lui-diff-row"), "data-kind") ==
-             ~w(eq eq eq eq del add eq eq eq)
+             ~w(eq eq eq eq del add eq eq eq eq eq)
 
     [del] = Floki.find(root, "tr[data-kind=del]")
     assert Floki.text(Floki.find(del, ".lui-diff-text")) == "e"
-    assert Floki.text(Floki.find(del, ".lui-diff-sign .lui-sr-only")) == "Removed"
+    assert Floki.text(Floki.find(del, ".lui-diff-sign .lui-sr-only")) == "Removed: "
 
     assert Floki.attribute(Floki.find(del, ".lui-diff-sign [aria-hidden]"), "aria-hidden") == [
              "true"
@@ -39,7 +39,7 @@ defmodule LanternUI.DiffViewerTest do
 
     assert Floki.text(Floki.find(del, ".lui-diff-no")) == "5"
     [add] = Floki.find(root, "tr[data-kind=add]")
-    assert Floki.text(Floki.find(add, ".lui-diff-sign .lui-sr-only")) == "Added"
+    assert Floki.text(Floki.find(add, ".lui-diff-sign .lui-sr-only")) == "Added: "
     assert Floki.find(root, "th[scope=col]") != []
     assert LanternUI.ARIAConformance.audit(html) == []
   end
@@ -49,8 +49,59 @@ defmodule LanternUI.DiffViewerTest do
     assert Floki.text(Floki.find(doc, ".lui-diff-gap")) =~ "3 unchanged lines"
     assert Floki.text(Floki.find(doc, ".lui-diff-gap")) =~ "4 unchanged lines"
     assert Floki.find(doc, ".lui-diff-gap") |> length() == 2
-    texts = Floki.find(doc, ".lui-diff-text") |> Enum.map(&Floki.text/1)
-    assert texts == ~w(d e E f)
+    shown = Floki.find(doc, "tbody:not([id]) .lui-diff-text") |> Enum.map(&Floki.text/1)
+    assert shown == ~w(d e E f)
+  end
+
+  test "a fold is a closed button over its lines, named by its first line" do
+    html = render(@old, @new, context: 1)
+    doc = Floki.parse_fragment!(html)
+    assert Floki.attribute(Floki.find(doc, "tbody"), "id") == ["d-1", "d-7"]
+
+    assert Floki.attribute(Floki.find(doc, "tbody[id] button"), "aria-expanded") ==
+             ~w(false false)
+
+    assert Floki.find(doc, "#d-7 .lui-diff-text") |> Enum.map(&Floki.text/1) == ~w(g h i j)
+
+    assert Floki.find(doc, "#d-7 .lui-diff-no") |> Enum.map(&Floki.text/1) ==
+             ~w(7 7 8 8 9 9 10 10)
+
+    assert html =~ "toggle_attr"
+
+    css = File.read!("priv/static/lantern_ui.css")
+
+    assert css =~
+             ~s|.lui-diff-gap:has([aria-expanded="false"]\) ~ .lui-diff-row { display: none; }|
+  end
+
+  test "a fold with very many lines only says how many" do
+    old = Enum.map_join(1..600, "\n", &"line #{&1}")
+    doc = Floki.parse_fragment!(render(old, old <> "\nmore"))
+    assert Floki.text(Floki.find(doc, ".lui-diff-gap")) =~ "597 unchanged lines"
+    assert Floki.find(doc, "button") == []
+    assert length(Floki.find(doc, ".lui-diff-row")) == 4
+  end
+
+  test "the words that changed are marked and escaped" do
+    for mode <- ~w(unified split) do
+      doc = Floki.parse_fragment!(render("size: <b>2</b> gb", "size: <b>4</b> gb", mode: mode))
+      assert Floki.find(doc, "mark") |> Enum.map(&Floki.text/1) == ~w(2 4)
+      assert Floki.find(doc, ".lui-diff-line") |> hd() |> Floki.text() == "size: <b>2</b> gb"
+      assert Floki.find(doc, "b") == []
+    end
+  end
+
+  test "without an id it gets its own" do
+    assigns = %{}
+
+    html =
+      rendered_to_string(~H"""
+      <.diff_viewer old="a" new="b" /><.diff_viewer old="a" new="b" />
+      """)
+
+    ids = html |> Floki.parse_fragment!() |> Floki.find(".lui-diff") |> Floki.attribute("id")
+    assert [one, two] = ids
+    assert one != two
   end
 
   test "equal texts say so and render no table" do

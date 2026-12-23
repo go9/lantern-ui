@@ -151,7 +151,7 @@ defmodule LanternUI.RecipesTest do
     refute html =~ "lui-group-band"
     assert html =~ "lui-message-scroller"
     assert html =~ ~s(phx-hook="LanternMessageScroller")
-    assert html =~ ~s(aria-label="Jump to latest")
+    assert html =~ "<span>Jump to latest</span>"
     assert html =~ ~s(data-follow="true")
     assert html =~ "lui-message"
     assert html =~ "lui-avatar"

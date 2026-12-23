@@ -11,7 +11,7 @@
 // install themselves on import — no page-local hook.
 
 import { computePosition, flip, offset, shift, size, autoUpdate } from "@floating-ui/dom"
-import { claimEscape, enterLayer, isComposing, leaveLayer, topLayer, FLOATING } from "./layer.js"
+import { claimEscape, enterLayer, isComposing, leaveLayer, raiseToasts, topLayer, FLOATING } from "./layer.js"
 import { installBehaviours } from "./behaviours.js"
 
 export { installBehaviours }
@@ -1858,7 +1858,7 @@ const LanternToast = {
     close.type = "button"
     close.className = "lui-toast-close"
     close.dataset.part = "close"
-    close.setAttribute("aria-label", "Close notification")
+    close.setAttribute("aria-label", this.el.dataset.close || "Close")
     close.textContent = "×"
     return close
   },
@@ -1933,6 +1933,9 @@ const LanternToast = {
     const max = Math.min(Math.max(Number(this.el.dataset.max) || 3, 1), 10)
     const toasts = [...this.el.querySelectorAll(".lui-toast")]
       .sort((a, b) => Number(b.dataset.createdAt) - Number(a.dataset.createdAt))
+    // An empty stack stays below a dialog that opens. Its first toast must show above it.
+    if (toasts.length && !this.raised) raiseToasts()
+    this.raised = toasts.length > 0
     toasts.forEach((toast, index) => {
       toast.style.setProperty("--toast-index", index)
       toast.dataset.stackBack = index > 0 ? "true" : "false"
@@ -2152,101 +2155,11 @@ const LanternThumbnail = {
 }
 
 
-// Drag-and-drop between lists (LanternUI.Components.Sortable). Native HTML5
-// drag events; the hook only reports where things were dropped and the server
-// owns the order. One drag at a time, so the payload lives at module scope.
-let sortableDrag = null
+// Moves items within and between lists: see hooks/sortable.js, loaded when a page has a list.
+const LanternSortable = lazyZag(() => import("./hooks/sortable.js").then((m) => m.LanternSortable))
 
-const LanternSortable = {
-  mounted() {
-    const el = this.el
-    const items = () => [...el.querySelectorAll('[data-part="item"]')]
-    const clear = () => {
-      el.removeAttribute("data-drop-active")
-      el.querySelectorAll("[data-drop]").forEach((n) => n.removeAttribute("data-drop"))
-    }
-
-    // Where a drop at clientY lands: { zone } for the landing area / empty
-    // space, or { row, before } for a gap between rows (reorder lists only).
-    this.locate = (e) => {
-      if (e.target.closest('[data-part="drop-zone"]')) return { zone: true }
-      const row = e.target.closest('[data-part="item"]')
-      if (!row || !el.hasAttribute("data-reorder")) return { zone: true }
-      const box = row.getBoundingClientRect()
-      return { row, before: e.clientY < box.top + box.height / 2 }
-    }
-
-    this.onDragStart = (e) => {
-      const row = e.target.closest('[data-part="item"]')
-      if (!row || !el.contains(row)) return
-      const group = el.dataset.group
-      let rows = [row]
-      if (row.hasAttribute("data-selected")) {
-        rows = [...document.querySelectorAll(`[phx-hook="LanternSortable"][data-group="${group}"] [data-part="item"][data-selected]`)]
-      }
-      sortableDrag = { group, from: el.dataset.key, ids: rows.map((r) => r.dataset.id) }
-      rows.forEach((r) => r.setAttribute("data-dragging", ""))
-      if (e.dataTransfer) {
-        e.dataTransfer.effectAllowed = "move"
-        e.dataTransfer.setData("text/plain", sortableDrag.ids.join(","))
-      }
-    }
-
-    this.onDragOver = (e) => {
-      if (!sortableDrag || sortableDrag.group !== el.dataset.group) return
-      e.preventDefault()
-      if (e.dataTransfer) e.dataTransfer.dropEffect = "move"
-      clear()
-      const spot = this.locate(e)
-      if (spot.zone) el.setAttribute("data-drop-active", "")
-      else spot.row.setAttribute("data-drop", spot.before ? "before" : "after")
-    }
-
-    this.onDragLeave = (e) => {
-      if (!el.contains(e.relatedTarget)) clear()
-    }
-
-    this.onDrop = (e) => {
-      if (!sortableDrag || sortableDrag.group !== el.dataset.group) return
-      e.preventDefault()
-      const spot = this.locate(e)
-      let beforeId = null
-      if (!spot.zone) {
-        const list = items()
-        const at = list.indexOf(spot.row) + (spot.before ? 0 : 1)
-        // Skip the dragged rows themselves: "before me" means before the next row that stays.
-        const next = list.slice(at).find((r) => !sortableDrag.ids.includes(r.dataset.id))
-        beforeId = next ? next.dataset.id : null
-      }
-      const payload = { ids: sortableDrag.ids, from: sortableDrag.from, to: el.dataset.key, before_id: beforeId }
-      const target = el.getAttribute("phx-target")
-      if (target) this.pushEventTo(target, el.dataset.event, payload)
-      else this.pushEvent(el.dataset.event, payload)
-      clear()
-    }
-
-    this.onDragEnd = () => {
-      sortableDrag = null
-      document.querySelectorAll("[data-dragging]").forEach((n) => n.removeAttribute("data-dragging"))
-      clear()
-    }
-
-    el.addEventListener("dragstart", this.onDragStart)
-    el.addEventListener("dragover", this.onDragOver)
-    el.addEventListener("dragleave", this.onDragLeave)
-    el.addEventListener("drop", this.onDrop)
-    el.addEventListener("dragend", this.onDragEnd)
-  },
-
-  destroyed() {
-    if (!this.onDragStart) return
-    this.el.removeEventListener("dragstart", this.onDragStart)
-    this.el.removeEventListener("dragover", this.onDragOver)
-    this.el.removeEventListener("dragleave", this.onDragLeave)
-    this.el.removeEventListener("drop", this.onDrop)
-    this.el.removeEventListener("dragend", this.onDragEnd)
-  },
-}
+// Follows new lines and copies them: see hooks/log_view.js, loaded for `follow` or `copy`.
+const LanternLogView = lazyZag(() => import("./hooks/log_view.js").then((m) => m.LogView))
 
 // APG treeview. Server owns current/expanded (aria-current, aria-expanded,
 // hidden groups). The hook owns roving tabindex, aria-selected, typeahead,
@@ -2264,8 +2177,16 @@ const LanternTree = {
     this.syncTabindex()
   },
 
+  // The focused item and its parents: a patch may hide or remove the item.
+  beforeUpdate() {
+    this.path = []
+    for (let item = this.itemFrom(document.activeElement); item; item = this.parentOf(item)) this.path.push(item.id)
+  },
+
   updated() {
-    this.syncTabindex({ restore: true })
+    const items = this.visibleItems()
+    const id = this.path?.find((id) => items.some((item) => item.id === id))
+    this.syncTabindex({ focus: items.find((item) => item.id === id) })
   },
 
   destroyed() {
@@ -2331,19 +2252,14 @@ const LanternTree = {
     if (!silent) item.focus()
   },
 
-  syncTabindex({ restore } = {}) {
+  syncTabindex({ focus } = {}) {
     const items = this.visibleItems()
     if (items.length === 0) return
     // The server's tab stop for a tree with no current item; the items take over.
     this.el.removeAttribute("tabindex")
-    const fromFocus = this.itemFrom(this.el.ownerDocument.activeElement)
-    const focused = restore && items.includes(fromFocus) ? fromFocus : null
     const current = items.find((el) => el.getAttribute("aria-current") === "true")
     const existing = items.find((el) => el.tabIndex === 0)
-    this.focusItem(focused || current || existing || items[0], {
-      silent: !focused,
-    })
-    if (focused) focused.focus()
+    this.focusItem(focus || current || existing || items[0], { silent: !focus })
   },
 
   push(attr, payload) {
@@ -2501,6 +2417,7 @@ export const Hooks = {
   LanternThumbnail,
   LanternTheme,
   LanternSortable,
+  LanternLogView,
   LanternTree,
   LanternMoney,
 }
@@ -2530,6 +2447,7 @@ export {
   LanternThumbnail,
   LanternTheme,
   LanternSortable,
+  LanternLogView,
   LanternTree,
   LanternMoney,
 }
@@ -2547,8 +2465,6 @@ const LanternMessageScroller = {
       this.atBottom = this.viewport.scrollHeight - this.viewport.scrollTop - this.viewport.clientHeight <= 32
       this.el.dataset.scrollable = this.atBottom ? "false" : "true"
       this.button.dataset.active = String(!this.atBottom)
-      this.button.setAttribute("aria-hidden", this.atBottom ? "true" : "false")
-      this.button.setAttribute("tabindex", this.atBottom ? "-1" : "0")
       this.reportSeen()
     }
     // `on_seen`: tell the host the newest item the reader has actually seen —
@@ -2598,6 +2514,8 @@ const LanternMessageScroller = {
     this.viewport.addEventListener("scroll", this.scroll)
     this._onRootClick = (event) => {
       if (!event.target.closest('[data-part="jump-latest"]')) return
+      // The button hides at the bottom; keep keyboard focus on the transcript.
+      if (document.activeElement === this.button) this.viewport.focus({ preventScroll: true })
       this.following = true
       this.scrollToBottom()
     }
@@ -2615,9 +2533,9 @@ const LanternMessageScroller = {
       else this.updateState()
     })
     this.observer.observe(this.content, { childList: true, subtree: true, characterData: true })
-    this.resize = () => { if (this.following) this.scrollToBottom() }
-    window.addEventListener("resize", this.resize)
-    requestAnimationFrame(() => { if (this.following) this.scrollToBottom(); else this.updateState() })
+    // Also the first look, and the moment a dialog shows a transcript that had no size yet.
+    this.sizes = new ResizeObserver(() => { if (this.following) this.scrollToBottom(); else this.updateState() })
+    this.sizes.observe(this.viewport)
   },
   // Rendered (no display:none / visibility:hidden / content-visibility up the
   // tree) and overlapping both the scroll viewport and the window.
@@ -2634,6 +2552,10 @@ const LanternMessageScroller = {
     const right = Math.min(port.right, window.innerWidth)
     return rect.bottom > top && rect.top < bottom && rect.right > left && rect.left < right
   },
+  // A server patch resets the root's and the button's state.
+  updated() {
+    this.updateState()
+  },
   reconnected() {
     this.reportSeen()
   },
@@ -2648,7 +2570,7 @@ const LanternMessageScroller = {
     this.viewport?.removeEventListener("scroll", this.scroll)
     this.el.removeEventListener("click", this._onRootClick)
     this.observer?.disconnect()
-    window.removeEventListener("resize", this.resize)
+    this.sizes?.disconnect()
     document.removeEventListener("visibilitychange", this.onVisibility)
     this.seenObserver?.disconnect()
   },

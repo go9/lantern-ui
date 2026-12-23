@@ -10,6 +10,11 @@ import { hooks, mountHook } from "./helpers/dom.mjs"
 const realm = new JSDOM("").window
 globalThis.MutationObserver = realm.MutationObserver
 globalThis.requestAnimationFrame = (cb) => cb()
+globalThis.ResizeObserver = class {
+  constructor(callback) { this.callback = callback }
+  observe() { this.callback() }
+  disconnect() {}
+}
 
 const html = (onSeen = ' data-on-seen="seen"') => `
 <div id="chat" data-part="scroller" data-follow="true" data-peek="40"${onSeen}>

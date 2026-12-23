@@ -65,29 +65,20 @@ defmodule LanternUI.Components.Tree do
   )
 
   slot(:empty,
-    doc:
-      "Shown instead of the tree, since a tree must have items. " <>
-        "Pass it only when there are none: `<:empty :if={@files == []}>`."
+    doc: "Shown instead of the tree while it has no items."
   )
 
   @doc """
-  Renders the tree. Without an `:empty` slot, give it at least one item.
+  Renders the tree. `:empty` says what will be here while there are no items.
 
       <.tree :let={t} id="files" label="Files" current_id="readme" expanded_ids={["lib"]}>
         <.tree_item tree={t} id="lib" label="lib">
           <.tree_item tree={t} id="app" label="app.ex" />
         </.tree_item>
         <.tree_item tree={t} id="readme" label="README.md" />
+        <:empty>No files yet.</:empty>
       </.tree>
   """
-  def tree(%{empty: [_ | _]} = assigns) do
-    ~H"""
-    <div id={@id} class={Class.merge(["lui-tree lui-tree-empty", @class])} {@rest}>
-      {render_slot(@empty)}
-    </div>
-    """
-  end
-
   def tree(assigns) do
     assigns =
       assign(assigns, :state, %{
@@ -114,6 +105,10 @@ defmodule LanternUI.Components.Tree do
     >
       {render_slot(@inner_block, @state)}
     </ul>
+    <%!-- Only the page knows if the caller's loop gave items: CSS shows the one or the other. --%>
+    <div :if={@empty != []} class={Class.merge(["lui-tree-empty", @class])}>
+      {render_slot(@empty)}
+    </div>
     """
   end
 
