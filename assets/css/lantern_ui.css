@@ -5530,6 +5530,25 @@ a.lui-matrix-state:focus-visible, a.lui-matrix-name:focus-visible {
 .lui-form-status { font-size: var(--lantern-text-sm); color: var(--lantern-fg-muted); }
 .lui-form-status > span { display: inline-flex; align-items: center; gap: 0.25rem; }
 
+/* ── Settings rows and areas ── */
+.lui-settings-section-line { display: flex; align-items: center; gap: 0.25rem; min-width: 0; }
+.lui-settings-section-end { display: flex; flex: none; gap: var(--lantern-space-sm); margin-inline-start: auto; }
+.lui-settings-skeleton { max-width: 28rem; }
+.lui-settings-skeleton:last-child { max-width: 18rem; }
+.lui-setting { container: lui-setting / inline-size; min-height: 2.5rem; box-sizing: border-box; }
+.lui-setting-value { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--lantern-space-sm); min-width: 0; max-width: 100%; font-size: var(--lantern-text); color: var(--lantern-fg); overflow-wrap: anywhere; }
+.lui-settings-section-body > :is(.lui-setting, form):first-child > .lui-setting:first-child, .lui-settings-section-body > .lui-setting:first-child { padding-top: 0; }
+.lui-settings-page[data-layout="stacked"][data-panel="wide"] .lui-settings-panel { max-width: 48rem; }
+.lui-settings-nav-item { display: flex; align-items: center; gap: 0.5rem; }
+.lui-settings-nav-item > .lui-icon { flex: none; color: var(--lantern-fg-muted); }
+.lui-settings-nav-group { padding: var(--lantern-space-md) var(--lantern-space-md) 0.25rem; font-size: var(--lantern-text-xs); font-weight: var(--lui-weight-strong, 550); color: var(--lantern-fg-muted); }
+.lui-settings-nav-group:first-child { padding-top: 0; }
+.lui-settings-nav-select { display: none; }
+@media (max-width: 48rem) {
+  .lui-settings-nav:has(+ .lui-settings-nav-select) { display: none; }
+  .lui-settings-nav-select { display: block; flex-basis: 100%; }
+}
+
 /* no iOS zoom on focus */
 @media (pointer: coarse) {
   :is(input, textarea, select)[class*="lui-"], input[data-part*="search"] { font-size: 16px !important; }

@@ -159,6 +159,7 @@ export function installBehaviours(doc = typeof document === "undefined" ? null :
   doc.addEventListener("click", onPersistClick)
   doc.addEventListener("input", onColor)
   doc.addEventListener("change", onColor)
+  doc.addEventListener("change", onSettingsNav)
   restoreAll(doc)
   // Joining puts `open` back the way the server sent it.
   doc.defaultView?.addEventListener("phx:page-loading-stop", () => restoreAll(doc))
@@ -170,6 +171,13 @@ export function installBehaviours(doc = typeof document === "undefined" ? null :
     timer = setTimeout(() => restoreAll(doc), 0)
   })
   mo.observe(doc.documentElement, { childList: true, subtree: true })
+}
+
+// The areas of a settings page as one select, for a phone: it presses the link of the same place.
+function onSettingsNav(e) {
+  if (!e.target.matches?.("[data-lantern-settings-nav]")) return
+  const links = e.target.closest(".lui-settings-page").querySelectorAll(".lui-settings-nav-item")
+  links[e.target.selectedIndex]?.click()
 }
 
 // Only what a person does counts: a patch opens and closes a `<details>` too.

@@ -12,6 +12,8 @@ defmodule LanternUI.Components.Settings do
   alias LanternUI.Class
   alias LanternUI.Components.Form
   alias LanternUI.Components.Icon
+  alias LanternUI.Components.InfoTip
+  alias LanternUI.Components.Skeleton
   alias LanternUI.Shared
 
   @doc """
@@ -29,6 +31,15 @@ defmodule LanternUI.Components.Settings do
       <.settings_page layout="stacked">
         <:nav patch={~p"/settings"} active>General</:nav>
         <:nav patch={~p"/settings/members"}>Members</:nav>
+        <.settings_section title="Address">acme.example.com</.settings_section>
+      </.settings_page>
+
+  A `group` puts a heading above the first area that has it, and an `icon` goes before the name.
+  On a phone the areas are one select:
+
+      <.settings_page layout="stacked" panel="wide">
+        <:nav patch={~p"/settings"} group="Workspace" icon="folder" active>General</:nav>
+        <:nav patch={~p"/settings/you"} group="You">Profile</:nav>
         <.settings_section title="Address">acme.example.com</.settings_section>
       </.settings_page>
   """
@@ -49,9 +60,9 @@ defmodule LanternUI.Components.Settings do
 
   attr(:panel, :string,
     default: "narrow",
-    values: ~w(narrow full),
+    values: ~w(narrow wide full),
     doc:
-      "`\"narrow\"` (default) caps the stacked panel at the form measure; `\"full\"` lets a list or table fill the width beside `:nav`."
+      "`\"narrow\"` (default) caps the stacked panel at the form measure, `\"wide\"` at 48rem; `\"full\"` lets a list or table fill the width beside `:nav`."
   )
 
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
@@ -69,6 +80,8 @@ defmodule LanternUI.Components.Settings do
     attr(:navigate, :string, doc: "LiveView navigate path of the area.")
     attr(:href, :string, doc: "Address of the area, for a full page load.")
     attr(:active, :boolean, doc: "Marks the area being shown.")
+    attr(:group, :string, doc: "Heading above the areas that share it.")
+    attr(:icon, :string, doc: "Icon before the name.")
     attr(:id, :string, doc: "Element id of the link.")
   end
 
@@ -98,7 +111,8 @@ defmodule LanternUI.Components.Settings do
           class="lui-settings-nav"
           aria-label={@nav_label || Shared.translate("Settings sections")}
         >
-          <%= for item <- @nav do %>
+          <%= for {item, heading} <- headed(@nav) do %>
+            <div :if={heading} class="lui-settings-nav-group">{heading}</div>
             <.link
               :if={item[:patch] || item[:navigate] || item[:href]}
               id={item[:id]}
@@ -108,7 +122,7 @@ defmodule LanternUI.Components.Settings do
               aria-current={item[:active] && "page"}
               class="lui-settings-nav-item"
             >
-              {render_slot(item)}
+              <Icon.icon :if={item[:icon]} name={item[:icon]} />{render_slot(item)}
             </.link>
             <span
               :if={!(item[:patch] || item[:navigate] || item[:href])}
@@ -116,15 +130,44 @@ defmodule LanternUI.Components.Settings do
               aria-current={item[:active] && "page"}
               class="lui-settings-nav-item"
             >
-              {render_slot(item)}
+              <Icon.icon :if={item[:icon]} name={item[:icon]} />{render_slot(item)}
             </span>
           <% end %>
         </nav>
+        <%!-- For a phone, which has no room for the list. `behaviours.js` presses the link. --%>
+        <div :if={@nav != []} class="lui-settings-nav-select lui-select-native-wrap">
+          <select
+            class="lui-select-native"
+            aria-label={@nav_label || Shared.translate("Settings sections")}
+            data-lantern-settings-nav
+          >
+            <%= for {group, items} <- grouped(@nav) do %>
+              <optgroup :if={group} label={group}>
+                <option :for={item <- items} selected={item[:active]}>{render_slot(item)}</option>
+              </optgroup>
+              <option :for={item <- items} :if={!group} selected={item[:active]}>
+                {render_slot(item)}
+              </option>
+            <% end %>
+          </select>
+          <Icon.icon name="chevron-up-down" class="lui-select-caret" />
+        </div>
         <div class="lui-settings-panel">{render_slot(@inner_block)}</div>
       </div>
     </div>
     """
   end
+
+  defp grouped(nav),
+    do: nav |> Enum.chunk_by(& &1[:group]) |> Enum.map(&{hd(&1)[:group], &1})
+
+  defp headed(nav),
+    do:
+      for(
+        {group, [first | rest]} <- grouped(nav),
+        e <- [{first, group} | Enum.map(rest, &{&1, nil})],
+        do: e
+      )
 
   @doc """
   A section that is its own form, with one Save that stays off until `dirty`. Keep
@@ -189,12 +232,23 @@ defmodule LanternUI.Components.Settings do
         Team, 12 seats
         <:actions><.button>Change the plan</.button></:actions>
       </.settings_section>
+
+  `hint` keeps a longer explanation behind an "i", and `:title_actions` go at the end of the
+  title:
+
+      <.settings_section title="Members" hint="Owners can invite people." loading={@loading}>
+        <:title_actions><.button size="sm">Invite</.button></:title_actions>
+        Ada Lovelace
+      </.settings_section>
   """
   attr(:title, :string, required: true, doc: "Section title.")
+  attr(:hint, :string, default: nil, doc: "An explanation behind an \"i\" beside the title.")
+  attr(:loading, :boolean, default: false, doc: "Show grey lines instead of the content.")
   attr(:description, :string, default: nil, doc: "One-line description under the title.")
   attr(:id, :string, default: nil, doc: "Element id; also labels the section for assistive tech.")
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
   attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
+  slot(:title_actions, doc: "Buttons at the end of the title.")
   slot(:inner_block, required: true, doc: "The section's fields.")
   slot(:actions, doc: "Footer under the fields, right-aligned (the section's Save button).")
 
@@ -207,10 +261,21 @@ defmodule LanternUI.Components.Settings do
       {@rest}
     >
       <div class="lui-settings-section-head">
-        <h3 id={@id && "#{@id}-title"} class="lui-settings-section-title">{@title}</h3>
+        <div class="lui-settings-section-line">
+          <h3 id={@id && "#{@id}-title"} class="lui-settings-section-title">{@title}</h3>
+          <InfoTip.info_tip :if={@hint} label={about(@title)}>{@hint}</InfoTip.info_tip>
+          <div :if={@title_actions != []} class="lui-settings-section-end">
+            {render_slot(@title_actions)}
+          </div>
+        </div>
         <p :if={@description} class="lui-settings-section-desc">{@description}</p>
       </div>
-      <div class="lui-settings-section-body">
+      <div :if={@loading} class="lui-settings-section-body" aria-busy="true">
+        <Skeleton.skeleton variant="text" class="lui-settings-skeleton" />
+        <Skeleton.skeleton class="lui-settings-skeleton" />
+        <Skeleton.skeleton class="lui-settings-skeleton" />
+      </div>
+      <div :if={!@loading} class="lui-settings-section-body">
         {render_slot(@inner_block)}
         <div :if={@actions != []} class="lui-settings-section-actions">
           {render_slot(@actions)}
@@ -219,6 +284,8 @@ defmodule LanternUI.Components.Settings do
     </section>
     """
   end
+
+  defp about(name), do: Shared.translate("About %{name}", name: name)
 
   @doc """
   One setting that saves by itself: a label, a line of help and the control, in its own form.
@@ -244,20 +311,43 @@ defmodule LanternUI.Components.Settings do
         end
       end
 
+  Without `on_change` it is a plain row with the same look, for a value to read, a button, or a
+  field of a larger form:
+
+      <.setting label="Plan" hint="You can change it once a month.">Team, 12 seats</.setting>
+
   The row hides its message while the next change is on its way. For a text field, put
   `phx-debounce="blur"` on the field, so it saves when people leave it.
   """
-  attr(:for, :string, required: true, doc: "The `id` of the control inside.")
+  attr(:for, :string, default: nil, doc: "The `id` of the control inside. `on_change` needs it.")
   attr(:label, :string, required: true, doc: "What the setting is.")
+  attr(:hint, :string, default: nil, doc: "An explanation behind an \"i\" beside the label.")
   attr(:help, :string, default: nil, doc: "One line under the label.")
-  attr(:on_change, :any, required: true, doc: "Event for a change, with `for` in `\"setting\"`.")
-  attr(:saved, :boolean, default: false, doc: "True for the row that was just saved.")
+  attr(:on_change, :any, default: nil, doc: "Event for a change, with `for` in `\"setting\"`.")
+
+  attr(:saved, :any,
+    default: false,
+    doc: "True for the row that was just saved, or your own words."
+  )
+
   attr(:error, :string, default: nil, doc: "Why it was not saved.")
   attr(:disabled, :boolean, default: false, doc: "People can see the value but not change it.")
   attr(:disabled_reason, :string, default: nil, doc: "Why they cannot. Shows while `disabled`.")
   attr(:class, :any, default: nil, doc: "Extra classes.")
   attr(:rest, :global, doc: "Form attributes, such as `phx-target`.")
-  slot(:inner_block, required: true, doc: "One control, with `for` as its `id`.")
+  slot(:inner_block, required: true, doc: "One control with `for` as its `id`, or a value.")
+
+  def setting(%{on_change: nil} = assigns) do
+    ~H"""
+    <div class={Class.merge(["lui-setting", @class])} {@rest}>
+      <div class="lui-setting-text">
+        <.setting_label for={@for} label={@label} hint={@hint} />
+        <p :if={@help} class="lui-settings-section-desc">{@help}</p>
+      </div>
+      <div class="lui-setting-value">{render_slot(@inner_block)}</div>
+    </div>
+    """
+  end
 
   # A reconnect must not save again, so the form is not recovered.
   def setting(assigns) do
@@ -279,14 +369,18 @@ defmodule LanternUI.Components.Settings do
       {@rest}
     >
       <div class="lui-setting-text">
-        <label class="lui-setting-label" for={@for}>{@label}</label>
+        <.setting_label for={@for} label={@label} hint={@hint} />
         <div :if={@notes != []} id={"#{@for}-setting-help"} class="lui-settings-section-desc">
           <p :for={note <- @notes}>{note}</p>
         </div>
       </div>
       <div class="lui-setting-status" role="status">
         <Form.error :if={@error}>{@error}</Form.error>
-        <span :if={@saved && !@error}><Icon.icon name="check" /> {Shared.translate("Saved")}</span>
+        <span :if={@saved && !@error}>
+          <Icon.icon name="check" /> {if is_binary(@saved),
+            do: @saved,
+            else: Shared.translate("Saved")}
+        </span>
       </div>
       <fieldset
         disabled={@disabled}
@@ -296,6 +390,16 @@ defmodule LanternUI.Components.Settings do
         {render_slot(@inner_block)}
       </fieldset>
     </form>
+    """
+  end
+
+  defp setting_label(assigns) do
+    ~H"""
+    <div class="lui-settings-section-line">
+      <label :if={@for} class="lui-setting-label" for={@for}>{@label}</label>
+      <span :if={!@for} class="lui-setting-label">{@label}</span>
+      <InfoTip.info_tip :if={@hint} label={about(@label)}>{@hint}</InfoTip.info_tip>
+    </div>
     """
   end
 
