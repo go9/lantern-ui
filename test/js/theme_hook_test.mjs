@@ -64,3 +64,21 @@ test("removing one of two themes keeps the overrides and the other one working",
   assert.equal(ctx.document.adoptedStyleSheets.length, 1)
   ctx.unmount()
 })
+
+test("the preset follows a patch, and no preset leaves hand-set attributes alone", () => {
+  const ctx = mount(null)
+  const html = ctx.document.documentElement
+  html.setAttribute("data-lantern-theme", "shadcn")
+  ctx.hook.updated()
+  assert.equal(html.getAttribute("data-lantern-theme"), "shadcn")
+
+  ctx.el.dataset.preset = "shadcn-app"
+  ctx.hook.updated()
+  assert.equal(html.getAttribute("data-lantern-preset"), "app")
+
+  delete ctx.el.dataset.preset
+  ctx.hook.updated()
+  assert.equal(html.hasAttribute("data-lantern-theme"), false)
+  assert.equal(html.hasAttribute("data-lantern-preset"), false)
+  ctx.unmount()
+})

@@ -4,6 +4,5 @@ command.moduledoc 2
 data_table.moduledoc 1
 data_table.row_menu 1
 page.moduledoc 1
-theme.moduledoc 1
 timeline.moduledoc 1
 waterfall.moduledoc 1

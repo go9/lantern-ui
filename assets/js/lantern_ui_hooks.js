@@ -1863,14 +1863,17 @@ const LanternTheme = {
 
   // Built-in preset from `<Theme.theme preset="...">`: a data attribute on
   // <html> that the preset scope in lantern_ui_theme.css keys off. Independent
-  // of persisted overrides; a nil preset removes only the value it set.
+  // of persisted overrides; a nil preset removes only the value it set, so
+  // attributes written by hand stay.
   applyPreset() {
     const html = document.documentElement
     const preset = this.el.dataset.preset
+    if (!preset && !this.preset) return
+    this.preset = preset
     // "shadcn-app" = the shadcn theme plus its dense app overlay.
     const [theme, overlay] = preset === "shadcn-app" ? ["shadcn", "app"] : [preset, null]
     if (theme) html.setAttribute("data-lantern-theme", theme)
-    else if (html.getAttribute("data-lantern-theme")) html.removeAttribute("data-lantern-theme")
+    else html.removeAttribute("data-lantern-theme")
     if (overlay) html.setAttribute("data-lantern-preset", overlay)
     else html.removeAttribute("data-lantern-preset")
   },
