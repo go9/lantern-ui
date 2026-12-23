@@ -62,7 +62,7 @@
 .lui-agent-records col[data-open],
 .lui-agent-records table:has(col:first-child[data-open]) tbody th { background-color: color-mix(in oklab, var(--lui-agent-accent) 4%, var(--lantern-surface-raised)); }
 .lui-agent-records thead th:has([data-part="trigger"][data-state="open"]:not(.lui-dropdown-trigger)) {
-  background: color-mix(in oklab, var(--lui-agent-accent) 8%, var(--lantern-surface-raised));
+  background: color-mix(in oklab, var(--lui-agent-accent) 6%, var(--lantern-surface-raised));
   box-shadow: inset 0 2px var(--lui-agent-accent);
 }
 .lui-agent-records [data-part="trigger"][data-state="open"] .lui-agent-records-head { background: none; color: var(--lantern-accent); }

@@ -79,7 +79,8 @@
 .lui-agent-diff [role="row"]:has(label > input:focus-visible) { outline: 2px solid var(--lantern-ring); outline-offset: -2px; }
 .lui-agent-diff label:has(> input:disabled) { cursor: default; }
 
-/* A field looks like the text it holds until someone goes to it. */
+/* A field looks like the text it holds until someone goes to it. Its label is only heard: the heading shows it. */
+.lui-agent-diff [role="cell"] .lui-field > label { position: absolute; clip-path: inset(50%); }
 .lui-agent-diff [role="cell"] :is(.lui-input-wrap, .lui-select-toggle, .lui-select-native) {
   height: 1.75rem;
   margin: -0.25rem 0 -0.25rem -0.4375rem;
@@ -90,7 +91,7 @@
   color: inherit;
 }
 .lui-agent-diff [role="cell"] :is(.lui-input, .lui-select-toggle, .lui-select-native) { color: inherit; font: inherit; overflow-wrap: normal; }
-.lui-agent-diff [role="cell"] :is(.lui-input-wrap, .lui-select-toggle, .lui-select-native):hover { background-color: color-mix(in oklab, var(--lantern-fg) 5%, transparent); }
+.lui-agent-diff [role="cell"] :is(.lui-input-wrap, .lui-select-toggle, .lui-select-native):hover { background-color: color-mix(in oklab, var(--lantern-fg) 3%, transparent); }
 .lui-agent-diff [role="cell"] :is(.lui-input-wrap:focus-within, .lui-select-toggle:focus-visible, .lui-select-native:focus-visible) {
   border-color: var(--lantern-ring);
   background-color: var(--lantern-surface-raised);

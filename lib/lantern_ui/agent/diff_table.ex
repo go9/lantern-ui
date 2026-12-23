@@ -22,8 +22,8 @@ defmodule LanternUI.Agent.DiffTable do
         </:actions>
       </.diff_table>
 
-  A cell takes whatever you put in it, also a field, a select or a button. What someone types
-  stays when the server sends new rows.
+  A cell takes whatever you put in it, also a field, a select or a button. Only screen readers
+  get the `label` of a field. What someone types stays when the server sends new rows.
 
   With `on_toggle` a click on a changed row takes that change out or back in. Keep the ids of
   the ones that are out in `excluded`:
