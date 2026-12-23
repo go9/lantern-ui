@@ -64,6 +64,40 @@ defmodule LanternUI.Agent.FlowchartTest do
            ]
   end
 
+  test "the words on a line are cut by letters, not by bytes" do
+    word = fn label ->
+      assigns = %{__changed__: nil, label: label}
+
+      ~H"""
+      <.flowchart id="f" label="L">
+        <:step id="a" title="A" /><:step id="b" title="B" from_label={@label} />
+      </.flowchart>
+      """
+      |> rendered_to_string()
+      |> Floki.parse_fragment!()
+      |> Floki.find("g[data-source] text")
+      |> text()
+    end
+
+    assert word.("Одобрено менеджером") == "Одобрено менеджером"
+    assert word.(String.duplicate("д", 27)) == String.duplicate("д", 27)
+    assert word.(String.duplicate("д", 28)) == String.duplicate("д", 27) <> "…"
+  end
+
+  test "a canvas too wide for its place starts at the first step" do
+    html = chart()
+
+    place =
+      &(html
+        |> Floki.attribute(&1, "style")
+        |> hd()
+        |> then(fn css -> Regex.scan(~r/--(\w+):(-?\d+)/, css) end))
+
+    at = fn css, name -> for([_, ^name, n] <- css, do: String.to_integer(n)) |> hd() end
+    first = place.(~s([data-node="order"]))
+    assert at.(place.("[data-part=view]"), "sx") == at.(first, "x") - 32
+  end
+
   test "a card says its kind and title, and shows its icon and texts" do
     card = step(chart(), "order")
     assert Floki.attribute(card, "[data-part=box]", "aria-label") == ["Trigger: New order"]

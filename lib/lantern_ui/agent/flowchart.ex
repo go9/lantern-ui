@@ -92,6 +92,7 @@ defmodule LanternUI.Agent.Flowchart do
         direction="down"
         nodes={@nodes}
         edges={@edges}
+        start_at={@nodes |> Enum.take(1) |> Enum.map(& &1.id)}
         selected={@selected}
         on_select={@on_select}
         on_move={@on_move}
@@ -184,6 +185,6 @@ defmodule LanternUI.Agent.Flowchart do
   end
 
   # A line has no room for more, and a text on it does not wrap.
-  defp short(<<_::binary-size(28), _::binary>> = label), do: String.slice(label, 0, 27) <> "…"
-  defp short(label), do: label
+  defp short(label),
+    do: if(String.length(label || "") > 27, do: String.slice(label, 0, 27) <> "…", else: label)
 end
