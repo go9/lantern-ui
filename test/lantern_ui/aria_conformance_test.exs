@@ -27,20 +27,24 @@ defmodule LanternUI.ARIAConformanceTest do
   alias LanternUI.Components.AlertDialog
   alias LanternUI.Components.Autocomplete
   alias LanternUI.Components.Avatar
+  alias LanternUI.Components.Breadcrumb
   alias LanternUI.Components.Button
   alias LanternUI.Components.Calendar
   alias LanternUI.Components.Command
   alias LanternUI.Components.DatePicker
   alias LanternUI.Components.DatetimeField
   alias LanternUI.Components.Dropdown
+  alias LanternUI.Components.Layout
   alias LanternUI.Components.Menu
   alias LanternUI.Components.MessageScroller
   alias LanternUI.Components.Modal
   alias LanternUI.Components.Popover
   alias LanternUI.Components.ScrollArea
   alias LanternUI.Components.Select
+  alias LanternUI.Components.Settings
   alias LanternUI.Components.Sheet
   alias LanternUI.Components.Slider
+  alias LanternUI.Components.SplitPane
   alias LanternUI.Components.Switch
   alias LanternUI.Components.Tabs
   alias LanternUI.Components.Tooltip
@@ -424,6 +428,68 @@ defmodule LanternUI.ARIAConformanceTest do
         """
       end)
       |> assert_conformant(hook_owned: ["aria-expanded", "aria-controls", "aria-selected"])
+    end
+  end
+
+  describe "navigation and layout" do
+    test "breadcrumb" do
+      render(fn assigns ->
+        ~H"""
+        <Breadcrumb.breadcrumb>
+          <:item navigate="/">Home</:item>
+          <:item current>Here</:item>
+        </Breadcrumb.breadcrumb>
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "app_shell, nav_item, page_shell and breadcrumb_bar" do
+      render(fn assigns ->
+        ~H"""
+        <Layout.app_shell id="app">
+          <:brand>Acme</:brand>
+          <:sidebar>
+            <Layout.nav_item id="team" label="Team" navigate="/t">
+              <:subnav><Layout.nav_item label="People" navigate="/p" /></:subnav>
+            </Layout.nav_item>
+          </:sidebar>
+          <Layout.breadcrumb_bar id="bar">
+            Trail
+            <:actions label="Edit">Edit</:actions>
+          </Layout.breadcrumb_bar>
+          <Layout.page_shell id="page" title="Website">body</Layout.page_shell>
+        </Layout.app_shell>
+        """
+      end)
+      # The menu hook names its menu and wires the trigger at runtime.
+      |> assert_conformant(hook_owned: ["aria-label", "aria-expanded"])
+    end
+
+    test "settings form and danger zone" do
+      render(fn assigns ->
+        ~H"""
+        <Settings.settings_form for={%{}} id="profile" title="Profile" dirty>x</Settings.settings_form>
+        <Settings.danger_zone id="danger" title="Careful">
+          <Settings.danger_zone_item title="Delete">
+            <:action><button type="button">Delete</button></:action>
+          </Settings.danger_zone_item>
+        </Settings.danger_zone>
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "split_pane" do
+      render(fn assigns ->
+        ~H"""
+        <SplitPane.split_pane id="split" label="Width of the list">
+          <:primary>a</:primary>
+          <:secondary>b</:secondary>
+        </SplitPane.split_pane>
+        """
+      end)
+      |> assert_conformant()
     end
   end
 end
