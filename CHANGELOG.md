@@ -197,6 +197,8 @@ All notable changes to this project are documented here. The format follows
 - `select`: in Safari a click on the text of the button always opens it. Before, some clicks did nothing.
 - `tooltip`: in Safari on a touch screen, a tap that opens a popover no longer shows the tip of its first button.
 - What a person opened stays open after a patch, also in a part that appeared while its parent waited for the server.
+- `copy_button`: a caller can place it with `absolute` or `fixed`. Its own position won before.
+- `alert`: a message with a link or code in it stays one text, instead of a column of its parts.
 - `data_table`: with `fill` and no rows, the empty text is below the header and not at the bottom of the page.
 - `button`: text on a `soft` button, and on a hovered one of any variant, reaches 4.5:1.
 - `button`: text in a `span` ends in "…" when there is no room, instead of running out of its container.

@@ -207,7 +207,10 @@
 
 /* Two things in one place, the second one after copying: the button keeps its width. */
 .lui-copy, .lui-copy-swap { display: inline-grid; min-width: 0; }
-.lui-copy { position: relative; max-width: 100%; }
+.lui-copy { max-width: 100%; }
+/* No position on the button's box: that is the caller's. So its hidden text stays in the flow, in the same cell. */
+.lui-copy > * { grid-area: 1 / 1; }
+.lui-copy > .lui-sr-only { position: static; margin: 0; clip-path: inset(50%); }
 .lui-copy-swap > * { grid-area: 1 / 1; }
 .lui-copy-swap > span { overflow: hidden; text-overflow: ellipsis; }
 .lui-copy:not([data-copied]) .lui-copy-swap > :last-child,

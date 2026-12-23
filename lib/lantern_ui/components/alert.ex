@@ -127,7 +127,7 @@ defmodule LanternUI.Components.Alert do
         <strong :if={@title} class="lui-alert-title">{@title}</strong>
         <p :if={@description} class="lui-alert-subtitle">{@description}</p>
         <%= if @title || @description || @actions == [] do %>
-          {render_slot(@inner_block)}
+          <div :if={@inner_block != []}>{render_slot(@inner_block)}</div>
           <div :if={@actions != []} class="lui-alert-actions">{render_slot(@actions)}</div>
         <% else %>
           <div class="lui-alert-line">
