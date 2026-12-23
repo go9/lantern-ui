@@ -17,7 +17,7 @@ defmodule LanternUI do
       use LanternUI, except: [:charts]     # drop a module, or `except: [icon: 1]` a function
 
   Then call components directly in HEEx: `<.button>`, `<.date_time_picker>`,
-  `<.area_chart .../>`.
+  `<.time_series_chart .../>`.
 
   ## Theming
 
@@ -26,6 +26,18 @@ defmodule LanternUI do
   automatically and still render standalone via the optional theme + tokens in
   `priv/static/lantern_ui.css` (light/dark + a `data-lantern-density="compact"`
   dev-tool mode). See the README for installation and JS hook setup.
+
+  ## Other languages
+
+  The words that Lantern writes itself, such as "Close" and the names of the months, are English.
+  Name a function that gets such a text and returns it in the language of the page:
+
+      config :lantern_ui, :translate, {MyAppWeb.CoreComponents, :translate_ui}
+
+      def translate_ui(text), do: Gettext.gettext(MyAppWeb.Gettext, text)
+
+  `mix gettext.extract` cannot see these texts, so add them yourself: `Close`, `Actions`, and those
+  that `LanternUI.Components.DatePicker` lists.
   """
 
   # Registry of importable component groups → module. Grows as components land
@@ -131,7 +143,7 @@ defmodule LanternUI do
   def __all__, do: Map.merge(@components, LanternUI.Agent.__components__())
 
   @doc """
-  Open a `LanternUI.Components.Modal` by id — client command or server push.
+  Opens a `modal`, `alert_dialog`, `sheet` or `popover` by id, in the browser or from the server.
 
       <.button phx-click={LanternUI.open_dialog("confirm")}>Open</.button>
       {:noreply, LanternUI.open_dialog(socket, "confirm")}
@@ -146,7 +158,7 @@ defmodule LanternUI do
     do: Phoenix.LiveView.JS.dispatch(js, "lantern:dialog:open", to: "##{id}")
 
   @doc """
-  Close a `LanternUI.Components.Modal` by id — client command or server push.
+  Closes what `open_dialog` opens, in the browser or from the server.
   """
   def close_dialog(id) when is_binary(id), do: close_dialog(%Phoenix.LiveView.JS{}, id)
 

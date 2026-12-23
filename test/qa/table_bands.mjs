@@ -11,7 +11,7 @@ try {
   await page.setViewport({width:1200,height:800})
   await page.goto(`${base}/table_bands`)
   await page.waitForSelector('.phx-connected')
-  assert.equal(await page.$$eval('tbody[role=rowgroup]', es => es.length), 2)
+  assert.equal(await page.$$eval('tbody[aria-label]', es => es.length), 2)
   assert.equal(await page.$('[data-part=sort]'), null)
   await page.click('a[href*="view=cards"]')
   await page.waitForSelector('[data-view=cards] [data-part=sort]')
@@ -22,7 +22,7 @@ try {
   await page.waitForFunction(() => new URL(location).searchParams.get('order_directions[]') === 'desc')
   assert.deepEqual(await names(), ['Acme', 'Beacon', 'Comet'])
   const selectHeight = await page.$eval('[data-part=sort]', e => e.getBoundingClientRect().height)
-  assert.equal(selectHeight, await page.$eval('[data-part=sort]', e => parseFloat(getComputedStyle(e).getPropertyValue('--lui-control-h-sm')) * parseFloat(getComputedStyle(document.documentElement).fontSize)))
+  assert.equal(selectHeight, await page.$eval('[data-part=sort]', e => parseFloat(getComputedStyle(e).getPropertyValue('--lui-control-h-md')) * parseFloat(getComputedStyle(document.documentElement).fontSize)))
   for (const theme of ['light','dark']) {
     await page.emulateMediaFeatures([{name:'prefers-color-scheme',value:theme}])
     for (const width of [1200,390]) {

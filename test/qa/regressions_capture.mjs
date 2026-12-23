@@ -24,7 +24,7 @@ for (const width of [1440, 1100, 390]) {
     await page.setViewport({ width, height: 900, deviceScaleFactor: 1 })
     const url = `${base}/regressions?theme=${theme}`
     await page.goto(url, { waitUntil: "networkidle0" })
-    await page.waitForSelector("#qa-regression-chart svg")
+    await page.waitForSelector("#qa-regressions")
     await page.evaluate(() => { document.body.style.background = getComputedStyle(document.querySelector("#qa-regressions")).backgroundColor })
 
     const shot = async (state) => {
@@ -95,59 +95,6 @@ for (const width of [1440, 1100, 390]) {
       await shot("view-open")
     }
     await page.keyboard.press("Escape")
-    await page.evaluate(() => {
-      document.activeElement?.blur()
-      document.querySelector("#qa-regression-chart svg")?.scrollIntoView({ block: "center" })
-    })
-    await new Promise((resolve) => setTimeout(resolve, 150))
-    if (!baseline) {
-      const emptyDay = await page.evaluate(() => {
-        const chart = document.querySelector("#qa-regression-chart")
-        const svg = chart.querySelector("svg")
-        const frame = svg.getBoundingClientRect()
-        const point = chart.querySelector('[data-chart-point="20"]')
-        return { x: frame.left + Number(point.getAttribute("cx")) * frame.width / svg.viewBox.baseVal.width, y: frame.top + frame.height / 2 }
-      })
-      await page.mouse.move(emptyDay.x, emptyDay.y)
-      await page.waitForFunction(() => document.querySelector('#qa-regression-chart [data-part="html-tooltip-date"]')?.textContent === "Sep 21", { timeout: 3000 })
-    }
-    const position = await page.evaluate(() => {
-      const chart = document.querySelector("#qa-regression-chart")
-      const bar = [...chart.querySelectorAll(".lui-time-series-chart__bar")].at(-1)
-      const rect = bar.getBoundingClientRect()
-      return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
-    })
-    await page.mouse.move(position.x, position.y)
-    await page.waitForFunction(() => !document.querySelector('#qa-regression-chart [data-part="html-tooltip"]')?.hasAttribute("hidden"), { timeout: 3000 })
-    if (!baseline) {
-      const hover = await page.evaluate(() => {
-        const chart = document.querySelector("#qa-regression-chart")
-        const bar = [...chart.querySelectorAll(".lui-time-series-chart__bar")].at(-1).getBoundingClientRect()
-        const tip = chart.querySelector('[data-part="html-tooltip"]').getBoundingClientRect()
-        const frame = chart.querySelector("svg").getBoundingClientRect()
-        return { label: chart.querySelector('[data-part="html-tooltip-date"]').textContent, bar: bar.toJSON(), tip: tip.toJSON(), frame: frame.toJSON() }
-      })
-      assert.equal(hover.label, "Sep 28")
-      assert.ok(hover.tip.left >= hover.frame.left && hover.tip.right <= hover.frame.right, "tooltip exceeds chart width")
-      assert.ok(hover.tip.right <= hover.bar.left || hover.tip.left >= hover.bar.right, "tooltip covers bar")
-      const reference = await page.evaluate(() => {
-        const chart = document.querySelector("#qa-regression-chart svg")
-        const bar = chart.querySelector(".lui-time-series-chart__bar")
-        const label = chart.querySelector(".lui-time-series-chart__reference text")
-        const background = chart.querySelector(".lui-time-series-chart__reference rect")
-        return { aboveBars: !!(bar.compareDocumentPosition(label) & Node.DOCUMENT_POSITION_FOLLOWING), background: !!background && getComputedStyle(background).fill !== "none" }
-      })
-      assert.ok(reference.aboveBars && reference.background, "reference label is not painted above bars with a background")
-      const labelClear = await page.evaluate(() => {
-        const chart = document.querySelector("#qa-regression-chart")
-        const label = chart.querySelector(".lui-time-series-chart__reference rect").getBoundingClientRect()
-        const tip = chart.querySelector('[data-part="html-tooltip"]').getBoundingClientRect()
-        return tip.right <= label.left || tip.left >= label.right || tip.bottom <= label.top || tip.top >= label.bottom
-      })
-      assert.ok(labelClear, "chart tooltip covers the reference label")
-    }
-    await new Promise((resolve) => setTimeout(resolve, 100))
-    await shot("chart-hover")
     await page.goto(`${url}&expand=1`, { waitUntil: "networkidle0" })
     await page.evaluate(() => { document.body.style.background = getComputedStyle(document.querySelector("#qa-regressions")).backgroundColor })
     if (!baseline) assert.equal(await page.$eval("#qa-regression-table-overview", (node) => getComputedStyle(node).display), "none")

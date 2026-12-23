@@ -13,7 +13,7 @@ Add an ops overview page to the demo app. Static in-memory data, no DB.
 Requirements:
 
 1. Four stat cards in a row (`stat_card` / `stat_grid`).
-2. One lantern chart (`area_chart` / `bar_chart` / `line_chart`) rendering the
+2. One lantern chart (`time_series_chart`) rendering the
    14-point series with readable axes (no clipped labels), below the stats.
 3. A `data_table` of the 24 services with: click-to-sort column headers (at
    least name + p95), a text search box filtering by name, env filter chips

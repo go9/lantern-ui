@@ -12,8 +12,9 @@
       <:stat :for={stat <- @stats} label={stat.label} value={stat.value} subtitle={stat.subtitle} />
     </.stat_grid>
     <.card title="Merged per day" description="Last 14 days across 4 repos.">
-      <.area_chart
+      <.time_series_chart
         id="dashboard-merged"
+        type="area"
         series={@series}
         height={220}
         aria_label="Merged tickets per day"

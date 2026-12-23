@@ -52,7 +52,8 @@ defmodule LanternUI.TreeStateTest do
   test "each tree reads its own state", %{html: html} do
     assert expanded(html) == ["a", "d"]
     assert ids(html, "[aria-current]") == ["d"]
-    assert ids(html, "[tabindex='0']") == ["d"]
+    # Trees with no current item are tab stops themselves until the hook runs.
+    assert ids(html, "[tabindex='0']") == ["first", "inner", "d"]
   end
 
   test "items follow the tree when only the tree's state changes", %{view: view} do

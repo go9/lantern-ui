@@ -100,7 +100,7 @@ defmodule LanternUI.MatrixTableTest do
   end
 
   test "overflow is a real placeholder button spanning the grid", %{doc: doc} do
-    assert [row] = Floki.find(doc, "tr[data-placeholder]")
+    assert [row] = Floki.find(doc, "tr.lui-tr-placeholder")
     assert Floki.attribute(row, "td", "colspan") == ["3"]
     assert [_] = Floki.find(row, "button[aria-label='3 previews'], button")
   end

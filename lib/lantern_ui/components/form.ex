@@ -7,11 +7,23 @@ defmodule LanternUI.Components.Form do
         <:inner_prefix><.icon name="magnifying-glass" /></:inner_prefix>
       </.input>
 
-  `input/1` takes `field` (a `Phoenix.HTML.FormField`) or
-  explicit `name`/`value`, plus `label`, `sublabel`, `description`, `help_text`,
-  `errors`, `size`, and the four `inner/outer_prefix/suffix` slots. Styling is
-  LanternUI's shadcn-density look; errors flip the border to danger and get
-  announced via `aria-describedby`/`aria-invalid`.
+  `input/1` takes a form `field`, or `name` and `value`. The errors, `description` and
+  `help_text` are read out with the input. Without an `id` or `field` the `label` is still
+  its accessible name, but clicking the label does not focus it.
+
+  ## Forms
+
+      <.form for={@form} id="user" phx-change="validate" phx-submit="save">
+        <.input field={@form[:email]} type="email" label="Email" />
+        <.input field={@form[:bio]} type="textarea" label="Bio" />
+        <.input field={@form[:admin]} type="checkbox" label="Admin" />
+      </.form>
+
+  A field shows its errors once it was used. `type="textarea"` and `type="checkbox"` render
+  `textarea/1` and `checkbox/1`; for a select, call `select/1`. To translate errors with
+  your gettext function:
+
+      config :lantern_ui, :translate_error, {MyAppWeb.CoreComponents, :translate_error}
 
   ## Money
 
@@ -42,10 +54,17 @@ defmodule LanternUI.Components.Form do
   use Phoenix.Component
 
   alias LanternUI.Class
+  alias LanternUI.Components.Checkbox
+  alias LanternUI.Components.Textarea
   alias LanternUI.Shared
 
   @sizes ~w(xs sm md lg xl)
 
+  @doc """
+  The label of a control. `input/1` and its siblings render it for you.
+
+      <.label for="token" sublabel="Optional">API token</.label>
+  """
   attr(:for, :string, default: nil, doc: "id of the labeled control.")
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
   attr(:sublabel, :string, default: nil, doc: "Secondary line under the primary label text.")
@@ -68,6 +87,11 @@ defmodule LanternUI.Components.Form do
     """
   end
 
+  @doc """
+  One error line with its icon, for a control that is not a Lantern one.
+
+      <.error id="avatar-error">is too large</.error>
+  """
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
   attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
   slot(:inner_block, required: true, doc: "Error message text.")
@@ -81,6 +105,14 @@ defmodule LanternUI.Components.Form do
     """
   end
 
+  @doc """
+  A text field with its label, help and errors. Give it a form `field`, or `name` and `value`.
+
+      <.input field={@form[:email]} type="email" label="Email" help_text="For receipts." />
+      <.input name="q" value={@q} aria-label="Search" placeholder="Search…">
+        <:inner_prefix><.icon name="magnifying-glass" /></:inner_prefix>
+      </.input>
+  """
   attr(:id, :any, default: nil, doc: "Element id; derived from field when omitted.")
   attr(:label, :string, default: nil, doc: "Primary label above the control.")
   attr(:sublabel, :string, default: nil, doc: "Secondary label line under the primary label.")
@@ -106,7 +138,9 @@ defmodule LanternUI.Components.Form do
 
   attr(:type, :string,
     default: "text",
-    doc: "HTML input type (text, email, hidden, …), or `money` for a grouped amount."
+    doc:
+      "HTML input type (text, email, hidden, …), `money` for a grouped amount, " <>
+        "or `textarea` or `checkbox`."
   )
 
   attr(:currency, :any,
@@ -136,8 +170,9 @@ defmodule LanternUI.Components.Form do
   )
 
   attr(:rest, :global,
-    include: ~w(placeholder autocomplete autofocus readonly required min max step
-                minlength maxlength pattern inputmode list form),
+    include:
+      ~w(accept autocomplete autofocus capture checked cols form inputmode list max max_rows
+                maxlength min minlength multiple pattern placeholder readonly required rows step),
     doc: "Arbitrary HTML/`phx-*` attributes passed through."
   )
 
@@ -149,52 +184,105 @@ defmodule LanternUI.Components.Form do
   def input(%{field: %Phoenix.HTML.FormField{}} = assigns),
     do: assigns |> Shared.assign_field() |> input()
 
+  def input(%{type: nil} = assigns), do: assigns |> assign(:type, "text") |> input()
+
+  # In a list of boxes `value` is what this box posts, as in HTML; alone it is the current state.
+  def input(%{type: "checkbox"} = assigns) do
+    assigns = assign(assigns, :list?, Checkbox.list?(assigns.name))
+
+    ~H"""
+    <Checkbox.checkbox
+      id={@id}
+      name={@name}
+      value={!@list? && @value}
+      checked_value={@list? && @value}
+      checked={@rest[:checked]}
+      label={@label}
+      sublabel={@sublabel}
+      description={@description || @help_text}
+      errors={@errors}
+      disabled={@disabled}
+      class={@class}
+      {Map.delete(@rest, :checked)}
+    />
+    """
+  end
+
+  def input(%{type: "textarea"} = assigns) do
+    ~H"""
+    <Textarea.textarea
+      id={@id}
+      name={@name}
+      value={@value}
+      label={@label}
+      sublabel={@sublabel}
+      description={@description}
+      help_text={@help_text}
+      errors={@errors}
+      size={@size}
+      disabled={@disabled}
+      class={@class}
+      rows={@rest[:rows] || 4}
+      max_rows={@rest[:max_rows]}
+      {Map.drop(@rest, [:rows, :max_rows])}
+    />
+    """
+  end
+
+  for type <- ~w(select switch radio slider) do
+    def input(%{type: unquote(type)}),
+      do:
+        raise(
+          ArgumentError,
+          ~s(use <.#{unquote(type)} field={@form[:name]}> for a #{unquote(type)})
+        )
+  end
+
   def input(%{type: "money"} = assigns) do
     opts = Map.take(assigns, [:separator, :decimal_mark, :decimals, :max_digits])
-    id = assigns.id || money_id(assigns.name)
+    raw = assigns.submit == "raw" && (LanternUI.Money.parse(assigns.value, opts) || "")
 
     money_rest = %{
-      :inputmode => if(assigns.decimals > 0, do: "decimal", else: "numeric"),
+      :inputmode => if(assigns.decimals == 2, do: "decimal", else: "numeric"),
       :autocomplete => "off",
       :"phx-hook" => "LanternMoney",
       :"data-separator" => assigns.separator,
       :"data-decimal-mark" => assigns.decimal_mark,
-      :"data-decimals" => assigns.decimals,
+      :"data-decimals" => assigns.decimals || 0,
       :"data-max-digits" => assigns.max_digits,
-      :"data-raw-input" => assigns.submit == "raw" && "#{id}-raw"
+      :"data-raw" => raw
     }
-
-    raw =
-      assigns.submit == "raw" &&
-        %{id: "#{id}-raw", value: LanternUI.Money.parse(assigns.value, opts)}
 
     assigns
     |> assign(:type, "text")
-    |> assign(:id, id)
+    |> assign(:ref, assigns.id)
+    |> Shared.put_id(assigns.id, "money")
     |> assign(:value, LanternUI.Money.format(assigns.value, opts))
     |> assign(:currency, if(is_nil(assigns.currency), do: "$", else: assigns.currency))
-    |> assign(:money_raw, raw)
+    |> assign(:raw, raw)
     |> assign(:rest, Map.merge(money_rest, assigns.rest))
     |> render_input()
   end
 
   def input(%{type: "hidden"} = assigns) do
     ~H"""
-    <input type="hidden" id={@id} name={@name} value={@value} {@rest} />
+    <input type="hidden" id={@id} name={@name} value={@value} disabled={@disabled} {@rest} />
     """
   end
 
-  def input(assigns), do: assigns |> assign(:money_raw, false) |> render_input()
+  def input(assigns), do: assigns |> assign(ref: assigns.id, raw: false) |> render_input()
 
-  # Private so the money clause can hand over `money_raw`: re-entering the
-  # public `input/1` would drop it as an undeclared assign.
+  # Private so the money clause can hand over `raw` and `ref`: re-entering the
+  # public `input/1` would drop them as undeclared assigns.
   defp render_input(assigns) do
-    assigns = assign(assigns, :invalid?, assigns.errors != [])
+    assigns = Shared.assign_errors(assigns)
 
     ~H"""
-    <div class={Class.merge(["lui-field", @class])} data-size={@size}>
+    <div class={Class.merge(["lui-field", @class])} data-size={@size || "md"}>
       <.label :if={@label} for={@id} sublabel={@sublabel}>{@label}</.label>
-      <p :if={@description} class="lui-description">{@description}</p>
+      <p :if={@description} id={@ref && "#{@ref}-description"} class="lui-description">
+        {@description}
+      </p>
 
       <div class="lui-input-row">
         <span :for={slot <- @outer_prefix} class="lui-outer-affix">{render_slot(slot)}</span>
@@ -209,39 +297,31 @@ defmodule LanternUI.Components.Form do
             value={Phoenix.HTML.Form.normalize_value(@type, @value)}
             disabled={@disabled}
             class="lui-input"
+            aria-label={!@ref && @label}
             aria-invalid={@invalid? && "true"}
-            aria-describedby={@invalid? && "#{@id}-error"}
+            {Shared.described(@ref, @errors, @description, @help_text, @rest)}
             {@rest}
           />
-          <input
-            :if={@money_raw}
-            type="hidden"
-            id={@money_raw.id}
-            name={@name}
-            value={@money_raw.value}
-            phx-update="ignore"
-          />
+          <input :if={@raw} type="hidden" name={@name} value={@raw} disabled={@disabled} />
           <span :for={slot <- @inner_suffix} class="lui-inner-affix">{render_slot(slot)}</span>
         </div>
 
         <span :for={slot <- @outer_suffix} class="lui-outer-affix">{render_slot(slot)}</span>
       </div>
 
-      <p :if={@help_text && !@invalid?} class="lui-help">{@help_text}</p>
-      <.error :for={msg <- @errors} id={@id && "#{@id}-error"}>{msg}</.error>
+      <Shared.field_footer id={@ref} errors={@errors} help_text={@help_text} />
     </div>
     """
   end
 
-  # The hook needs an id; a bare `name="deal[amount]"` still gets a stable one.
-  defp money_id(nil),
-    do: raise(ArgumentError, ~s(<.input type="money"> needs an id, name or field))
+  @doc """
+  A group of related fields: a legend, one description line, fields on one gap.
 
-  defp money_id(name), do: "money-" <> String.replace(to_string(name), ~r/[^A-Za-z0-9_-]+/, "_")
-
-  # Minimal error translation: apply interpolated bindings. Hosts with gettext
-  # can pre-translate and pass `errors` explicitly.
-  #
+      <.form_group legend="Billing address" columns={2}>
+        <.input field={@form[:city]} label="City" />
+        <.input field={@form[:postcode]} label="Postcode" />
+      </.form_group>
+  """
   attr(:legend, :string, default: nil, doc: "Group heading (a `legend`).")
   attr(:description, :string, default: nil, doc: "One line under the legend.")
   attr(:columns, :integer, default: 1, values: [1, 2], doc: "Fields per row when wide.")
@@ -249,26 +329,28 @@ defmodule LanternUI.Components.Form do
   attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
   slot(:inner_block, required: true, doc: "The group's `input`s, `select`s, `textarea`s.")
 
-  @doc """
-  A group of related fields: legend, one description line, fields on one gap.
-  Field spacing (label, control, help, error) belongs to `input/1`; the group
-  only owns the gap between fields, so every form on the page breathes alike.
-  """
   def form_group(assigns) do
     ~H"""
-    <fieldset class={Class.merge(["lui-form-group", @class])} data-columns={@columns} {@rest}>
+    <fieldset class={Class.merge(["lui-form-group", @class])} data-columns={@columns || 1} {@rest}>
       <legend :if={@legend} class="lui-form-group-legend">{@legend}</legend>
-      <p :if={@description} class="lui-form-group-desc">{@description}</p>
+      <p :if={@description} class="lui-description">{@description}</p>
       <div class="lui-form-group-fields">{render_slot(@inner_block)}</div>
     </fieldset>
     """
   end
 
+  @doc """
+  The form's action row, right-aligned.
+
+      <.form_actions>
+        <.button variant="ghost" type="button" phx-click="cancel">Cancel</.button>
+        <.button variant="solid">Save</.button>
+      </.form_actions>
+  """
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
   attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
   slot(:inner_block, required: true, doc: "Cancel (ghost) then the ONE primary submit.")
 
-  @doc "The form's action row: right-aligned, cancel then the one primary submit."
   def form_actions(assigns) do
     ~H"""
     <div class={Class.merge(["lui-form-actions", @class])} {@rest}>{render_slot(@inner_block)}</div>
@@ -281,7 +363,7 @@ defmodule LanternUI.Components.Form do
   # carry values that cannot be stringified — a unique-constraint error ships
   # `[:email]`, and `to_string([:email])` raises ArgumentError. That crashed
   # every "email has already been taken" render.
-  @doc "Interpolate a changeset error tuple into a message string for host-owned forms."
+  @doc "Fills the `%{count}` style placeholders of a changeset error. The default translator."
   def translate_error({msg, opts}) do
     Enum.reduce(opts, msg, fn {key, value}, acc ->
       String.replace(acc, "%{#{key}}", fn _ -> to_string(value) end)

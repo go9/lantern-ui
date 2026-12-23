@@ -1,39 +1,48 @@
 defmodule LanternUI.Components.Badge do
   @moduledoc """
-  Status badge / pill.
+  `badge/1` shows a short status or count.
 
-      <.badge>Default</.badge>
-      <.badge color="success" variant="soft">Shipped</.badge>
-      <.badge color="danger" size="sm">Failed</.badge>
+  Every color works with every variant, as on `button/1`.
   """
   use Phoenix.Component
 
   alias LanternUI.Class
 
+  @doc """
+  A status or a count in a pill. The word has to say what the color says.
+
+      <.badge color="success">Active</.badge>
+      <.badge color="danger" variant="solid" size="sm">3</.badge>
+
+  It stays on one line. Put text of unknown length in a `span`, and it ends in "…" when there
+  is no room:
+
+      <.badge><span>{@plan.name}</span></.badge>
+  """
   attr(:color, :string,
     default: "neutral",
     values: ~w(neutral primary accent info success warning danger promo),
-    doc: "Semantic color token for the badge surface."
+    doc: "What it means."
   )
 
   attr(:variant, :string,
     default: "soft",
     values: ~w(soft solid outline),
-    doc: "Surface style: soft tint, solid fill, or outline border."
+    doc: "`soft` in lists, `solid` for the one that matters, `outline` for tags."
   )
 
-  attr(:size, :string, default: "md", values: ~w(sm md lg), doc: "Badge padding and type scale.")
-  attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
-  attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
-  slot(:inner_block, required: true, doc: "Badge label content.")
+  attr(:size, :string, default: "md", values: ~w(sm md lg), doc: "18, 20 or 24px high.")
+  attr(:class, :any, default: nil, doc: "Extra classes.")
+  attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
+  slot(:inner_block, required: true, doc: "Text, an icon or both.")
 
   def badge(assigns) do
     ~H"""
     <span
       class={Class.merge(["lui-badge", @class])}
-      data-color={@color}
-      data-variant={@variant}
-      data-size={@size}
+      data-color={@color || "neutral"}
+      data-variant={@variant || "soft"}
+      data-size={@size || "md"}
       {@rest}
     >
       {render_slot(@inner_block)}

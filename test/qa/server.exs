@@ -35,6 +35,7 @@ Code.require_file("recipe_pages_live.ex", __DIR__)
 Code.require_file("money_live.ex", __DIR__)
 Code.require_file("foundation_live.ex", __DIR__)
 Code.require_file("patch_live.ex", __DIR__)
+Code.require_file("forms_live.ex", __DIR__)
 
 defmodule LanternUI.QA.Layouts do
   use Phoenix.Component
@@ -114,6 +115,7 @@ defmodule LanternUI.QA.Router do
     live("/money", LanternUI.QA.MoneyLive)
     live("/foundation", LanternUI.QA.FoundationLive)
     live("/patch", LanternUI.QA.PatchLive)
+    live("/forms", LanternUI.QA.FormsLive)
   end
 end
 

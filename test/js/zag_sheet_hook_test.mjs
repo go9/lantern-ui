@@ -19,11 +19,11 @@ afterEach(() => {
 
 function fixture({ id = "edit-theme", open = false, extraRoot = "" } = {}) {
   // Mirrors `Sheet.sheet` HEEx: `hidden` lives on the ROOT, never on the
-  // content — Zag owns both after mount (flicker #3448).
+  // content — Zag owns both after mount.
   return `
-  <div id="${id}" data-zag data-default-value="${open}"
+  <div id="${id}" data-zag
     ${open ? `data-open=""` : ""} data-placement="right"
-    data-close-on-esc="true" data-close-on-outside="true" ${extraRoot}${open ? "" : " hidden"}>
+    data-close-on-outside="true" ${extraRoot}${open ? "" : " hidden"}>
     <div data-scope="dialog" data-part="backdrop" class="lui-sheet-backdrop"></div>
     <div data-scope="dialog" data-part="positioner">
       <div data-scope="dialog" data-part="content" class="lui-sheet-panel" role="dialog" aria-modal="true" aria-label="Edit theme">
@@ -42,7 +42,6 @@ function mount(html, opts = {}) {
   const ctx = mountZag(LanternZagSheet, html, {
     rootId: "edit-theme",
     componentKey: "__lanternSheet",
-    clientEvent: "sheet-toggled",
     liveSocket: { execJS: (el, cmd) => execJS.push(cmd) },
     ...opts,
   })

@@ -23,14 +23,13 @@ defmodule LanternUI.MoneyInputTest do
       assert html =~ ~s(type="text")
       assert html =~ ~s(value="4,000,000")
       assert html =~ ~s(name="amount")
-      assert html =~ ~s(id="money-amount")
       assert html =~ ~s(phx-hook="LanternMoney")
       assert html =~ ~s(inputmode="numeric")
       assert html =~ ~s(autocomplete="off")
       assert html =~ ~s(data-separator=",")
       assert html =~ ~s(<span class="lui-inner-affix">$</span>)
       refute html =~ ~s(type="hidden")
-      refute html =~ "data-raw-input"
+      refute html =~ "data-raw"
     end
 
     test "decimals, locale, max digits and currency reach the input" do
@@ -97,7 +96,7 @@ defmodule LanternUI.MoneyInputTest do
       assert html =~ "disabled"
     end
 
-    test "submit=\"raw\" adds a hook-owned hidden input after the visible one, under the same name" do
+    test "submit=\"raw\" adds a hidden input after the visible one, under the same name" do
       html =
         render(fn assigns ->
           ~H"""
@@ -105,32 +104,33 @@ defmodule LanternUI.MoneyInputTest do
           """
         end)
 
-      assert html =~ ~s(data-raw-input="amt-raw")
+      assert html =~ "data-raw"
 
       assert [_, hidden] =
                Regex.run(~r/<input[^>]*type="hidden"[^>]*>/, html) |> then(&[nil | &1])
 
-      assert hidden =~ ~s(id="amt-raw")
       assert hidden =~ ~s(name="amount")
       assert hidden =~ ~s(value="40000")
-      assert hidden =~ ~s(phx-update="ignore")
 
       {visible_at, _} = :binary.match(html, ~s(phx-hook="LanternMoney"))
-      {hidden_at, _} = :binary.match(html, ~s(id="amt-raw"))
+      {hidden_at, _} = :binary.match(html, ~s(type="hidden"))
       assert visible_at < hidden_at, "the hidden input must come last so Plug keeps it"
 
       # The contract the order buys: a repeated name keeps the last value.
       assert Plug.Conn.Query.decode("amount=40%2C000&amount=40000") == %{"amount" => "40000"}
     end
 
-    test "needs an id, name or field" do
-      assert_raise ArgumentError, ~r/needs an id, name or field/, fn ->
+    test "an empty amount posts an empty raw value, so the name is always sent" do
+      html =
         render(fn assigns ->
           ~H"""
-          <Form.input type="money" value="1" />
+          <Form.input type="money" name="amount" submit="raw" disabled />
           """
         end)
-      end
+
+      doc = Floki.parse_fragment!(html)
+      assert Floki.attribute(doc, "input[type=hidden]", "value") == [""]
+      assert length(Floki.attribute(doc, "input", "disabled")) == 2
     end
   end
 

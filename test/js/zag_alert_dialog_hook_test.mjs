@@ -20,21 +20,19 @@ afterEach(() => {
 
 function fixture({ id = "delete-project", open = false } = {}) {
   // Mirrors `AlertDialog` → `Modal.modal` HEEx: `hidden` lives on the ROOT,
-  // never on the content — Zag owns both after mount (flicker #3448).
+  // never on the content — Zag owns both after mount.
   return `
-  <div id="${id}" data-zag data-default-value="${open}"
-    ${open ? `data-open=""` : ""} data-role="alertdialog"
-    data-close-on-esc="true" data-close-on-outside="false"
-    data-title-id="${id}-title" data-description-id="${id}-description"
-    data-initial-focus="[data-part='alert-dialog-cancel'] button"${open ? "" : " hidden"}>
+  <div id="${id}" data-zag
+    ${open ? `data-open=""` : ""}
+    data-initial-focus=".lui-alert-dialog-cancel :is(a, button)"${open ? "" : " hidden"}>
     <div data-scope="dialog" data-part="backdrop" class="lui-modal-backdrop"></div>
     <div data-scope="dialog" data-part="positioner">
       <div data-scope="dialog" data-part="content" class="lui-modal-panel lui-alert-dialog"
         role="alertdialog" aria-modal="true" aria-labelledby="${id}-title" aria-describedby="${id}-description">
-        <h2 id="${id}-title" class="lui-alert-dialog-title">Delete this project?</h2>
+        <h2 id="${id}-title" class="lui-modal-title">Delete this project?</h2>
         <div id="${id}-description" class="lui-alert-dialog-description">This cannot be undone.</div>
         <div class="lui-alert-dialog-actions">
-          <div class="lui-alert-dialog-cancel" data-part="alert-dialog-cancel">
+          <div class="lui-alert-dialog-cancel">
             <button type="button" class="cancel">Cancel</button>
           </div>
           <div class="lui-alert-dialog-action"><button type="button" class="confirm">Delete project</button></div>
@@ -88,8 +86,6 @@ test("alertdialog keeps its role and real title/description labelling", async ()
   assert.equal(content(el).getAttribute("role"), "alertdialog")
   assert.equal(content(el).getAttribute("aria-labelledby"), "delete-project-title")
   assert.equal(content(el).getAttribute("aria-describedby"), "delete-project-description")
-  // The machine ids override points Zag at the real nodes (no generated
-  // `dialog:*` refs that dangle).
   assert.ok(el.querySelector("#delete-project-title"), "title node exists")
 })
 
@@ -97,8 +93,8 @@ test("initial focus resolves into the cancel region", async () => {
   const { el } = mount(fixture())
   await sleep()
 
-  const target = dialogLayoutProps(el, {}).initialFocusEl()
-  assert.equal(target, el.querySelector("[data-part='alert-dialog-cancel'] button"))
+  const target = dialogLayoutProps(el).initialFocusEl()
+  assert.equal(target, el.querySelector(".lui-alert-dialog-cancel button"))
 })
 
 test("outside pointerdown never dismisses an alert dialog; Escape does", async () => {

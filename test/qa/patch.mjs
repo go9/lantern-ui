@@ -132,8 +132,8 @@ const components = {
   command: {
     open: async (page) => {
       await openDialog("command")(page)
-      await type(page, "command-input")
-      await new Promise((resolve) => setTimeout(resolve, 700)) // the search answers and highlights the first item
+      await page.type("#command-input", "o")
+      await new Promise((resolve) => setTimeout(resolve, 700)) // the search answers with the same items: the first with an "o" is marked
       await press(page, "ArrowDown")
     },
     panel: '#command [data-part="panel"]',
@@ -142,7 +142,26 @@ const components = {
         document.querySelector("#command-input").value,
         document.querySelector('#command [data-part="item"][aria-selected="true"]')?.id,
       ].join(),
-    selected: "kept,command-two",
+    selected: "^o,command-two$",
+  },
+  data_table: {
+    open: async (page) => {
+      await page.click("#table-columns button")
+      await settle()
+      await page.click('#table-columns [data-part="column-toggle"]')
+      await press(page, "Escape")
+      await page.click("#table-filters button")
+      await settle()
+      await page.click('#table-filters [data-field="state"]')
+      await type(page, "table-filter-state")
+    },
+    panel: '#table-filters [data-part="content"]',
+    selection: () =>
+      [
+        document.querySelector("#table-filter-state").value,
+        ...[...document.querySelectorAll("#table th")].map((th) => th.checkVisibility()),
+      ].join(),
+    selected: "kept,true,false",
   },
   thinking: {
     open: async (page) => {

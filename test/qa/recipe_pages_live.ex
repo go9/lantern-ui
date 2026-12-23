@@ -114,8 +114,6 @@ defmodule LanternUI.QA.RecipePagesLive do
         rows={@rows}
         meta={@meta}
         path="/recipe_pages"
-        show_checkboxes={false}
-        column_settings={false}
         pagination={false}
         active_view="table"
         row_navigate={fn row -> "/recipe_pages?page=detail&p=#{row.id}" end}
@@ -148,8 +146,6 @@ defmodule LanternUI.QA.RecipePagesLive do
             rows={@rows}
             meta={@meta}
             path="/recipe_pages"
-            show_checkboxes={false}
-            column_settings={false}
             pagination={false}
             search_field={nil}
             active_view="table"

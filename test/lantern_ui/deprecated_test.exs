@@ -31,6 +31,21 @@ defmodule LanternUI.DeprecatedTest do
     assert log =~ "#{name}/1 is deprecated and will be removed in 1.0; use <.page_shell>"
   end
 
+  test "warn_attrs warns once for each attribute that is set" do
+    name = :"attrs_#{System.unique_integer([:positive])}"
+
+    log =
+      capture_log(fn ->
+        for _ <- 1..2 do
+          assigns = %{old: "x", off: nil}
+          assert :ok = LanternUI.Deprecated.warn_attrs(name, assigns, old: "new", off: "on")
+        end
+      end)
+
+    assert length(Regex.scan(~r/#{name}\/1 old is deprecated .* use new instead/, log)) == 1
+    refute log =~ "#{name}/1 off"
+  end
+
   test "every deprecated entry names its since version, removal version or nil, and replacement" do
     version = Mix.Project.config()[:version]
 

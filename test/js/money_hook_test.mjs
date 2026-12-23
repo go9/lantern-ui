@@ -4,15 +4,15 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 
-import { hooks, mountHook } from "./helpers/dom.mjs"
+import { mountHook } from "./helpers/dom.mjs"
+import { LanternMoney } from "../../assets/js/hooks/forms.js"
 
 const fixture = (value = "", data = "") =>
   `<form><input id="amt" name="amount" type="text" value="${value}" phx-hook="LanternMoney" ${data}>` +
   `<input type="hidden" id="amt-raw" name="amount" value=""></form>`
 
 function mount(value, data) {
-  const m = mountHook(hooks.LanternMoney, fixture(value, data), { rootId: "amt" })
-  globalThis.Event = m.window.Event
+  const m = mountHook(LanternMoney, fixture(value, data), { rootId: "amt" })
   m.el.focus()
   m.inputs = 0
   m.el.addEventListener("input", () => m.inputs++)
@@ -179,7 +179,7 @@ test("leading zeros collapse", () => {
 })
 
 test("the raw hidden input mirrors the plain number", () => {
-  const m = mount("1,000", 'data-raw-input="amt-raw" data-decimals="2"')
+  const m = mount("1,000", 'data-raw data-decimals="2"')
   const hidden = m.document.getElementById("amt-raw")
   assert.equal(hidden.value, "1000", "synced on mount")
   caret(m, 5)
@@ -197,6 +197,16 @@ test("a server patch is formatted only while the input is not focused", () => {
   m.el.blur()
   m.hook.updated()
   assert.equal(m.el.value, "123,456")
+  m.unmount()
+})
+
+test("a reset formats the first amount again, also in the raw input", async () => {
+  const m = mount("1000", "data-raw")
+  key(m, "5")
+  m.el.form.reset()
+  await new Promise((resolve) => setTimeout(resolve, 5))
+  assert.equal(m.el.value, "1,000")
+  assert.equal(m.document.getElementById("amt-raw").value, "1000")
   m.unmount()
 })
 

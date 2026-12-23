@@ -16,19 +16,42 @@ defmodule LanternUI.ARIAConformanceTest do
   alias LanternUI.Agent.LoadingState
   alias LanternUI.Agent.Thinking
   alias LanternUI.ARIAConformance
+  alias LanternUI.Charts
   alias LanternUI.Components.Accordion
+  alias LanternUI.Components.Alert
+  alias LanternUI.Components.AlertDialog
   alias LanternUI.Components.Autocomplete
+  alias LanternUI.Components.Avatar
   alias LanternUI.Components.Button
+  alias LanternUI.Components.Calendar
+  alias LanternUI.Components.Card
+  alias LanternUI.Components.Checkbox
+  alias LanternUI.Components.ColorInput
   alias LanternUI.Components.Command
+  alias LanternUI.Components.DataTable
+  alias LanternUI.Components.DatePicker
+  alias LanternUI.Components.DatetimeField
+  alias LanternUI.Components.DescriptionList
+  alias LanternUI.Components.Dropdown
+  alias LanternUI.Components.EmptyState
+  alias LanternUI.Components.Form
+  alias LanternUI.Components.Loading
   alias LanternUI.Components.Menu
   alias LanternUI.Components.MessageScroller
   alias LanternUI.Components.Modal
+  alias LanternUI.Components.Popover
+  alias LanternUI.Components.Radio
   alias LanternUI.Components.ScrollArea
   alias LanternUI.Components.Select
+  alias LanternUI.Components.Separator
   alias LanternUI.Components.Sheet
+  alias LanternUI.Components.Skeleton
   alias LanternUI.Components.Slider
+  alias LanternUI.Components.Stat
   alias LanternUI.Components.Switch
+  alias LanternUI.Components.Table
   alias LanternUI.Components.Tabs
+  alias LanternUI.Components.Textarea
   alias LanternUI.Components.Tooltip
   alias LanternUI.Components.Tree
 
@@ -124,6 +147,139 @@ defmodule LanternUI.ARIAConformanceTest do
       |> assert_conformant(hook_owned: ["aria-label"])
     end
 
+    test "chart_card, time_series_chart and sparkline: a region named by its title, a slider and a picture" do
+      render(fn assigns ->
+        ~H"""
+        <Charts.chart_card title="Sales" value="12">
+          <Charts.sparkline series={[1, 2]} aria_label="Rising" />
+          <Charts.time_series_chart
+            series={[%{label: "Sales", points: [%{x: 1, y: 2}, %{x: 2, y: 3}]}]}
+            aria_label="Sales per day"
+          />
+        </Charts.chart_card>
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "table, table_head, table_body, table_row and table_placeholder_row: native roles" do
+      render(fn assigns ->
+        ~H"""
+        <Table.table>
+          <Table.table_head>
+            <:col>Item</:col>
+          </Table.table_head>
+          <Table.table_body>
+            <Table.table_row selected>
+              <:cell>Desk lamp</:cell>
+            </Table.table_row>
+            <Table.table_placeholder_row label="Add item" phx-click="add" />
+          </Table.table_body>
+        </Table.table>
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "area_chart and line_chart, until they go" do
+      for name <- [:area_chart, :line_chart] do
+        point = %{date: ~D[2026-12-01], value: 1}
+        series = if name == :area_chart, do: [point], else: [%{label: "A", points: [point]}]
+
+        Charts
+        |> Function.capture(name, 1)
+        |> Phoenix.LiveViewTest.render_component(series: series)
+        |> assert_conformant()
+      end
+    end
+
+    test "calendar: a grid of named days" do
+      render(fn assigns ->
+        ~H"""
+        <Calendar.calendar id="cal" selected="2026-12-24" on_change="pick" />
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "date fields: a named group of named spinbuttons with their error" do
+      render(fn assigns ->
+        assigns = assign(assigns, form: to_form(%{"from" => "2026-12-24", "to" => "2026-12-26"}))
+
+        ~H"""
+        <DatetimeField.datetime_field id="at" name="at" value="2026-12-24" aria-label="At" />
+        <DatePicker.date_picker id="due" name="due" label="Due" value="2026-12-24" errors={["is past"]} />
+        <DatePicker.date_time_picker id="run" name="run" label="Run" value="2026-12-24T14:30:00.000" />
+        <DatePicker.time_picker id="open" name="open" aria-label="Open" value="09:30:00.000" />
+        <DatePicker.date_range_picker
+          id="stay"
+          label="Stay"
+          start_field={@form[:from]}
+          end_field={@form[:to]}
+        />
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "data_table and row_menu: every bar, group, panel and menu has a name" do
+      assigns_for = fn view ->
+        %{
+          __changed__: nil,
+          view: view,
+          rows: [%{id: 1, name: "One"}, %{id: 2, name: "Two"}],
+          meta: %{
+            flop: %{page_size: 10, order_by: [:name], order_directions: [:asc]},
+            params: %{"filters" => %{"0" => %{"field" => "name", "value" => "o"}}},
+            current_page: 1,
+            total_pages: 2,
+            page_size: 10,
+            total_count: 12
+          }
+        }
+      end
+
+      for view <- ~w(table list cards) do
+        assigns = assigns_for.(view)
+
+        ~H"""
+        <DataTable.data_table
+          id="users"
+          group={[{"Pinned", [hd(@rows)]}, {"Others", tl(@rows)}]}
+          meta={@meta}
+          path="/users"
+          title="Users"
+          search_field={:name}
+          selected_ids={[1]}
+          row_navigate={&"/users/#{&1.id}"}
+          row_toggle={fn _ -> %Phoenix.LiveView.JS{} end}
+          row_expanded={&(&1.id == 1)}
+          active_view={@view}
+          column_settings
+          expandable
+        >
+          <:tab label="All" count={12} />
+          <:tab label="Old" filters={[%{field: "age", value: "9"}]} />
+          <:filter field={:name} type={:text} label="Name" />
+          <:filter field={:age} type={:range} label="Age" />
+          <:overview>Numbers</:overview>
+          <:col :let={user} label="Name" field={:name} sortable>{user.name}</:col>
+          <:col label="Age">9</:col>
+          <:list_item :let={user}>{user.name}</:list_item>
+          <:card :let={user}>{user.name}</:card>
+          <:row_detail>More</:row_detail>
+          <:row_action :let={user}>
+            <DataTable.row_menu id={"menu-#{user.id}"}>Edit</DataTable.row_menu>
+          </:row_action>
+          <:bulk_action label="Delete" event="delete" />
+        </DataTable.data_table>
+        """
+        |> rendered_to_string()
+        # The tooltip and the menus take their names from their own trigger.
+        |> assert_conformant(hook_owned: ["aria-label", "aria-expanded"])
+      end
+    end
+
     test "sheet: dialog has an accessible name and no dangling idrefs" do
       render(fn assigns ->
         ~H"""
@@ -133,9 +289,77 @@ defmodule LanternUI.ARIAConformanceTest do
       |> assert_conformant()
     end
 
-    test "slider: role=slider carries valuenow/min/max and a resolvable label" do
-      # aria-valuenow/valuetext are server-rendered literals the LanternSlider
-      # hook rewrites on drag/keys — nothing is hook-exclusive, so no exemptions.
+    test "modal and alert_dialog: a dialog is named by its title" do
+      render(fn assigns ->
+        ~H"""
+        <Modal.modal id="rename" title="Rename">BODY</Modal.modal>
+        <AlertDialog.alert_dialog id="delete">
+          <:title>Delete?</:title>
+          <:description>This cannot be undone.</:description>
+          <:cancel><Button.button>Keep it</Button.button></:cancel>
+          <:action><Button.button>Delete</Button.button></:action>
+        </AlertDialog.alert_dialog>
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "popover: the panel is a dialog named by its button" do
+      render(fn assigns ->
+        ~H"""
+        <Popover.popover id="filters">
+          <Button.button>Filters</Button.button>
+          <:content>BODY</:content>
+        </Popover.popover>
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "tooltip: a hint that the hook makes the description of its control" do
+      render(fn assigns ->
+        ~H"""
+        <Tooltip.tooltip value="Copies the link"><Button.button>Copy</Button.button></Tooltip.tooltip>
+        """
+      end)
+      # The tooltip takes its name from its own text.
+      |> assert_conformant(hook_owned: ["aria-label"])
+    end
+
+    test "dropdown: a menu of dropdown_button, dropdown_link, dropdown_header, dropdown_separator and dropdown_custom" do
+      render(fn assigns ->
+        ~H"""
+        <Dropdown.dropdown id="actions" label="Actions">
+          <Dropdown.dropdown_header>report.pdf</Dropdown.dropdown_header>
+          <Dropdown.dropdown_button>Rename</Dropdown.dropdown_button>
+          <Dropdown.dropdown_link href="/x">Open</Dropdown.dropdown_link>
+          <Dropdown.dropdown_link href="/x" disabled>Share</Dropdown.dropdown_link>
+          <Dropdown.dropdown_separator />
+          <Dropdown.dropdown_custom>Signed in as Priya</Dropdown.dropdown_custom>
+        </Dropdown.dropdown>
+        """
+      end)
+      # The hook points the list at its button.
+      |> assert_conformant(hook_owned: @hook_owned ++ ["aria-label"])
+    end
+
+    test "form controls: every aria-describedby names a description, a help line or an error" do
+      render(fn assigns ->
+        ~H"""
+        <Form.input id="i" name="i" label="I" description="D" help_text="H" />
+        <Textarea.textarea id="t" name="t" label="T" errors={["no", "still no"]} />
+        <Checkbox.checkbox id="c" name="c" label="C" errors={["no"]} />
+        <ColorInput.color_input id="k" name="k" label="K" help_text="H" />
+        <Radio.radio id="r" name="r" label="R" description="D" errors={["no"]}>
+          <:radio value="a" label="A" />
+        </Radio.radio>
+        <Switch.switch id="s" name="s" label="S" description="D" errors={["no"]} checked />
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "slider: the range input has a label and reads out its text" do
       render(fn assigns ->
         ~H"""
         <Slider.slider name="volume" value={40} label="Volume" value_text="{value}%" />
@@ -206,19 +430,6 @@ defmodule LanternUI.ARIAConformanceTest do
       assert_conformant(html)
     end
 
-    test "menu: trigger controls a trigger-labelled role=menu with resolvable idrefs" do
-      render(fn assigns ->
-        ~H"""
-        <Menu.menu id="actions" label="Actions">
-          <Menu.menu_item phx-click="edit">Edit</Menu.menu_item>
-          <Menu.menu_separator />
-          <Menu.menu_item phx-click="delete" data-danger>Delete</Menu.menu_item>
-        </Menu.menu>
-        """
-      end)
-      |> assert_conformant(hook_owned: @hook_owned)
-    end
-
     test "menubar: labelled menubar whose entries control labelled submenus" do
       render(fn assigns ->
         ~H"""
@@ -236,38 +447,60 @@ defmodule LanternUI.ARIAConformanceTest do
     end
   end
 
+  describe "basics" do
+    test "avatar: initials named the way the docs say" do
+      assert_conformant(
+        render(fn assigns ->
+          ~H"""
+          <Avatar.avatar initials="AL" role="img" aria-label="Ada Lovelace" />
+          """
+        end)
+      )
+    end
+
+    test "alert: announced, with a named dismiss button" do
+      assert_conformant(
+        render(fn assigns ->
+          ~H"""
+          <Alert.alert id="a" title="Saved" closable>Stored.</Alert.alert>
+          """
+        end)
+      )
+    end
+
+    test "separator, loading, skeleton, empty state: roles carry what they need" do
+      assert_conformant(
+        render(fn assigns ->
+          ~H"""
+          <Separator.separator />
+          <Separator.separator vertical />
+          <Separator.separator text="or" />
+          <Loading.loading />
+          <Loading.loading variant="dots" label="Saving" />
+          <Skeleton.skeleton label="Loading profile" />
+          <EmptyState.empty_state kind="error" title="Could not load" />
+          """
+        end)
+      )
+    end
+
+    test "stat, card, description list: named images and plain structure" do
+      assert_conformant(
+        render(fn assigns ->
+          ~H"""
+          <Stat.stat_card label="A" value="1" sparkline_series={[1, 2]} sparkline_label="Trend" />
+          <Stat.stat_grid><:stat label="B" value="2" href="#b" /></Stat.stat_grid>
+          <Card.card title="T">body</Card.card>
+          <DescriptionList.description_list>
+            <:item label="L">V</:item>
+          </DescriptionList.description_list>
+          """
+        end)
+      )
+    end
+  end
+
   describe "defect list (#945) — regenerated mechanically, not by hand" do
-    # Found by the gate, missed by a hand survey: `sheet` names its dialog with
-    # `aria-label={@title}` (sheet.ex:81) but `modal` — which shares the dialog
-    # runtime — declares no :title attr at all and leaves role="dialog"
-    # unnamed (modal.ex:71). The only aria-label in modal.ex is on the close
-    # button (:79). Two siblings, one contract, disagreeing.
-    test "modal: role=dialog has no accessible name" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <Modal.modal id="m">BODY</Modal.modal>
-          """
-        end)
-
-      found = violations(html, hook_owned: @hook_owned)
-
-      assert Enum.any?(found, &(&1.kind == :missing_accessible_name and &1.role == "dialog")),
-             "modal now names its dialog — promote it into the conformant block"
-    end
-
-    test "switch: no role=switch, so no aria-checked state is exposed" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <Switch.switch name="dark" checked={true} label="Dark mode" />
-          """
-        end)
-
-      refute html =~ ~s(role="switch"),
-             "switch now declares role=switch — promote it into the conformant block"
-    end
-
     test "select: trigger controls the listbox; the zag hook owns the idref at runtime" do
       # Promoted from the defect list by the Zag prototype (flicker #3416):
       # `getTriggerProps` wires `aria-controls` to the content id on mount
@@ -282,18 +515,15 @@ defmodule LanternUI.ARIAConformanceTest do
       |> assert_conformant(hook_owned: ["aria-expanded", "aria-controls", "aria-selected"])
     end
 
-    test "tooltip: role=tooltip panel has no id, so nothing can describe-by it" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <Tooltip.tooltip value="Hint">Trigger</Tooltip.tooltip>
-          """
-        end)
-
-      assert html =~ ~s(role="tooltip")
-
-      refute html =~ ~s(aria-describedby),
-             "tooltip now wires aria-describedby — promote it into the conformant block"
+    test "select: with a search box, a dialog that holds a combobox and its listbox" do
+      render(fn assigns ->
+        ~H"""
+        <Select.select name="channel" label="Channel" options={["eBay", "Shopify"]} searchable multiple />
+        """
+      end)
+      |> assert_conformant(
+        hook_owned: ["aria-expanded", "aria-controls", "aria-selected", "aria-activedescendant"]
+      )
     end
 
     test "tabs: tab role is missing its APG companions" do

@@ -1,6 +1,9 @@
 defmodule LanternUI.Shared do
   @moduledoc false
 
+  use Phoenix.Component
+
+  alias LanternUI.Components.Form
   alias Phoenix.Component
   alias Phoenix.HTML.FormField
   alias Phoenix.LiveView.JS
@@ -23,9 +26,15 @@ defmodule LanternUI.Shared do
   The root itself stays the server's: its `data-*` attributes are how the hook
   hears about a new controlled value.
   """
-  def ignore_zag_attrs(scope) do
-    JS.ignore_attributes(@part_attrs, to: {:inner, ~s|[data-scope="#{scope}"]:not([data-zag])|})
+  def ignore_zag_attrs(scope, attrs \\ @part_attrs) do
+    JS.ignore_attributes(attrs, to: {:inner, ~s|[data-scope="#{scope}"]:not([data-zag])|})
   end
+
+  @doc """
+  The same for a popup: only what a patch would break before the hook runs again.
+  The hook puts the rest back, and the server keeps `disabled`.
+  """
+  def ignore_popup_attrs(scope), do: ignore_zag_attrs(scope, ~w(hidden style tabindex))
 
   @doc """
   Assigns the caller's id, or a generated one. The generated id is not marked as
@@ -38,16 +47,133 @@ defmodule LanternUI.Shared do
 
   def put_id(assigns, key, given, _prefix), do: Component.assign(assigns, key, given)
 
-  @doc "Unwraps a form field into `id`, `name`, `value` and translated `errors`."
+  @doc """
+  Gives every optional attribute that is `nil` its default, except those where `nil` means "none".
+  Like a generated id it is not marked as changed.
+  """
+  def put_defaults(assigns, module, component, none \\ []) do
+    for %{name: name, opts: opts} <- module.__components__()[component].attrs,
+        opts[:default] != nil and is_nil(assigns[name]) and name not in none,
+        into: assigns,
+        do: {name, opts[:default]}
+  end
+
+  @doc """
+  Unwraps a form field into `id`, `name`, `value` and `errors`. Errors show once the field was
+  used, translated by the app's `config :lantern_ui, :translate_error, {Module, :function}`.
+  """
   def assign_field(%{field: %FormField{} = field} = assigns) do
     errors = if Component.used_input?(field), do: field.errors, else: []
+
+    {module, function} =
+      Application.get_env(
+        :lantern_ui,
+        :translate_error,
+        {LanternUI.Components.Form, :translate_error}
+      )
 
     Component.assign(assigns,
       field: nil,
       id: assigns.id || field.id,
       name: assigns.name || field.name,
-      value: assigns.value || field.value,
-      errors: Enum.map(errors, &LanternUI.Components.Form.translate_error/1)
+      value: if(is_nil(assigns.value), do: field.value, else: assigns.value),
+      errors: Enum.map(errors, &apply(module, function, [&1]))
     )
+  end
+
+  @doc """
+  What is left of a control's attributes when it stays in the tab order but may not act:
+  nothing LiveView, a form or a popover listens to.
+  """
+  def inert(rest) do
+    Map.filter(rest, fn {name, _} ->
+      name = to_string(name)
+      name in ~w(id style title role tabindex) or String.starts_with?(name, ["data-", "aria-"])
+    end)
+  end
+
+  @doc "A text of the library itself, through the app's `config :lantern_ui, :translate`."
+  def translate(text) do
+    case Application.get_env(:lantern_ui, :translate) do
+      {module, function} -> apply(module, function, [text])
+      nil -> text
+    end
+  end
+
+  # These describe a dialog, not the element around it.
+  @dialog_attrs [:role, :"aria-label", :"aria-labelledby", :"aria-describedby"]
+
+  @doc "The attributes in `rest` for the dialog itself, over the component's own."
+  def dialog_attrs(rest, own), do: Map.merge(Map.new(own), Map.take(rest, @dialog_attrs))
+
+  @doc "The attributes in `rest` for the element around the dialog."
+  def around_dialog_attrs(rest), do: Map.drop(rest, @dialog_attrs)
+  @doc "Makes `errors={nil}` an empty list and assigns `invalid?`."
+  def assign_errors(assigns) do
+    errors = assigns.errors || []
+    Component.assign(assigns, errors: errors, invalid?: errors != [])
+  end
+
+  @doc "`checked` when given, else whether `value` is the `checked_value`."
+  def checked?(nil, nil, _checked_value), do: false
+  def checked?(nil, value, checked_value), do: to_string(value) == to_string(checked_value)
+  def checked?(checked, _value, _checked_value), do: checked
+
+  @doc "The id of the error at `index`: `<id>-error`, then `<id>-error-2`."
+  def error_id(nil, _index), do: nil
+  def error_id(id, 0), do: "#{id}-error"
+  def error_id(id, index), do: "#{id}-error-#{index + 1}"
+
+  # Here and not in `Form`: `use LanternUI` imports every public function there, and an app
+  # may well have a `footer` or `field_footer` of its own.
+  @doc "Under a control: the errors, or else the help line. `describedby/5` names them."
+  def field_footer(assigns) do
+    ~H"""
+    <p :if={@help_text && @errors == []} id={@id && "#{@id}-help"} class="lui-help">{@help_text}</p>
+    <Form.error :for={{message, index} <- Enum.with_index(@errors)} id={error_id(@id, index)}>
+      {message}
+    </Form.error>
+    """
+  end
+
+  @doc """
+  Spread on a control: ties its description, help and errors to it. Without an id of its own a
+  control names no ids, because a generated one changes when the text does; the text itself goes
+  in `aria-description` then.
+  """
+  def described(nil, errors, description, help, rest) do
+    lines = if errors == [], do: [help], else: errors
+
+    text =
+      case Enum.filter([description | lines], & &1) do
+        [] -> nil
+        texts -> Enum.join(texts, " ")
+      end
+
+    ["aria-describedby": rest[:"aria-describedby"], "aria-description": text]
+  end
+
+  def described(id, errors, description, help, rest),
+    do: [
+      "aria-describedby": describedby(id, errors, description, help, rest[:"aria-describedby"])
+    ]
+
+  @doc """
+  `aria-describedby` of a control: the caller's own ids, the description, and then the errors
+  or, without errors, the help line.
+  """
+  def describedby(id, errors, description, help, own) do
+    lines =
+      case errors do
+        [] -> [help && "#{id}-help"]
+        errors -> Enum.map(0..(length(errors) - 1), &error_id(id, &1))
+      end
+
+    texts = if id, do: [description && "#{id}-description" | lines], else: []
+
+    case Enum.filter([own | texts], & &1) do
+      [] -> nil
+      ids -> Enum.join(ids, " ")
+    end
   end
 end

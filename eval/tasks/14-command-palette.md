@@ -13,7 +13,7 @@ app. Static in-memory data, no DB.
 Requirements:
 
 1. A lantern `command` palette (with `command_group`, `command_item`,
-   `command_empty`, `command_shortcut` where they fit): typing filters the
+   `command_empty`, the `:shortcut` slot where they fit): typing filters the
    items, an empty query state shows when nothing matches, and selecting an
    item navigates or toasts. A visible hint (`⌘K` kbd text + button) opens
    the palette; Escape closes it.

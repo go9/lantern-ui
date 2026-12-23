@@ -131,6 +131,16 @@ defmodule LanternUI.TopShellTest do
     assert kbd =~ "color: var(--lui-command-muted)"
   end
 
+  test "the compact app bar clips its breadcrumb instead of running under the actions" do
+    css = File.read!("priv/static/lantern_ui.css")
+
+    assert css =~
+             ~r/\.lui-app\[data-compact\] \.lui-appbar-header \.lui-breadcrumb \{ overflow: hidden; \}/
+
+    assert css =~
+             ~r/@media \(max-width: 40rem\) \{\n  \.lui-app\[data-compact\] \.lui-appbar-header \.lui-breadcrumb-item:not\(:last-child\)/
+  end
+
   test "is importable via use LanternUI" do
     assert {:top_shell, 1} in LanternUI.Components.TopShell.__info__(:functions)
     assert Map.has_key?(LanternUI.__components__(), :top_shell)

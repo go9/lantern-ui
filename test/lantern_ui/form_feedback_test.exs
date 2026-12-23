@@ -50,7 +50,7 @@ defmodule LanternUI.FormFeedbackTest do
       assert html =~ "checked"
     end
 
-    test "size and color data attrs" do
+    test "size and color" do
       html =
         render(fn assigns ->
           ~H"""
@@ -59,7 +59,7 @@ defmodule LanternUI.FormFeedbackTest do
         end)
 
       assert html =~ ~s(data-size="lg")
-      assert html =~ ~s(data-color="danger")
+      assert html =~ "--lui-c: var(--lantern-danger)"
     end
   end
 
@@ -176,17 +176,17 @@ defmodule LanternUI.FormFeedbackTest do
           """
         end)
 
-      assert html =~ ~s(role="alert")
+      assert html =~ ~s(role="status")
       assert html =~ ~s(data-color="success")
       assert html =~ "Saved"
       assert html =~ "Just now"
       assert html =~ "All good."
       assert html =~ "lui-alert-title"
-      # default hide_close=true → no close button
+      # not closable by default
       refute html =~ "lui-alert-close"
     end
 
-    test "promo tone preserves data-color and adds the semantic tone hook" do
+    test "the color reaches the element once" do
       html =
         render(fn assigns ->
           ~H"""
@@ -195,14 +195,14 @@ defmodule LanternUI.FormFeedbackTest do
         end)
 
       assert html =~ ~s(data-color="promo")
-      assert html =~ ~s(data-tone="promo")
+      refute html =~ "data-tone"
     end
 
-    test "close button only when hide_close is false" do
+    test "closable shows the close button" do
       html =
         render(fn assigns ->
           ~H"""
-          <Alert.alert id="a2" title="Notice" hide_close={false}>Dismiss me</Alert.alert>
+          <Alert.alert id="a2" title="Notice" closable>Dismiss me</Alert.alert>
           """
         end)
 
@@ -221,7 +221,7 @@ defmodule LanternUI.FormFeedbackTest do
           """
         end)
 
-      # on_close implies dismissible even with the default hide_close=true
+      # on_close implies dismissible without closable
       assert html =~ "lui-alert-close"
       assert html =~ "phx-click"
       assert html =~ "clear"
@@ -250,6 +250,13 @@ defmodule LanternUI.FormFeedbackTest do
   end
 
   describe "separator/1" do
+    test "a long text wraps between its lines" do
+      css = File.read!("priv/static/lantern_ui.css")
+      [rule] = Regex.run(~r/\n\.lui-separator-text \{[^}]*\}/, css)
+      assert rule =~ "overflow-wrap: anywhere;"
+      refute rule =~ "nowrap"
+    end
+
     test "horizontal default" do
       html =
         render(fn assigns ->
@@ -260,7 +267,7 @@ defmodule LanternUI.FormFeedbackTest do
 
       assert html =~ "lui-separator"
       assert html =~ ~s(role="separator")
-      assert html =~ ~s(aria-orientation="horizontal")
+      refute html =~ "aria-orientation"
       refute html =~ "data-vertical"
     end
 
@@ -284,6 +291,25 @@ defmodule LanternUI.FormFeedbackTest do
 
       assert html =~ "lui-separator-text"
       assert html =~ "or"
+      # a separator's children are not read out, so the labelled line has no role
+      refute html =~ "role="
+    end
+
+    test "a vertical line draws no label" do
+      html =
+        render(fn assigns ->
+          ~H"""
+          <Separator.separator vertical text="or" />
+          """
+        end)
+
+      refute html =~ "lui-separator-text"
+      assert html =~ ~s(role="separator")
+    end
+
+    test "a vertical line has a height outside a flex row" do
+      assert File.read!("priv/static/lantern_ui.css") =~
+               ~r/\.lui-separator\[data-vertical\] \{[^}]*min-height: 1em;/
     end
   end
 end
