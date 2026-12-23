@@ -115,6 +115,28 @@ defmodule LanternUI.SettingsBlocksTest do
     assert ARIAConformance.audit(render(&page/1, %{dirty: true})) == []
   end
 
+  test "an area is a link of any kind, and text without a target" do
+    doc =
+      render(fn assigns ->
+        ~H"""
+        <Settings.settings_page title="A" layout="stacked">
+          <:nav href="/billing">Billing</:nav>
+          <:nav active>General</:nav>
+          x
+        </Settings.settings_page>
+        """
+      end)
+      |> Floki.parse_fragment!()
+
+    assert Floki.attribute(doc, "a.lui-settings-nav-item", "href") == ["/billing"]
+    assert text(doc, "span.lui-settings-nav-item[aria-current=page]") == "General"
+  end
+
+  test "a long word breaks instead of widening the page" do
+    assert File.read!("priv/static/lantern_ui.css") =~
+             ~r/\.lui-settings-page \{[^}]*overflow-wrap: anywhere/
+  end
+
   test "layout and panel reach the page" do
     html =
       render(fn assigns ->

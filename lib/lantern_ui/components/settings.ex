@@ -64,6 +64,7 @@ defmodule LanternUI.Components.Settings do
       "Section links for genuinely separate, large areas (`layout=\"stacked\"`): a vertical list beside the panel." do
     attr(:patch, :string, doc: "LiveView patch path of the area.")
     attr(:navigate, :string, doc: "LiveView navigate path of the area.")
+    attr(:href, :string, doc: "Address of the area, for a full page load.")
     attr(:active, :boolean, doc: "Marks the area being shown.")
     attr(:id, :string, doc: "Element id of the link.")
   end
@@ -90,16 +91,27 @@ defmodule LanternUI.Components.Settings do
       <div :if={@tabs != []} class="lui-settings-page-tabs">{render_slot(@tabs)}</div>
       <div class="lui-settings-page-body">
         <nav :if={@nav != []} class="lui-settings-nav" aria-label={@nav_label || "Settings sections"}>
-          <.link
-            :for={item <- @nav}
-            id={item[:id]}
-            patch={item[:patch]}
-            navigate={item[:navigate]}
-            aria-current={item[:active] && "page"}
-            class="lui-settings-nav-item"
-          >
-            {render_slot(item)}
-          </.link>
+          <%= for item <- @nav do %>
+            <.link
+              :if={item[:patch] || item[:navigate] || item[:href]}
+              id={item[:id]}
+              patch={item[:patch]}
+              navigate={item[:navigate]}
+              href={item[:href]}
+              aria-current={item[:active] && "page"}
+              class="lui-settings-nav-item"
+            >
+              {render_slot(item)}
+            </.link>
+            <span
+              :if={!(item[:patch] || item[:navigate] || item[:href])}
+              id={item[:id]}
+              aria-current={item[:active] && "page"}
+              class="lui-settings-nav-item"
+            >
+              {render_slot(item)}
+            </span>
+          <% end %>
         </nav>
         <div class="lui-settings-panel">{render_slot(@inner_block)}</div>
       </div>
