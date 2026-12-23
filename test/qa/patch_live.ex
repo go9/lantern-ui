@@ -68,6 +68,28 @@ defmodule LanternUI.QA.PatchLive do
     <.thinking id="thinking" state="done" label={"Thought #{@tick}"}>
       <:step on_click="look">Step {@tick}</:step>
     </.thinking>
+    <%!-- These also get another state with the patch. --%>
+    <.task_rows>
+      <.task_row id="task" state={if @tick == 0, do: "running", else: "done"} rank={1}>
+        Task
+        <:step>Step {@tick}</:step>
+      </.task_row>
+    </.task_rows>
+    <.task_plan
+      id="plan"
+      title="Plan"
+      state={if @tick == 0, do: "running", else: "waiting"}
+      on_stop="stop"
+      on_approve="approve"
+    >
+      <:step id="one" state={if @tick == 0, do: "running", else: "waiting"} ask="Go on?">One</:step>
+    </.task_plan>
+    <.tool_chips id="tools" label={"Run #{@tick}"} finished_at={if @tick > 0, do: DateTime.utc_now()}>
+      <:tool label="Read" output={"line #{@tick}"} />
+    </.tool_chips>
+    <.agent_screen id="screen" name="Agent" recording_since={if @tick > 0, do: DateTime.utc_now()}>
+      <:actions><button id="screen-action">Patched {@tick}</button></:actions>
+    </.agent_screen>
     """
   end
 end

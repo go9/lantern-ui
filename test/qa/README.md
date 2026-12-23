@@ -13,7 +13,7 @@ Set `QA_REPORT_DIR` to save screenshots and JSON measurements. Mutation evidence
 
 `foundation.mjs` covers what the hooks share: patches against open panels and focus, controlled values, Escape order, OS dark. Add a name to run part of it (`node test/qa/foundation.mjs Escape`).
 
-`patch.mjs` opens 12 components on `/patch`, then sends a server patch and drops the socket, and checks that each is still open, keeps its selection and has focus where it was. Known failures are in `test/known_failures/patch.txt`.
+`patch.mjs` opens each component on `/patch`, then sends a server patch and drops the socket, and checks that each is still open, keeps its selection and has focus where it was. Known failures are in `test/known_failures/patch.txt`.
 
 The floating-layer first-frame check samples every animation frame from first
 visibility through 300ms later, measuring the positioner so popover fade+scale

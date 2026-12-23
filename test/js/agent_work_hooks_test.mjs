@@ -1,7 +1,7 @@
 // The hooks of task_plan, tool_chips, agent_screen and agent_avatar, as a person drives them.
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { keydown, mountHook, type } from "./helpers/dom.mjs"
+import { keydown, mountHook, sleep, type } from "./helpers/dom.mjs"
 import hooks from "../../priv/static/lantern_ui_agent.js"
 
 const mount = (hook, html, fn) => {
@@ -36,6 +36,13 @@ const editing = (fn, attrs) =>
     h.part("edit").click()
     fn(h)
   })
+
+// Something of the library that opened later, like a menu or a dialog. Escape is its own.
+const above = (h) => {
+  const layer = h.document.body.appendChild(h.document.createElement("div"))
+  globalThis.__lanternLayers.open.push(layer)
+  return layer
+}
 
 test("task_plan: the steps become fields, and go back as a list when the person finishes", () => {
   editing((h) => {
@@ -159,11 +166,19 @@ test("task_plan: a step is dragged to its place, and a small move is not a drag"
   })
 })
 
-test("task_plan: Escape finishes; a plan that runs is not edited any more", () => {
+test("task_plan: Escape finishes and gives the focus to Edit; a plan that runs is not edited any more", () => {
   editing((h) => {
-    const event = keydown(h.inputs()[0], "Escape")
-    assert.ok(event.defaultPrevented)
+    h.inputs()[0].focus()
+    const layer = above(h)
+    assert.ok(!keydown(h.inputs()[0], "Escape").defaultPrevented)
+    layer.remove()
+    assert.deepEqual(h.pushEvent, [], "it closed what is on top")
+    assert.ok(!keydown(h.inputs()[0], "Escape", { isComposing: true }).defaultPrevented)
+    assert.ok(keydown(h.inputs()[0], "Escape").defaultPrevented)
     assert.equal(h.pushEvent.length, 1)
+    h.reply()
+    assert.equal(h.document.activeElement, h.part("edit"))
+    assert.ok(!keydown(h.part("edit"), "Escape").defaultPrevented, "the next one is for what is around it")
   })
   editing((h) => {
     h.el.dataset.state = "running"
@@ -189,7 +204,49 @@ test("task_plan: a finished plan opens and stays open through a patch, until it 
   })
 })
 
-test("tool_chips: a diff shows for a mouse, the focus and a tap, and says so", () => {
+test("task_plan: the focus stays in the card when its button goes away, and is not taken from elsewhere", () => {
+  const html = plan(`tabindex="-1"`).replace("</section>", `<button data-part="stop">Stop</button></section><input>`)
+  mount(hooks.LanternAgentTaskPlan, html, (h) => {
+    const patch = (change) => {
+      h.hook.beforeUpdate()
+      change()
+      h.hook.updated()
+    }
+    const run = h.el.querySelector("[data-part=run]")
+    run.focus()
+    patch(() => {})
+    assert.equal(h.document.activeElement, run)
+    patch(() => (run.remove(), h.el.querySelector("[data-part=edit]").remove()))
+    assert.equal(h.document.activeElement, h.el)
+    h.document.querySelector("body > input").focus()
+    patch(() => h.el.querySelector("[data-part=stop]").remove())
+    assert.equal(h.document.activeElement.tagName, "INPUT")
+  })
+})
+
+test("tool_chips: what the person opened stays when the run ends", () => {
+  const set = []
+  const html = `<div id="t"><button class="lui-agent-tools-toggle" aria-controls="l" aria-expanded="true"></button>
+    <div id="l" data-open="true"><button class="lui-agent-tool-line" aria-controls="o" aria-expanded="false"><i></i></button><div id="o" data-open="false"></div><div class="lui-agent-tool-line"></div></div></div>`
+  mount(hooks.LanternAgentTools, html, (h) => {
+    // js() keeps what it sets through patches.
+    h.hook.js = () => ({ setAttribute: (el, name, value) => (el.setAttribute(name, value), set.push(`${el.id || el.className} ${name} ${value}`)) })
+    h.el.querySelector("div.lui-agent-tool-line").click()
+    assert.deepEqual(set, [])
+    h.el.querySelector("i").click()
+    assert.deepEqual(set, [
+      "lui-agent-tools-toggle aria-expanded true",
+      "l data-open true",
+      "lui-agent-tool-line aria-expanded true",
+      "o data-open true",
+    ])
+    set.length = 0
+    h.el.querySelector("i").click()
+    assert.deepEqual(set.slice(2), ["lui-agent-tool-line aria-expanded false", "o data-open false"])
+  })
+})
+
+test("tool_chips: a diff shows for a mouse, the focus and a tap, and says so", async () => {
   // jsdom has no popover.
   let open = false
   const html = `<span><button aria-expanded="false">a.ex</button><div popover>+a</div></span>`
@@ -200,6 +257,7 @@ test("tool_chips: a diff shows for a mouse, the focus and a tap, and says so", (
       diff.dispatchEvent(Object.assign(new h.window.Event("toggle"), { newState: open ? "open" : "closed" }))
     }
     diff.matches = () => open
+    h.window.HTMLElement.prototype.showPopover = () => {}
     diff.showPopover = set(true)
     diff.hidePopover = set(false)
     button.getBoundingClientRect = () => ({ left: 900, top: 700, bottom: 720 })
@@ -208,7 +266,8 @@ test("tool_chips: a diff shows for a mouse, the focus and a tap, and says so", (
     return [button, diff]
   }
   Object.assign(globalThis, { innerWidth: 1000, innerHeight: 768 })
-  mount(hooks.LanternAgentToolFile, html, (h) => {
+  const h = mountHook(hooks.LanternAgentToolFile, html)
+  {
     const [button, diff] = setup(h)
     const over = (name, pointerType) => h.el.dispatchEvent(Object.assign(new h.window.Event(name), { pointerType }))
     over("pointerenter", "touch")
@@ -217,20 +276,59 @@ test("tool_chips: a diff shows for a mouse, the focus and a tap, and says so", (
     assert.ok(open)
     assert.equal(button.getAttribute("aria-expanded"), "true")
     assert.deepEqual([diff.style.left, diff.style.top], ["688px", "594px"], "inside the window, above the button")
+
+    button.getBoundingClientRect = () => ({ left: 900, top: 300, bottom: 320 })
+    h.document.dispatchEvent(new h.window.Event("scroll"))
+    assert.equal(diff.style.top, "326px", "it follows its button")
+    diff.dispatchEvent(new h.window.Event("scroll"))
+
     over("pointerleave", "mouse")
+    assert.ok(open, "the pointer has time to cross to the diff")
+    over("pointerenter", "mouse")
+    await sleep(200)
+    assert.ok(open)
+    over("pointerleave", "mouse")
+    await sleep(200)
     assert.ok(!open)
     assert.equal(button.getAttribute("aria-expanded"), "false")
+
     button.focus()
     assert.ok(open)
-    button.blur()
+    diff.tabIndex = 0
+    diff.focus()
+    assert.ok(open, "the arrow keys scroll it")
+    diff.blur()
     assert.ok(!open)
+
     button.click()
     assert.ok(open)
-  })
+    const layer = above(h)
+    assert.ok(!keydown(button, "Escape").defaultPrevented)
+    layer.remove()
+    assert.ok(open, "Escape closed what is on top")
+    assert.ok(keydown(button, "Escape").defaultPrevented, "a dialog around it leaves the key alone")
+    assert.ok(!open)
+    assert.ok(!keydown(button, "Escape").defaultPrevented, "the next one is for the dialog")
+
+    button.click()
+    button.getBoundingClientRect = () => ({ left: 900, top: -40, bottom: -20 })
+    h.document.dispatchEvent(new h.window.Event("scroll"))
+    assert.ok(!open, "it goes when its button is out of view")
+    button.getBoundingClientRect = () => ({ left: 900, top: 300, bottom: 320 })
+    button.click()
+    h.unmount()
+    assert.ok(!globalThis.__lanternLayers.open.includes(diff))
+  }
 })
 
-test("agent_screen: opens as a dialog; closes by its button or a click beside it", () => {
+test("agent_screen: opens as a dialog; closes by its button, a click beside it or Escape", () => {
   const html = `<dialog role="group"><button data-part="close"></button><p>Picture</p><button data-part="open"></button></dialog>`
+  let resized
+  globalThis.ResizeObserver = class {
+    constructor(fn) { resized = fn }
+    observe() {}
+    disconnect() {}
+  }
   mount(hooks.LanternAgentScreen, html, (h) => {
     const dialog = h.el
     dialog.showModal = () => (dialog.open = true)
@@ -252,6 +350,23 @@ test("agent_screen: opens as a dialog; closes by its button or a click beside it
     open.click()
     close.click()
     assert.deepEqual(state(), [false, "group"])
+
+    open.click()
+    const layer = above(h)
+    assert.ok(!keydown(open, "Escape").defaultPrevented)
+    layer.remove()
+    assert.deepEqual(state(), [true, "dialog"], "Escape closed what is on top")
+    assert.ok(keydown(open, "Escape").defaultPrevented, "a dialog around it leaves the key alone")
+    assert.deepEqual(state(), [false, "group"])
+    assert.ok(!keydown(open, "Escape").defaultPrevented, "the next one is for the dialog")
+
+    open.click()
+    dialog.checkVisibility = () => true
+    resized()
+    assert.ok(dialog.open)
+    dialog.checkVisibility = () => false
+    resized()
+    assert.ok(!dialog.open, "it must not block the page when what is around it is hidden")
   })
 })
 
@@ -277,7 +392,8 @@ test("agent_avatar: draws what is in view, faster while it works, and stops with
   const h = mountHook({ ...hooks.LanternAgentAvatar, mounted() {} }, html)
   h.window.matchMedia = () => ({ matches: false })
   h.window.HTMLCanvasElement.prototype.getContext = (kind) => (kind === "webgl" ? gl : { clearRect() {}, drawImage() {} })
-  Object.defineProperty(h.el, "offsetWidth", { value: 44 })
+  let width = 0
+  Object.defineProperty(h.el, "offsetWidth", { get: () => width })
   hooks.LanternAgentAvatar.mounted.call(h.hook)
 
   let now = 0
@@ -286,7 +402,11 @@ test("agent_avatar: draws what is in view, faster while it works, and stops with
     for (let i = 0; i < count; i++) frame((now += 50))
     return draws.length > 1 ? draws.at(-1) - draws[0] : draws.length
   }
+  assert.equal(pass(2), 0, "in a closed dialog it has no size")
+  width = 44
+  see(true)
   pass(1)
+  assert.equal(h.el.firstElementChild.width, 44)
   const idle = pass(11)
   assert.ok(Math.abs(idle - 0.5) < 1e-6, `half a second passed, not ${idle}`)
   assert.equal(h.el.firstElementChild.className, "drawn")
@@ -294,6 +414,10 @@ test("agent_avatar: draws what is in view, faster while it works, and stops with
   h.hook.updated()
   const working = pass(11)
   assert.ok(Math.abs(working - 1.6) < 1e-6, `faster, not ${working}`)
+
+  width = 104
+  h.hook.updated()
+  assert.equal(h.el.firstElementChild.width, 104)
 
   see(false)
   assert.equal(pass(5), 0, "not drawn out of view")
