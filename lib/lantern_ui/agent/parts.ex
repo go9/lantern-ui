@@ -33,6 +33,24 @@ defmodule LanternUI.Agent.Parts do
     """
   end
 
+  @doc """
+  How long something takes: a `timer/1` from `started_at`, and the time it took once there is a
+  `finished_at`. Nothing without a start.
+  """
+  attr(:id, :string, required: true)
+  attr(:started_at, DateTime, default: nil)
+  attr(:finished_at, DateTime, default: nil)
+
+  def elapsed(assigns) do
+    ~H"""
+    <.timer :if={@started_at && !@finished_at} id={@id} ms={since(@started_at)} format="clock" />
+    <span :if={@started_at && @finished_at} class="lui-agent-timer">{took(@started_at, @finished_at)}</span>
+    """
+  end
+
+  @doc "The time between two moments, as `1:05`."
+  def took(from, to), do: to |> DateTime.diff(from, :millisecond) |> max(0) |> clock("clock")
+
   @doc "Milliseconds since `time`, or 0 without one."
   def since(nil), do: 0
   def since(time), do: max(DateTime.diff(DateTime.utc_now(), time, :millisecond), 0)

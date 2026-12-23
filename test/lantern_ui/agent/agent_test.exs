@@ -75,6 +75,25 @@ defmodule LanternUI.AgentTest do
     assert Parts.since(DateTime.add(DateTime.utc_now(), -60)) in 60_000..61_000
   end
 
+  test "elapsed runs until it knows the end, and is not there without a start" do
+    html = fn from, to ->
+      render(fn assigns ->
+        assigns = assign(assigns, from: from, to: to)
+        ~H|<Parts.elapsed id="e" started_at={@from} finished_at={@to} />|
+      end)
+      |> Floki.parse_fragment!()
+    end
+
+    now = DateTime.utc_now()
+    from = DateTime.add(now, -65)
+    assert [_] = Floki.find(html.(from, nil), ~s(#e[phx-hook="LanternAgentTimer"]))
+    assert Floki.text(html.(from, nil)) =~ "1:05"
+    assert Floki.find(html.(from, now), "[phx-hook]") == []
+    assert Floki.text(html.(from, now)) =~ "1:05"
+    assert Parts.took(now, from) == "0:00"
+    assert Floki.find(html.(nil, nil), "span") == []
+  end
+
   test "the parts with a hook tell it what it needs" do
     html =
       render(fn assigns ->

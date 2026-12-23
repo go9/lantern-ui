@@ -21,6 +21,7 @@ A port of [Beautiful UI](https://github.com/slev12397/beautiful-ui) at `d89776f`
 | A name or a value in a sentence | `<.entity_chip>`, `<.pill>` |
 | A status on its own | `<.pill dot>` |
 | A clock | `Parts.timer`; `Parts.clock/2` when it has stopped |
+| How long it takes, then how long it took | `Parts.elapsed` with `started_at` and `finished_at` |
 | Fold open, or glide to a new height | `Parts.reveal`, with `Parts.toggle/1` on its button |
 | Text that types itself | `Parts.stream_text` |
 | Highlight that glides between rows | `Parts.glide`; `moveMark` in a hook with its own keys |
