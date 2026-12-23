@@ -171,7 +171,7 @@ defmodule LanternUI.Charts do
             events?: !!(@on_select || @on_hover)
           })
         }
-        label={@aria_label || "Chart"}
+        label={@aria_label || Shared.translate("Chart")}
         hero={one_of(:variant, @variant) == "hero"}
         grid={@grid}
         axes={@axes}

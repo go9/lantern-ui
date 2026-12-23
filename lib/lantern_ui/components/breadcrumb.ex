@@ -6,8 +6,7 @@ defmodule LanternUI.Components.Breadcrumb do
 
   alias LanternUI.Class
   alias LanternUI.Components.Dropdown
-
-  @more "More breadcrumbs"
+  alias LanternUI.Shared
 
   @doc """
   The trail to the current page. The last step is the page people are on, so it is
@@ -86,12 +85,12 @@ defmodule LanternUI.Components.Breadcrumb do
         do: {Enum.take(steps, 1), Enum.slice(steps, 1..-3//1), Enum.take(steps, -2)},
         else: {steps, [], []}
 
-    assigns = assign(assigns, first: first, folded: folded, last: last, more: @more)
+    assigns = assign(assigns, first: first, folded: folded, last: last)
 
     ~H"""
     <nav
       class={Class.merge(["lui-breadcrumb", @class])}
-      aria-label={@aria_label || "Breadcrumb"}
+      aria-label={@aria_label || Shared.translate("Breadcrumb")}
       {@rest}
     >
       <ol class="lui-breadcrumb-list" role="list">
@@ -99,7 +98,7 @@ defmodule LanternUI.Components.Breadcrumb do
           <.link
             navigate={@home}
             class="lui-breadcrumb-home"
-            aria-label={@home_label || "Home"}
+            aria-label={@home_label || Shared.translate("Home")}
             title={@home_title}
           >
             <.home_icon />
@@ -110,7 +109,11 @@ defmodule LanternUI.Components.Breadcrumb do
           <.sep separator={@separator} />
           <Dropdown.dropdown id={@rest[:id] && "#{@rest[:id]}-more"}>
             <:toggle>
-              <button type="button" class="lui-breadcrumb-link" aria-label={@more}>…</button>
+              <button
+                type="button"
+                class="lui-breadcrumb-link"
+                aria-label={Shared.translate("More breadcrumbs")}
+              >…</button>
             </:toggle>
             <%= for step <- @folded do %>
               <Dropdown.dropdown_link

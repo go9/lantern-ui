@@ -11,6 +11,7 @@ defmodule LanternUI.Components.Settings do
   use Phoenix.Component
 
   alias LanternUI.Class
+  alias LanternUI.Shared
 
   @doc """
   The page: a heading, then sections one under another.
@@ -90,7 +91,11 @@ defmodule LanternUI.Components.Settings do
       </header>
       <div :if={@tabs != []} class="lui-settings-page-tabs">{render_slot(@tabs)}</div>
       <div class="lui-settings-page-body">
-        <nav :if={@nav != []} class="lui-settings-nav" aria-label={@nav_label || "Settings sections"}>
+        <nav
+          :if={@nav != []}
+          class="lui-settings-nav"
+          aria-label={@nav_label || Shared.translate("Settings sections")}
+        >
           <%= for item <- @nav do %>
             <.link
               :if={item[:patch] || item[:navigate] || item[:href]}
@@ -159,7 +164,7 @@ defmodule LanternUI.Components.Settings do
         {render_slot(@inner_block)}
         <:actions>
           <span class="lui-settings-dirty" role="status">{if @dirty,
-            do: @dirty_label || "Unsaved changes"}</span>
+            do: @dirty_label || Shared.translate("Unsaved changes")}</span>
           {render_slot(@actions)}
           <LanternUI.Components.Button.button
             type="submit"
@@ -167,7 +172,7 @@ defmodule LanternUI.Components.Settings do
             size="sm"
             disabled={!@dirty}
           >
-            {@save_label || "Save"}
+            {@save_label || Shared.translate("Save")}
           </LanternUI.Components.Button.button>
         </:actions>
       </.settings_section>
@@ -233,7 +238,7 @@ defmodule LanternUI.Components.Settings do
     ~H"""
     <.settings_section
       id={@id}
-      title={@title || "Danger zone"}
+      title={@title || Shared.translate("Danger zone")}
       description={@description}
       class={Class.merge(["lui-danger-zone", @class])}
       {@rest}

@@ -170,7 +170,7 @@ defmodule LanternUI.Components.Layout do
           id={"#{@id}-sidebar"}
           class="lui-app-sidebar"
           data-part="sidebar"
-          aria-label={@nav_label || "Navigation"}
+          aria-label={@nav_label || Shared.translate("Navigation")}
         >
           <button
             type="button"
@@ -323,9 +323,15 @@ defmodule LanternUI.Components.Layout do
       assigns
       |> assign(:actions, assigns.actions || [])
       |> assign(:ancestor_breadcrumbs, normalize_breadcrumbs(assigns.breadcrumbs || []))
-      |> assign(:more_breadcrumbs_label, assigns.more_breadcrumbs_label || "More breadcrumbs")
-      |> assign(:more_actions_label, assigns.more_actions_label || "More actions")
-      |> assign(:dismiss_label, assigns.dismiss_label || "Dismiss notice")
+      |> assign(
+        :more_breadcrumbs_label,
+        assigns.more_breadcrumbs_label || Shared.translate("More breadcrumbs")
+      )
+      |> assign(
+        :more_actions_label,
+        assigns.more_actions_label || Shared.translate("More actions")
+      )
+      |> assign(:dismiss_label, assigns.dismiss_label || Shared.translate("Dismiss notice"))
 
     assigns =
       assign(
