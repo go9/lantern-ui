@@ -160,8 +160,9 @@ async function gallery() {
     const page = await browser.newPage()
     await page.setViewport({ width: 800, height: 1000 })
     await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "light" }])
+    // One font for both: which one a list of fonts ends in depends on the machine, not on Lantern.
     const html = `<!doctype html><style>${css}</style>
-      <style>html,body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#fff;color:#111}</style>${body}`
+      <style>:root{--font-sans:system-ui,sans-serif;--lantern-font:system-ui,sans-serif}html,body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#fff;color:#111}</style>${body}`
     await page.setContent(html)
     const image = await page.screenshot({ encoding: "base64" })
     writeFileSync(join(shots, `gallery-${name}.html`), html)

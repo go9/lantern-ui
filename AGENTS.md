@@ -19,10 +19,11 @@ library.
 mix deps.get && npm ci
 mix test                              # ExUnit
 npm test                              # JS hook tests
-mix format --check-formatted          # CI runs Elixir 1.19 / OTP 28; older Elixir formats HEEx differently
+mix format --check-formatted          # CI runs Elixir 1.20 / OTP 28; before 1.19 HEEx is formatted differently
 mix lantern.lint                      # banned patterns / unknown components
 mix lantern.llms --check              # llms.txt must be regenerated when component docs change
 npm run build                         # rebuild committed bundles
+rubric/grade.sh button                # grade one component; the other checks are in rubric/README.md
 # floating-panel matrix (needs Chrome + puppeteer-core): see header of test/qa/run.mjs
 # MIX_ENV=test PORT=4013 mix run test/qa/server.exs & ; BASE=http://127.0.0.1:4013 node test/qa/run.mjs
 # chart interaction matrix (Brave + puppeteer-core installed outside the repo):
