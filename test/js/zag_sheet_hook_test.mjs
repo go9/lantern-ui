@@ -126,6 +126,9 @@ test("server data-open patch opens and closes without the close command", async 
   ctx.patch((root) => root.removeAttribute("data-open"))
   await waitFor(() => component().api.open === false)
   assert.deepEqual(execJS, [])
+  // The slide-out is for client closes: a server close hides at once.
+  assertVisibility(el, false)
+  assert.equal(el.hasAttribute("data-closing"), false)
 })
 
 test("Escape closes a dismissible sheet", async () => {

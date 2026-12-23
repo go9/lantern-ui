@@ -108,9 +108,11 @@ export const LanternZagSheet = createZagLiveHook({
     const component = new LanternSheet(el, {
       ...dialogLayoutProps(el, { role: "dialog" }),
       onOpenChange: (details) => {
+        // onOpenChange clears the marker, so read it first.
+        const serverDriven = el.__lanternServerDriven === true
         onOpenChange(details)
         // Arm the slide-out when a client close lands on a visible panel.
-        if (!details.open && !el.__lanternServerDriven) {
+        if (!details.open && !serverDriven) {
           const reduce =
             typeof window !== "undefined" &&
             window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
