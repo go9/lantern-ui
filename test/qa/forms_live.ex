@@ -42,6 +42,7 @@ defmodule LanternUI.QA.FormsLive do
        tick: 0,
        mount: System.unique_integer([:positive]),
        saved: 0,
+       picked: [],
        rows: ["one", "two"],
        live: @old,
        lossy: @old,
@@ -59,6 +60,11 @@ defmodule LanternUI.QA.FormsLive do
 
   def handle_event("change", %{"live" => params}, socket),
     do: {:noreply, assign(socket, :live, params)}
+
+  def handle_event("pick", params, socket) do
+    picked = [params["_target"], params["in"], params["out"]]
+    {:noreply, update(socket, :picked, &(&1 ++ [picked]))}
+  end
 
   # Hears about each change and stores none.
   def handle_event("change", _params, socket), do: {:noreply, update(socket, :tick, &(&1 + 1))}
@@ -98,6 +104,19 @@ defmodule LanternUI.QA.FormsLive do
       </div>
     </form>
     <.layout :if={!@plain} />
+    <form :if={!@plain} id="picks" phx-change="pick">
+      <.select id="in" name="in" label="In the form" options={~w(a b)} value="a" />
+    </form>
+    <.select
+      :if={!@plain}
+      id="out"
+      name="out"
+      form="picks"
+      label="Outside"
+      options={~w(a b)}
+      value="a"
+    />
+    <output id="picked">{inspect(@picked)}</output>
     """
   end
 

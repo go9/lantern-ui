@@ -18,7 +18,6 @@ import {
   canPushEvent,
   createZagLiveHook,
   datasetKeyChanged,
-  dispatchInputFormEvents,
   getBoolean,
   getDir,
   getString,
@@ -142,18 +141,6 @@ export class LanternSelect extends Component {
     }
   }
 
-  /**
-   * A form with `phx-change` needs its own events, with `values` already set
-   * (`api.value` still holds the old one here). Everywhere else Zag updates the
-   * control and fires its change event itself.
-   */
-  syncHiddenSelect(values) {
-    const hiddenSelect = this.el.querySelector(part("hidden-select"))
-    if (!hiddenSelect?.name || !hiddenSelect.form?.hasAttribute("phx-change")) return
-    this.setHiddenValue(hiddenSelect, values)
-    dispatchInputFormEvents(hiddenSelect)
-  }
-
   render() {
     this.spreadProps(this.el.querySelector(part("root")), this.api.getRootProps())
 
@@ -242,7 +229,6 @@ export const LanternZagSelect = createZagLiveHook({
       onValueChange({ value }) {
         if (hook.fromServer && sameValues(value, serverValue(el))) return
         if (controlled && sameValues(value, serverValue(el))) return
-        component.syncHiddenSelect(value)
         notifyChange({
           el,
           canPushServer: canPushEvent(hook.liveSocket),
