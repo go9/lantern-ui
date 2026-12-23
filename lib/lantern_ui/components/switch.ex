@@ -110,7 +110,13 @@ defmodule LanternUI.Components.Switch do
           data-color={@color}
           data-disabled={@disabled || nil}
         >
-          <input type="hidden" name={@name} value={to_string(@unchecked_value)} disabled={@disabled} />
+          <input
+            type="hidden"
+            name={@name}
+            value={to_string(@unchecked_value)}
+            disabled={@disabled}
+            form={@rest[:form]}
+          />
           <input
             type="checkbox"
             id={@input_id}
