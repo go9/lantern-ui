@@ -17,7 +17,12 @@ defmodule Rubric.Facts do
         raise "no component file named #{stem}"
 
     source = File.read!(path)
-    hooks = ~r/phx-hook="(\w+)"/ |> Regex.scan(source) |> Enum.map(&List.last/1) |> Enum.uniq()
+
+    hooks =
+      ~r/phx-hook=(?:\{[^}\n]*)?"(\w+)"/
+      |> Regex.scan(source)
+      |> Enum.map(&List.last/1)
+      |> Enum.uniq()
 
     module =
       LanternUI.__components__()

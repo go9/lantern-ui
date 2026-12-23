@@ -67,6 +67,9 @@ defmodule LanternUI.MessageTest do
   end
 
   test "the old tone attr still picks the bubble color" do
+    # It warns once per node, and this test can run twice in one.
+    :persistent_term.erase({LanternUI.Deprecated, {:message, :tone}})
+
     log =
       ExUnit.CaptureLog.capture_log(fn ->
         html =

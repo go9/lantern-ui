@@ -48,10 +48,10 @@ defmodule LanternUI.Components.LogView do
   slot(:inner_block, required: true, doc: "The `log_line/1` lines.")
 
   def log_view(assigns) do
-    hook = (assigns.follow || assigns.copy) && "LanternLogView"
-    assigns = if hook, do: Shared.put_id(assigns, assigns.id, "log"), else: assigns
-    # A map update, not assign/3: it follows from the two attributes, and is no change by itself.
-    assigns = Map.put(assigns, :hook, hook)
+    assigns =
+      if assigns.follow || assigns.copy,
+        do: Shared.put_id(assigns, assigns.id, "log"),
+        else: assigns
 
     ~H"""
     <div
@@ -59,7 +59,7 @@ defmodule LanternUI.Components.LogView do
       class={Class.merge(["lui-log-view", @class])}
       data-wrap={@wrap && "true"}
       data-follow={@follow}
-      phx-hook={@hook}
+      phx-hook={(@follow || @copy) && "LanternLogView"}
       role="group"
       aria-label={@label || word(:log)}
       tabindex="0"
