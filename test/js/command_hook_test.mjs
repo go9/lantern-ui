@@ -303,6 +303,40 @@ describe("keyboard", () => {
     assert.equal(h.el.hidden, true)
   })
 
+  test("the first result is highlighted once a typed search is answered, so Enter picks it", async () => {
+    const h = mount()
+    open(h)
+    type(h.input, "rot")
+    assert.deepEqual(activeValues(h), [], "old results must not be picked while the search runs")
+    await sleep(DEBOUNCE * 3)
+    patch(h, { items: [DEFAULT_ITEMS[1]] })
+    h.reply()
+    assert.deepEqual(activeValues(h), ["t-2"])
+    keydown(h.input, "Enter")
+    assert.deepEqual(h.pushEvent.at(-1), { event: "command_select", payload: { value: "t-2" } })
+  })
+
+  test("an answer to an older search highlights nothing", async () => {
+    const h = mount()
+    open(h)
+    type(h.input, "ro")
+    await sleep(DEBOUNCE * 3)
+    type(h.input, "rot")
+    h.reply()
+    assert.deepEqual(activeValues(h), [])
+  })
+
+  test("results that arrive after the answer are highlighted too", async () => {
+    const h = mount()
+    open(h)
+    type(h.input, "rot")
+    await sleep(DEBOUNCE * 3)
+    patch(h, { items: [] })
+    h.reply()
+    patch(h, { items: [DEFAULT_ITEMS[1]] })
+    assert.deepEqual(activeValues(h), ["t-2"])
+  })
+
   test("Enter with nothing highlighted does nothing", () => {
     const h = mount()
     open(h)

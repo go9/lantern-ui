@@ -153,6 +153,18 @@ check("names: a labelled slider has an accessible name", async (page) => {
   assert.equal((await page.accessibility.snapshot({ root: thumb })).name, "Volume")
 })
 
+check("command: typing highlights the first result, and Enter picks it", async (page) => {
+  await page.evaluate(() => document.querySelector("#palette").dispatchEvent(new CustomEvent("lantern:dialog:open")))
+  await settle()
+  await page.keyboard.type("b")
+  await page.waitForFunction(() => document.querySelectorAll("#palette [data-part=item]").length === 1)
+  await settle()
+  assert.equal(await page.$eval("#result-Beta", (el) => el.getAttribute("aria-selected")), "true")
+  await page.keyboard.press("Enter")
+  await settle()
+  assert.equal(await text(page, "#submitted"), "Beta")
+})
+
 check("patch: an open dropdown stays open and keeps the keyboard", async (page) => {
   await page.focus("#dropdown [data-part=trigger] button")
   await page.keyboard.press("Enter")

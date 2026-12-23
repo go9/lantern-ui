@@ -53,7 +53,8 @@ defmodule LanternUI.Components.Command do
   ## Keyboard
 
   `↑`/`↓` move the highlight, `Home`/`End` jump, `Enter` activates the
-  highlighted item, `Escape` closes. Focus stays in the input; the active item
+  highlighted item, `Escape` closes. A typed search highlights its first result.
+  Focus stays in the input; the active item
   is published with `aria-activedescendant` (this is a combobox, not the roving
   DOM focus used by `menu`/`select`).
 

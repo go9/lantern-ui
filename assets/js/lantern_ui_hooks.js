@@ -2982,6 +2982,7 @@ const LanternCommand = {
     this.onInput = (e) => {
       if (e.target !== this.input) return
       this.activeIndex = -1
+      this.answered = false
       this.search()
     }
     this.onKeydown = (e) => this.onKey(e)
@@ -3044,7 +3045,7 @@ const LanternCommand = {
     if (this.input && this.input.value !== state.query) this.input.value = state.query
     this.syncEmpty()
     const byValue = this.items().findIndex((i) => i.dataset.value === state.activeValue)
-    this.setActive(byValue >= 0 ? byValue : Math.min(this.activeIndex, this.items().length - 1))
+    this.setActive(byValue >= 0 ? byValue : Math.max(this.activeIndex, this.answered ? 0 : -1))
     if (state.focused && this.open) this.input?.focus()
   },
 
@@ -3058,12 +3059,12 @@ const LanternCommand = {
   // second `push` further down shadowed this router entirely: the LiveComponent
   // routing became dead code and the surviving method recursed into itself on
   // every keystroke.
-  pushTo(event, payload) {
+  pushTo(event, payload, onReply) {
     const target = this.el.dataset.target
     if (target) {
-      this.pushEventTo(target, event, payload)
+      this.pushEventTo(target, event, payload, onReply)
     } else {
-      this.pushEvent(event, payload)
+      this.pushEvent(event, payload, onReply)
     }
   },
 
@@ -3084,6 +3085,7 @@ const LanternCommand = {
     enterLayer(this.el)
     document.body.style.overflow = "hidden"
     if (this.input) this.input.value = ""
+    this.answered = false
     this.setActive(-1)
     this.cleanup.push(trapFocus(this.panel, '[data-part="input"]'))
     const esc = this.el.dataset.closeOnEsc === "true"
@@ -3113,13 +3115,21 @@ const LanternCommand = {
   search() {
     clearTimeout(this.searchTimer)
     const debounce = Math.max(0, parseInt(this.el.dataset.debounce || "200", 10))
-    this.searchTimer = setTimeout(() => this.pushSearch(), debounce)
+    this.searchTimer = setTimeout(() => {
+      const typed = this.input.value
+      // Highlight the first result, but only of the search that is still typed.
+      this.pushSearch(() => {
+        if (!this.open || this.input.value !== typed) return
+        this.answered = true
+        if (this.activeIndex < 0) this.setActive(0)
+      })
+    }, debounce)
   },
 
-  pushSearch() {
+  pushSearch(onReply) {
     const event = this.el.dataset.onSearch
     if (!event) return
-    this.pushTo(event, { query: (this.input?.value || "").trim() })
+    this.pushTo(event, { query: (this.input?.value || "").trim() }, onReply)
   },
 
   select(item) {
