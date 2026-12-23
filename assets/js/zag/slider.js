@@ -322,30 +322,3 @@ export const LanternZagSlider = createZagLiveHook({
     el.removeAttribute("data-loading")
   },
 })
-
-/**
- * Mount the Zag slider against a LiveView hook context and return the
- * delegate the owning hook forwards to. Used by `LanternSlider` for roots
- * carrying `data-zag`.
- */
-export function mountZagSlider(hook) {
-  const context = Object.create(LanternZagSlider)
-  Object.assign(context, {
-    el: hook.el,
-    pushEvent: hook.pushEvent.bind(hook),
-    handleEvent: hook.handleEvent.bind(hook),
-    removeHandleEvent: hook.removeHandleEvent?.bind(hook),
-    liveSocket: hook.liveSocket,
-  })
-  context.mounted()
-  if (hook._zagPendingUpdate) {
-    hook._zagPendingUpdate = false
-    context.beforeUpdate()
-    context.updated()
-  }
-  return {
-    beforeUpdate: () => context.beforeUpdate(),
-    updated: () => context.updated(),
-    destroyed: () => context.destroyed(),
-  }
-}

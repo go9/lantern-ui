@@ -151,30 +151,3 @@ export const LanternZagTooltip = createZagLiveHook({
     hook.el.removeAttribute("data-loading")
   },
 })
-
-/**
- * Mount the Zag tooltip against a LiveView hook context and return the
- * delegate the owning hook forwards to. Used by `LanternTooltip` for roots
- * carrying `data-zag`.
- */
-export function mountZagTooltip(hook) {
-  const context = Object.create(LanternZagTooltip)
-  Object.assign(context, {
-    el: hook.el,
-    pushEvent: hook.pushEvent.bind(hook),
-    handleEvent: hook.handleEvent.bind(hook),
-    removeHandleEvent: hook.removeHandleEvent?.bind(hook),
-    liveSocket: hook.liveSocket,
-  })
-  context.mounted()
-  if (hook._zagPendingUpdate) {
-    hook._zagPendingUpdate = false
-    context.beforeUpdate()
-    context.updated()
-  }
-  return {
-    beforeUpdate: () => context.beforeUpdate(),
-    updated: () => context.updated(),
-    destroyed: () => context.destroyed(),
-  }
-}

@@ -214,30 +214,3 @@ export const LanternZagTabs = createZagLiveHook({
     el.removeAttribute("data-loading")
   },
 })
-
-/**
- * Mount the Zag tabs against a LiveView hook context and return the
- * delegate the owning hook forwards to. Used by `LanternTabs` for roots
- * carrying `data-zag` (hooked tablists; radiogroup lists stay legacy).
- */
-export function mountZagTabs(hook) {
-  const context = Object.create(LanternZagTabs)
-  Object.assign(context, {
-    el: hook.el,
-    pushEvent: hook.pushEvent.bind(hook),
-    handleEvent: hook.handleEvent.bind(hook),
-    removeHandleEvent: hook.removeHandleEvent?.bind(hook),
-    liveSocket: hook.liveSocket,
-  })
-  context.mounted()
-  if (hook._zagPendingUpdate) {
-    hook._zagPendingUpdate = false
-    context.beforeUpdate()
-    context.updated()
-  }
-  return {
-    beforeUpdate: () => context.beforeUpdate(),
-    updated: () => context.updated(),
-    destroyed: () => context.destroyed(),
-  }
-}

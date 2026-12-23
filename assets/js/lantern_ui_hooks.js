@@ -29,6 +29,45 @@ const esc = (s) =>
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]
   )
 
+// Every Zag-driven hook: the chunk loads on first mount, so pages that render no
+// such component ship no Zag code. Roots without `data-zag` run `legacy`, spread
+// in (not `.call`ed across) so its `this.show()` / `this.hide()` calls resolve.
+const lazyZag = (load, legacy) => {
+  const forward = (name) =>
+    function () {
+      if (legacy && !this.el.hasAttribute("data-zag")) return legacy[name]?.call(this)
+      this._zagDelegate?.[name]()
+    }
+
+  return {
+    ...legacy,
+
+    mounted() {
+      if (legacy && !this.el.hasAttribute("data-zag")) return legacy.mounted.call(this)
+      load().then((Hook) => {
+        if (this._zagDestroyed || !this.el.isConnected) return
+        this._zagDelegate = Object.assign(Object.create(Hook), {
+          el: this.el,
+          pushEvent: this.pushEvent.bind(this),
+          handleEvent: this.handleEvent.bind(this),
+          removeHandleEvent: this.removeHandleEvent?.bind(this),
+          liveSocket: this.liveSocket,
+        })
+        this._zagDelegate.mounted()
+      })
+    },
+
+    destroyed() {
+      this._zagDestroyed = true
+      forward("destroyed").call(this)
+    },
+    beforeUpdate: forward("beforeUpdate"),
+    updated: forward("updated"),
+    disconnected: forward("disconnected"),
+    reconnected: forward("reconnected"),
+  }
+}
+
 // Shared by ChartHover and LineHover: `dataset[key]` holds the embedded data.
 const chartHover = (key) => ({
   mounted() {
@@ -724,38 +763,7 @@ const LanternOverlayLegacy = {
 // Roots carrying `data-zag` (popover) run the Zag state machine, loaded on
 // demand so pages that render no Zag popover ship no Zag code. Everything
 // else stays on the legacy hook.
-//
-// The legacy methods are spread into this object (not `.call`ed across) so
-// their `this.show()` / `this.hide()` cross-calls resolve.
-const LanternOverlay = {
-  ...LanternOverlayLegacy,
-
-  mounted() {
-    if (this.el.hasAttribute("data-zag")) {
-      import("./zag/popover.js").then((m) => {
-        if (!this.el.isConnected) return
-        this._zagDelegate = m.mountZagPopover(this)
-      })
-    } else {
-      LanternOverlayLegacy.mounted.call(this)
-    }
-  },
-
-  beforeUpdate() {
-    if (this._zagDelegate) this._zagDelegate.beforeUpdate()
-    else if (this.el.hasAttribute("data-zag")) this._zagPendingUpdate = true
-  },
-
-  updated() {
-    if (this._zagDelegate) this._zagDelegate.updated()
-    else if (this.el.hasAttribute("data-zag")) this._zagPendingUpdate = true
-  },
-
-  destroyed() {
-    if (this._zagDelegate) this._zagDelegate.destroyed()
-    else if (!this.el.hasAttribute("data-zag")) LanternOverlayLegacy.destroyed.call(this)
-  },
-}
+const LanternOverlay = lazyZag(() => import("./zag/popover.js").then((m) => m.LanternZagPopover), LanternOverlayLegacy)
 
 // ── Calendar ──────────────────────────────────────────────────────────────
 //
@@ -2279,28 +2287,7 @@ const LanternAutocomplete = {
 // stepping while the native hidden input stays the form surface. Drag moves
 // update visuals only, the release commits; keyboard steps commit
 // immediately. No legacy path: every slider renders `data-zag`.
-const LanternSlider = {
-  mounted() {
-    import("./zag/slider.js").then((m) => {
-      if (!this.el.isConnected) return
-      this._zagDelegate = m.mountZagSlider(this)
-    })
-  },
-
-  beforeUpdate() {
-    if (this._zagDelegate) this._zagDelegate.beforeUpdate()
-    else this._zagPendingUpdate = true
-  },
-
-  updated() {
-    if (this._zagDelegate) this._zagDelegate.updated()
-    else this._zagPendingUpdate = true
-  },
-
-  destroyed() {
-    if (this._zagDelegate) this._zagDelegate.destroyed()
-  },
-}
+const LanternSlider = lazyZag(() => import("./zag/slider.js").then((m) => m.LanternZagSlider))
 
 const LanternCollapse = {
   key() {
@@ -2346,38 +2333,7 @@ const LanternCollapse = {
 // Roots carrying `data-zag` (the non-searchable rich path) run the Zag state
 // machine, loaded on demand so pages that render no Zag select ship no Zag
 // code. Everything else — notably `searchable` — stays on the legacy hook.
-const LanternSelect = {
-  // Spread so the legacy path's `this.show()` / `this.hide()` cross-calls
-  // resolve (mounted/updated/destroyed below override the spread copies).
-  ...LanternSelectLegacy,
-
-  mounted() {
-    if (this.el.hasAttribute("data-zag")) {
-      import("./zag/select.js").then((m) => {
-        if (!this.el.isConnected) return
-        this._zagDelegate = m.mountZagSelect(this)
-      })
-    } else {
-      LanternSelectLegacy.mounted.call(this)
-    }
-  },
-
-  beforeUpdate() {
-    if (this._zagDelegate) this._zagDelegate.beforeUpdate()
-    else if (this.el.hasAttribute("data-zag")) this._zagPendingUpdate = true
-  },
-
-  updated() {
-    if (this._zagDelegate) this._zagDelegate.updated()
-    else if (this.el.hasAttribute("data-zag")) this._zagPendingUpdate = true
-    else LanternSelectLegacy.updated.call(this)
-  },
-
-  destroyed() {
-    if (this._zagDelegate) this._zagDelegate.destroyed()
-    else if (!this.el.hasAttribute("data-zag")) LanternSelectLegacy.destroyed.call(this)
-  },
-}
+const LanternSelect = lazyZag(() => import("./zag/select.js").then((m) => m.LanternZagSelect), LanternSelectLegacy)
 
 // data_table chrome: the built-in search box (debounced) and filter selects
 // build Flop filter params client-side and patch the URL — zero page-level
@@ -3011,44 +2967,7 @@ const LanternModalLegacy = {
 // Zag state machine, loaded on demand. Everything else — notably hand-rolled
 // dialog markup such as enventory_new's dismantle-modal — stays on the
 // legacy hook, so `LanternUI.open_dialog/close_dialog` keep working there.
-// `LanternModal` serves two implementations behind one public hook name.
-// Roots carrying `data-zag` (every `<.modal>` and `<.alert_dialog>`) run the
-// Zag state machine, loaded on demand. Everything else — notably hand-rolled
-// dialog markup such as enventory_new's dismantle-modal — stays on the
-// legacy hook, so `LanternUI.open_dialog/close_dialog` keep working there.
-//
-// The legacy methods are spread into this object (not `.call`ed across) so
-// their `this.show()` / `this.hide()` cross-calls resolve.
-const LanternModal = {
-  ...LanternModalLegacy,
-
-  mounted() {
-    if (this.el.hasAttribute("data-zag")) {
-      import("./zag/dialog.js").then((m) => {
-        if (!this.el.isConnected) return
-        this._zagDelegate = m.mountZagDialog(this)
-      })
-    } else {
-      LanternModalLegacy.mounted.call(this)
-    }
-  },
-
-  beforeUpdate() {
-    if (this._zagDelegate) this._zagDelegate.beforeUpdate()
-    else if (this.el.hasAttribute("data-zag")) this._zagPendingUpdate = true
-  },
-
-  updated() {
-    if (this._zagDelegate) this._zagDelegate.updated()
-    else if (this.el.hasAttribute("data-zag")) this._zagPendingUpdate = true
-    else LanternModalLegacy.updated.call(this)
-  },
-
-  destroyed() {
-    if (this._zagDelegate) this._zagDelegate.destroyed()
-    else if (!this.el.hasAttribute("data-zag")) LanternModalLegacy.destroyed.call(this)
-  },
-}
+const LanternModal = lazyZag(() => import("./zag/dialog.js").then((m) => m.LanternZagDialog), LanternModalLegacy)
 
 // ── Command palette ──────────────────────────────────────────────────────────
 //
@@ -3285,28 +3204,7 @@ const LanternCommand = {
 // edge panel and the `data-closing` exit keyframe. Same open/close contracts
 // as the modal (`lantern:dialog:*` DOM + server events, server `data-open`
 // ownership). No legacy path: every sheet renders `data-zag`.
-const LanternSheet = {
-  mounted() {
-    import("./zag/sheet.js").then((m) => {
-      if (!this.el.isConnected) return
-      this._zagDelegate = m.mountZagSheet(this)
-    })
-  },
-
-  beforeUpdate() {
-    if (this._zagDelegate) this._zagDelegate.beforeUpdate()
-    else this._zagPendingUpdate = true
-  },
-
-  updated() {
-    if (this._zagDelegate) this._zagDelegate.updated()
-    else this._zagPendingUpdate = true
-  },
-
-  destroyed() {
-    if (this._zagDelegate) this._zagDelegate.destroyed()
-  },
-}
+const LanternSheet = lazyZag(() => import("./zag/sheet.js").then((m) => m.LanternZagSheet))
 
 // ── Dropdown menu ────────────────────────────────────────────────────────────
 //
@@ -3314,55 +3212,13 @@ const LanternSheet = {
 // The hook root carries `data-zag`; the machine owns open state, arrow-key /
 // Home/End navigation, typeahead, and positioning. Any `[role="menuitem"]`
 // click still closes. No legacy path: every dropdown renders `data-zag`.
-const LanternDropdown = {
-  mounted() {
-    import("./zag/menu.js").then((m) => {
-      if (!this.el.isConnected) return
-      this._zagDelegate = m.mountZagDropdown(this)
-    })
-  },
-
-  beforeUpdate() {
-    if (this._zagDelegate) this._zagDelegate.beforeUpdate()
-    else this._zagPendingUpdate = true
-  },
-
-  updated() {
-    if (this._zagDelegate) this._zagDelegate.updated()
-    else this._zagPendingUpdate = true
-  },
-
-  destroyed() {
-    if (this._zagDelegate) this._zagDelegate.destroyed()
-  },
-}
+const LanternDropdown = lazyZag(() => import("./zag/menu.js").then((m) => m.LanternZagDropdown))
 
 // Menu button: Zag-driven (`@zag-js/menu`, same on-demand chunk as the
 // dropdown). The component owns the trigger button, so the machine `ids`
 // override keeps its stable `…-trigger` / `…-menu` ids. No legacy path:
 // every menu renders `data-zag`. Menubar below stays on its dedicated hook.
-const LanternMenu = {
-  mounted() {
-    import("./zag/menu.js").then((m) => {
-      if (!this.el.isConnected) return
-      this._zagDelegate = m.mountZagMenu(this)
-    })
-  },
-
-  beforeUpdate() {
-    if (this._zagDelegate) this._zagDelegate.beforeUpdate()
-    else this._zagPendingUpdate = true
-  },
-
-  updated() {
-    if (this._zagDelegate) this._zagDelegate.updated()
-    else this._zagPendingUpdate = true
-  },
-
-  destroyed() {
-    if (this._zagDelegate) this._zagDelegate.destroyed()
-  },
-}
+const LanternMenu = lazyZag(() => import("./zag/menu.js").then((m) => m.LanternZagMenu))
 
 // Menubar: one horizontal row of role=menuitem triggers with roving tabindex
 // (ArrowLeft/ArrowRight wrap, Home/End jump). ArrowDown/Enter/Space open the
@@ -3491,56 +3347,14 @@ const LanternMenubar = {
 // Zag-driven (`@zag-js/tooltip`, on-demand chunk). The hook root carries
 // `data-zag`; the machine owns open state, hover/focus timing, and
 // positioning. There is no legacy path — every tooltip renders `data-zag`.
-const LanternTooltip = {
-  mounted() {
-    import("./zag/tooltip.js").then((m) => {
-      if (!this.el.isConnected) return
-      this._zagDelegate = m.mountZagTooltip(this)
-    })
-  },
-
-  beforeUpdate() {
-    if (this._zagDelegate) this._zagDelegate.beforeUpdate()
-    else this._zagPendingUpdate = true
-  },
-
-  updated() {
-    if (this._zagDelegate) this._zagDelegate.updated()
-    else this._zagPendingUpdate = true
-  },
-
-  destroyed() {
-    if (this._zagDelegate) this._zagDelegate.destroyed()
-  },
-}
+const LanternTooltip = lazyZag(() => import("./zag/tooltip.js").then((m) => m.LanternZagTooltip))
 
 // ── Switch ─────────────────────────────────────────────────────────────────
 //
 // Zag-driven (`@zag-js/switch`, on-demand chunk). Native inputs stay the form
 // surface; the machine owns checked state. No legacy path — the switch was
 // hook-free before, every instance renders `data-zag`.
-const LanternSwitch = {
-  mounted() {
-    import("./zag/switch.js").then((m) => {
-      if (!this.el.isConnected) return
-      this._zagDelegate = m.mountZagSwitch(this)
-    })
-  },
-
-  beforeUpdate() {
-    if (this._zagDelegate) this._zagDelegate.beforeUpdate()
-    else this._zagPendingUpdate = true
-  },
-
-  updated() {
-    if (this._zagDelegate) this._zagDelegate.updated()
-    else this._zagPendingUpdate = true
-  },
-
-  destroyed() {
-    if (this._zagDelegate) this._zagDelegate.destroyed()
-  },
-}
+const LanternSwitch = lazyZag(() => import("./zag/switch.js").then((m) => m.LanternZagSwitch))
 
 // ── Radio group ────────────────────────────────────────────────────────────
 //
@@ -3548,28 +3362,7 @@ const LanternSwitch = {
 // stay the form surface; the machine owns the value and arrow-key nav.
 // No legacy path — the radio group was hook-free before, every instance
 // renders `data-zag`.
-const LanternRadio = {
-  mounted() {
-    import("./zag/radio_group.js").then((m) => {
-      if (!this.el.isConnected) return
-      this._zagDelegate = m.mountZagRadioGroup(this)
-    })
-  },
-
-  beforeUpdate() {
-    if (this._zagDelegate) this._zagDelegate.beforeUpdate()
-    else this._zagPendingUpdate = true
-  },
-
-  updated() {
-    if (this._zagDelegate) this._zagDelegate.updated()
-    else this._zagPendingUpdate = true
-  },
-
-  destroyed() {
-    if (this._zagDelegate) this._zagDelegate.destroyed()
-  },
-}
+const LanternRadio = lazyZag(() => import("./zag/radio_group.js").then((m) => m.LanternZagRadioGroup))
 
 // ── Toasts ─────────────────────────────────────────────────────────────────
 //
@@ -3822,28 +3615,7 @@ const LanternToast = {
 // enforcement, and arrow-key navigation. Item identity is the stable
 // server-rendered item id; nested accordions stay isolated. No legacy path:
 // every accordion renders `data-zag`.
-const LanternAccordion = {
-  mounted() {
-    import("./zag/accordion.js").then((m) => {
-      if (!this.el.isConnected) return
-      this._zagDelegate = m.mountZagAccordion(this)
-    })
-  },
-
-  beforeUpdate() {
-    if (this._zagDelegate) this._zagDelegate.beforeUpdate()
-    else this._zagPendingUpdate = true
-  },
-
-  updated() {
-    if (this._zagDelegate) this._zagDelegate.updated()
-    else this._zagPendingUpdate = true
-  },
-
-  destroyed() {
-    if (this._zagDelegate) this._zagDelegate.destroyed()
-  },
-}
+const LanternAccordion = lazyZag(() => import("./zag/accordion.js").then((m) => m.LanternZagAccordion))
 
 const LanternActionBar = {
   mounted() {
@@ -4759,38 +4531,7 @@ const LanternTabsLegacy = {
 // loaded on demand; patch/navigate/URL stay the source of truth and the
 // machine never intercepts activation. Radiogroup lists and anything else
 // without `data-zag` stay on the legacy keyboard hook.
-//
-// The legacy methods are spread into this object (not `.call`ed across) so
-// any `this.*` cross-calls resolve.
-const LanternTabs = {
-  ...LanternTabsLegacy,
-
-  mounted() {
-    if (this.el.hasAttribute("data-zag")) {
-      import("./zag/tabs.js").then((m) => {
-        if (!this.el.isConnected) return
-        this._zagDelegate = m.mountZagTabs(this)
-      })
-    } else {
-      LanternTabsLegacy.mounted.call(this)
-    }
-  },
-
-  beforeUpdate() {
-    if (this._zagDelegate) this._zagDelegate.beforeUpdate()
-    else if (this.el.hasAttribute("data-zag")) this._zagPendingUpdate = true
-  },
-
-  updated() {
-    if (this._zagDelegate) this._zagDelegate.updated()
-    else if (this.el.hasAttribute("data-zag")) this._zagPendingUpdate = true
-  },
-
-  destroyed() {
-    if (this._zagDelegate) this._zagDelegate.destroyed()
-    else if (!this.el.hasAttribute("data-zag")) LanternTabsLegacy.destroyed.call(this)
-  },
-}
+const LanternTabs = lazyZag(() => import("./zag/tabs.js").then((m) => m.LanternZagTabs), LanternTabsLegacy)
 
 const LanternSegmented = LanternTabs
 
@@ -4800,28 +4541,7 @@ const LanternSegmented = LanternTabs
 // server-rendered patch hrefs and the machine never intercepts activation,
 // so the URL stays the source of truth (controlled). No legacy path:
 // every pager renders `data-zag`.
-const LanternPagination = {
-  mounted() {
-    import("./zag/pagination.js").then((m) => {
-      if (!this.el.isConnected) return
-      this._zagDelegate = m.mountZagPagination(this)
-    })
-  },
-
-  beforeUpdate() {
-    if (this._zagDelegate) this._zagDelegate.beforeUpdate()
-    else this._zagPendingUpdate = true
-  },
-
-  updated() {
-    if (this._zagDelegate) this._zagDelegate.updated()
-    else this._zagPendingUpdate = true
-  },
-
-  destroyed() {
-    if (this._zagDelegate) this._zagDelegate.destroyed()
-  },
-}
+const LanternPagination = lazyZag(() => import("./zag/pagination.js").then((m) => m.LanternZagPagination))
 
 if (typeof document !== "undefined") installBehaviours(document)
 Hooks.LanternTabs = LanternTabs

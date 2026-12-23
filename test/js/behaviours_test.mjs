@@ -165,7 +165,7 @@ test("split bundle shares floating-ui in one chunk and keeps the public import s
   for (const name of zagEntries) {
     assert.match(bundle, new RegExp(`import\\("\\./zag/${name}\\.js"\\)`))
   }
-  assert.doesNotMatch(bundle, /LanternZagSelect|@zag-js\/select/)
+  assert.doesNotMatch(bundle, /(?<!\.)LanternZagSelect|@zag-js\/select/) // reading it off the lazy chunk is fine
   // Public surface unchanged.
   assert.match(bundle, /export\s*\{[^}]*\bHooks\b/)
   assert.match(bundle, /export\s*\{[^}]*installBehaviours/)

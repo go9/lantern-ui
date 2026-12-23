@@ -279,8 +279,8 @@ defmodule LanternUI.MenuTest do
       source = File.read!("assets/js/lantern_ui_hooks.js")
       bundle = File.read!("priv/static/lantern_ui_hooks.js")
 
-      assert source =~ "const LanternMenu = {"
-      assert source =~ "const LanternMenubar = {"
+      assert source =~ "const LanternMenu = "
+      assert source =~ "const LanternMenubar = "
       # both must appear inside the Hooks export or the phx-hook is a no-op
       [_before, exports] = String.split(source, "export const Hooks = {", parts: 2)
       [hooks_block, _rest] = String.split(exports, "}", parts: 2)

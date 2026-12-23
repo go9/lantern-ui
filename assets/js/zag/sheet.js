@@ -152,30 +152,3 @@ export const LanternZagSheet = createZagLiveHook({
     el.removeAttribute("data-loading")
   },
 })
-
-/**
- * Mount the Zag sheet against a LiveView hook context and return the
- * delegate the owning hook forwards to. Used by `LanternSheet` for roots
- * carrying `data-zag`.
- */
-export function mountZagSheet(hook) {
-  const context = Object.create(LanternZagSheet)
-  Object.assign(context, {
-    el: hook.el,
-    pushEvent: hook.pushEvent.bind(hook),
-    handleEvent: hook.handleEvent.bind(hook),
-    removeHandleEvent: hook.removeHandleEvent?.bind(hook),
-    liveSocket: hook.liveSocket,
-  })
-  context.mounted()
-  if (hook._zagPendingUpdate) {
-    hook._zagPendingUpdate = false
-    context.beforeUpdate()
-    context.updated()
-  }
-  return {
-    beforeUpdate: () => context.beforeUpdate(),
-    updated: () => context.updated(),
-    destroyed: () => context.destroyed(),
-  }
-}
