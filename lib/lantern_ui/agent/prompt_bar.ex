@@ -19,6 +19,8 @@ defmodule LanternUI.Agent.PromptBar do
 
       <.prompt_bar id="prompt" on_send="send" error={@error} streaming={@answering} on_stop="stop" />
 
+  In the LiveView:
+
       def handle_event("send", %{"text" => text, "message_id" => id}, socket) do
         case Chats.add_message(socket.assigns.chat, text, id) do
           {:ok, _} -> {:noreply, assign(socket, error: nil, answering: true)}
@@ -52,6 +54,8 @@ defmodule LanternUI.Agent.PromptBar do
         on_remove="remove_file"
         paste_as_file={4000}
       />
+
+  In the LiveView:
 
       allow_upload(socket, :files, accept: :any, max_entries: 5, auto_upload: true)
       def handle_event("typed", _params, socket), do: {:noreply, socket}
@@ -479,6 +483,8 @@ defmodule LanternUI.Agent.PromptBar do
         <:model value="small" description="Basic">Small</:model>
       </.model_picker>
 
+  In the LiveView:
+
       def handle_event("model", %{"model" => model}, socket), do: ...
 
   With many models, add a search field and tabs. With `levels` people also choose how long the
@@ -496,6 +502,8 @@ defmodule LanternUI.Agent.PromptBar do
           {m.name}
         </:model>
       </.model_picker>
+
+  In the LiveView:
 
       def handle_event("level", %{"level" => level}, socket), do: ...
   """

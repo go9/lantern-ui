@@ -157,15 +157,15 @@
 .lui-agent-prompt-mark { display: grid; place-items: center; flex: none; width: 1.375rem; height: 1.375rem; color: var(--lantern-fg-muted); }
 .lui-agent-prompt-mark > * { max-width: 1rem; max-height: 1rem; }
 .lui-agent-prompt-about { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--lantern-fg-subtle); }
-.lui-agent-prompt-menu em { flex: none; font-style: normal; font-weight: 500; color: var(--lantern-fg); transition: color 100ms ease; }
-.lui-agent-prompt-menu [data-connected="true"] em { color: var(--lantern-fg-subtle); }
+.lui-agent-prompt-menu em { flex: none; font-style: normal; font-weight: 500; color: var(--lantern-accent); transition: color 100ms ease; }
+.lui-agent-prompt-menu [data-connected="true"] em { color: var(--lantern-success); }
 .lui-agent-prompt-menu p { margin: 0; padding: 0.625rem 0.5rem; font-size: var(--lui-agent-text-xs); color: var(--lantern-fg-subtle); }
 .lui-agent-prompt-menu .lui-agent-prompt-hint { margin-top: 0.25rem; padding: 0.375rem 0.5rem 0.25rem; border-top: 1px solid var(--lantern-border); font-size: var(--lui-agent-text-3xs); }
 
 .lui-agent-models-button { max-width: 12rem; }
 .lui-agent-prompt-row .lui-agent-models-button { padding-inline: 0.375rem; font-size: var(--lui-agent-text-xs); font-weight: 500; }
 .lui-agent-models-button > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lui-agent-models-button > .lui-icon { width: 0.6875rem; height: 0.6875rem; stroke-width: 2.2; }
+.lui-btn.lui-agent-models-button > .lui-icon { width: 0.75rem; height: 0.75rem; stroke-width: 2.4; }
 .lui-popover-panel.lui-agent-models { border: 0; border-radius: 0.625rem; overflow: hidden; box-shadow: var(--lui-agent-shadow-raised); animation: lui-agent-pop 180ms var(--lui-agent-ease); transform-origin: bottom left; }
 .lui-agent-models > div { box-sizing: border-box; width: 11rem; max-width: calc(100vw - 1rem); padding: 0.25rem; color: var(--lantern-fg); }
 .lui-agent-models > div[data-wide] { width: 20rem; }
@@ -178,7 +178,7 @@
 .lui-agent-models b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--lui-agent-text-sm); font-weight: 500; }
 .lui-agent-models [role="option"] > span { flex: none; font-size: var(--lui-agent-text-3xs); color: var(--lantern-fg-subtle); }
 /* The check of the model that is used. The others keep its room. */
-.lui-agent-models [role="option"]::after { content: ""; flex: none; box-sizing: border-box; width: 0.375rem; height: 0.625rem; margin: 0 0.25rem 0.125rem; border: solid transparent; border-width: 0 1.5px 1.5px 0; rotate: 45deg; }
+.lui-agent-models [role="option"]::after { content: ""; flex: none; box-sizing: border-box; width: 0.375rem; height: 0.625rem; margin: 0 0.125rem 0.125rem 0; border: solid transparent; border-width: 0 1.5px 1.5px 0; rotate: 45deg; }
 .lui-agent-models [aria-selected="true"]::after { border-color: currentColor; }
 .lui-agent-models p { margin: 0; padding: 0.625rem 0.5rem; font-size: var(--lui-agent-text-xs); color: var(--lantern-fg-subtle); }
 .lui-agent-models-search input { box-sizing: border-box; width: 100%; height: 2rem; padding: 0 0.5rem; border: 0; border-bottom: 1px solid var(--lantern-border); outline: 0; background: none; color: inherit; font: inherit; font-size: var(--lui-agent-text); }
@@ -194,7 +194,7 @@
 
 /* Fingers, and no zoom into the field. */
 @media (max-width: 40rem) {
-  .lui-agent-prompt-row .lui-btn { height: 2.75rem; }
+  .lui-agent-prompt-row .lui-btn:is([data-size]) { height: 2.75rem; }
   .lui-agent-prompt-row .lui-btn[data-size^="icon"] { width: 2.75rem; }
   .lui-agent-prompt .lui-agent-prompt-box textarea { min-height: 2.75rem; padding-block: 0.625rem; line-height: 1.5rem; }
   .lui-agent-prompt :is(textarea, .lui-agent-prompt-box > span), .lui-agent-models-search input { font-size: 1rem; }

@@ -17,6 +17,8 @@ defmodule LanternUI.Agent.Search do
         <:result :for={chat <- @chats} value={chat.id}>{chat.title}</:result>
       </.search>
 
+  In the LiveView:
+
       def handle_event("open_chat", %{"value" => id}, socket), do: ...
 
   With `on_search` you do that, for instance in the database. Results can be links:
@@ -24,6 +26,8 @@ defmodule LanternUI.Agent.Search do
       <.search on_search="find" label="Find a ticket">
         <:result :for={ticket <- @found} navigate={"/tickets/" <> ticket.id}>{ticket.title}</:result>
       </.search>
+
+  In the LiveView:
 
       def handle_event("find", %{"query" => query}, socket), do: ...
   """

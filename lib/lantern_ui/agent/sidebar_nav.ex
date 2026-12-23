@@ -18,7 +18,7 @@ defmodule LanternUI.Agent.SidebarNav do
 
       <.sidebar_nav id="sidebar">
         <:logo><.icon name="sparkles" /></:logo>
-        <:workspace name="Creamery Ops">
+        <:workspace name="Acme">
           <.dropdown_link navigate="/settings">Workspace settings</.dropdown_link>
         </:workspace>
         <:item label="New chat" navigate="/chats/new"><.icon name="pencil-square" /></:item>
@@ -38,6 +38,8 @@ defmodule LanternUI.Agent.SidebarNav do
           <.link :for={t <- @tickets} navigate={"/tickets/" <> t.id} data-glide-row>{t.title}</.link>
         </:list>
       </.sidebar_nav>
+
+  In the LiveView:
 
       def handle_event("find", %{"query" => query}, socket), do: ...
   """

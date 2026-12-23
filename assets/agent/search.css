@@ -25,7 +25,7 @@
 .lui-agent-search [hidden] { display: none; }
 
 @media (max-width: 40rem) {
-  .lui-agent-search { font-size: 1rem; }
+  .lui-agent-search input { font-size: 1rem; } /* no zoom */
   .lui-agent-search-field, .lui-agent-search input, .lui-agent-search [role="option"] { height: 2.75rem; }
   .lui-agent-search-field button { width: 2.75rem; height: 2.75rem; margin-right: -0.75rem; }
 }
