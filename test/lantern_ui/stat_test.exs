@@ -102,8 +102,8 @@ defmodule LanternUI.StatTest do
     assert Floki.text(Floki.parse_fragment!(html)) =~ value
 
     css = File.read!("priv/static/lantern_ui.css")
-    assert css =~ ~r/\.lui-dt-stat \{[^}]*max-width: 100%;/
-    assert css =~ ~r/\.lui-dt-stat-value \{[^}]*max-width: 100%;[^}]*overflow-wrap: break-word;/
+    assert css =~ ~r/\.lui-dt-stat \{[^}]*max-width: 100%;[^}]*overflow-wrap: break-word;/
+    assert css =~ ~r/\.lui-dt-stat-label \{ min-width: 0;/
   end
 
   test "stat_grid emits no wrapper when it has no stat slots" do
