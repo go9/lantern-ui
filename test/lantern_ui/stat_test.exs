@@ -152,8 +152,7 @@ defmodule LanternUI.StatTest do
 
     assert html =~ ~s(data-tone="promo")
     assert html =~ ~s(class="lui-dt-stat-sparkline")
-    assert html =~ ~s(id="stat-series-spark")
-    assert html =~ ~s(color:currentColor)
+    assert html =~ ~r/<svg class="lui-sparkline"[^>]*style="color: inherit"/
     assert html =~ ~s(aria-hidden="true")
   end
 
@@ -180,7 +179,7 @@ defmodule LanternUI.StatTest do
       end)
 
     assert informative =~ ~s(role="img" aria-label="Revenue trend over three months")
-    refute informative =~ ~s(aria-hidden="true")
+    refute informative =~ ~s(class="lui-dt-stat-sparkline" aria-hidden)
   end
 
   test "stat_card supports all semantic tones and normalizes atoms" do

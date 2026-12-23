@@ -111,7 +111,7 @@ defmodule LanternUI.QA.StatsLive do
               <Charts.sparkline
                 id="spark-orders"
                 series={[12, 18, 14, 22, 28, 35]}
-                color="currentColor"
+                style="color: inherit"
               />
             </:sparkline>
           </Stat.stat_card>
@@ -127,7 +127,7 @@ defmodule LanternUI.QA.StatsLive do
               <Charts.sparkline
                 id="spark-failed"
                 series={[0, 1, 0, 0, 2, 3]}
-                color="currentColor"
+                style="color: inherit"
               />
             </:sparkline>
           </Stat.stat_card>
@@ -144,7 +144,7 @@ defmodule LanternUI.QA.StatsLive do
               <Charts.sparkline
                 id="spark-prs"
                 series={[18, 16, 15, 14, 14]}
-                color="currentColor"
+                style="color: inherit"
               />
             </:sparkline>
           </Stat.stat_card>

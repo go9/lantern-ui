@@ -22,7 +22,6 @@ defmodule LanternUI.Components.Stat do
   use Phoenix.Component
 
   alias LanternUI.Class
-  alias LanternUI.Shared
 
   attr(:id, :string, default: nil, doc: "Stable DOM id for the card.")
   attr(:label, :string, required: true, doc: "Short caption identifying the metric.")
@@ -104,9 +103,6 @@ defmodule LanternUI.Components.Stat do
   attr(:sparkline_label, :string, default: nil)
 
   defp stat_card_content(assigns) do
-    assigns =
-      Shared.put_id(assigns, :spark_id, assigns.id && "#{assigns.id}-spark", "stat-spark")
-
     ~H"""
     <div class="lui-dt-stat-head">
       <span class="lui-dt-stat-label">{@label}</span>
@@ -127,11 +123,7 @@ defmodule LanternUI.Components.Stat do
       <%= if @sparkline != [] do %>
         {render_slot(@sparkline)}
       <% else %>
-        <LanternUI.Charts.sparkline
-          id={@spark_id}
-          series={@sparkline_series}
-          color={if @tone, do: "currentColor", else: nil}
-        />
+        <LanternUI.Charts.sparkline series={@sparkline_series} style="color: inherit" />
       <% end %>
     </div>
     <span :if={@subtitle} class="lui-dt-stat-sub">{@subtitle}</span>
