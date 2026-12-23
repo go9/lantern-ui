@@ -117,9 +117,11 @@ defmodule LanternUI.Agent.PromptBarTest do
                ~s([role="progressbar"][aria-valuenow="50"][aria-label="Uploading a.txt"])
              )
 
+    assert [_] = Floki.find(half, "#p[data-hold]")
     render_upload(files, "a.txt", 50)
     done = files |> render_upload("b.txt") |> Floki.parse_document!()
     assert Floki.find(done, ~s([role="progressbar"])) == []
+    assert Floki.find(done, "#p[data-hold]") == []
 
     left = view |> element(~s(button[aria-label="Remove a.txt"])) |> render_click()
 
@@ -145,6 +147,22 @@ defmodule LanternUI.Agent.PromptBarTest do
              |> Floki.find(~s([data-part="file"][data-error]))
 
     assert Floki.text(chip) =~ "Too large"
+  end
+
+  test "too many files hold Send, and so does one on its way, which without auto_upload is none" do
+    bar = fn assigns ->
+      ~H|<PromptBar.prompt_bar id="p" on_send="s" on_change="c" upload={@upload} />|
+    end
+
+    entry = %Phoenix.LiveView.UploadEntry{ref: "0", client_name: "a.txt", valid?: true}
+    upload = %Phoenix.LiveView.UploadConfig{ref: "r", name: :files, entries: [entry], errors: []}
+    holds = &(bar |> draw(%{upload: &1}) |> Floki.find("#p[data-hold]") |> length())
+
+    assert holds.(upload) == 0
+    assert holds.(%{upload | auto_upload?: true}) == 1
+    assert holds.(%{upload | errors: [{"r", :too_many_files}]}) == 1
+    html = draw(bar, %{upload: %{upload | errors: [{"r", :too_many_files}]}})
+    assert [_] = Floki.find(html, "#p[data-full] [role=alert]")
   end
 
   test "sources, models and levels reach the server" do
@@ -244,7 +262,7 @@ defmodule LanternUI.Agent.PromptBarTest do
     assert ["/restock"] =
              html |> Floki.find("#p-commands [role=option]") |> Floki.attribute("data-name")
 
-    assert html |> Floki.find("em") |> Floki.text() == "Connected"
+    assert html |> Floki.find("em") |> Floki.text() |> String.trim() == "Connected"
     assert length(Floki.find(html, ".lui-agent-prompt-mark")) == 1
     assert html |> Floki.find("form > i") |> Floki.text() == "above"
   end

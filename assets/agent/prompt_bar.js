@@ -22,7 +22,12 @@ export const LanternAgentPrompt = {
     this.lists = new WeakMap()
     this.Speech = window.SpeechRecognition || window.webkitSpeechRecognition
 
-    this.field.addEventListener("input", () => {
+    this.field.addEventListener("input", (e) => {
+      // Until the answer is here this is the next message, and the server hears of it then.
+      if (this.sending) {
+        e.stopPropagation()
+        this.held = true
+      }
       this.speech?.abort()
       this.dismissed = this.plus = false
       this.sync()
@@ -35,6 +40,10 @@ export const LanternAgentPrompt = {
     el.addEventListener("mousedown", (e) => e.target.closest(QUIET) && e.preventDefault())
     el.addEventListener("click", (e) => this.click(e))
     el.addEventListener("submit", (e) => this.submit(e))
+    el.addEventListener("formdata", ({ formData }) => {
+      this.read = true
+      if (this.sending) formData.set("text", this.sent)
+    })
     el.addEventListener("phx:push", (e) => this.pushed(e))
     el.addEventListener("lantern:agent:sweep", () => this.sweep())
 
@@ -55,17 +64,28 @@ export const LanternAgentPrompt = {
 
   updated() {
     const { value } = this.box.dataset
-    if (value !== this.value && document.activeElement !== this.field) this.field.value = value ?? ""
+    // LiveView leaves the files over the limit alone, also when there is room for them again.
+    const full = this.el.dataset.full !== undefined
+    if (this.full && !full) this.fileInput().dispatchEvent(new Event("input", { bubbles: true }))
+    this.full = full
+    // After a lost connection the server starts again. That is no new text.
+    const fresh = value !== undefined && value !== this.value && !this.away
+    if (fresh && document.activeElement !== this.field) this.field.value = value
     this.value = value
     this.sync()
     // Stop, a file or the field itself had the focus, and is gone or was disabled.
     if (this.focused && document.activeElement === document.body) this.field.focus()
   },
 
-  // The connection was lost, and with it the answer to what was sent. The text is still here.
-  reconnected() {
-    this.sent = null
+  // With the connection goes the answer to what was sent. The text is still here.
+  disconnected() {
+    this.away = true
+    this.sending = this.gone = this.picking = null
     this.sync()
+  },
+
+  reconnected() {
+    this.away = false
   },
 
   destroyed() {
@@ -81,6 +101,15 @@ export const LanternAgentPrompt = {
     return this.el.querySelector(`[data-part="${name}"]`)
   },
 
+  // Without those that went with the last message. They leave the page a little later.
+  files() {
+    return [...this.el.querySelectorAll('[data-part="file"]')].filter(({ id }) => !this.gone?.includes(id))
+  },
+
+  fileInput() {
+    return this.el.querySelector('input[type="file"]')
+  },
+
   over() {
     return this.field.value.length - (this.el.dataset.maxLength ?? Infinity)
   },
@@ -88,9 +117,10 @@ export const LanternAgentPrompt = {
   canSend() {
     const { ready, hold } = this.el.dataset
     return (
-      (this.field.value.trim() !== "" || ready !== undefined || this.part("file") !== null) &&
+      (this.field.value.trim() !== "" || ready !== undefined || this.files().length > 0) &&
       hold === undefined &&
-      this.sent == null &&
+      !this.sending &&
+      !this.picking &&
       this.over() <= 0 &&
       !this.el.querySelector('[data-part="file"][data-error]')
     )
@@ -100,7 +130,7 @@ export const LanternAgentPrompt = {
   sync() {
     const { field } = this
     const { placeholder, disabled } = this.box.dataset
-    field.placeholder = this.speech ? "Listening…" : placeholder
+    field.placeholder = this.speech ? this.el.dataset.listening : placeholder
     field.disabled = disabled !== undefined
 
     const over = this.over()
@@ -108,7 +138,7 @@ export const LanternAgentPrompt = {
     note.hidden = over <= 0 && !this.problem
     if (over > 0) {
       const limit = Number(this.el.dataset.maxLength).toLocaleString()
-      note.textContent = `${over.toLocaleString()} characters too many. The limit is ${limit}.`
+      note.textContent = this.el.dataset.tooLong.replace("%{count}", over.toLocaleString()).replace("%{limit}", limit)
     } else note.textContent = this.problem ?? ""
     field.toggleAttribute("aria-invalid", over > 0)
     field.setAttribute("aria-describedby", note.id)
@@ -133,6 +163,7 @@ export const LanternAgentPrompt = {
     const row = box.parentElement
     const text = box.querySelector("span")
     text.textContent = field.value
+    row.removeAttribute("data-wide") // in two rows the tools are wider
     const beside = [...row.children].reduce((sum, el) => (el === box ? sum : sum + el.offsetWidth + 4), 0)
     const room = row.clientWidth - beside
     const wide = this.el.dataset.size === "lg" || field.value.includes("\n") || text.offsetWidth + 8 > room
@@ -158,11 +189,15 @@ export const LanternAgentPrompt = {
     const typed = (query ?? "").toLowerCase()
     if (this.typed !== typed) {
       this.typed = typed
-      menu.querySelector('[data-part="empty"] span').textContent = query
+      this.lost = false
+      const empty = menu.querySelector('[data-part="empty"]')
+      empty.textContent = empty.dataset.text.replace("%{query}", () => query)
       this.list.point(this.filter())
     } else {
       this.filter()
-      this.list.point(this.list.current())
+      const option = this.list.current()
+      this.lost = !option && (this.lost || this.list.id !== undefined)
+      this.list.point(option)
     }
     this.tell()
   },
@@ -228,7 +263,8 @@ export const LanternAgentPrompt = {
     if (this.menu && (e.key === "Tab" ? this.takeWithTab(e) : this.list.key(e))) return
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault()
-      if (this.canSend()) this.el.requestSubmit()
+      // The source that Enter was meant for is gone. That is no reason to send.
+      if (this.canSend() && !(this.menu && this.lost)) this.el.requestSubmit()
     }
   },
 
@@ -267,18 +303,18 @@ export const LanternAgentPrompt = {
   },
 
   pickFiles() {
-    this.el.querySelector('input[type="file"]').click()
+    this.fileInput().click()
   },
 
   paste(e) {
-    const input = this.el.querySelector('input[type="file"]')
+    const input = this.fileInput()
     if (!input) return
     const text = e.clipboardData.getData("text/plain")
     // Cells from a spreadsheet come with a picture of themselves. They are text.
     const rich = text && e.clipboardData.getData("text/html")
     let files = rich ? [] : [...e.clipboardData.files]
     if (!files.length && text.length > (this.el.dataset.paste ?? Infinity))
-      files = [new File([text], "Pasted text.txt", { type: "text/plain" })]
+      files = [new File([text], this.el.dataset.pasteName, { type: "text/plain" })]
     if (!files.length) return
     e.preventDefault()
     this.uploadTo(this.el, input.name, files)
@@ -290,34 +326,62 @@ export const LanternAgentPrompt = {
       return e.stopPropagation()
     }
     this.speech?.abort()
-    // The same message keeps its id until the server has taken it.
-    const files = [...this.el.querySelectorAll('[data-part="file"]')].map((file) => file.textContent)
-    const message = JSON.stringify([this.field.value, files])
-    if (this.message !== message) this.box.querySelector('[name="message_id"]').value = uuid()
-    this.message = message
+    // The same message keeps its id until the server has taken it. A lost connection loses the files.
+    const text = this.field.value
+    const files = this.files().map((file) => file.textContent)
+    if (this.message?.text !== text || !files.every((file) => this.message.files.includes(file))) {
+      this.box.querySelector('[name="message_id"]').value = uuid()
+      this.message = { text, files }
+    }
     // LiveView takes the focus away until the answer is here. A finger on Send does not ask for the keyboard.
     if (this.el.contains(document.activeElement) || window.matchMedia("(pointer: fine)").matches)
       setTimeout(() => this.field.focus())
   },
 
   pushed({ target, detail }) {
-    if (target !== this.el || detail.eventType !== "submit") return
+    // Until the server has it, nothing on the page says that this file is on its way.
+    if (target.type === "file" && detail.eventType === "change") {
+      this.picking = detail
+      this.sync()
+      this.unlocked().then(() => {
+        if (this.picking === detail) this.picking = null
+        this.sync()
+      })
+    }
+    if (target !== this.el) return
+    this.last = detail
+    if (detail.eventType !== "submit") return
+    this.sending = detail
     this.sent = this.field.value
+    this.gone = this.files().map(({ id }) => id)
+    this.read = detail.payload !== undefined // else a file goes first, and LiveView reads the form then
     this.sync()
-    detail.loadingComplete.then(() => this.settle())
+    detail.loadingComplete.then(() => this.settle(detail))
   },
 
-  // The server has answered. It took the message if there is no error and no file is left.
-  settle() {
-    if (this.sent == null || this.el.classList.contains("phx-submit-loading")) return
+  // LiveView keeps what an answer changes in the form back while a later push has none.
+  async unlocked() {
+    for (let push = null; push !== this.last; ) {
+      push = this.last
+      await push?.lockComplete
+    }
+  },
+
+  // The server has answered.
+  async settle(sending) {
+    await this.unlocked()
+    if (this.sending !== sending) return
     const { sent, field } = this
-    this.sent = null
-    if (this.el.dataset.error === undefined && !this.part("file")) {
+    this.sending = null
+    // LiveView does not send at all when it cannot upload a file.
+    if (this.el.dataset.error === undefined && this.read) {
       this.message = null
       // What was typed since then is the next message.
-      field.value = field.value.startsWith(sent) ? field.value.slice(sent.length) : field.value
-    }
+      if (field.value.startsWith(sent)) field.setRangeText("", 0, sent.length, "preserve")
+    } else this.gone = null
     this.sync()
+    if (this.held) field.dispatchEvent(new Event("input", { bubbles: true }))
+    this.held = false
   },
 
   dictate() {
@@ -333,7 +397,7 @@ export const LanternAgentPrompt = {
       this.sync()
     }
     speech.onerror = ({ error }) => {
-      if (error === "not-allowed") this.problem = "The browser does not let this page use the microphone."
+      if (error === "not-allowed") this.problem = this.el.dataset.noMicrophone
     }
     speech.onend = () => {
       if (this.speech !== speech) return
@@ -404,6 +468,8 @@ export const LanternAgentModels = {
   // Starts at the model that is used now.
   point() {
     const shown = this.list.shown()
-    this.list.point(shown.find((option) => option.getAttribute("aria-selected") === "true") ?? shown[0])
+    const option = shown.find((option) => option.getAttribute("aria-selected") === "true") ?? shown[0]
+    this.list.point(option)
+    option?.scrollIntoView({ block: "nearest" })
   },
 }
