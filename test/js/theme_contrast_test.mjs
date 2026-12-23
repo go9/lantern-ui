@@ -52,6 +52,39 @@ for (const [name, body] of Object.entries(themes)) {
     }
   })
 
+  test(`${name}: grey text reaches 4.5:1 on a hovered and on a selected row`, () => {
+    const accent = literal(body, "--lantern-accent")
+    const tint = body.match(/--lantern-accent-soft:.*?(\d+)%, transparent/)[1] / 100
+    for (const token of ["fg-muted", "fg-subtle"]) {
+      const text = literal(body, `--lantern-${token}`)
+      const hovered = contrast(text, literal(body, "--lantern-surface-hover"))
+      assert.ok(hovered >= 4.5, `${name} ${token} on a hovered row is ${hovered.toFixed(2)}:1`)
+      for (const surface of ["surface", "surface-raised"]) {
+        const row = over(srgb(accent), tint, srgb(literal(body, `--lantern-${surface}`)))
+        const ratio = contrastRgb(srgb(text), row)
+        assert.ok(ratio >= 4.5, `${name} ${token} on a selected row over ${surface} is ${ratio.toFixed(2)}:1`)
+      }
+    }
+  })
+
+  test(`${name}: a soft badge reaches 4.5:1 on every surface`, () => {
+    const share = Number(components.match(/color: color-mix\(in oklab, var\(--lui-badge-c\) (\d+)%/)[1])
+    for (const color of ["accent", "danger", "success", "warning"]) {
+      const value = literal(body, `--lantern-${color}`)
+      const rule = color === "accent" ? body : components
+      const tint = rule.match(color === "accent" ? /--lantern-accent-soft:.*?(\d+)%/ : new RegExp(`--lui-badge-c-soft: color-mix\\(in oklab, var\\(--lantern-${color}\\) (\\d+)%`))[1] / 100
+      for (const surface of [...SURFACES, "surface-hover"]) {
+        const background = over(srgb(value), tint, srgb(literal(body, `--lantern-${surface}`)))
+        const ratio = contrastRgb(mix(value, share, literal(body, "--lantern-fg")), background)
+        assert.ok(ratio >= 4.5, `${name} ${color} badge over ${surface} is ${ratio.toFixed(2)}:1`)
+      }
+    }
+  })
+
+  test(`${name}: native controls and scrollbars follow the theme`, () => {
+    assert.match(body, new RegExp(`color-scheme: ${name.includes("dark") ? "dark" : "light"};`))
+  })
+
   test(`${name}: button text in its own color reaches 4.5:1 on its tint`, () => {
     // The shares the stylesheet mixes: text with the text color, tint with the surface.
     const share = (rule) => Number(components.match(rule)[1])
@@ -68,19 +101,31 @@ for (const [name, body] of Object.entries(themes)) {
   })
 }
 
-test("shadcn preset: subtle text reaches 4.5:1 on its surfaces", () => {
-  const light = block('[data-lantern-theme="shadcn"]')
-  const subtle = literal(light, "--lantern-fg-subtle")
-  for (const token of ["--background", "--muted"]) {
-    const ratio = contrast(subtle, literal(light, token))
-    assert.ok(ratio >= 4.5, `light preset subtle on ${token} is ${ratio.toFixed(2)}:1`)
+test("shadcn preset: grey and red text reach 4.5:1 on its surfaces", () => {
+  const presets = {
+    light: block('[data-lantern-theme="shadcn"]'),
+    dark: block('.dark[data-lantern-theme="shadcn"],\n[data-lantern-theme="shadcn"].dark,\n.dark [data-lantern-theme="shadcn"],\n[data-lantern-theme="shadcn"] .dark'),
   }
-  const dark = block('.dark[data-lantern-theme="shadcn"],\n[data-lantern-theme="shadcn"].dark,\n.dark [data-lantern-theme="shadcn"],\n[data-lantern-theme="shadcn"] .dark')
-  const darkSubtle = literal(dark, "--lantern-fg-subtle")
-  for (const token of ["--background", "--muted"]) {
-    const ratio = contrast(darkSubtle, literal(dark, token))
-    assert.ok(ratio >= 4.5, `dark preset subtle on ${token} is ${ratio.toFixed(2)}:1`)
+  for (const [name, body] of Object.entries(presets)) {
+    const at = (text, background) => {
+      const ratio = contrast(literal(body, text), literal(body, background))
+      assert.ok(ratio >= 4.5, `${name} preset ${text} on ${background} is ${ratio.toFixed(2)}:1`)
+    }
+    for (const background of ["--background", "--card", "--muted"]) {
+      at("--muted-foreground", background)
+      at("--destructive", background)
+    }
+    at("--destructive-foreground", "--destructive")
+    const tint = body.match(/--lantern-accent-soft:.*?(\d+)%/)[1] / 100
+    const row = over(srgb(literal(body, "--primary")), tint, srgb(literal(body, "--card")))
+    const selected = contrastRgb(srgb(literal(body, "--muted-foreground")), row)
+    assert.ok(selected >= 4.5, `${name} preset grey on a selected row is ${selected.toFixed(2)}:1`)
   }
-  const destructive = contrast(literal(dark, "--destructive-foreground"), literal(dark, "--destructive"))
-  assert.ok(destructive >= 4.5, `dark preset destructive-foreground on destructive is ${destructive.toFixed(2)}:1`)
+})
+
+// An undeclared name falls back to the inherited color: a black key had black text.
+test("every color the components read without a fallback is declared", () => {
+  const read = [...components.matchAll(/(?:^|[\s;{])(?:color|background|fill|stroke):[^;}]*?var\((--lantern-[\w-]+)\)/gm)]
+  const missing = read.map((m) => m[1]).filter((token) => !`${css}${components}`.includes(`${token}:`))
+  assert.deepEqual([...new Set(missing)], [])
 })

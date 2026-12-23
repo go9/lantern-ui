@@ -1803,7 +1803,7 @@
 .lui-badge[data-size="sm"] { font-size: 0.6875rem; padding: 0 0.5rem; height: 1.125rem; }
 .lui-badge[data-size="md"] { font-size: 0.71875rem; padding: 0 0.5625rem; height: 1.25rem; }
 .lui-badge[data-size="lg"] { font-size: 0.8125rem; padding: 0 0.7rem; height: 1.5rem; }
-.lui-badge[data-variant="soft"] { background: var(--lui-badge-c-soft); color: var(--lui-badge-c); }
+.lui-badge[data-variant="soft"] { background: var(--lui-badge-c-soft); color: color-mix(in oklab, var(--lui-badge-c) 70%, var(--lantern-fg)); }
 .lui-badge[data-variant="solid"] { background: var(--lui-badge-c); color: var(--lui-badge-c-fg); }
 .lui-badge[data-variant="outline"] { border-color: var(--lantern-border); color: var(--lantern-fg); background: transparent; }
 .lui-badge[data-color="neutral"] { --lui-badge-c-fg: var(--lantern-surface); --lui-badge-c: var(--lantern-fg-muted); --lui-badge-c-soft: var(--lantern-surface-sunken); }
@@ -2030,7 +2030,7 @@
   padding: 0.4rem 0.6rem; background: var(--lantern-accent-soft);
   border: 1px solid color-mix(in oklab, var(--lantern-accent) 25%, transparent);
   border-radius: var(--lantern-radius); }
-.lui-dt-bulkcount { font-size: var(--lantern-text-sm); font-weight: 600; color: var(--lantern-accent);
+.lui-dt-bulkcount { font-size: var(--lantern-text-sm); font-weight: 600;
   margin-right: 0.25rem; font-variant-numeric: tabular-nums; }
 .lui-th-check, .lui-td-check { width: 2rem; text-align: center; }
 .lui-th-actions, .lui-td-actions { width: 2.25rem; text-align: right; }
@@ -2267,7 +2267,7 @@
 .lui-dt-resetfilters, .lui-dt-applyfilters { min-height: var(--lantern-control-h); padding: 0.25rem 0.75rem;
   border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius);
   background: var(--lantern-surface); color: var(--lantern-fg); font: inherit; cursor: pointer; }
-.lui-dt-applyfilters { border-color: var(--lantern-accent); background: var(--lantern-accent); color: var(--lantern-on-accent); }
+.lui-dt-applyfilters { border-color: var(--lantern-accent); background: var(--lantern-accent); color: var(--lantern-accent-fg); }
 .lui-dt-resetfilters:focus-visible, .lui-dt-applyfilters:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: 2px; }
 @media (max-width: 40rem) {
   .lui-dt-chromerow { flex-wrap: wrap; }
@@ -3190,14 +3190,24 @@
   color: var(--lantern-fg);
   background: var(--lantern-surface-sunken);
 }
-.lui-navlink-active {
-  color: var(--lantern-accent);
+.lui-navlink-active,
+.lui-navlink-active:hover {
   font-weight: 600;
   background: var(--lantern-accent-soft);
 }
-.lui-navlink-active:hover {
-  color: var(--lantern-accent);
-  background: var(--lantern-accent-soft);
+/* The plain color on a tint is about 4:1. Towards the text color it passes in any theme. */
+.lui-navlink-active,
+.lui-navlink-active:hover,
+.lui-dt-bulkcount,
+.lui-drop-zone[data-variant="target"],
+.lui-sortable[data-drop-active] .lui-drop-zone {
+  color: color-mix(in oklab, var(--lantern-accent) 75%, var(--lantern-fg));
+}
+.lui-log-line[data-severity="error"] .lui-log-line-body,
+.lui-matrix-cell[data-state="failed"] .lui-matrix-state,
+.lui-tree-item[data-state="error"] > .lui-tree-row,
+.lui-tree-item[data-state="error"] > .lui-tree-row .lui-tree-trailing {
+  color: color-mix(in oklab, var(--lantern-danger) 75%, var(--lantern-fg));
 }
 .lui-navlink-icon {
   font-size: 1.05rem;
@@ -4546,9 +4556,6 @@ a.lui-waterfall-lane-inner:focus-visible {
   border-left-color: var(--lantern-danger);
   background: color-mix(in oklab, var(--lantern-danger) 8%, transparent);
 }
-.lui-log-line[data-severity="error"] .lui-log-line-body {
-  color: var(--lantern-danger);
-}
 
 .lui-log-line[data-severity="warning"] {
   border-left-color: var(--lantern-warning);
@@ -5189,7 +5196,7 @@ a.lui-waterfall-lane-inner:focus-visible {
   position: relative;
   width: 100%;
   aspect-ratio: var(--lui-media-tile-aspect, 5 / 7);
-  background: var(--lantern-muted);
+  background: var(--lantern-surface-sunken);
   overflow: hidden;
   display: flex;
   align-items: center;
@@ -5693,7 +5700,7 @@ a.lui-waterfall-lane-inner:focus-visible {
 
 .lui-kbd[data-variant="solid"] {
   background: var(--lantern-fg);
-  color: var(--lantern-bg);
+  color: var(--lantern-surface);
   border: 1px solid var(--lantern-fg);
 }
 
@@ -5785,7 +5792,7 @@ a.lui-waterfall-lane-inner:focus-visible {
 .lui-dt-save-dialog .lui-dt-view-name { width:100%; box-sizing:border-box; }
 .lui-dt-save-actions { display:flex; justify-content:flex-end; gap:.5rem; margin-top:.75rem; }
 .lui-dt-save-actions button { border:1px solid var(--lantern-border); border-radius:var(--lantern-radius); background:var(--lantern-surface); color:var(--lantern-fg); padding:.35rem .7rem; font:inherit; cursor:pointer; }
-.lui-dt-save-actions .lui-dt-save-confirm { border-color:var(--lantern-accent); background:var(--lantern-accent); color:var(--lantern-on-accent); }
+.lui-dt-save-actions .lui-dt-save-confirm { border-color:var(--lantern-accent); background:var(--lantern-accent); color:var(--lantern-accent-fg); }
 :is(.lui-dt-display-content,.lui-dt-filterpanel-inner,.lui-dt-save-dialog) :is(button,input,select):focus-visible { outline:2px solid var(--lantern-ring); outline-offset:2px; }
 .lui-dt-saved-view-row { display:flex; align-items:center; gap:var(--lui-gap-4); min-width:0; min-height:var(--lui-control-h-sm); }
 .lui-dt-savedview { flex:1; min-width:0; min-height:var(--lui-control-h-sm); display:flex; align-items:center; gap:var(--lui-gap-4); border:0; border-radius:var(--lantern-radius-sm); background:none; padding:0 .35rem; color:var(--lantern-fg); font:inherit; font-size:var(--lantern-text-sm); text-align:left; }
@@ -5820,11 +5827,11 @@ a.lui-waterfall-lane-inner:focus-visible {
 .lui-drop-zone-label { flex: 1; min-width: 0; }
 .lui-drop-zone-action { flex: none; }
 .lui-drop-zone[data-variant="target"] {
-  border-color: var(--lantern-accent); background: var(--lantern-accent-soft); color: var(--lantern-accent);
+  border-color: var(--lantern-accent); background: var(--lantern-accent-soft);
 }
 .lui-drop-zone[data-variant="target"] .lui-drop-zone-label { font-weight: 600; }
 .lui-sortable[data-drop-active] .lui-drop-zone {
-  border-style: solid; border-color: var(--lantern-accent); background: var(--lantern-accent-soft); color: var(--lantern-accent);
+  border-style: solid; border-color: var(--lantern-accent); background: var(--lantern-accent-soft);
 }
 .lui-sortable [data-part="item"][draggable="true"] { cursor: grab; }
 .lui-sortable [data-part="item"][data-dragging] { opacity: 0.45; }
@@ -5873,9 +5880,6 @@ a.lui-waterfall-lane-inner:focus-visible {
 .lui-tree-item[aria-current="true"] > .lui-tree-row {
   background: var(--lantern-accent-soft);
 }
-.lui-tree-item[data-state="error"] > .lui-tree-row {
-  color: var(--lantern-danger);
-}
 .lui-tree-expander,
 .lui-tree-expander-spacer {
   display: inline-flex;
@@ -5915,9 +5919,6 @@ a.lui-waterfall-lane-inner:focus-visible {
   flex: none;
   color: var(--lantern-fg-muted);
   font-size: var(--lantern-text-caption);
-}
-.lui-tree-item[data-state="error"] > .lui-tree-row .lui-tree-trailing {
-  color: var(--lantern-danger);
 }
 .lui-tree-group {
   list-style: none;
@@ -6178,7 +6179,6 @@ a.lui-matrix-state:focus-visible, a.lui-matrix-name:focus-visible {
   background: var(--lantern-success); }
 .lui-matrix-cell[data-state="degraded"] .lui-matrix-dot { background: var(--lantern-warning); }
 .lui-matrix-cell[data-state="failed"] .lui-matrix-dot { background: var(--lantern-danger); }
-.lui-matrix-cell[data-state="failed"] .lui-matrix-state { color: var(--lantern-danger); }
 .lui-matrix-cell[data-state="in_rule"] .lui-matrix-state,
 .lui-matrix-cell[data-state="absent"] .lui-matrix-state { color: var(--lantern-fg-muted); }
 .lui-matrix-cell[data-state="in_rule"] .lui-matrix-dot,

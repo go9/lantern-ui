@@ -41,11 +41,13 @@
  */
 
 :root {
+  color-scheme: light; /* scrollbars and native controls */
+
   /* ── Palette: the default values, once. The chains below pick a side; the
      Tailwind layer pairs both sides. Recolor through the chains, not here. ── */
   --lantern-light-fg: #09090b;
   --lantern-light-fg-muted: #666670;
-  --lantern-light-fg-subtle: #6f6f78;
+  --lantern-light-fg-subtle: #696972;
   --lantern-light-surface: #ffffff;
   --lantern-light-surface-raised: #ffffff;
   --lantern-light-surface-sunken: #f4f4f5;
@@ -58,7 +60,7 @@
   --lantern-light-info: oklch(0.548 0.17 255);
   --lantern-dark-fg: #fafafa;
   --lantern-dark-fg-muted: #a1a1aa;
-  --lantern-dark-fg-subtle: #808089;
+  --lantern-dark-fg-subtle: #8e8e97;
   --lantern-dark-surface: #09090b;
   --lantern-dark-surface-raised: #0c0c0e;
   --lantern-dark-surface-sunken: #18181b;
@@ -216,6 +218,7 @@
 /* Light theme — explicit opt-in via `.light`, re-asserting the chain so a
    subtree can force light even under system dark. */
 .light {
+  color-scheme: light;
   --lantern-fg: var(--foreground, var(--lantern-light-fg));
   --lantern-fg-muted: var(--foreground-soft, var(--lantern-light-fg-muted));
   --lantern-fg-subtle: var(--foreground-softest, var(--foreground-softer, var(--lantern-light-fg-subtle)));
@@ -272,6 +275,7 @@
    dark-scoped values win when a flicker dark theme is present, else the dark
    fallbacks apply. */
 .dark {
+  color-scheme: dark;
   --lantern-fg: var(--foreground, var(--lantern-dark-fg));
   --lantern-fg-muted: var(--foreground-soft, var(--lantern-dark-fg-muted));
   --lantern-fg-subtle: var(--foreground-softest, var(--foreground-softer, var(--lantern-dark-fg-subtle)));
@@ -323,6 +327,7 @@
  * preset, which follows the `.dark` class only. */
 @media (prefers-color-scheme: dark) {
   :root:not(.light):where(:not([data-lantern-theme="shadcn"])) {
+    color-scheme: dark;
     --lantern-fg: var(--foreground, var(--lantern-dark-fg));
     --lantern-fg-muted: var(--foreground-soft, var(--lantern-dark-fg-muted));
     --lantern-fg-subtle: var(--foreground-softest, var(--foreground-softer, var(--lantern-dark-fg-subtle)));
@@ -388,7 +393,8 @@
  * semantic tokens onto shadcn's neutral vocabulary — the same values as
  * `shadcn init -p nova` (neutral base, radius 0.625rem), minus the pilot's
  * brand-orange primary: primary stays monochrome here so each app keeps its
- * own brand via `--primary`, exactly like the default theme.
+ * own brand via `--primary`, exactly like the default theme. `--muted-foreground`
+ * and `--destructive` are a step stronger than shadcn's, for 4.5:1 on `--muted`.
  *
  * Both vocabularies are defined: `--background`, `--foreground`, `--card`,
  * … (so shadcn-shaped markup works) and every `--lantern-*` token is
@@ -414,10 +420,10 @@
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
+  --muted-foreground: oklch(0.515 0 0);
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
+  --destructive: oklch(0.565 0.232 27.325);
   --destructive-foreground: oklch(0.985 0 0);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
@@ -440,7 +446,7 @@
   /* ── lantern tokens re-pointed at the shadcn vocabulary ── */
   --lantern-fg: var(--foreground);
   --lantern-fg-muted: var(--muted-foreground);
-  --lantern-fg-subtle: oklch(0.54 0 0);
+  --lantern-fg-subtle: var(--muted-foreground);
   --lantern-surface: var(--background);
   --lantern-surface-raised: var(--card);
   --lantern-surface-sunken: var(--muted);
@@ -499,7 +505,7 @@
   --secondary: oklch(0.269 0 0);
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
+  --muted-foreground: oklch(0.725 0 0);
   --accent: oklch(0.269 0 0);
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
@@ -521,7 +527,6 @@
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
 
-  --lantern-fg-subtle: oklch(0.65 0 0);
   --lantern-accent-soft: color-mix(in oklab, var(--primary) 18%, transparent);
 }
 

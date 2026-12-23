@@ -12,13 +12,17 @@ All notable changes to this project are documented here. The format follows
 - Tokens `--lantern-danger-fg` (now also per mode) and `--lantern-info-fg`: the text on a solid fill.
 
 ### Changed
-- `button`: `color` shows in every variant. An outline or ghost `danger` button has red text; it looked like a neutral one.
+- `button`: `color` shows in every variant. An `outline` or `ghost` `danger` button has red text, and the outline a red border; it looked like a neutral one.
 - `button`: `info` is blue. It used the accent color.
 - `button`: a pressed toggle has a tinted background in every variant. It was only colored text, unreadable on `solid`.
 - Text on a solid `danger` button or badge is dark on a dark theme (3.8:1 before, 5.3:1 now), also in the `shadcn` preset.
 - `button`: a disabled link has no `href`, so a screen reader cannot follow it either. It has `role="link"` instead of `tabindex="-1"`.
 - `button`: `href` is typed `:string`, like `navigate` and `patch`.
 - `button` no longer sets `data-part="button"`.
+- Colors: subtle text (times, row numbers, placeholders, calendar weekdays) is a step stronger: `#696972` in light, `#8e8e97` in dark. It reaches 4.5:1 on hovered and selected rows too.
+- Colors: text in its own color on a tint is mixed towards the text color: soft `badge`, active `navlink`, selected-row count, drop zone, failed log line, tree item and matrix cell. The tints and solid fills are the same.
+- `shadcn` preset: `--muted-foreground` and `--destructive` are a step stronger than shadcn's own, which miss 4.5:1 on `--muted`.
+- The theme sets `color-scheme`, so scrollbars and native controls are dark on a dark page.
 
 ### Fixed
 - `button`: text on a `soft` button, and on a hovered one of any variant, reaches 4.5:1.
@@ -26,6 +30,7 @@ All notable changes to this project are documented here. The format follows
 - `button_group` joins icon buttons, dropdowns and popovers. They kept their round corners.
 - Text and icon buttons side by side in running text line up.
 - A `tooltip` around a button or link is one tab stop, not two.
+- `kbd` `solid`, the Apply and Save buttons of `data_table` and the empty `media_tile` read colors that only the Tailwind file declares. Without it a solid key was black on black.
 
 ## [0.12.0] - 2026-12-22
 
