@@ -76,6 +76,7 @@ defmodule LanternUI do
     table: LanternUI.Components.Table,
     tabs: LanternUI.Components.Tabs,
     select: LanternUI.Components.Select,
+    page: LanternUI.Components.Page,
     pagination: LanternUI.Components.Pagination,
     data_table: LanternUI.Components.DataTable,
     stat: LanternUI.Components.Stat,

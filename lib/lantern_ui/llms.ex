@@ -1,7 +1,8 @@
 defmodule LanternUI.Llms do
   @moduledoc """
   Generates `llms.txt` (compact) and `llms-full.txt` (complete reference) from
-  the component registry, docs, and recipes.
+  the component registry, docs, and recipes. The short one is what an agent needs to choose: which
+  page to start from, what to use for what, and the rules.
 
   Both files are checked in at the package root, shipped in the Hex package,
   and linked from the README. Regenerate with `mix lantern.llms`; CI fails
@@ -10,7 +11,7 @@ defmodule LanternUI.Llms do
   The catalog and attribute tables come from the component registry in `LanternUI` plus
   `Code.fetch_docs/1`, so they cannot rot when components change. The HEEx
   blocks are extracted from `docs/recipes.md` and `docs/components.md` — the same
-  sources the `lantern-recipes` skill and the recipe tests use.
+  sources the recipe tests use.
   """
 
   @doc """
@@ -21,8 +22,8 @@ defmodule LanternUI.Llms do
     recipes = recipes(root)
     version = version()
 
-    short = short_file(version, modules, recipes)
-    full = full_file(version, modules, recipes)
+    short = short_file(version, root)
+    full = full_file(version, root, modules, recipes)
 
     %{short: short, full: full}
   end
@@ -85,7 +86,7 @@ defmodule LanternUI.Llms do
       end
 
     docs = fetch_docs(mod)
-    module_summary = first_sentence(confirmed_moduledoc(mod))
+    module_summary = first_sentence(moduledoc(mod))
 
     %{
       module: mod,
@@ -96,19 +97,25 @@ defmodule LanternUI.Llms do
         |> Enum.reject(fn {_name, _spec, doc} -> is_nil(doc) end)
         |> Enum.sort_by(fn {name, _, _} -> Atom.to_string(name) end)
         |> Enum.map(fn {name, spec, doc} ->
-          prose = first_sentence(doc)
-
-          %{
-            name: Atom.to_string(name),
-            doc: if(prose == "", do: module_summary, else: prose),
-            attrs: Enum.map(spec.attrs, &attr_entry/1),
-            slots: Enum.map(spec.slots, &slot_entry/1)
-          }
+          Map.update!(component_entry(name, spec, doc), :doc, fn prose ->
+            if prose == "", do: module_summary, else: prose
+          end)
         end)
     }
   end
 
-  defp fetch_docs(mod) do
+  @doc false
+  def component_entry(name, spec, doc) do
+    %{
+      name: Atom.to_string(name),
+      doc: first_sentence(doc),
+      attrs: Enum.map(spec.attrs, &attr_entry/1),
+      slots: Enum.map(spec.slots, &slot_entry/1)
+    }
+  end
+
+  @doc false
+  def fetch_docs(mod) do
     case Code.fetch_docs(mod) do
       {:docs_v1, _, _, _, _, _, docs} ->
         for {{:function, name, arity}, _, _, doc, _} <- docs,
@@ -123,7 +130,8 @@ defmodule LanternUI.Llms do
     end
   end
 
-  defp confirmed_moduledoc(mod) do
+  @doc false
+  def moduledoc(mod) do
     case Code.fetch_docs(mod) do
       {:docs_v1, _, _, _, %{"en" => text}, _, _} -> text
       _ -> ""
@@ -245,50 +253,53 @@ defmodule LanternUI.Llms do
   # Rendering
   # ---------------------------------------------------------------------------
 
-  defp short_file(version, modules, recipes) do
+  defp short_file(version, root) do
     """
     # LanternUI #{version} — llms.txt
 
     > Native Phoenix LiveView UI components. Server-rendered HEEx/SVG, themed
     > via CSS variables. No React, no JS UI libraries.
 
-    #{rules_section()}
+    #{pages(root)}
 
-    ## Component catalog
-
-    One line per component: name, then when to use it. Deprecated entries name
-    their replacement. Full attribute tables are in llms-full.txt. The
-    `LanternUI.Agent.*` modules are an optional part: see `LanternUI.Agent`.
-
-    #{catalog_compact(modules)}
-
-    ## Copy-paste recipes
-
-    From docs/recipes.md and docs/components.md (same sources the recipe tests render).
-    Copy these blocks instead of inventing markup.
-
-    #{recipes_section(recipes)}
+    #{rules(root)}
 
     ## Go deeper
 
-    - `llms-full.txt` — every component with attribute/slot tables, values,
-      deprecations, and tokens.
-    - `mix lantern.lint` — fails on every rule above, with did-you-mean hints.
-    - `skills/` — lantern-recipes, phoenix-page-design, lantern-migration,
-      lantern-ui-components. Install with `mix lantern_ui.install_skills`.
-    - `docs/UPGRADING.md` — compatibility notes and migration steps from 0.9.x.
-    - `docs/` — recipes, scale (type + grey roles), behaviours.
+    - `mix lantern.install_skills` — installs the `lantern-page` skill and these rules in an app.
+    - `mix lantern.inventory button card` — prints every attribute, value and slot of a component.
+    - `llms-full.txt` — the same for all components, the recipes, deprecations and tokens.
+    - `docs/recipes.md` — the recipes. `docs/scale.md` — sizes and greys. `docs/behaviours.md` —
+      what works without a hook of your own.
+    - `docs/UPGRADING.md` — what to write instead of what is gone.
     """
   end
 
-  defp full_file(version, modules, recipes) do
+  # The page that an installed skill has as `references/pages.md`.
+  defp pages(root) do
+    root
+    |> Path.join("skills/lantern-page/references/pages.md")
+    |> File.read!()
+    |> String.replace_prefix("# ", "## ")
+    |> String.replace("\n## ", "\n### ")
+    |> String.trim()
+  end
+
+  # The rules that `mix lantern.install_skills` puts in the `AGENTS.md` of an app.
+  defp rules(root) do
+    text = root |> Path.join("priv/AGENTS.md") |> File.read!()
+    [_, rules] = Regex.run(~r/rules:start -->\n(.*)<!-- lantern-ui:rules:end/s, text)
+    String.trim(rules)
+  end
+
+  defp full_file(version, root, modules, recipes) do
     """
     # LanternUI #{version} — llms-full.txt
 
     > Complete model reference. Start with the rules, then the per-module
     > component sections. No React, no JS UI libraries — server-rendered HEEx.
 
-    #{rules_section()}
+    #{rules(root)}
 
     ## Components by module
 
@@ -308,49 +319,6 @@ defmodule LanternUI.Llms do
 
     See `docs/UPGRADING.md` before upgrading an existing app from 0.9.x.
     """
-  end
-
-  defp rules_section do
-    """
-    ## Rules for AI assistants
-
-    1. Never switch to React or a JS component library. Build with LanternUI
-       components in HEEx.
-    2. Grouped lists and group headers are banned. One flat list: a status
-       column on each row, rows ordered by status then recency, counts in the
-       rows or in filter chips. Whatever a group header would have said stays
-       visible per row or in the chips.
-    3. Never hand-roll a table or button element where a component exists:
-       table/1, data_table/1 for tables; button/1
-       (size="icon" for icon-only) or dialog action slots for buttons.
-    4. Never use palette color classes (red-500, slate-200) or hex-in-class
-       (bg-[#fff]). Use semantic tokens: text-foreground, -soft, -softest,
-       text-muted-foreground, text-danger, bg-success, and friends.
-    5. Never use arbitrary pixel values (text-[11px], w-[320px]). Dense chrome
-       is text-meta (11px), text-caption (12px), text-mono-meta. The
-       text-foreground-softer alias is deprecated; use text-foreground-soft.
-    6. Copy the recipe HEEx below wherever a recipe fits. Never hand-roll
-       rows, glyphs, rings, or rails.
-    7. Page layout: title and actions live in the breadcrumb bar; no tabs as a
-       default grouping mechanism; data_table fill only inside a bounded-height
-       parent; row click opens the record's own route; disable checkboxes when
-       there is no bulk action.
-    8. Run `mix lantern.lint` on new code. Unknown component or attribute
-       names get a did-you-mean hint — trust it over a guess.
-    """
-  end
-
-  defp catalog_compact(modules) do
-    modules
-    |> Enum.map(fn %{module: mod, components: components} ->
-      rows =
-        components
-        |> Enum.map(fn %{name: name, doc: doc} -> "- `#{name}/1` — #{doc}" end)
-        |> Enum.join("\n")
-
-      "### #{inspect(mod)}\n\n#{rows}"
-    end)
-    |> Enum.join("\n\n")
   end
 
   defp modules_section(modules) do
@@ -467,8 +435,7 @@ defmodule LanternUI.Llms do
     #{confusables}
 
     Not duplicates, do not merge: table/1 vs data_table/1 vs list_row/1
-    are tiers (plain table, full list machinery, small index: see the page
-    design skill); modal/1 vs alert_dialog/1 vs sheet/1 are purposes
+    are tiers (plain table, full list machinery, small index); modal/1 vs alert_dialog/1 vs sheet/1 are purposes
     (general dialog, destructive confirm, edge panel); progress/1 covers bar
     and ring via shape; tabs_list/1 covers segmented via variant.
     """

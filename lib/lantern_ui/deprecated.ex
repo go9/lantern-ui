@@ -92,12 +92,19 @@ defmodule LanternUI.Deprecated do
         evidence: "the same button with a list as dropdown/1; it takes the same items"
       },
       %{
+        component: :page_heading,
+        replacement: "title and actions of page_shell",
+        since: "0.13",
+        removed_in: "1.0",
+        evidence: "repeats in the body the title that page_shell already shows"
+      },
+      %{
         component: :page_header,
         replacement: "<.page_shell>",
         since: "0.10",
         removed_in: "1.0",
         evidence:
-          "shell contract 0.10: page_header draws a second visible title row under the breadcrumb; page_shell makes the breadcrumb the one title (docs/recipes.md Block 1)"
+          "shell contract 0.10: page_header draws a second visible title row under the breadcrumb; page_shell makes the breadcrumb the one title"
       }
     ]
   end

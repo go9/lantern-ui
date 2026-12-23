@@ -1057,12 +1057,17 @@ defmodule LanternUI.LayoutTest do
     end
   end
 
-  describe "page_shell/1 layout=\"strip\" (opt-in)" do
-    test "the default layout keeps the stacked topline and no strip marker" do
+  describe "page_shell/1 layouts" do
+    test "layout=\"stacked\" keeps the topline and has no strip" do
       html =
         render(fn assigns ->
           ~H"""
-          <Layout.page_shell id="stacked" title="Stacked" breadcrumbs={[%{label: "Home", navigate: "/"}]}>
+          <Layout.page_shell
+            id="stacked"
+            layout="stacked"
+            title="Stacked"
+            breadcrumbs={[%{label: "Home", navigate: "/"}]}
+          >
             Body
           </Layout.page_shell>
           """
@@ -1080,7 +1085,6 @@ defmodule LanternUI.LayoutTest do
           ~H"""
           <Layout.page_shell
             id="inv"
-            layout="strip"
             title="Inventory"
             breadcrumbs={[%{label: "Workspace", navigate: "/workspace"}, %{label: "Items", href: "/items"}]}
             actions={[%{id: "create", label: "Create", priority: 1}]}
@@ -1103,7 +1107,7 @@ defmodule LanternUI.LayoutTest do
       assert length(Floki.find(doc, "h1[data-page-title]")) == 1
       assert [_] = Floki.find(strip, "[data-page-actions]")
       assert [_] = Floki.find(strip, ".lui-action-bar-notice")
-      assert Floki.find(strip, "[data-page-actions] .lui-action-bar-menu") != []
+      assert Floki.find(strip, "[data-page-actions] .lui-action-bar-action") != []
 
       assert Floki.find(doc, "[data-page-shell][data-page-layout='strip'][data-page-has-actions]") !=
                []

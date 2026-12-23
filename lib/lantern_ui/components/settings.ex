@@ -4,8 +4,7 @@ defmodule LanternUI.Components.Settings do
   its fields), `settings_form/1` (a section that saves on its own), `setting/1` (one row that
   saves at once) and `danger_zone/1` with `danger_zone_item/1`.
 
-  Render the page inside `page_shell/1`, which owns the `h1`; the page's own heading
-  is an `h2`. Sections are divided by a line, not boxed. Give each form one Save,
+  Render the page inside `page_shell/1`, which shows the title. Sections are divided by a line, not boxed. Give each form one Save,
   never a Save beside a single field.
   """
   use Phoenix.Component
@@ -16,27 +15,28 @@ defmodule LanternUI.Components.Settings do
   alias LanternUI.Shared
 
   @doc """
-  The page: a heading, then sections one under another.
+  The page: sections one under another.
 
-      <.settings_page title="Account" subtitle="Your profile and preferences.">
-        <:tabs>
-          <.tabs_list active_tab={@tab} aria-label="Settings">
-            <:tab name="general" patch={~p"/settings"}>General</:tab>
-            <:tab name="billing" patch={~p"/settings?tab=billing"}>Billing</:tab>
-          </.tabs_list>
-        </:tabs>
-        <.settings_section title="Address">acme.example.com</.settings_section>
-      </.settings_page>
+      <.page_shell id="settings" title="Settings">
+        <.settings_page layout="stacked">
+          <.settings_section title="Address">acme.example.com</.settings_section>
+        </.settings_page>
+      </.page_shell>
 
-  For large, separate areas, `:nav` lists them beside the sections:
+  When there are too many for one page, `:nav` lists the areas beside them, each with its own
+  address:
 
-      <.settings_page layout="stacked" title="Settings">
+      <.settings_page layout="stacked">
         <:nav patch={~p"/settings"} active>General</:nav>
         <:nav patch={~p"/settings/members"}>Members</:nav>
         <.settings_section title="Address">acme.example.com</.settings_section>
       </.settings_page>
   """
-  attr(:title, :string, required: true, doc: "Page heading.")
+  attr(:title, :string,
+    default: nil,
+    doc: "A heading, for a page without `page_shell/1`, which already shows its title."
+  )
+
   attr(:subtitle, :string, default: nil, doc: "One supporting line under the title.")
 
   attr(:layout, :string,
@@ -59,7 +59,7 @@ defmodule LanternUI.Components.Settings do
   slot(:actions, doc: "Right-side page actions (rarely needed: sections own their Save).")
 
   slot(:tabs,
-    doc: "A `tabs_list` for related settings groups (patch tabs keep state in the URL)."
+    doc: "A `tabs_list` for views of one area. The areas themselves go in `:nav`."
   )
 
   slot :nav,
@@ -88,9 +88,9 @@ defmodule LanternUI.Components.Settings do
       data-has-nav={@nav != [] && "true"}
       {@rest}
     >
-      <header class="lui-settings-page-header">
+      <header :if={@title || @subtitle || @actions != []} class="lui-settings-page-header">
         <div class="lui-settings-page-text">
-          <h2 class="lui-settings-page-title">{@title}</h2>
+          <h2 :if={@title} class="lui-settings-page-title">{@title}</h2>
           <p :if={@subtitle} class="lui-settings-page-subtitle">{@subtitle}</p>
         </div>
         <div :if={@actions != []} class="lui-settings-page-actions">{render_slot(@actions)}</div>

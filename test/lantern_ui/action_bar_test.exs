@@ -64,8 +64,14 @@ defmodule LanternUI.ActionBarTest do
         render(fn assigns ->
           ~H"""
           <div>
-            <ActionBar.action_bar id="left" actions={[%{id: "edit", label: "Edit"}]} />
-            <ActionBar.action_bar id="right" actions={[%{id: "edit", label: "Edit"}]} />
+            <ActionBar.action_bar
+              id="left"
+              actions={[%{id: "edit", label: "Edit"}, %{id: "copy", label: "Copy"}]}
+            />
+            <ActionBar.action_bar
+              id="right"
+              actions={[%{id: "edit", label: "Edit"}, %{id: "copy", label: "Copy"}]}
+            />
           </div>
           """
         end)
@@ -77,11 +83,34 @@ defmodule LanternUI.ActionBarTest do
       assert length(Floki.find(doc, "#right-action-ZWRpdA-menu")) == 1
     end
 
+    test "one action has no menu that repeats it, unless it is only in the menu" do
+      html =
+        render(fn assigns ->
+          ~H"""
+          <div>
+            <ActionBar.action_bar id="one" actions={[%{id: "edit", label: "Edit"}]} />
+            <ActionBar.action_bar
+              id="hidden"
+              actions={[%{id: "edit", label: "Edit", promotable: false}]}
+            />
+          </div>
+          """
+        end)
+
+      doc = Floki.parse_fragment!(html)
+      assert length(Floki.find(doc, "#one-action-ZWRpdA-inline")) == 1
+      assert Floki.find(doc, "#one [role='menu']") == []
+      assert length(Floki.find(doc, "#hidden [role='menuitem']")) == 1
+    end
+
     test "encodes unusual descriptor ids in the bar-prefixed DOM ids" do
       html =
         render(fn assigns ->
           ~H"""
-          <ActionBar.action_bar id="safe-actions" actions={[%{id: "delete:item", label: "Delete"}]} />
+          <ActionBar.action_bar
+            id="safe-actions"
+            actions={[%{id: "delete:item", label: "Delete"}, %{id: "copy", label: "Copy"}]}
+          />
           """
         end)
 

@@ -4,7 +4,8 @@ defmodule LanternUI.Lint do
   palette colors, page-local greys, banned grouped-list markup, hand-rolled
   tables/buttons/form controls, repeated page shells within one route region
   (see `single_page_shell`), deprecated components, and unknown component/attr
-  names with "did you mean" hints. Used by `mix lantern.lint`.
+  names with "did you mean" hints, and what `LanternUI.Lint.PageRules` finds in
+  how a page is put together. Used by `mix lantern.lint`.
   """
 
   @extensions MapSet.new(~w(.ex .exs .heex))
@@ -110,11 +111,13 @@ defmodule LanternUI.Lint do
   # Rule-scoped allowlist: `%{"hand_button" => ["lib/vendor/**"]}` skips one
   # rule in vendored/component-internal files without blinding the other
   # rules there. Unknown rule names are ignored.
-  @configurable_rules ~w(arbitrary_text_size arbitrary_box palette_color hex_color group_band hand_table hand_button hand_input single_page_shell deprecated_component unknown_component unknown_attr)
+  @configurable_rules ~w(arbitrary_text_size arbitrary_box palette_color hex_color group_band hand_table hand_button hand_input single_page_shell deprecated_component unknown_component unknown_attr title_twice card_in_card solid_buttons form_without_id toggle_click)
 
   defp allow_rules(raw) when is_map(raw) do
     Map.new(@configurable_rules, fn rule ->
-      {String.to_atom(rule), List.wrap(raw[rule])}
+      # Phoenix generates `core_components.ex`, and its generators call it.
+      own = if String.starts_with?(rule, "hand_"), do: ["**/core_components.ex"], else: []
+      {String.to_atom(rule), own ++ List.wrap(raw[rule])}
     end)
   end
 
@@ -356,7 +359,16 @@ defmodule LanternUI.Lint do
       hand_input_findings(rel, source, lines, config) ++
       hand_table_findings(rel, source, lines, config) ++
       single_page_shell_findings(rel, source, lines, config) ++
+      page_findings(rel, source, lines, config) ++
       unknown_attr_findings(rel, source, lines, inv, config)
+  end
+
+  defp page_findings(rel, source, lines, config) do
+    for {rule, offset, match} <- LanternUI.Lint.PageRules.findings(source, rel),
+        not rule_skipped?(config, rel, rule),
+        finding <- finding_at(rel, source, lines, offset, match, rule) do
+      finding
+    end
   end
 
   # One page identity per route: a file that renders two `<.page_shell>` shows two
@@ -492,8 +504,9 @@ defmodule LanternUI.Lint do
     end
   end
 
+  @doc false
   # The opening tag starting at `start`, up to the first `>` outside braces and quotes.
-  defp open_tag(source, start) do
+  def open_tag(source, start) do
     rest = binary_part(source, start, byte_size(source) - start)
     binary_part(rest, 0, scan_close(rest, 0, 0, nil))
   end
@@ -664,6 +677,26 @@ defmodule LanternUI.Lint do
 
   defp hint(:single_page_shell, _match) do
     "one <.page_shell> per page; a second one adds a second breadcrumb row and title"
+  end
+
+  defp hint(:title_twice, _match) do
+    "the title is already in page_shell; leave it out here"
+  end
+
+  defp hint(:card_in_card, _match) do
+    "a card inside a card; use page_section for one of the two, or plain content"
+  end
+
+  defp hint(:solid_buttons, _match) do
+    "a view has one solid button, its main action; leave variant out on the others"
+  end
+
+  defp hint(:form_without_id, _match) do
+    "give the form an id; without it LiveView loses what was typed when it reconnects"
+  end
+
+  defp hint(:toggle_click, _match) do
+    "only shows or hides something; do it in the browser with JS.toggle/1 or open_dialog/1, or keep it in the address"
   end
 
   defp allowed?(rel, allows), do: Enum.any?(allows, &path_match?(rel, &1))

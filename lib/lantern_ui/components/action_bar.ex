@@ -140,7 +140,8 @@ defmodule LanternUI.Components.ActionBar do
           </span>
         </div>
 
-        <div class="lui-action-bar-menu">
+        <%!-- One action that is always inline needs no menu that repeats it. --%>
+        <div :if={length(@menu_actions) > 1 or @inline_actions == []} class="lui-action-bar-menu">
           <Dropdown.dropdown id={@menu_id} placement="bottom-end">
             <:toggle>
               <Button.button

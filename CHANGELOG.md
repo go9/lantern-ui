@@ -56,6 +56,9 @@ All notable changes to this project are documented here. The format follows
 - `button`, items of a `dropdown` and `switch`: `disabled_reason` says why it is off.
 - `checkbox`: a dash when only some of its list is on.
 - `data-lantern-list-nav="page"`: `j` and `k` work from anywhere on the page.
+- `mix lantern.gen.page` writes a page to start from, with a test: a list, a detail page, settings or a dashboard.
+- `mix lantern.inventory` lists the components of your app and those of Lantern in `COMPONENTS.md`, and prints one in full. `--check` is for CI.
+- `mix lantern.lint` finds a title that is there twice, a card in a card, two solid buttons in one view, a form without an `id`, and a click that only shows or hides something.
 
 ### Changed
 - `button`: `color` shows in every variant. An `outline` or `ghost` `danger` button has red text, and the outline a red border; it looked like a neutral one.
@@ -106,6 +109,12 @@ All notable changes to this project are documented here. The format follows
 - `pagination` works without JavaScript, and shows "3 of 20" on a phone.
 - `settings_form` needs an `id`.
 - The shipped CSS is minified, a third smaller. A patch that searches its text no longer finds it.
+- `page_shell` has one solid row by default. `layout="stacked"` keeps the two rows.
+- One skill, `lantern-page`, replaces `phoenix-page-design` and `lantern-recipes`. `mix lantern.install_skills` installs it for Claude and for other agents.
+- `llms.txt` starts with how to choose a page and its parts. The attributes of every component are in `llms-full.txt`.
+- `data_table`: a `:tab` replaces only the filters on the fields that the tabs use, and the others stay.
+- `action_bar` and `page_shell` with one action have no "…" menu.
+- `settings_page` needs no `title`, because `page_shell` shows it.
 
 ### Deprecated
 - `area_chart` and `line_chart`: use `time_series_chart`. `alert` `hide_close`, `stat_card` `href` inside the app, `sparkline` `color` and the chart's `select_event` and `hover_event` also warn; `docs/UPGRADING.md` says what to write.
@@ -113,6 +122,7 @@ All notable changes to this project are documented here. The format follows
 - `select`: `controlled`, `include_hidden` and `search_threshold`.
 - `sortable` `event`: use `on_drop`. `message` `tone`: use `color`. Atoms where a string is documented.
 - `topology_svg`: use `flow_canvas`, which finds the columns itself and also draws lines that go back.
+- `page_heading`: use the title of `page_shell`. `mix lantern_ui.install_skills`: use `mix lantern.install_skills`; the old name goes in 0.14.
 
 ### Removed
 - `bar_chart`, `chart_settings`, `kbd_group`, and the hooks `ChartHover` and `LineHover`. See `docs/UPGRADING.md`.
@@ -123,6 +133,7 @@ All notable changes to this project are documented here. The format follows
 - `<.input>` with the types `switch`, `radio` and `slider`, which rendered a text box, raises.
 - `completed` and `scope` on `progress`, `label_position` on `timeline_item`, and `optimistic` on `sortable`. See `docs/UPGRADING.md`.
 - `controlled` on `accordion` and `tabs_list`, `animation_duration`, and the hook `LanternPagination`. See `docs/UPGRADING.md`.
+- `docs/page-recipes.md`, and the dashboard, index, detail and settings blocks. See `docs/UPGRADING.md`.
 
 ### Fixed
 - `button`: text on a `soft` button, and on a hovered one of any variant, reaches 4.5:1.

@@ -31,10 +31,6 @@ smaller library to learn and to download.
 | `<.topology_svg>` | `<.flow_canvas>`. Its `edges` take `source` and `target`, `on_select` sends `id`, and a node's state goes in the `:node` slot |
 | `<.matrix_table>`, `<.matrix_row>`, `<.matrix_cell>` | `<.table>` with a `<.badge>` in each cell; an empty cell is a `<.button size="icon" variant="ghost" label="Add …">` |
 | `<.funnel_line>` with `<:stage>` | `<.tabs_list variant="segmented">` with the count in each tab's text |
-| `<.page_container>`, `<.page_heading>` | `<.page_shell title="…">` with the actions in it, or `<.settings_page>`; the width is one line of your own CSS |
-| `<.page_section title="…">` | `<.card title="…">`, or a heading in a `<.stack>` |
-| `<.index_toolbar>` | the search, filters and `:actions` of `<.data_table>`, or your own row |
-| `<.detail_layout>` with `<:rail>` | `<.side_panel>` next to the content |
 | `<.icon_button label="Filter" kbd="F">` | `<.button size="icon" variant="ghost" label="Filter" kbd="F">` |
 | `<.segmented value={@scope} label="View">` with `<:segment value="all">` | `<.tabs_list variant="segmented" active_tab={@scope} aria-label="View">` with `<:tab name="all">`; the event has `"tab"` instead of `"segment"` |
 | `<.progress_ring value={7} max={19}>` | `<.progress shape="ring" value={7} max={19}>` |
@@ -51,6 +47,21 @@ smaller library to learn and to download.
 | `<.run_glyph>`, `<.sync_glyph>`, `<.source_glyph>`, `<.state_glyph kind="…">` | `<.badge>` or `<.icon>` with the word next to it |
 | `<.status_glyph status="selected_for_dev">` | `<.status_glyph status="todo">`, which looks the same |
 | `LanternUI.Components.StateGlyph`, `only: [:state_glyph]`, `.lui-state-glyph` | `LanternUI.Components.StatusGlyph`, `only: [:status_glyph]`, `.lui-status-glyph` and `.lui-priority-glyph` |
+
+### Pages, and what agents read
+
+| Before | Now |
+|---|---|
+| `mix lantern_ui.install_skills` | `mix lantern.install_skills`. The old name works in 0.13 and warns, then it goes. It installs one skill, `lantern-page`, in `.claude/skills` and `.agents/skills`, and fails when your `AGENTS.md` or `CLAUDE.md` names a skill that is not there |
+| the skills `phoenix-page-design` and `lantern-recipes` | `lantern-page`. Delete the two folders |
+| the table of all components in `AGENTS.md` | `mix lantern.inventory` writes `COMPONENTS.md`: your own components, then those of Lantern |
+| `docs/page-recipes.md`, and the dashboard, index, detail and settings blocks | `mix lantern.gen.page` writes these pages |
+| `<.page_heading title="Orders">` | nothing: `title` of `page_shell` is the title. It still works and warns until 1.0 |
+| `<.page_shell>` without `layout` has two rows, the trail and a floating row of actions | it has one solid row, with the trail on the left and the actions on the right (`layout="strip"`, which you can now leave out). Write `layout="stacked"` to keep the old header |
+| `title` of `settings_page` | optional. Leave it out when `page_shell` has the same title |
+| a `:tab` of `data_table` replaces every filter | it replaces the filters on the fields that the tabs use. The others stay, and the open tab has no chip that repeats it |
+| an `action_bar` or `page_shell` with one action has a "…" menu | it has none; the action is always there |
+| `mix lantern.lint` | it also finds a title that is there twice, a card in a card, two solid buttons, a form without an `id`, and a click that only shows or hides something. `allow_rules` in `.lantern-lint.json` turns a rule off for a file |
 
 ### Badges, alerts, cards and the other basics
 

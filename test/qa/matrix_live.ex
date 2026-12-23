@@ -238,6 +238,7 @@ defmodule LanternUI.QA.MatrixLive do
     <div style="background:var(--lantern-surface);color:var(--lantern-fg);">
       <.page_shell
         id="qa-page-shell"
+        layout="stacked"
         title="Inventory"
         breadcrumbs={[
           %{label: "Workspace", navigate: "/workspace"},
@@ -341,6 +342,7 @@ defmodule LanternUI.QA.MatrixLive do
       <:sidebar><.nav_item label="Inventory" navigate="/qa" /></:sidebar>
       <.page_shell
         id="qa-app-page-shell"
+        layout="stacked"
         title="Inventory"
         actions={qa_actions()}
         notice={%{id: "sync", tone: "info", title: "Sync complete", body: "All records are current."}}

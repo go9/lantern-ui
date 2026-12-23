@@ -344,7 +344,7 @@ defmodule LanternUI.DataTableTest do
       assert Floki.attribute(doc, "[data-part=search]", "aria-label") == ["Search…"]
     end
 
-    test "a tab replaces the filters and keeps the search" do
+    test "a tab replaces the filters on its fields and keeps the others and the search" do
       tabs = [
         entry(:tab, [label: "All", count: 100], fn _ -> nil end),
         entry(:tab, label: "Admins", count: 3, filters: [%{field: "role", value: "admin"}])
@@ -352,24 +352,38 @@ defmodule LanternUI.DataTableTest do
 
       doc =
         doc(
-          meta: meta(by([filter("role", "admin"), filter("name", "a", "ilike")])),
+          meta:
+            meta(by([filter("role", "admin"), filter("team", "x"), filter("name", "a", "ilike")])),
           search_field: :name,
           tab: tabs
         )
 
-      # The number under the table already says 100.
-      assert text(doc, "#t-tabs [role=radio]") == ["All", "Admins 3"]
+      assert text(doc, "#t-tabs [role=radio]") == ["All 100", "Admins 3"]
+      # The open tab already says the role.
+      assert text(doc, ".lui-dt-chip") == ["team: x"]
       assert Floki.attribute(doc, "#t-tabs", "aria-label") == ["Quick filters"]
       assert Floki.attribute(doc, "#t-tabs [role=radio]", "aria-checked") == ["false", "true"]
       assert Floki.attribute(doc, "#t-tabs [role=radio]", "tabindex") == ["-1", "0"]
       [all, admins] = Floki.attribute(doc, "#t-tabs a", "href")
       assert %{"filters" => filters} = query(all)
-      assert Map.values(filters) == [filter("name", "a", "ilike")]
+      assert Map.values(filters) == [filter("team", "x"), filter("name", "a", "ilike")]
       assert %{"filters" => filters} = query(admins)
-      assert Map.values(filters) == [filter("role", "admin"), filter("name", "a", "ilike")]
+
+      assert Map.values(filters) == [
+               filter("role", "admin"),
+               filter("team", "x"),
+               filter("name", "a", "ilike")
+             ]
 
       doc = doc(tab: tabs)
       assert Floki.attribute(doc, "#t-tabs [role=radio]", "aria-checked") == ["true", "false"]
+      # The number under the table already says 100.
+      assert text(doc, "#t-tabs [role=radio]") == ["All", "Admins 3"]
+
+      # No tab has this role, so it needs its chip.
+      doc = doc(meta: meta(by([filter("role", "owner")])), tab: tabs)
+      assert Floki.attribute(doc, "#t-tabs [role=radio]", "aria-checked") == ["false", "false"]
+      assert text(doc, ".lui-dt-chip") == ["role: owner"]
     end
 
     test "a tab is on only when its operators are the current ones too" do

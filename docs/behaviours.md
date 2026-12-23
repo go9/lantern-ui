@@ -122,7 +122,8 @@ renders a Zag widget.
 
 `action_bar/1` and `page_shell/1` show the most important actions as buttons and list every
 action in the "More" menu. The server renders three buttons at most; container queries hide the
-third below 1100px and the second below 740px, by the width of the bar, not of the window.
+third below 1100px and the second below 740px, by the width of the bar, not of the window. One
+action on its own is a button and has no menu.
 Action ids must be unique within a bar: a duplicate raises
 `ArgumentError`. An action without an id (or with an empty one) is named
 `action-N` by its position. The raw id is kept in `data-action-id`. The DOM id is
@@ -162,19 +163,18 @@ to tear down on any redirect.
 </.page_shell>
 ```
 
-## Page layouts: stacked and strip
+## Page layouts: strip and stacked
 
-`page_shell/1` has two layouts, chosen by `layout` (default `"stacked"`).
-`"stacked"` renders the breadcrumb topline, then the floating action row. Both
-rows are sticky under the app bar, and the floating row stays transparent. This is
-the 0.10 markup.
-
-`layout="strip"` renders one row instead: the trail on the left, then the notice
+`page_shell/1` renders one row, the strip: the trail on the left, then the notice
 and the actions on the right. The row has a solid surface and a bottom hairline. It
 is sticky at `--lui-shell-appbar-offset` and is `--lui-strip-h` tall. Inside
 `app_shell` the strip bleeds to the main column's edges. The page's sticky table
 headers sit below it, and the strip is never covered by the app bar. The strip
 keeps one `h1`, one trail and one actions region, and it is `display: none` in print.
+
+`layout="stacked"` is the older header, and it was the default before 0.13: the
+breadcrumb topline, then the floating action row. Both rows are sticky under the app
+bar, and the floating row stays transparent.
 
 - Trail: at strip widths of 40rem and below, only the back crumb and the current
   page show. The other ancestors move to a `…` menu, whose trigger is labelled by
@@ -205,7 +205,7 @@ markup is the 0.10 markup.
     <span class="lui-brand-name">Acme workspace</span>
   </:sidebar_header>
   <:sidebar>...</:sidebar>
-  <.page_shell id="inventory" layout="strip" title="Inventory" breadcrumbs={@crumbs} actions={@actions}>
+  <.page_shell id="inventory" title="Inventory" breadcrumbs={@crumbs} actions={@actions}>
     ...
   </.page_shell>
 </.app_shell>
