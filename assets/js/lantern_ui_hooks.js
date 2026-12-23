@@ -3966,6 +3966,8 @@ const LanternTree = {
   syncTabindex({ restore } = {}) {
     const items = this.visibleItems()
     if (items.length === 0) return
+    // The server's tab stop for a tree with no current item; the items take over.
+    this.el.removeAttribute("tabindex")
     const fromFocus = this.itemFrom(this.el.ownerDocument.activeElement)
     const focused = restore && items.includes(fromFocus) ? fromFocus : null
     const current = items.find((el) => el.getAttribute("aria-current") === "true")

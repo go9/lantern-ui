@@ -65,12 +65,29 @@ defmodule LanternUI.Components.Tree do
   )
 
   slot(:empty,
-    doc: "Empty state. Rendered as a non-treeitem child; omit when the tree has items."
+    doc:
+      "Shown instead of the tree, since a tree must have items. " <>
+        "Pass it only when there are none: `<:empty :if={@files == []}>`."
   )
 
   @doc """
-  Accessible nested tree for environments and source choosers.
+  Renders the tree. Without an `:empty` slot, give it at least one item.
+
+      <.tree :let={t} id="files" label="Files" current_id="readme" expanded_ids={["lib"]}>
+        <.tree_item tree={t} id="lib" label="lib">
+          <.tree_item tree={t} id="app" label="app.ex" />
+        </.tree_item>
+        <.tree_item tree={t} id="readme" label="README.md" />
+      </.tree>
   """
+  def tree(%{empty: [_ | _]} = assigns) do
+    ~H"""
+    <div id={@id} class={Class.merge(["lui-tree lui-tree-empty", @class])} {@rest}>
+      {render_slot(@empty)}
+    </div>
+    """
+  end
+
   def tree(assigns) do
     assigns =
       assign(assigns, :state, %{
@@ -86,6 +103,7 @@ defmodule LanternUI.Components.Tree do
       class={Class.merge(["lui-tree", @class])}
       role="tree"
       aria-label={@label}
+      tabindex={!@state.current_id && "0"}
       phx-hook="LanternTree"
       phx-mounted={
         JS.ignore_attributes(["tabindex", "aria-selected"], to: {:inner, "[data-part=\"item\"]"})
@@ -94,9 +112,6 @@ defmodule LanternUI.Components.Tree do
       data-on-toggle={@on_toggle}
       {@rest}
     >
-      <li :if={@empty != []} role="none" class="lui-tree-empty">
-        {render_slot(@empty)}
-      </li>
       {render_slot(@inner_block, @state)}
     </ul>
     """
@@ -129,7 +144,14 @@ defmodule LanternUI.Components.Tree do
   slot(:inner_block, doc: "Child `tree_item/1` nodes. Presence makes this a parent.")
 
   @doc """
-  One node in a tree. Nest `tree_item/1` children to build parentage.
+  Renders one node. Nested `tree_item/1` children make it a folder.
+
+      <.tree :let={t} id="services" label="Services">
+        <.tree_item tree={t} id="api" label="api" state="error">
+          <:icon><.icon name="folder" /></:icon>
+          <:trailing>Failed</:trailing>
+        </.tree_item>
+      </.tree>
   """
   def tree_item(assigns) do
     %{id: id, tree: tree, __changed__: changed} = assigns
