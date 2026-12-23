@@ -125,7 +125,8 @@ defmodule LanternUI do
     collapsible: LanternUI.Components.Collapsible,
     copy_button: LanternUI.Components.CopyButton,
     shortcut: LanternUI.Components.Shortcut,
-    tags_input: LanternUI.Components.TagsInput
+    tags_input: LanternUI.Components.TagsInput,
+    file_upload: LanternUI.Components.FileUpload
   }
 
   @doc false

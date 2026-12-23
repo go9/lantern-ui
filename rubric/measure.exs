@@ -84,6 +84,7 @@ defmodule Rubric.Measure do
       {"tree", 20, one_item: %{n: "two"}},
       {"copy_button", 0, value: %{n: "two"}},
       {"tags_input", 0, value: %{n: "two"}},
+      {"file_upload", 0, label: %{n: "two"}},
       {"shortcut", 0, value: %{n: "two"}},
       {"collapsible", 0, header: %{n: "two"}, open: %{on: true}},
       {"relative_time", 0, datetime: %{date: ~D[2026-12-02]}}
@@ -341,6 +342,16 @@ defmodule Rubric.Measure do
 
   defp html("tags_input", assigns),
     do: ~H|<.tags_input name="tags" label="Tags" value={["bug", @n]} />|
+
+  defp html("file_upload", assigns) do
+    ~H"""
+    <.file_upload
+      upload={%Phoenix.LiveView.UploadConfig{name: :f, ref: "f-ref"}}
+      on_cancel="x"
+      label={@n}
+    />
+    """
+  end
 
   defp html("shortcut", assigns), do: ~H|<.shortcut id="sc" key="c" phx-value-n={@n} />|
   defp html("copy_button", assigns), do: ~H|<.copy_button id="cb" value={@n} />|

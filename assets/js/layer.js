@@ -70,6 +70,11 @@ export function keyIsFree(e, el) {
   if (e.defaultPrevented || e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return false
   const taker = e.composedPath()[0].closest?.(TAKES_KEYS)
   if (taker && !taker.contains(el)) return false
+  return isReachable(el)
+}
+
+// Whether `el` is not behind something that is open on top of the page.
+export function isReachable(el) {
   const modals = [...document.querySelectorAll('[aria-modal="true"]')].filter((m) => m.checkVisibility?.() !== false)
   return [topLayer(), ...modals].every((layer) => !layer || layer.dataset.modal === "false" || layer.contains(el))
 }

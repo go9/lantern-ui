@@ -73,6 +73,13 @@ defmodule LanternUI.GeneratedIdTest do
       <section data-case="tags input">
         <.tags_input name="t" label={"T #{@tick}"} value={["#{@tick}"]} />
       </section>
+      <section data-case="file upload">
+        <.file_upload
+          upload={%Phoenix.LiveView.UploadConfig{name: :f, ref: "f-ref"}}
+          on_cancel="tick"
+          label={"F #{@tick}"}
+        />
+      </section>
       <section data-case="stat">
         <.stat_grid>
           <:stat label={"S #{@tick}"} value={@tick} sparkline_series={[1, 2, @tick]} />

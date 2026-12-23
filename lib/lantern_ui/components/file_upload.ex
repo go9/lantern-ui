@@ -1,0 +1,192 @@
+defmodule LanternUI.Components.FileUpload do
+  @moduledoc """
+  A drop area and a row per file, for an upload from `Phoenix.LiveView.allow_upload/3`.
+
+  People drop files on it, choose them, or paste them anywhere on the page. With more areas on
+  a page, a paste goes to the one people are at, or else to the first. A row shows how far
+  its file is and what went wrong. After a broken connection, one button tries the same file again.
+  """
+  use Phoenix.Component
+
+  alias LanternUI.Class
+  alias LanternUI.Components.Button
+  alias LanternUI.Components.Form
+  alias LanternUI.Components.Icon
+  alias LanternUI.Components.Progress
+
+  @doc """
+  Goes in a form with a `phx-change`, as `live_file_input` does:
+
+      <.form for={@form} phx-change="validate" phx-submit="save">
+        <.file_upload upload={@uploads.photos} on_cancel="cancel-upload" label="Photos" />
+      </.form>
+
+  `on_cancel` gets the ref of the file in `"ref"`:
+
+      def handle_event("cancel-upload", %{"ref" => ref}, socket) do
+        {:noreply, cancel_upload(socket, :photos, ref)}
+      end
+
+  It sends that event before it tries a file again too. That works for uploads to another server
+  (`:external`) and for a writer that failed.
+
+  The texts for errors are in English. Give your own, also for the errors of a `:validator`:
+
+      <.file_upload
+        upload={@uploads.photos}
+        on_cancel="cancel-upload"
+        error_text={&if(&1 == :too_large, do: "Choose a photo under 8 MB.")}
+      />
+  """
+  attr(:upload, Phoenix.LiveView.UploadConfig, required: true, doc: "One of `@uploads`.")
+
+  attr(:on_cancel, :any,
+    required: true,
+    doc: "Event name, or a `JS.push/2`, for the button that takes a file away."
+  )
+
+  attr(:id, :string, default: nil, doc: "DOM id. From the upload, when left out.")
+  attr(:label, :string, default: nil, doc: "Label above the area.")
+
+  attr(:help_text, :string,
+    default: nil,
+    doc: "Line in the area. The types and size of `allow_upload/3`, when left out."
+  )
+
+  attr(:error_text, :any,
+    default: nil,
+    doc: "Function from an error, such as `:too_large`, to text. On `nil` the own text shows."
+  )
+
+  attr(:disabled, :boolean, default: false, doc: "Takes no more files.")
+  attr(:class, :any, default: nil, doc: "Extra classes.")
+  attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
+  slot(:inner_block, doc: "Text in the area, in place of “Drop files here, or choose”.")
+
+  def file_upload(assigns) do
+    upload = assigns.upload
+    text = &error_text(&1, assigns.error_text)
+
+    assigns =
+      assign(assigns,
+        files: for(entry <- upload.entries, do: {entry, upload_errors(upload, entry)}),
+        errors: upload |> upload_errors() |> Enum.map(text),
+        text: text
+      )
+
+    ~H"""
+    <div
+      id={@id || "#{@upload.ref}-upload"}
+      class={Class.merge(["lui-field lui-file-upload", @class])}
+      phx-hook="LanternFileUpload"
+      phx-drop-target={@upload.ref}
+      {@rest}
+    >
+      <Form.label :if={@label} for={@upload.ref}>{@label}</Form.label>
+      <label class="lui-drop-zone">
+        <.live_file_input upload={@upload} class="lui-sr-only" disabled={@disabled} />
+        <Icon.icon name="arrow-up-tray" class="lui-drop-zone-icon" />
+        <span class="lui-drop-zone-label">
+          {render_slot(@inner_block) || prompt(@upload)}
+          <span class="lui-help">{@help_text || limits(@upload)}</span>
+        </span>
+      </label>
+      <Form.error :for={error <- @errors}>{error}</Form.error>
+      <ul :if={@files != []} aria-label={@label || "Files"}>
+        <li :for={{entry, errors} <- @files} id={"#{@upload.ref}-#{entry.ref}"}>
+          <Icon.icon name={if entry.done?, do: "check-circle", else: "document"} />
+          <div>
+            <span title={entry.client_name}>{entry.client_name}</span>
+            <Form.error :for={error <- errors}>{@text.(error)}</Form.error>
+            <Progress.progress
+              :if={errors == [] and entry.progress in 1..99}
+              value={entry.progress}
+              label={"Upload of #{entry.client_name}"}
+              size="sm"
+            />
+          </div>
+          <span class="lui-help">
+            {if errors == [] and entry.progress in 1..99,
+              do: "#{entry.progress}%",
+              else: size(entry.client_size)}
+          </span>
+          <Button.button
+            :if={Enum.any?(errors, &retry?/1)}
+            type="button"
+            size="sm"
+            phx-click={@on_cancel}
+            phx-value-ref={entry.ref}
+            data-retry={"#{entry.client_name}:#{entry.client_size}:#{entry.client_last_modified}"}
+            aria-label={"Try #{entry.client_name} again"}
+          >
+            Try again
+          </Button.button>
+          <Button.button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            label={"Remove #{entry.client_name}"}
+            phx-click={@on_cancel}
+            phx-value-ref={entry.ref}
+          >
+            <Icon.icon name="x-mark" />
+          </Button.button>
+        </li>
+      </ul>
+      <span class="lui-sr-only" role="status">{status(@files, @errors, @text)}</span>
+    </div>
+    """
+  end
+
+  defp prompt(%{max_entries: 1}), do: "Drop a file here, or choose one"
+  defp prompt(_upload), do: "Drop files here, or choose"
+
+  defp limits(%{accept: accept} = upload) when is_binary(accept),
+    do: "#{types(accept)}, up to #{size(upload.max_file_size)}"
+
+  defp limits(upload), do: "Up to #{size(upload.max_file_size)}"
+
+  defp types(accept) do
+    accept
+    |> String.split(",", trim: true)
+    |> Enum.map_join(", ", fn type ->
+      case type |> String.trim() |> String.split(["/", "."]) do
+        ["audio", "*"] -> "Audio"
+        [kind, "*"] -> String.capitalize(kind) <> "s"
+        parts -> parts |> List.last() |> String.upcase()
+      end
+    end)
+  end
+
+  defp size(bytes) when bytes < 1000, do: "#{bytes || 0} B"
+  defp size(bytes) when bytes < 1_000_000, do: "#{round(bytes / 1000)} KB"
+
+  defp size(bytes) do
+    number = :erlang.float_to_binary(bytes / 1_000_000, decimals: 1)
+    String.replace_suffix(number, ".0", "") <> " MB"
+  end
+
+  defp status([], errors, _text), do: Enum.join(errors, " ")
+
+  defp status(files, errors, text) do
+    done = Enum.count(files, fn {entry, _errors} -> entry.done? end)
+
+    broken =
+      for {entry, errors} <- files, error <- errors, do: "#{entry.client_name}: #{text.(error)}"
+
+    Enum.join(["#{done} of #{length(files)} files uploaded." | errors ++ broken], " ")
+  end
+
+  defp retry?(:external_client_failure), do: true
+  defp retry?({:writer_failure, _reason}), do: true
+  defp retry?(_error), do: false
+
+  defp error_text(error, nil), do: error_text(error)
+  defp error_text(error, own), do: own.(error) || error_text(error)
+
+  defp error_text(text) when is_binary(text), do: text
+  defp error_text(:too_large), do: "The file is too large."
+  defp error_text(:not_accepted), do: "This type of file is not allowed."
+  defp error_text(:too_many_files), do: "Too many files. Remove some of them."
+  defp error_text(_error), do: "The upload failed."
+end

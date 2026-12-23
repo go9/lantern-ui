@@ -426,6 +426,7 @@ defmodule LanternUI.ComponentsTest do
                :dropdown,
                :empty_state,
                :evidence_badge,
+               :file_upload,
                :form,
                :funnel_line,
                :host_badge,
