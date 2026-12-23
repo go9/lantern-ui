@@ -17,10 +17,12 @@ All notable changes to this project are documented here. The format follows
 - `time_series_chart` draws every chart: `line`, `area`, `stacked_area`, `bar`, `stacked_bar` and `points`. A click in the legend hides a series, a stack says its total, and annotations are in the table for screen readers.
 - `chart_card`: a `:heading` slot, for a title that is not an `h2`.
 - Token `--lantern-promo`, the violet of a `promo` badge, alert and stat.
-- Dates: order, separators and clock for the whole app (`config :lantern_ui, date_format: "dd.mm.yyyy 24h"`) or for one field (`format`). Names of months and days, and every other word, go through `config :lantern_ui, :translate`.
+- Dates: order, separators and clock for the whole app (`config :lantern_ui, date_format: "dd.mm.yyyy 24h"`) or for one field (`format`). Names of months and days can be translated.
 - `date_range_picker`: one calendar for both days, two months wide when there is room, with the days between marked.
 - `calendar`: lists of months and years. The arrows stop at `min` and `max`.
 - Date and time fields accept a pasted date or time, in ISO 8601 or as the field shows it.
+- `modal`: `title`. `dropdown_button` and the other items of a menu: `color="danger"`.
+- `config :lantern_ui, :translate` for the words that Lantern writes itself, such as "Close".
 
 ### Changed
 - `button`: `color` shows in every variant. An `outline` or `ghost` `danger` button has red text, and the outline a red border; it looked like a neutral one.
@@ -47,13 +49,18 @@ All notable changes to this project are documented here. The format follows
 - `sparkline` keeps the place of a `nil` and breaks the line there.
 - The scripts for charts and for dates load when a page has one, from `priv/static/hooks`.
 - The calendar button of a date picker is a tab stop, and larger on a phone.
+- `open` on `modal`, `sheet` and `popover` follows the server whenever it changes. Until then, what the person did stays.
+- `popover` is at most 24rem wide, and a side `sheet` at most 85% of the screen.
+- `LanternUI.close_dialog` also closes a popover.
+- The highlighted item of a menu is easier to see.
 
 ### Deprecated
 - `area_chart` and `line_chart`: use `time_series_chart`. `alert` `hide_close`, `stat_card` `href` inside the app, `sparkline` `color` and the chart's `select_event` and `hover_event` also warn; `docs/UPGRADING.md` says what to write.
+- `menu`: use `dropdown`, which takes the same items. `controlled` and `on_change` on `popover` and `sheet`, `toggle_class` on `dropdown`, and `aria_label` and `aria_labelledby` on `modal` warn too.
 
 ### Removed
 - `bar_chart`, `chart_settings`, `kbd_group`, and the hooks `ChartHover` and `LineHover`. See `docs/UPGRADING.md`.
-- Attributes and slots of the date fields that did nothing or have a shorter way now. See `docs/UPGRADING.md`.
+- Attributes and slots of the date fields and the popups that did nothing or have a shorter way now, and the hook `LanternMenu`. See `docs/UPGRADING.md`.
 
 ### Fixed
 - `button`: text on a `soft` button, and on a hovered one of any variant, reaches 4.5:1.
@@ -76,6 +83,11 @@ All notable changes to this project are documented here. The format follows
 - Date fields: a second click on a part no longer mixes old and new digits, and deleting one part keeps the others.
 - Date fields: `1430` is half past two in the afternoon, also on a clock of 12 hours. Home and End work.
 - `calendar` shows no day for a value it cannot read, instead of raising.
+- `dropdown`: items with an id no longer go blank after a patch, a disabled one can be enabled again, and a disabled link does nothing.
+- The button that opens a `dropdown` or `popover` no longer submits the form around it.
+- Closing a popup leaves the one around it open, and gives the focus back.
+- `modal`, `sheet` and `popover` have a name for screen readers. `tooltip` describes its control, and does not open without text.
+- `alert_dialog` on a phone keeps its answers in view.
 
 ## [0.12.0] - 2026-12-22
 
