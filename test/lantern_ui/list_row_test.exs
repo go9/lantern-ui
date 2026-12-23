@@ -99,6 +99,20 @@ defmodule LanternUI.ListRowTest do
     end
   end
 
+  test "a long title, parent, second line or id ends in … and keeps its whole text" do
+    long = String.duplicate("very long ", 30)
+    doc = render_row(title: long, parent: long, subtitle: long, identifier: long)
+    assert Floki.text(Floki.find(doc, ".lui-list-row-line > .lui-list-row-name")) == long
+    assert Floki.find(doc, ".lui-list-row-line > .lui-list-row-parent") != []
+
+    css = File.read!("priv/static/lantern_ui.css")
+    ellipsis = "overflow: hidden; text-overflow: ellipsis;"
+    assert css =~ ".lui-list-row-line > span { #{ellipsis} }"
+    assert css =~ ".lui-list-row-subtitle { #{ellipsis} white-space: nowrap; }"
+    assert css =~ ~r/\.lui-list-row-title \{\s*min-width: 0;/
+    assert css =~ ~r/\.lui-list-row-id \{[^}]*max-width: 35%;[^}]*text-overflow: ellipsis;/
+  end
+
   test "slots land in their columns" do
     assigns = %{}
 
