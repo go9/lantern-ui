@@ -5,6 +5,7 @@
 defmodule Rubric.Measure do
   use Phoenix.Component
   use LanternUI
+  use LanternUI.Agent
   alias Phoenix.LiveView.{Diff, Socket}
 
   @base %{n: "one", on: false, v: "a", errors: [], date: ~D[2026-12-01], page: 1, type: :line}
@@ -81,7 +82,10 @@ defmodule Rubric.Measure do
       {"message_scroller", 10, one_item: %{n: "two"}},
       {"avatar", 0, initials: %{n: "two"}},
       {"theme", 0, preset: %{n: "two"}},
-      {"tree", 20, one_item: %{n: "two"}}
+      {"tree", 20, one_item: %{n: "two"}},
+      {"loading_state", 0, label: %{n: "two"}},
+      {"text", 0, text: %{n: "two"}},
+      {"thinking", 5, one_item: %{n: "two"}, state: %{v: "done"}}
     ]
   end
 
@@ -339,6 +343,22 @@ defmodule Rubric.Measure do
     <.tree id="tr" label="Files">
       <.tree_item :for={i <- 1..20} id={"tr-#{i}"} label={if i == 5, do: @n, else: "Node #{i}"} />
     </.tree>
+    """
+  end
+
+  defp html("loading_state", assigns),
+    do: ~H|<.loading_state id="ls" label={@n} started_at={~U[2026-12-01 09:00:00Z]} />|
+
+  defp html("text", assigns),
+    do: ~H|<.shimmer>{@n}</.shimmer>
+ <.entity_chip name={@n} />
+<.pill dot>{@n}</.pill>|
+
+  defp html("thinking", assigns) do
+    ~H"""
+    <.thinking id="th" state={if(@v == "done", do: "done", else: "working")}>
+      <:step :for={i <- 1..5} detail="6 files">{if i == 3, do: @n, else: "Step #{i}"}</:step>
+    </.thinking>
     """
   end
 

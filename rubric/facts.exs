@@ -4,14 +4,14 @@
 defmodule Rubric.Facts do
   import ExUnit.CaptureIO, only: [with_io: 1]
 
-  @hooks "assets/js/lantern_ui_hooks.js"
+  @hooks ["assets/js/lantern_ui_hooks.js" | Path.wildcard("assets/agent/*.js")]
   @unsafe ~r/raw\(|\{:safe|innerHTML|insertAdjacentHTML|outerHTML/
   @first_attrs ~w(value checked open selected active disabled)a
 
   def run(stem) do
     path =
       Enum.find(
-        ["lib/lantern_ui/components/#{stem}.ex", "lib/lantern_ui/#{stem}.ex"],
+        Enum.map(~w(components/ agent/) ++ [""], &"lib/lantern_ui/#{&1}#{stem}.ex"),
         &File.exists?/1
       ) ||
         raise "no component file named #{stem}"
@@ -20,7 +20,7 @@ defmodule Rubric.Facts do
     hooks = ~r/phx-hook="(\w+)"/ |> Regex.scan(source) |> Enum.map(&List.last/1) |> Enum.uniq()
 
     module =
-      LanternUI.__components__()
+      LanternUI.__all__()
       |> Map.values()
       |> Enum.find(&String.ends_with?(to_string(&1.module_info(:compile)[:source]), path))
 
@@ -54,7 +54,7 @@ defmodule Rubric.Facts do
     own_js =
       for hook <- hooks, range = hook_lines(hook) do
         case hook_source(hook) do
-          {@hooks, _} -> {@hooks, elem(range, 0), elem(range, 1)}
+          {file, _} when file in @hooks -> {file, elem(range, 0), elem(range, 1)}
           {zag_file, _} -> {zag_file, 0, 1_000_000}
         end
       end
@@ -93,9 +93,12 @@ defmodule Rubric.Facts do
   defp js_tests(pattern),
     do: "test/js/*.mjs" |> Path.wildcard() |> Enum.filter(&(File.read!(&1) =~ pattern))
 
-  # First and last line of `const <hook> = {` in the hooks file, counted from 0.
+  defp hook_file(hook),
+    do: Enum.find(@hooks, hd(@hooks), &(File.read!(&1) =~ ~r/^(export )?const #{hook} = /m))
+
+  # First and last line of `const <hook> = {` in its file, counted from 0.
   defp hook_lines(hook) do
-    lines = lines(@hooks)
+    lines = lines(hook_file(hook))
 
     if from = Enum.find_index(lines, &(&1 =~ ~r/^(export )?const #{hook} = /)) do
       rest =
@@ -209,7 +212,7 @@ defmodule Rubric.Facts do
   defp break_hook(hook, stem) do
     case hook_source(hook) do
       nil ->
-        "not defined in #{@hooks}: break it by hand"
+        "not defined in #{list(@hooks)}: break it by hand"
 
       {file, object} ->
         copy = Path.join(System.tmp_dir!(), "rubric-#{hook}-#{System.pid()}")
@@ -249,9 +252,9 @@ defmodule Rubric.Facts do
     if range = hook_lines(hook) do
       zag = ~r/import\("\.\/(zag\/\w+\.js)"\)\.then\(\(m\) => m\.(\w+)\)/
 
-      case Regex.run(zag, Enum.at(lines(@hooks), elem(range, 0))) do
+      case Regex.run(zag, Enum.at(lines(hook_file(hook)), elem(range, 0))) do
         [_, file, object] -> {"assets/js/" <> file, object}
-        nil -> {@hooks, hook}
+        nil -> {hook_file(hook), hook}
       end
     end
   end
