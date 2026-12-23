@@ -76,7 +76,7 @@
 .lui-icon {
   width: 1.05em;
   height: 1.05em;
-  flex-shrink: 0;
+  flex-shrink: 0; vertical-align: -0.125em;
 }
 
 /* ── Button ──

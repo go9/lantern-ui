@@ -1,20 +1,9 @@
 defmodule LanternUI.Components.Icon do
   @moduledoc """
-  A small, curated inline-SVG icon set (Heroicons outline paths, MIT).
+  `icon/1`: a small set of inline SVG icons (Heroicons outline paths, MIT).
 
-  Self-contained by design: no icon font, no Tailwind plugin, no host asset
-  pipeline — the SVG ships in the HTML, sized in `em` so it scales with text
-  and colored via `currentColor`.
-
-      <.icon name="chevron-down" />
-      <.icon name="calendar-days" class="lui-mr-1" />
-
-  The set is deliberately minimal: what LanternUI's own components need plus
-  the everyday few. It is not a general icon system — for that, use your
-  host's icon setup.
-
-  An unknown name renders an empty glyph and warns rather than raising — see
-  `icon/1`.
+  No icon font, plugin or asset pipeline: the SVG ships in the HTML. It holds what Lantern's
+  own components need and a few everyday ones. For anything else, use your app's icon set.
   """
 
   use Phoenix.Component
@@ -148,16 +137,21 @@ defmodule LanternUI.Components.Icon do
   @fillable ~w(bookmark)
 
   @doc """
-  Renders an icon by name. Available: `#{Enum.join(@names, "`, `")}`.
+  An icon as big as the text around it, in the text's color. It is hidden from screen
+  readers, so give an icon-only control its own name.
+
+      <.icon name="calendar-days" />
+
+  An unknown name draws nothing and logs a warning. Names: `#{Enum.join(@names, "`, `")}`.
   """
   attr(:name, :string,
     required: true,
     values: @names,
-    doc: "Icon key from the curated outline set."
+    doc: "One of the names above."
   )
 
-  attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
-  attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
+  attr(:class, :any, default: nil, doc: "Extra classes.")
+  attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
 
   def icon(assigns) do
     assigns =
