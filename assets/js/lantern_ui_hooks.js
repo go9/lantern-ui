@@ -501,8 +501,6 @@ const LanternSidebar = {
     if (this.navOpen === open) return
     this.navOpen = open
     this.el.toggleAttribute("data-nav-open", open)
-    const btn = this.el.querySelector('[data-part="sidebar-toggle"]')
-    if (btn) btn.setAttribute("aria-expanded", String(open))
     this.applyModal(open)
     if (open) {
       this.releaseTrap = trapFocus(this.el.querySelector('[data-part="sidebar"]') || this.el)
@@ -526,6 +524,8 @@ const LanternSidebar = {
   // The open drawer is a modal: a dialog, with the page behind it inert. The
   // hamburger stays live so a tap on it still closes the drawer.
   applyModal(open) {
+    const toggle = this.el.querySelector('[data-part="sidebar-toggle"]')
+    if (toggle) this.stickyAttr(toggle, "aria-expanded", String(open))
     const sidebar = this.el.querySelector('[data-part="sidebar"]')
     if (sidebar) {
       this.stickyAttr(sidebar, "role", open ? "dialog" : null)
