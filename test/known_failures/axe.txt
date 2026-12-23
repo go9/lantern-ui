@@ -1,6 +1,2 @@
 # What rubric/axe_all.mjs finds on the demo. Fix one and delete its line; never add one.
-/components/data-table dark aria-allowed-attr
-/components/data-table light aria-allowed-attr
-/components/popover dark aria-allowed-attr
-/components/popover light aria-allowed-attr
 /components/stat light color-contrast
