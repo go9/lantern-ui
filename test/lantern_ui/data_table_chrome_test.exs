@@ -853,4 +853,11 @@ defmodule LanternUI.DataTableChromeTest do
       refute html =~ "LanternRowClick"
     end
   end
+
+  # The Tailwind file declares these for apps that had them. In the plain theme they would turn
+  # the chips into pills and put a shadow under the active tab and the density switch.
+  test "the plain theme leaves chips, tabs and the density switch as they are" do
+    theme = File.read!("priv/static/lantern_ui_theme.css")
+    refute theme =~ ~r/--lantern-(radius-full|shadow-sm|shadow-lg):/
+  end
 end
