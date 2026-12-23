@@ -250,7 +250,8 @@ defmodule LanternUI.Components.DataTable do
     attr(:color, :string, doc: "Color of the button, such as `danger`.")
   end
 
-  slot :tab, doc: "A set of filters, one click away." do
+  slot :tab,
+    doc: "A set of filters, one click away. The search and filters on other fields stay." do
     attr(:label, :string, doc: "Text.")
     attr(:count, :integer, doc: "Number of results.")
 
@@ -309,7 +310,8 @@ defmodule LanternUI.Components.DataTable do
       |> then(&Map.put(&1, :marks, stream?(&1) && Map.take(&1, @mark_sources)))
       |> derive(:empty?, [:bands, :meta], &empty?/1)
       |> derive(:params, [:meta, :layouts, :view, :expandable, :expanded], &params/1)
-      |> derive(:chips, [:meta, :filter, :search_field, :search_op], &chips/1)
+      |> derive(:active_tab, [:meta, :tab, :search_field, :search_op], &active_tab/1)
+      |> derive(:chips, [:meta, :filter, :tab, :search_field, :search_op], &chips/1)
       |> derive(:checkboxes?, [:show_checkboxes, :bulk_action], &checkboxes?/1)
       |> derive(:selected, [:meta | @mark_sources], &selected_count/1)
 
@@ -436,18 +438,18 @@ defmodule LanternUI.Components.DataTable do
       <div :if={@tab != []} class="lui-dt-quickfilters">
         <Tabs.tabs_list
           id={"#{@id}-tabs"}
-          active_tab={active_tab(@tab, @params, @search_field, @search_op)}
+          active_tab={@active_tab}
           role="radiogroup"
           aria-label={@quick_filters_label}
         >
           <:tab
             :for={{tab, i} <- Enum.with_index(@tab)}
             name={"tab-#{i}"}
-            patch={tab_url(@path, @params, tab[:filters] || [], @search_field, @search_op)}
+            patch={tab_url(@path, @params, @tab, tab, @search_field, @search_op)}
           >
             {tab[:label]}
             <Badge.badge
-              :if={tab[:count] && tab[:count] != total(@meta)}
+              :if={tab[:count] && not (@active_tab == "tab-#{i}" and tab[:count] == total(@meta))}
               size="sm"
               color="neutral"
             >
@@ -1448,7 +1450,8 @@ defmodule LanternUI.Components.DataTable do
 
     for {filter, index} <- Enum.with_index(filters_in(params)),
         filter["value"] not in [nil, "", []],
-        !search?(filter, assigns.search_field, assigns.search_op) do
+        !search?(filter, assigns.search_field, assigns.search_op),
+        !(assigns.active_tab && filter["field"] in tab_fields(assigns.tab)) do
       slot = Enum.find(assigns.filter, %{}, &(to_string(&1.field) == filter["field"]))
       values = filter["value"] |> List.wrap() |> Enum.map_join(", ", &option_label(slot, &1))
 
@@ -1474,23 +1477,35 @@ defmodule LanternUI.Components.DataTable do
   defp chip_url(path, params, index),
     do: url(path, put_filters(params, List.delete_at(filters_in(params), index)))
 
-  # A tab replaces the filters. The search stays: it is the same question, one tab over.
-  defp tab_url(path, params, preset, field, op) do
-    search = Enum.filter(filters_in(params), &search?(&1, field, op))
-    url(path, put_filters(params, Enum.map(preset, &string_keys/1) ++ search))
+  # The tabs own the fields that any of them filters on. The search and the other filters stay:
+  # it is the same question, one tab over.
+  defp tab_url(path, params, tabs, tab, field, op) do
+    {_owned, others} = split_filters(params, tabs, field, op)
+    url(path, put_filters(params, tab_filters(tab) ++ others))
   end
 
-  # The tab whose filters are the current ones, apart from the search.
-  defp active_tab(tabs, params, field, op) do
-    current = params |> filters_in() |> Enum.reject(&search?(&1, field, op)) |> comparable()
+  defp active_tab(%{tab: tabs} = assigns) do
+    params = Map.get(assigns.meta, :params) || %{}
+    {owned, _others} = split_filters(params, tabs, assigns.search_field, assigns.search_op)
 
     index =
-      Enum.find_index(tabs, fn tab ->
-        (tab[:filters] || []) |> Enum.map(&string_keys/1) |> comparable() == current
-      end)
+      Enum.find_index(tabs, &(comparable(tab_filters(&1)) == comparable(owned)))
 
     index && "tab-#{index}"
   end
+
+  defp split_filters(params, tabs, field, op) do
+    fields = tab_fields(tabs)
+
+    params
+    |> filters_in()
+    |> Enum.split_with(&(&1["field"] in fields and !search?(&1, field, op)))
+  end
+
+  defp tab_filters(tab), do: Enum.map(tab[:filters] || [], &string_keys/1)
+
+  defp tab_fields(tabs),
+    do: for(tab <- tabs, filter <- tab_filters(tab), do: to_string(filter["field"]))
 
   defp comparable(filters) do
     filters

@@ -47,6 +47,16 @@ defmodule LanternUI.InstallSkillsTest do
     assert first =~ "# My app"
   end
 
+  test "points at what a new Phoenix app says against the rules", ctx do
+    File.write!(Path.join(ctx.target, "AGENTS.md"), """
+    # My app
+    - **Always** manually write your own tailwind-based components instead of using daisyUI
+    """)
+
+    assert {:ok, lines} = InstallSkills.run(ctx.source, ctx.target)
+    assert Enum.any?(lines, &(&1 =~ "AGENTS.md:2 says the opposite, delete it"))
+  end
+
   test "stops at a changed file unless forced", ctx do
     {:ok, _} = InstallSkills.run(ctx.source, ctx.target)
     File.write!(Path.join(ctx.target, @skill), "mine")

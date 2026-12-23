@@ -1,6 +1,6 @@
 # The first page of an app
 
-The README of `lantern_ui` has the dependency, the two stylesheets and the hooks. Check all three in `assets/css/app.css` and `assets/js/app.js`. Then:
+The README of `lantern_ui` has the dependency, the two stylesheets and the hooks. Check all three in `assets/css/app.css` and `assets/js/app.js`. An app with Tailwind, as every new Phoenix app is, imports `lantern_ui_tailwind.css` in place of `lantern_ui_theme.css`: the tokens are then classes too, such as `text-foreground-soft`.
 
 ## The text
 
@@ -37,16 +37,17 @@ def app(assigns) do
 end
 ```
 
-The menu lists pages, about seven at most, settings last. More than that goes in `nav_group`s with a `label`. Delete the logo, the links and the width limit that Phoenix put in `app/1`.
+The menu lists pages, about seven at most, settings last. More than that goes in `nav_group`s with a `label`. An `icon` is a name from `mix lantern.inventory icon`, or a heroicon as `hero-users`.
+
+In a new app, point `/` at your first page and delete the logo, the links and the width limit in `app/1`, then `PageController`, its HTML and its test. `flash_group/1` and `theme_toggle/1` have no caller then: delete them too.
 
 ## Dark mode
 
-Lantern is dark when the system is. An app with its own switch sets the class `dark` or `light` on `<html>`. The switch of a new Phoenix app sets `data-theme` instead: in `root.html.heex`, let `setTheme` set the class too, for each theme it can choose:
+Lantern is dark when the system is, or when `<html>` has the class `dark`, and light when that has `light`. The switch of a new Phoenix app sets only `data-theme`: in `root.html.heex`, start `setTheme` with
 
 ```js
-const dark = theme === "system" ? systemTheme() === "dark" : theme === "dark"
-document.documentElement.classList.toggle("dark", dark)
-document.documentElement.classList.toggle("light", !dark)
+document.documentElement.classList.toggle("dark", theme === "dark")
+document.documentElement.classList.toggle("light", theme === "light")
 ```
 
 ## In a page

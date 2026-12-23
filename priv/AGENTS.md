@@ -8,6 +8,8 @@
 
 **Before you write or change a page, read `.agents/skills/lantern-page/SKILL.md`.** Lantern (`lantern_ui`) is a set of Phoenix LiveView components. No React and no other UI library.
 
+These rules win over what Phoenix wrote in this file about Tailwind, design and `core_components.ex`: here `button`, `input` and `icon` are Lantern's, and nobody writes components by hand for "a unique design".
+
 - Look first: `mix lantern.inventory` writes `COMPONENTS.md`, with the parts of this app and those of Lantern. `mix lantern.inventory button` prints one in full.
 - Start a page with `mix lantern.gen.page list Orders`, or `detail`, `settings` or `dashboard`.
 - The title of a page is in its header, once: `title` of `page_shell`. Nothing in the body repeats it.

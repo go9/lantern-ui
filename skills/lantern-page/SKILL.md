@@ -19,7 +19,7 @@ Say in one line which kind of page it is, what you start from, and what is missi
 
 ## 2. Start from a page that works
 
-`mix lantern.gen.page list Orders`, or `detail`, `settings`, `dashboard`: a page with its states and a test. Keep its structure; replace the sample data, the columns and the words.
+`mix lantern.gen.page list Orders`, or `detail`, `settings`, `dashboard`: a page with its states and a test. Keep its structure; replace the sample data, the columns and the words, also in the test.
 
 For each part, take the first that fits:
 
@@ -42,7 +42,7 @@ For each part, take the first that fits:
 - No card inside a card. Sections of a page are `page_section`, without a box.
 - Only tokens: no hex, no palette class such as `gray-500`, no `text-[13px]`. More in [references/look.md](references/look.md).
 - Green, orange and red mean something is good, needs attention or is wrong.
-- Icons come from `icon`. An icon without a word needs a `label`.
+- `mix lantern.inventory icon` prints the names of the icons. An icon without a word needs a `label`.
 
 **LiveView**
 

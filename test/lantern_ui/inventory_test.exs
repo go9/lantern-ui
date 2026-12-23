@@ -14,7 +14,7 @@ defmodule LanternUI.InventoryTest do
 
   test "details prints one component in full, and says when there is none" do
     assert [{:ok, text}, {:error, "buton"}] = Inventory.details(:lantern_ui, ["button", "buton"])
-    assert text =~ "variant"
-    assert text =~ "solid"
+    assert text =~ "<.button"
+    assert text =~ "* `variant` (`:string`)"
   end
 end

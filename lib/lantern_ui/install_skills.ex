@@ -6,6 +6,13 @@ defmodule LanternUI.InstallSkills do
   # Claude Code reads the first, most other agents the second.
   @folders [".claude/skills", ".agents/skills"]
   @retired ~w(phoenix-page-design lantern-recipes)
+  # What `mix phx.new` writes in `AGENTS.md` for an app without a component library.
+  @contrary [
+    "component for form inputs from `core_components.ex`",
+    "your own tailwind-based components",
+    "world-class UI designs",
+    "visually stunning"
+  ]
   @package "deps/lantern_ui"
   @start_marker "<!-- lantern-ui:rules:start -->"
   @end_marker "<!-- lantern-ui:rules:end -->"
@@ -39,8 +46,12 @@ defmodule LanternUI.InstallSkills do
         agents = install_agents(source, target)
 
         case dead_mentions(target) do
-          [] -> {:ok, Enum.map(@folders, &"#{&1}/#{@skill}: installed") ++ [agents]}
-          problems -> {:error, problems}
+          [] ->
+            {:ok,
+             Enum.map(@folders, &"#{&1}/#{@skill}: installed") ++ [agents | contrary(target)]}
+
+          problems ->
+            {:error, problems}
         end
     end
   end
@@ -135,12 +146,24 @@ defmodule LanternUI.InstallSkills do
     end
   end
 
+  defp contrary(target) do
+    for {line, number} <- lines(target, "AGENTS.md"),
+        Enum.any?(@contrary, &(line =~ &1)),
+        do: "AGENTS.md:#{number} says the opposite, delete it: #{String.slice(line, 0, 70)}…"
+  end
+
+  defp lines(target, file) do
+    case File.read(Path.join(target, file)) do
+      {:ok, text} -> text |> String.split("\n") |> Enum.with_index(1)
+      {:error, _} -> []
+    end
+  end
+
   # An instruction that names a skill which is not there is worse than none: agents stop looking.
   defp dead_mentions(target) do
     mentions =
       for file <- ["AGENTS.md", "CLAUDE.md"],
-          {:ok, text} <- [File.read(Path.join(target, file))],
-          {line, number} <- text |> String.split("\n") |> Enum.with_index(1),
+          {line, number} <- lines(target, file),
           problem <- dead_in_line(line, target),
           do: "#{file}:#{number} names #{problem}"
 

@@ -86,7 +86,7 @@ defmodule LanternUI.Llms do
       end
 
     docs = fetch_docs(mod)
-    module_summary = first_sentence(confirmed_moduledoc(mod))
+    module_summary = first_sentence(moduledoc(mod))
 
     %{
       module: mod,
@@ -130,7 +130,8 @@ defmodule LanternUI.Llms do
     end
   end
 
-  defp confirmed_moduledoc(mod) do
+  @doc false
+  def moduledoc(mod) do
     case Code.fetch_docs(mod) do
       {:docs_v1, _, _, _, %{"en" => text}, _, _} -> text
       _ -> ""
@@ -333,8 +334,7 @@ defmodule LanternUI.Llms do
     |> Enum.join("\n\n")
   end
 
-  @doc false
-  def component_section(%{name: name, doc: doc, attrs: attrs, slots: slots}) do
+  defp component_section(%{name: name, doc: doc, attrs: attrs, slots: slots}) do
     attr_lines =
       case attrs do
         [] ->

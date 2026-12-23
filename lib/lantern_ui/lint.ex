@@ -115,7 +115,9 @@ defmodule LanternUI.Lint do
 
   defp allow_rules(raw) when is_map(raw) do
     Map.new(@configurable_rules, fn rule ->
-      {String.to_atom(rule), List.wrap(raw[rule])}
+      # Phoenix generates `core_components.ex`, and its generators call it.
+      own = if String.starts_with?(rule, "hand_"), do: ["**/core_components.ex"], else: []
+      {String.to_atom(rule), own ++ List.wrap(raw[rule])}
     end)
   end
 

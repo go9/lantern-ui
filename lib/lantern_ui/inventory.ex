@@ -22,22 +22,25 @@ defmodule LanternUI.Inventory do
     """
   end
 
-  # The full reference of components by name, of the app or of Lantern.
+  # What the docs of a component say, with its example, attributes and slots.
   def details(app, names) do
-    all =
-      for %{module: module, components: components} <- app_components(app) ++ Llms.catalog(),
-          component <- components,
-          do:
-            {component.name, "In `#{inspect(module)}`.\n\n" <> Llms.component_section(component)}
+    modules = app_components(app) ++ Llms.catalog()
 
-    Enum.map(names, fn name ->
-      case for({^name, text} <- all, do: text) do
+    for name <- names do
+      case for(%{module: module, components: list} <- modules, %{name: ^name} <- list, do: module) do
         [] -> {:error, name}
-        found -> {:ok, Enum.join(found, "\n\n")}
+        found -> {:ok, Enum.map_join(found, "\n\n", &docs(&1, name))}
       end
-    end)
+    end
   end
 
+  defp docs(module, name) do
+    text = for {{fun, 1}, text} <- Llms.fetch_docs(module), to_string(fun) == name, do: text
+    "# `#{name}` in `#{inspect(module)}`\n\n#{Llms.moduledoc(module)}\n#{text}"
+  end
+
+  # `CoreComponents` is what Phoenix generates. Where Lantern has the same, a page uses Lantern's.
+  #
   # Only what is compiled from `lib`, so that the list is the same in every Mix environment.
   defp app_components(app) do
     Application.load(app)
@@ -46,9 +49,18 @@ defmodule LanternUI.Inventory do
         Code.ensure_loaded?(module) and function_exported?(module, :__components__, 0),
         file = Path.relative_to_cwd(to_string(module.__info__(:compile)[:source])),
         String.starts_with?(file, "lib/"),
-        components = declared(module) ++ undeclared(module),
+        components = own(module, declared(module) ++ undeclared(module)),
         components != [] do
       %{module: module, file: file, components: Enum.sort_by(components, & &1.name)}
+    end
+  end
+
+  defp own(module, components) do
+    if module |> inspect() |> String.ends_with?(".CoreComponents") do
+      lantern = for %{components: list} <- Llms.catalog(), %{name: name} <- list, do: name
+      Enum.reject(components, &(&1.name in lantern))
+    else
+      components
     end
   end
 

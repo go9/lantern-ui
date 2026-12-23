@@ -85,7 +85,7 @@ defmodule <%= @module %> do
             <.page_section id="details" title="Details">
               <.description_list layout="dense">
                 <:item label="Status">
-                  <.badge color="success">{@record.status}</.badge>
+                  <.badge color={status_color(@record.status)}>{@record.status}</.badge>
                 </:item>
                 <:item label="Owner">{@record.owner}</:item>
                 <:item label="Created">
@@ -99,6 +99,10 @@ defmodule <%= @module %> do
     </Layouts.app>
     """
   end
+
+  defp status_color("Active"), do: "success"
+  defp status_color("Paused"), do: "warning"
+  defp status_color(_), do: "neutral"
 
   defp crumbs, do: [%{label: "<%= @title %>", navigate: ~p"<%= @path %>"}]
 

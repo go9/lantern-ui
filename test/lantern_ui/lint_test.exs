@@ -338,6 +338,16 @@ defmodule LanternUI.LintTest do
     assert hd(findings).hint =~ "input/1"
   end
 
+  test "what Phoenix generates in core_components.ex is not hand-rolled", %{dir: dir} do
+    File.mkdir_p!(Path.join(dir, "components"))
+
+    for file <- ["components/core_components.ex", "components/other.ex"] do
+      File.write!(Path.join(dir, file), "<button>x</button>")
+    end
+
+    assert [%{path: "components/other.ex"}] = Lint.scan(dir)
+  end
+
   test "hand_input allow_rules skip a component's own controls", %{dir: dir} do
     File.mkdir_p!(Path.join(dir, "lib/components"))
     File.write!(Path.join(dir, "lib/components/field.ex"), ~s|<input name="x" />|)
