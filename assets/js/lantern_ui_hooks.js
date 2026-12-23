@@ -637,6 +637,7 @@ const LanternRowTree = lazyHook(() => import("./hooks/row_tree.js").then((m) => 
 const LanternEditable = lazyHook(() => import("./hooks/editable.js").then((m) => m.LanternEditable))
 const LanternConfirm = lazyHook(() => import("./hooks/confirm.js").then((m) => m.LanternConfirm))
 const LanternTags = lazyHook(() => import("./hooks/tags_input.js").then((m) => m.LanternTags))
+const LanternBoard = lazyHook(() => import("./hooks/board.js").then((m) => m.LanternBoard))
 const LanternFileUpload = lazyHook(() => import("./hooks/file_upload.js").then((m) => m.LanternFileUpload))
 // An uploader for LiveView, not a hook: `new LiveSocket(…, { uploaders: { LanternPut } })`.
 export const LanternPut = (entries, onViewError) => import("./hooks/file_upload.js").then((m) => m.put(entries, onViewError))
@@ -2329,6 +2330,7 @@ export const Hooks = {
   LanternBrowserStorage,
   LanternTags,
   LanternCheckbox,
+  LanternBoard,
   LanternFileUpload,
   LanternFilterBar,
   LanternGantt,
@@ -2372,6 +2374,7 @@ export {
   LanternBrowserStorage,
   LanternTags,
   LanternCheckbox,
+  LanternBoard,
   LanternFileUpload,
   LanternFilterBar,
   LanternGantt,

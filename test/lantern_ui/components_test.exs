@@ -208,6 +208,7 @@ defmodule LanternUI.ComponentsTest do
                :autocomplete,
                :avatar,
                :badge,
+               :board,
                :breadcrumb,
                :browser_storage,
                :button,

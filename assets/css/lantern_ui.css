@@ -687,6 +687,59 @@ a:is(.lui-gantt-bar, .lui-gantt-pin):focus-visible { outline: 2px solid var(--la
   .lui-gantt-track { flex: none; min-height: 1.75rem; }
 }
 
+/* ── Board ── */
+.lui-board { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; min-height: 0; color: var(--lantern-fg); font-size: var(--lantern-text); }
+.lui-board > [data-part="columns"] { display: flex; flex: 1; gap: 0.75rem; min-height: 0; overflow-x: auto; }
+.lui-board-column { display: flex; flex: 1 0 var(--lui-board-column, 14rem); flex-direction: column; min-width: 0; min-height: 0; box-sizing: border-box;
+  border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius-md); background: color-mix(in srgb, var(--lantern-surface-sunken) 50%, transparent); }
+.lui-board-column:has(> [data-drop-active]) { outline: 2px solid var(--lantern-ring); outline-offset: -1px; }
+.lui-board-column > header { display: flex; flex: none; align-items: center; gap: 0.5rem; min-height: 2rem; padding-inline: 0.75rem 0.375rem; font-size: var(--lantern-text-caption); }
+.lui-board-column > header h3 { margin: 0; font: inherit; font-weight: 500; }
+.lui-board-column > header > :is([data-part="count"], h3:not(:has(+ [data-part="count"]))) { margin-inline-end: auto; }
+.lui-board-column [data-part="count"], .lui-board > nav span { color: var(--lantern-fg-muted); font-variant-numeric: tabular-nums; }
+.lui-board-column > .lui-sortable { flex: 1; min-height: 4rem; overflow-y: auto; }
+.lui-board-column ol { display: flex; flex-direction: column; gap: 0.375rem; margin: 0; padding: 0.375rem; list-style: none; }
+.lui-board-column ol:has(> li) + p, .lui-board-column ol:not(:has(> li)) { display: none; }
+.lui-board-column .lui-sortable > p, .lui-board-column > footer { margin: 0; padding: 0.375rem 0.75rem 0.5rem; color: var(--lantern-fg-muted); font-size: var(--lantern-text-caption); }
+.lui-board-column[data-collapsed] { flex: none; width: 2.5rem; }
+.lui-board-column[data-collapsed] > header { flex-direction: column; padding: 0.375rem 0; }
+.lui-board-column[data-collapsed] > header h3 { order: 1; writing-mode: vertical-rl; color: var(--lantern-fg-muted); }
+.lui-board-column[data-collapsed] > header > :last-child:not(h3, [data-part]) { order: -1; }
+.lui-board-column[data-collapsed] > header > * { margin: 0 !important; }
+.lui-board-column[data-collapsed] :is([data-stand-in], [data-part="gap"]) { display: none; }
+.lui-board-card { position: relative; box-sizing: border-box; padding: 0.375rem 0.625rem; border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius-md); background: var(--lantern-surface-raised); box-shadow: var(--lantern-shadow-sm); }
+.lui-board-card:has(> :is(a, button)):hover { background: color-mix(in srgb, var(--lantern-surface-raised) 60%, var(--lantern-surface-hover)); }
+.lui-board-card[data-color] { border-inline-start: 2px solid var(--lui-c); }
+.lui-board-card[data-color="primary"] { --lui-c: var(--lantern-primary); }
+.lui-board-card[data-color="accent"] { --lui-c: var(--lantern-accent); }
+.lui-board-card[data-color="info"] { --lui-c: var(--lantern-info); }
+.lui-board-card[data-color="success"] { --lui-c: var(--lantern-success); }
+.lui-board-card[data-color="warning"] { --lui-c: var(--lantern-warning); }
+.lui-board-card[data-color="danger"] { --lui-c: var(--lantern-danger); }
+.lui-board-card[data-color="promo"] { --lui-c: var(--lantern-promo); }
+.lui-board-card[aria-busy="true"] { opacity: 0.6; }
+.lui-board-card > div { display: flex; align-items: center; gap: 0.5rem; min-height: 1.25rem; color: var(--lantern-fg-muted); font-size: var(--lantern-text-caption); }
+.lui-board-card > div:first-child > :last-child:not(:only-child), .lui-board-card > div > .lui-btn { margin-inline-start: auto; }
+.lui-board-card > div > :is(a, button, .lui-btn) { position: relative; z-index: 1; }
+.lui-board-card > [data-part="main"] { display: -webkit-box; overflow: hidden; width: 100%; padding: 0; border: 0; -webkit-box-orient: vertical; -webkit-line-clamp: 2; background: none; color: inherit; font: inherit; line-height: 1.43; text-align: start; text-decoration: none; overflow-wrap: anywhere; cursor: inherit; }
+.lui-board-card > :is(a, button)[data-part="main"] { outline: 0; cursor: pointer; }
+.lui-board-card > :is(a, button)[data-part="main"]::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.lui-board-card:has(> [data-part="main"]:focus-visible) { outline: 2px solid var(--lantern-ring); outline-offset: 1px; }
+.lui-board-card[data-fresh] { animation: lui-board-fresh 3s ease-in; }
+@keyframes lui-board-fresh { from, 70% { box-shadow: 0 0 0 2px var(--lantern-ring); } }
+.lui-board > nav { display: none; }
+@media (max-width: 639px) {
+  .lui-board > nav { display: flex; flex: none; gap: 0.25rem; overflow-x: auto; scrollbar-width: none; }
+  .lui-board > nav button { flex: none; min-height: 2.25rem; padding: 0 0.75rem; border: 0; border-radius: var(--lantern-radius-md); background: none; color: var(--lantern-fg-muted); font: inherit; font-weight: 500; cursor: pointer; }
+  .lui-board > nav button[aria-current] { background: var(--lantern-surface-sunken); color: var(--lantern-fg); }
+  .lui-board > nav button:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: -2px; }
+  .lui-board > [data-part="columns"] { scroll-snap-type: x mandatory; scrollbar-width: none; scroll-behavior: smooth; }
+  /* Held at the edge, a card pulls the next column in. */
+  .lui-board > [data-part="columns"]:has([data-part="held"]) { scroll-snap-type: none; scroll-behavior: auto; }
+  .lui-board-column { flex: none; width: 100%; scroll-snap-align: start; }
+}
+@media (prefers-reduced-motion: reduce) { .lui-board > [data-part="columns"] { scroll-behavior: auto; } }
+
 /* ── Activity feed ── */
 .lui-activity { position: relative; min-height: 0; overflow-y: auto; padding: 0 var(--lantern-space-lg) var(--lantern-space-md); background: var(--lui-ground, var(--lantern-surface)); color: var(--lantern-fg); font-size: var(--lantern-text); line-height: 1.43; }
 .lui-activity:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: -2px; }

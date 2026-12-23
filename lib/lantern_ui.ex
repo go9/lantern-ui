@@ -106,6 +106,7 @@ defmodule LanternUI do
     list_row: LanternUI.Components.ListRow,
     status_glyph: LanternUI.Components.StatusGlyph,
     sortable: LanternUI.Components.Sortable,
+    board: LanternUI.Components.Board,
     side_panel: LanternUI.Components.SidePanel,
     split_pane: LanternUI.Components.SplitPane,
     progress: LanternUI.Components.Progress,
