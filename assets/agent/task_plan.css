@@ -27,13 +27,13 @@
 .lui-agent-plan-line > span:nth-child(2) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 2.75rem; }
 .lui-agent-plan-line > .lui-icon { flex: none; width: 0.9375rem; height: 0.9375rem; stroke-width: 2.2; color: var(--lui-agent-mark); }
 
-.lui-agent-plan header { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0.25rem 0.625rem 0 0.875rem; }
-.lui-agent-plan header > strong { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
-.lui-agent-plan header > span:not([class]) { flex: none; font-size: var(--lui-agent-text-xs); font-variant-numeric: tabular-nums; color: var(--lantern-fg-subtle); }
-.lui-agent-plan header > .lui-agent-timer { font-size: var(--lui-agent-text-2xs); margin-inline-start: auto; animation: lui-agent-fade 200ms ease; }
-.lui-agent-plan header > .lui-btn { margin-inline-start: auto; border-radius: 999px; }
+.lui-agent-plan-head { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0.25rem 0.625rem 0 0.875rem; }
+.lui-agent-plan-head > strong { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.lui-agent-plan-head > span:not([class]) { flex: none; font-size: var(--lui-agent-text-xs); font-variant-numeric: tabular-nums; color: var(--lantern-fg-subtle); }
+.lui-agent-plan-head > .lui-agent-timer { font-size: var(--lui-agent-text-2xs); margin-inline-start: auto; animation: lui-agent-fade 200ms ease; }
+.lui-agent-plan-head > .lui-btn { margin-inline-start: auto; border-radius: 999px; }
 .lui-agent-plan-tags { display: grid; flex: none; justify-items: end; }
-.lui-agent-plan header > strong + .lui-agent-plan-tags, .lui-agent-plan header > span:not([class]) + .lui-agent-plan-tags { margin-inline-start: auto; }
+.lui-agent-plan-head > strong + .lui-agent-plan-tags, .lui-agent-plan-head > span:not([class]) + .lui-agent-plan-tags { margin-inline-start: auto; }
 .lui-agent-plan-tags > .lui-agent-tag { grid-area: 1 / 1; opacity: 0; animation: none; transition: opacity 200ms ease; }
 .lui-agent-plan-tags > .lui-agent-tag[data-on] { opacity: 1; }
 
@@ -76,8 +76,8 @@
 .lui-agent-plan-ask::before { content: ""; position: absolute; inset-block: 0.25rem 0.375rem; left: 0.5rem; width: 1px; background: var(--lantern-border); }
 .lui-agent-plan-ask > p { margin-bottom: 0.75rem; font-size: var(--lui-agent-text-xs); line-height: 1.0625rem; text-wrap: pretty; color: var(--lantern-fg-muted); }
 
-.lui-agent-plan footer { display: flex; align-items: center; gap: 0.375rem; min-height: 3rem; box-sizing: border-box; padding-inline: 0.875rem 0.625rem; border-top: 1px solid var(--lantern-border); }
-.lui-agent-plan footer > span { flex: 1; min-width: 0; font-size: var(--lui-agent-text-xs); color: var(--lantern-fg-subtle); }
+.lui-agent-plan-foot { display: flex; align-items: center; gap: 0.375rem; min-height: 3rem; box-sizing: border-box; padding-inline: 0.875rem 0.625rem; border-top: 1px solid var(--lantern-border); }
+.lui-agent-plan-foot > span { flex: 1; min-width: 0; font-size: var(--lui-agent-text-xs); color: var(--lantern-fg-subtle); }
 .lui-agent-plan-key { font-size: var(--lui-agent-text-3xs); opacity: 0.6; }
 .lui-agent-plan-stop::before { width: 0.5rem; height: 0.5rem; border-radius: 2px; }
 

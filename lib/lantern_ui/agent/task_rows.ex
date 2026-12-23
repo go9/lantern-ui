@@ -120,7 +120,7 @@ defmodule LanternUI.Agent.TaskRows do
     <div id={@id} class={Class.merge(["lui-agent-task", @class])} {@rest}>
       <div class="lui-agent-task-head">
         <.mark :if={@lead == []} id={@id} state={@state || "todo"} rank={@rank} />
-        {render_slot(@lead)}
+        <span :if={@lead != []} class="lui-agent-task-lead">{render_slot(@lead)}</span>
         <div class="lui-agent-task-text">
           <%!-- Read as a whole when the state changes. --%>
           <div class="lui-agent-task-name" aria-live="polite" aria-atomic="true">

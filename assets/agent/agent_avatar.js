@@ -130,7 +130,7 @@ const start = () => {
 
   return ({ canvas: target, seed, colors, time }) => {
     const size = target.width
-    if (canvas.width < size) canvas.width = canvas.height = size
+    if (Math.min(canvas.width, canvas.height) < size) canvas.width = canvas.height = size
     gl.viewport(0, 0, size, size)
     gl.clearColor(0, 0, 0, 0)
     gl.clear(gl.COLOR_BUFFER_BIT)

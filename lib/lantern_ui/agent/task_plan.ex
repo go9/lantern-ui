@@ -143,7 +143,7 @@ defmodule LanternUI.Agent.TaskPlan do
       </div>
       <div class="lui-agent-plan-fold" data-face="card">
         <div>
-          <header>
+          <div class="lui-agent-plan-head">
             <strong id={"#{@id}-title"}>{@title}</strong>
             <span :if={@state == "proposed"}>{count(@total)}</span>
             <Parts.elapsed
@@ -173,7 +173,7 @@ defmodule LanternUI.Agent.TaskPlan do
             >
               <.icon name="chevron-up" />
             </Button.button>
-          </header>
+          </div>
           <ol class="lui-agent-plan-steps">
             <li
               :for={{step, i} <- Enum.with_index(@step)}
@@ -228,7 +228,7 @@ defmodule LanternUI.Agent.TaskPlan do
             </li>
           </ol>
           <.editor :if={@on_edit} id={@id} />
-          <footer>
+          <div class="lui-agent-plan-foot">
             <span>{foot(@state, @at, @done, @total)}<time :if={@state == "done" && @took}>{@took}</time></span>
             <Button.button
               :if={@state == "proposed" && @on_edit}
@@ -270,7 +270,7 @@ defmodule LanternUI.Agent.TaskPlan do
             >
               Start over
             </Button.button>
-          </footer>
+          </div>
         </div>
       </div>
     </section>
