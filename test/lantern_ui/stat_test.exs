@@ -236,7 +236,7 @@ defmodule LanternUI.StatTest do
   end
 
   test "an app path in href still navigates, and says to use navigate" do
-    :persistent_term.erase({LanternUI.Deprecated, :stat_href})
+    :persistent_term.erase({LanternUI.Deprecated, {:href, "stat_card"}})
 
     log =
       ExUnit.CaptureLog.capture_log(fn ->
@@ -259,7 +259,7 @@ defmodule LanternUI.StatTest do
   end
 
   test "a download or another tab stays a plain link" do
-    :persistent_term.erase({LanternUI.Deprecated, :stat_href})
+    :persistent_term.erase({LanternUI.Deprecated, {:href, "stat_card"}})
 
     log =
       ExUnit.CaptureLog.capture_log(fn ->

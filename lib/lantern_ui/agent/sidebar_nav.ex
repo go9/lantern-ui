@@ -53,8 +53,8 @@ defmodule LanternUI.Agent.SidebarNav do
     doc: "Element id. With your own, its folded state is remembered."
   )
 
-  attr(:label, :string, default: "Workspace", doc: "Name for screen readers.")
-  attr(:list_label, :string, default: "Chats", doc: "Heading of the list.")
+  attr(:label, :string, default: nil, doc: "Name for screen readers. Without it: `Workspace`.")
+  attr(:list_label, :string, default: nil, doc: "Heading of the list. Without it: `Chats`.")
   attr(:search, :boolean, default: true, doc: "Let people search in the list.")
 
   attr(:on_search, :any,
@@ -105,13 +105,13 @@ defmodule LanternUI.Agent.SidebarNav do
       assigns
       |> assign(:remember, assigns.id)
       |> Shared.put_id(assigns.id, "sidebar")
-      |> assign(:list_label, assigns.list_label || "Chats")
+      |> assign(:list_label, assigns.list_label || Shared.translate("Chats"))
 
     ~H"""
     <nav
       id={@id}
       class={Class.merge(["lui-agent-sidebar", @class])}
-      aria-label={@label || "Workspace"}
+      aria-label={@label || Shared.translate("Workspace")}
       phx-hook="LanternAgentSidebar"
       phx-mounted={JS.ignore_attributes(["data-collapsed", "data-searching"])}
       data-remember={@remember}

@@ -94,8 +94,8 @@ defmodule LanternUI.Components.Select do
   attr(:errors, :list, default: [], doc: "Error messages. A `field` brings its own.")
 
   attr(:placeholder, :string,
-    default: "Select…",
-    doc: "Shown while nothing is chosen. `native` uses `prompt`."
+    default: nil,
+    doc: "Shown while nothing is chosen. `native` uses `prompt`. Without it: `Select…`."
   )
 
   attr(:size, :string,
@@ -116,13 +116,13 @@ defmodule LanternUI.Components.Select do
   attr(:searchable, :boolean, default: false, doc: "Adds a search box to the list.")
 
   attr(:search_input_placeholder, :string,
-    default: "Search…",
-    doc: "Placeholder and accessible name of the search box."
+    default: nil,
+    doc: "Placeholder and accessible name of the search box. Without it: `Search…`."
   )
 
   attr(:search_no_results_text, :string,
-    default: "No results",
-    doc: "Shown when the search finds nothing."
+    default: nil,
+    doc: "Shown when the search finds nothing. Without it: `No results`."
   )
 
   attr(:native, :boolean, default: false, doc: "Use the browser's own list.")
@@ -179,7 +179,10 @@ defmodule LanternUI.Components.Select do
       # Zag's own item ids, so that a patch finds the items again.
       options: put_option_ids(options, assigns.id && "select:#{assigns.id}-select:option:"),
       values: values,
-      ref: assigns.id
+      ref: assigns.id,
+      placeholder: assigns.placeholder || Shared.translate("Select…"),
+      search_input_placeholder: assigns.search_input_placeholder || Shared.translate("Search…"),
+      search_no_results_text: assigns.search_no_results_text || Shared.translate("No results")
     )
     |> field()
   end

@@ -3,7 +3,7 @@
 You have everything lantern ships for AI-assisted UI work, inlined below by
 the runner. Use all of it:
 
-- The condition-B docs bundle (recipes, dense-app primitives, type/grey
+- The condition-B docs bundle (recipes, type/grey
   scale, behaviours) plus the `lantern-page` skill — **copy the recipe
   HEEx instead of inventing your own markup** wherever a recipe fits.
 - `llms.txt` — which page, which parts, and the rules. `mix lantern.inventory`
@@ -25,6 +25,6 @@ in your own files fails the task, even if it compiles. Verify with
 The runner appends these files after this appendix:
 
 - `docs/recipes.md`, `skills/lantern-page/SKILL.md` and its `references/pages.md`
-- `docs/dense-app.md`, `docs/scale.md`, `docs/behaviours.md`
+- `docs/scale.md`, `docs/behaviours.md`
 - `llms.txt`
 - `priv/AGENTS.md`

@@ -22,7 +22,11 @@ defmodule LanternUI.Components.CopyButton do
       <.copy_button value={@invite_url} variant="outline">Copy invite link</.copy_button>
   """
   attr(:value, :string, required: true, doc: "The text to copy. With `nil` the button is off.")
-  attr(:label, :string, default: "Copy", doc: "Name and tooltip of the button without text.")
+
+  attr(:label, :string,
+    default: nil,
+    doc: "Name and tooltip of the button without text. Without it: `Copy`."
+  )
 
   attr(:variant, :string,
     default: "ghost",

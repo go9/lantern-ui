@@ -307,7 +307,12 @@ defmodule LanternUI.Components.ListRow do
   of the list instead.
   """
   attr(:label, :string, required: true, doc: "What is hidden, such as \"5 more\".")
-  attr(:less_label, :string, default: "Show less", doc: "The same button while all is shown.")
+
+  attr(:less_label, :string,
+    default: nil,
+    doc: "The same button while all is shown. Without it: `Show less`."
+  )
+
   attr(:class, :any, default: nil, doc: "Extra classes.")
   attr(:rest, :global, doc: "HTML attributes.")
   slot(:inner_block, required: true, doc: "What it shows.")

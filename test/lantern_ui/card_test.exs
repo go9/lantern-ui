@@ -215,23 +215,17 @@ defmodule LanternUI.CardTest do
       assert html =~ "lui-dl-wide"
     end
 
-    test "layout=dense uses inspector rail classes" do
+    test "a dense list has no columns" do
       html =
         render(fn assigns ->
           ~H"""
           <DescriptionList.description_list layout="dense">
-            <:item label="Repo">enventory_new</:item>
+            <:item label="Repo">my_app</:item>
           </DescriptionList.description_list>
           """
         end)
 
       assert html =~ "lui-dl-dense"
-      assert html =~ "lui-inspector-list"
-      assert html =~ "lui-property-row"
-      assert html =~ "lui-property-label"
-      assert html =~ "lui-property-value"
-      assert html =~ "Repo"
-      assert html =~ "enventory_new"
       refute html =~ "lui-dl-cols-"
     end
 
@@ -240,9 +234,9 @@ defmodule LanternUI.CardTest do
       assert css =~ ".lui-dl-wide, .lui-dl-dense .lui-dl-wide > * { grid-column: 1 / -1; }"
     end
 
-    test "a long word wraps in the label as in the value, also in property_row" do
+    test "a long word wraps in the label as in the value" do
       css = File.read!("assets/css/lantern_ui.css")
-      assert css =~ ~r/\.lui-dl-row, \.lui-property-row \{[^}]*overflow-wrap: anywhere;/
+      assert css =~ ~r/\.lui-dl-row \{[^}]*overflow-wrap: anywhere;/
     end
   end
 end

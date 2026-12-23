@@ -86,8 +86,15 @@ defmodule LanternUI.Agent.PromptBar do
         "never while the person is in the field."
   )
 
-  attr(:label, :string, default: "Prompt", doc: "Name of the field for screen readers.")
-  attr(:placeholder, :string, default: "Write a message…", doc: "Shown in the empty field.")
+  attr(:label, :string,
+    default: nil,
+    doc: "Name of the field for screen readers. Without it: `Prompt`."
+  )
+
+  attr(:placeholder, :string,
+    default: nil,
+    doc: "Shown in the empty field. Without it: `Write a message…`."
+  )
 
   attr(:variant, :string, default: "rounded", values: ~w(rounded pill), doc: "Its corners.")
 
@@ -228,15 +235,15 @@ defmodule LanternUI.Agent.PromptBar do
           class="lui-agent-prompt-box"
           phx-update="ignore"
           data-value={@value}
-          data-placeholder={@placeholder}
+          data-placeholder={@placeholder || Shared.translate("Write a message…")}
           data-disabled={@disabled}
         >
           <input type="hidden" name="message_id" />
           <textarea
             name="text"
             rows="1"
-            aria-label={@label || "Prompt"}
-            placeholder={@placeholder}
+            aria-label={@label || Shared.translate("Prompt")}
+            placeholder={@placeholder || Shared.translate("Write a message…")}
             disabled={@disabled}
             enterkeyhint="send"
           >{Phoenix.HTML.Form.normalize_value("textarea", @value)}</textarea>

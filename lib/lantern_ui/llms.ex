@@ -429,12 +429,12 @@ defmodule LanternUI.Llms do
 
     #{deprecated}
 
-    Names models guess that never existed (the lint answers these with
+    Names models guess that do not exist (the lint answers these with
     did-you-mean):
 
     #{confusables}
 
-    Not duplicates, do not merge: table/1 vs data_table/1 vs resource_list/1
+    Not duplicates, do not merge: table/1 vs data_table/1 vs list_row/1
     are tiers (plain table, full list machinery, small index); modal/1 vs alert_dialog/1 vs sheet/1 are purposes
     (general dialog, destructive confirm, edge panel); progress/1 covers bar
     and ring via shape; tabs_list/1 covers segmented via variant.

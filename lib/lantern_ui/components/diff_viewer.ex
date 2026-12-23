@@ -62,8 +62,8 @@ defmodule LanternUI.Components.DiffViewer do
     doc: "Name of the file, above the changes with how many lines there are."
   )
 
-  attr(:old_label, :string, default: "Before", doc: "Name of the old text.")
-  attr(:new_label, :string, default: "After", doc: "Name of the new text.")
+  attr(:old_label, :string, default: nil, doc: "Name of the old text. Without it: `Before`.")
+  attr(:new_label, :string, default: nil, doc: "Name of the new text. Without it: `After`.")
 
   attr(:mode, :string,
     default: "unified",

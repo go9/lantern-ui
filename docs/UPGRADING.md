@@ -10,6 +10,44 @@ write it as a plain string. What still works until 1.0 warns too.
 An optional attribute that is `nil` has its default. The words that Lantern writes itself, such as
 "Close", can be translated: see `config :lantern_ui, :translate` in the `LanternUI` module.
 
+### Parts that are gone
+
+No app we know of used these, and something else in Lantern does the same. Each one leaves a
+smaller library to learn and to download.
+
+| Before | Now |
+|---|---|
+| `<.evidence_badge kind="ci">` | `<.badge size="sm" color="success">Checked by CI</.badge>` |
+| `<.provenance_badge state="inherited" source="Production">` | `<.badge size="sm">Inherited from Production</.badge>`, and your own button next to it |
+| `<.cite_chip number={1} label="…" active={@open?}>` | `<.button size="xs" label="…" pressed={@open?}>`, or the citations of an agent's answer |
+| `<.stage_strip stages={…}>` | `<.badge>` with the name of the current stage; `<.progress value={3} max={6} label="Decided">` for how far it is; `<.timeline>` for every step |
+| `<.status_trail status="in_progress" step="Test">` | `<.timeline>` with one `timeline_item` per step |
+| `<.step_glyph step="review" state="done">` | `<.status_glyph status="done" /> Review` |
+| `<.agent_rail agents={…}>` | `<.avatar>` with `<.badge>` or `<.status_glyph>` next to it, in your own layout |
+| `<.decision_row>` | `<.card>` with a form: `<.input type="radio">` for the options and a `<.button>` |
+| `<.passage>` | your own element around the text, with a `<.button size="xs">` for the comments |
+| `<.cockpit_dock>` | `<.side_panel>` with `<.tabs>` or a `<.list_row>` list in it |
+| `<.scroll_area label="Log">` | `<div role="region" aria-label="Log" tabindex="0" style="overflow: auto">`; leave the first three out when the content itself takes the focus |
+| `<.topology_svg>` | `<.flow_canvas>`. Its `edges` take `source` and `target`, `on_select` sends `id`, and a node's state goes in the `:node` slot |
+| `<.matrix_table>`, `<.matrix_row>`, `<.matrix_cell>` | `<.table>` with a `<.badge>` in each cell; an empty cell is a `<.button size="icon" variant="ghost" label="Add …">` |
+| `<.funnel_line>` with `<:stage>` | `<.tabs_list variant="segmented">` with the count in each tab's text |
+| `<.icon_button label="Filter" kbd="F">` | `<.button size="icon" variant="ghost" label="Filter" kbd="F">` |
+| `<.segmented value={@scope} label="View">` with `<:segment value="all">` | `<.tabs_list variant="segmented" active_tab={@scope} aria-label="View">` with `<:tab name="all">`; the event has `"tab"` instead of `"segment"` |
+| `<.progress_ring value={7} max={19}>` | `<.progress shape="ring" value={7} max={19}>` |
+| `<.property_row label="Repo">` | `<.description_list layout="dense">` with `<:item label="Repo">` |
+| `<.resource_list>` with `<.resource_list_item title="…">` | `<.list_row title="…">` for each one, in a `<.card flush>` |
+| `<.date_range_popover preset="30D">` | `<.date_range_picker start_field={@form[:from]} end_field={@form[:to]}>`; for presets, your own buttons that set the two dates. `preset_range/2`, `comparison_range/2` and the other functions of the module are gone too |
+| `<.navheading>Admin</.navheading>` in a `<.navlist>` | a second `<.navlist heading="Admin">` |
+| `<.price_grid rows={…} columns={…}>` | your own `<table>` with a `<.price_cell>` in each `<td>`. If you wrote `lui-price-grid`, `lui-price-grid-scroll` or `lui-price-cell-compact` in your own markup, copy their rules from the old `lantern_ui.css` first |
+| `LanternUI.Components.PriceGrid`, `only: [:price_grid, :price_cell_group]` | `LanternUI.Components.PriceCell`, `only: [:price_cell]` |
+| `<.inspector>`, `<.inspector_section title="…">` | `<.side_panel id="…">`, `<.side_panel_section title="…">`; take the inspector out if it was already in a side panel |
+| `<.side_panel_toggle panel_id="p" open={@open}>` and its `set_panel` event | `<.button size="icon" label="…" pressed={@open} aria-controls="p" phx-click="…">`, and `<.shortcut key="]" phx-click="…" />` for its key. To remember the choice in the browser, use [`data-lantern-persist`](behaviours.md) |
+| `<.side_panel id="p">` starts closed | It starts open; `open={false}` hides it |
+| `.lui-inspector-list`, `.lui-property-row`, `-label`, `-value` | `.lui-dl-dense` with `.lui-dl-row`, `-label`, `-value` |
+| `<.run_glyph>`, `<.sync_glyph>`, `<.source_glyph>`, `<.state_glyph kind="…">` | `<.badge>` or `<.icon>` with the word next to it |
+| `<.status_glyph status="selected_for_dev">` | `<.status_glyph status="todo">`, which looks the same |
+| `LanternUI.Components.StateGlyph`, `only: [:state_glyph]`, `.lui-state-glyph` | `LanternUI.Components.StatusGlyph`, `only: [:status_glyph]`, `.lui-status-glyph` and `.lui-priority-glyph` |
+
 ### Pages, and what agents read
 
 | Before | Now |
@@ -82,10 +120,6 @@ CSS and tests of an app that reach inside a chart have to follow.
 
 `date_range_picker` has one calendar for both days, and one button. Without an `id` its root gets
 one made from the start field.
-
-`date_range_popover` uses `button`, `icon` and `error`, so its classes
-`lui-date-range-popover__calendar-icon`, `__trigger-text`, `__chevron`, `__error` and
-`__label` are gone. Style the button through `lui-date-range-popover__trigger`.
 
 ### Popups and menus
 
@@ -274,10 +308,27 @@ What works differently:
 | `<.accordion value={...}>` without `on_change` stays as the server set it | people open and close it, and your next change of `value` wins. So does a change of `expanded` on `nav_item`, `collapsed` on `app_shell` and `size` on `split_pane` |
 | your own code that keeps the sidebar's scroll position and open groups | delete it: `app_shell` does it. It has a second inline script, so a Content-Security-Policy with hashes needs the new one from the `LanternUI.Components.Layout` docs |
 | a breadcrumb of more than four steps shows them all | the middle ones are in a "…" menu |
+| `.lui-navlink-active`, and `active` on a `<.navlink>` with `:item`s | `.lui-navlink[aria-current]`, and `active` on the `:item` |
 | `.lui-nav-link-label`, `.lui-nav-link-out` | `.lui-nav-item-label`; the arrow is CSS. The links stay on the folded sidebar |
-| `<.topology_svg>` | deprecated: `<.flow_canvas>`. Its `edges` take `source` and `target`, `on_select` sends `id`, and a node's state goes in the `:node` slot |
 | code that patches or searches the text of `priv/static/lantern_ui*.css` | those files are minified. Set a variable from `docs/theming.md`, or write a rule of your own |
 | `data-state` in the HTML of an accordion item | `data-expanded` |
+| `tone` in the `notice` of `<.action_bar>` and `<.page_shell>` | `color`; `tone` still works |
+| `data-promoted`, `data-promoted-index` and `data-has-icon` in an action bar | gone: the CSS measures the bar. Only the three buttons that can show are in the page; the rest are in the menu alone |
+| `.lui-action-bar-menu-item`, `.lui-action-bar-menu-copy` | `.lui-dropdown-item`, with `data-action-id` |
+| `<.waterfall_lane status={:done} state_label="Done">` | `status="done" status_label="Done"`; an atom still works and warns |
+
+### Pictures
+
+| Before | Now |
+|---|---|
+| `<.media_tile href="/items/1">` for a page of your app | `navigate="/items/1"`. `href` still navigates and warns until 1.0; then it loads the page |
+| `<.media_tile loading>` | a `<.skeleton>` of the same size |
+| `<.media_tile empty>` | no `image_src` |
+| `aspect_ratio="16:9"` | `aspect_ratio="16/9"` |
+| `<.media_tile selectable>` without `on_select`, and the `lantern:tile:select` event in the browser | `on_select` with the name of your event |
+| the `LanternMediaTile` hook | removed: drop the import |
+| `<.thumbnail>` with the default size `sm` | The default is `md`. Write `size="sm"` for the smaller one |
+| `data-preview-src`, `data-preview-alt` on `<.thumbnail>` | removed: `src` and `alt` alone do it. The name of the button is `alt`, without "Preview" |
 
 ## 0.9.x to 0.10.x
 
@@ -287,7 +338,7 @@ What works differently:
   consumer using `mix compile --warnings-as-errors` must migrate every call
   before upgrading. `mix lantern.lint` reports it as `deprecated_component`.
   The other 0.8.2 deprecations (`icon_button`, `segmented`, `progress_ring`,
-  and `property_row`) still render and have no scheduled removal.
+  and `property_row`) still render.
 
   Before:
 

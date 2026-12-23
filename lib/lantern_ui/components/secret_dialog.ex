@@ -37,7 +37,11 @@ defmodule LanternUI.Components.SecretDialog do
   """
   attr(:id, :string, required: true, doc: "DOM id. `LanternUI.show_secret` opens it by this id.")
   attr(:title, :string, required: true, doc: "What it is.")
-  attr(:done, :string, default: "I have copied it", doc: "Text of the button that closes it.")
+
+  attr(:done, :string,
+    default: nil,
+    doc: "Text of the button that closes it. Without it: `I have copied it`."
+  )
 
   attr(:on_close, :any,
     default: nil,

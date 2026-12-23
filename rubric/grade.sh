@@ -12,7 +12,6 @@ case "$stem" in
   form) slug=input ;;
   layout) slug=app-shell ;;
   menu) slug=menubar ;;
-  state_glyph) slug=status-glyph ;;
   *) slug="${stem//_/-}" ;;
 esac
 

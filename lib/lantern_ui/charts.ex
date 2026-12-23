@@ -124,8 +124,15 @@ defmodule LanternUI.Charts do
     doc: "The values as a table: for screen readers only, or also under a button for everyone."
   )
 
-  attr(:empty_message, :string, default: "No data", doc: "Shown when there is nothing to draw.")
-  attr(:aria_label, :string, default: "Chart", doc: "What the chart shows, for screen readers.")
+  attr(:empty_message, :string,
+    default: nil,
+    doc: "Shown when there is nothing to draw. Without it: `No data`."
+  )
+
+  attr(:aria_label, :string,
+    default: nil,
+    doc: "What the chart shows, for screen readers. Without it: `Chart`."
+  )
 
   attr(:on_select, :string, default: nil, doc: "Event for a click, a tap or Enter on an `x`.")
   attr(:on_hover, :string, default: nil, doc: "Event when a reader rests on an `x`.")
@@ -176,7 +183,7 @@ defmodule LanternUI.Charts do
         grid={@grid}
         axes={@axes}
         disclosure={one_of(:data_table, @data_table) == "disclosure"}
-        empty_message={@empty_message}
+        empty_message={@empty_message || Shared.translate("No data")}
       />
     </div>
     """
@@ -666,8 +673,13 @@ defmodule LanternUI.Charts do
   )
 
   attr(:zero_baseline, :boolean, default: true, doc: "Start the axis at zero.")
-  attr(:empty_message, :string, default: "No data", doc: "Shown when there are no points.")
-  attr(:aria_label, :string, default: "Area chart", doc: "What the chart shows.")
+
+  attr(:empty_message, :string,
+    default: nil,
+    doc: "Shown when there are no points. Without it: `No data`."
+  )
+
+  attr(:aria_label, :string, default: nil, doc: "What the chart shows. Without it: `Chart`.")
   attr(:class, :any, default: nil, doc: "Extra classes.")
   attr(:rest, :global, doc: "HTML and `phx-*` attributes for the outer element.")
 
@@ -709,8 +721,13 @@ defmodule LanternUI.Charts do
 
   attr(:height, :integer, default: 200, doc: "Height of the plot in pixels.")
   attr(:value_format, :any, default: :number, doc: "As in `time_series_chart/1`.")
-  attr(:empty_message, :string, default: "No data", doc: "Shown when there are no points.")
-  attr(:aria_label, :string, default: "Line chart", doc: "What the chart shows.")
+
+  attr(:empty_message, :string,
+    default: nil,
+    doc: "Shown when there are no points. Without it: `No data`."
+  )
+
+  attr(:aria_label, :string, default: nil, doc: "What the chart shows. Without it: `Chart`.")
   attr(:class, :any, default: nil, doc: "Extra classes.")
 
   attr(:rest, :global,

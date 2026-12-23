@@ -48,8 +48,8 @@ defmodule LanternUI.MeterTest do
       assert html =~ ~s(style="width: 50.0%")
     end
 
-    test "fill width clamps outside the range" do
-      for {value, width} <- [{-10, "0.0%"}, {150, "100.0%"}] do
+    test "the bar stays in the range, and is empty at the start of it" do
+      for {value, fill} <- [{-10, nil}, {0, nil}, {150, "width: 100.0%"}] do
         html =
           render(fn assigns ->
             assigns = assign(assigns, :value, value)
@@ -59,7 +59,8 @@ defmodule LanternUI.MeterTest do
             """
           end)
 
-        assert html =~ ~s(style="width: #{width}")
+        assert html |> Floki.parse_fragment!() |> Floki.attribute(".lui-meter-fill", "style") ==
+                 List.wrap(fill)
       end
     end
 

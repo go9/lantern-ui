@@ -19,7 +19,11 @@ defmodule LanternUI.Components.InfoTip do
 
   `setting`, `settings_section` and `page_section` have it built in, as `hint`.
   """
-  attr(:label, :string, default: "More information", doc: "Name for screen readers.")
+  attr(:label, :string,
+    default: nil,
+    doc: "Name for screen readers. Without it: `More information`."
+  )
+
   attr(:id, :string, default: nil, doc: "DOM id. Generated when left out.")
   attr(:class, :any, default: nil, doc: "Extra classes on the button.")
   attr(:rest, :global, doc: "HTML attributes for the element around the button.")

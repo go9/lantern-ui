@@ -34,7 +34,7 @@ defmodule LanternUI.Agent.Chat do
       </.chat>
   """
   attr(:id, :string, default: nil, doc: "Element id. One is generated without it.")
-  attr(:label, :string, default: "Chat", doc: "Name for screen readers.")
+  attr(:label, :string, default: nil, doc: "Name for screen readers. Without it: `Chat`.")
 
   attr(:streaming, :boolean,
     default: false,
@@ -57,7 +57,7 @@ defmodule LanternUI.Agent.Chat do
     assigns =
       assigns
       |> Shared.put_id(assigns.id, "chat")
-      |> assign(:label, assigns.label || "Chat")
+      |> assign(:label, assigns.label || Shared.translate("Chat"))
 
     ~H"""
     <section

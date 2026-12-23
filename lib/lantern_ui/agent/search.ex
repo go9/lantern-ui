@@ -34,7 +34,11 @@ defmodule LanternUI.Agent.Search do
   """
   attr(:id, :string, default: nil, doc: "Element id. One is generated without it.")
   attr(:label, :string, default: nil, doc: "Name for screen readers. The placeholder without it.")
-  attr(:placeholder, :string, default: "Search…", doc: "Shown in the empty field.")
+
+  attr(:placeholder, :string,
+    default: nil,
+    doc: "Shown in the empty field. Without it: `Search…`."
+  )
 
   attr(:on_select, :any,
     default: nil,
@@ -51,11 +55,14 @@ defmodule LanternUI.Agent.Search do
     doc: "How many show before anything is typed. Without effect with `on_search`."
   )
 
-  attr(:empty, :string, default: "No results found", doc: "Shown when nothing matches.")
+  attr(:empty, :string,
+    default: nil,
+    doc: "Shown when nothing matches. Without it: `No results found`."
+  )
 
   attr(:hint, :string,
-    default: "Adjust your search to try again",
-    doc: "What to do then, on a second line."
+    default: nil,
+    doc: "What to do then, on a second line. Without it: `Adjust your search to try again`."
   )
 
   attr(:class, :any, default: nil, doc: "Extra classes.")
@@ -77,7 +84,7 @@ defmodule LanternUI.Agent.Search do
       assigns
       |> Shared.put_id(assigns.id, "search")
       |> assign(
-        label: assigns.label || assigns.placeholder || "Search",
+        label: assigns.label || assigns.placeholder || Shared.translate("Search"),
         limit: assigns.limit || 5
       )
 
@@ -104,7 +111,7 @@ defmodule LanternUI.Agent.Search do
             aria-controls={"#{@id}-list"}
             aria-autocomplete="list"
             aria-label={@label}
-            placeholder={@placeholder}
+            placeholder={@placeholder || Shared.translate("Search…")}
             autocomplete="off"
             phx-debounce="200"
           />
@@ -128,8 +135,8 @@ defmodule LanternUI.Agent.Search do
       </div>
       <div class="lui-agent-search-empty" data-part="empty" hidden={@result != []}>
         <span aria-hidden="true"><.icon name="magnifying-glass" /></span>
-        <b>{@empty}</b>
-        <span>{@hint}</span>
+        <b>{@empty || Shared.translate("No results found")}</b>
+        <span>{@hint || Shared.translate("Adjust your search to try again")}</span>
       </div>
       <span id={"#{@id}-status"} class="lui-sr-only" role="status" phx-update="ignore"></span>
     </form>
