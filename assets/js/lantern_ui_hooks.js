@@ -1330,6 +1330,7 @@ const LanternCommand = {
     this.activeIndex = -1
     this.moved = false // the first item is marked until people move the mark
     this.waiting = null // the search that is waiting for its answer
+    this.page = !!this.el.querySelector('[data-part="page"]')
     this.capture()
 
     this.el.addEventListener("click", (e) => {
@@ -1394,7 +1395,12 @@ const LanternCommand = {
     if (open !== serverOpen) open ? this.show() : this.hide()
     this.filter()
     this.mark(moved)
-    if (focused && this.open) this.input.focus()
+    const page = !!this.el.querySelector('[data-part="page"]')
+    if (this.open && page !== this.page) {
+      const first = page && this.el.querySelector('[data-part="page"] :is(textarea, input, button, a)')
+      ;(first || this.input).focus()
+    } else if (focused && this.open) this.input.focus()
+    this.page = page
   },
 
   // pushEvent goes to the parent LiveView. When the palette is rendered from a
@@ -1509,7 +1515,7 @@ const LanternCommand = {
     if (event && !item.hasAttribute("phx-click")) {
       this.pushTo(event, { value: item.dataset.value ?? null })
     }
-    if (this.el.dataset.closeOnSelect != null) this.hide()
+    if (this.el.dataset.closeOnSelect != null && item.dataset.keepOpen == null) this.hide()
   },
 
   setActive(index) {
@@ -1522,7 +1528,7 @@ const LanternCommand = {
 
   onKey(e) {
     const items = this.items()
-    if (!this.open || !items.length || isComposing(e)) return
+    if (!this.open || this.page || !items.length || isComposing(e)) return
     const last = items.length - 1
     const at = this.activeIndex
     const to = { ArrowDown: at < last ? at + 1 : 0, ArrowUp: at > 0 ? at - 1 : last, Home: 0, End: last }[e.key]

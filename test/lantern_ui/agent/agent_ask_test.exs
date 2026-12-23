@@ -194,7 +194,11 @@ defmodule LanternUI.Agent.AgentAskTest do
 
   test "a field is named by the question and points at its error" do
     html = html(type: "text", error: "Too short")
-    assert Floki.attribute(html, "input", "aria-labelledby") == ["q-title"]
+
+    assert Floki.attribute(html, "input", "aria-label") == [
+             html |> Floki.find("#q-title") |> Floki.text() |> String.trim()
+           ]
+
     assert Floki.attribute(html, "input", "aria-describedby") == ["q-error"]
     assert Floki.attribute(html, "input", "aria-invalid") == ["true"]
     assert html |> Floki.find("#q-error[role=alert]") |> Floki.text() =~ "Too short"

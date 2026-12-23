@@ -45,6 +45,18 @@ defmodule LanternUI.Components.Command do
       </.command>
 
   Focus stays in the input, and Tab stays inside. The first item is marked, so Enter runs it.
+
+  An item can open a `:page` inside the palette. `keep_open` leaves the palette open then:
+
+      <.command id="help" label="Help" on_search={nil} hotkey={nil}>
+        <.command_item keep_open phx-click="ask">Ask how to print</.command_item>
+        <:page :if={@answer}>
+          <.button size="sm" phx-click="back">Back</.button>
+          <p>{@answer}</p>
+        </:page>
+      </.command>
+
+  Opening the palette sends `on_search` with an empty query: a good moment to take the page away.
   """
   attr(:id, :string,
     required: true,
@@ -111,6 +123,12 @@ defmodule LanternUI.Components.Command do
   slot(:inner_block, required: true, doc: "Items, groups, separators and the empty text.")
   slot(:footer, doc: "Stays under the list, for hints or a count.")
 
+  slot(:page,
+    doc:
+      "Takes the place of the field and the list, such as an answer with a button to go back. " <>
+        "The field keeps its text for then."
+  )
+
   def command(assigns) do
     assigns =
       Shared.put_defaults(assigns, __MODULE__, :command, [:on_search, :on_select, :hotkey])
@@ -141,7 +159,7 @@ defmodule LanternUI.Components.Command do
         aria-modal="true"
         aria-label={@label || Shared.translate("Command palette")}
       >
-        <div class="lui-command-header">
+        <div class="lui-command-header" hidden={@page != []}>
           <Icon.icon name="magnifying-glass" class="lui-command-search-icon" />
           <input
             type="text"
@@ -174,12 +192,14 @@ defmodule LanternUI.Components.Command do
           id={"#{@id}-list"}
           class="lui-command-list"
           data-part="list"
+          hidden={@page != []}
           role="listbox"
           aria-label={@label || Shared.translate("Command palette")}
         >
           {render_slot(@inner_block)}
         </div>
 
+        <div :if={@page != []} class="lui-command-page" data-part="page">{render_slot(@page)}</div>
         <p class="lui-sr-only" data-part="status" role="status"></p>
         <div :if={@footer != []} class="lui-command-footer">{render_slot(@footer)}</div>
       </div>
@@ -238,6 +258,12 @@ defmodule LanternUI.Components.Command do
 
   attr(:value, :any, default: nil, doc: "What `on_select` sends.")
   attr(:disabled, :boolean, default: false, doc: "Dims it. The arrow keys pass over it.")
+
+  attr(:keep_open, :boolean,
+    default: false,
+    doc: "The palette stays open when it is chosen, whatever `close_on_select` says."
+  )
+
   attr(:class, :any, default: nil, doc: "Extra classes.")
   attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
 
@@ -255,6 +281,7 @@ defmodule LanternUI.Components.Command do
       id={@id}
       class={Class.merge(["lui-command-item", @class])}
       data-part="item"
+      data-keep-open={@keep_open}
       data-value={@value}
       role="option"
       aria-selected="false"

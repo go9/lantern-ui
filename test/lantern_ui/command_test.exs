@@ -127,6 +127,26 @@ defmodule LanternUI.CommandTest do
       assert Floki.parse_fragment!(html) |> Floki.find(~s([data-part="loading"][hidden])) == []
     end
 
+    test "a page takes the place of the field and the list" do
+      html =
+        render(fn assigns ->
+          ~H"""
+          <Command.command id="cmd">
+            <Command.command_item id="ask" keep_open phx-click="ask">Ask</Command.command_item>
+            <:page>
+              <p>An answer</p>
+            </:page>
+          </Command.command>
+          """
+        end)
+        |> Floki.parse_fragment!()
+
+      assert html |> Floki.find("[data-part=page]") |> Floki.text() =~ "An answer"
+      assert [_] = Floki.find(html, "[data-part=list][hidden] #ask[data-keep-open]")
+      assert [_] = Floki.find(html, ".lui-command-header[hidden] input")
+      refute palette() =~ ~s(data-part="page")
+    end
+
     test "footer slot renders only when given" do
       refute palette() =~ "lui-command-footer"
 
@@ -401,7 +421,8 @@ defmodule LanternUI.CommandTest do
 
       html = palette()
 
-      for part <- queried do
+      # The page is there only while the app gives one.
+      for part <- queried -- ["page"] do
         assert html =~ ~s(data-part="#{part}"),
                "hook queries [data-part=#{part}] but the component never renders it"
       end

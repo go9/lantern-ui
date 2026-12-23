@@ -101,7 +101,7 @@ test("pins that would overlap are one, which zooms in", () =>
   gantt(({ $, fire, hours }) => {
     assert.equal($("#p2").hidden, true)
     assert.equal($("#p1 span").textContent, "3")
-    assert.match($("#p1").getAttribute("aria-label"), /^2 errors \+1, zoom in$/)
+    assert.match($("#p1").getAttribute("aria-label"), /^2 errors, 3, zoom in$/)
     assert.equal(fire($("#p1"), "click").defaultPrevented, true)
     assert.equal(hours()[1], 5)
     fire($("#p1"), "click")

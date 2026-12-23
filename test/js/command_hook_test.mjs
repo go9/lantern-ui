@@ -578,3 +578,31 @@ describe("empty state", () => {
     assert.equal(h.input.getAttribute("aria-expanded"), "true")
   })
 })
+
+test("an item can keep the palette open for a page, where the keys are the page's own", () => {
+  const ctx = mountHook(LanternCommand, fixture({ open: true, items: [item({ id: "ask", label: "Ask", click: "ask" }).replace('data-part="item"', 'data-part="item" data-keep-open')] }), { rootId: "cmd" })
+  const input = ctx.el.querySelector('[data-part="input"]')
+  type(input, "ask")
+  ctx.el.querySelector("#ask").click()
+  assert.equal(ctx.el.hidden, false)
+
+  ctx.hook.beforeUpdate()
+  const page = document.createElement("div")
+  page.dataset.part = "page"
+  page.innerHTML = "<textarea></textarea>"
+  ctx.el.querySelector('[data-part="panel"]').append(page)
+  ctx.hook.updated()
+  const field = page.querySelector("textarea")
+  assert.equal(document.activeElement, field)
+  let clicks = 0
+  ctx.el.querySelector("#ask").addEventListener("click", () => clicks++)
+  assert.equal(keydown(field, "Enter").defaultPrevented, false)
+  assert.equal(clicks, 0)
+
+  ctx.hook.beforeUpdate()
+  page.remove()
+  ctx.hook.updated()
+  assert.equal(document.activeElement, input)
+  assert.equal(input.value, "ask")
+  ctx.unmount()
+})
