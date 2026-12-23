@@ -532,8 +532,15 @@ defmodule LanternUI.ChartsTest do
       assert text(chart(series: [%{points: points}]), "td") == ["10", "20"]
     end
 
+    test "a point without an x is skipped, also when no other is left" do
+      for point <- [%{x: nil, y: 99}, %{"x" => nil, "y" => 99}] do
+        assert text(chart(series: [%{points: [%{x: 1, y: 10}, point]}]), "td") == ["10"]
+        assert Floki.find(chart(series: [%{points: [point]}]), "[data-part=plot]") == []
+      end
+    end
+
     test "a point that cannot be drawn is a mistake that says so" do
-      for point <- [%{x: nil, y: 1}, %{x: 2, y: "12"}, %{x: 3}, %{date: 1, value: 2}, nil] do
+      for point <- [%{x: 2, y: "12"}, %{x: 3}, %{date: 1, value: 2}, nil] do
         assert_raise ArgumentError, ~r/a point of a time_series_chart has.*got: /, fn ->
           chart(series: [%{points: [%{x: 1, y: 1}, point]}])
         end

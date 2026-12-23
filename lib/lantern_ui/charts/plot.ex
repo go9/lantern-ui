@@ -65,11 +65,16 @@ defmodule LanternUI.Charts.Plot do
         label: to_string(get(item, :label) || id),
         color: color(get(item, :color)) || Enum.at(@palette, rem(i, length(@palette))),
         comparison?: false,
-        points: Enum.map(get(item, :points) || [], &point/1)
+        points: for(point <- get(item, :points) || [], x?(point), do: point(point))
       }
     end)
     |> Enum.uniq_by(& &1.id)
   end
+
+  # A point whose `x` is nil, such as a row without a date, has no place in the chart.
+  defp x?(%{x: nil}), do: false
+  defp x?(%{"x" => nil}), do: false
+  defp x?(_), do: true
 
   # `{{kind, x}, y, x as the caller wrote it}`. A `y` of nil breaks the line.
   defp point(point) do
