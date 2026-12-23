@@ -3,7 +3,8 @@ defmodule LanternUI.ButtonTest do
 
   use Phoenix.Component
   import LanternUI.Components.Button
-  import Phoenix.LiveViewTest, only: [rendered_to_string: 1]
+  alias LanternUI.Components.Button
+  import Phoenix.LiveViewTest, only: [render_component: 2, rendered_to_string: 1]
 
   defp parse(rendered), do: rendered |> rendered_to_string() |> Floki.parse_fragment!()
   defp html_attr(doc, selector \\ ".lui-btn", name), do: doc |> Floki.attribute(selector, name)
@@ -165,6 +166,20 @@ defmodule LanternUI.ButtonTest do
 
       assert html_attr(doc, "aria-pressed") == [to_string(pressed)]
       assert html_attr(doc, "class") == ["lui-btn lui-reveal"]
+    end
+  end
+
+  # Callers pass `disabled={@x && ...}`, which can be nil. The types do not stop that.
+  for {name, %{attrs: attrs}} <- Button.__components__(),
+      %{required: false, type: type, name: attr} <- attrs,
+      type != :global do
+    test "#{name} renders with #{attr}={nil}, as a button, a link and an icon" do
+      slot = [%{__slot__: :inner_block, inner_block: fn _, _ -> "Save" end}]
+
+      for base <- [%{}, %{href: "/x"}, %{size: "icon", label: "Save", kbd: "S"}] do
+        assigns = Map.merge(base, %{unquote(attr) => nil, inner_block: slot})
+        assert render_component(&(Button.unquote(name) / 1), assigns) =~ "Save"
+      end
     end
   end
 
