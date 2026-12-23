@@ -21,21 +21,6 @@ use Gettext can translate messages before passing explicit `errors` to
 stability follows the component's current error contract rather than a separate
 versioned API.
 
-## DatePicker
-
-### LanternUI.Components.DatePicker.canonical/2
-
-```elixir
-canonical(value, mode) :: String.t() | nil
-```
-
-This is the normalization step used by the date picker implementation. It
-converts supported `Date`, `Time`, `NaiveDateTime`, and `DateTime` values to the
-picker's canonical strings for `:date`, `:datetime`, or `:time` modes, while
-empty values become `nil`. It is marked `@doc false` and is an internal support
-helper. Hosts should pass `value` to `date_picker/1`, `date_time_picker/1`, or
-`time_picker/1` instead of calling it.
-
 ## Pagination
 
 ### LanternUI.Components.Pagination.window/3
@@ -93,15 +78,3 @@ sort_indicator(meta, field) :: String.t()
 Returns the current visual arrow or an empty string for a field without the
 active sort. It is marked `@doc false` and is used by `data_table/1`; hosts
 should use the component's sortable column support rather than call it.
-
-## Calendar
-
-### LanternUI.Components.Calendar.weeks/2
-
-```elixir
-weeks(month_start, week_start) :: [[Date.t()]]
-```
-
-Builds the six-row calendar grid for the month and requested first weekday.
-It is marked `@doc false` and is an internal rendering helper. Hosts should use
-`calendar/1` or the picker components instead of depending on its grid shape.

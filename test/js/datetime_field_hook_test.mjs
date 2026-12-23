@@ -1,0 +1,283 @@
+// `LanternDatetimeField`: typing, the APG spinbutton keys, the events a form gets, and patches.
+
+import assert from "node:assert/strict"
+import test from "node:test"
+
+import { hooks, keydown, mountHook } from "./helpers/dom.mjs"
+
+const DATE = ["month", "day", "year"]
+const TIME = ["hour", "minute", "meridiem"]
+
+function mount(value = "", mode = "date", keys = { date: DATE, time: TIME, datetime: [...DATE, ...TIME] }[mode]) {
+  const parts = keys.map((key) => `<input data-key="${key}">`).join("")
+  const m = mountHook(
+    hooks.LanternDatetimeField,
+    `<form><div id="f" data-mode="${mode}"><input id="due" name="due" value="${value}">${parts}` +
+      `<button type="button" data-part="clear"></button></div><button id="after"></button></form>`,
+    { rootId: "f" }
+  )
+  globalThis.Event = m.window.Event
+  m.input = m.document.getElementById("due")
+  m.part = (key) => m.el.querySelector(`[data-key="${key}"]`)
+  m.shown = () => [...m.el.querySelectorAll("[data-key]")].map((el) => el.value).join(" ")
+  m.focused = () => m.document.activeElement.dataset.key || m.document.activeElement.id
+  // What a form with phx-change hears.
+  m.heard = []
+  for (const type of ["input", "change"])
+    m.document.addEventListener(type, (e) => m.heard.push(`${type} ${e.target.name} ${e.target.value}`))
+  return m
+}
+
+// What the browser does for each key: replace the selection, then fire `input`.
+function type(m, text) {
+  for (const data of text) {
+    const el = m.document.activeElement
+    const event = new m.window.InputEvent("beforeinput", { data, bubbles: true, cancelable: true })
+    if (!el.dispatchEvent(event)) continue
+    el.setRangeText(data, el.selectionStart, el.selectionEnd, "end")
+    el.dispatchEvent(new m.window.InputEvent("input", { data, bubbles: true }))
+  }
+}
+
+// A patch that does not touch the value still puts the server's copy back.
+function patch(m, value = m.input.defaultValue) {
+  m.input.setAttribute("value", value)
+  m.input.value = value
+  for (const el of m.el.querySelectorAll("[data-key]")) if (el !== m.document.activeElement) el.value = ""
+  m.hook.updated()
+}
+
+test("a typed date moves on by itself and reaches the form once", () => {
+  const m = mount()
+  m.part("month").focus()
+  type(m, "12242026")
+  assert.equal(m.input.value, "2026-12-24")
+  assert.equal(m.focused(), "year")
+  assert.deepEqual(m.heard, ["input due 2026-12-24", "change due 2026-12-24"])
+  m.unmount()
+})
+
+test("one digit is enough when no other can follow, or before a separator", () => {
+  const m = mount()
+  m.part("month").focus()
+  type(m, "1/5/27")
+  assert.equal(m.shown(), "01 05 27")
+  m.document.getElementById("after").focus()
+  assert.equal(m.input.value, "2027-01-05")
+  m.part("month").focus()
+  type(m, "4")
+  assert.equal(m.focused(), "day")
+  type(m, "/x-")
+  assert.equal(m.focused(), "day")
+  assert.equal(m.input.value, "2027-04-05")
+  type(m, "39") // no 39th, so it is the 9th
+  assert.equal(m.input.value, "2027-04-09")
+  m.unmount()
+})
+
+test("the first part is the tab stop, and a click goes to the part, or to the first empty one", () => {
+  const m = mount("", "datetime")
+  assert.deepEqual([...m.el.querySelectorAll('[tabindex="0"]')].map((el) => el.dataset.key), ["month"])
+  m.part("month").focus()
+  type(m, "12")
+  m.document.getElementById("after").focus()
+  m.el.click()
+  assert.equal(m.focused(), "day")
+  m.part("month").focus()
+  m.part("month").setSelectionRange(2, 2)
+  m.part("month").click()
+  assert.equal(m.part("month").selectionStart, 0)
+  const button = m.el.querySelector("button")
+  m.part("day").focus()
+  button.focus()
+  assert.equal(m.part("day").tabIndex, 0)
+  assert.equal(keydown(button, "ArrowDown").defaultPrevented, false)
+  m.unmount()
+})
+
+test("a date without its time is no value yet", () => {
+  const m = mount("", "datetime")
+  m.part("month").focus()
+  type(m, "12242026")
+  m.part("hour").focus()
+  assert.equal(m.input.value, "")
+  type(m, "5")
+  assert.equal(m.shown(), "12 24 2026 05  AM")
+  type(m, "30")
+  assert.equal(m.input.value, "2026-12-24T05:30:00.000")
+  m.unmount()
+})
+
+test("a value that cannot be is put right: February 31, month 0", () => {
+  const m = mount()
+  m.part("month").focus()
+  type(m, "02312026")
+  assert.equal(m.input.value, "2026-02-28")
+  m.part("month").focus()
+  type(m, "00")
+  assert.equal(m.input.value, "2026-01-28")
+  m.unmount()
+})
+
+test("a typed time takes AM until P is typed", () => {
+  const m = mount("", "time")
+  m.part("hour").focus()
+  type(m, "8:45")
+  assert.equal(m.input.value, "08:45:00.000")
+  assert.equal(m.focused(), "meridiem")
+  type(m, "p")
+  assert.equal(m.input.value, "20:45:00.000")
+  assert.equal(m.shown(), "08 45 PM")
+  m.unmount()
+})
+
+test("up and down change a part and wrap, also at the end of a month", () => {
+  const m = mount("2026-02-28")
+  m.part("day").focus()
+  keydown(m.part("day"), "ArrowUp")
+  assert.equal(m.input.value, "2026-02-01")
+  keydown(m.part("day"), "ArrowDown")
+  assert.equal(m.input.value, "2026-02-28")
+  assert.equal(m.part("day").getAttribute("aria-valuenow"), "28")
+  assert.equal(m.part("day").selectionEnd - m.part("day").selectionStart, 2)
+  m.unmount()
+
+  const t = mount("23:59:00.000", "time")
+  t.part("minute").focus()
+  keydown(t.part("minute"), "ArrowUp")
+  assert.equal(t.input.value, "23:00:00.000")
+  t.part("meridiem").focus()
+  keydown(t.part("meridiem"), "ArrowUp")
+  assert.equal(t.input.value, "11:00:00.000")
+  assert.equal(t.part("meridiem").getAttribute("aria-valuetext"), "AM")
+  t.unmount()
+})
+
+test("an empty year starts at this year, another part at its end", () => {
+  const m = mount()
+  m.part("year").focus()
+  keydown(m.part("year"), "ArrowUp")
+  assert.equal(m.part("year").value, String(new Date().getFullYear()))
+  keydown(m.part("month"), "ArrowDown")
+  assert.equal(m.part("month").value, "12")
+  m.unmount()
+})
+
+test("left, right and Backspace move, and only the part they leave is a tab stop", () => {
+  const m = mount("2026-12-24")
+  m.part("month").focus()
+  assert.equal(keydown(m.part("month"), "ArrowRight").defaultPrevented, true)
+  assert.equal(m.focused(), "day")
+  assert.equal(keydown(m.part("day"), "5").defaultPrevented, false)
+  assert.equal(m.shown(), "12 24 2026")
+  assert.deepEqual([...m.el.querySelectorAll('[tabindex="0"]')].map((el) => el.dataset.key), ["day"])
+  const erase = new m.window.InputEvent("beforeinput", { data: null, bubbles: true, cancelable: true })
+  assert.equal(m.part("day").dispatchEvent(erase), true)
+  m.part("day").value = ""
+  m.part("day").dispatchEvent(new m.window.InputEvent("input", { bubbles: true }))
+  assert.equal(m.input.value, "")
+  assert.equal(m.part("day").getAttribute("aria-valuetext"), "empty")
+  keydown(m.part("day"), "Backspace")
+  assert.equal(m.focused(), "month")
+  keydown(m.part("month"), "ArrowLeft")
+  assert.equal(m.focused(), "month")
+  m.unmount()
+})
+
+test("Enter takes the typed part before the form is sent", () => {
+  const m = mount("2026-12-24")
+  m.part("month").focus()
+  type(m, "1")
+  assert.equal(m.input.value, "2026-12-24")
+  assert.equal(keydown(m.part("month"), "Enter").defaultPrevented, false)
+  assert.equal(m.input.value, "2026-01-24")
+  m.unmount()
+})
+
+test("a half-filled field cannot be sent, an empty one can", () => {
+  const m = mount()
+  assert.equal(m.input.checkValidity(), true)
+  m.part("month").focus()
+  type(m, "12")
+  assert.equal(m.input.checkValidity(), false)
+  m.input.focus() // where the browser goes after a failed check, and the label
+  assert.equal(m.focused(), "day")
+  m.el.querySelector('[data-part="clear"]').click()
+  assert.equal(m.input.checkValidity(), true)
+  assert.equal(m.shown().trim(), "")
+  assert.equal(m.focused(), "month")
+  assert.deepEqual(m.heard, [])
+  m.unmount()
+})
+
+test("clear empties a value and tells the form", () => {
+  const m = mount("2026-12-24")
+  const heard = []
+  m.document.addEventListener("lantern:change", (e) => heard.push(e.detail.value))
+  m.el.querySelector('[data-part="clear"]').click()
+  assert.deepEqual(m.heard, ["input due ", "change due "])
+  assert.deepEqual(heard, [null])
+  m.unmount()
+})
+
+test("focus alone changes nothing, not even hidden microseconds", () => {
+  const m = mount("08:45:30.123456", "time")
+  m.part("hour").focus()
+  m.document.getElementById("after").focus()
+  assert.equal(m.input.value, "08:45:30.123456")
+  assert.deepEqual(m.heard, [])
+  m.part("minute").focus()
+  keydown(m.part("minute"), "ArrowUp")
+  assert.equal(m.input.value, "08:46:30.123")
+  m.unmount()
+})
+
+test("leaving the field fires blur on the input, for phx-debounce", () => {
+  const m = mount()
+  let blurs = 0
+  m.input.addEventListener("blur", () => blurs++)
+  m.part("month").focus()
+  m.part("day").focus()
+  assert.equal(blurs, 0)
+  m.document.getElementById("after").focus()
+  assert.equal(blurs, 1)
+  m.unmount()
+})
+
+test("a patch of something else keeps the edits, the focus and a digit just typed", () => {
+  const m = mount("2026-12-24")
+  m.part("month").focus()
+  type(m, "11")
+  type(m, "3")
+  patch(m)
+  assert.equal(m.shown(), "11 3 2026")
+  assert.equal(m.input.value, "2026-11-24")
+  assert.equal(m.focused(), "day")
+  type(m, "0")
+  assert.equal(m.input.value, "2026-11-30")
+  m.unmount()
+})
+
+test("a patch that changes the value is followed", () => {
+  const m = mount("2026-12-24")
+  m.part("month").focus()
+  type(m, "11")
+  patch(m, "2027-01-02")
+  assert.equal(m.shown(), "01 02 2027")
+  assert.equal(m.input.value, "2027-01-02")
+  patch(m, "")
+  assert.equal(m.shown().trim(), "")
+  assert.equal(m.input.value, "")
+  m.unmount()
+})
+
+test("the reset of a form brings the first value back", async () => {
+  const m = mount("2026-12-24")
+  m.part("month").focus()
+  type(m, "11")
+  m.input.form.reset()
+  await new Promise((resolve) => setTimeout(resolve))
+  assert.equal(m.input.value, "2026-12-24")
+  assert.equal(m.shown(), "12 24 2026")
+  m.unmount()
+})

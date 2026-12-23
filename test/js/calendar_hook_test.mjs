@@ -1,0 +1,146 @@
+// `LanternCalendar`: paging, the APG grid keys, picking, and patches.
+
+import assert from "node:assert/strict"
+import test from "node:test"
+
+import { hooks, keydown, mountHook } from "./helpers/dom.mjs"
+
+const mount = (attrs = 'data-value="2026-12-24"') =>
+  mountHook(hooks.LanternCalendar, `<div id="cal" class="lui-cal" ${attrs}></div>`)
+
+const title = (m) => m.el.querySelector(".lui-cal-title").textContent
+const day = (m, date) => m.el.querySelector(`[data-date="${date}"]`)
+const dates = (m, filter) => [...m.el.querySelectorAll(`.lui-cal-day${filter}`)].map((el) => el.dataset.date)
+const focused = (m) => m.document.activeElement.dataset.date
+const click = (m, part) => m.el.querySelector(`[data-part="${part}"]`).click()
+
+// What LiveView does: merge the attributes the server changed, then call `updated`.
+const patch = (m, attrs) => {
+  for (const [name, value] of Object.entries(attrs))
+    value == null ? m.el.removeAttribute(name) : m.el.setAttribute(name, value)
+  m.hook.updated()
+}
+
+test("shows the picked day in six weeks, with one tab stop", () => {
+  const m = mount()
+  assert.equal(title(m), "December 2026")
+  assert.equal(m.el.querySelectorAll(".lui-cal-day").length, 42)
+  assert.deepEqual(dates(m, "[aria-selected]"), ["2026-12-24"])
+  assert.deepEqual(dates(m, '[tabindex="0"]'), ["2026-12-24"])
+  assert.equal(m.el.querySelector("[role=grid]").getAttribute("aria-label"), "December 2026")
+  assert.equal(day(m, "2026-12-24").textContent, "24")
+  assert.equal(day(m, "2026-12-24").getAttribute("aria-label"), "Thursday, December 24, 2026")
+  assert.equal(day(m, "2027-01-01").getAttribute("aria-label"), "Friday, January 1, 2027")
+  assert.equal(day(m, "2027-01-01").hasAttribute("data-outside"), true)
+  assert.equal(m.el.querySelector(".lui-cal-wd").textContent, "Su")
+  m.unmount()
+})
+
+test("today is the day of the browser's time zone", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: new Date(2026, 11, 22, 23, 30) })
+  const m = mount("")
+  assert.deepEqual(dates(m, "[aria-current=date]"), ["2026-12-22"])
+  assert.deepEqual(dates(m, '[tabindex="0"]'), ["2026-12-22"])
+  m.unmount()
+})
+
+for (const [key, init, to] of [
+  ["ArrowLeft", {}, "2026-12-30"],
+  ["ArrowRight", {}, "2027-01-01"],
+  ["ArrowUp", {}, "2026-12-24"],
+  ["ArrowDown", {}, "2027-01-07"],
+  ["Home", {}, "2026-12-28"],
+  ["End", {}, "2027-01-03"],
+  ["PageUp", {}, "2026-11-30"],
+  ["PageDown", {}, "2027-01-31"],
+  ["PageUp", { shiftKey: true }, "2025-12-31"],
+  ["PageDown", { shiftKey: true }, "2027-12-31"],
+]) {
+  test(`${init.shiftKey ? "Shift+" : ""}${key} moves the focus from December 31 to ${to}`, () => {
+    const m = mount('data-value="2026-12-31" data-week-start="1"')
+    day(m, "2026-12-31").focus()
+    assert.equal(keydown(m.document.activeElement, key, init).defaultPrevented, true)
+    assert.equal(focused(m), to)
+    assert.deepEqual(dates(m, '[tabindex="0"]'), [to])
+    m.unmount()
+  })
+}
+
+test("other keys are left alone, so Enter and Space click the button", () => {
+  const m = mount()
+  day(m, "2026-12-24").focus()
+  for (const key of ["Enter", " ", "Tab", "a"])
+    assert.equal(keydown(m.document.activeElement, key).defaultPrevented, false)
+  assert.equal(keydown(m.el.querySelector('[data-part="next"]'), "ArrowLeft").defaultPrevented, false)
+  m.unmount()
+})
+
+test("the buttons page by a month and stop at the limits", () => {
+  const m = mount('data-value="2026-12-24" data-min="2026-12-07" data-max="2027-01-15"')
+  assert.equal(day(m, "2026-12-06").disabled, true)
+  assert.equal(day(m, "2026-12-07").disabled, false)
+  click(m, "next")
+  assert.equal(title(m), "January 2027")
+  assert.deepEqual(dates(m, '[tabindex="0"]'), ["2027-01-15"])
+  assert.equal(day(m, "2027-01-16").disabled, true)
+  click(m, "next")
+  assert.equal(title(m), "January 2027")
+  click(m, "prev")
+  click(m, "prev")
+  assert.equal(title(m), "December 2026")
+  m.unmount()
+})
+
+test("picking a day tells the page and the server", () => {
+  const m = mount('data-on-change="pick"')
+  const heard = []
+  m.document.addEventListener("lantern:change", (e) => heard.push(e.detail.value))
+  patch(m, { "data-month": "2026-12-01" })
+  day(m, "2027-01-02").click()
+  assert.deepEqual(heard, ["2027-01-02"])
+  assert.deepEqual(m.pushEvent, [{ event: "pick", payload: { id: "cal", value: "2027-01-02" } }])
+  assert.equal(title(m), "January 2027")
+  assert.deepEqual(dates(m, "[aria-selected]"), ["2027-01-02"])
+  m.unmount()
+})
+
+test("with phx-target the event goes to the component, without on_change nowhere", () => {
+  const m = mount('data-value="2026-12-24" data-on-change="pick" phx-target="3"')
+  day(m, "2026-12-25").click()
+  assert.deepEqual(m.pushEvent, [])
+  assert.deepEqual(m.pushEventTo.map(({ target, event }) => [target, event]), [["3", "pick"]])
+  patch(m, { "data-on-change": null })
+  day(m, "2026-12-26").click()
+  assert.equal(m.pushEventTo.length, 1)
+  m.unmount()
+})
+
+test("a patch of something else keeps the month, the picked day and the focus", () => {
+  const m = mount('data-month="2026-12-01"')
+  day(m, "2026-12-25").click()
+  day(m, "2026-12-25").focus()
+  keydown(m.document.activeElement, "PageDown")
+  patch(m, { "data-max": "2027-01-26" })
+  assert.equal(title(m), "January 2027")
+  assert.equal(focused(m), "2027-01-25")
+  assert.equal(day(m, "2027-01-27").disabled, true)
+  keydown(m.document.activeElement, "PageUp")
+  assert.deepEqual(dates(m, "[aria-selected]"), ["2026-12-25"])
+  m.unmount()
+})
+
+test("a patch that changes the day, the month or the week start is followed", () => {
+  const m = mount()
+  patch(m, { "data-value": "2027-02-03" })
+  assert.equal(title(m), "February 2027")
+  assert.deepEqual(dates(m, "[aria-selected]"), ["2027-02-03"])
+  patch(m, { "data-month": "2027-05-01" })
+  assert.equal(title(m), "May 2027")
+  patch(m, { "data-week-start": "1" })
+  assert.equal(m.el.querySelector(".lui-cal-wd").textContent, "Mo")
+  assert.equal(dates(m, "")[0], "2027-04-26")
+  patch(m, { "data-value": null })
+  assert.equal(title(m), "May 2027")
+  assert.deepEqual(dates(m, "[aria-selected]"), [])
+  m.unmount()
+})

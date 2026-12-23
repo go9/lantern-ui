@@ -765,502 +765,432 @@ const LanternOverlayLegacy = {
 // else stays on the legacy hook.
 const LanternOverlay = lazyZag(() => import("./zag/popover.js").then((m) => m.LanternZagPopover), LanternOverlayLegacy)
 
-// ── Calendar ──────────────────────────────────────────────────────────────
+// ── Dates ─────────────────────────────────────────────────────────────────
 //
-// Client-side driver for `LanternUI.Components.Calendar`. The server renders
-// the initial grid; this hook re-renders month grids on navigation and runs
-// the WAI-ARIA grid keyboard model — all DOM-local, no LiveView round-trips
-// (works in dead views and embedded hosts).
-//
-// Selecting a day sets `data-value` (ISO date) on the root and dispatches a
-// bubbling `lantern:change` CustomEvent {detail: {value}} — pickers listen.
+// Days are text such as "2026-12-24": they sort and compare as text. The maths runs in UTC, so
+// that no clock change can lose a day; only today() asks for the time zone of the browser.
 
-const CAL_KEYS = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }
+const utc = (day) => new Date(`${day}T00:00Z`)
+const dayText = (date) => date.toISOString().slice(0, 10)
+const addDays = (day, n) => dayText(new Date(+utc(day) + n * 864e5))
+const daysIn = (year, month) => new Date(Date.UTC(year, month, 0)).getUTCDate()
 
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July",
-  "August", "September", "October", "November", "December"]
+const addMonths = (day, n) => {
+  const first = utc(day.slice(0, 8) + "01")
+  first.setUTCMonth(first.getUTCMonth() + n)
+  const last = daysIn(first.getUTCFullYear(), first.getUTCMonth() + 1)
+  return addDays(dayText(first), Math.min(+day.slice(8), last) - 1)
+}
 
+const today = () => {
+  const now = new Date()
+  return dayText(new Date(now - now.getTimezoneOffset() * 6e4))
+}
+
+const english = (options) => new Intl.DateTimeFormat("en-US", { timeZone: "UTC", ...options })
+const MONTH_NAME = english({ month: "long", year: "numeric" })
+const DAY_NAME = english({ weekday: "long", month: "long", day: "numeric", year: "numeric" })
+
+const node = (tag, attrs, ...children) => {
+  const el = document.createElement(tag)
+  for (const name in attrs) el.setAttribute(name, attrs[name])
+  el.append(...children)
+  return el
+}
+
+const toggleAttr = (el, name, value) =>
+  value == null || value === false ? el?.removeAttribute(name) : el?.setAttribute(name, value)
+
+// `cal` holds the days, `day` is the one Tab goes to (its month is on show), `value` the picked one.
 const LanternCalendar = {
   mounted() {
-    this.month = this.el.dataset.month // ISO first-of-month
-    this.weekStart = parseInt(this.el.dataset.weekStart || "0", 10)
-    this.grid = this.el.querySelector('[data-part="grid"]')
-    this.title = this.el.querySelector('[data-part="title"]')
+    this.cal = this.el
+    this.listen()
+    this.updated()
+  },
 
-    this.el.querySelector('[data-part="prev"]').addEventListener("click", () => this.nav(-1))
-    this.el.querySelector('[data-part="next"]').addEventListener("click", () => this.nav(1))
+  // A patch puts the server's copy back. Follow the value or month that changed, keep the rest.
+  updated() {
+    const { value, month } = this.cal.dataset
+    const old = this.server || {}
+    this.server = { value, month }
+    if (month !== old.month) this.day = month
+    if (value !== old.value) {
+      this.value = value
+      if (value && (month === old.month || month?.slice(0, 7) === value.slice(0, 7))) this.day = value
+    }
+    this.go(this.day || today())
+  },
 
-    this.grid.addEventListener("click", (e) => {
-      const day = e.target.closest(".lui-cal-day")
-      if (day && !day.disabled) this.select(day.dataset.date)
+  listen() {
+    this.cal.addEventListener("click", (e) => {
+      const { date, part } = e.target.closest("button")?.dataset || {}
+      if (date) this.pick(date)
+      else if (part === "today") this.pick(today())
+      else if (part) this.go(addMonths(this.day, part === "prev" ? -1 : 1))
     })
-
-    this.grid.addEventListener("keydown", (e) => this.onKey(e))
-
-    // Composition surface: sync selection (and shown month) from outside —
-    // the picker dispatches this when its field value changes.
-    this.el.addEventListener("lantern:set-value", (e) => {
-      const iso = e.detail.value
-      if (iso) {
-        this.el.dataset.value = iso
-        this.month = iso.slice(0, 8) + "01"
-      } else {
-        delete this.el.dataset.value
-      }
-      this.render()
-    })
-  },
-
-  nav(delta) {
-    const [y, m] = this.month.split("-").map(Number)
-    const d = new Date(Date.UTC(y, m - 1 + delta, 1))
-    this.month = d.toISOString().slice(0, 10)
-    this.render()
-  },
-
-  select(iso) {
-    this.el.dataset.value = iso
-    this.render()
-    this.el.dispatchEvent(
-      new CustomEvent("lantern:change", { bubbles: true, detail: { value: iso } })
-    )
-  },
-
-  onKey(e) {
-    const day = e.target.closest(".lui-cal-day")
-    if (!day) return
-
-    let target = null
-    if (e.key in CAL_KEYS) {
-      target = this.addDays(day.dataset.date, CAL_KEYS[e.key])
-    } else if (e.key === "PageUp" || e.key === "PageDown") {
-      const sign = e.key === "PageUp" ? -1 : 1
-      target = this.addMonths(day.dataset.date, e.shiftKey ? sign * 12 : sign)
-    } else if (e.key === "Home" || e.key === "End") {
-      const dow = this.dayOffset(day.dataset.date)
-      target = this.addDays(day.dataset.date, e.key === "Home" ? -dow : 6 - dow)
-    } else if (e.key === "t") {
-      target = new Date().toISOString().slice(0, 10)
-    } else if (e.key === "Enter" || e.key === " ") {
+    this.cal.addEventListener("keydown", (e) => {
+      const { date } = e.target.dataset
+      if (!date) return
+      const months = { PageUp: -1, PageDown: 1 }[e.key]
+      const column = this.weekday(date)
+      const days = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7, Home: -column, End: 6 - column }[e.key]
+      if (months == null && days == null) return
       e.preventDefault()
-      if (!day.disabled) this.select(day.dataset.date)
-      return
-    } else {
-      return
-    }
-    e.preventDefault()
-    this.focusDate(target)
-  },
-
-  focusDate(iso) {
-    if (iso.slice(0, 7) !== this.month.slice(0, 7)) {
-      this.month = iso.slice(0, 8) + "01"
-      this.render()
-    }
-    const btn = this.grid.querySelector(`[data-date="${iso}"]`)
-    if (btn) {
-      this.grid.querySelectorAll(".lui-cal-day").forEach((b) => (b.tabIndex = -1))
-      btn.tabIndex = 0
-      btn.focus()
-    }
-  },
-
-  addDays(iso, n) {
-    const d = new Date(iso + "T00:00:00Z")
-    d.setUTCDate(d.getUTCDate() + n)
-    return d.toISOString().slice(0, 10)
-  },
-
-  addMonths(iso, n) {
-    const d = new Date(iso + "T00:00:00Z")
-    const day = d.getUTCDate()
-    d.setUTCDate(1)
-    d.setUTCMonth(d.getUTCMonth() + n)
-    const last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate()
-    d.setUTCDate(Math.min(day, last))
-    return d.toISOString().slice(0, 10)
-  },
-
-  dayOffset(iso) {
-    // 0..6 offset of `iso` from the calendar's configured week start.
-    const dow = new Date(iso + "T00:00:00Z").getUTCDay()
-    return (dow - this.weekStart + 7) % 7
-  },
-
-  render() {
-    const [y, m] = this.month.split("-").map(Number)
-    const first = new Date(Date.UTC(y, m - 1, 1))
-    const back = (first.getUTCDay() - this.weekStart + 7) % 7
-    const start = new Date(first)
-    start.setUTCDate(start.getUTCDate() - back)
-
-    const today = new Date().toISOString().slice(0, 10)
-    const selected = this.el.dataset.value
-    const min = this.el.dataset.min
-    const max = this.el.dataset.max
-
-    this.title.textContent = `${MONTHS[m - 1]} ${y}`
-
-    let focusTarget = null
-    const rows = [...this.grid.querySelectorAll('[role="row"]')].slice(1)
-    rows.forEach((row, w) => {
-      ;[...row.children].forEach((btn, i) => {
-        const d = new Date(start)
-        d.setUTCDate(d.getUTCDate() + w * 7 + i)
-        const iso = d.toISOString().slice(0, 10)
-        btn.dataset.date = iso
-        btn.textContent = d.getUTCDate()
-        btn.toggleAttribute("data-outside", d.getUTCMonth() !== m - 1)
-        btn.toggleAttribute("data-today", iso === today)
-        if (iso === selected) btn.setAttribute("aria-selected", "true")
-        else btn.removeAttribute("aria-selected")
-        btn.disabled = !!((min && iso < min) || (max && iso > max))
-        btn.setAttribute("aria-label", `${MONTHS[m - 1]} ${d.getUTCDate()}, ${y}`)
-        btn.tabIndex = -1
-        const inMonth = !btn.hasAttribute("data-outside")
-        if ((iso === selected && inMonth) || (!focusTarget && d.getUTCDate() === 1 && inMonth))
-          focusTarget = btn
-      })
+      this.go(months ? addMonths(date, e.shiftKey ? months * 12 : months) : addDays(date, days), true)
     })
-    if (focusTarget) focusTarget.tabIndex = 0
+  },
+
+  pick(day) {
+    this.value = day
+    this.go(day, true)
+    this.el.dispatchEvent(new CustomEvent("lantern:change", { bubbles: true, detail: { value: day } }))
+    const { onChange } = this.el.dataset
+    const target = this.el.getAttribute("phx-target")
+    const payload = { id: this.el.id, value: day }
+    if (!onChange) return
+    if (target) this.pushEventTo(target, onChange, payload)
+    else this.pushEvent(onChange, payload)
+  },
+
+  // 0 for the first column.
+  weekday(day) {
+    return (utc(day).getUTCDay() - (this.cal.dataset.weekStart || 0) + 7) % 7
+  },
+
+  // Shows the month of `day`, or the nearest day that may be picked.
+  go(day, focus) {
+    const { min, max, weekStart = 0 } = this.cal.dataset
+    const nearest = (date) => (min && date < min ? min : max && date > max ? max : date)
+    this.day = day = nearest(day)
+    if (!this.cal.firstElementChild) this.build()
+
+    const title = MONTH_NAME.format(utc(day))
+    const first = day.slice(0, 8) + "01"
+    const start = addDays(first, -this.weekday(first))
+    const now = today()
+    this.cal.querySelector(".lui-cal-title").textContent = title
+    this.cal.querySelector("[role=grid]").setAttribute("aria-label", title)
+    toggleAttr(this.cal.querySelector('[data-part="today"]'), "disabled", nearest(now) !== now)
+    this.cal.querySelectorAll(".lui-cal-wd").forEach((el, i) => {
+      const at = ((i + +weekStart) % 7) * 2
+      el.textContent = "SuMoTuWeThFrSa".slice(at, at + 2)
+    })
+    this.cal.querySelectorAll(".lui-cal-day").forEach((el, i) => {
+      const date = addDays(start, i)
+      el.textContent = +date.slice(8)
+      el.dataset.date = date
+      el.disabled = nearest(date) !== date
+      el.tabIndex = date === day ? 0 : -1
+      el.setAttribute("aria-label", DAY_NAME.format(utc(date)))
+      toggleAttr(el, "data-outside", date.slice(0, 7) === day.slice(0, 7) ? null : "")
+      toggleAttr(el, "aria-current", date === now && "date")
+      toggleAttr(el, "aria-selected", date === this.value && "true")
+      if (focus && date === day) el.focus()
+    })
+  },
+
+  // The same markup as calendar/1, for a picker.
+  build() {
+    const button = (attrs, ...text) => node("button", { type: "button", ...attrs }, ...text)
+    const seven = (make) => Array.from({ length: 7 }, make)
+    this.cal.append(
+      node(
+        "div",
+        { class: "lui-cal-head" },
+        button({ class: "lui-cal-nav", "data-part": "prev", "aria-label": "Previous month" }),
+        node("span", { class: "lui-cal-title", "aria-live": "polite" }),
+        button({ class: "lui-cal-nav", "data-part": "next", "aria-label": "Next month" })
+      ),
+      node(
+        "div",
+        { role: "grid", class: "lui-cal-grid" },
+        ...seven((_, week) =>
+          node(
+            "div",
+            { role: "row", class: "lui-cal-row" },
+            ...seven(() =>
+              week
+                ? button({ role: "gridcell", class: "lui-cal-day" })
+                : node("span", { role: "columnheader", class: "lui-cal-wd" })
+            )
+          )
+        )
+      ),
+      button({ class: "lui-btn", "data-variant": "ghost", "data-color": "primary", "data-size": "sm", "data-part": "today" }, "Today")
+    )
   },
 }
 
-// ── Segmented date/time field ─────────────────────────────────────────────
+// ── Date and time field ───────────────────────────────────────────────────
 //
-// Driver for `LanternUI.Components.DatetimeField`. Each segment is directly
-// editable: type digits (auto-advances when unambiguous), ↑/↓ steps with
-// wrap, ←/→ moves, Backspace clears, a/p sets the meridiem, Cmd/Ctrl+
-// Backspace (or the ∅ button) clears the whole value to null.
-//
-// The hidden input carries the canonical value (date YYYY-MM-DD, time
-// HH:MM:SS.mmm 24h, datetime YYYY-MM-DDTHH:MM:SS.mmm); segments are display
-// sugar. Every commit dispatches a bubbling `lantern:change` CustomEvent.
+// Each part is an input without a name. The input that has the name holds the value, and fires
+// `input` and `change` when an edit is finished, so LiveView treats it like any other input.
 
-const SEG_MAX = { month: 12, day: 31, year: 9999, hour: 12, minute: 59, second: 59, millisecond: 999 }
-const SEG_MIN = { month: 1, day: 1, year: 1, hour: 1, minute: 0, second: 0, millisecond: 0 }
-const SEG_PAD = { month: 2, day: 2, year: 4, hour: 2, minute: 2, second: 2, millisecond: 3 }
+// Smallest, largest, digits.
+const DATE_PARTS = {
+  month: [1, 12, 2],
+  day: [1, 31, 2],
+  year: [1, 9999, 4],
+  hour: [1, 12, 2],
+  minute: [0, 59, 2],
+  second: [0, 59, 2],
+  millisecond: [0, 999, 3],
+  meridiem: [0, 1, 2],
+}
+
+const parseValue = (text) => {
+  const [, year, month, day, h, minute, second, fraction] =
+    /^(?:(\d{4})-(\d\d)-(\d\d))?[T ]?(?:(\d\d):(\d\d)(?::(\d\d)(?:\.(\d{1,3}))?)?)?/.exec(text)
+  const time = h && {
+    hour: String(h % 12 || 12).padStart(2, "0"),
+    minute,
+    second,
+    millisecond: fraction?.padEnd(3, "0"),
+    meridiem: h < 12 ? "AM" : "PM",
+  }
+  return { year, month, day, ...time }
+}
 
 const LanternDatetimeField = {
   mounted() {
-    this.mode = this.el.dataset.mode
-    this.hidden = this.el.querySelector('[data-part="value"]')
-    this.segs = [...this.el.querySelectorAll(".lui-dtf-seg")]
-    this.buf = "" // typed-digit buffer for the focused segment
-
-    // Initial segment state from the server-rendered text.
-    this.values = {}
-    for (const seg of this.segs) {
-      const key = seg.dataset.seg
-      if (seg.dataset.set) {
-        this.values[key] = key === "meridiem" ? seg.textContent.trim() : parseInt(seg.textContent, 10)
-      }
-    }
-
-    if (this.el.dataset.disabled) return
-
-    this.el.addEventListener("keydown", (e) => this.onKey(e))
-    this.el.addEventListener("focusin", () => (this.buf = ""))
-    this.el.querySelector('[data-part="clear"]')?.addEventListener("click", () => this.clearAll())
-    this.segs.forEach((s) => s.addEventListener("mousedown", () => (this.buf = "")))
-
-    // Composition surface for the picker hook (and any host): set the date
-    // part from an ISO date, set the whole value to now, or clear to null.
+    this.input = this.el.querySelector("input")
+    this.el.addEventListener("beforeinput", (e) => this.filter(e))
+    for (const type of ["input", "change"])
+      this.el.addEventListener(type, (e) => {
+        if (e.target === this.input) return
+        e.stopPropagation() // the form hears about the value, not about the parts
+        if (type === "input") this.type(e.target)
+      })
+    this.el.addEventListener("keydown", (e) => this.key(e))
+    this.el.addEventListener("focusin", ({ target }) => {
+      // The label, a failed validation and JS.focus all lead here.
+      if (target === this.input) (this.parts().find((part) => !part.value) || this.parts()[0]).focus()
+      if (!target.dataset.key) return
+      this.at = target.dataset.key
+      target.select()
+      this.show()
+    })
+    this.el.addEventListener("focusout", (e) => {
+      if (this.typing) this.commit()
+      // phx-debounce="blur" waits for this.
+      if (!this.el.contains(e.relatedTarget)) this.input.dispatchEvent(new Event("blur"))
+    })
+    this.el.addEventListener("click", ({ target }) => {
+      if (target.closest('[data-part="clear"]')) {
+        this.commit({})
+        this.parts()[0].focus()
+      } else if (target.dataset.key) target.select()
+      else if (!target.closest("button")) this.input.focus()
+    })
     this.el.addEventListener("lantern:set-date", (e) => {
-      const [y, m, d] = e.detail.value.split("-").map(Number)
-      Object.assign(this.values, { year: y, month: m, day: d })
-      // A date chosen with no time yet: default the time so the value commits.
-      if (this.mode === "datetime" && this.values.hour == null) {
-        Object.assign(this.values, { hour: 12, minute: 0, meridiem: "AM" })
-      }
-      this.renderAndCommit()
-    })
-
-    this.el.addEventListener("lantern:set-now", () => {
-      const now = new Date()
-      const h = now.getHours()
-      Object.assign(this.values, {
-        year: now.getFullYear(),
-        month: now.getMonth() + 1,
-        day: now.getDate(),
-        hour: h % 12 === 0 ? 12 : h % 12,
-        minute: now.getMinutes(),
-        second: now.getSeconds(),
-        millisecond: now.getMilliseconds(),
-        meridiem: h < 12 ? "AM" : "PM",
-      })
-      this.renderAndCommit()
-    })
-
-    // Set the time part from a canonical `HH:MM:SS.mmm` (24h) string — the
-    // picker's panel time pane speaks this. renderAndCommit's no-change guard
-    // makes the two-way trigger<->panel sync converge instead of looping.
-    this.el.addEventListener("lantern:set-time", (e) => {
-      const m = /^(\d{2}):(\d{2}):(\d{2})\.(\d{3})$/.exec(e.detail.value || "")
-      if (!m) return
-      const h24 = parseInt(m[1], 10)
-      Object.assign(this.values, {
-        hour: h24 % 12 === 0 ? 12 : h24 % 12,
-        minute: parseInt(m[2], 10),
-        second: parseInt(m[3], 10),
-        millisecond: parseInt(m[4], 10),
-        meridiem: h24 < 12 ? "AM" : "PM",
-      })
-      // A time chosen with no date yet: default the date to today so the
-      // value commits (mirror of set-date defaulting the time).
-      if (this.mode === "datetime" && this.values.year == null) {
-        const now = new Date()
-        Object.assign(this.values, {
-          year: now.getFullYear(),
-          month: now.getMonth() + 1,
-          day: now.getDate(),
-        })
-      }
-      this.renderAndCommit()
-    })
-
-    this.el.addEventListener("lantern:clear", () => this.clearAll())
-  },
-
-  onKey(e) {
-    const seg = e.target.closest(".lui-dtf-seg")
-    if (!seg) {
-      if (e.key === "Backspace" && (e.metaKey || e.ctrlKey)) this.clearAll()
-      return
-    }
-    const key = seg.dataset.seg
-
-    if (e.key === "Backspace" && (e.metaKey || e.ctrlKey)) {
-      e.preventDefault()
-      return this.clearAll()
-    }
-
-    if (/^[0-9]$/.test(e.key) && key !== "meridiem") {
-      e.preventDefault()
-      return this.type(seg, key, e.key)
-    }
-
-    switch (e.key) {
-      case "ArrowUp":
-      case "ArrowDown": {
-        e.preventDefault()
-        this.buf = ""
-        this.step(key, e.key === "ArrowUp" ? 1 : -1)
-        return this.renderAndCommit()
-      }
-      case "ArrowLeft":
-      case "ArrowRight":
-        e.preventDefault()
-        return this.move(seg, e.key === "ArrowRight" ? 1 : -1)
-      case "Backspace":
-      case "Delete":
-        e.preventDefault()
-        this.buf = ""
-        delete this.values[key]
-        return this.renderAndCommit()
-      case "a":
-      case "A":
-      case "p":
-      case "P":
-        if (key === "meridiem" || this.mode !== "date") {
-          e.preventDefault()
-          this.values.meridiem = /a/i.test(e.key) ? "AM" : "PM"
-          return this.renderAndCommit()
-        }
-        return
-      default:
-        return
-    }
-  },
-
-  type(seg, key, digit) {
-    this.buf += digit
-    let n = parseInt(this.buf, 10)
-    const max = SEG_MAX[key]
-
-    if (n > max) {
-      // Restart the buffer with this digit (e.g. month "13" -> "3").
-      this.buf = digit
-      n = parseInt(digit, 10)
-    }
-    this.values[key] = key === "year" ? n : Math.max(n, 0)
-    this.renderAndCommit()
-
-    // Auto-advance when another digit could no longer fit.
-    const full = this.buf.length >= SEG_PAD[key]
-    const ambiguous = parseInt(this.buf + "0", 10) <= max
-    if (full || !ambiguous) {
-      this.buf = ""
-      if (SEG_MIN[key] === 1 && this.values[key] === 0) this.values[key] = SEG_MIN[key]
-      this.move(seg, 1)
-    }
-  },
-
-  step(key, dir) {
-    if (key === "meridiem") {
-      this.values.meridiem = this.values.meridiem === "AM" ? "PM" : "AM"
-      return
-    }
-    const min = SEG_MIN[key]
-    const max = SEG_MAX[key]
-    const cur = this.values[key]
-    if (cur == null) {
-      this.values[key] = dir > 0 ? min : max
-    } else if (key === "year") {
-      this.values.year = Math.min(Math.max(cur + dir, 1), 9999)
-    } else {
-      const span = max - min + 1
-      this.values[key] = ((cur - min + dir + span) % span) + min
-    }
-  },
-
-  move(fromSeg, dir) {
-    const i = this.segs.indexOf(fromSeg)
-    const next = this.segs[i + dir]
-    if (next) {
-      this.buf = ""
-      next.focus()
-    }
-  },
-
-  clearAll() {
-    this.values = {}
-    this.buf = ""
-    this.renderAndCommit()
-    this.segs[0]?.focus()
-  },
-
-  renderAndCommit() {
-    for (const seg of this.segs) {
-      const key = seg.dataset.seg
-      const v = this.values[key]
-      if (v == null) {
-        seg.textContent = seg.dataset.placeholder
-        seg.removeAttribute("data-set")
-      } else {
-        seg.textContent = key === "meridiem" ? v : String(v).padStart(SEG_PAD[key], "0")
-        seg.setAttribute("data-set", "true")
-      }
-      if (key !== "meridiem") seg.setAttribute("aria-valuenow", v == null ? "" : v)
-    }
-
-    const prev = this.hidden.value
-    this.hidden.value = this.canonical()
-    if (this.hidden.value !== prev) {
-      this.el.dispatchEvent(
-        new CustomEvent("lantern:change", { bubbles: true, detail: { value: this.hidden.value || null } })
-      )
-    }
-  },
-
-  canonical() {
-    const v = this.values
-    const pad = (n, w = 2) => String(n).padStart(w, "0")
-
-    const dateOk = v.year != null && v.month != null && v.day != null
-    const timeOk = v.hour != null && v.minute != null && v.meridiem != null
-    const date = dateOk ? `${pad(v.year, 4)}-${pad(v.month)}-${pad(v.day)}` : null
-
-    let time = null
-    if (timeOk) {
-      let h = v.hour % 12
-      if (v.meridiem === "PM") h += 12
-      time = `${pad(h)}:${pad(v.minute)}:${pad(v.second ?? 0)}.${pad(v.millisecond ?? 0, 3)}`
-    }
-
-    if (this.mode === "date") return date || ""
-    if (this.mode === "time") return time || ""
-    return date && time ? `${date}T${time}` : ""
-  },
-}
-
-// ── Picker ────────────────────────────────────────────────────────────────
-//
-// Composes the segmented field, the calendar, and the overlay runtime into
-// the date / datetime pickers. Everything is event-wired (lantern:change /
-// lantern:set-*) — no direct hook-to-hook coupling.
-
-const LanternPicker = {
-  mounted() {
-    this.trigger = this.el.querySelector('[data-part="trigger"]')
-    this.toggle = this.el.querySelector('[data-part="toggle"]')
-    this.panel = this.el.querySelector('[data-part="panel"]')
-    this.calendar = this.panel?.querySelector(".lui-cal")
-    this.panelTime = this.panel?.querySelector('[data-part="panel-time"]')
-    this.open = false
-    this.cleanup = []
-
-    // Panel interaction → push into the trigger field's segments: a calendar
-    // day sets the date part; the time pane sets the time part.
-    this.panel?.addEventListener("lantern:change", (e) => {
-      if (e.target.closest(".lui-cal")) {
-        e.stopPropagation()
-        this.trigger.dispatchEvent(
-          new CustomEvent("lantern:set-date", { detail: { value: e.detail.value } })
-        )
-      } else if (this.panelTime && e.target.closest('[data-part="panel-time"]')) {
-        e.stopPropagation()
-        this.trigger.dispatchEvent(
-          new CustomEvent("lantern:set-time", { detail: { value: e.detail.value } })
-        )
-      }
-    })
-
-    // Field value changed (typed or via set-*) → keep the calendar and the
-    // panel's time pane in sync. Both converge (no-change guards), no loops.
-    this.trigger.addEventListener("lantern:change", (e) => {
-      const v = e.detail.value
-      this.calendar?.dispatchEvent(
-        new CustomEvent("lantern:set-value", { detail: { value: v ? v.slice(0, 10) : null } })
-      )
-      if (this.panelTime && v && v.length >= 23) {
-        this.panelTime.dispatchEvent(
-          new CustomEvent("lantern:set-time", { detail: { value: v.slice(11) } })
-        )
-      }
-    })
-
-    this.toggle?.addEventListener("click", () => (this.open ? this.hide() : this.show()))
-
-    this.panel?.querySelector('[data-part="today"]')?.addEventListener("click", () => {
-      const now = new Date()
-      const iso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`
+      const { year, month, day } = parseValue(e.detail.value)
+      const values = { ...this.values, year, month, day }
       if (this.el.dataset.mode === "datetime") {
-        this.trigger.dispatchEvent(new CustomEvent("lantern:set-now"))
-      } else {
-        this.trigger.dispatchEvent(new CustomEvent("lantern:set-date", { detail: { value: iso } }))
+        values.hour ||= "12" // midnight
+        values.minute ||= "00"
       }
+      this.commit(values)
     })
-
-    this.panel?.querySelector('[data-part="clear-panel"]')?.addEventListener("click", () => {
-      this.trigger.dispatchEvent(new CustomEvent("lantern:clear"))
+    // The browser resets the inputs after this event.
+    this.input.form?.addEventListener("reset", () => {
+      this.server = null
+      setTimeout(() => this.updated())
     })
+    this.updated()
+  },
 
-    this.panel?.querySelector('[data-part="done"]')?.addEventListener("click", () => this.hide())
+  // A patch puts the server's copy back. Follow a value that changed, else keep the edits.
+  updated() {
+    const server = this.input.defaultValue
+    if (server !== this.server) {
+      this.server = this.value = server
+      this.values = parseValue(server)
+    }
+    this.show()
+  },
+
+  parts() {
+    return [...this.el.querySelectorAll("[data-key]")]
+  },
+
+  part() {
+    return this.parts().find((part) => part.dataset.key === this.at)
+  },
+
+  // "1/5/2026" and "8:45": a separator ends a part that is being typed.
+  filter(e) {
+    if (e.data == null) return
+    if ((e.target.dataset.key === "meridiem" ? /^[ap]/i : /^\d+$/).test(e.data)) return
+    e.preventDefault()
+    if (this.typing) this.move(1)
+  },
+
+  type(part) {
+    const [, max, size] = DATE_PARTS[part.dataset.key]
+    let text = part.value
+    this.typing = true
+    if (part.dataset.key === "meridiem") {
+      text = text && (/^p/i.test(text) ? "PM" : "AM")
+    } else {
+      text = text.replace(/\D/g, "").slice(0, size)
+      if (+text > max) text = text.slice(-1)
+    }
+    part.value = text
+    // Go on when no other digit can follow.
+    if (!text) this.commit()
+    else if (text.length === size || text * 10 > max) this.move(1)
+  },
+
+  key(e) {
+    const { key } = e.target.dataset
+    if (!key || e.altKey) return
+    const step = { ArrowUp: 1, ArrowDown: -1 }[e.key]
+    const move = { ArrowRight: 1, ArrowLeft: -1 }[e.key]
+    if (e.key === "Enter") return this.typing && this.commit()
+    if (e.key === "Backspace" && !e.target.value) return this.move(-1)
+    if (!step && !move) return
+    e.preventDefault()
+    if (move) return this.move(move)
+
+    const [min, max] = DATE_PARTS[key]
+    const text = e.target.value
+    let next
+    if (key === "meridiem") next = text === "AM" ? "PM" : "AM"
+    else if (text) {
+      const top = key === "day" ? this.lastDay() : max
+      next = ((+text - min + step + top - min + 1) % (top - min + 1)) + min
+    } else next = key === "year" ? new Date().getFullYear() : step > 0 ? min : max
+    this.commit({ ...this.values, [key]: String(next) })
+    e.target.select()
+  },
+
+  lastDay() {
+    return daysIn(+this.values.year || 2000, +this.values.month || 1)
+  },
+
+  move(by) {
+    if (this.typing) this.commit()
+    const parts = this.parts()
+    const part = this.part()
+    const next = parts[parts.indexOf(part) + by]
+    if (next) next.focus()
+    else part.select()
+  },
+
+  // Takes over the typed part, or `values`, and tells the form when the value is another one.
+  commit(values) {
+    values ||= { ...this.values, [this.at]: this.part().value }
+    this.typing = false
+    for (const key in values) {
+      const [min, max, size] = DATE_PARTS[key]
+      if (!values[key] || key === "meridiem") continue
+      let n = Math.min(Math.max(+values[key], min), max)
+      if (key === "year" && n < 100) n += 2000
+      values[key] = String(n).padStart(size, "0")
+    }
+    this.values = values
+    if (values.day > this.lastDay()) values.day = String(this.lastDay())
+    if (values.hour && !values.meridiem) values.meridiem = "AM"
+
+    const value = this.text()
+    const changed = value !== this.value
+    this.value = value
+    this.show()
+    if (!changed) return
+    this.input.dispatchEvent(new Event("input", { bubbles: true }))
+    this.input.dispatchEvent(new Event("change", { bubbles: true }))
+    this.el.dispatchEvent(new CustomEvent("lantern:change", { bubbles: true, detail: { value: value || null } }))
+  },
+
+  // The value for the form, or "" while a part is missing.
+  text() {
+    const { year, month, day, hour, minute, second, millisecond, meridiem } = this.values
+    const { mode } = this.el.dataset
+    const h = String((hour % 12) + (meridiem === "PM" ? 12 : 0)).padStart(2, "0")
+    const date = year && month && day && `${year}-${month}-${day}`
+    const time = hour && minute && `${h}:${minute}:${second || "00"}.${millisecond || "000"}`
+    if (mode === "date") return date || ""
+    if (mode === "time") return time || ""
+    return date && time ? `${date}T${time}` : ""
   },
 
   show() {
-    this.open = true
-    this.panel.hidden = false
-    this.cleanup.push(trackPosition(this.toggle, this.panel, { placement: "bottom-end", gap: 6 }))
-    this.toggle.setAttribute("aria-expanded", "true")
-    this.cleanup.push(onDismiss(this.panel, () => this.hide(), { anchor: this.el }))
-    // Focus the calendar's roving-tabindex day for immediate keyboard nav.
-    this.panel.querySelector('.lui-cal-day[tabindex="0"]')?.focus()
+    this.input.value = this.value
+    // A half-filled field must not be saved as empty.
+    const parts = this.parts()
+    const half = !this.value && parts.some((part) => this.values[part.dataset.key])
+    this.input.setCustomValidity(half ? "Fill in every part, or clear the field." : "")
+    if (!this.part()) this.at = parts[0].dataset.key
+    for (const part of parts) {
+      const { key } = part.dataset
+      const text = this.values[key] || ""
+      if (!this.typing || key !== this.at) part.value = text
+      part.tabIndex = key === this.at ? 0 : -1
+      toggleAttr(part, "aria-valuenow", text ? (key === "meridiem" ? +(text === "PM") : +text) : null)
+      toggleAttr(part, "aria-valuetext", key === "meridiem" || !text ? text || "empty" : null)
+    }
+  },
+}
+
+// ── Date picker ───────────────────────────────────────────────────────────
+//
+// The field, a button, and a calendar that is drawn when it opens.
+
+const LanternPicker = {
+  ...LanternCalendar,
+
+  mounted() {
+    this.cal = this.el.querySelector('[data-part="panel"]')
+    if (!this.cal) return // a time has no calendar
+    this.field = this.el.querySelector(".lui-dtf")
+    this.toggle = this.el.querySelector('[data-part="toggle"]')
+    this.listen()
+    this.toggle.addEventListener("click", () => (this.cleanup ? this.close() : this.open()))
+    this.field.addEventListener("keydown", (e) => {
+      if (!e.altKey || e.key !== "ArrowDown") return
+      e.preventDefault()
+      this.open()
+    })
+    this.updated()
   },
 
-  hide() {
-    if (!this.open) return
-    this.open = false
-    this.cleanup?.forEach((fn) => fn())
-    this.cleanup = []
-    this.panel.hidden = true
-    this.toggle.setAttribute("aria-expanded", "false")
-    this.toggle.focus()
+  updated() {
+    if (!this.cal) return
+    if (this.cleanup && this.toggle.disabled) this.close()
+    this.toggle.setAttribute("aria-expanded", !!this.cleanup)
+    if (this.cleanup) this.go(this.day)
+  },
+
+  open() {
+    if (this.cleanup || this.toggle.disabled) return
+    this.value = this.field.querySelector("input").value.slice(0, 10)
+    this.cal.hidden = false
+    this.go(this.value || today())
+    this.cleanup = [
+      trackPosition(this.field, this.cal, { placement: "bottom-end" }),
+      onDismiss(this.cal, () => this.close(), { anchor: this.toggle }),
+      trapFocus(this.cal, '.lui-cal-day[tabindex="0"]'),
+    ]
+    this.updated()
+  },
+
+  close() {
+    this.cal.hidden = true
+    this.destroyed()
+    this.updated()
+  },
+
+  pick(day) {
+    this.close()
+    this.field.dispatchEvent(new CustomEvent("lantern:set-date", { detail: { value: day } }))
+    this.field.querySelector('[data-key="hour"]')?.focus()
   },
 
   destroyed() {
-    this.cleanup?.forEach((fn) => fn())
+    const cleanup = this.cleanup || []
+    this.cleanup = null
+    cleanup.forEach((fn) => fn())
   },
 }
 

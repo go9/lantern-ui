@@ -17,7 +17,10 @@ defmodule LanternUI.ARIAConformanceTest do
   alias LanternUI.Components.Accordion
   alias LanternUI.Components.Autocomplete
   alias LanternUI.Components.Button
+  alias LanternUI.Components.Calendar
   alias LanternUI.Components.Command
+  alias LanternUI.Components.DatePicker
+  alias LanternUI.Components.DatetimeField
   alias LanternUI.Components.Menu
   alias LanternUI.Components.MessageScroller
   alias LanternUI.Components.Modal
@@ -99,6 +102,35 @@ defmodule LanternUI.ARIAConformanceTest do
       end)
       # The tooltip takes its name from its own text.
       |> assert_conformant(hook_owned: ["aria-label"])
+    end
+
+    test "calendar: a grid of named days" do
+      render(fn assigns ->
+        ~H"""
+        <Calendar.calendar id="cal" selected="2026-12-24" on_change="pick" />
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "date fields: a named group of named spinbuttons with their error" do
+      render(fn assigns ->
+        assigns = assign(assigns, form: to_form(%{"from" => "2026-12-24", "to" => "2026-12-26"}))
+
+        ~H"""
+        <DatetimeField.datetime_field id="at" name="at" value="2026-12-24" aria-label="At" />
+        <DatePicker.date_picker id="due" name="due" label="Due" value="2026-12-24" errors={["is past"]} />
+        <DatePicker.date_time_picker id="run" name="run" label="Run" value="2026-12-24T14:30:00.000" />
+        <DatePicker.time_picker id="open" name="open" aria-label="Open" value="09:30:00.000" />
+        <DatePicker.date_range_picker
+          id="stay"
+          label="Stay"
+          start_field={@form[:from]}
+          end_field={@form[:to]}
+        />
+        """
+      end)
+      |> assert_conformant()
     end
 
     test "sheet: dialog has an accessible name and no dangling idrefs" do

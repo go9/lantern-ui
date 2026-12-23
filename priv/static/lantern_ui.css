@@ -179,9 +179,7 @@
 .lui-btn:has(> span) { max-width: 100%; }
 .lui-btn > span { min-width: 0; overflow-x: clip; text-overflow: ellipsis; }
 
-.lui-input-wrap:focus-within,
-.lui-cal-day:focus-visible,
-.lui-cal-nav:focus-visible {
+.lui-input-wrap:focus-within {
   border-color: var(--lantern-ring);
   box-shadow: 0 0 0 3px var(--lantern-ring-soft);
 }
@@ -376,13 +374,14 @@
 
 /* ── Calendar ── */
 .lui-cal {
-  display: inline-block;
+  width: fit-content;
   padding: 0.75rem;
   background: var(--lantern-surface-raised);
   border: 1px solid var(--lantern-border);
   border-radius: var(--lantern-radius-lg);
-  box-shadow: var(--lantern-shadow-md);
   font-family: var(--lantern-font);
+  font-size: var(--lantern-text);
+  color: var(--lantern-fg);
   user-select: none;
 }
 .lui-cal-head {
@@ -391,220 +390,85 @@
   justify-content: space-between;
   margin-bottom: 0.5rem;
 }
-.lui-cal-title {
-  font-size: var(--lantern-text);
-  font-weight: 600;
-  color: var(--lantern-fg);
-  letter-spacing: -0.01em;
-}
-.lui-cal-nav {
+.lui-cal-title { font-weight: 600; }
+.lui-cal-nav, .lui-cal-day {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.75rem;
-  height: 1.75rem;
-  border: 1px solid var(--lantern-border);
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
   border-radius: var(--lantern-radius-sm);
-  background: var(--lantern-surface-raised);
-  color: var(--lantern-fg-muted);
+  background: none;
+  font: inherit;
+  color: inherit;
   cursor: pointer;
-  outline: none;
-  transition: background-color var(--lantern-duration) var(--lantern-ease);
 }
-.lui-cal-nav:hover { background: var(--lantern-surface-sunken); color: var(--lantern-fg); }
-.lui-cal-nav .lui-icon { width: 0.875rem; height: 0.875rem; }
-
-.lui-cal-grid { display: flex; flex-direction: column; gap: 2px; }
-.lui-cal-row { display: grid; grid-template-columns: repeat(7, 2rem); gap: 2px; }
+.lui-cal-nav::before {
+  content: "";
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border: solid;
+  border-width: 1.5px 0 0 1.5px;
+  rotate: -45deg;
+}
+.lui-cal-nav[data-part="next"]::before { rotate: 135deg; }
+.lui-cal-grid, .lui-cal-row { display: grid; gap: 2px; }
+.lui-cal-row { grid-template-columns: repeat(7, 2rem); text-align: center; }
 .lui-cal-wd {
-  text-align: center;
+  padding: 0.25rem 0;
   font-size: var(--lantern-text-sm);
   color: var(--lantern-fg-subtle);
-  font-weight: 500;
-  padding: 0.25rem 0;
 }
-.lui-cal-day {
-  height: 2rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: var(--lantern-text);
-  font-variant-numeric: tabular-nums;
-  color: var(--lantern-fg);
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: var(--lantern-radius-sm);
-  cursor: pointer;
-  outline: none;
-  transition: background-color var(--lantern-duration) var(--lantern-ease);
-}
-.lui-cal-day:hover { background: var(--lantern-surface-sunken); }
+.lui-cal-day { font-variant-numeric: tabular-nums; }
 .lui-cal-day[data-outside] { color: var(--lantern-fg-subtle); }
-.lui-cal-day[data-today] { box-shadow: inset 0 0 0 1.5px var(--lantern-accent); }
-.lui-cal-day[aria-selected="true"] {
+.lui-cal-day[aria-current] { color: var(--lantern-accent-text, var(--lantern-accent)); font-weight: 600; }
+:is(.lui-cal-nav, .lui-cal-day, .lui-dtf-btn):hover { background: var(--lantern-surface-sunken); }
+.lui-cal-day[aria-selected] {
   background: var(--lantern-primary);
   color: var(--lantern-primary-fg);
   font-weight: 600;
 }
-.lui-cal-day[disabled] {
-  opacity: 0.35;
-  pointer-events: none;
-}
+.lui-cal-day:disabled { opacity: 0.35; pointer-events: none; }
 
-/* ── Segmented date/time field ── */
-.lui-dtf {
-  display: inline-flex;
-  flex-wrap: nowrap; /* hosts must never wrap the segments (defensive) */
-  min-width: 0;
-  align-items: center;
-  gap: 0.25rem;
-  height: var(--lantern-control-h);
-  padding: 0 0.625rem;
-  background: var(--lantern-surface);
-  border: 1px solid var(--lantern-border);
-  border-radius: var(--lantern-radius);
-  box-shadow: var(--lantern-shadow);
-  font-family: var(--lantern-font);
-  font-size: var(--lantern-text);
+/* ── Date and time field: the chrome is .lui-input-wrap ── */
+.lui-dtf { flex: none; position: relative; cursor: text; }
+.lui-dtf-parts { color: var(--lantern-fg-subtle); white-space: nowrap; overflow: hidden; }
+.lui-dtf-parts input {
+  width: 2ch;
+  padding: 0.0625rem 0.125rem;
+  border-radius: var(--lantern-radius-sm);
+  text-align: center;
   font-variant-numeric: tabular-nums;
-  color: var(--lantern-fg);
-  transition:
-    border-color var(--lantern-duration) var(--lantern-ease),
-    box-shadow var(--lantern-duration) var(--lantern-ease);
 }
-.lui-dtf:focus-within {
-  border-color: var(--lantern-ring);
-  box-shadow: 0 0 0 3px var(--lantern-ring-soft);
-}
-.lui-dtf[data-disabled] {
-  opacity: 0.5;
-  pointer-events: none;
-}
-.lui-dtf-segs {
+.lui-dtf-parts [data-key="year"] { width: 4ch; }
+.lui-dtf-parts [data-key="millisecond"], .lui-dtf-parts [data-key="meridiem"] { width: 3ch; }
+.lui-dtf-parts [data-key="month"]:placeholder-shown { width: 3.25ch; }
+.lui-dtf-parts input:focus { background: var(--lantern-primary); caret-color: transparent; }
+.lui-dtf-parts input:focus, .lui-dtf-parts input:focus::placeholder { color: var(--lantern-primary-fg); }
+.lui-dtf-parts input::selection { background: none; }
+.lui-dtf-btn {
   display: inline-flex;
-  flex-wrap: nowrap;
-  align-items: baseline;
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-}
-.lui-dtf-seg {
-  padding: 0.0625rem 0.1875rem;
-  border-radius: 0.25rem;
-  outline: none;
-  cursor: text;
-}
-.lui-dtf-seg:hover { background: var(--lantern-surface-sunken); }
-.lui-dtf-seg:focus {
-  background: var(--lantern-primary);
-  color: var(--lantern-primary-fg);
-}
-.lui-dtf-seg:not([data-set]) { color: var(--lantern-fg-subtle); }
-.lui-dtf-seg:not([data-set]):focus { color: var(--lantern-primary-fg); }
-.lui-dtf-sep {
-  color: var(--lantern-fg-subtle);
-  padding: 0 0.0625rem;
-}
-.lui-dtf-clear {
-  border: none;
+  padding: 0.1875rem;
+  border: 0;
+  border-radius: var(--lantern-radius-sm);
   background: none;
-  color: var(--lantern-fg-subtle);
-  font-size: var(--lantern-text);
-  line-height: 1;
-  padding: 0.125rem 0.25rem;
-  border-radius: 0.25rem;
+  color: var(--lantern-fg-muted);
   cursor: pointer;
 }
-.lui-dtf-clear:hover { color: var(--lantern-danger); background: var(--lantern-surface-sunken); }
-.lui-dtf-clear svg { width: 0.9em; height: 0.9em; display: block; }
-.lui-dtf-suffix {
-  display: inline-flex;
-  align-items: center;
-  color: var(--lantern-fg-muted);
-}
+.lui-dtf-btn .lui-icon { width: 1rem; height: 1rem; }
+.lui-dtf-parts:not(:has(:not(:placeholder-shown))) + [data-part="clear"] { visibility: hidden; }
 
-/* ── Picker (field + calendar popover composition) ── */
-.lui-picker {
-  position: relative;
-  display: inline-flex;
-  flex: 1;
-  min-width: 0;
-}
-.lui-picker .lui-dtf { flex: 1; }
-.lui-picker-toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: none;
-  background: none;
-  color: var(--lantern-fg-muted);
-  padding: 0.125rem;
-  border-radius: 0.25rem;
-  cursor: pointer;
-  outline: none;
-}
-.lui-picker-toggle:hover { color: var(--lantern-fg); background: var(--lantern-surface-sunken); }
-.lui-picker-toggle:focus-visible {
-  box-shadow: 0 0 0 3px var(--lantern-ring-soft);
-}
-.lui-picker-toggle .lui-icon { width: 1rem; height: 1rem; }
+/* ── Date picker ── */
 .lui-picker-panel {
   z-index: var(--lantern-z-popover, 70);
   max-height: var(--available-height, none);
   max-width: var(--available-width, none);
-  overflow-y: auto;
-  /* position:fixed + top/left set by the runtime's position() */
-  background: var(--lantern-surface-raised);
-  border: 1px solid var(--lantern-border);
-  border-radius: var(--lantern-radius-lg);
-  box-shadow: var(--lantern-shadow-md);
-  padding: 0.375rem 0.75rem 0.625rem;
-}
-.lui-picker-panel .lui-cal {
-  background: transparent;
-  border: none;
-  box-shadow: none;
-  border-radius: 0;
-  padding: 0.375rem 0 0.25rem;
-}
-/* The footer's Clear covers it; the pane's own null glyph reads as noise. */
-.lui-picker-time-field .lui-dtf-clear {
-  display: none;
-}
-.lui-picker-panel .lui-picker-cal { display: block; }
-.lui-picker-time {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
-  padding-top: 0.625rem;
-  border-top: 1px solid var(--lantern-border);
-}
-.lui-picker-time-label {
-  font-size: var(--lantern-text);
-  color: var(--lantern-fg);
-}
-.lui-picker-time-field {
-  background: var(--lantern-surface-sunken);
-  border-color: transparent;
-  box-shadow: none;
-}
-
-.lui-picker-foot {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.5rem 0.75rem;
-  margin-top: -0.25rem;
-  background: var(--lantern-surface-raised);
-  border: 1px solid var(--lantern-border);
-  border-top: none;
-  border-radius: 0 0 var(--lantern-radius-lg) var(--lantern-radius-lg);
+  overflow: auto;
   box-shadow: var(--lantern-shadow-md);
 }
-.lui-picker-foot-space { flex: 1; }
+.lui-picker-panel[hidden] { display: none; }
 
 /* ── Checkbox ── */
 .lui-checkbox-field { display: flex; flex-direction: column; gap: 0.25rem; }
@@ -762,8 +626,10 @@
 :is(.lui-modal, .lui-sheet) :is(.lui-dropdown-menu, .lui-menu-panel) { z-index: var(--lantern-z-popover, 70); }
 
 /* ── Dropdown menu ── */
-.lui-date-range-row { display: flex; align-items: center; gap: 0.5rem; }
+.lui-date-range-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem; }
+.lui-date-range-row > .lui-field { flex: 1; }
 .lui-date-range-sep { color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm); }
+@media (max-width: 30rem) { .lui-date-range-row { flex-direction: column; align-items: stretch; } }
 
 /* ── Date range popover ── */
 .lui-date-range-popover__trigger {
@@ -5357,7 +5223,7 @@ a.lui-waterfall-lane-inner:focus-visible {
 .lui-btn[data-size^="icon"] { width: var(--lui-h); padding-inline: 0; }
 .lui-btn[data-size] .lui-icon { width: var(--lui-glyph); height: var(--lui-glyph); }
 
-.lui-input-wrap, .lui-color-wrap, .lui-dtf, .lui-select-native,
+.lui-input-wrap, .lui-color-wrap, .lui-select-native,
 .lui-select-toggle, .lui-autocomplete-control, .lui-dt-search {
   box-sizing: border-box;
   border-radius: var(--lui-control-radius);
@@ -5462,7 +5328,7 @@ a.lui-waterfall-lane-inner:focus-visible {
 .lui-chart-card__settings .lui-chart-settings__trigger { height: var(--lui-control-h-md); min-height: var(--lui-control-h-md); padding-inline: var(--lui-control-px-md); font-size: var(--lui-control-font-md); }
 
 .lui-btn:focus-visible, .lui-input-wrap:focus-within, .lui-color-wrap:focus-within,
-.lui-dtf:focus-within, .lui-select-native:focus-visible, .lui-select-toggle:focus-visible,
+.lui-cal button:focus-visible, .lui-select-native:focus-visible, .lui-select-toggle:focus-visible,
 .lui-autocomplete-control:focus-within, .lui-tabs-list:focus-within .lui-tab:focus-visible,
 .lui-switch:has(.lui-switch-input:focus-visible), .lui-dt-chip:focus-visible,
 .lui-pg:focus-visible, .lui-kbd:focus-visible {
