@@ -42,6 +42,15 @@ test("ChartHover escapes every point value and coordinate", () => {
   ctx.unmount()
 })
 
+test("LineHover skips a series whose pts are null", () => {
+  const series = [{ label: "none", color: "red", pts: null }, { label: "some", color: "red", pts: [{ x: 1, y: 1, v: "1", t: "a" }] }]
+  const ctx = mount("LineHover", `data-series='${attr(series)}'`)
+  ctx.move()
+  assert.deepEqual(ctx.errors, [])
+  assert.deepEqual([...ctx.layer.querySelectorAll("text")].map((el) => el.textContent), ["a", "some", "1"])
+  ctx.unmount()
+})
+
 test("LineHover lists only the series that have a point at the time it shows", () => {
   const point = (x, t) => ({ x, y: 50, v: `v${x}`, t })
   const series = [

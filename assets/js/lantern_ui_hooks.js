@@ -189,10 +189,11 @@ const LineHover = {
     const fg = "var(--lantern-fg, var(--foreground, #111827))"
     const fgMuted = "var(--lantern-fg-muted, var(--foreground-softer, #6b7280))"
 
-    const cross = this.nearest(this.series.flatMap((s) => s.pts), vx)
+    const series = this.series.filter((s) => s.pts)
+    const cross = this.nearest(series.flatMap((s) => s.pts), vx)
     if (!cross) return
     // Only points at the time the tooltip shows. Far away, the same label is another day.
-    const rows = this.series
+    const rows = series
       .map((s) => ({ ...this.nearest(s.pts, cross.x), label: s.label, color: s.color }))
       .filter((r) => r.t === cross.t && !(Math.abs(r.x - cross.x) > this.vbWidth / 3))
 
