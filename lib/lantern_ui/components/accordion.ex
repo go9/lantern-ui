@@ -6,7 +6,7 @@ defmodule LanternUI.Components.Accordion do
   The server renders every panel and the items marked `expanded` are open. The
   `LanternAccordion` hook (a `@zag-js/accordion` machine, loaded on demand) does the
   toggling and the arrow, Home and End keys, and keeps what is open across patches.
-  Give `value` to let the server decide what is open instead.
+  When the server changes `value` or an `expanded`, that wins.
   """
   use Phoenix.Component
 
@@ -27,9 +27,9 @@ defmodule LanternUI.Components.Accordion do
         </.accordion_item>
       </.accordion>
 
-  With `value` the server owns what is open: a click sends `on_change` with the new
-  list of item ids, and nothing moves until you assign it. `expanded` then decides
-  only the first paint, before JavaScript connects.
+  `value` lets the server open and close items: assign another list, and they follow.
+  People can still open and close them, and `on_change` tells you. Keep `expanded` too,
+  for the first paint before JavaScript connects.
 
       <.accordion id="checkout" value={@open} on_change="toggle">
         <.accordion_item id="address" expanded={"address" in @open}>
@@ -55,7 +55,8 @@ defmodule LanternUI.Components.Accordion do
   attr(:value, :list,
     default: nil,
     doc:
-      "Ids of the open items, when the server decides. `[]` closes all; `nil` leaves it to the browser."
+      "Ids of the open items. A new list wins over what a person opened; `[]` closes all. " <>
+        "`nil` leaves it to `expanded`."
   )
 
   attr(:on_change, :string,
@@ -79,13 +80,12 @@ defmodule LanternUI.Components.Accordion do
       id={@id}
       class={Class.merge(["lui-accordion", @class])}
       phx-hook="LanternAccordion"
-      phx-mounted={Shared.ignore_zag_attrs("accordion")}
+      phx-mounted={Shared.ignore_zag_attrs("accordion", ~w(aria-expanded hidden))}
       data-zag
       data-scope="accordion"
       data-part="root"
       data-multiple={to_string(!!@multiple)}
       data-prevent-all-closed={to_string(!!@prevent_all_closed)}
-      data-controlled={is_list(@value)}
       data-value={@value && Jason.encode!(@value)}
       data-on-change={@on_change}
       data-on-change-client={@on_change_client}
@@ -112,7 +112,12 @@ defmodule LanternUI.Components.Accordion do
   )
 
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the item root.")
-  attr(:expanded, :boolean, default: false, doc: "Whether this item starts expanded.")
+
+  attr(:expanded, :boolean,
+    default: false,
+    doc: "Whether the item is open, until a person toggles it."
+  )
+
   attr(:icon, :boolean, default: true, doc: "Whether to render the built-in chevron.")
   attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
 
@@ -138,7 +143,7 @@ defmodule LanternUI.Components.Accordion do
       data-scope="accordion"
       data-part="item"
       data-value={@id}
-      data-state={if @expanded, do: "open", else: "closed"}
+      data-expanded={@expanded}
       {@rest}
     >
       <h3 class="lui-accordion-header">
@@ -152,7 +157,7 @@ defmodule LanternUI.Components.Accordion do
           aria-controls={"#{@id}-panel"}
         >
           <span class="lui-accordion-title">{render_slot(@header)}</span>
-          <span :if={@icon} class="lui-accordion-icon" aria-hidden="true"></span>
+          <span :if={@icon != false} class="lui-accordion-icon" aria-hidden="true"></span>
         </button>
       </h3>
       <div

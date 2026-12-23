@@ -127,27 +127,6 @@ defmodule LanternUI.ZagWidgetsTest do
       assert html =~ ~s(id="ship-panel")
       assert html =~ ~s(data-value="ship")
     end
-
-    test "controlled mode renders the server value" do
-      html =
-        render(fn assigns ->
-          ~H"""
-          <Accordion.accordion id="faq" value={["ret"]}>
-            <Accordion.accordion_item id="ship">
-              <:header>Shipping</:header>
-              <:panel>Worldwide.</:panel>
-            </Accordion.accordion_item>
-            <Accordion.accordion_item id="ret">
-              <:header>Returns</:header>
-              <:panel>Thirty days.</:panel>
-            </Accordion.accordion_item>
-          </Accordion.accordion>
-          """
-        end)
-
-      assert html =~ ~s(data-controlled)
-      assert html =~ ~s(data-value="[&quot;ret&quot;]")
-    end
   end
 
   describe "slider/1 zag markup" do

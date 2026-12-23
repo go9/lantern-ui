@@ -167,12 +167,8 @@ defmodule LanternUI.AccordionTest do
       assert html =~ ~s(data-item="yes")
     end
 
-    test "value hands the open state to the server, an empty list included" do
-      for {value, controlled, encoded} <- [
-            {nil, [], []},
-            {[], ["data-controlled"], ["[]"]},
-            {["one"], ["data-controlled"], [~s(["one"])]}
-          ] do
+    test "value reaches the hook, an empty list included" do
+      for {value, encoded} <- [{nil, []}, {[], ["[]"]}, {["one"], [~s(["one"])]}] do
         html =
           render(
             fn assigns ->
@@ -189,10 +185,6 @@ defmodule LanternUI.AccordionTest do
           )
 
         root = html |> Floki.parse_fragment!() |> Floki.find("#a")
-
-        assert Enum.map(Floki.attribute(root, "data-controlled"), fn _ -> "data-controlled" end) ==
-                 controlled
-
         assert Floki.attribute(root, "data-value") == encoded
       end
     end
@@ -220,6 +212,7 @@ defmodule LanternUI.AccordionTest do
 
       assert html =~ ~s(data-multiple="false")
       assert html =~ ~s(aria-expanded="false")
+      assert html =~ "lui-accordion-icon"
     end
 
     test "consumer classes merge base-first on root, item, header, and panel" do
@@ -256,8 +249,7 @@ defmodule LanternUI.AccordionTest do
       assert Floki.attribute(Floki.find(doc, "#returns-panel"), "hidden") == []
       assert Floki.attribute(Floki.find(doc, "#shipping-trigger"), "aria-expanded") == ["false"]
       assert Floki.attribute(Floki.find(doc, "#shipping-panel"), "hidden") == ["hidden"]
-      assert html =~ ~s(data-state="open")
-      assert html =~ ~s(data-state="closed")
+      assert doc |> Floki.find("[data-expanded]") |> Floki.attribute("id") == ["returns"]
     end
 
     test "passes the structural ARIA conformance gate" do

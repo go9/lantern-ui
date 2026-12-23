@@ -11,11 +11,9 @@
 // owned by this root. Panels remain in the DOM and use `hidden` when
 // collapsed, as before.
 //
-// Two modes, inferred from attrs (public attrs otherwise unchanged):
-//   * client (default) — Zag owns the value, starting from the items the
-//     server rendered open.
-//   * server-driven (`controlled`) — the server value (`data-value`) is
-//     truth; toggles flow out through `on_change`, patches flow in.
+// What the server says is open (`data-value` on the root, else `data-expanded`
+// on the items) is where the machine starts. When that changes it wins; until
+// then, what the person did stays.
 
 import { connect, machine } from "@zag-js/accordion"
 import {
@@ -27,17 +25,18 @@ import {
   getDir,
   getString,
   idMatches,
-  isZagValueControlled,
   notifyChange,
   parseDatasetValueList,
   readPayloadId,
-  readStringListControlledZagProps,
-  readUpdatedServerStringList,
 } from "./bridge.js"
 
 const SCOPE = "accordion"
 
 const part = (name) => `[data-scope="${SCOPE}"][data-part="${name}"]`
+
+/** Items owned by THIS root (nearest data-zag ancestor is this element). */
+const ownedItems = (el) =>
+  [...el.querySelectorAll(part("item"))].filter((item) => item.closest("[data-zag]") === el)
 
 export class LanternAccordion extends Component {
   constructor(el, props) {
@@ -53,15 +52,8 @@ export class LanternAccordion extends Component {
     return this.zagConnect(connect)
   }
 
-  /** Items owned by THIS root (nearest data-zag ancestor is this element). */
-  ownedItems() {
-    return [...this.el.querySelectorAll(part("item"))].filter(
-      (item) => item.closest("[data-zag]") === this.el
-    )
-  }
-
   applyItemProps() {
-    for (const itemEl of this.ownedItems()) {
+    for (const itemEl of ownedItems(this.el)) {
       const value = itemEl.dataset.value
       if (!value) continue
       const disabled =
@@ -96,7 +88,7 @@ export class LanternAccordion extends Component {
    * is ours to maintain.
    */
   syncOperability() {
-    const triggers = this.ownedItems().map((item) =>
+    const triggers = ownedItems(this.el).map((item) =>
       item.querySelector(part("item-trigger"))
     )
     const openValues = new Set(this.api.value ?? [])
@@ -118,27 +110,23 @@ export class LanternAccordion extends Component {
 // Hook wiring
 // ---------------------------------------------------------------------------
 
-function serverValueKey(el) {
-  return JSON.stringify(parseDatasetValueList(el.dataset.value).map(String).sort())
+const same = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort())
+
+/** Ids of the items the server says are open. */
+function serverValue(el) {
+  if (el.dataset.value !== undefined) return parseDatasetValueList(el.dataset.value)
+  return ownedItems(el).filter((item) => "expanded" in item.dataset).map((item) => item.dataset.value)
 }
 
-/**
- * Client initial: read the `expanded` flags the server rendered (`data-state="open"` items). The
- * parent component cannot see children's flags, so the DOM is the source.
- */
-function domExpandedValues(el) {
-  return [...el.querySelectorAll(part("item"))]
-    .filter(
-      (item) =>
-        item.closest("[data-zag]") === el && item.dataset.state === "open" && item.dataset.value
-    )
-    .map((item) => String(item.dataset.value))
-}
-
-function initialBinding(el) {
-  // Server-driven takes `data-value`; otherwise the server-rendered `expanded` flags.
-  if (!isZagValueControlled(el)) return { defaultValue: domExpandedValues(el) }
-  return readStringListControlledZagProps(el)
+/** What is open after a patch: only what the server changed moves. */
+function patchedValue(accordion) {
+  const { el, serverOpen: was, api } = accordion
+  const now = (accordion.serverOpen = serverValue(el))
+  if (same(was, now)) return api.value
+  if (el.dataset.value !== undefined) return now
+  const opened = now.filter((id) => !was.includes(id))
+  const kept = api.value.filter((id) => now.includes(id) || !was.includes(id))
+  return opened.length && !getBoolean(el, "multiple") ? opened.slice(-1) : [...new Set([...kept, ...opened])]
 }
 
 function accordionLayoutProps(el) {
@@ -159,32 +147,8 @@ function accordionLayoutProps(el) {
   }
 }
 
-function createOnValueChange(getEl, pushEvent, canPush) {
-  return (details) => {
-    const el = getEl()
-    const value = (details.value ?? []).map(String)
-
-    // Controlled mode: a change that already matches the server value is an
-    // echo of our own patch — do not re-notify.
-    if (getBoolean(el, "controlled")) {
-      const echo = JSON.stringify([...value].sort()) === serverValueKey(el)
-      if (echo) return
-    }
-
-    notifyChange({
-      el,
-      canPushServer: canPush(),
-      pushEvent,
-      payload: { id: el.id, value },
-      serverEventName: getString(el, "onChange"),
-      clientEventName: getString(el, "onChangeClient"),
-    })
-  }
-}
-
 export const LanternZagAccordion = createZagLiveHook({
   key: "accordion",
-  controlledKeys: ["value"],
 
   destroy(hook, accordion) {
     if (accordion?._guardClick) hook.el.removeEventListener("click", accordion._guardClick, true)
@@ -195,11 +159,25 @@ export const LanternZagAccordion = createZagLiveHook({
     const pushEvent = hook.pushEvent.bind(hook)
     const canPush = () => canPushEvent(hook.liveSocket)
 
+    const defaultValue = serverValue(el)
     const component = new LanternAccordion(el, {
       ...accordionLayoutProps(el),
-      onValueChange: createOnValueChange(() => hook.el, pushEvent, canPush),
-      ...initialBinding(el),
+      defaultValue,
+      onValueChange: ({ value }) => {
+        const byServer = component.fromServer && same(value, component.fromServer)
+        component.fromServer = null
+        if (byServer) return
+        notifyChange({
+          el,
+          canPushServer: canPush(),
+          pushEvent,
+          payload: { id: el.id, value },
+          serverEventName: getString(el, "onChange"),
+          clientEventName: getString(el, "onChangeClient"),
+        })
+      },
     })
+    component.serverOpen = defaultValue
     el.__lanternAccordion = component
 
     // Legacy parity (`prevent_all_closed` in multiple mode): Zag's
@@ -218,36 +196,30 @@ export const LanternZagAccordion = createZagLiveHook({
     el.addEventListener("click", guardClick, true)
     component._guardClick = guardClick
 
-    // Controlled machines ignore api.setValue (the prop is truth).
-    const applyValue = (value) => {
-      if (getBoolean(el, "controlled")) {
-        component.updateProps({ ...accordionLayoutProps(el), value })
-      } else {
-        component.api.setValue(value)
-      }
-    }
+    const applyValue = (value) => component.api.setValue(value.map(String))
 
     dom.add("lantern:accordion:set-value", (event) => {
       if (Array.isArray(event.detail?.value)) {
-        applyValue(event.detail.value.map(String))
+        applyValue(event.detail.value)
       }
     })
 
     server.add("lantern:accordion:set-value", (payload) => {
       if (!idMatches(el.id, readPayloadId(payload))) return
-      if (Array.isArray(payload?.value)) applyValue(payload.value.map(String))
+      if (Array.isArray(payload?.value)) applyValue(payload.value)
     })
 
     return component
   },
 
   update(hook, accordion) {
-    const valuePatch = readUpdatedServerStringList(hook.el, hook.beforeAttrs)
+    accordion.updateProps(accordionLayoutProps(hook.el))
 
-    accordion.updateProps({
-      ...accordionLayoutProps(hook.el),
-      ...(valuePatch.value !== undefined ? { value: valuePatch.value } : {}),
-    })
+    const value = patchedValue(accordion)
+    if (!same(value, accordion.api.value)) {
+      accordion.fromServer = value
+      accordion.api.setValue(value)
+    }
 
     // Always re-render: a morph may have reset Zag-written attributes while
     // the machine holds newer client state.
