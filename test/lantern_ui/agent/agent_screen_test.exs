@@ -48,6 +48,11 @@ defmodule LanternUI.Agent.AgentScreenTest do
     assert text(html, ".lui-agent-screen-name") == "Ada's screen"
   end
 
+  test "no button of its own submits a form around it" do
+    assert screen([]) |> Floki.find("button[data-part]") |> Floki.attribute("type") ==
+             ["button", "button"]
+  end
+
   test "nothing to open or to point at while it connects, and screen readers hear it once" do
     html = screen(connecting: true, cursor: {10, 20})
     assert Floki.find(html, ~s([data-part="open"])) == []
@@ -65,7 +70,7 @@ defmodule LanternUI.Agent.AgentScreenTest do
 
   test "a clock runs while it is recorded" do
     html = screen(since: DateTime.add(DateTime.utc_now(), -65))
-    assert text(html, ".lui-agent-screen-rec") =~ "1:05"
+    assert text(html, ".lui-agent-screen-rec") =~ "01:05"
     assert text(html, ~s([role="status"])) == "Recording"
     assert Floki.find(screen([]), ".lui-agent-screen-rec") == []
   end

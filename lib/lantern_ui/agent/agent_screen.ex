@@ -16,14 +16,19 @@ defmodule LanternUI.Agent.AgentScreen do
   The picture or the video goes in the block. The large view shows the same element, so a stream
   goes on when the person opens or closes it.
 
-      <.agent_screen name="Scoop Ops">
+      <.agent_screen id="screen" name="Scoop Ops">
         <video src={@stream_url} autoplay muted loop playsinline></video>
       </.agent_screen>
 
   `actions` are the buttons at the top of the large view. While something is recorded, a red
   clock runs there and on the card:
 
-      <.agent_screen name="Scoop Ops" connecting={!@frame} recording_since={@recording_since}>
+      <.agent_screen
+        id="screen"
+        name="Scoop Ops"
+        connecting={!@frame}
+        recording_since={@recording_since}
+      >
         <img :if={@frame} src={@frame} alt="" />
         <:actions>
           <.button :if={!@recording_since} size="sm" class="lui-agent-btn" phx-click="record">
@@ -81,11 +86,22 @@ defmodule LanternUI.Agent.AgentScreen do
         >
           <div class="lui-agent-screen-bar">
             <strong>{@name}</strong>
-            <span :if={@recording_since} class="lui-agent-screen-rec">
-              <Parts.elapsed id={"#{@id}-timer"} started_at={@recording_since} />
+            <%!-- Always there, so that the buttons after it keep the focus when a recording starts. --%>
+            <span class={@recording_since && "lui-agent-screen-rec"}>
+              <Parts.elapsed
+                id={"#{@id}-timer"}
+                started_at={@recording_since}
+                format="recording"
+              />
             </span>
             <div class="lui-agent-screen-actions">{render_slot(@actions)}</div>
-            <Button.button size="icon-sm" variant="ghost" aria-label="Collapse" data-part="close">
+            <Button.button
+              type="button"
+              size="icon-sm"
+              variant="ghost"
+              aria-label="Collapse"
+              data-part="close"
+            >
               <.icon name="arrows-pointing-in" />
             </Button.button>
           </div>
