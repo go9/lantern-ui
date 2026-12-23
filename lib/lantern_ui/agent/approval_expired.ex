@@ -43,6 +43,7 @@ defmodule LanternUI.Agent.ApprovalExpired do
       def handle_event("restock", %{"answer" => "approve"}, socket)
 
   `approve` and `decline` come while it waits, `retry` when it lapsed and `undo` afterwards.
+  While the focus is in the card, Enter approves too, and the button shows it.
 
   `reason` and `note` go with the state. While it waits, `reason` is why the agent asks;
   later it is what went wrong. `note` is the small line at the foot, and all that is left
@@ -96,10 +97,16 @@ defmodule LanternUI.Agent.ApprovalExpired do
   )
 
   attr(:undo, :string, default: nil, doc: "Text of a button to take the answer back, if you can.")
+
+  attr(:focus_next, :string,
+    default: nil,
+    doc: "Id of what gets the focus when the card goes away while the focus is in it."
+  )
+
   attr(:class, :any, default: nil, doc: "Extra classes.")
 
   attr(:rest, :global,
-    include: ~w(action method),
+    include: ~w(action),
     doc: "HTML and `phx-*` attributes. With `action` the form also works without JavaScript."
   )
 
@@ -125,6 +132,10 @@ defmodule LanternUI.Agent.ApprovalExpired do
       data-state={@state}
       aria-label={@title}
       phx-submit={@on_submit}
+      phx-hook="LanternAgentExpired"
+      method="post"
+      tabindex="-1"
+      data-focus-next={@focus_next}
       {@rest}
     >
       <p class="lui-sr-only" role="status">
@@ -136,34 +147,36 @@ defmodule LanternUI.Agent.ApprovalExpired do
         >{waiting(@expires_at)}</span>
         {if @state != "waiting", do: news(assigns)}
       </p>
-      <Parts.reveal id={"#{@id}-fold"} open>
-        <div :if={@over?} id={"#{@id}-over"} class="lui-agent-expired-over">
-          <span class="lui-agent-expired-mark" aria-hidden="true">
-            <.icon name={if @state == "approved", do: "check", else: "x-mark"} />
-          </span>
-          <span>{@note || @label}</span>
-          <button :if={@undo} type="submit" name="answer" value="undo">{@undo}</button>
-        </div>
-        <div :if={!@over?} id={"#{@id}-open"}>
-          <div :if={@reason} class="lui-agent-expired-strip">
-            <p id={"#{@id}-why-#{if @lapsed?, do: @state}"}>
-              <b>{@label || "Why"}</b> · {@reason}
-            </p>
+      <div class="lui-agent-reveal" data-open="true">
+        <div>
+          <div :if={@over?} id={"#{@id}-over"} class="lui-agent-expired-over">
+            <span class="lui-agent-expired-mark" aria-hidden="true">
+              <.icon name={if @state == "approved", do: "check", else: "x-mark"} />
+            </span>
+            <span>{@note || @label}</span>
+            <button :if={@undo} type="submit" name="answer" value="undo">{@undo}</button>
           </div>
-          <div class="lui-agent-card">
-            <div class="lui-agent-expired-body">
-              <span :if={@icon != []} class="lui-agent-expired-icon" aria-hidden="true">{render_slot(
-                @icon
-              )}</span>
-              <div>
-                <h3>{@title}</h3>
-                <p :if={@inner_block != []}>{render_slot(@inner_block)}</p>
-              </div>
+          <div :if={!@over?} id={"#{@id}-open"}>
+            <div :if={@reason} class="lui-agent-expired-strip">
+              <p id={"#{@id}-why-#{if @lapsed?, do: @state}"}>
+                <b>{@label || "Why"}</b> · {@reason}
+              </p>
             </div>
-            {foot(assigns)}
+            <div class="lui-agent-card">
+              <div class="lui-agent-expired-body">
+                <span :if={@icon != []} class="lui-agent-expired-icon" aria-hidden="true">{render_slot(
+                  @icon
+                )}</span>
+                <div>
+                  <h3>{@title}</h3>
+                  <p :if={@inner_block != []}>{render_slot(@inner_block)}</p>
+                </div>
+              </div>
+              {foot(assigns)}
+            </div>
           </div>
         </div>
-      </Parts.reveal>
+      </div>
     </.form>
     """
   end
@@ -221,7 +234,8 @@ defmodule LanternUI.Agent.ApprovalExpired do
           value="approve"
           size="sm"
           variant="solid"
-          kbd="⏎"
+          kbd={@state == "waiting" && "⏎"}
+          aria-keyshortcuts={@state == "waiting" && "Enter"}
           class="lui-agent-btn"
           disabled={@state == "sending"}
         >

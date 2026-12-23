@@ -15,6 +15,7 @@ defmodule LanternUI.Agent.ApprovalExpiredTest do
     decline: nil,
     retry: nil,
     undo: nil,
+    focus_next: nil,
     class: nil
   ]
 
@@ -44,6 +45,10 @@ defmodule LanternUI.Agent.ApprovalExpiredTest do
     assert answers(html(state: "approved")) == []
     assert answers(html(state: "approved", undo: "Undo")) == ["undo"]
     assert Floki.attribute(html(on_submit: "go"), "form", "phx-submit") == ["go"]
+  end
+
+  test "an answer never ends up in an address" do
+    assert Floki.attribute(html([]), "form", "method") == ["post"]
   end
 
   test "the title is on the card and names the form" do
@@ -111,5 +116,18 @@ defmodule LanternUI.Agent.ApprovalExpiredTest do
     html = html(state: "declined", note: "Declined the order")
     assert words(html, ".lui-agent-expired-over") == "Declined the order"
     refute words(html, "form") =~ "12 tubs"
+  end
+
+  test "the key on Approve is there while Enter approves" do
+    assert words(html([]), "button[value=approve][aria-keyshortcuts=Enter] kbd") == "⏎"
+    for state <- ~w(sending expired), do: assert(Floki.find(html(state: state), "kbd") == [])
+  end
+
+  test "the card itself can take the focus, without a tab stop" do
+    assert Floki.attribute(html(focus_next: "composer"), "form", "tabindex") == ["-1"]
+
+    assert Floki.attribute(html(focus_next: "composer"), "form", "data-focus-next") == [
+             "composer"
+           ]
   end
 end
