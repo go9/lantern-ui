@@ -348,6 +348,28 @@ test("data-follow: the boxes and the view go where the layout has them, until pe
   assert.equal(view.style.getPropertyValue("--x"), "")
 })
 
+test("data-follow: no box and no view leaves the canvas, which grows with a box higher than it was given", () => {
+  const html = page("data-follow").replace("--sx:0;--sy:0", "--gx:-32;--gy:-32;--gw:564;--gh:128")
+  const t = mount(html)
+  const view = t.find('[data-part="view"]')
+  const web = t.find('[data-node="web"]')
+  Object.defineProperties(view, { clientWidth: { value: 600 }, clientHeight: { value: 142 } })
+  const place = () => web.style.translate
+  t.hook.move("web", 5000, 5000)
+  assert.equal(place(), "342px 24px", "8 pixels from the end and the bottom")
+  t.hook.move("web", -5000, -5000)
+  assert.equal(place(), "-42px -24px")
+  t.hook.show({ x: 5000, y: -5000, z: 1 })
+  assert.deepEqual(t.hook.view, { x: 74, y: 15, z: 1 }, "24 from where it is in the middle")
+  t.hook.show({ x: 5000, y: 0, z: 2 })
+  assert.equal(t.hook.view.x, 88, "24 past its end")
+
+  Object.defineProperty(web, "offsetHeight", { value: 264 })
+  t.hook.beforeUpdate()
+  t.hook.updated()
+  assert.equal(view.style.getPropertyValue("--gh"), "304")
+})
+
 test("after destroyed nothing listens any more, also when it never mounted", () => {
   const t = mount()
   t.hook.destroyed()

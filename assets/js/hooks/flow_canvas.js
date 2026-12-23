@@ -196,6 +196,7 @@ export const LanternFlowCanvas = {
     // Until people move something themselves, the view keeps showing everything.
     if (this.fitted && this.view && !this.gesture && !this.link && changed(before, this.boxes)) this.show(this.best())
     this.paint()
+    if (this.fluid) this.grow()
     reopenLayers(this.el)
     // What had the focus is gone, or is the button of another line now.
     const { focused, el: { ownerDocument: page } } = this
@@ -273,6 +274,13 @@ export const LanternFlowCanvas = {
     this.route(() => true)
   },
 
+  // A box may be higher than the server was told.
+  grow() {
+    const { y, h } = this.area()
+    const low = Math.max(...[...this.boxes.values()].map((box) => box.y + box.el.offsetHeight)) + PAD - y
+    if (low > h) this.part("view").style.setProperty("--gh", low)
+  },
+
   paint() {
     const { el, gesture, link } = this
     el.toggleAttribute("data-busy", !!(gesture?.live || this.calming))
@@ -297,12 +305,31 @@ export const LanternFlowCanvas = {
 
   /** Puts a view on the page and keeps it. Without one, the style sheet has it again. */
   show(view) {
+    if (view && this.fluid) view = this.hold(view)
     this.view = view
     this.part("world").toggleAttribute("data-ready", true) // from here on it moves smoothly; the first view is just there
     const { style } = this.part("view")
     style.setProperty("--x", view && `${view.x}px`)
     style.setProperty("--y", view && `${view.y}px`)
     style.setProperty("--z", view && view.z)
+  },
+
+  /** The area the server drew, in canvas units. */
+  area() {
+    const { style } = this.part("view")
+    const [x, y, w, h] = ["--gx", "--gy", "--gw", "--gh"].map((name) => Number(style.getPropertyValue(name)))
+    return { x, y, w, h }
+  },
+
+  /** A canvas as high as its boxes is moved to its ends and no further. One that fits stays. */
+  hold({ x, y, z }) {
+    const [area, size] = [this.area(), this.size()]
+    const within = (at, from, length, room) => {
+      const over = Math.max(length * z - room, 0) / 2
+      const middle = (room - length * z) / 2 - from * z
+      return clamp(at, middle - over - 24, middle + over + 24)
+    }
+    return { x: within(x, area.x, area.w, size.w), y: within(y, area.y, area.h, size.h), z }
   },
 
   /** The view as it is now, also when the style sheet decides or it is still moving. */
@@ -392,6 +419,12 @@ export const LanternFlowCanvas = {
 
   move(id, x, y) {
     const box = this.boxes.get(id)
+    if (this.fluid) {
+      const area = this.area()
+      const side = Math.max(this.size().w - area.w, 0) / 2 - 8
+      x = clamp(x, area.x - side, area.x + area.w + side - box.w)
+      y = clamp(y, area.y + 8, area.y + area.h - 8 - (box.el.offsetHeight || box.h))
+    }
     const was = this.moved[id]?.was ?? `${box.given.x} ${box.given.y}`
     Object.assign(box, { x: Math.round(x), y: Math.round(y) })
     this.moved[id] = { x: box.x, y: box.y, was }
