@@ -2163,7 +2163,7 @@ A text field with its label, help and errors.
 - `sublabel` (:string) — Secondary label line under the primary label.
 - `submit` (:string, values: formatted, raw, default "formatted") — `type="money"`: `formatted` posts `"40,000"`; `raw` adds a hidden input so `name` posts `"40000"`.
 - `suggestions` (:list) — Texts to pick from while people type.
-- `type` (:string, default "text") — HTML input type (text, email, hidden, …), `money` for a grouped amount, or `textarea` or `checkbox`.
+- `type` (:string, default "text") — HTML input type (text, email, hidden, …), `money` for a grouped amount, `code` for six digits in boxes, or `textarea` or `checkbox`.
 - `value` (:any) — Current input value.
 Slots:
 - `:inner_prefix` — Affix inside the control, before the input.
