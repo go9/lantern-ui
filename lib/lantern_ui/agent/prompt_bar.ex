@@ -283,8 +283,8 @@ defmodule LanternUI.Agent.PromptBar do
         <div
           :if={@tools != []}
           class="lui-agent-prompt-tools"
-          hidden={@size == "sm"}
-          phx-mounted={JS.ignore_attributes("hidden")}
+          data-folded={@size == "sm"}
+          phx-mounted={JS.ignore_attributes("data-folded")}
         >
           {render_slot(@tools)}
         </div>
@@ -324,33 +324,42 @@ defmodule LanternUI.Agent.PromptBar do
             {render_slot(action)}
           </button>
         </.dropdown>
-        <.button
-          :if={@streaming && @on_stop}
-          type="button"
-          id={"#{@id}-stop"}
-          data-part="stop"
-          size="icon-sm"
-          variant="solid"
-          aria-label={Shared.translate("Stop")}
-          phx-click={@on_stop}
-        >
-          <.glyph name="stop" />
-        </.button>
-        <.button
-          :if={!(@streaming && @on_stop)}
-          id={"#{@id}-send"}
-          type="submit"
-          size="icon-sm"
-          variant="solid"
-          aria-label={Shared.translate("Send")}
-          disabled
-        >
-          <.glyph name="send" />
-        </.button>
+        <.send_or_stop id={@id} on_stop={@streaming && @on_stop} />
       </div>
       <.live_file_input :if={@upload} upload={@upload} hidden />
       <.menus id={@id} upload={@upload} source={@source} command={@command} />
     </form>
+    """
+  end
+
+  attr(:id, :string, required: true)
+  attr(:on_stop, :any, required: true)
+
+  defp send_or_stop(assigns) do
+    ~H"""
+    <.button
+      :if={@on_stop}
+      type="button"
+      id={"#{@id}-stop"}
+      data-part="stop"
+      size="icon-sm"
+      variant="solid"
+      aria-label={Shared.translate("Stop")}
+      phx-click={@on_stop}
+    >
+      <.glyph name="stop" />
+    </.button>
+    <.button
+      :if={!@on_stop}
+      id={"#{@id}-send"}
+      type="submit"
+      size="icon-sm"
+      variant="solid"
+      aria-label={Shared.translate("Send")}
+      disabled
+    >
+      <.glyph name="send" />
+    </.button>
     """
   end
 

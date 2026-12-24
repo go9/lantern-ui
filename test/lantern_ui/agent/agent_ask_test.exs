@@ -224,6 +224,13 @@ defmodule LanternUI.Agent.AgentAskTest do
     assert words.(state: "waiting") == []
   end
 
+  # What was said is still in the page after the answer, hidden, with the reason for "no" open in it.
+  test "the reason for no takes the buttons away only while it is asked for" do
+    rules = Regex.scan(~r/\.lui-agent-ask-said[^\s{,]*/, File.read!("assets/agent/agent_ask.css"))
+    assert [_ | _] = rules
+    for [rule] <- rules, do: assert(rule =~ ~r/^\.lui-agent-ask-said:not\(\[hidden\]\)/)
+  end
+
   test "the recommended option is marked and not picked" do
     html = html(type: "choice", options: ["A", "B"], recommended: "B")
     assert html |> Floki.find("label") |> List.last() |> Floki.text() =~ "Recommended"

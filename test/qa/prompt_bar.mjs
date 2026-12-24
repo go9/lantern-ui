@@ -329,7 +329,7 @@ const checks = {
     assert.equal(await wide(), false)
   }],
   "a small one shows its tools while it is used, and nothing moves away under a press": ["?size=sm", async (b) => {
-    const tools = () => b.page.$eval("#p .lui-agent-prompt-tools", (el) => el.offsetHeight > 0)
+    const tools = () => b.page.$eval("#p .lui-agent-prompt-tools", (el) => el.offsetHeight > 1)
     assert.equal(await tools(), false)
     await b.page.click("#p textarea")
     assert.equal(await tools(), true)
@@ -349,6 +349,23 @@ const checks = {
     await b.page.mouse.up()
     await sleep(400)
     assert.equal(await tools(), false)
+
+    // Safari gives a pressed button no focus.
+    await b.page.click("#p textarea")
+    await b.page.click("#plain")
+    await sleep(400)
+    assert.equal(await tools(), true)
+    await b.page.click("#elsewhere")
+    await sleep(400)
+    assert.equal(await tools(), false)
+
+    // From below, the Tab key gets to the tools before it gets to the field.
+    await b.page.focus("#search input")
+    await b.page.keyboard.down("Shift")
+    await b.page.keyboard.press("Tab")
+    await b.page.keyboard.up("Shift")
+    assert.equal(await b.page.evaluate(() => document.activeElement.id), "plain")
+    assert.equal(await tools(), true)
 
     await b.type("a draft")
     await b.page.focus("#elsewhere")

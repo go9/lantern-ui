@@ -307,36 +307,48 @@ test("a hold, a broken file and a file alone decide if it can be sent", () =>
 test("a small bar shows its tools while it is used, and is small again after a press elsewhere", () => {
   const html = BAR.replace('<form id="p"', '<form id="p" data-size="sm"').replace(
     '<input type="file"',
-    '<div class="lui-agent-prompt-tools" hidden><button type="button" id="model">Model</button></div><input type="file"',
+    '<div class="lui-agent-prompt-tools" data-folded><button type="button" id="model">Model</button></div><input type="file"',
   )
   return bar(async ({ field, hook, document, write }) => {
     const tools = document.querySelector(".lui-agent-prompt-tools")
+    const folded = () => tools.hasAttribute("data-folded")
     let pressed = null // jsdom says that the body is `:active`
     const find = document.querySelector.bind(document)
     document.querySelector = (selector) => (selector === ":active" ? pressed : find(selector))
-    assert.equal(tools.hidden, true)
+    assert.equal(folded(), true)
     field.focus()
-    assert.equal(tools.hidden, false)
+    assert.equal(folded(), false)
     document.querySelector("#model").focus()
     await sleep(250)
-    assert.equal(tools.hidden, false)
+    assert.equal(folded(), false)
 
     // What is pressed must not move away under the finger.
     pressed = document.body
     document.querySelector("#model").blur()
     await sleep(250)
-    assert.equal(tools.hidden, false)
+    assert.equal(folded(), false)
     pressed = null
     await sleep(250)
-    assert.equal(tools.hidden, true)
+    assert.equal(folded(), true)
+
+    // Safari: the button that is pressed does not get the focus.
+    const press = (el) => el.dispatchEvent(new document.defaultView.Event("pointerdown", { bubbles: true }))
+    field.focus()
+    press(document.querySelector("#model"))
+    field.blur()
+    await sleep(250)
+    assert.equal(folded(), false)
+    press(document.body)
+    await sleep(250)
+    assert.equal(folded(), true)
 
     write("Hello")
     field.blur()
     await sleep(250)
-    assert.equal(tools.hidden, false)
+    assert.equal(folded(), false)
     field.value = ""
     hook.updated()
-    assert.equal(tools.hidden, true)
+    assert.equal(folded(), true)
   }, html)
 })
 

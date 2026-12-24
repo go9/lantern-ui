@@ -85,6 +85,8 @@
 .lui-agent-prompt [data-glyph="stop"] { fill: currentColor; }
 .lui-agent-prompt [data-glyph="microphone"] { stroke-width: 1.8; }
 .lui-agent-prompt-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; min-width: 0; }
+/* Out of sight and not `hidden`, so that the Tab key gets there from below too. */
+.lui-agent-prompt-tools[data-folded] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .lui-agent-prompt-tools > * { min-width: 0; max-width: 100%; }
 
 .lui-agent-prompt-bars { display: none; align-items: center; gap: 2.5px; height: 0.875rem; }

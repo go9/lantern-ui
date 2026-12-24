@@ -75,9 +75,9 @@
 .lui-agent-ask-decline { min-width: 0; margin: 0; padding: 0; border: 0; }
 /* The reason for "no" stands in place of the first buttons. */
 .lui-agent-ask-said:not([hidden]) { display: contents; }
-.lui-agent-ask-said:has(> .lui-agent-ask-decline:not([hidden])) > .lui-agent-ask-words,
-.lui-agent-ask-said:has(> .lui-agent-ask-decline:not([hidden])) ~ .lui-agent-ask-foot,
-.lui-agent-ask-said:has(> .lui-agent-ask-words:not([hidden])) ~ .lui-agent-ask-foot > [data-part="comment"] { display: none; }
+.lui-agent-ask-said:not([hidden]):has(> .lui-agent-ask-decline:not([hidden])) > .lui-agent-ask-words,
+.lui-agent-ask-said:not([hidden]):has(> .lui-agent-ask-decline:not([hidden])) ~ .lui-agent-ask-foot,
+.lui-agent-ask-said:not([hidden]):has(> .lui-agent-ask-words:not([hidden])) ~ .lui-agent-ask-foot > [data-part="comment"] { display: none; }
 
 .lui-agent-asks { container-type: inline-size; contain-intrinsic-inline-size: min(30rem, 75vw); display: flex; justify-content: center; isolation: isolate; width: 100%; max-width: 30rem; padding-top: 2rem; font-family: var(--lantern-font); color: var(--lantern-fg); }
 .lui-agent-asks-deck { position: relative; display: flex; align-items: end; justify-content: center; width: 100%; }

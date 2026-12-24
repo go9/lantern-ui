@@ -84,7 +84,7 @@ All notable changes to this project are documented here. The format follows
 - Agent: `agent_ask` and `approval_card`: `undo` is a button beside the line that an answer leaves, and a long line wraps.
 
 ### Changed
-- Agent: `thinking`, `task_plan` and `task_row` show their states with `status_glyph`. `thinking` has it in place of the star, and a `rank` of `task_row` is a ring only until the task is over.
+- Agent: `thinking`, `task_plan` and `task_row` show their states with `status_glyph`. `thinking` has it in place of the star, with a cross when the run `failed` or its last step did. A `rank` of `task_row` is a ring only until the task starts.
 - Agent: answers and messages in a chat are 15px, set by `--lantern-answer-text`. They were 13px.
 - `button`: `color` shows in every variant. An `outline` or `ghost` `danger` button has red text, and the outline a red border; it looked like a neutral one.
 - `button`: `info` is blue. It used the accent color.

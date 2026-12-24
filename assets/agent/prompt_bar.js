@@ -40,9 +40,19 @@ export const LanternAgentPrompt = {
     el.addEventListener("focusin", () => this.layout())
     el.addEventListener("focusout", ({ relatedTarget }) => {
       if (el.contains(relatedTarget)) return
+      if (relatedTarget) this.pressed = false
       this.close()
       this.rest()
     })
+    // Safari gives a pressed button no focus. People are still in the bar until they press elsewhere.
+    this.press = ({ target }) => {
+      if (el.contains(target)) this.pressed ||= !!target.closest(".lui-agent-prompt-tools")
+      else if (this.pressed) {
+        this.pressed = false
+        this.rest()
+      }
+    }
+    document.addEventListener("pointerdown", this.press, true)
     el.addEventListener("mousedown", (e) => e.target.closest(QUIET) && e.preventDefault())
     el.addEventListener("click", (e) => this.click(e))
     el.addEventListener("submit", (e) => this.submit(e))
@@ -102,6 +112,7 @@ export const LanternAgentPrompt = {
     this.speech?.abort()
     this.speech = null
     this.sizes.disconnect()
+    document.removeEventListener("pointerdown", this.press, true)
     window.removeEventListener("scroll", this.place, true)
     window.removeEventListener("resize", this.place)
   },
@@ -201,13 +212,14 @@ export const LanternAgentPrompt = {
     const { field, box } = this
     const row = box.parentElement
     const tools = row.querySelector(".lui-agent-prompt-tools")
-    const used = field.value !== "" || this.files().length > 0 || this.el.contains(document.activeElement)
+    const used = field.value !== "" || this.files().length > 0 || this.pressed || this.el.contains(document.activeElement)
     const small = this.el.dataset.size === "sm" && tools
-    if (tools) tools.hidden = small && !used
+    const folded = small && !used
+    tools?.toggleAttribute("data-folded", folded)
     const text = box.querySelector("span")
     text.textContent = field.value
     row.removeAttribute("data-wide") // in two rows the tools are wider
-    const beside = [...row.children].reduce((sum, el) => (el === box ? sum : sum + el.offsetWidth + 4), 0)
+    const beside = [...row.children].reduce((sum, el) => (el === box || (folded && el === tools) ? sum : sum + el.offsetWidth + 4), 0)
     const room = row.clientWidth - beside
     const wide = this.el.dataset.size === "lg" || (small && used) || field.value.includes("\n") || text.offsetWidth + 8 > room
     row.toggleAttribute("data-wide", wide || room < NARROW)

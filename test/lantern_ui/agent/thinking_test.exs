@@ -47,6 +47,30 @@ defmodule LanternUI.Agent.ThinkingTest do
     assert done |> Floki.find("button .lui-agent-thinking-label") |> Floki.text() == "Thought"
   end
 
+  defp ended(assigns) do
+    ~H"""
+    <Thinking.thinking id="t" state={@state} label="Ran the tests">
+      <:step :for={state <- @steps} state={state}>Step</:step>
+    </Thinking.thinking>
+    """
+  end
+
+  test "a run that failed has no check" do
+    for {state, steps, sign} <- [
+          {"done", ~w(done failed), "failed"},
+          {"failed", ~w(done done), "failed"},
+          {"failed", [], "failed"},
+          # It went wrong on the way and right in the end.
+          {"done", ~w(failed done), "done"},
+          {"working", ~w(done failed), "working"}
+        ] do
+      html = render(&ended/1, %{state: state, steps: steps})
+      assert Floki.attribute(html, "button .lui-status-glyph", "data-value") == [sign]
+      heard = html |> Floki.find("[role=status]") |> Floki.text()
+      assert heard == if(sign == "failed", do: "Ran the tests Failed", else: "Ran the tests")
+    end
+  end
+
   test "open overrules the state" do
     refute open?(steps_html(open: false))
     assert open?(steps_html(state: "done", open: true))
