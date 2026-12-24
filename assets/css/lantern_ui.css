@@ -4372,9 +4372,14 @@ div.lui-list-fold { position: relative; }
 
 .lui-glyph { display: block; flex-shrink: 0; width: 0.875rem; height: 0.875rem; color: var(--lantern-fg-muted); }
 .lui-glyph[data-size="sm"] { width: 0.75rem; height: 0.75rem; }
-.lui-status-glyph[data-value="in_progress"], .lui-priority-glyph[data-value="high"] { color: var(--lantern-warning); }
+.lui-glyph[data-size="lg"] { width: 1rem; height: 1rem; }
+.lui-status-glyph { transition: color 200ms ease; }
+.lui-status-glyph circle { transition: stroke-dasharray 250ms ease-out, fill-opacity 150ms ease 100ms; }
+.lui-status-glyph:is([data-value="in_progress"], [data-value="waiting"]), .lui-priority-glyph[data-value="high"] { color: var(--lantern-warning); }
+.lui-status-glyph[data-value="working"] { color: var(--lantern-fg); animation: lui-spin 1.1s linear infinite; }
 .lui-status-glyph[data-value="done"] { color: var(--lantern-success); }
-.lui-priority-glyph[data-value="urgent"] { color: var(--lantern-danger); }
+.lui-status-glyph[data-value="failed"], .lui-priority-glyph[data-value="urgent"] { color: var(--lantern-danger); }
+@media (prefers-reduced-motion: reduce) { .lui-status-glyph, .lui-status-glyph circle { animation: none !important; transition: none; } }
 
 .lui-progress-ring {
   display: inline-flex;

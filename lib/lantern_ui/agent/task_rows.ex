@@ -7,6 +7,7 @@ defmodule LanternUI.Agent.TaskRows do
 
   import LanternUI.Components.Icon
   import LanternUI.Components.RelativeTime
+  import LanternUI.Components.StatusGlyph, only: [status_glyph: 1]
 
   alias LanternUI.Agent.Parts
   alias LanternUI.Class
@@ -84,10 +85,13 @@ defmodule LanternUI.Agent.TaskRows do
   attr(:state, :string,
     default: "todo",
     values: ~w(todo running retrying failed done),
-    doc: "`running` turns the ring, the last three have a badge and a pill."
+    doc: "`running` turns the sign, the last three have a pill."
   )
 
-  attr(:rank, :integer, default: nil, doc: "The number in the ring.")
+  attr(:rank, :integer,
+    default: nil,
+    doc: "A number in the place of the sign, until the task is over."
+  )
 
   attr(:started_at, DateTime,
     default: nil,
@@ -104,7 +108,7 @@ defmodule LanternUI.Agent.TaskRows do
   attr(:class, :any, default: nil, doc: "Extra classes.")
   attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
   slot(:inner_block, required: true, doc: "The name of the task.")
-  slot(:lead, doc: "An icon or an avatar in place of the ring.")
+  slot(:lead, doc: "An icon or an avatar in place of the sign.")
   slot(:meta, doc: "A second line under the name.")
   slot(:end, doc: "At the right: an amount, a link, a button.")
 
@@ -114,14 +118,27 @@ defmodule LanternUI.Agent.TaskRows do
 
   def task_row(assigns) do
     # `end` is a word of Elixir, so `@end` does not compile.
-    assigns = assigns |> Shared.put_id(assigns.id, "task") |> assign(:right, assigns.end)
+    assigns =
+      assigns
+      |> Shared.put_id(assigns.id, "task")
+      |> assign(:right, assigns.end)
+      |> assign(
+        :ring?,
+        assigns.rank && assigns.lead == [] && assigns.state not in ~w(retrying failed done)
+      )
 
     ~H"""
     <div id={@id} class={Class.merge(["lui-agent-task", @class])} {@rest}>
       <div class="lui-agent-task-head">
         <%!-- Always there: what follows a new mark in the same parent is made anew by a patch. --%>
         <span class="lui-agent-task-lead">
-          <.mark :if={@lead == []} id={@id} state={@state || "todo"} rank={@rank} />
+          <span
+            :if={@ring?}
+            class="lui-agent-task-ring"
+            data-state={@state || "todo"}
+            aria-hidden="true"
+          >{@rank}</span>
+          <.status_glyph :if={@lead == [] && !@ring?} status={sign(@state)} size="lg" />
           {render_slot(@lead)}
         </span>
         <div class="lui-agent-task-text">
@@ -175,27 +192,8 @@ defmodule LanternUI.Agent.TaskRows do
 
   defp word(state), do: @words[state] && Shared.translate(@words[state])
 
-  attr(:id, :string, required: true)
-  attr(:state, :string, required: true)
-  attr(:rank, :integer, required: true)
-
-  # Another id makes another element, so that the badge pops in.
-  defp mark(assigns) do
-    ~H"""
-    <span
-      :if={@state not in ~w(retrying failed done)}
-      id={"#{@id}-ring"}
-      class="lui-agent-task-ring"
-      data-state={@state}
-      aria-hidden="true"
-    >{@rank}</span>
-    <span
-      :if={@state in ~w(retrying failed)}
-      id={"#{@id}-failed"}
-      class="lui-agent-task-mark"
-      data-state="failed"
-    ><.icon name="x-mark" /></span>
-    <span :if={@state == "done"} id={"#{@id}-done"} class="lui-agent-task-mark"><.icon name="check" /></span>
-    """
-  end
+  defp sign("running"), do: "working"
+  defp sign("retrying"), do: "failed"
+  defp sign(state) when state in [nil, "todo"], do: "backlog"
+  defp sign(state), do: state
 end

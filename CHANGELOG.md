@@ -97,6 +97,7 @@ All notable changes to this project are documented here. The format follows
 - `modal`: `size`, `description` and `:footer`. `alert_dialog`: fields of your own.
 - `nav_item`: an icon of your own, a second line, a mark at the end, and a color for the badge. `app_shell`: `toggle_key` folds the sidebar.
 - `pagination`: `variant="simple"`. `collapsible`: `variant="quiet"`. `diff_viewer`: `patch` takes the changes of a file as Git writes them.
+- `status_glyph`: `working` (the only one that moves), `waiting` and `failed`, for what runs by itself, and `size="lg"`.
 - Agent: `thinking` takes `started_at` and `finished_at`, so one folded line can name the work of the moment and say how long it took.
 - Agent: `agent_ask` and `approval_card`: `undo` is a button beside the line that an answer leaves, and a long line wraps.
 - Agent: `agent_ask` can answer with one press, ask for a reason and show details. `prompt_bar`: `draft` keeps a text for each chat. `code_block`: `numbers`, `open` and `download`. `search`: groups, and several choices.
@@ -109,6 +110,7 @@ All notable changes to this project are documented here. The format follows
 - The class `lui-link` for a link in text.
 
 ### Changed
+- Agent: `thinking`, `task_plan` and `task_row` show their states with `status_glyph`. `thinking` has it in place of the star, and a `rank` of `task_row` is a ring only until the task is over.
 - `side_panel` after a `data_table` with `fill` takes the place of the table on a narrow screen, or in a narrow container.
 - A cell of a `numeric` column stays on one line, so a number keeps its unit.
 - **Breaking:** one name for one thing: `description`, `help_text`, `open`, `submit_label` and `<:actions>` in every component. Also `no_results_text` and `empty`. The first table of `docs/UPGRADING.md` has the old names.
