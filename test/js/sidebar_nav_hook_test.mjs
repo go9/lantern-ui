@@ -712,3 +712,36 @@ test("scrolling between the first paint and the connection is kept", () => {
     { html: GROUPS(), before: (m) => (nav(m).top = 80), act: (m) => assert.equal(nav(m).scrollTop, 80) },
   ])
 })
+
+test("a phone that unfolds keeps what was at the top, also when its column is hidden there", async () => {
+  const m = mount()
+  const win = m.document.defaultView
+  const main = $(m, "main")
+  main.innerHTML = `<p id="above">1</p><p id="row"><span id="cell">2</span></p>`
+  const box = { above: [-50, 0], row: [0, 60], cell: [0, 60] }
+  for (const [id, [top, bottom]] of Object.entries(box)) $(m, `#${id}`).getBoundingClientRect = () => ({ top, bottom })
+  let hidden = false
+  $(m, "#cell").getClientRects = () => (hidden ? [] : [1])
+  $(m, "#row").getClientRects = () => [1]
+  const seen = []
+  win.HTMLElement.prototype.scrollIntoView = function () { seen.push(this.id) }
+  win.scrollBy = () => {}
+  const resize = (width) => {
+    Object.defineProperty(m.document.documentElement, "clientWidth", { value: width, configurable: true })
+    win.dispatchEvent(new win.Event("resize"))
+  }
+  resize(400)
+  assert.deepEqual(seen, [], "nobody has scrolled")
+
+  await new Promise((r) => setTimeout(r, 320))
+  main.scrollTop = 50
+  main.dispatchEvent(new win.Event("scroll"))
+  await new Promise((r) => setTimeout(r, 120))
+  resize(400)
+  assert.deepEqual(seen, [], "the keyboard changes only the height")
+  resize(669)
+  hidden = true
+  resize(951)
+  assert.deepEqual(seen, ["cell", "row"])
+  m.unmount()
+})

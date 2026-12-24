@@ -251,6 +251,15 @@ function otherLayerOpen(root) {
   return !!sidebar?.querySelector('[aria-expanded="true"]:not([data-part="nav-disclosure"])')
 }
 
+// The smallest thing in `el` that is at or below `edge`, a height in the window.
+function thingAt(el, edge) {
+  for (let next = el; next; ) {
+    el = next
+    next = [...el.children].find((child) => child.getBoundingClientRect().bottom > edge && !/sticky|fixed/.test(getComputedStyle(child).position))
+  }
+  return el
+}
+
 const LanternSidebar = {
   key() {
     return `lui-sidebar:${this.el.id}`
@@ -380,6 +389,32 @@ const LanternSidebar = {
     }
     this.mq = window.matchMedia(MOBILE_NAV_MQ)
     this.onMq = () => this.mq.matches && this.setNav(false)
+    // A phone that unfolds or turns: rows get another height, and from 769px main scrolls instead of the
+    // page. What was at the top when people stopped scrolling comes back there.
+    let place, timer, resized = 0, width = document.documentElement.clientWidth
+    const main = this.el.querySelector(".lui-app-main")
+    const bar = () => (this.el.querySelector(".lui-appbar")?.offsetHeight ?? 0) + 8
+    this.onScroll = ({ target }) => {
+      if (Date.now() - resized < 300) return // that was the window, not the person
+      const page = target === document
+      if (!main || !(page || target === main || target.parentElement?.matches(".lui-datatable-fill"))) return
+      clearTimeout(timer)
+      timer = setTimeout(() => {
+        const top = page ? window.scrollY : target.scrollTop
+        place = top > 0 ? thingAt(page ? main : target, page ? bar() : target.getBoundingClientRect().top) : null
+      }, 100)
+    }
+    this.onResize = () => {
+      const now = document.documentElement.clientWidth
+      if (now === width) return
+      width = now
+      resized = Date.now()
+      if (!place?.isConnected) return
+      // A column can be hidden at the new width: then its row.
+      while (!place.getClientRects().length && place !== main) place = place.parentElement
+      place.scrollIntoView()
+      window.scrollBy(0, -bar())
+    }
     this.listeners = [
       [this.el, "click", this.onClick],
       [document, "keydown", this.onHotkey],
@@ -390,6 +425,8 @@ const LanternSidebar = {
       [this.el, "lantern:table-expand", this.onTableExpand],
       [document, "keydown", this.onKey, true],
       [window, "pagehide", this.onLeave],
+      [document, "scroll", this.onScroll, { capture: true, passive: true }],
+      [window, "resize", this.onResize],
       [this.mq, "change", this.onMq],
       [this.rail, "change", () => this.syncCollapsed()],
     ]

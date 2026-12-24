@@ -1681,11 +1681,9 @@ a.lui-settings-nav-item:hover { background: var(--lui-nav-fill, var(--lantern-su
   font-weight: 500; white-space: nowrap; pointer-events: none;
 }
 /* A host heroicon (hero-*) renders as a CSS-mask span whose own hero-* class sets
-   a larger default size (and loads after this file); constrain it to match
-   lantern's inline icons. Two classes on the element out-specify the single
-   `.hero-*` class regardless of source order. Scoped to the mask marker so
-   lantern's SVG icons (sized by font-size) are untouched. */
-.lui-nav-item-icon.lui-nav-item-icon-mask { width: 1.15rem; height: 1.15rem; }
+   a larger default size, and in no layer: only `!important` gets past that.
+   Lantern's SVG icons (sized by font-size) are untouched. */
+.lui-nav-item-icon-mask { width: 1.15rem !important; height: 1.15rem !important; }
 /* An icon of the app's own. An avatar keeps its size. */
 .lui-nav-item-icon:not(svg, .lui-nav-item-icon-mask) { display: inline-flex; }
 .lui-nav-item-icon > svg { width: 1rem; height: 1rem; }
@@ -4089,7 +4087,7 @@ a.lui-waterfall-row:focus-visible {
 .lui-card-icon { flex: none; width: 1rem; height: 1rem; color: var(--lantern-fg-muted); }
 /* The host's own `hero-*` class supplies the mask; lantern only sizes it —
    same contract as .lui-nav-item-icon-mask. */
-.lui-card-icon.lui-card-icon-mask { width: 1rem; height: 1rem; }
+.lui-card-icon-mask { width: 1rem !important; height: 1rem !important; }
 /* As high as the title's line, so a button of any size is centred on the title. */
 .lui-card-actions { flex: none; display: flex; align-items: center; gap: 0.4rem; height: 1.25rem; }
 .lui-card-body { padding: 1rem; min-width: 0; }
