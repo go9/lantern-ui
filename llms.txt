@@ -62,6 +62,7 @@ Every page is `<Layouts.app>` around one `<.page_shell>`, which has the title, t
 | a key that is shown once | `secret_dialog` with `LanternUI.show_secret/3` | an assign, which stays in the page |
 | a word that needs explaining | `hint` of `setting` or `settings_section`; else `info_tip` | a paragraph under each field |
 | HTML from an editor or from Markdown | `prose` | a class for each heading |
+| the headings of a long text, to jump to | `toc` around the text | `navlist`, which does not follow the reading |
 | what few people need | `collapsible` | a click that shows and hides it |
 | boxes with lines between them | `flow_canvas` | a drawing library |
 | what an AI agent does or asks | `LanternUI.Agent`; its module doc has the setup | parts of your own |

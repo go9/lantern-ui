@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The format follows
 ## [0.13.0] - Unreleased
 
 ### Added
+- `toc`: the headings of a long page beside its text, with a mark where people read. On a phone it is one closed row above the text.
 - `post_card`: one entry in a list of articles: label, heading link, summary, author and day, tags.
 - `breadcrumb`: a `:menu` slot, a small button beside a step that switches it to another one.
 - `gantt` and `board_column`: `loading` holds the place of rows or cards while they are read, with the rest of the chart or column already there.

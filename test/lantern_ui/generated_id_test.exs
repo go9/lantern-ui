@@ -56,6 +56,14 @@ defmodule LanternUI.GeneratedIdTest do
         <.autocomplete options={["a", "b"]} label={"L #{@tick}"} />
         <.autocomplete options={["a", "b"]} label={"M #{@tick}"} />
       </section>
+      <section data-case="toc">
+        <.toc label={"H #{@tick}"}>
+          <:item for="a">A {@tick}</:item><h2 id="a">A</h2>
+        </.toc>
+        <.toc>
+          <:item for="b">B</:item><h2 id="b">B</h2>
+        </.toc>
+      </section>
       <section data-case="accordion">
         <.accordion class={"c-#{@tick}"}>
           <.accordion_item open={@tick > 0}>

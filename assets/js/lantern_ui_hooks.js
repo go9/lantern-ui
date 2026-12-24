@@ -2037,6 +2037,7 @@ const LanternThumbnail = {
 const LanternSortable = lazyHook(() => import("./hooks/sortable.js").then((m) => m.LanternSortable))
 
 // Follows new lines and copies them: see hooks/log_view.js, loaded for `follow` or `copy`.
+const LanternToc = lazyHook(() => import("./hooks/toc.js").then((m) => m.LanternToc))
 const LanternLogView = lazyHook(() => import("./hooks/log_view.js").then((m) => m.LogView))
 
 // APG treeview. Server owns current/expanded (aria-current, aria-expanded,
@@ -2328,6 +2329,7 @@ export const Hooks = {
   LanternSortable,
   LanternThumbnail,
   LanternLogView,
+  LanternToc,
   LanternTree,
   LanternMoney,
   LanternRelativeTime,
@@ -2374,6 +2376,7 @@ export {
   LanternSortable,
   LanternThumbnail,
   LanternLogView,
+  LanternToc,
   LanternTree,
   LanternMoney,
   LanternRelativeTime,

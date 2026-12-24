@@ -998,6 +998,10 @@ msgstr ""
 msgid "On a connection, Delete removes it."
 msgstr ""
 
+#: components/toc.ex
+msgid "On this page"
+msgstr ""
+
 #: agent/agent_screen.ex
 msgid "Open"
 msgstr ""
