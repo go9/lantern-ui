@@ -4776,6 +4776,9 @@ div.lui-list-fold { position: relative; }
   background: var(--lantern-surface-raised);
   box-shadow: var(--lantern-shadow-sm);
 }
+@media (max-width: 30rem) { /* five short tabs fit on a phone */
+  .lui-tabs-list[data-size]:not([data-variant="underline"]) .lui-tab { padding-inline: 0.5rem; }
+}
 .lui-tab:hover:not(:disabled) { color: var(--lantern-fg); }
 .lui-tab:disabled { opacity: 0.5; cursor: not-allowed; }
 
@@ -5237,6 +5240,7 @@ a.lui-tree-label::after { content: ""; position: absolute; inset: 0; }
   position: absolute; inset: 0; overflow: clip; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
   background: radial-gradient(var(--lantern-border-strong) 1px, transparent 0) calc(var(--x) * var(--d)) var(--y) / calc(24 * var(--u)) calc(24 * var(--u));
 }
+@container (max-width: 48rem) { .lui-flow-view { --least: 0.5; } }
 @container (max-width: 480px) { .lui-flow-view { --least: 0.02; } }
 .lui-flow-world { position: absolute; top: 0; inset-inline-start: 0; transform-origin: 0 0; transform: translate(calc(var(--x) * var(--d)), var(--y)) scale(var(--z)); }
 .lui-flow-lines { position: absolute; width: 1px; height: 1px; overflow: visible; transform-origin: 0 0; scale: var(--d) 1; pointer-events: none; fill: none; stroke: var(--lantern-fg-subtle); stroke-width: 1.5; }
@@ -5671,6 +5675,7 @@ a.lui-tree-label::after { content: ""; position: absolute; inset: 0; }
    half of the usual gap, so that two buttons side by side stay two. ── */
 @media (pointer: coarse) {
   .lui-nav-item, .lui-nav-link, .lui-navlink, .lui-settings-nav-item, .lui-dropdown-item, .lui-select-option, .lui-command-item { min-height: 2.75rem; }
+  .lui-tabs-list, :is(.lui-field, .lui-select-native-wrap):not(.lui-td *, .lui-dt-chromerow *) :is(.lui-input-wrap, .lui-select-native, .lui-select-toggle, .lui-autocomplete-control) { min-height: 2.75rem; }
   :where(.lui-btn, .lui-breadcrumb-link, .lui-breadcrumb-home, .lui-breadcrumb-switch, .lui-pg, .lui-th-sort, .lui-info-tip-button,
     .lui-select-toggle, .lui-accordion-trigger, .lui-collapse-btn, .lui-appbar-toggle) { position: relative; }
   :is(.lui-btn, .lui-breadcrumb-link, .lui-breadcrumb-home, .lui-breadcrumb-switch, .lui-pg, .lui-th-sort, .lui-info-tip-button,
