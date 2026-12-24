@@ -60,6 +60,9 @@ defmodule LanternUI.Components.PostCard do
         author_image: present(assigns.author_image),
         label: present(assigns.label),
         summary: present(assigns.summary),
+        title: present(assigns.title),
+        navigate: Shared.safe_href(assigns.navigate),
+        patch: Shared.safe_href(assigns.patch),
         href: Shared.safe_href(assigns.href)
       )
 
@@ -68,7 +71,7 @@ defmodule LanternUI.Components.PostCard do
     ~H"""
     <article class={Class.merge(["lui-post-card", @class])} {@rest}>
       <p :if={@label} class="lui-post-card-label">{@label}</p>
-      <.dynamic_tag tag_name={@heading || "h2"} class="lui-post-card-title">
+      <.dynamic_tag :if={@title} tag_name={@heading || "h2"} class="lui-post-card-title">
         <.link :if={@link?} navigate={@navigate} patch={@patch} href={@href}>{@title}</.link>
         <span :if={!@link?}>{@title}</span>
       </.dynamic_tag>
@@ -88,7 +91,7 @@ defmodule LanternUI.Components.PostCard do
       </p>
       <ul :if={(@tags || []) != []} class="lui-post-card-tags" aria-label={Shared.translate("Tags")}>
         <li :for={tag <- @tags}>
-          <Badge.badge size="sm" variant="outline">{tag}</Badge.badge>
+          <Badge.badge size="sm" variant="outline" title={tag}><span>{tag}</span></Badge.badge>
         </li>
       </ul>
     </article>
