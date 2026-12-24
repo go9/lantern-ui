@@ -1957,7 +1957,7 @@ a.lui-settings-nav-item:hover { background: var(--lui-nav-fill, var(--lantern-su
 /* Tabs whose name can end in … get narrower before the row scrolls. */
 .lui-tab-closable:has(> .lui-tab > span:not([class])) { flex-shrink: 1; min-width: 6rem; }
 .lui-tab-closable > .lui-tab:has(> span:not([class])) { flex: 1 1 auto; min-width: 0; }
-.lui-tab-closable > .lui-tab > span:not([class]) { overflow: hidden; max-width: 10rem; text-overflow: ellipsis; }
+.lui-tab-closable > .lui-tab > span:not([class]) { overflow: hidden; max-width: 10rem; line-height: 1.4; text-overflow: ellipsis; }
 .lui-tab-close { position: absolute; inset-inline-end: 0.125rem; inset-block: 0; margin-block: auto; }
 .lui-tab-close, .lui-tags button { display: grid; flex: none; place-items: center; width: 1.5rem; height: 1.5rem; padding: 0; border: 0; background: none; cursor: pointer;
   color: var(--lantern-fg-muted); font-size: 0.75rem; border-radius: var(--lantern-radius-sm); }
@@ -4285,6 +4285,9 @@ div.lui-list-fold { position: relative; }
   .lui-list-row > .lui-list-row-title { flex: 1 1 auto; }
   .lui-list-row-title > * { min-width: 100%; max-width: calc(60cqi - 0.9rem); } /* 60% inside the padding */
   .lui-list-row:has(> :is(.lui-list-row-action, .lui-list-row-chevron)):not(:has(> .lui-list-row-action .lui-btn:not([data-size^="icon"]))) > .lui-list-row-title > * { max-width: 6rem; }
+  /* A row that opens keeps its chevron beside the title when its button goes under it. */
+  .lui-list .lui-list-fold > .lui-list-row:has(> .lui-list-row-action .lui-btn:not([data-size^="icon"])) { position: relative; padding-block: 0.625rem; padding-inline-end: 2.25rem; }
+  .lui-list-row:has(> .lui-list-row-action .lui-btn:not([data-size^="icon"])) > .lui-list-row-chevron { position: absolute; inset-block-start: 0.8125rem; inset-inline-end: 0.75rem; }
 }
 .lui-show-more { font-size: var(--lantern-text); }
 .lui-show-more > summary { display: flex; align-items: center; min-height: var(--lui-list-row-h, 2rem); box-sizing: border-box; padding-inline: 0.75rem;
