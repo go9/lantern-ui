@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { afterEach, mock, test } from "node:test"
 import { JSDOM } from "jsdom"
 import { mountHook } from "./helpers/dom.mjs"
-import { LanternDiagram, MIN_SCALE, TIME_LIMIT } from "../../assets/js/hooks/diagram.js"
+import { LanternDiagram, MIN_SCALE, TIME_LIMIT, themeOf } from "../../assets/js/hooks/diagram.js"
 
 // What a browser has and the harness does not install.
 const { window: browser } = new JSDOM("")
@@ -169,4 +169,24 @@ test("does not shrink below three quarters, and can be scrolled by keyboard when
   picture.scrollLeft = 180
   picture.dispatchEvent(new ctx.window.Event("scroll"))
   assert.equal(img.dataset.more, "left")
+})
+
+test("a theme written with light-dark() reaches the renderer as the colour the browser computes", () => {
+  ctx = null
+  const saved = { document: globalThis.document, getComputedStyle: globalThis.getComputedStyle }
+  const el = browser.document.createElement("div")
+  browser.document.body.append(el)
+  globalThis.document = browser.document
+  // The element gives the token as written; a child coloured with it gives what the browser made of it.
+  globalThis.getComputedStyle = (node) =>
+    node === el
+      ? { getPropertyValue: (name) => (name === "--lantern-surface" ? "light-dark(#ffffff, #111111)" : ""), fontFamily: "serif" }
+      : { color: "rgb(17, 17, 17)" }
+  try {
+    const theme = themeOf(el)
+    assert.equal(theme.colors.surface, "rgb(17, 17, 17)")
+    assert.equal(el.children.length, 0)
+  } finally {
+    Object.assign(globalThis, saved)
+  }
 })
