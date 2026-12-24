@@ -12,8 +12,6 @@ defmodule LanternUI.Components.PostCard do
   alias LanternUI.Components.{Avatar, Badge}
 
   @doc """
-  The summary goes inside:
-
       <.post_card
         title="Moving the invoices to a queue"
         navigate="/blog/12-moving-the-invoices-to-a-queue"
@@ -21,9 +19,8 @@ defmodule LanternUI.Components.PostCard do
         date={~D[2026-03-04]}
         author="Ada Lovelace"
         tags={["queues", "postgres"]}
-      >
-        Invoices used to go out in one long request. Now each one is a job.
-      </.post_card>
+        summary="Invoices used to go out in one long request. Now each one is a job."
+      />
 
   A page picks the heading level: `h2` in a list under the page title, `h3` under a section
   heading.
@@ -42,6 +39,7 @@ defmodule LanternUI.Components.PostCard do
   )
 
   attr(:label, :string, default: nil, doc: "Small text above the title, such as a category.")
+  attr(:summary, :string, default: nil, doc: "What it is about, in a sentence or two.")
 
   attr(:date, :any,
     default: nil,
@@ -53,7 +51,6 @@ defmodule LanternUI.Components.PostCard do
   attr(:tags, :list, default: [], doc: "Words that file it, shown as badges.")
   attr(:class, :any, default: nil, doc: "Extra classes.")
   attr(:rest, :global, doc: "HTML attributes.")
-  slot(:inner_block, doc: "The summary, a sentence or two.")
 
   def post_card(assigns) do
     assigns =
@@ -62,6 +59,7 @@ defmodule LanternUI.Components.PostCard do
         author: present(assigns.author),
         author_image: present(assigns.author_image),
         label: present(assigns.label),
+        summary: present(assigns.summary),
         href: safe(assigns.href)
       )
 
@@ -74,7 +72,7 @@ defmodule LanternUI.Components.PostCard do
         <.link :if={@link?} navigate={@navigate} patch={@patch} href={@href}>{@title}</.link>
         <span :if={!@link?}>{@title}</span>
       </.dynamic_tag>
-      <div :if={@inner_block != []} class="lui-post-card-summary">{render_slot(@inner_block)}</div>
+      <p :if={@summary} class="lui-post-card-summary">{@summary}</p>
       <p :if={@author || @day} class="lui-post-card-byline">
         <Avatar.avatar :if={@author && @author_image} size="xs" aria-hidden="true">
           <img src={@author_image} alt="" />

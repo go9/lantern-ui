@@ -2905,7 +2905,7 @@ Slots:
 
 #### `post_card/1`
 
-The summary goes inside:
+title="Moving the invoices to a queue" navigate="/blog/12-moving-the-invoices-to-a-queue" label="Billing" date={~D[2026-03-04]} author="Ada Lovelace" tags={["queues", "postgres"]} summary="Invoices used to go out in one long request.
 
 - `author` (:string) — Who wrote it.
 - `author_image` (:string) — Address of the author's photo.
@@ -2917,10 +2917,9 @@ The summary goes inside:
 - `navigate` (:string) — Go to another LiveView.
 - `patch` (:string) — Patch the current LiveView.
 - `rest` (:global) — HTML attributes.
+- `summary` (:string) — What it is about, in a sentence or two.
 - `tags` (:list, default []) — Words that file it, shown as badges.
 - `title` (:string, required) — The heading, and the text of the link.
-Slots:
-- `:inner_block` — The summary, a sentence or two.
 
 ### LanternUI.Components.PriceCell
 

@@ -263,9 +263,8 @@ defmodule Rubric.Measure do
       date={@date}
       author="Ada Lovelace"
       tags={["queues", "postgres", "jobs"]}
-    >
-      Each invoice is a job now.
-    </.post_card>
+      summary="Each invoice is a job now."
+    />
     """
   end
 
