@@ -27,9 +27,12 @@ export const LanternToc = {
       if (head && head === this.jumped && this.timer) return // pressed in the list
       // LiveView turns off that the browser scrolls when people go back, and does it only for its own pages.
       const manual = history.scrollRestoration === "manual"
-      if (manual && head) head.scrollIntoView()
-      else if (manual && !location.hash) this.box.scrollTo(0, 0)
-      this.jump(link, manual)
+      // It writes down where people were on the page, in the entry they left.
+      const place = this.root ? null : history.state?.scroll
+      if (manual && place != null) this.box.scrollTo({ top: place, behavior: "instant" })
+      else if (manual && head) head.scrollIntoView({ behavior: "instant" })
+      else if (manual && !location.hash) this.box.scrollTo({ top: 0, behavior: "instant" })
+      this.jump(link, manual && place == null)
     }
     this.onClick = (e) => {
       const link = this.links().find((link) => link.contains(e.target))
@@ -41,6 +44,7 @@ export const LanternToc = {
     window.addEventListener("hashchange", this.onHash)
     // Also when only a part of the text changed, such as a LiveComponent inside.
     document.addEventListener("phx:update", this.watch)
+    window.addEventListener("resize", this.watch)
     this.sizes = new ResizeObserver(this.watch)
     this.sizes.observe(this.el)
     this.observe()
@@ -90,12 +94,15 @@ export const LanternToc = {
     const box = root || document.scrollingElement || document.documentElement
     const room = box.scrollHeight - box.clientHeight
     const land = heads[0] ? px(getComputedStyle(box).scrollPaddingTop) + px(getComputedStyle(heads[0]).scrollMarginTop) : 0
-    // The list stays in view at the same height.
-    this.el.querySelector(".lui-toc-nav")?.style.setProperty("--lui-toc-top", `${land}px`)
+    // The list stays in view at the same height, and is no higher than what scrolls.
+    const nav = this.el.querySelector(".lui-toc-nav")
+    nav?.style.setProperty("--lui-toc-top", `${land}px`)
+    nav?.style.setProperty("--lui-toc-room", root ? `${root.clientHeight}px` : "100dvh")
     const same = heads.length === this.heads.length && heads.every((head, i) => head === this.heads[i])
     if (!same || root !== this.root || room !== this.room || land !== this.land) {
       Object.assign(this, { heads, root, box, room, land })
       this.stop()
+      if (root) this.sizes.observe(root)
       this.lines = heads.map((head) => this.line(head))
     }
     this.mark()
@@ -161,6 +168,7 @@ export const LanternToc = {
     clearTimeout(this.timer)
     this.el.removeEventListener("click", this.onClick)
     window.removeEventListener("hashchange", this.onHash)
+    window.removeEventListener("resize", this.watch)
     document.removeEventListener("phx:update", this.watch)
   },
 }
