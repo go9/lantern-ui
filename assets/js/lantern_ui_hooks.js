@@ -615,6 +615,7 @@ export const setDiagramRenderer = (render) => {
 const LanternDiagram = lazyHook(() => import("./hooks/diagram.js").then((m) => ({ ...m.LanternDiagram, renderer: () => diagramRenderer })))
 const LanternCopy = lazyHook(() => import("./hooks/copy_button.js").then((m) => m.LanternCopy))
 const LanternSecret = lazyHook(() => import("./hooks/copy_button.js").then((m) => m.LanternSecret))
+const LanternSidePanel = lazyHook(() => import("./hooks/side_panel.js").then((m) => m.LanternSidePanel))
 const LanternRowTree = lazyHook(() => import("./hooks/row_tree.js").then((m) => m.LanternRowTree))
 const LanternEditable = lazyHook(() => import("./hooks/editable.js").then((m) => m.LanternEditable))
 const LanternConfirm = lazyHook(() => import("./hooks/confirm.js").then((m) => m.LanternConfirm))
@@ -2328,6 +2329,7 @@ export const Hooks = {
   LanternRowClick,
   LanternEditable,
   LanternRowTree,
+  LanternSidePanel,
   LanternTheme,
   LanternSortable,
   LanternThumbnail,
@@ -2377,6 +2379,7 @@ export {
   LanternRowClick,
   LanternEditable,
   LanternRowTree,
+  LanternSidePanel,
   LanternTheme,
   LanternSortable,
   LanternThumbnail,

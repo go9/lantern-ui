@@ -3,6 +3,8 @@ defmodule LanternUI.Recipes do
   use Phoenix.Component
   use LanternUI
 
+  alias Phoenix.LiveView.JS
+
   @names ~w(
     linear_list_row
     ticket_list
@@ -13,6 +15,8 @@ defmodule LanternUI.Recipes do
     capacity_strip
     conversation
     trace
+    editor_page
+    request_log
   )a
 
   embed_templates("recipes/*")
@@ -202,6 +206,30 @@ defmodule LanternUI.Recipes do
         state: :live
       },
       follow: true,
+      template: %{name: "Welcome email"},
+      template_form:
+        to_form(
+          %{
+            "text" => "Hello {{name}},\n\nyour account is ready.",
+            "subject" => "Welcome",
+            "audience" => "New customers"
+          },
+          as: :template
+        ),
+      version: nil,
+      versions: [
+        %{number: 2, saved_at: ~U[2026-09-03 12:00:00Z], text: "Hello {{name}},"},
+        %{number: 1, saved_at: ~U[2026-09-02 12:00:00Z], text: "Hello,"}
+      ],
+      params: %{"page" => "2", "request" => "req_1"},
+      list_path: "/requests?page=2",
+      open: &"/requests?page=2&request=#{&1.id}",
+      failed: 1,
+      request: request(),
+      requests: [
+        request(),
+        %{request() | id: "req_2", method: "GET", status: 200, duration: 38}
+      ],
       events: [
         %{
           id: "e1",
@@ -240,6 +268,19 @@ defmodule LanternUI.Recipes do
           severity: :neutral
         }
       ]
+    }
+  end
+
+  defp request do
+    %{
+      id: "req_1",
+      method: "POST",
+      path: "/v1/orders",
+      status: 422,
+      duration: 112,
+      at: ~U[2026-09-03 12:04:08Z],
+      key: "Production",
+      response: ["{", ~s(  "error": "The address has no postcode."), "}"]
     }
   end
 end

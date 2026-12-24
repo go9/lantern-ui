@@ -67,6 +67,12 @@ for (const [name, body] of Object.entries(themes)) {
     }
   })
 
+  test(`${name}: the count in the open tab reaches 4.5:1`, () => {
+    const share = Number(components.match(/lui-tab-active \.lui-badge.*?var\(--lantern-accent\) (\d+)%/)[1])
+    const ratio = contrastRgb(mix(literal(body, "--lantern-accent"), share, literal(body, "--lantern-fg")), srgb(literal(body, "--lantern-surface-sunken")))
+    assert.ok(ratio >= 4.5, `${name} is ${ratio.toFixed(2)}:1`)
+  })
+
   test(`${name}: a soft badge reaches 4.5:1 on every surface`, () => {
     const share = Number(components.match(/color: color-mix\(in oklab, var\(--lui-badge-c\) (\d+)%/)[1])
     for (const color of ["primary", "accent", "info", "danger", "success", "warning", "promo"]) {

@@ -613,6 +613,200 @@ end
 </.page_shell>
 ```
 
+## Editor page
+
+**When to use:** One long text, such as a template, a prompt or a policy, with its settings and its older versions. The text grows with what is in it and the page scrolls. One solid button saves the text and the settings together. Where the rail is beside the text that button is always in sight; on a narrow screen it is below the text.
+
+An older version opens in the address (`?version=3`), in the same field and only to read, and the button then makes it the newest. It always asks first, because Enter in a setting presses it too and the server may not know of a text that was not saved. `#editor` in the address brings the field into view on a phone. `draft` keeps a text in the browser that was not saved, over a reload and when people leave; the settings are not kept. Its name has the number of the newest version in it, so an old draft never comes back over a newer text. Show the last few versions, with a link to the others when there are many.
+
+```heex
+<.page_shell
+  id="template-page"
+  title={@template.name}
+  breadcrumbs={[%{label: "Templates", navigate: "/templates"}]}
+>
+  <.form for={@template_form} id="template-form" phx-change="validate" phx-submit="save">
+    <.detail_layout>
+      <div id="editor" style="scroll-margin-top: 8rem;">
+        <.textarea
+          field={@template_form[:text]}
+          name={@version && "version"}
+          value={@version && @version.text}
+          label={if @version, do: "Version #{@version.number}, only to read", else: "Text"}
+          readonly={@version != nil}
+          draft={if !@version, do: "template-welcome-#{hd(@versions).number}"}
+          rows={16}
+          max_rows={1000}
+        />
+      </div>
+      <:rail>
+        <.page_section id="settings" title="Settings">
+          <.form_group>
+            <.input field={@template_form[:subject]} label="Subject" />
+            <.select
+              field={@template_form[:audience]}
+              label="Send to"
+              options={["New customers", "Everyone"]}
+            />
+          </.form_group>
+          <.button
+            variant="solid"
+            data-confirm={
+              @version && "Version #{@version.number} replaces the text you have now. Go on?"
+            }
+          >
+            {if @version, do: "Use version #{@version.number}", else: "Save"}
+          </.button>
+        </.page_section>
+        <.navlist heading="Versions">
+          <.navlink patch="/templates/welcome#editor" active={!@version}>Your text</.navlink>
+          <.navlink
+            :for={version <- @versions}
+            patch={"/templates/welcome?version=#{version.number}#editor"}
+            active={version == @version}
+          >
+            Version {version.number}
+            <.relative_time datetime={version.saved_at} format="date" />
+          </.navlink>
+        </.navlist>
+      </:rail>
+    </.detail_layout>
+  </.form>
+</.page_shell>
+```
+
+```elixir
+def handle_params(params, _uri, socket) do
+  # The newest first. An unknown number opens the text itself.
+  version = Enum.find(socket.assigns.versions, &(to_string(&1.number) == params["version"]))
+  {:noreply, assign(socket, :version, version)}
+end
+
+def handle_event("validate", %{"template" => params}, socket),
+  do: {:noreply, assign_form(socket, params)}
+
+def handle_event("save", %{"template" => params}, socket) do
+  %{template: template, version: version} = socket.assigns
+  params = if version, do: Map.put(params, "text", version.text), else: params
+
+  case Templates.save(template, params) do
+    {:ok, versions} ->
+      socket = socket |> assign(:versions, versions) |> assign_form(params)
+      {:noreply, push_patch(socket, to: "/templates/welcome", replace: true)}
+
+    {:error, changeset} ->
+      {:noreply, assign(socket, :template_form, to_form(changeset, as: :template))}
+  end
+end
+
+# While an old version is open the form has no text in it, and what people typed stays.
+defp assign_form(socket, params) do
+  params = Map.merge(socket.assigns.template_form.params, params)
+  assign(socket, :template_form, to_form(params, as: :template))
+end
+```
+
+## Request log
+
+**When to use:** Many calls, events or deliveries that people skim, with the open one beside the list: API requests, webhooks, jobs. When a record has more to show than fits beside a table, give it a page of its own and use `row_navigate`.
+
+The open call is in the address (`?request=…`), beside the search and the filters, so a link shows the same and the back button closes it. Where there is no room for both, the panel takes the place of the table. `on_close` brings the focus into the panel, lets Escape close it, and brings the focus back to the row. `8rem` is what your header and the edges of the page take.
+
+```heex
+<.page_shell id="requests-page" title="Requests">
+  <div style="display: flex; gap: 1rem; height: calc(100dvh - 8rem); container-type: inline-size;">
+    <.data_table
+      id="requests"
+      rows={@requests}
+      meta={@meta}
+      path="/requests"
+      fill
+      flush
+      density="compact"
+      search_field={:path}
+      row_patch={@open}
+      current_id={@request && @request.id}
+      data-lantern-list-nav
+    >
+      <:tab label="All" />
+      <:tab label="Failed" count={@failed} filters={[%{field: "failed", value: "true"}]} />
+      <:col :let={request} label="Request" truncate>{request.method} {request.path}</:col>
+      <:col :let={request} label="Status">
+        <.badge color={if request.status < 400, do: "success", else: "danger"}>
+          {request.status}
+        </.badge>
+      </:col>
+      <:col :let={request} label="Duration" numeric hide_below="sm">{request.duration} ms</:col>
+      <:col :let={request} label="Time" numeric>
+        <.relative_time datetime={request.at} format="time" />
+      </:col>
+      <:empty>
+        <.empty_state kind="no_match" title="No requests match">
+          <:actions><.button patch="/requests">Clear filters</.button></:actions>
+        </.empty_state>
+      </:empty>
+    </.data_table>
+    <.side_panel
+      id="request"
+      open={@params["request"] != nil}
+      on_close={JS.patch(@list_path)}
+      aria-label="Request"
+      style="width: 26rem;"
+    >
+      <.side_panel_section>
+        <.page_section title={
+          if @request,
+            do: "#{@request.method} #{@request.path}",
+            else: "This request is not in the log any more"
+        }>
+          <:actions>
+            <.button
+              size="icon-sm"
+              variant="ghost"
+              label="Close"
+              patch={@list_path}
+            >
+              <.icon name="x-mark" />
+            </.button>
+          </:actions>
+          <.description_list :if={@request} layout="dense">
+            <:item label="Status">{@request.status}</:item>
+            <:item label="Time"><.relative_time datetime={@request.at} format="full" /></:item>
+            <:item label="Duration">{@request.duration} ms</:item>
+            <:item label="Request ID">{@request.id}</:item>
+            <:item label="Key">{@request.key}</:item>
+          </.description_list>
+        </.page_section>
+      </.side_panel_section>
+      <.log_view :if={@request} id={"response-#{@request.id}"} label="Response" wrap copy>
+        <.log_line :for={line <- @request.response} text={line} />
+        <:empty>No content</:empty>
+      </.log_view>
+    </.side_panel>
+  </div>
+</.page_shell>
+```
+
+```elixir
+def handle_params(params, _uri, socket) do
+  {requests, meta} = Requests.list(params)
+  # Without the open request, so opening another one does not send every row again.
+  list = Map.delete(params, "request")
+
+  {:noreply,
+   assign(socket,
+     params: params,
+     requests: requests,
+     meta: meta,
+     failed: Requests.count_failed(),
+     # `nil` for an id that is not in the log any more; the panel says so.
+     request: params["request"] && Requests.get(params["request"]),
+     list_path: "/requests?#{Plug.Conn.Query.encode(list)}",
+     open: &"/requests?#{Plug.Conn.Query.encode(Map.put(list, "request", &1.id))}"
+   )}
+end
+```
+
 ## Sign-in page
 
 **When to use:** The page signs someone in — a centered card, one primary action, SSO second, and a muted invite line. No app shell, no sidebar.

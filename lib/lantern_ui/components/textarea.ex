@@ -25,6 +25,9 @@ defmodule LanternUI.Components.Textarea do
   the draft, once you have saved it:
 
       <.textarea id="reply" name="reply" label="Reply" draft={"reply-\#{@order.id}"} />
+
+  A text that stays in its field after it is saved needs a name with its version in it, such as
+  `"page-7-v3"`. Then an old draft never comes back over a newer text.
   """
   attr(:id, :any, default: nil, doc: "Element id; derived from field when omitted.")
   attr(:name, :any, default: nil, doc: "Form input name; derived from field when omitted.")
