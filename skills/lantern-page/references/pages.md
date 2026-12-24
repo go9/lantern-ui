@@ -59,4 +59,6 @@ Every page is `<Layouts.app>` around one `<.page_shell>`, which has the title, t
 | what an AI agent does or asks | `LanternUI.Agent`; its module doc has the setup | parts of your own |
 | an entry in a list of articles, posts or release notes | `post_card` | `list_row`, which is one dense line of an app; a `card` per entry |
 | a status | `badge` with `color` and a word | color alone |
+| instructions to follow one by one | `<ol data-steps>` in `prose` | `steps` |
+| how far something is, in named steps | `steps` | a row of badges |
 | actions of a row | `row_menu` in `:row_action` | three icon buttons on each row |
