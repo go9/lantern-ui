@@ -23,7 +23,13 @@ function mount(html = (button) => `<form><input name="q">${button}</form>`) {
 }
 
 // What LiveView does: it turns the button off, and the answer is in the page before the class goes.
-async function submit() {
+async function submit(submitter = button()) {
+  const event = new ctx.window.Event("submit")
+  event.submitter = submitter
+  form().dispatchEvent(event)
+  await submitting()
+}
+async function submitting() {
   form().classList.add("phx-submit-loading")
   button().disabled = true
   await settle()
@@ -80,22 +86,40 @@ test("a `saved` that changes without a press says nothing", async () => {
   assert.equal(state(), "")
 })
 
-test("while it waits it keeps the focus, and a second press does nothing", async () => {
+// A browser turns Enter and Space on a button into a click, when nothing holds the key back.
+function key(name) {
+  const send = (type) => button().dispatchEvent(new ctx.window.KeyboardEvent(type, { key: name, bubbles: true, cancelable: true }))
+  if (send("keydown") && send("keyup")) button().click()
+}
+
+test("while it waits it keeps the focus, and Enter, Space or a press do nothing", async () => {
   mount()
+  let sent = 0
+  form().addEventListener("submit", (e) => { sent++; e.preventDefault() })
   button().focus()
-  form().addEventListener("submit", (e) => e.preventDefault(), { once: true })
-  button().click()
+  key("Enter")
+  assert.equal(sent, 1)
   button().blur() // LiveView does this too
-  await submit()
+  await submitting()
   assert.equal(button().disabled, false)
   assert.equal(ctx.document.activeElement, button())
-  const press = () => button().dispatchEvent(new ctx.window.MouseEvent("click", { bubbles: true, cancelable: true }))
-  assert.equal(press(), false)
+  for (const press of [() => key("Enter"), () => key(" "), () => button().click()]) press()
+  assert.equal(sent, 1)
   await answer(true)
-  let submitted = false
-  form().addEventListener("submit", (e) => { submitted = true; e.preventDefault() })
-  press()
-  assert.equal(submitted, true)
+  key(" ")
+  assert.equal(sent, 2)
+})
+
+test("another button of the form gets no answer here", async () => {
+  mount((button) => `<form><input name="q">${button}<button id="other"></button></form>`)
+  await submit(ctx.document.getElementById("other"))
+  assert.equal(state(), "")
+  await answer(true)
+  assert.equal(state(), "")
+  assert.equal(heard(), "")
+  await submit(null) // form.requestSubmit() from a script
+  await answer(true)
+  assert.equal(state(), "saved")
 })
 
 test("a patch does not end the answer", async () => {

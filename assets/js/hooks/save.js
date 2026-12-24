@@ -5,14 +5,17 @@ const SAY_FOR = 2000
 export const LanternSave = {
   mounted() {
     this.form = this.el.form
-    this.busy = false
+    this.busy = this.mine = false
     this.onClick = (e) => {
       if (!this.busy) return
       e.preventDefault()
       e.stopPropagation()
     }
     this.onInput = () => this.state === "saved" && this.say("")
-    this.onSubmit = () => (this.had = document.activeElement === this.el)
+    this.onSubmit = (e) => {
+      this.mine = (e.submitter ?? this.el) === this.el // the form can have other buttons
+      this.had = document.activeElement === this.el
+    }
     this.el.addEventListener("click", this.onClick)
     this.form?.addEventListener("submit", this.onSubmit)
     this.form?.addEventListener("input", this.onInput)
@@ -22,7 +25,7 @@ export const LanternSave = {
   },
 
   turn() {
-    const busy = !!this.form?.classList.contains("phx-submit-loading") || this.el.classList.contains("phx-click-loading")
+    const busy = (this.mine && this.form.classList.contains("phx-submit-loading")) || this.el.classList.contains("phx-click-loading")
     if (busy === this.busy) return
     this.busy = busy
     if (busy) {

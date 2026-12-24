@@ -222,6 +222,7 @@ defmodule LanternUI.Components.Settings do
             do: @dirty_label || Shared.translate("Unsaved changes")}</span>
           {render_slot(@actions)}
           <LanternUI.Components.Button.button
+            id={"#{@id}-save"}
             type="submit"
             variant="solid"
             size="sm"

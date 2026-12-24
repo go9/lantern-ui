@@ -31,7 +31,8 @@ defmodule LanternUI.Components.Button do
       <.button variant="solid" phx-disable-with="Saving…">Save</.button>
 
   A button that saves can say so itself, with `saved`: a ring when it takes longer, then a check
-  mark and "Saved" for two seconds. `settings_form/1` does this for you:
+  mark and "Saved" for two seconds. It needs no `phx-disable-with`. `settings_form/1` does this
+  for you:
 
       <.button variant="solid" saved={@saved?}>Save</.button>
 
@@ -123,7 +124,7 @@ defmodule LanternUI.Components.Button do
     default: nil,
     doc:
       "Whether the last press was saved. Then it says so, and stays in the tab order while `disabled`. " <>
-        "For buttons with text. Links ignore it."
+        "Links and buttons that are only an icon ignore it."
   )
 
   attr(:pressed, :boolean,
@@ -164,7 +165,7 @@ defmodule LanternUI.Components.Button do
     reason = if assigns.disabled, do: assigns.disabled_reason
 
     link? = !!(assigns.navigate || assigns.patch || assigns.href)
-    answers? = is_boolean(assigns.saved) && !link?
+    answers? = is_boolean(assigns.saved) && !link? && !icon?
 
     assigns =
       assigns
@@ -175,6 +176,11 @@ defmodule LanternUI.Components.Button do
       |> assign(:label, assigns.label || assigns.rest[:"aria-label"])
       |> assign(:reason, reason)
       |> assign(:tip_label, icon? && assigns.label)
+      # One that answers is always inside its tooltip. Else it is a new button when it goes off.
+      |> assign(
+        :tip?,
+        !!((icon? && assigns.label) || reason || (answers? && assigns.disabled_reason))
+      )
       |> then(&assign(&1, :submit?, Map.get(&1.rest, :type, "submit") == "submit"))
       |> assign(:form, assigns.rest[:form])
       |> assign(:off, !!(reason || (answers? && assigns.disabled)))
@@ -183,7 +189,7 @@ defmodule LanternUI.Components.Button do
       |> assign(:inline_kbd, !icon? && assigns.kbd)
 
     ~H"""
-    <Tooltip.tooltip :if={@tip_label || @reason} placement="bottom" class="lui-icon-btn-tip">
+    <Tooltip.tooltip :if={@tip?} placement="bottom" class="lui-icon-btn-tip">
       <:content>
         <span :if={@tip_label}>{@tip_label}{@reason && ":"}</span>
         <kbd :if={@tip_label && @kbd} class="lui-icon-btn-kbd">{@kbd}</kbd>
@@ -191,7 +197,7 @@ defmodule LanternUI.Components.Button do
       </:content>
       {control(assigns)}
     </Tooltip.tooltip>
-    {if !(@tip_label || @reason), do: control(assigns)}
+    {if !@tip?, do: control(assigns)}
     """
   end
 
@@ -204,7 +210,8 @@ defmodule LanternUI.Components.Button do
   defp put_answer(assigns, false), do: assign(assigns, :answer_id, nil)
 
   defp put_answer(assigns, true) do
-    {id, rest} = Map.pop(assigns.rest, :id)
+    # `phx-disable-with` would write its text over the check mark.
+    {id, rest} = assigns.rest |> Map.delete(:"phx-disable-with") |> Map.pop(:id)
     assigns |> Map.put(:rest, rest) |> Shared.put_id(:answer_id, id, "save")
   end
 

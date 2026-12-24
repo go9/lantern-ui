@@ -332,14 +332,18 @@ defmodule LanternUI.ButtonTest do
       assert Floki.attribute(doc, "form > button:first-child", "disabled") == ["disabled"]
     end
 
-    test "without saved, and on a link, there is nothing of it" do
+    test "it needs no phx-disable-with, whose text would replace the check mark" do
+      assigns = %{}
+      doc = parse(~H|<Button.button saved={false} phx-disable-with="Saving">Save</Button.button>|)
+      assert Floki.attribute(doc, "button", "phx-disable-with") == []
+    end
+
+    test "without saved, on a link and on an icon there is nothing of it" do
       assigns = %{}
       link = ~H|<Button.button saved={true} href="/">Go</Button.button>|
+      icon = ~H|<Button.button saved={true} size="icon" aria-label="Save">x</Button.button>|
 
-      for html <- [
-            save(%{saved: nil, disabled: true}),
-            link
-          ] do
+      for html <- [save(%{saved: nil, disabled: true}), link, icon] do
         doc = parse(html)
         assert Floki.find(doc, ".lui-btn-answer, [role=status], [phx-hook], [data-saved]") == []
       end
