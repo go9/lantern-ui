@@ -197,6 +197,33 @@ defmodule LanternUI.Agent.AgentAskTest do
            |> Floki.find("input") == []
   end
 
+  test "the words that went with yes or no wait for Undo in the same place" do
+    words = fn more ->
+      [on_submit: "answer", undo: "Undo"]
+      |> Keyword.merge(more)
+      |> html()
+      |> Floki.find("fieldset.lui-agent-ask-said")
+    end
+
+    for given <- [[comment: "Add a comment"], [submit_reason: "Why?", decline_reason: "Why not?"]] do
+      assert [waiting] = words.([state: "waiting"] ++ given)
+      assert [_ | _] = Floki.find(waiting, "textarea")
+      assert Floki.attribute([waiting], "hidden") == []
+      assert Floki.attribute([waiting], "disabled") == []
+
+      for state <- ~w(working done) do
+        assert [later] = words.([state: state] ++ given)
+        assert Floki.children(later) == Floki.children(waiting)
+        assert Floki.attribute([later], "hidden") != []
+        assert Floki.attribute([later], "disabled") != []
+      end
+
+      assert words.([state: "done", undo: nil] ++ given) == []
+    end
+
+    assert words.(state: "waiting") == []
+  end
+
   test "the recommended option is marked and not picked" do
     html = html(type: "choice", options: ["A", "B"], recommended: "B")
     assert html |> Floki.find("label") |> List.last() |> Floki.text() =~ "Recommended"
