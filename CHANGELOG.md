@@ -77,6 +77,7 @@ All notable changes to this project are documented here. The format follows
 - `mix lantern.inventory` lists the components of your app and those of Lantern in `COMPONENTS.md`, and prints one in full. `--check` is for CI.
 - `mix lantern.lint` finds a title that is there twice, a card in a card, two solid buttons in one view, a form without an `id`, and a click that only shows or hides something.
 - Agent: `prompt_bar`: `size="sm"` is one line whose `:tools` come when people write, for the foot of a chat. What people type is as large as an answer.
+- Agent: a source of `streaming_text` takes a `number`, for a text that cites by `[2]`. A source without an icon shows its number or first letter instead of a globe, and the marks spread out on hover.
 - `meter`: `shape="ring"`, a small circle that is grey until the value is not good. `tooltip`: around what is no control, a tap shows it too.
 - `status_glyph`: `working` (the only one that moves), `waiting` and `failed`, for what runs by itself, and `size="lg"`.
 - Agent: `thinking` takes `started_at` and `finished_at`, so one folded line can name the work of the moment and say how long it took.
@@ -167,6 +168,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 - `data_table`, `log_line` and `select` show a change of the page's own text inside their slots.
+- Agent: `streaming_text`: a source without an address lined up its mark and its title below each other, and the list of sources had no room around it.
 - `popover` and the `:menu` of a `breadcrumb` keep the focus when something is added in front of them while they are open.
 - `data_table` with `data-lantern-list-nav`: a row that Enter opens keeps the focus, and a row is one Tab stop, not two.
 - `data_table` ignores a filter in the address that is not one, such as `filters[0]=x`. It crashed.
