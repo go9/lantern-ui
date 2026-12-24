@@ -22,23 +22,22 @@ export const LanternToc = {
     this.passed = new Map()
     this.watch = () => this.observe()
     this.onHash = () => {
-      const link = this.linked()
-      const head = link && this.head(link)
+      const head = this.linked()
       if (head && head === this.jumped && this.timer) return // pressed in the list
-      // LiveView turns off that the browser scrolls when people go back, and does it only for its own pages.
-      const manual = history.scrollRestoration === "manual"
-      // It writes down where people were on the page, in the entry they left.
-      const place = this.root ? null : history.state?.scroll
-      if (manual && place != null) this.box.scrollTo({ top: place, behavior: "instant" })
-      else if (manual && head) head.scrollIntoView({ behavior: "instant" })
-      else if (manual && !location.hash) this.box.scrollTo({ top: 0, behavior: "instant" })
-      this.jump(link, manual && place == null)
+      // LiveView turns off that the browser scrolls when people go back, and does it only for its own
+      // pages. It writes down where people were on the page, in the entry they left.
+      if (history.scrollRestoration === "manual") {
+        const top = (this.root ? null : history.state?.scroll) ?? (location.hash ? null : 0)
+        if (top != null) this.box.scrollTo({ top, behavior: "instant" })
+        else head?.scrollIntoView({ behavior: "instant" })
+      }
+      this.jump(this.stopped(head))
     }
     this.onClick = (e) => {
-      const link = this.links().find((link) => link.contains(e.target))
+      const link = e.target.closest(".lui-toc-list a")
       if (!link || e.ctrlKey || e.metaKey || e.shiftKey) return
       this.el.querySelector(".lui-toc-list").open = false
-      this.jump(link, true)
+      this.jump(this.head(link))
     }
     this.el.addEventListener("click", this.onClick)
     window.addEventListener("hashchange", this.onHash)
@@ -48,11 +47,12 @@ export const LanternToc = {
     this.sizes = new ResizeObserver(this.watch)
     this.sizes.observe(this.el)
     this.observe()
-    this.jump(this.linked())
+    this.jump(this.stopped(this.linked()))
   },
 
   linked() {
-    return this.links().find((link) => link.hash === location.hash)
+    const link = this.links().find((link) => link.hash === location.hash)
+    return link && this.head(link)
   },
 
   links() {
@@ -68,21 +68,19 @@ export const LanternToc = {
     return head.getBoundingClientRect().top - (this.root?.getBoundingClientRect().top ?? 0) - this.land
   },
 
-  // A jump went to this heading, or to the end of the page because it cannot get further.
-  stoppedAt(head) {
-    const top = this.top(head)
-    return Math.abs(top) < 2 || (top > 0 && this.box.scrollTop > this.room - 2)
+  // The heading, if a jump to it stopped here, or at the end of the page because it gets no further.
+  stopped(head) {
+    const top = head && this.top(head)
+    return head && (Math.abs(top) < 2 || (top > 0 && this.box.scrollTop > this.room - 2)) ? head : null
   },
 
-  // Marks the link that people pressed at once, before a smooth scroll arrives. It stays marked until
-  // they read on.
-  jump(link, pressed) {
-    const head = link && this.head(link)
-    this.jumped = head && (pressed || this.stoppedAt(head)) ? head : null
+  // Marks a heading at once, before a smooth scroll arrives. It stays marked until people read on.
+  jump(head) {
+    this.jumped = head
     clearTimeout(this.timer)
     this.timer = setTimeout(() => {
       this.timer = null
-      if (this.jumped && !this.stoppedAt(this.jumped)) this.jumped = null
+      this.jumped = this.stopped(this.jumped)
       this.mark()
     }, JUMP)
     this.mark()
@@ -101,7 +99,7 @@ export const LanternToc = {
     const same = heads.length === this.heads.length && heads.every((head, i) => head === this.heads[i])
     if (!same || root !== this.root || room !== this.room || land !== this.land) {
       Object.assign(this, { heads, root, box, room, land })
-      this.stop()
+      this.lines.forEach((line) => line.disconnect())
       if (root) this.sizes.observe(root)
       this.lines = heads.map((head) => this.line(head))
     }
@@ -130,7 +128,7 @@ export const LanternToc = {
 
   mark() {
     const { passed, heads } = this
-    const now = this.jumped || heads.findLast((head) => passed.get(head)) || heads.find((head) => passed.get(head) != null)
+    const now = this.jumped || heads.findLast((head) => passed.get(head)) || heads.find((head) => passed.get(head) !== null)
     for (const link of this.links()) {
       if (!now || this.head(link) !== now) link.removeAttribute("aria-current")
       else if (link.getAttribute("aria-current") !== "location") link.setAttribute("aria-current", "location")
@@ -142,15 +140,8 @@ export const LanternToc = {
     if (!link?.offsetHeight) return // in the closed row
     const { offsetTop, offsetHeight } = link
     const mark = this.el.querySelector(".lui-toc-mark")
-    // The first time it is there at once.
-    const first = !mark.style.height
-    if (first) mark.style.transition = "none"
     mark.style.translate = `0 ${offsetTop}px`
     mark.style.height = `${offsetHeight}px`
-    if (first) {
-      mark.getBoundingClientRect()
-      mark.style.transition = ""
-    }
     // A list longer than the screen follows.
     const list = link.closest(".lui-toc-nav")
     const over = offsetTop + offsetHeight - list.scrollTop - list.clientHeight
@@ -158,12 +149,8 @@ export const LanternToc = {
     else if (offsetTop < list.scrollTop) list.scrollTop = offsetTop
   },
 
-  stop() {
-    for (const observer of this.lines) observer.disconnect()
-  },
-
   destroyed() {
-    this.stop()
+    this.lines.forEach((line) => line.disconnect())
     this.sizes.disconnect()
     clearTimeout(this.timer)
     this.el.removeEventListener("click", this.onClick)

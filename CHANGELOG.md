@@ -12,6 +12,7 @@ All notable changes to this project are documented here. The format follows
 - Recipes "Editor page" and "Request log".
 - `side_panel`: `on_close`, for a panel that shows the open row of a list. Escape closes it, it takes the focus when it opens, and the row gets it back.
 - `button`: `saved` lets a button that saves say so itself: a ring when it takes longer, then a check mark and "Saved" for two seconds. `settings_form` uses it.
+- `input`: `type="code"` has six boxes for a code from an app or a message. It is one field, so pasting and the phone's suggestion work, and the last digit sends the form.
 - `prose`: `<ol data-steps>` shows the numbers of instructions in circles on a line.
 - `toc`: the headings of a long page beside its text, with a mark where people read. On a phone it is one closed row above the text.
 - `gantt` and `board_column`: `loading` holds the place of rows or cards while they are read, with the rest of the chart or column already there.

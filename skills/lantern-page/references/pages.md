@@ -9,7 +9,7 @@
 | settings | `mix lantern.gen.page settings Settings` | `settings_page`, `settings_form`, `danger_zone` |
 | numbers over time | `mix lantern.gen.page dashboard Overview` | `stat_grid`, `chart_card`, `time_series_chart` |
 | a form for one record | recipe "Form page" | `page_container`, `form_group`, `input`, `form_actions` |
-| one long text with settings and versions | recipe "Editor page" | `detail_layout` with `:rail`, `textarea`, `list_rows` |
+| one long text with settings and versions | recipe "Editor page" | `detail_layout` with `:rail`, `textarea`, `navlist` |
 | a log of requests, calls or events | recipe "Request log" | `data_table fill`, `side_panel`, `log_view` |
 | a list beside the open item | recipe "Three-column inbox" | `list_row`, `side_panel` |
 | a conversation | recipe "Conversation thread" | `message_scroller`, `message`, `textarea` |
@@ -41,6 +41,7 @@ Every page is `<Layouts.app>` around one `<.page_shell>`, which has the title, t
 | on or off, saved with a form | `switch` | `checkbox`, which is for choosing several and for "I agree" |
 | one setting that saves at once | `setting` in a `settings_section` | a Save button beside one field |
 | several of a few choices, all in view | `toggle_group` | `select multiple`, which is for long lists |
+| a code from an app or a message | `input` with `type="code"`; its last digit sends the form | six inputs |
 | words that people make up, such as labels | `tags_input` | an `input` with commas in it |
 | files | `file_upload` | `live_file_input` with your own drop area |
 | a short task over the page | `modal` | `sheet`, which is for reading beside the page |
