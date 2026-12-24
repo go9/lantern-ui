@@ -2237,6 +2237,8 @@ Slots:
   - `src` — Address of the picture.
   - `thumb_src` — Address of a small version of the same picture.
   - `alt` — What the picture shows.
+  - `width` — Width of the file in pixels.
+  - `height` — Height of the file in pixels.
 
 ### LanternUI.Components.Gantt
 

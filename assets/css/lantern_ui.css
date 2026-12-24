@@ -5629,8 +5629,11 @@ a.lui-tree-label::after { content: ""; position: absolute; inset: 0; }
 .lui-gallery-row a { display: block; border-radius: var(--lantern-radius); cursor: pointer; }
 .lui-gallery-row > [data-front] a { cursor: zoom-in; }
 .lui-gallery-row a:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: 3px; }
-.lui-gallery-row img { display: block; width: auto; min-width: 6rem; max-width: 76cqw; height: auto; min-height: 6rem; max-height: min(var(--lui-gallery-h), 46cqw + 6rem); border-radius: var(--lantern-radius); }
-.lui-gallery-row figcaption { max-width: min(40rem, 76cqw); overflow-wrap: anywhere; color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm); text-align: center; }
+.lui-gallery-row img { display: block; width: auto; min-width: 6rem; max-width: 76cqw; height: auto; min-height: 6rem; max-height: min(var(--lui-gallery-h), 46cqw + 6rem); border-radius: var(--lantern-radius); filter: drop-shadow(0 0 1px var(--lantern-border-strong)); }
+/* A picture of known size has its place before it is there. */
+.lui-gallery-row img[width] { aspect-ratio: var(--lui-gallery-px) / var(--lui-gallery-py); height: min(var(--lui-gallery-py) * 1px, var(--lui-gallery-h), 46cqw + 6rem, 76cqw * var(--lui-gallery-py) / var(--lui-gallery-px)); }
+/* As wide as its picture, so that long words do not push the next one away. */
+.lui-gallery-row figcaption { width: 0; min-width: clamp(12rem, 100%, 40rem); overflow-wrap: anywhere; color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm); text-align: center; }
 .lui-gallery-strip { display: flex; align-items: center; justify-content: center; gap: var(--lantern-space-sm); }
 .lui-gallery-strip > div { display: flex; gap: var(--lantern-space-xs); min-width: 0; padding: 4px; overflow-x: auto; scrollbar-width: none; }
 .lui-gallery-strip [data-to] { flex: none; padding: 0; border: 0; border-radius: var(--lantern-radius-sm); background: none; opacity: 0.55; cursor: pointer; transition: opacity 0.2s; }
@@ -5658,8 +5661,9 @@ a.lui-tree-label::after { content: ""; position: absolute; inset: 0; }
 .lui-gallery-large[open] { display: grid; }
 .lui-gallery-large::backdrop { background: none; }
 .lui-gallery-large .lui-gallery-row { gap: 100vw; height: 100dvh; padding-block: 0; scroll-behavior: auto; }
-.lui-gallery-large .lui-gallery-row img { min-width: 0; max-width: 94vw; min-height: 0; max-height: 84dvh; }
-.lui-gallery-large .lui-gallery-row figcaption { max-width: min(40rem, 94vw); color: inherit; }
+.lui-gallery-large .lui-gallery-row img { min-width: 0; max-width: 94vw; min-height: 0; max-height: 84dvh; filter: none; }
+.lui-gallery-large .lui-gallery-row img[width] { height: min(var(--lui-gallery-py) * 1px, 84dvh, 94vw * var(--lui-gallery-py) / var(--lui-gallery-px)); }
+.lui-gallery-large .lui-gallery-row figcaption { width: auto; min-width: 0; max-width: min(40rem, 94vw); color: inherit; }
 .lui-gallery-large > .lui-btn { position: fixed; top: 50%; translate: 0 -50%; z-index: 1; }
 .lui-gallery-large > [data-dir="prev"] { inset-inline-start: var(--lantern-space-md); }
 .lui-gallery-large > [data-dir="next"] { inset-inline-end: var(--lantern-space-md); }

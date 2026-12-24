@@ -25,7 +25,7 @@ export const LanternGallery = {
   mounted() {
     this.row = this.el.querySelector(".lui-gallery-row")
     this.large = this.el.querySelector("dialog")
-    this.at = 0
+    this.at = Number(this.el.dataset.start || 0)
     // While it glides to a picture, the ones it passes are not in front.
     this.sync = ({ target: row, type }) => {
       const n = inFront(row)
@@ -57,7 +57,15 @@ export const LanternGallery = {
     this.row.addEventListener("focusin", this.onFocus)
     this.follow(this.row)
     this.large.addEventListener("close", this.onClose)
-    this.mark(0)
+    this.mark(this.at)
+    if (!this.at) return
+    // In a closed tab or dialog there is nothing to scroll yet.
+    this.seen = new ResizeObserver(() => {
+      if (!this.row.clientWidth) return
+      this.seen.disconnect()
+      show(this.row, this.at, "instant")
+    })
+    this.seen.observe(this.row)
   },
 
   follow(row) {
@@ -135,6 +143,7 @@ export const LanternGallery = {
 
   destroyed() {
     this.release?.()
+    this.seen?.disconnect()
     this.row?.removeEventListener("scroll", this.sync)
     this.row?.removeEventListener("scrollend", this.sync)
     this.el.removeEventListener("click", this.onClick)

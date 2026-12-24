@@ -13,7 +13,7 @@ const link = (n) => $$(".lui-gallery > .lui-gallery-row a")[n]
 afterEach(() => ctx.unmount())
 
 // jsdom has no layout and no dialog. Pictures of 100px, side by side, in a row of 100px.
-function mount({ count = 4, rtl = false } = {}) {
+function mount({ count = 4, rtl = false, start = "" } = {}) {
   const place = new WeakMap()
   ctx = mountHook({
     mounted() {
@@ -35,7 +35,7 @@ function mount({ count = 4, rtl = false } = {}) {
       Object.setPrototypeOf(this, Object.assign(Object.create(LanternGallery), LanternGallery))
       LanternGallery.mounted.call(this)
     },
-  }, `<section class="lui-gallery"><ul class="lui-gallery-row">${Array.from({ length: count }, (_, i) => `<li><figure><a href="/${i}.png"><picture><source srcset="/s${i}.png"><img src="/${i}.png" alt="P${i}" loading="lazy"></picture></a><figcaption>C${i}</figcaption></figure></li>`).join("")}</ul>
+  }, `<section class="lui-gallery" ${start}><ul class="lui-gallery-row">${Array.from({ length: count }, (_, i) => `<li><figure><a href="/${i}.png"><picture><source srcset="/s${i}.png"><img src="/${i}.png" alt="P${i}" loading="lazy"></picture></a><figcaption>C${i}</figcaption></figure></li>`).join("")}</ul>
     <div class="lui-gallery-strip"><button data-dir="prev"></button><div>${"<button data-to></button>".repeat(count)}</div><button data-dir="next"></button></div>
     <dialog><button data-close></button><button data-dir="prev"></button><button data-dir="next"></button></dialog></section>`)
 }
@@ -51,6 +51,23 @@ test("the buttons go one picture on and back, and stop at the ends", () => {
   assert.deepEqual([current(), front(), off("next")], [2, 2, ["true", "true"]])
   $('[data-dir="prev"]').click()
   assert.equal(current(), 1)
+})
+
+test("a row that begins with tall pictures opens at the second, once it can be seen", () => {
+  let look
+  globalThis.ResizeObserver = class {
+    constructor(fn) { look = fn }
+    observe() {}
+    disconnect() { look = null }
+  }
+  mount({ start: 'data-start="1"' })
+  const row = $(".lui-gallery-row")
+  look() // in a closed tab: no width yet
+  assert.equal(row.scrollLeft, 0)
+  Object.defineProperty(row, "clientWidth", { value: 100 })
+  look()
+  assert.deepEqual([row.scrollLeft, current(), front(), look], [100, 1, 1, null])
+  delete globalThis.ResizeObserver
 })
 
 test("a small picture brings its large one forward, and a swipe marks what is in the middle", () => {
