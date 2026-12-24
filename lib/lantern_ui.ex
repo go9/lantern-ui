@@ -103,6 +103,7 @@ defmodule LanternUI do
     log_view: LanternUI.Components.LogView,
     sheet: LanternUI.Components.Sheet,
     navlist: LanternUI.Components.Navlist,
+    toc: LanternUI.Components.Toc,
     settings: LanternUI.Components.Settings,
     loading: LanternUI.Components.Loading,
     list_row: LanternUI.Components.ListRow,

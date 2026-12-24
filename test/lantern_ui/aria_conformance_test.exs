@@ -108,6 +108,7 @@ defmodule LanternUI.ARIAConformanceTest do
   alias LanternUI.Components.Textarea
   alias LanternUI.Components.Thumbnail
   alias LanternUI.Components.ToggleGroup
+  alias LanternUI.Components.Toc
   alias LanternUI.Components.Tooltip
   alias LanternUI.Components.TopShell
   alias LanternUI.Components.Tree
@@ -331,6 +332,7 @@ defmodule LanternUI.ARIAConformanceTest do
           <Button.button>Publish</Button.button>
           <Button.button size="icon" label="Schedule">x</Button.button>
           <Button.button navigate="/log" disabled>Log</Button.button>
+          <Button.button saved={false} disabled>Save</Button.button>
         </Button.button_group>
         """
       end)
@@ -573,6 +575,7 @@ defmodule LanternUI.ARIAConformanceTest do
       render(fn assigns ->
         ~H"""
         <Form.input id="i" name="i" label="I" description="D" help_text="H" />
+        <Form.input id="six" name="six" type="code" label="C" description="D" errors={["no"]} />
         <Textarea.textarea id="t" name="t" label="T" errors={["no", "still no"]} />
         <Checkbox.checkbox id="c" name="c" label="C" errors={["no"]} />
         <ColorInput.color_input id="k" name="k" label="K" help_text="H" />
@@ -1157,6 +1160,18 @@ defmodule LanternUI.ARIAConformanceTest do
         <SidePanel.side_panel id="open-row" on_close={%Phoenix.LiveView.JS{}} aria-label="Order">
           Two
         </SidePanel.side_panel>
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "toc: a named landmark" do
+      render(fn assigns ->
+        ~H"""
+        <Toc.toc>
+          <:item for="pack">Pack the parcel</:item>
+          <h2 id="pack">Pack the parcel</h2>
+        </Toc.toc>
         """
       end)
       |> assert_conformant()

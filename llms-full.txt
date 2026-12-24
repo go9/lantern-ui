@@ -1439,6 +1439,7 @@ Runs an action, or follows a link when it has `navigate`, `patch` or `href`.
 - `pressed` (:boolean) — State of a toggle (`aria-pressed`).
 - `rest` (:global) — HTML and `phx-*` attributes for the button or link.
 - `reveal` (:boolean, default false) — Show it only while its parent is hovered or focused.
+- `saved` (:boolean) — Whether the last press was saved.
 - `size` (:string, values: xs, sm, md, lg, xl, icon-xs, icon-sm, icon-md, icon, icon-lg, icon-xl, default "md") — Height: `xs` 24px, `sm` 28px, `md` 32px, `lg` 36px, `xl` 40px, like the inputs.
 - `variant` (:string, values: solid, soft, surface, outline, dashed, ghost, link, default "outline") — How loud it is.
 Slots:
@@ -2273,7 +2274,7 @@ A text field with its label, help and errors.
 - `sublabel` (:string) — Secondary label line under the primary label.
 - `submit` (:string, values: formatted, raw, default "formatted") — `type="money"`: `formatted` posts `"40,000"`; `raw` adds a hidden input so `name` posts `"40000"`.
 - `suggestions` (:list) — Texts to pick from while people type.
-- `type` (:string, default "text") — HTML input type (text, email, hidden, …), `money` for a grouped amount, or `textarea` or `checkbox`.
+- `type` (:string, default "text") — HTML input type (text, email, hidden, …), `money` for a grouped amount, `code` for six digits in boxes, or `textarea` or `checkbox`.
 - `value` (:any) — Current input value.
 Slots:
 - `:inner_prefix` — Affix inside the control, before the input.
@@ -3305,7 +3306,7 @@ Slots:
 
 #### `settings_form/1`
 
-A section that is its own form, with one Save that stays off until `dirty`.
+A section that is its own form, with one Save that stays off until `dirty`, and says "Saved" when the answer to a press is no longer `dirty`.
 
 - `class` (:any) — Extra classes merged onto the section.
 - `description` (:string) — One-line description under the title.
@@ -3937,6 +3938,23 @@ Toast messages in one stack.
 - `max` (:integer, default 3) — Cards visible while the stack is closed, 1 to 10.
 - `placement` (:string, values: top-left, top-center, top-right, bottom-left, bottom-center, bottom-right, default "top-right") — Corner or edge of the screen.
 - `rest` (:global) — HTML attributes for the stack.
+
+### LanternUI.Components.Toc
+
+`toc/1` puts the headings of a long page beside its text, and marks the one people are reading.
+
+#### `toc/1`
+
+Put the text inside, below the title of the page.
+
+- `class` (:any) — Extra classes.
+- `id` (:string) — DOM id.
+- `label` (:string) — Title of the list.
+- `rest` (:global) — HTML and `phx-*` attributes.
+Slots:
+- `:inner_block` (required) — The text with the headings.
+- `:item` — A heading, in the order of the page.
+  - `for` — The `id` of the heading.
 
 ### LanternUI.Components.ToggleGroup
 

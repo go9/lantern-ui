@@ -14,7 +14,7 @@
 | a list beside the open item | recipe "Three-column inbox" | `list_row`, `side_panel` |
 | a conversation | recipe "Conversation thread" | `message_scroller`, `message`, `textarea` |
 | a run or a log | recipe "Run trace" | `timeline`, `log_view` |
-| a sign-in | recipe "Sign-in page" | `card`, `input`, `button` |
+| a sign-in | recipe "Sign-in page" | `card`, `input` (`type="code"` for a code from an app or a message), `button` |
 
 The recipes are in `deps/lantern_ui/docs/recipes.md`, each under its name.
 
@@ -51,7 +51,7 @@ Every page is `<Layouts.app>` around one `<.page_shell>`, which has the title, t
 | a short task over the page | `modal` | `sheet`, which is for reading beside the page |
 | a title or a text that people change where it stands | `editable` | a `modal` with one field |
 | "are you sure?" | `alert_dialog` | `modal`; `data-confirm` is enough for what can be undone |
-| "it worked" | `LanternUI.send_toast/3`, or a flash when you leave the page | an `alert` in the page |
+| "it worked" | in a form that stays open `settings_form`, or `saved` of its `button`; else `LanternUI.send_toast/3`, or a flash when you leave the page | an `alert` in the page |
 | something is wrong on this page | `alert color="danger"`, `empty_state kind="error"` | a toast, which goes away |
 | nothing to show | `empty_state` with `kind` | a sentence in grey |
 | content that loads | `skeleton` of about its size | `loading`, which is for inside a control |
@@ -59,7 +59,8 @@ Every page is `<Layouts.app>` around one `<.page_shell>`, which has the title, t
 | a text to copy | `copy_button`, `copy_field` | a hook of your own |
 | a key that is shown once | `secret_dialog` with `LanternUI.show_secret/3` | an assign, which stays in the page |
 | a word that needs explaining | `hint` of `setting` or `settings_section`; else `info_tip` | a paragraph under each field |
-| HTML from an editor or from Markdown | `prose` | a class for each heading |
+| HTML from an editor or from Markdown | `prose`; `<ol data-steps>` in it for instructions | a class for each heading |
+| the headings of a long text, to jump to | `toc` around the text | `navlist`, which does not follow the reading |
 | what few people need | `collapsible` | a click that shows and hides it |
 | boxes with lines between them | `flow_canvas` | a drawing library |
 | what an AI agent does or asks | `LanternUI.Agent`; its module doc has the setup | parts of your own |
