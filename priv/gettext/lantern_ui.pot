@@ -10,6 +10,12 @@ msgstr ""
 msgid "%B %Y"
 msgstr ""
 
+#: components/carousel.ex
+msgid "%{at} of %{count}"
+msgid_plural "%{at} of %{count}"
+msgstr[0] ""
+msgstr[1] ""
+
 #: components/pagination.ex
 msgid "%{count} / page"
 msgid_plural "%{count} / page"
@@ -1042,7 +1048,7 @@ msgstr ""
 msgid "Pasted text.txt"
 msgstr ""
 
-#: components/picture_wall.ex
+#: components/carousel.ex
 msgid "Pause"
 msgstr ""
 

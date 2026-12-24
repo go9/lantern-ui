@@ -10,10 +10,10 @@ All notable changes to this project are documented here. The format follows
 - `button`: `saved` lets a button that saves say so itself: a ring when it takes longer, then a check mark and "Saved" for two seconds. `settings_form` uses it.
 - `input`: `type="code"` has six boxes for a code from an app or a message. It is one field, so pasting and the phone's suggestion work, and the last digit sends the form.
 - `prose`: `<ol data-steps>` shows the numbers of instructions in circles on a line.
-- `toc`: the headings of a long page beside its text, with a mark where people read. On a phone it is one closed row above the text.
-- `carousel`: a few cards in one row that people scroll sideways, with buttons when there is more than fits. Nothing moves by itself.
-- `gallery`: screenshots one at a time with the next ones standing behind, and each one large on the whole screen. Swipe, arrow keys and a strip of small pictures.
-- `picture_wall`: rows of pictures that drift past each other behind the opening of a page, with a button that stops them.
+- `toc`: the headings of a long page beside its text, with a mark where people read. On a phone it is one closed row above the text. A title in `:title` stands beside the list, which then keeps its place from the first screen on.
+- `carousel`: a few cards in one row that people scroll sideways, with buttons when there is more than fits. The arrow keys and dragging move it too. With `autoplay={6}` it goes on by itself, waits while people point at it, touch it or are in it, and has a button that stops it.
+- `gallery`: screenshots one at a time with the next ones standing behind, and each one large on the whole screen. Swipe, arrow keys and a strip of small pictures. `thumb_src` is a smaller version for the strip and for phones, and pictures load when they are near.
+- `picture_wall`: rows of pictures that drift past each other behind the opening of a page and fade out at its edges, with a button that stops them.
 - `cover`: the wide strip at the top of a profile or a project: a picture, or slow colors made from the name.
 - `tilt`: a card that leans toward the pointer and catches light at its edge.
 - `post_card`: `wide` lays an entry out as one row: date, title and summary, label and tags.

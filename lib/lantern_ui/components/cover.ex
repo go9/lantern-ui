@@ -7,7 +7,7 @@ defmodule LanternUI.Components.Cover do
   """
   use Phoenix.Component
 
-  alias LanternUI.Class
+  alias LanternUI.{Class, Shared}
 
   @doc """
       <.cover name={@project.name} image_src={@project.cover_url} />
@@ -24,18 +24,22 @@ defmodule LanternUI.Components.Cover do
   attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
 
   def cover(assigns) do
-    assigns = assign(assigns, :hue, :erlang.phash2(assigns.name || "", 360))
+    assigns =
+      assign(assigns,
+        hue: :erlang.phash2(assigns.name || "", 360),
+        aspect_ratio: Shared.aspect_ratio(assigns.aspect_ratio, "4/1"),
+        image?: assigns.image_src not in [nil, ""]
+      )
 
     ~H"""
     <div
       class={Class.merge(["lui-cover", @class])}
-      style={"--lui-cover-hue: #{@hue}; --lui-cover-ratio: #{@aspect_ratio || "4/1"}"}
+      style={"--lui-cover-hue: #{@hue}; --lui-cover-ratio: #{@aspect_ratio}"}
       aria-hidden="true"
       {@rest}
     >
-      <%!-- The colors stay under the picture, for the time it loads and when it is gone. --%>
-      <i></i><i></i><i></i>
-      <img :if={@image_src not in [nil, ""]} src={@image_src} alt="" />
+      <i :for={_ <- 1..3} :if={!@image?}></i>
+      <img :if={@image?} src={@image_src} alt="" />
     </div>
     """
   end

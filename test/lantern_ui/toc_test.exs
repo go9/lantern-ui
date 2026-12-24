@@ -46,4 +46,21 @@ defmodule LanternUI.TocTest do
     assert Floki.find(doc, "nav") == []
     assert Floki.text(Floki.find(doc, "h2")) == "Pack"
   end
+
+  test "the title stands first, so on a phone the row is under it" do
+    assigns = %{}
+
+    doc =
+      ~H|<.toc id="t">
+  <:title>
+    <h1>Returns</h1>
+  </:title><:item for="a">A</:item><p>Text</p>
+</.toc>|
+      |> rendered_to_string()
+      |> Floki.parse_fragment!()
+
+    assert doc |> Floki.find(".lui-toc-columns > *") |> Enum.map(&elem(&1, 0)) == ~w(div nav div)
+    assert Floki.text(Floki.find(doc, ".lui-toc-head h1")) == "Returns"
+    assert Floki.find(html(), ".lui-toc-head") == []
+  end
 end

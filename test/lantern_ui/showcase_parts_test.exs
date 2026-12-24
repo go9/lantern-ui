@@ -21,17 +21,15 @@ defmodule LanternUI.ShowcasePartsTest do
       [one] = Floki.attribute(cover_of(%{}), "div", "style")
       assert [^one] = Floki.attribute(cover_of(%{}), "div", "style")
       refute [one] == Floki.attribute(cover_of(%{name: "Tidemark"}), "div", "style")
-      assert one =~ "--lui-cover-ratio: 4/1"
-      assert Floki.attribute(cover_of(%{ratio: "3/1"}), "div", "style") |> hd() =~ "ratio: 3/1"
     end
 
-    test "a picture lies over the colors, and an empty address is no picture" do
+    test "a picture fills it, and nothing moves under it; an empty address is no picture" do
       doc = cover_of(%{src: "/a.png"})
-      assert [_, _, _] = Floki.find(doc, "i")
       assert Floki.attribute(doc, "img", "src") == ["/a.png"]
       assert Floki.attribute(doc, "img", "alt") == [""]
+      assert Floki.find(doc, "i") == []
+      assert [_, _, _] = Floki.find(cover_of(%{src: ""}), "i")
       assert Floki.find(cover_of(%{src: ""}), "img") == []
-      assert Floki.find(cover_of(%{}), "img") == []
     end
 
     test "a screen reader skips it, and it survives without a name" do
@@ -39,6 +37,16 @@ defmodule LanternUI.ShowcasePartsTest do
       assert Floki.attribute(doc, "div", "aria-hidden") == ["true"]
       assert Floki.attribute(doc, "div", "class") == ["lui-cover mine"]
       assert Floki.attribute(doc, "div", "data-x") == ["1"]
+    end
+
+    test "a ratio that is none, or that would end the declaration, is not used" do
+      ratio = fn ratio ->
+        [style] = Floki.attribute(cover_of(%{ratio: ratio}), "div", "style")
+        style |> String.split("--lui-cover-ratio: ") |> List.last()
+      end
+
+      assert ratio.("3/1") == "3/1"
+      for bad <- [nil, "3:1", "wide", "3/1; position: fixed"], do: assert(ratio.(bad) == "4/1")
     end
   end
 
@@ -90,6 +98,11 @@ defmodule LanternUI.ShowcasePartsTest do
       assert length(Floki.find(wall(%{}), ".lui-picture-wall-plane > div")) == 3
     end
 
+    test "its pictures come after what the page needs first" do
+      assert Floki.attribute(wall(%{}), "img", "loading") |> Enum.uniq() == ["lazy"]
+      assert Floki.attribute(wall(%{}), "img", "fetchpriority") |> Enum.uniq() == ["low"]
+    end
+
     test "empty addresses are left out, and without pictures there is no wall" do
       assert wall(%{}) |> Floki.attribute("img", "src") |> Enum.uniq() == ["/a.png", "/b.png"]
       assert wall(%{images: [nil, ""]}) == []
@@ -98,7 +111,7 @@ defmodule LanternUI.ShowcasePartsTest do
 
     test "only its button is for people who do not see it, and the button stops it" do
       doc = wall(%{})
-      assert Floki.attribute(doc, ".lui-picture-wall-plane", "aria-hidden") == ["true"]
+      assert Floki.attribute(doc, ".lui-picture-wall-view", "aria-hidden") == ["true"]
       assert Floki.attribute(doc, "button", "type") == ["button"]
       assert Floki.attribute(doc, "button", "aria-label") == ["Pause"]
       assert Floki.attribute(doc, "button", "aria-pressed") == ["false"]
@@ -127,7 +140,7 @@ defmodule LanternUI.ShowcasePartsTest do
       assert Floki.attribute(doc, "section#g", "class") == ["lui-gallery mine"]
       assert Floki.attribute(doc, "section#g", "data-x") == ["1"]
       assert Floki.attribute(doc, "ul[role=list] > li a", "href") == ["/a.png", "/b.png"]
-      assert Floki.attribute(doc, "ul a > img", "alt") == ["The inbox", "Image"]
+      assert Floki.attribute(doc, "ul a img", "alt") == ["The inbox", "Image"]
       assert doc |> Floki.find("figcaption") |> Enum.map(&Floki.text/1) == ["Inbox", "Reply"]
     end
 
@@ -141,6 +154,28 @@ defmodule LanternUI.ShowcasePartsTest do
       assert Floki.attribute(doc, "button", "type") |> Enum.uniq() == ["button"]
       assert Floki.attribute(doc, "dialog", "aria-label") == ["Screens"]
       assert Floki.attribute(doc, "dialog", "phx-update") == ["ignore"]
+    end
+
+    test "the first picture loads at once, the others when people come near" do
+      doc = gallery_of(@two)
+      assert Floki.attribute(doc, "ul img", "loading") == ["lazy"]
+      assert Floki.attribute(doc, ".lui-gallery-strip img", "loading") == ["lazy", "lazy"]
+    end
+
+    test "a small version is for phones and for the row of small pictures" do
+      assigns = %{}
+
+      doc =
+        parse(~H"""
+        <.gallery label="S">
+          <:image src="/a.png" thumb_src="/a-small.png" />
+          <:image src="/b.png" />
+        </.gallery>
+        """)
+
+      assert Floki.attribute(doc, "ul source", "srcset") == ["/a-small.png"]
+      assert Floki.attribute(doc, "ul img", "src") == ["/a.png", "/b.png"]
+      assert Floki.attribute(doc, ".lui-gallery-strip img", "src") == ["/a-small.png", "/b.png"]
     end
 
     test "one picture has nothing to go to; none is no gallery" do
