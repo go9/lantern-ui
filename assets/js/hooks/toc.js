@@ -92,9 +92,11 @@ export const LanternToc = {
     const box = root || document.scrollingElement || document.documentElement
     const room = box.scrollHeight - box.clientHeight
     const land = heads[0] ? px(getComputedStyle(box).scrollPaddingTop) + px(getComputedStyle(heads[0]).scrollMarginTop) : 0
-    // The list stays in view at the same height, and is no higher than what scrolls.
+    // The list stays in view at the same height, and is no higher than what scrolls. One that starts
+    // near the top of the page stays where it starts, so it never moves.
     const nav = this.el.querySelector(".lui-toc-nav")
-    nav?.style.setProperty("--lui-toc-top", `${land}px`)
+    const start = this.el.getBoundingClientRect().top - (root?.getBoundingClientRect().top ?? 0) + box.scrollTop
+    nav?.style.setProperty("--lui-toc-top", `${start < box.clientHeight / 4 ? Math.max(land, start) : land}px`)
     nav?.style.setProperty("--lui-toc-room", root ? `${root.clientHeight}px` : "100dvh")
     const same = heads.length === this.heads.length && heads.every((head, i) => head === this.heads[i])
     if (!same || root !== this.root || room !== this.room || land !== this.land) {

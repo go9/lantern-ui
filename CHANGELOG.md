@@ -12,7 +12,14 @@ On Hex, 0.13.0 follows 0.10.0. The sections 0.10.1, 0.11.0 and 0.12.0 below were
 - `button`: `saved` lets a button that saves say so itself: a ring when it takes longer, then a check mark and "Saved" for two seconds. `settings_form` uses it.
 - `input`: `type="code"` has six boxes for a code from an app or a message. It is one field, so pasting and the phone's suggestion work, and the last digit sends the form.
 - `prose`: `<ol data-steps>` shows the numbers of instructions in circles on a line.
-- `toc`: the headings of a long page beside its text, with a mark where people read. On a phone it is one closed row above the text.
+- `toc`: the headings of a long page beside its text, with a mark where people read. On a phone it is one closed row above the text. A title in `:title` stands beside the list, which then keeps its place from the first screen on.
+- `carousel`: a few cards in one row that people scroll sideways, with buttons when there is more than fits. The arrow keys and dragging move it too. With `autoplay={6}` it goes on by itself, waits while people point at it, touch it or are in it, and has a button that stops it.
+- `gallery`: screenshots one at a time with the next ones standing behind, and each one large on the whole screen. Swipe, arrow keys and a strip of small pictures. `thumb_src` is a smaller version for the strip and for phones, pictures load when they are near, and with `width` and `height` they have their place before that.
+- `picture_wall`: rows of pictures that drift past each other behind the opening of a page and fade out at its edges, with a button that stops them.
+- `cover`: the wide strip at the top of a profile or a project: a picture, or slow colors made from the name.
+- `tilt`: a card that leans toward the pointer and catches light at its edge.
+- `post_card`: `wide` lays an entry out as one row: date, title and summary, label and tags.
+- `rise`: content that comes in when people scroll to it. No script.
 - `post_card`: one entry in a list of articles: label, heading link, summary, author and day, tags.
 - `breadcrumb`: a `:menu` slot, a small button beside a step that switches it to another one. A menu for a step that is not there raises.
 - Recipes "Editor page" and "Request log".
@@ -177,7 +184,7 @@ On Hex, 0.13.0 follows 0.10.0. The sections 0.10.1, 0.11.0 and 0.12.0 below were
 - `settings_form` needs an `id`.
 - The shipped CSS is minified, a third smaller. A patch that searches its text no longer finds it.
 - `page_shell` has one solid row by default. `layout="stacked"` keeps the two rows.
-- One skill, `lantern-page`, replaces `phoenix-page-design` and `lantern-recipes`. `mix lantern.install_skills` installs it for Claude and for other agents.
+- One skill, `lantern-page`, replaces `phoenix-page-design` and `lantern-recipes`. `mix lantern.install_skills` installs it for Claude and for other agents. Its page about speed has nine rules, each with what it gained in a real app.
 - `llms.txt` starts with how to choose a page and its parts. The attributes of every component are in `llms-full.txt`.
 - `data_table`: a `:tab` replaces only the filters on the fields that the tabs use, and the others stay.
 - `settings_page` needs no `title`, because `page_shell` shows it.
