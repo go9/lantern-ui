@@ -22,7 +22,8 @@ export const LanternSidePanel = {
   remember() {
     if (this.el.hidden) return
     const at = document.activeElement
-    const row = [...this.el.parentElement.querySelectorAll("[aria-current]")].find((el) => !this.el.contains(el))
+    // Not the page number of the table, which is `aria-current` too.
+    const row = this.beside(".lui-tr, .lui-dt-card, .lui-dt-list-row, .lui-list-row").find((el) => el.matches("[aria-current]"))
     if (row) this.from = row
     else if (at !== document.body && !this.el.contains(at)) this.from = at
   },
@@ -35,8 +36,15 @@ export const LanternSidePanel = {
     if (this.open) return this.el.focus()
     const at = document.activeElement
     if (at !== document.body && !this.el.contains(at)) return
-    const from = this.from?.isConnected ? this.from : this.el.parentElement.querySelector("[data-lantern-list-item]")
-    from?.focus()
+    // The row can be on another page, or filtered out. Then the first thing in the list that takes it.
+    for (const el of [this.from, ...this.beside("[data-lantern-list-item]"), ...this.beside("a[href], button, input")]) {
+      el?.focus()
+      if (el && document.activeElement === el) return
+    }
+  },
+
+  beside(selector) {
+    return [...this.el.parentElement.querySelectorAll(selector)].filter((el) => !this.el.contains(el))
   },
 
   destroyed() {

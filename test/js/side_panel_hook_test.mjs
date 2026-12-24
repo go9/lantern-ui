@@ -8,10 +8,10 @@ let ctx, ran, $
 afterEach(() => ctx.unmount())
 
 function mount({ open = false, rows = true } = {}) {
-  const list = rows ? `<table><tr id="a" data-lantern-list-item tabindex="-1"></tr><tr id="b" data-lantern-list-item tabindex="-1"></tr></table>` : ""
+  const list = rows ? `<table><tr id="a" class="lui-tr" data-lantern-list-item tabindex="-1"></tr><tr id="b" class="lui-tr" data-lantern-list-item tabindex="-1"></tr></table>` : ""
   ctx = mountHook(
     LanternSidePanel,
-    `<main>${list}<button id="toggle"></button><input id="search">
+    `<main>${list}<a id="page" href="#" aria-current="page"></a><button id="toggle"></button><input id="search">
      <aside id="panel" tabindex="-1" data-on-close="close" ${open ? "" : "hidden"}><button id="in"></button><input id="field"></aside></main>`,
     { rootId: "panel" },
   )
@@ -64,13 +64,23 @@ test("an address that opens it takes no focus, and closing still finds the row",
   assert.equal(focused(), "b")
 })
 
-test("the row is gone: the list gets the focus", () => {
+test("the row is gone, or never was in the list: the list gets the focus, or what is left", () => {
   mount()
   $("b").focus()
   show("b")
   $("b").remove()
   show(null)
   assert.equal(focused(), "a")
+  ctx.unmount()
+  mount({ open: true })
+  $("in").focus()
+  show(null)
+  assert.equal(focused(), "a")
+  for (const row of ctx.document.querySelectorAll("tr")) row.remove()
+  $("panel").hidden = false
+  ctx.hook.updated()
+  show(null)
+  assert.equal(focused(), "page")
 })
 
 test("without a list the focus goes back to the button, and stays where people took it", () => {

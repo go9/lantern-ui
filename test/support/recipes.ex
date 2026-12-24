@@ -217,7 +217,6 @@ defmodule LanternUI.Recipes do
           as: :template
         ),
       version: nil,
-      changed?: false,
       versions: [
         %{number: 2, saved_at: ~U[2026-09-03 12:00:00Z], text: "Hello {{name}},"},
         %{number: 1, saved_at: ~U[2026-09-02 12:00:00Z], text: "Hello,"}

@@ -301,20 +301,6 @@ test("what comes into the page runs its ignore_attrs again, and nothing else", a
   }
 })
 
-test("clear_draft forgets the draft and leaves the text", () => {
-  const ctx = withDoc(`<textarea id="text" data-lantern-draft="t-1">Old</textarea>`)
-  const field = ctx.document.getElementById("text")
-  field.value = "New"
-  field.dispatchEvent(new ctx.window.Event("input", { bubbles: true }))
-  ctx.window.dispatchEvent(new ctx.window.CustomEvent("phx:lantern:clear-draft", { detail: { id: "text" } }))
-  assert.equal(field.value, "New")
-  // Nothing comes back over what the server says later.
-  field.value = field.defaultValue
-  ctx.window.dispatchEvent(new ctx.window.Event("phx:page-loading-stop"))
-  assert.equal(field.value, "Old")
-  ctx.unmount()
-})
-
 test("a row of a list is one tab stop, not two", () => {
   const ctx = withDoc(`<table data-lantern-list-nav>
     <tr data-lantern-list-item><td><a class="lui-row-link" href="#a"></a><a id="own" href="#b">Own</a></td></tr></table>`)

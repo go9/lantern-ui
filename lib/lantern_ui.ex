@@ -207,15 +207,6 @@ defmodule LanternUI do
     do: Phoenix.LiveView.push_event(socket, "lantern:clear-field", %{id: id})
 
   @doc """
-  Forgets the `draft` of a `textarea`, by its id, and leaves the text in it. For a page where people
-  edit a text that stays, once you have saved it:
-
-      {:noreply, socket |> assign(form: form) |> LanternUI.clear_draft("template_text")}
-  """
-  def clear_draft(%Phoenix.LiveView.Socket{} = socket, id) when is_binary(id),
-    do: Phoenix.LiveView.push_event(socket, "lantern:clear-draft", %{id: id})
-
-  @doc """
   Puts a field back to what the page says, by its id. For a `switch` or a `select` that acts at
   once, when the server refuses the change or people cancel it:
 

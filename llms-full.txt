@@ -4567,47 +4567,16 @@ From `docs/recipes.md` (Editor page):
 >
   <.form for={@template_form} id="template-form" phx-change="validate" phx-submit="save">
     <.detail_layout>
-      <.alert
-        :if={@version}
-        id={"version-#{@version.number}"}
-        color="info"
-        phx-mounted={JS.focus(to: "#back-to-your-text")}
-      >
-        You are reading version {@version.number}.
-        <:actions>
-          <.button
-            id="back-to-your-text"
-            size="sm"
-            phx-click={JS.focus(to: "#versions [aria-current]") |> JS.patch("/templates/welcome")}
-          >
-            Back to your text
-          </.button>
-          <.button
-            size="sm"
-            phx-click={JS.focus(to: "#versions [aria-current]") |> JS.push("restore")}
-            phx-value-number={@version.number}
-            data-confirm={@changed? && "This replaces what you have not saved. Go on?"}
-          >
-            Use this text
-          </.button>
-        </:actions>
-      </.alert>
-      <.textarea
-        :if={@version}
-        id="version-text"
-        label="Text"
-        value={@version.text}
-        readonly
-        rows={16}
-        max_rows={1000}
-      />
-      <div hidden={@version != nil}>
+      <div id="editor" style="scroll-margin-top: 8rem;">
         <.textarea
           field={@template_form[:text]}
-          label="Text"
+          name={@version && "version"}
+          value={@version && @version.text}
+          label={if @version, do: "Version #{@version.number}, only to read", else: "Text"}
+          readonly={@version != nil}
+          draft={if !@version, do: "template-welcome-#{hd(@versions).number}"}
           rows={16}
           max_rows={1000}
-          draft="template-welcome"
         />
       </div>
       <:rail>
@@ -4620,20 +4589,27 @@ From `docs/recipes.md` (Editor page):
               options={["New customers", "Everyone"]}
             />
           </.form_group>
-          <.button variant="solid" disabled={!@changed? or @version != nil}>Save</.button>
+          <.button
+            variant="solid"
+            data-confirm={
+              @version && @template_form[:text].value != hd(@versions).text &&
+                "This replaces what you have not saved. Go on?"
+            }
+          >
+            {if @version, do: "Use version #{@version.number}", else: "Save"}
+          </.button>
         </.page_section>
-        <.page_section id="versions" title="Versions">
-          <.list_rows label="Versions">
-            <.list_row
-              :for={version <- @versions}
-              title={"Version #{version.number}"}
-              patch={"/templates/welcome?version=#{version.number}"}
-              selected={version == (@version || hd(@versions))}
-            >
-              <:trailing><.relative_time datetime={version.saved_at} format="short" /></:trailing>
-            </.list_row>
-          </.list_rows>
-        </.page_section>
+        <.navlist heading="Versions">
+          <.navlink patch="/templates/welcome#editor" active={!@version}>Your text</.navlink>
+          <.navlink
+            :for={version <- @versions}
+            patch={"/templates/welcome?version=#{version.number}#editor"}
+            active={version == @version}
+          >
+            Version {version.number}
+            <.relative_time datetime={version.saved_at} format="date" />
+          </.navlink>
+        </.navlist>
       </:rail>
     </.detail_layout>
   </.form>
@@ -4683,7 +4659,7 @@ From `docs/recipes.md` (Request log):
       aria-label="Request"
       style="width: 26rem;"
     >
-      <.side_panel_section :if={@params["request"]}>
+      <.side_panel_section>
         <.page_section title={
           if @request,
             do: "#{@request.method} #{@request.path}",
