@@ -615,9 +615,9 @@ end
 
 ## Editor page
 
-**When to use:** One long text, such as a template, a prompt or a policy, with its settings and its older versions. The text grows with what is in it and the page scrolls; the rail stays, so the one solid Save is always in sight and saves the text and the settings together.
+**When to use:** One long text, such as a template, a prompt or a policy, with its settings and its older versions. The text grows with what is in it and the page scrolls. One solid Save saves the text and the settings together: beside the text it is always in sight, on a phone it is below it. It rests until something changed.
 
-An older version opens in the address (`?version=3`) and only to read. `validate` keeps what people typed in `@template_form`, so it is there when they come back; `restore` puts the old text in the form, and Save makes it a new version. `@versions` has the newest first. Show the last few, with a link to the others when there are many.
+An older version opens in the address (`?version=3`) and only to read. The form stays in the page, hidden, so nothing people typed is lost, also over a reconnect. `draft` keeps the text in the browser when they leave without saving. Show the last few versions, with a link to the others when there are many.
 
 ```heex
 <.page_shell
@@ -627,25 +627,28 @@ An older version opens in the address (`?version=3`) and only to read. `validate
 >
   <.form for={@template_form} id="template-form" phx-change="validate" phx-submit="save">
     <.detail_layout>
-      <.alert :if={@version} color="info" title={"You are reading version #{@version.number}"}>
+      <.alert
+        :if={@version}
+        id={"version-#{@version.number}"}
+        color="info"
+        phx-mounted={JS.focus(to: "#back-to-your-text")}
+      >
+        You are reading version {@version.number}.
         <:actions>
+          <.button
+            id="back-to-your-text"
+            size="sm"
+            phx-click={JS.focus(to: "#versions [aria-current]") |> JS.patch("/templates/welcome")}
+          >
+            Back to your text
+          </.button>
           <.button
             size="sm"
             phx-click={JS.focus(to: "#versions [aria-current]") |> JS.push("restore")}
             phx-value-number={@version.number}
-            data-confirm={
-              @template_form[:text].value != hd(@versions).text &&
-                "This replaces what you have not saved. Go on?"
-            }
+            data-confirm={@changed? && "This replaces what you have not saved. Go on?"}
           >
             Use this text
-          </.button>
-          <.button
-            size="sm"
-            variant="ghost"
-            phx-click={JS.focus(to: "#versions [aria-current]") |> JS.patch("/templates/welcome")}
-          >
-            Back to your text
           </.button>
         </:actions>
       </.alert>
@@ -656,31 +659,28 @@ An older version opens in the address (`?version=3`) and only to read. `validate
         value={@version.text}
         readonly
         rows={16}
-        max_rows={200}
+        max_rows={1000}
       />
-      <.textarea
-        :if={!@version}
-        field={@template_form[:text]}
-        label="Text"
-        rows={16}
-        max_rows={200}
-      />
+      <div hidden={@version != nil}>
+        <.textarea
+          field={@template_form[:text]}
+          label="Text"
+          rows={16}
+          max_rows={1000}
+          draft="template-welcome"
+        />
+      </div>
       <:rail>
         <.page_section id="settings" title="Settings">
           <.form_group>
-            <.input
-              field={@template_form[:subject]}
-              label="Subject"
-              disabled={@version != nil}
-            />
+            <.input field={@template_form[:subject]} label="Subject" />
             <.select
               field={@template_form[:audience]}
               label="Send to"
               options={["New customers", "Everyone"]}
-              disabled={@version != nil}
             />
           </.form_group>
-          <.button variant="solid" disabled={@version != nil}>Save</.button>
+          <.button variant="solid" disabled={!@changed? or @version != nil}>Save</.button>
         </.page_section>
         <.page_section id="versions" title="Versions">
           <.list_rows label="Versions">
@@ -688,7 +688,7 @@ An older version opens in the address (`?version=3`) and only to read. `validate
               :for={version <- @versions}
               title={"Version #{version.number}"}
               patch={"/templates/welcome?version=#{version.number}"}
-              selected={version == @version}
+              selected={version == (@version || hd(@versions))}
             >
               <:trailing><.relative_time datetime={version.saved_at} format="short" /></:trailing>
             </.list_row>
@@ -700,15 +700,44 @@ An older version opens in the address (`?version=3`) and only to read. `validate
 </.page_shell>
 ```
 
+```elixir
+def handle_params(params, _uri, socket) do
+  # The newest first. An unknown number opens the text itself.
+  version = Enum.find(socket.assigns.versions, &(to_string(&1.number) == params["version"]))
+  {:noreply, assign(socket, :version, version)}
+end
+
+def handle_event("validate", %{"template" => params}, socket),
+  do: {:noreply, assign_form(socket, params)}
+
+def handle_event("restore", %{"number" => number}, socket) do
+  version = Enum.find(socket.assigns.versions, &(to_string(&1.number) == number))
+
+  {:noreply,
+   socket
+   |> assign_form(Map.put(socket.assigns.template_form.params, "text", version.text))
+   |> LanternUI.clear_draft("template_text")
+   |> push_patch(to: "/templates/welcome")}
+end
+
+# `changed?` compares with what is saved, so Save rests again when people undo what they typed.
+defp assign_form(socket, params) do
+  saved = socket.assigns.saved
+  assign(socket, template_form: to_form(params, as: :template), changed?: Map.take(params, Map.keys(saved)) != saved)
+end
+```
+
+`save` stores the text and a new version, calls `assign_form/2` with the new `@saved`, and `LanternUI.clear_draft("template_text")`.
+
 ## Request log
 
 **When to use:** Many calls, events or deliveries that people skim, with the open one beside the list: API requests, webhooks, jobs. When a record has more to show than fits beside a table, give it a page of its own and use `row_navigate`.
 
-The open call is in the address (`?request=…`), beside the search and the filters, so a link shows the same and the back button closes it. `@params` are the parameters of `handle_params/3`, and `@request` is the call that `params["request"]` names, or `nil`. On a phone the panel takes the place of the table. `8rem` is what your header and the edges of the page take.
+The open call is in the address (`?request=…`), beside the search and the filters, so a link shows the same and the back button closes it. Where there is no room for both, the panel takes the place of the table. `on_close` brings the focus into the panel, lets Escape close it, and brings the focus back to the row. `8rem` is what your header and the edges of the page take.
 
 ```heex
 <.page_shell id="requests-page" title="Requests">
-  <div style="display: flex; gap: 1rem; height: calc(100dvh - 8rem);">
+  <div style="display: flex; gap: 1rem; height: calc(100dvh - 8rem); container-type: inline-size;">
     <.data_table
       id="requests"
       rows={@requests}
@@ -718,12 +747,12 @@ The open call is in the address (`?request=…`), beside the search and the filt
       flush
       density="compact"
       search_field={:path}
-      row_patch={&"/requests?#{Plug.Conn.Query.encode(Map.put(@params, "request", &1.id))}"}
+      row_patch={@open}
       current_id={@request && @request.id}
       data-lantern-list-nav
     >
       <:tab label="All" />
-      <:tab label="Failed" count={3} filters={[%{field: "failed", value: "true"}]} />
+      <:tab label="Failed" count={@failed} filters={[%{field: "failed", value: "true"}]} />
       <:col :let={request} label="Request" truncate>{request.method} {request.path}</:col>
       <:col :let={request} label="Status">
         <.badge color={if request.status < 400, do: "success", else: "danger"}>
@@ -740,23 +769,30 @@ The open call is in the address (`?request=…`), beside the search and the filt
         </.empty_state>
       </:empty>
     </.data_table>
-    <.side_panel id="request" open={@request != nil} aria-label="Request" style="width: 26rem;">
-      <.side_panel_section :if={@request}>
-        <.page_section title={"#{@request.method} #{@request.path}"}>
+    <.side_panel
+      id="request"
+      open={@params["request"] != nil}
+      on_close={JS.patch(@list_path)}
+      aria-label="Request"
+      style="width: 26rem;"
+    >
+      <.side_panel_section :if={@params["request"]}>
+        <.page_section title={
+          if @request,
+            do: "#{@request.method} #{@request.path}",
+            else: "This request is not in the log any more"
+        }>
           <:actions>
             <.button
               size="icon-sm"
               variant="ghost"
               label="Close"
-              phx-click={
-                JS.focus(to: "#requests tr[aria-current]")
-                |> JS.patch("/requests?#{Plug.Conn.Query.encode(Map.delete(@params, "request"))}")
-              }
+              patch={@list_path}
             >
               <.icon name="x-mark" />
             </.button>
           </:actions>
-          <.description_list layout="dense">
+          <.description_list :if={@request} layout="dense">
             <:item label="Status">{@request.status}</:item>
             <:item label="Time"><.relative_time datetime={@request.at} format="full" /></:item>
             <:item label="Duration">{@request.duration} ms</:item>
@@ -772,6 +808,26 @@ The open call is in the address (`?request=…`), beside the search and the filt
     </.side_panel>
   </div>
 </.page_shell>
+```
+
+```elixir
+def handle_params(params, _uri, socket) do
+  {requests, meta} = Requests.list(params)
+  # Without the open request, so opening another one does not send every row again.
+  list = Map.delete(params, "request")
+
+  {:noreply,
+   assign(socket,
+     params: params,
+     requests: requests,
+     meta: meta,
+     failed: Requests.count_failed(),
+     # `nil` for an id that is not in the log any more; the panel says so.
+     request: params["request"] && Requests.get(params["request"]),
+     list_path: "/requests?#{Plug.Conn.Query.encode(list)}",
+     open: &"/requests?#{Plug.Conn.Query.encode(Map.put(list, "request", &1.id))}"
+   )}
+end
 ```
 
 ## Sign-in page

@@ -5,25 +5,28 @@
 >
   <.form for={@template_form} id="template-form" phx-change="validate" phx-submit="save">
     <.detail_layout>
-      <.alert :if={@version} color="info" title={"You are reading version #{@version.number}"}>
+      <.alert
+        :if={@version}
+        id={"version-#{@version.number}"}
+        color="info"
+        phx-mounted={JS.focus(to: "#back-to-your-text")}
+      >
+        You are reading version {@version.number}.
         <:actions>
+          <.button
+            id="back-to-your-text"
+            size="sm"
+            phx-click={JS.focus(to: "#versions [aria-current]") |> JS.patch("/templates/welcome")}
+          >
+            Back to your text
+          </.button>
           <.button
             size="sm"
             phx-click={JS.focus(to: "#versions [aria-current]") |> JS.push("restore")}
             phx-value-number={@version.number}
-            data-confirm={
-              @template_form[:text].value != hd(@versions).text &&
-                "This replaces what you have not saved. Go on?"
-            }
+            data-confirm={@changed? && "This replaces what you have not saved. Go on?"}
           >
             Use this text
-          </.button>
-          <.button
-            size="sm"
-            variant="ghost"
-            phx-click={JS.focus(to: "#versions [aria-current]") |> JS.patch("/templates/welcome")}
-          >
-            Back to your text
           </.button>
         </:actions>
       </.alert>
@@ -34,31 +37,28 @@
         value={@version.text}
         readonly
         rows={16}
-        max_rows={200}
+        max_rows={1000}
       />
-      <.textarea
-        :if={!@version}
-        field={@template_form[:text]}
-        label="Text"
-        rows={16}
-        max_rows={200}
-      />
+      <div hidden={@version != nil}>
+        <.textarea
+          field={@template_form[:text]}
+          label="Text"
+          rows={16}
+          max_rows={1000}
+          draft="template-welcome"
+        />
+      </div>
       <:rail>
         <.page_section id="settings" title="Settings">
           <.form_group>
-            <.input
-              field={@template_form[:subject]}
-              label="Subject"
-              disabled={@version != nil}
-            />
+            <.input field={@template_form[:subject]} label="Subject" />
             <.select
               field={@template_form[:audience]}
               label="Send to"
               options={["New customers", "Everyone"]}
-              disabled={@version != nil}
             />
           </.form_group>
-          <.button variant="solid" disabled={@version != nil}>Save</.button>
+          <.button variant="solid" disabled={!@changed? or @version != nil}>Save</.button>
         </.page_section>
         <.page_section id="versions" title="Versions">
           <.list_rows label="Versions">
@@ -66,7 +66,7 @@
               :for={version <- @versions}
               title={"Version #{version.number}"}
               patch={"/templates/welcome?version=#{version.number}"}
-              selected={version == @version}
+              selected={version == (@version || hd(@versions))}
             >
               <:trailing><.relative_time datetime={version.saved_at} format="short" /></:trailing>
             </.list_row>

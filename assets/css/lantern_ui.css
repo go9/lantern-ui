@@ -183,6 +183,11 @@
   opacity: 0.5;
   pointer-events: none;
 }
+/* A disabled `<fieldset>`, as in a `setting`, leaves no attribute on what is in it. */
+fieldset:disabled :is(.lui-btn, .lui-input-wrap, .lui-segmented-item, .lui-checkbox-row, .lui-radio, .lui-switch) {
+  opacity: 0.5;
+  pointer-events: none;
+}
 
 /* Buttons also join from inside a tooltip, dropdown or popover trigger. */
 .lui-btn-group { display: inline-flex; }
@@ -1304,7 +1309,7 @@ button.lui-breadcrumb-link { cursor: pointer; }
 .lui-page-heading-actions { display: flex; flex: none; align-items: center; gap: var(--lantern-space-sm); }
 .lui-page-section { display: flex; flex-direction: column; gap: var(--lantern-space-md); min-width: 0; }
 .lui-page-section-head { display: flex; align-items: center; justify-content: space-between; gap: var(--lantern-space-md); }
-.lui-page-section-text { min-width: 0; }
+.lui-page-section-text { min-width: 0; overflow-wrap: anywhere; }
 .lui-page-section-title { margin: 0; font-size: var(--lantern-text); font-weight: var(--lui-weight-strong, 550); line-height: 1.3; color: var(--lantern-fg); }
 .lui-page-section-count { margin-inline-start: 0.25rem; color: var(--lantern-fg-subtle); font-weight: 400; font-variant-numeric: tabular-nums; }
 .lui-page-section[data-size="sm"] { gap: var(--lantern-space-xs, 0.25rem); }
@@ -2421,6 +2426,7 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
   box-shadow: 0 0 0 3px var(--lantern-ring-soft);
 }
 .lui-switch-label { cursor: pointer; font-weight: 500; }
+:is(fieldset:disabled, [data-disabled]) .lui-switch-label { cursor: default; }
 
 /* ── Slider ──────────────────────────────────────────────────────────── */
 .lui-slider-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; }
@@ -4407,10 +4413,17 @@ div.lui-list-fold { position: relative; }
 }
 .lui-side-panel > .lui-log-view :is(.lui-log-view-header, .lui-log-line-row) { padding-inline: 1rem; }
 .lui-side-panel[hidden] { display: none; }
+.lui-side-panel:focus { outline: none; }
+.lui-side-panel:focus-visible { box-shadow: inset 0 0 0 2px var(--lantern-ring-soft); }
 @media (max-width: 48rem) {
   .lui-side-panel { flex: 1 1 100%; border-left: 0; border-top: 1px solid var(--lantern-border); }
-  /* There is no room beside a table that fills the page, so the panel takes its place. */
   .lui-datatable-fill:has(+ .lui-side-panel:not([hidden])) { display: none; }
+}
+/* Without room beside a table that fills the page, the panel takes its place. The box around the two
+   can be a container; then its own width counts. */
+@container (max-width: 48rem) {
+  .lui-datatable-fill:has(+ .lui-side-panel:not([hidden])) { display: none; }
+  .lui-datatable-fill + .lui-side-panel { flex: 1 1 100%; border-left: 0; border-top: 1px solid var(--lantern-border); }
 }
 
 /* ── data_table row links ──
@@ -5445,7 +5458,6 @@ a.lui-tree-label::after { content: ""; position: absolute; inset: 0; }
 .lui-selection-bar[data-position="top"] { top: 0.5rem; bottom: auto; }
 .lui-selection-bar > [role="status"] { font-variant-numeric: tabular-nums; color: var(--lantern-fg); }
 .lui-selection-bar > fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; min-width: 0; margin: 0 0 0 auto; padding: 0; border: 0; }
-.lui-selection-bar > fieldset:disabled { opacity: 0.5; }
 
 /* ── Rows of fields ── */
 .lui-field-rows { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.5rem; min-width: 0; }

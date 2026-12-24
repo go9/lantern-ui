@@ -22,7 +22,7 @@ defmodule LanternUI.Components.Textarea do
 
   With a `draft` the browser keeps a text that was not sent, over a reload or a crash. The name
   says what it is about. `LanternUI.clear_field(socket, "reply")` empties the field and forgets
-  the draft, once you have saved it:
+  the draft, once you have saved it; `LanternUI.clear_draft/2` leaves the text:
 
       <.textarea id="reply" name="reply" label="Reply" draft={"reply-\#{@order.id}"} />
   """

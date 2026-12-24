@@ -217,11 +217,15 @@ defmodule LanternUI.Recipes do
           as: :template
         ),
       version: nil,
+      changed?: false,
       versions: [
         %{number: 2, saved_at: ~U[2026-09-03 12:00:00Z], text: "Hello {{name}},"},
         %{number: 1, saved_at: ~U[2026-09-02 12:00:00Z], text: "Hello,"}
       ],
-      params: %{"page" => "2"},
+      params: %{"page" => "2", "request" => "req_1"},
+      list_path: "/requests?page=2",
+      open: &"/requests?page=2&request=#{&1.id}",
+      failed: 1,
       request: request(),
       requests: [
         request(),

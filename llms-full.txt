@@ -3409,6 +3409,7 @@ The panel.
 
 - `class` (:any) — Extra classes.
 - `id` (:string, required) — Id, also for `aria-controls` of the button.
+- `on_close` ({:struct, Phoenix.LiveView.JS}) — What Escape does.
 - `open` (:boolean, default true) — Set to `false` to hide the panel.
 - `rest` (:global) — `aria-label` first of all, and any HTML or `phx-*` attribute.
 Slots:
@@ -4660,25 +4661,28 @@ From `docs/recipes.md` (Editor page):
 >
   <.form for={@template_form} id="template-form" phx-change="validate" phx-submit="save">
     <.detail_layout>
-      <.alert :if={@version} color="info" title={"You are reading version #{@version.number}"}>
+      <.alert
+        :if={@version}
+        id={"version-#{@version.number}"}
+        color="info"
+        phx-mounted={JS.focus(to: "#back-to-your-text")}
+      >
+        You are reading version {@version.number}.
         <:actions>
+          <.button
+            id="back-to-your-text"
+            size="sm"
+            phx-click={JS.focus(to: "#versions [aria-current]") |> JS.patch("/templates/welcome")}
+          >
+            Back to your text
+          </.button>
           <.button
             size="sm"
             phx-click={JS.focus(to: "#versions [aria-current]") |> JS.push("restore")}
             phx-value-number={@version.number}
-            data-confirm={
-              @template_form[:text].value != hd(@versions).text &&
-                "This replaces what you have not saved. Go on?"
-            }
+            data-confirm={@changed? && "This replaces what you have not saved. Go on?"}
           >
             Use this text
-          </.button>
-          <.button
-            size="sm"
-            variant="ghost"
-            phx-click={JS.focus(to: "#versions [aria-current]") |> JS.patch("/templates/welcome")}
-          >
-            Back to your text
           </.button>
         </:actions>
       </.alert>
@@ -4689,31 +4693,28 @@ From `docs/recipes.md` (Editor page):
         value={@version.text}
         readonly
         rows={16}
-        max_rows={200}
+        max_rows={1000}
       />
-      <.textarea
-        :if={!@version}
-        field={@template_form[:text]}
-        label="Text"
-        rows={16}
-        max_rows={200}
-      />
+      <div hidden={@version != nil}>
+        <.textarea
+          field={@template_form[:text]}
+          label="Text"
+          rows={16}
+          max_rows={1000}
+          draft="template-welcome"
+        />
+      </div>
       <:rail>
         <.page_section id="settings" title="Settings">
           <.form_group>
-            <.input
-              field={@template_form[:subject]}
-              label="Subject"
-              disabled={@version != nil}
-            />
+            <.input field={@template_form[:subject]} label="Subject" />
             <.select
               field={@template_form[:audience]}
               label="Send to"
               options={["New customers", "Everyone"]}
-              disabled={@version != nil}
             />
           </.form_group>
-          <.button variant="solid" disabled={@version != nil}>Save</.button>
+          <.button variant="solid" disabled={!@changed? or @version != nil}>Save</.button>
         </.page_section>
         <.page_section id="versions" title="Versions">
           <.list_rows label="Versions">
@@ -4721,7 +4722,7 @@ From `docs/recipes.md` (Editor page):
               :for={version <- @versions}
               title={"Version #{version.number}"}
               patch={"/templates/welcome?version=#{version.number}"}
-              selected={version == @version}
+              selected={version == (@version || hd(@versions))}
             >
               <:trailing><.relative_time datetime={version.saved_at} format="short" /></:trailing>
             </.list_row>
@@ -4737,7 +4738,7 @@ From `docs/recipes.md` (Request log):
 
 ```heex
 <.page_shell id="requests-page" title="Requests">
-  <div style="display: flex; gap: 1rem; height: calc(100dvh - 8rem);">
+  <div style="display: flex; gap: 1rem; height: calc(100dvh - 8rem); container-type: inline-size;">
     <.data_table
       id="requests"
       rows={@requests}
@@ -4747,12 +4748,12 @@ From `docs/recipes.md` (Request log):
       flush
       density="compact"
       search_field={:path}
-      row_patch={&"/requests?#{Plug.Conn.Query.encode(Map.put(@params, "request", &1.id))}"}
+      row_patch={@open}
       current_id={@request && @request.id}
       data-lantern-list-nav
     >
       <:tab label="All" />
-      <:tab label="Failed" count={3} filters={[%{field: "failed", value: "true"}]} />
+      <:tab label="Failed" count={@failed} filters={[%{field: "failed", value: "true"}]} />
       <:col :let={request} label="Request" truncate>{request.method} {request.path}</:col>
       <:col :let={request} label="Status">
         <.badge color={if request.status < 400, do: "success", else: "danger"}>
@@ -4769,23 +4770,30 @@ From `docs/recipes.md` (Request log):
         </.empty_state>
       </:empty>
     </.data_table>
-    <.side_panel id="request" open={@request != nil} aria-label="Request" style="width: 26rem;">
-      <.side_panel_section :if={@request}>
-        <.page_section title={"#{@request.method} #{@request.path}"}>
+    <.side_panel
+      id="request"
+      open={@params["request"] != nil}
+      on_close={JS.patch(@list_path)}
+      aria-label="Request"
+      style="width: 26rem;"
+    >
+      <.side_panel_section :if={@params["request"]}>
+        <.page_section title={
+          if @request,
+            do: "#{@request.method} #{@request.path}",
+            else: "This request is not in the log any more"
+        }>
           <:actions>
             <.button
               size="icon-sm"
               variant="ghost"
               label="Close"
-              phx-click={
-                JS.focus(to: "#requests tr[aria-current]")
-                |> JS.patch("/requests?#{Plug.Conn.Query.encode(Map.delete(@params, "request"))}")
-              }
+              patch={@list_path}
             >
               <.icon name="x-mark" />
             </.button>
           </:actions>
-          <.description_list layout="dense">
+          <.description_list :if={@request} layout="dense">
             <:item label="Status">{@request.status}</:item>
             <:item label="Time"><.relative_time datetime={@request.at} format="full" /></:item>
             <:item label="Duration">{@request.duration} ms</:item>

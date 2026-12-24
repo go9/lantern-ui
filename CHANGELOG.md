@@ -10,6 +10,8 @@ All notable changes to this project are documented here. The format follows
 - `post_card`: one entry in a list of articles: label, heading link, summary, author and day, tags.
 - `breadcrumb`: a `:menu` slot, a small button beside a step that switches it to another one. A menu for a step that is not there raises.
 - Recipes "Editor page" and "Request log".
+- `side_panel`: `on_close`, for a panel that shows the open row of a list. Escape closes it, it takes the focus when it opens, and the row gets it back.
+- `LanternUI.clear_draft/2` forgets the `draft` of a `textarea` and leaves its text.
 - `gantt` and `board_column`: `loading` holds the place of rows or cards while they are read, with the rest of the chart or column already there.
 - `activity_feed` with `follow` starts at its newest line, also before the script is there (in browsers that know `scroll-initial-target`).
 - `skeleton` is seen after 150ms and holds its place before that, so what loads quickly has no flash before it.
@@ -106,7 +108,7 @@ All notable changes to this project are documented here. The format follows
 - The class `lui-link` for a link in text.
 
 ### Changed
-- `side_panel` after a `data_table` with `fill` takes the place of the table on a narrow screen.
+- `side_panel` after a `data_table` with `fill` takes the place of the table on a narrow screen, or in a narrow container.
 - A cell of a `numeric` column stays on one line, so a number keeps its unit.
 - **Breaking:** one name for one thing: `description`, `help_text`, `open`, `submit_label` and `<:actions>` in every component. Also `no_results_text` and `empty`. The first table of `docs/UPGRADING.md` has the old names.
 - Less JavaScript on the first page: what places a popup beside its button loads when a page has one.
@@ -200,7 +202,10 @@ All notable changes to this project are documented here. The format follows
 ### Fixed
 - `data_table`, `log_line`, `select` and `sidebar_nav` show a change of the page's own text inside their slots.
 - `popover` and the `:menu` of a `breadcrumb` keep the focus when something is added in front of them while they are open.
-- `data_table` with `data-lantern-list-nav`: a row that Enter opens keeps the focus.
+- `data_table` with `data-lantern-list-nav`: a row that Enter opens keeps the focus, and a row is one Tab stop, not two.
+- `data_table` ignores a filter in the address that is not one, such as `filters[0]=x`. It crashed.
+- `setting` with `disabled`, and every disabled `<fieldset>`: switches, checkboxes, radios, buttons and fields in it look disabled.
+- `page_section`: a long title without spaces wraps.
 - `log_view` without times and channels has no empty space for them.
 - `prose`: code keeps its characters (`>=` is not drawn as one sign), a table's header row is bold, and quotes, code blocks, tables and figures have more room around them.
 - `modal`, `alert_dialog`, `sheet` and `command` give the focus back to the button that opened them, also with an `autofocus` field inside. Before, it went to the top of the page.
