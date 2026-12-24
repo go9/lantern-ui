@@ -36,7 +36,8 @@ defmodule LanternUI.Components.SidePanel do
       </div>
 
   It is an `<aside>`, so give it an `aria-label`. On a narrow screen it takes the whole width and
-  goes under the content, when the row around it can wrap.
+  goes under the content, when the row around it can wrap. After a `data_table/1` with `fill` it
+  takes the place of the table there, so give it a button that closes it.
   """
   attr(:id, :string, required: true, doc: "Id, also for `aria-controls` of the button.")
   attr(:open, :boolean, default: true, doc: "Set to `false` to hide the panel.")
