@@ -191,7 +191,7 @@ const LanternPicker = lazyHook(() => floating() && import("./hooks/dates.js").th
 // App-shell sidebar. Two independent states:
 //
 //   data-collapsed — desktop icon rail, persisted per element id in
-//     localStorage. Triggered by the sidebar's own collapse control
+//     localStorage. Without a choice a window below 1024px starts with it. Triggered by the sidebar's own collapse control
 //     ([data-part="sidebar-collapse"]) — deliberately NOT the generic
 //     [data-part="toggle"], which other components (date picker, dropdown)
 //     use inside the shell.
@@ -215,6 +215,7 @@ const LanternPicker = lazyHook(() => floating() && import("./hooks/dates.js").th
 // hook's sticky `js()` commands where LiveView provides them, so patches keep
 // them too.
 const MOBILE_NAV_MQ = "(min-width: 769px)"
+const RAIL_MQ = "(max-width: 1023px)"
 const NAV_STATE_PREFIX = "lui-nav:"
 
 // Read a key, write it, or (value null) remove it. Storage can be blocked.
@@ -258,6 +259,7 @@ const LanternSidebar = {
   mounted() {
     this.navOpen = false
     this.serverCollapsed = this.el.dataset.defaultCollapsed
+    this.rail = window.matchMedia(RAIL_MQ)
     this.syncTablesFromDOM()
 
     this.pageKey = `lui-sidebar-page:${this.el.id}`
@@ -389,6 +391,7 @@ const LanternSidebar = {
       [document, "keydown", this.onKey, true],
       [window, "pagehide", this.onLeave],
       [this.mq, "change", this.onMq],
+      [this.rail, "change", () => this.syncCollapsed()],
     ]
     for (const [target, ...listener] of this.listeners) target.addEventListener(...listener)
   },
@@ -407,7 +410,7 @@ const LanternSidebar = {
     if (expanded && !this.expanded) this.choice = null
     this.expanded = expanded
     // No button (collapsible={false}): the server's `collapsed` decides.
-    const kept = (button && stored(this.key())) || this.el.dataset.defaultCollapsed
+    const kept = (button && (stored(this.key()) || (this.rail.matches && "true"))) || this.el.dataset.defaultCollapsed
     const collapsed = this.choice ?? (expanded || kept === "true")
     this.el.toggleAttribute("data-collapsed", collapsed)
     this.el.toggleAttribute("data-table-expand", expanded)

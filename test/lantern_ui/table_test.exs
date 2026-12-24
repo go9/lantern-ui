@@ -47,6 +47,94 @@ defmodule LanternUI.TableTest do
              ["Ada", "$42", "Own cell"]
   end
 
+  test "stacks when it is narrow, unless it says scroll or is sticky" do
+    narrow = fn assigns ->
+      doc =
+        parse(~H"""
+        <.table id="t" {@attrs}>
+          <.table_body></.table_body>
+        </.table>
+        """)
+
+      Floki.attribute(doc, "#t", "data-narrow")
+    end
+
+    assert narrow.(%{attrs: %{}}) == ["stack"]
+    assert narrow.(%{attrs: %{narrow: nil}}) == ["stack"]
+    assert narrow.(%{attrs: %{narrow: "scroll"}}) == ["scroll"]
+    assert narrow.(%{attrs: %{sticky: true}}) == ["scroll"]
+    assert narrow.(%{attrs: %{sticky: true, narrow: "stack"}}) == ["stack"]
+  end
+
+  test "a row says what a stacked one needs: its main cell, labels, actions and what to leave out" do
+    assigns = %{}
+
+    doc =
+      parse(~H"""
+      <.table>
+        <.table_head>
+          <:col>Host</:col><:col hide_below="sm">Address</:col>
+        </.table_head>
+        <.table_body>
+          <.table_row id="first">
+            <:cell>Frankfurt</:cell>
+            <:cell numeric label="Load">18%</:cell>
+            <:cell hide_below="sm">10.0.0.4</:cell>
+            <:cell actions>Edit</:cell>
+          </.table_row>
+          <.table_row id="second">
+            <:cell>42</:cell>
+            <:cell main>Frankfurt</:cell>
+          </.table_row>
+        </.table_body>
+      </.table>
+      """)
+
+    text = fn selector ->
+      doc |> Floki.find(selector) |> Enum.map(&String.trim(Floki.text(&1)))
+    end
+
+    assert text.("#first [data-main]") == ["Frankfurt"]
+    assert text.("#first [data-label=Load]") == ["18%"]
+    assert text.("[data-hide-below=sm]") == ["Address", "10.0.0.4"]
+    assert text.("#first [data-actions]") == ["Edit"]
+    assert text.("#second [data-main]") == ["Frankfurt"]
+  end
+
+  # CSS that makes blocks of rows takes their meaning away from a screen reader.
+  test "every part of the table says its role" do
+    assigns = %{}
+
+    doc =
+      parse(~H"""
+      <.table>
+        <.table_head>
+          <:col>Name</:col>
+        </.table_head>
+        <.table_body>
+          <:empty>Nobody</:empty>
+          <.table_row>
+            <:cell>Ada</:cell>
+          </.table_row>
+          <.table_placeholder_row colspan={1} label="Add" />
+        </.table_body>
+      </.table>
+      """)
+
+    for {tag, role} <- [
+          table: "table",
+          thead: "rowgroup",
+          tbody: "rowgroup",
+          tr: "row",
+          th: "columnheader",
+          td: "cell"
+        ] do
+      assert [_ | _] = found = Floki.find(doc, to_string(tag))
+      assert Enum.uniq(Floki.attribute(found, "role")) == [role], "#{tag}"
+      assert length(Floki.attribute(found, "role")) == length(found), "#{tag}"
+    end
+  end
+
   test "selected tints one row" do
     assigns = %{}
 

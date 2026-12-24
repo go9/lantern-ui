@@ -683,6 +683,18 @@ defmodule LanternUI.DataTableTest do
       end
     end
 
+    test "stacks when it is narrow, unless the columns or `:stacked` say what shows there" do
+      narrow = &(&1 |> doc() |> Floki.attribute(".lui-table-wrap", "data-narrow"))
+
+      assert narrow.(col: [name_col(), age_col()]) == ["stack"]
+      assert narrow.(col: [name_col(), age_col(hide_below: "sm")]) == ["scroll"]
+      assert narrow.(col: [name_col()], stacked: [entry(:stacked, [], & &1.name)]) == ["scroll"]
+
+      doc = doc(col: [age_col(), name_col(main: true)])
+      assert text(doc, "tbody [data-main]") == ["Ada", "Alan"]
+      assert Floki.attribute(doc, "tbody [data-label]", "data-label") == ["Age", "Age"]
+    end
+
     test "the main column holds the link, the name, the second line and the arrow, and stays" do
       main = [
         col: [age_col(), name_col(main: true)],

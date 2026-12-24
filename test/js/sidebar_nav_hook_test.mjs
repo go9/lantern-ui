@@ -393,6 +393,39 @@ test("a kept choice is applied on mount without animating; a click animates and 
   })
 })
 
+test("a window below 1024px starts with the rail, until the person opens it", () => {
+  const storage = memoryStorage()
+  withStorage(storage, () => {
+    const rail = { matches: true, addEventListener: (_, fn) => (rail.change = fn), removeEventListener() {} }
+    const mount = () => {
+      const m = mountHook({ ...hooks.LanternSidebar, mounted() {} }, FOLD, { rootId: "shell" })
+      m.window.matchMedia = (query) => (query.includes("1023") ? rail : { matches: false, addEventListener() {}, removeEventListener() {} })
+      hooks.LanternSidebar.mounted.call(m.hook)
+      return m
+    }
+    const resize = (matches) => { rail.matches = matches; rail.change() }
+
+    let m = mount()
+    assert.equal(folded(m), true)
+    assert.equal(storage.getItem("lui-sidebar:shell"), null, "the window chose, not the person")
+    resize(false)
+    assert.equal(folded(m), false)
+    resize(true)
+    assert.equal(folded(m), true)
+
+    click(fold(m))
+    assert.equal(folded(m), false)
+    resize(false)
+    resize(true)
+    assert.equal(folded(m), false, "the person's choice stays")
+    m.unmount()
+
+    m = mount()
+    assert.equal(folded(m), false, "also on the next visit")
+    m.unmount()
+  })
+})
+
 test("a patch keeps the person's choice", () => {
   withStorage(memoryStorage(), () => {
     const m = mountHook(hooks.LanternSidebar, FOLD, { rootId: "shell" })
@@ -515,11 +548,14 @@ test("the restore script applies a kept choice as the page is parsed", async () 
   const source = await readFile(new URL("../../lib/lantern_ui/components/layout.ex", import.meta.url), "utf8")
   const [[, script]] = source.matchAll(/phx-no-format>(.*?)<\/script>/g)
 
-  const run = (stored, attr = "") => {
+  const run = (stored, attr = "", width = 1440) => {
     const dom = new JSDOM(`<div id="shell" ${attr}><script>${script}</script></div>`, {
       url: "https://lantern.test/",
       runScripts: "dangerously",
-      beforeParse: (window) => stored !== null && window.localStorage.setItem("lui-sidebar:shell", stored),
+      beforeParse: (window) => {
+        window.innerWidth = width
+        if (stored !== null) window.localStorage.setItem("lui-sidebar:shell", stored)
+      },
     })
     return dom.window.document.getElementById("shell").hasAttribute("data-collapsed")
   }
@@ -528,6 +564,8 @@ test("the restore script applies a kept choice as the page is parsed", async () 
   assert.equal(run("false", "data-collapsed"), false)
   assert.equal(run(null, "data-collapsed"), true)
   assert.equal(run(null), false)
+  assert.equal(run(null, "", 820), true)
+  assert.equal(run("false", "", 820), false)
 })
 
 // ── the next page ───────────────────────────────────────────────────────────

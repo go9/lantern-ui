@@ -204,7 +204,12 @@ defmodule LanternUI.Components.Table do
     ~H"""
     <tbody class={Class.merge(["lui-tbody", @class])} role="rowgroup" {@rest}>
       <%!-- CSS hides it next to a row. A stream needs the id. --%>
-      <tr :if={@empty != []} id={@rest[:id] && "#{@rest.id}-empty"} class="lui-tr lui-tr-empty" role="row">
+      <tr
+        :if={@empty != []}
+        id={@rest[:id] && "#{@rest.id}-empty"}
+        class="lui-tr lui-tr-empty"
+        role="row"
+      >
         <td class="lui-td" role="cell" colspan="100">{render_slot(@empty)}</td>
       </tr>
       {render_slot(@inner_block)}

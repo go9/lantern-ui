@@ -1022,7 +1022,7 @@ button.lui-breadcrumb-link { cursor: pointer; }
 .lui-app { --lui-sidebar-expanded-w: 15rem; --lui-sidebar-w: var(--lui-sidebar-expanded-w); --lui-appbar-h: 3.25rem;
   /* Page-shell sticky rows account for the fixed bar when the document scrolls. */
   --lui-shell-appbar-offset: var(--lui-appbar-h);
-  min-height: 100vh; background: var(--lantern-surface); color: var(--lantern-fg);
+  min-height: 100dvh; background: var(--lantern-surface); color: var(--lantern-fg);
   font-family: var(--lantern-font); }
 .lui-app[data-collapsed] { --lui-sidebar-w: 3.5rem; }
 .lui-app[data-compact] { --lui-appbar-h: var(--lui-topline-h); }
@@ -1592,7 +1592,7 @@ a.lui-settings-nav-item:hover { background: var(--lui-nav-fill, var(--lantern-su
 @media (min-width: 769px) {
   .lui-app[data-inset] .lui-app-main {
     border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius-lg);
-    margin-right: 0.5rem; height: calc(100vh - var(--lui-appbar-h) - 0.5rem); }
+    margin-right: 0.5rem; height: calc(100dvh - var(--lui-appbar-h) - 0.5rem); }
 }
 
 /* Sidebar (below the bar, fixed) */
@@ -1628,8 +1628,8 @@ a.lui-settings-nav-item:hover { background: var(--lui-nav-fill, var(--lantern-su
    (<=768px, sidebar becomes a drawer) keeps natural page scroll. */
 @media (min-width: 769px) {
   /* The main element is the scrollport and starts below the fixed appbar. */
-  .lui-app { height: 100vh; overflow: hidden; --lui-shell-appbar-offset: 0px; }
-  .lui-app-main { box-sizing: border-box; height: calc(100vh - var(--lui-appbar-h));
+  .lui-app { height: 100dvh; overflow: hidden; --lui-shell-appbar-offset: 0px; }
+  .lui-app-main { box-sizing: border-box; height: calc(100dvh - var(--lui-appbar-h));
     overflow-y: auto; display: flex; flex-direction: column; }
   /* The 4rem bottom gutter is sized for scrolling content. A `.lui-datatable-fill`
      is a full-height panel, so that gutter becomes a dead band under it (the
@@ -5666,6 +5666,17 @@ a.lui-tree-label::after { content: ""; position: absolute; inset: 0; }
 .lui-post-card-tags { display: flex; flex-wrap: wrap; gap: 0 0.3em; min-width: 0; max-width: 100%; margin: 0; padding: 0; list-style: none; }
 .lui-post-card-tags > li { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lui-post-card-tags > li:not(:last-child)::after { content: ","; content: "," / ""; }
+
+/* ── A finger: 44px. A row of a menu is that high; what is drawn smaller takes presses around it, sideways only
+   half of the usual gap, so that two buttons side by side stay two. ── */
+@media (pointer: coarse) {
+  .lui-nav-item, .lui-nav-link, .lui-navlink, .lui-settings-nav-item, .lui-dropdown-item, .lui-select-option, .lui-command-item { min-height: 2.75rem; }
+  :where(.lui-btn, .lui-breadcrumb-link, .lui-breadcrumb-home, .lui-breadcrumb-switch, .lui-pg, .lui-th-sort, .lui-info-tip-button,
+    .lui-select-toggle, .lui-accordion-trigger, .lui-collapse-btn, .lui-appbar-toggle) { position: relative; }
+  :is(.lui-btn, .lui-breadcrumb-link, .lui-breadcrumb-home, .lui-breadcrumb-switch, .lui-pg, .lui-th-sort, .lui-info-tip-button,
+    .lui-select-toggle, .lui-accordion-trigger, .lui-collapse-btn, .lui-appbar-toggle)::after { content: ""; position: absolute;
+    inset: min(0px, (100% - 2.75rem) / 2) clamp(-0.25rem, (100% - 2.75rem) / 2, 0px); }
+}
 
 /* no iOS zoom on focus */
 @media (pointer: coarse) {
