@@ -615,9 +615,9 @@ end
 
 ## Editor page
 
-**When to use:** One long text, such as a template, a prompt or a policy, with its settings and its older versions. The text grows with what is in it and the page scrolls. One solid Save saves the text and the settings together: beside the text it is always in sight, on a phone it is below it. It rests until something changed.
+**When to use:** One long text, such as a template, a prompt or a policy, with its settings and its older versions. The text grows with what is in it and the page scrolls. One solid button saves the text and the settings together. Where the rail is beside the text that button is always in sight; on a narrow screen it is below the text.
 
-An older version opens in the address (`?version=3`) and only to read. The form stays in the page, hidden, so nothing people typed is lost, also over a reconnect. `draft` keeps the text in the browser when they leave without saving. Show the last few versions, with a link to the others when there are many.
+An older version opens in the address (`?version=3`), in the same field and only to read, and the button then makes it the newest. `#editor` in the address brings the field into view on a phone. `draft` keeps a text in the browser that was not saved, over a reload and when people leave; the settings are not kept. Its name has the number of the newest version in it, so an old draft never comes back over a newer text. Show the last few versions, with a link to the others when there are many.
 
 ```heex
 <.page_shell
@@ -627,47 +627,16 @@ An older version opens in the address (`?version=3`) and only to read. The form 
 >
   <.form for={@template_form} id="template-form" phx-change="validate" phx-submit="save">
     <.detail_layout>
-      <.alert
-        :if={@version}
-        id={"version-#{@version.number}"}
-        color="info"
-        phx-mounted={JS.focus(to: "#back-to-your-text")}
-      >
-        You are reading version {@version.number}.
-        <:actions>
-          <.button
-            id="back-to-your-text"
-            size="sm"
-            phx-click={JS.focus(to: "#versions [aria-current]") |> JS.patch("/templates/welcome")}
-          >
-            Back to your text
-          </.button>
-          <.button
-            size="sm"
-            phx-click={JS.focus(to: "#versions [aria-current]") |> JS.push("restore")}
-            phx-value-number={@version.number}
-            data-confirm={@changed? && "This replaces what you have not saved. Go on?"}
-          >
-            Use this text
-          </.button>
-        </:actions>
-      </.alert>
-      <.textarea
-        :if={@version}
-        id="version-text"
-        label="Text"
-        value={@version.text}
-        readonly
-        rows={16}
-        max_rows={1000}
-      />
-      <div hidden={@version != nil}>
+      <div id="editor" style="scroll-margin-top: 8rem;">
         <.textarea
           field={@template_form[:text]}
-          label="Text"
+          name={@version && "version"}
+          value={@version && @version.text}
+          label={if @version, do: "Version #{@version.number}, only to read", else: "Text"}
+          readonly={@version != nil}
+          draft={if !@version, do: "template-welcome-#{hd(@versions).number}"}
           rows={16}
           max_rows={1000}
-          draft="template-welcome"
         />
       </div>
       <:rail>
@@ -680,20 +649,27 @@ An older version opens in the address (`?version=3`) and only to read. The form 
               options={["New customers", "Everyone"]}
             />
           </.form_group>
-          <.button variant="solid" disabled={!@changed? or @version != nil}>Save</.button>
+          <.button
+            variant="solid"
+            data-confirm={
+              @version && @template_form[:text].value != hd(@versions).text &&
+                "This replaces what you have not saved. Go on?"
+            }
+          >
+            {if @version, do: "Use version #{@version.number}", else: "Save"}
+          </.button>
         </.page_section>
-        <.page_section id="versions" title="Versions">
-          <.list_rows label="Versions">
-            <.list_row
-              :for={version <- @versions}
-              title={"Version #{version.number}"}
-              patch={"/templates/welcome?version=#{version.number}"}
-              selected={version == (@version || hd(@versions))}
-            >
-              <:trailing><.relative_time datetime={version.saved_at} format="short" /></:trailing>
-            </.list_row>
-          </.list_rows>
-        </.page_section>
+        <.navlist heading="Versions">
+          <.navlink patch="/templates/welcome#editor" active={!@version}>Your text</.navlink>
+          <.navlink
+            :for={version <- @versions}
+            patch={"/templates/welcome?version=#{version.number}#editor"}
+            active={version == @version}
+          >
+            Version {version.number}
+            <.relative_time datetime={version.saved_at} format="date" />
+          </.navlink>
+        </.navlist>
       </:rail>
     </.detail_layout>
   </.form>
@@ -710,24 +686,26 @@ end
 def handle_event("validate", %{"template" => params}, socket),
   do: {:noreply, assign_form(socket, params)}
 
-def handle_event("restore", %{"number" => number}, socket) do
-  version = Enum.find(socket.assigns.versions, &(to_string(&1.number) == number))
+def handle_event("save", %{"template" => params}, socket) do
+  %{template: template, version: version} = socket.assigns
+  params = if version, do: Map.put(params, "text", version.text), else: params
 
-  {:noreply,
-   socket
-   |> assign_form(Map.put(socket.assigns.template_form.params, "text", version.text))
-   |> LanternUI.clear_draft("template_text")
-   |> push_patch(to: "/templates/welcome")}
+  case Templates.save(template, params) do
+    {:ok, versions} ->
+      socket = socket |> assign(:versions, versions) |> assign_form(params)
+      {:noreply, push_patch(socket, to: "/templates/welcome", replace: true)}
+
+    {:error, changeset} ->
+      {:noreply, assign(socket, :template_form, to_form(changeset, as: :template))}
+  end
 end
 
-# `changed?` compares with what is saved, so Save rests again when people undo what they typed.
+# While an old version is open the form has no text in it, and what people typed stays.
 defp assign_form(socket, params) do
-  saved = socket.assigns.saved
-  assign(socket, template_form: to_form(params, as: :template), changed?: Map.take(params, Map.keys(saved)) != saved)
+  params = Map.merge(socket.assigns.template_form.params, params)
+  assign(socket, :template_form, to_form(params, as: :template))
 end
 ```
-
-`save` stores the text and a new version, calls `assign_form/2` with the new `@saved`, and `LanternUI.clear_draft("template_text")`.
 
 ## Request log
 
@@ -776,7 +754,7 @@ The open call is in the address (`?request=…`), beside the search and the filt
       aria-label="Request"
       style="width: 26rem;"
     >
-      <.side_panel_section :if={@params["request"]}>
+      <.side_panel_section>
         <.page_section title={
           if @request,
             do: "#{@request.method} #{@request.path}",

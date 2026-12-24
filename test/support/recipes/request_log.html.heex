@@ -38,7 +38,7 @@
       aria-label="Request"
       style="width: 26rem;"
     >
-      <.side_panel_section :if={@params["request"]}>
+      <.side_panel_section>
         <.page_section title={
           if @request,
             do: "#{@request.method} #{@request.path}",

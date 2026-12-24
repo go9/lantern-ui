@@ -22,9 +22,12 @@ defmodule LanternUI.Components.Textarea do
 
   With a `draft` the browser keeps a text that was not sent, over a reload or a crash. The name
   says what it is about. `LanternUI.clear_field(socket, "reply")` empties the field and forgets
-  the draft, once you have saved it; `LanternUI.clear_draft/2` leaves the text:
+  the draft, once you have saved it:
 
       <.textarea id="reply" name="reply" label="Reply" draft={"reply-\#{@order.id}"} />
+
+  A text that stays in its field after it is saved needs a name with its version in it, such as
+  `"page-7-v3"`. Then an old draft never comes back over a newer text.
   """
   attr(:id, :any, default: nil, doc: "Element id; derived from field when omitted.")
   attr(:name, :any, default: nil, doc: "Form input name; derived from field when omitted.")

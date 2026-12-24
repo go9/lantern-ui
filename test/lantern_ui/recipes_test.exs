@@ -177,47 +177,39 @@ defmodule LanternUI.RecipesTest do
     |> Floki.parse_fragment!()
   end
 
-  test "editor page saves text and settings with one button, once something changed" do
+  test "editor page: the text and the settings are in one form with one solid button" do
     doc = render_with(:editor_page, %{})
-
-    assert [text] =
-             Floki.find(
-               doc,
-               "#template-form .lui-detail-main div:not([hidden]) > * textarea[name='template[text]']"
-             )
-
-    assert Floki.attribute(text, "data-lantern-draft") == ["template-welcome"]
-    assert [_] = Floki.find(doc, ".lui-detail-rail [data-variant=solid][disabled]")
-    assert [_] = Floki.find(doc, "#versions a[aria-current]")
-    assert Floki.find(doc, ".lui-alert, textarea[readonly]") == []
-
-    doc = render_with(:editor_page, changed?: true)
-    assert [_] = Floki.find(doc, ".lui-detail-rail [data-variant=solid]:not([disabled])")
+    text = "#template-form textarea[name='template[text]']:not([readonly])"
+    assert [text] = Floki.find(doc, text)
+    # An old draft does not come back over a newer version.
+    assert Floki.attribute(text, "data-lantern-draft") == ["template-welcome-2"]
+    assert [button] = Floki.find(doc, "#template-form [data-variant=solid]")
+    assert Floki.text(button) =~ "Save"
+    assert Floki.attribute(button, "data-confirm") == []
+    assert [row] = Floki.find(doc, ".lui-detail-layout nav a[aria-current]")
+    assert Floki.text(row) =~ "Your text"
   end
 
-  test "an old version is read beside the hidden form, which keeps what people typed" do
+  test "an old version is in the same field, only to read, and the button uses it" do
     old = %{number: 1, saved_at: ~U[2026-09-02 12:00:00Z], text: "An old text"}
-    versions = [%{old | number: 2}, old]
-    doc = render_with(:editor_page, version: old, versions: versions, changed?: true)
+    form = Phoenix.Component.to_form(%{"text" => "Typed"}, as: :template)
+    versions = [%{old | number: 2, text: "Saved"}, old]
+    doc = render_with(:editor_page, version: old, versions: versions, template_form: form)
 
-    assert doc |> Floki.find("textarea[readonly]:not([name])") |> Floki.text() =~ "An old text"
-    assert [_] = Floki.find(doc, "div[hidden] textarea[name='template[text]']:not([disabled])")
-    assert [_] = Floki.find(doc, "[data-variant=solid][disabled]")
-    assert [row] = Floki.find(doc, "#versions a[aria-current]")
+    assert [text] = Floki.find(doc, "textarea")
+    assert Floki.text(text) =~ "An old text"
+    assert Floki.attribute(text, "name") == ["version"]
+    assert [_] = Floki.attribute(text, "readonly")
+    assert Floki.attribute(text, "data-lantern-draft") == []
+    assert [row] = Floki.find(doc, ".lui-detail-layout nav a[aria-current]")
     assert Floki.text(row) =~ "Version 1"
+    assert [button] = Floki.find(doc, "#template-form [data-variant=solid]")
+    assert Floki.text(button) =~ "Use version 1"
 
-    # The focus goes to the note, so a phone shows it, and back to the row.
-    assert [note] = Floki.attribute(doc, "#version-1", "phx-mounted")
-    assert note =~ ~s("focus") and note =~ "#back-to-your-text"
-    assert [back] = Floki.attribute(doc, "#back-to-your-text", "phx-click")
-    assert back =~ ~s("focus") and back =~ ~s("/templates/welcome")
-
-    assert [use_it] = Floki.find(doc, "[phx-value-number='1']")
-    assert [restore] = Floki.attribute(use_it, "phx-click")
-    assert restore =~ ~s("restore")
     # It asks only when there is something to lose.
-    assert [_] = Floki.attribute(use_it, "data-confirm")
-    doc = render_with(:editor_page, version: old, versions: versions)
+    assert [_] = Floki.attribute(button, "data-confirm")
+    form = Phoenix.Component.to_form(%{"text" => "Saved"}, as: :template)
+    doc = render_with(:editor_page, version: old, versions: versions, template_form: form)
     assert Floki.find(doc, "[data-confirm]") == []
   end
 
@@ -242,5 +234,79 @@ defmodule LanternUI.RecipesTest do
     assert [panel] = Floki.find(doc, "#request:not([hidden])")
     assert Floki.text(panel) =~ "not in the log any more"
     assert [_] = Floki.find(panel, "a[aria-label=Close]")
+  end
+
+  # The Elixir in the docs, compiled as people paste it, with the app's own modules beside it.
+  defp page(title) do
+    [_, section] = "docs/recipes.md" |> File.read!() |> String.split("## #{title}\n")
+    [_, rest] = String.split(section, "```elixir\n", parts: 2)
+    name = "LanternUI.RecipesTest.Page#{System.unique_integer([:positive])}"
+
+    [{module, _} | _] =
+      Code.compile_string("""
+      defmodule #{name} do
+        use Phoenix.LiveView
+        alias LanternUI.RecipesTest.{Requests, Templates}
+        def render(assigns), do: ~H""
+        #{rest |> String.split("\n```") |> hd()}
+      end
+      """)
+
+    module
+  end
+
+  defmodule Templates do
+    def save(_template, %{"text" => ""}), do: {:error, %{"text" => ""}}
+    def save(_template, params), do: {:ok, [%{number: 3, text: params["text"]}]}
+  end
+
+  defmodule Requests do
+    def list(_params), do: {[%{id: "req_1"}], %{}}
+    def count_failed, do: 1
+    def get(id), do: if(id == "req_1", do: %{id: id})
+  end
+
+  defp socket(assigns), do: Phoenix.Component.assign(%Phoenix.LiveView.Socket{}, assigns)
+
+  test "the editor's code keeps what people typed, and saves the text or the open version" do
+    page = page("Editor page")
+    form = Phoenix.Component.to_form(%{"text" => "Saved", "subject" => "S"}, as: :template)
+    versions = [%{number: 2, text: "Saved"}, %{number: 1, text: "Old"}]
+    socket = socket(template: %{}, template_form: form, versions: versions)
+
+    {:noreply, socket} = page.handle_params(%{"version" => "9"}, "", socket)
+    assert socket.assigns.version == nil
+
+    typed = %{"template" => %{"text" => "Typed", "subject" => "S"}}
+    {:noreply, socket} = page.handle_event("validate", typed, socket)
+    {:noreply, socket} = page.handle_params(%{"version" => "1"}, "", socket)
+    assert socket.assigns.version.text == "Old"
+    without_text = %{"template" => %{"subject" => "New"}}
+    {:noreply, socket} = page.handle_event("validate", without_text, socket)
+    assert socket.assigns.template_form.params == %{"text" => "Typed", "subject" => "New"}
+
+    {:noreply, used} = page.handle_event("save", without_text, socket)
+    assert [%{text: "Old"}] = used.assigns.versions
+    assert used.assigns.template_form.params["text"] == "Old"
+
+    {:noreply, own} = page.handle_params(%{}, "", socket)
+    {:noreply, own} = page.handle_event("save", typed, own)
+    assert [%{text: "Typed"}] = own.assigns.versions
+  end
+
+  test "the request log's code keeps the list's address, and finds the open request" do
+    page = page("Request log")
+    params = %{"page" => "2", "request" => "req_1"}
+    {:noreply, %{assigns: assigns}} = page.handle_params(params, "", socket(%{}))
+    assert assigns.request == %{id: "req_1"}
+    assert assigns.list_path == "/requests?page=2"
+    assert assigns.open.(%{id: "req_7"}) == "/requests?page=2&request=req_7"
+
+    {:noreply, %{assigns: other}} =
+      page.handle_params(%{params | "request" => "req_9"}, "", socket(%{}))
+
+    assert other.request == nil
+    # The same function, so the rows are not sent again.
+    assert other.open == assigns.open
   end
 end
