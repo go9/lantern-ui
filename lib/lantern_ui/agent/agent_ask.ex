@@ -288,6 +288,7 @@ defmodule LanternUI.Agent.AgentAsk do
       id={@id}
       class={Class.merge(["lui-agent-ask", !@plain? && "lui-agent-card", @class])}
       data-variant={@plain? && "plain"}
+      data-type={@type}
       aria-labelledby={@titled? && "#{@id}-title"}
       aria-label={!@titled? && @name}
       multipart={@type == "file"}

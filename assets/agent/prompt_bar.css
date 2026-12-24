@@ -86,6 +86,8 @@
 .lui-agent-prompt [data-glyph="microphone"] { stroke-width: 1.8; }
 .lui-agent-prompt-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; min-width: 0; }
 /* Out of sight and not `hidden`, so that the Tab key gets there from below too. */
+/* Beside a button with an arrow, a select without its box needs one too. */
+.lui-agent-prompt-tools .lui-field[data-variant="text"] .lui-select-caret { display: block; }
 .lui-agent-prompt-tools[data-folded] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .lui-agent-prompt-tools > * { min-width: 0; max-width: 100%; }
 
