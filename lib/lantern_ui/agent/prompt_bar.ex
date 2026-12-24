@@ -114,8 +114,10 @@ defmodule LanternUI.Agent.PromptBar do
 
   attr(:size, :string,
     default: "md",
-    values: ~w(md lg),
-    doc: "`md` is one line that grows. `lg` starts with several, for an empty page."
+    values: ~w(sm md lg),
+    doc:
+      "`md` is one line that grows. `sm` is that too, and its `:tools` come when people write. " <>
+        "`lg` starts with several lines, for an empty page."
   )
 
   attr(:max_rows, :integer, default: 5, doc: "Lines before the field scrolls.")
@@ -278,7 +280,14 @@ defmodule LanternUI.Agent.PromptBar do
           >{Phoenix.HTML.Form.normalize_value("textarea", @value)}</textarea>
           <span aria-hidden="true"></span>
         </div>
-        <div :if={@tools != []} class="lui-agent-prompt-tools">{render_slot(@tools)}</div>
+        <div
+          :if={@tools != []}
+          class="lui-agent-prompt-tools"
+          hidden={@size == "sm"}
+          phx-mounted={JS.ignore_attributes("hidden")}
+        >
+          {render_slot(@tools)}
+        </div>
         <.button
           :if={@dictation}
           type="button"

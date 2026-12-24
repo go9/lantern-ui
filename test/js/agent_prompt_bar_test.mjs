@@ -304,6 +304,42 @@ test("a hold, a broken file and a file alone decide if it can be sent", () =>
     assert.equal(send.disabled, true)
   }))
 
+test("a small bar shows its tools while it is used, and is small again after a press elsewhere", () => {
+  const html = BAR.replace('<form id="p"', '<form id="p" data-size="sm"').replace(
+    '<input type="file"',
+    '<div class="lui-agent-prompt-tools" hidden><button type="button" id="model">Model</button></div><input type="file"',
+  )
+  return bar(async ({ field, hook, document, write }) => {
+    const tools = document.querySelector(".lui-agent-prompt-tools")
+    let pressed = null // jsdom says that the body is `:active`
+    const find = document.querySelector.bind(document)
+    document.querySelector = (selector) => (selector === ":active" ? pressed : find(selector))
+    assert.equal(tools.hidden, true)
+    field.focus()
+    assert.equal(tools.hidden, false)
+    document.querySelector("#model").focus()
+    await sleep(250)
+    assert.equal(tools.hidden, false)
+
+    // What is pressed must not move away under the finger.
+    pressed = document.body
+    document.querySelector("#model").blur()
+    await sleep(250)
+    assert.equal(tools.hidden, false)
+    pressed = null
+    await sleep(250)
+    assert.equal(tools.hidden, true)
+
+    write("Hello")
+    field.blur()
+    await sleep(250)
+    assert.equal(tools.hidden, false)
+    field.value = ""
+    hook.updated()
+    assert.equal(tools.hidden, true)
+  }, html)
+})
+
 test("the other ways to send wait with Send, also for Lantern's menu", () =>
   bar(({ el, hook, write, document }) => {
     // The menu has read `disabled` when the page came, and wrote down what it saw.

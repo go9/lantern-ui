@@ -37,7 +37,12 @@ export const LanternAgentPrompt = {
     this.field.addEventListener("paste", (e) => this.paste(e))
     // After `keyup` and `click` the caret may be somewhere else.
     for (const type of ["keyup", "click"]) this.field.addEventListener(type, () => this.suggest())
-    el.addEventListener("focusout", ({ relatedTarget }) => el.contains(relatedTarget) || this.close())
+    el.addEventListener("focusin", () => this.layout())
+    el.addEventListener("focusout", ({ relatedTarget }) => {
+      if (el.contains(relatedTarget)) return
+      this.close()
+      this.rest()
+    })
     el.addEventListener("mousedown", (e) => e.target.closest(QUIET) && e.preventDefault())
     el.addEventListener("click", (e) => this.click(e))
     el.addEventListener("submit", (e) => this.submit(e))
@@ -93,6 +98,7 @@ export const LanternAgentPrompt = {
 
   destroyed() {
     this.close()
+    clearTimeout(this.resting)
     this.speech?.abort()
     this.speech = null
     this.sizes.disconnect()
@@ -184,16 +190,26 @@ export const LanternAgentPrompt = {
     this.suggest()
   },
 
+  // `sm` gets small again after the press that took the focus, or what is pressed would move away.
+  rest() {
+    clearTimeout(this.resting)
+    this.resting = setTimeout(() => (document.querySelector(":active") ? this.rest() : this.layout()), 200)
+  },
+
   // The text moves over the buttons when it does not fit between them, and grows.
   layout() {
     const { field, box } = this
     const row = box.parentElement
+    const tools = row.querySelector(".lui-agent-prompt-tools")
+    const used = field.value !== "" || this.files().length > 0 || this.el.contains(document.activeElement)
+    const small = this.el.dataset.size === "sm" && tools
+    if (tools) tools.hidden = small && !used
     const text = box.querySelector("span")
     text.textContent = field.value
     row.removeAttribute("data-wide") // in two rows the tools are wider
     const beside = [...row.children].reduce((sum, el) => (el === box ? sum : sum + el.offsetWidth + 4), 0)
     const room = row.clientWidth - beside
-    const wide = this.el.dataset.size === "lg" || field.value.includes("\n") || text.offsetWidth + 8 > room
+    const wide = this.el.dataset.size === "lg" || (small && used) || field.value.includes("\n") || text.offsetWidth + 8 > room
     row.toggleAttribute("data-wide", wide || room < NARROW)
     field.style.height = 0
     field.style.height = `${field.scrollHeight}px`
