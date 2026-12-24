@@ -95,6 +95,7 @@ All notable changes to this project are documented here. The format follows
 - `modal`: `size`, `description` and `:footer`. `alert_dialog`: fields of your own.
 - `nav_item`: an icon of your own, a second line, a mark at the end, and a color for the badge. `app_shell`: `toggle_key` folds the sidebar.
 - `pagination`: `variant="simple"`. `collapsible`: `variant="quiet"`. `diff_viewer`: `patch` takes the changes of a file as Git writes them.
+- Agent: `agent_ask` and `approval_card`: `undo` is a button beside the line that an answer leaves, and a long line wraps.
 - Agent: `agent_ask` can answer with one press, ask for a reason and show details. `prompt_bar`: `draft` keeps a text for each chat. `code_block`: `numbers`, `open` and `download`. `search`: groups, and several choices.
 - Agent: `loading_state` shows the command that runs and when it was last heard.
 - `message_scroller`: `on_earlier` loads older messages at the top.

@@ -52,6 +52,7 @@ A form with one question.
 - `submit_reason` (:string) — Asks for a reason with the main answer: the hint in its field.
 - `title` (:string, required) — The question.
 - `type` (:string, values: approve, yes_no, choice, choices, text, secret, file, default "approve") — How it is answered.
+- `undo` (:string) — Text of a button after the `note` of `done` that takes the answer back, if you can.
 - `upload` ({:struct, Phoenix.LiveView.UploadConfig}) — For `file`: `@uploads.name`.
 - `variant` (:string, values: card, plain, default "card") — `plain` has no card, for inside a row or a panel.
 - `waiting_since` (:any) — A `DateTime`.
@@ -134,6 +135,7 @@ A card with a page for each question.
 - `on_submit` (:any) — Event or `JS` command that gets the answers.
 - `rest` (:global) — HTML and `phx-*` attributes.
 - `submit_label` (:string) — Text of the button on the last page.
+- `undo` (:string) — Text of a button after `done` that takes the answers back, if you can.
 Slots:
 - `:page` — One question.
   - `id` — Says which question it is, also when the list changes.

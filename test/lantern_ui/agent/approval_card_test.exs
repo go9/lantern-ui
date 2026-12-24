@@ -17,6 +17,7 @@ defmodule LanternUI.Agent.ApprovalCardTest do
       on_submit={@on_submit}
       on_dismiss={@on_dismiss}
       done={@done}
+      undo={@undo}
       submit_label={nil}
       class={nil}
     >
@@ -30,7 +31,13 @@ defmodule LanternUI.Agent.ApprovalCardTest do
   defp card_html(assigns \\ []) do
     render(
       &card/1,
-      Enum.into(assigns, %{on_submit: "answer", on_dismiss: nil, done: nil, pages: [1, 2, 3]})
+      Enum.into(assigns, %{
+        on_submit: "answer",
+        on_dismiss: nil,
+        done: nil,
+        undo: nil,
+        pages: [1, 2, 3]
+      })
     )
   end
 
@@ -65,6 +72,15 @@ defmodule LanternUI.Agent.ApprovalCardTest do
   end
 
   defp checked(html), do: html |> Floki.find("input[checked]") |> Floki.attribute("value")
+
+  test "answers can be taken back once they are sent" do
+    undo = ~s(button[type=submit][name=action][value=undo])
+    assert card_html(done: "Sent", undo: "Undo") |> Floki.find(undo) |> Floki.text() =~ "Undo"
+    assert card_html(done: "Sent") |> Floki.find(undo) == []
+    assert card_html(undo: "Undo") |> Floki.find(undo) == []
+    # Without a form there is nothing to send it with.
+    assert card_html(done: "Sent", undo: "Undo", on_submit: nil) |> Floki.find(undo) == []
+  end
 
   test "all pages are in the document, each named by its question, and the first one shows" do
     html = card_html()

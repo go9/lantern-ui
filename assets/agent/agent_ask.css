@@ -4,7 +4,7 @@
 .lui-agent-ask :is(h3, p) { margin: 0; }
 .lui-agent-ask-main { display: flex; flex: 1; flex-direction: column; gap: 0.75rem; min-width: 0; padding: 0.75rem 0 0.75rem 0.875rem; }
 .lui-agent-ask-main:last-child { padding-inline-end: 0.875rem; }
-.lui-agent-ask-main > div:first-child { display: grid; gap: 0.25rem; }
+.lui-agent-ask-main > div:first-child:not(.lui-agent-ask-foot) { display: grid; gap: 0.25rem; }
 .lui-agent-ask h3 { font-size: var(--lui-agent-text-lg); font-weight: 500; line-height: 1.375; }
 .lui-agent-ask-main > div:first-child > p { font-size: var(--lui-agent-text-sm); line-height: 1.625; color: var(--lantern-fg-muted); }
 .lui-agent-ask-answer { min-width: 0; font-size: var(--lui-agent-text); }
@@ -18,6 +18,7 @@
 .lui-agent-ask-answer > input[type="file"]:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: 2px; border-radius: var(--lantern-radius-md); }
 
 .lui-agent-ask-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; min-height: 1.6875rem; margin: auto 0 0 -0.125rem; }
+.lui-agent-ask-foot > p { min-width: 0; }
 .lui-agent-ask-foot > p:empty { display: none; }
 .lui-agent-ask-foot .lui-btn { font-size: var(--lui-agent-text-sm); }
 .lui-agent-ask-foot .lui-btn[data-variant="ghost"] { padding-inline: 0.625rem; color: var(--lantern-fg-muted); }
