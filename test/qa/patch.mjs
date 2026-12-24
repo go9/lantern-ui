@@ -298,6 +298,23 @@ const components = {
       ].join(),
     selected: "kept,One,",
   },
+  carousel: {
+    open: async (page) => {
+      await page.click("#carousel [data-to]:nth-child(2)")
+      await settle()
+      await page.evaluate(() => scrollTo(0, 0))
+      await settle()
+    },
+    panel: "#carousel .lui-carousel-marks",
+    // The clock must be the same one, not a new one, and still wait while nobody sees it.
+    selection: () => {
+      const clock = document.getAnimations().find((a) => a.animationName === "lui-carousel-clock")
+      window.clock ??= clock
+      const at = [...document.querySelectorAll("#carousel [data-to]")].findIndex((el) => el.ariaCurrent)
+      return [at, clock === window.clock, clock?.playState].join()
+    },
+    selected: "1,true,paused",
+  },
 }
 
 const state = async (page, { panel, selection }) => ({

@@ -14,6 +14,7 @@ const TAKES_ARROWS = "input, textarea, select, [contenteditable], [role=tablist]
 export const LanternCarousel = {
   mounted() {
     this.row = this.el.querySelector(".lui-carousel-row")
+    this.clock = this.el.querySelector(".lui-carousel-marks")
     this.sync = () => this.show()
     this.onClick = (e) => {
       const button = e.target.closest(".lui-carousel-nav [data-dir]")
@@ -28,9 +29,9 @@ export const LanternCarousel = {
       this.to(this.at + (this.places().rtl ? -step : step))
     }
     this.onEnd = (e) => e.target.closest("[data-to]") && this.to((this.at + 1) % this.row.children.length)
-    this.onTouch = (e) => this.el.toggleAttribute("data-held", e.touches.length > 0)
+    this.onTouch = (e) => this.clock?.toggleAttribute("data-held", e.touches.length > 0)
     this.onDrag = (e) => this.drag(e)
-    this.onSeen = ([{ isIntersecting }]) => this.el.toggleAttribute("data-away", !isIntersecting)
+    this.onSeen = ([{ isIntersecting }]) => this.clock.toggleAttribute("data-away", !isIntersecting)
     this.onFocus = (e) => e.target.matches(":focus-visible") && this.reveal(e.target)
     this.el.addEventListener("click", this.onClick)
     this.el.addEventListener("keydown", this.onKey)
@@ -42,7 +43,7 @@ export const LanternCarousel = {
     this.sizes = new ResizeObserver(this.sync)
     this.sizes.observe(this.row)
     this.seen = new IntersectionObserver(this.onSeen, { threshold: 0.5 })
-    if (this.marks().length) this.seen.observe(this.row)
+    if (this.clock) this.seen.observe(this.row)
     this.show()
   },
 
