@@ -45,7 +45,8 @@ Every page is `<Layouts.app>` around one `<.page_shell>`, which has the title, t
 | files | `file_upload` | `live_file_input` with your own drop area |
 | a short task over the page | `modal` | `sheet`, which is for reading beside the page |
 | "are you sure?" | `alert_dialog` | `modal`; `data-confirm` is enough for what can be undone |
-| "it worked" | `LanternUI.send_toast/3`, or a flash when you leave the page | an `alert` in the page |
+| "it worked" in a form that stays open | `settings_form`, or `saved` of its `button` | a toast as well |
+| "it worked" anywhere else | `LanternUI.send_toast/3`, or a flash when you leave the page | an `alert` in the page |
 | something is wrong on this page | `alert color="danger"`, `empty_state kind="error"` | a toast, which goes away |
 | nothing to show | `empty_state` with `kind` | a sentence in grey |
 | content that loads | `skeleton` of about its size | `loading`, which is for inside a control |
