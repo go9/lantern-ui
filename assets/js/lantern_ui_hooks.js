@@ -607,6 +607,12 @@ function onAnswer(hook, list, mark) {
 }
 
 const LanternRelativeTime = lazyHook(() => import("./hooks/relative_time.js").then((m) => m.LanternRelativeTime))
+// diagram/1: the app gives the function that turns the text into an SVG, and loads its library in it.
+let diagramRenderer = null
+export const setDiagramRenderer = (render) => {
+  diagramRenderer = render
+}
+const LanternDiagram = lazyHook(() => import("./hooks/diagram.js").then((m) => ({ ...m.LanternDiagram, renderer: () => diagramRenderer })))
 const LanternCopy = lazyHook(() => import("./hooks/copy_button.js").then((m) => m.LanternCopy))
 const LanternSecret = lazyHook(() => import("./hooks/copy_button.js").then((m) => m.LanternSecret))
 const LanternRowTree = lazyHook(() => import("./hooks/row_tree.js").then((m) => m.LanternRowTree))
@@ -1192,6 +1198,8 @@ const LanternTheme = {
 
     if (density) html.setAttribute("data-lantern-density", density)
     else html.removeAttribute("data-lantern-density")
+    // For what draws with the colours, such as diagram/1.
+    window.dispatchEvent(new Event("lantern:theme"))
   },
 
   updated() {
@@ -2323,6 +2331,7 @@ export const Hooks = {
   LanternTree,
   LanternMoney,
   LanternRelativeTime,
+  LanternDiagram,
   LanternCopy,
   LanternSecret,
   LanternSecretDialog,
@@ -2368,6 +2377,7 @@ export {
   LanternTree,
   LanternMoney,
   LanternRelativeTime,
+  LanternDiagram,
   LanternCopy,
   LanternSecret,
   LanternSecretDialog,
