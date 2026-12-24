@@ -1143,9 +1143,9 @@ defmodule LanternUI.Components.DataTable do
             node={@tree[id(row, @row_id)]}
           >
             {render_slot(col, row)}
-            <.stacked slot={@stacked} row={row} />
+            <.stacked stacked={@stacked} row={row} />
           </.tree_cell>
-          <.stacked :if={i == @main && !@tree} slot={@stacked} row={row} /><.row_link
+          <.stacked :if={i == @main && !@tree} stacked={@stacked} row={row} /><.row_link
             :if={i == @main && link(row, @row_navigate, @row_patch)}
             navigate={call(@row_navigate, row)}
             patch={call(@row_patch, row)}
@@ -1250,7 +1250,7 @@ defmodule LanternUI.Components.DataTable do
 
   defp stacked(assigns) do
     ~H"""
-    <div :if={@slot != []} class="lui-dt-stacked">{render_slot(@slot, @row)}</div>
+    <div :if={@stacked != []} class="lui-dt-stacked">{render_slot(@stacked, @row)}</div>
     """
   end
 

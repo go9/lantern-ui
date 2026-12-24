@@ -161,7 +161,7 @@ defmodule LanternUI.Agent.SidebarNav do
         </div>
         <Parts.glide :if={@item != []} id={"#{@id}-items"}>
           <ul>
-            <.row :for={item <- @item} row={item} />
+            <.row :for={item <- @item} row={item} item={@item} />
           </ul>
         </Parts.glide>
         <div
@@ -214,7 +214,12 @@ defmodule LanternUI.Agent.SidebarNav do
           <Parts.reveal id={"#{@id}-fold"} open={true}>
             <Parts.glide id={"#{@id}-rows"}>
               <ul :if={@list == []}>
-                <.row :for={{chat, i} <- Enum.with_index(@chat)} :key={chat[:id] || i} row={chat} />
+                <.row
+                  :for={{chat, i} <- Enum.with_index(@chat)}
+                  :key={chat[:id] || i}
+                  row={chat}
+                  chat={@chat}
+                />
               </ul>
               {render_slot(@list)}
             </Parts.glide>
@@ -236,6 +241,9 @@ defmodule LanternUI.Agent.SidebarNav do
   end
 
   attr(:row, :map, required: true)
+  # Not drawn: LiveView looks up by the slot's own name whether what is inside it changed.
+  attr(:item, :list, default: nil)
+  attr(:chat, :list, default: nil)
 
   defp row(assigns) do
     assigns = assign(assigns, :to, Parts.link_to(assigns.row) |> Keyword.drop([:target, :rel]))
@@ -249,7 +257,7 @@ defmodule LanternUI.Agent.SidebarNav do
           aria-current={@row[:active] && "page"}
           data-active={@row[:active]}
           data-glide-row
-        ><.row_text row={@row} /></.link>
+        ><.row_text row={@row} item={@item} chat={@chat} /></.link>
       <% else %>
         <button
           type="button"
@@ -258,13 +266,15 @@ defmodule LanternUI.Agent.SidebarNav do
           aria-current={@row[:active] && "true"}
           data-active={@row[:active]}
           data-glide-row
-        ><.row_text row={@row} /></button>
+        ><.row_text row={@row} item={@item} chat={@chat} /></button>
       <% end %>
     </li>
     """
   end
 
   attr(:row, :map, required: true)
+  attr(:item, :list, required: true)
+  attr(:chat, :list, required: true)
 
   defp row_text(assigns) do
     ~H"""

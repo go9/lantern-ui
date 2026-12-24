@@ -361,13 +361,13 @@ defmodule LanternUI.Components.Select do
               <%= for {group, options} <- grouped(@options) do %>
                 <div :if={group} class="lui-select-group" role="group" aria-label={group}>
                   <div class="lui-select-group-label" aria-hidden="true">{group}</div>
-                  <.rich_option :for={option <- options} option={option} slot={@option} ref={@id} />
+                  <.rich_option :for={option <- options} item={option} option={@option} ref={@id} />
                 </div>
                 <.rich_option
                   :for={option <- options}
                   :if={!group}
-                  option={option}
-                  slot={@option}
+                  item={option}
+                  option={@option}
                   ref={@id}
                 />
               <% end %>
@@ -385,21 +385,21 @@ defmodule LanternUI.Components.Select do
   defp rich_option(assigns) do
     ~H"""
     <div
-      id={@option.id || "select:#{@ref}-select:option:#{@option.value}"}
+      id={@item.id || "select:#{@ref}-select:option:#{@item.value}"}
       class="lui-select-option"
       role="option"
       data-scope="select"
       data-part="item"
-      data-value={@option.value}
-      data-label={@slot != [] && @option.label}
-      data-keywords={@option.keywords}
-      data-description={@option[:description]}
-      aria-selected={to_string(@option.selected)}
+      data-value={@item.value}
+      data-label={@option != [] && @item.label}
+      data-keywords={@item.keywords}
+      data-description={@item[:description]}
+      aria-selected={to_string(@item.selected)}
     >
-      <%= if @slot == [] do %>
-        {@option.label}
+      <%= if @option == [] do %>
+        {@item.label}
       <% else %>
-        <span class="lui-select-custom">{render_slot(@slot, @option)}</span>
+        <span class="lui-select-custom">{render_slot(@option, @item)}</span>
       <% end %>
     </div>
     """
