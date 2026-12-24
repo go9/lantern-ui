@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Eval runner (flicker #3415 step 1, #3442 round 2).
+# Eval runner.
 #
 # For each <task> x <cond> x <rep> combo: fresh lantern-demo checkout at
 # eval/demo-pin.txt, run the model via `claude -p`, collect changed files,

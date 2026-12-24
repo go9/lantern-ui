@@ -1,4 +1,4 @@
-// Real-browser floating-panel matrix (flicker #3480). Opens every floating
+// Real-browser floating-panel matrix. Opens every floating
 // component inside every hostile layout context at 1440 and 390 wide, with
 // real mouse/keyboard events, and asserts the open panel is
 //   - anchored to its trigger (flipped/shifted, not stranded), and

@@ -132,7 +132,7 @@ defmodule LanternUI.ARIAConformanceTest do
   # runtime (lantern_ui_hooks.js:350,360,855,867,983). `aria-activedescendant`
   # is deliberately absent: this library uses roving DOM focus, a legitimate
   # APG pattern (hooks call opts[...].focus()). Do not "fix" that into
-  # activedescendant — see flicker #945.
+  # activedescendant.
   @hook_owned ["aria-expanded"]
 
   describe "conformant today (regression guard)" do
@@ -312,7 +312,7 @@ defmodule LanternUI.ARIAConformanceTest do
       # that highlight.
       render(fn assigns ->
         ~H"""
-        <Command.command id="cmd-k" label="Search flicker">
+        <Command.command id="cmd-k" label="Search Acme">
           <Command.command_group label="Tickets">
             <Command.command_item value="t-1">Fix the proxy</Command.command_item>
             <Command.command_item value="t-2">Rotate the key</Command.command_item>
@@ -794,9 +794,9 @@ defmodule LanternUI.ARIAConformanceTest do
     end
   end
 
-  describe "defect list (#945) — regenerated mechanically, not by hand" do
+  describe "defect list — regenerated mechanically, not by hand" do
     test "select: trigger controls the listbox; the zag hook owns the idref at runtime" do
-      # Promoted from the defect list by the Zag prototype (flicker #3416):
+      # Promoted from the defect list by the Zag prototype:
       # `getTriggerProps` wires `aria-controls` to the content id on mount
       # and owns `aria-selected` on the options after that, so both are
       # declared hook-owned. The server still renders the initial selected

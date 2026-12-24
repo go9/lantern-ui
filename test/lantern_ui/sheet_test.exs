@@ -10,7 +10,7 @@ defmodule LanternUI.SheetTest do
     fun.(Map.put(assigns, :__changed__, nil)) |> rendered_to_string()
   end
 
-  test "anatomy nodes carry Zag's ids so a LiveView morph keeps them (flicker #3453)" do
+  test "anatomy nodes carry Zag's ids so a LiveView morph keeps them" do
     html =
       render(fn assigns ->
         ~H"""

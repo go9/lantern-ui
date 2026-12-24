@@ -59,6 +59,8 @@ defmodule LanternUI.MixProject do
   defp docs do
     [
       main: "readme",
+      # Its one-line summaries link to functions from the wrong page. The sidebar lists every module.
+      api_reference: false,
       logo: "docs/images/logo.svg",
       assets: %{"docs/images" => "docs/images"},
       extras: ["README.md", "CHANGELOG.md", "LICENSE" | Path.wildcard("docs/*.md")],

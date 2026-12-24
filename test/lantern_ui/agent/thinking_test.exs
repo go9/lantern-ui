@@ -154,6 +154,20 @@ defmodule LanternUI.Agent.ThinkingTest do
     assert Floki.find(html, "p") == []
   end
 
+  test "an address that is not the web, a mail or a path stays text, as in a citation" do
+    html =
+      render(fn assigns ->
+        ~H"""
+        <Thinking.thinking id="t" variant="search">
+          <:step href="example.com:8080/a">Cones</:step>
+        </Thinking.thinking>
+        """
+      end)
+
+    assert Floki.find(html, "li a") == []
+    assert html |> Floki.find("li div.lui-agent-step") |> Floki.text() =~ "Cones"
+  end
+
   test "search shows the query, links to the pages and says how many are left out" do
     html =
       render(fn assigns ->

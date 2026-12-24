@@ -1,6 +1,6 @@
 defmodule LanternUI.ZagWidgetsTest do
   @moduledoc """
-  Zag-driven widget rollout A (flicker #3416, step 2, PR A + PR B).
+  Zag-driven widget rollout A.
 
   Accordion and tabs render Zag anatomy (`data-scope` + `data-part`) under the
   unchanged public attrs and `lui-*` styling, with `data-zag` marking roots

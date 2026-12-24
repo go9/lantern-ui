@@ -24,7 +24,7 @@ defmodule LanternUI.AlertDialogTest do
     end)
   end
 
-  test "anatomy nodes carry Zag's ids so a LiveView morph keeps them (flicker #3453)" do
+  test "anatomy nodes carry Zag's ids so a LiveView morph keeps them" do
     html = dialog_html()
 
     for part <- ~w(backdrop positioner content) do

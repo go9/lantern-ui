@@ -1,4 +1,4 @@
-// Shared mount harness for the Zag widget tests (flicker #3416, step 2).
+// Shared mount harness for the Zag widget tests.
 //
 // Same approach as `zag_select_hook_test.mjs`: import the Zag source module
 // directly (bare `@zag-js/*` specifiers resolve from `node_modules`) and

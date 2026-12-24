@@ -53,7 +53,7 @@ defmodule LanternUI.QA.RecipePagesLive do
       style="background: var(--lantern-surface); color: var(--lantern-fg); font-family: var(--lantern-font); min-height: 100vh;"
     >
       <.app_shell id="recipe-shell" compact nav_label="Main">
-        <:brand>Flicker</:brand>
+        <:brand>Acme</:brand>
         <:header>
           <.breadcrumb aria_label="Breadcrumb">
             <:item :if={@page in ~w(detail settings)} navigate="/recipe_pages">Projects</:item>
@@ -95,7 +95,7 @@ defmodule LanternUI.QA.RecipePagesLive do
       </.index_toolbar>
       <.skeleton :if={@state == "loading"} label="Loading projects" style="height: 10rem" />
       <.empty_state :if={@state == "empty"} kind="first_use" title="No projects yet">
-        Connect a repository and Flicker starts indexing it.
+        Connect a repository and Acme starts indexing it.
         <:actions><.button size="sm" variant="solid">New project</.button></:actions>
       </.empty_state>
       <.empty_state :if={@state == "nomatch"} kind="no_match" title="No projects match">
@@ -179,7 +179,7 @@ defmodule LanternUI.QA.RecipePagesLive do
           for={@form}
           dirty={@dirty}
           title="Project"
-          description="How this project appears across Flicker."
+          description="How this project appears across Acme."
           phx-change="noop"
           phx-submit="noop"
         >

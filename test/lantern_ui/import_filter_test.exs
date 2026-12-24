@@ -24,7 +24,7 @@ defmodule LanternUI.ImportFilterTest do
     assert compiles?("use LanternUI, except: [icon: 1]", "button(assigns)")
   end
 
-  test "except: [icon: 1, translate_error: 1] drops both (the flicker case)" do
+  test "except: [icon: 1, translate_error: 1] drops both (an app with its own)" do
     refute compiles?(
              "use LanternUI, except: [icon: 1, translate_error: 1]",
              "translate_error(assigns)"
