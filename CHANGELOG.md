@@ -71,6 +71,7 @@ All notable changes to this project are documented here. The format follows
 - `mix lantern.gen.page` writes a page to start from, with a test: a list, a detail page, settings or a dashboard.
 - `mix lantern.inventory` lists the components of your app and those of Lantern in `COMPONENTS.md`, and prints one in full. `--check` is for CI.
 - `mix lantern.lint` finds a title that is there twice, a card in a card, two solid buttons in one view, a form without an `id`, and a click that only shows or hides something.
+- Agent: `agent_ask` and `approval_card`: `undo` is a button beside the line that an answer leaves, and a long line wraps.
 
 ### Changed
 - `button`: `color` shows in every variant. An `outline` or `ghost` `danger` button has red text, and the outline a red border; it looked like a neutral one.

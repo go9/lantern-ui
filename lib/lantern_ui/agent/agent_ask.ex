@@ -5,7 +5,7 @@ defmodule LanternUI.Agent.AgentAsk do
   """
   use Phoenix.Component
 
-  import LanternUI.Agent.ApprovalCard, only: [choices: 1]
+  import LanternUI.Agent.ApprovalCard, only: [choices: 1, undo: 1]
   import LanternUI.Agent.Text, only: [pill: 1, shimmer: 1]
   import LanternUI.Components.Button
   import LanternUI.Components.Collapsible
@@ -55,7 +55,20 @@ defmodule LanternUI.Agent.AgentAsk do
       </.agent_ask>
 
   With `state="working"` the buttons give way to the `note`, and with `state="done"` the
-  `note` turns green and the fields are gone.
+  `note` turns green and the fields are gone. In a chat or a list let `plain` fold to that one
+  line. `undo` is a button to take the answer back, which sends `"action"` as `"undo"`. Give it
+  only while your server can:
+
+      <.agent_ask
+        id="sort"
+        variant="plain"
+        type="text"
+        title="Should the table keep its order in the URL?"
+        state={@ask.state}
+        note={@ask.answer && "You answered: \#{@ask.answer}"}
+        undo={@ask.undo? && "Undo"}
+        on_submit={JS.push("answer", value: %{id: @ask.id})}
+      />
 
   An `:action` stands after the other buttons. As a submit button with the name `action` it puts
   the question off: the form then sends it with the answer so far, which does not count:
@@ -180,6 +193,11 @@ defmodule LanternUI.Agent.AgentAsk do
   attr(:note, :string,
     default: nil,
     doc: "What goes on or what was done. Screen readers hear it."
+  )
+
+  attr(:undo, :string,
+    default: nil,
+    doc: "Text of a button after the `note` of `done` that takes the answer back, if you can."
   )
 
   attr(:submit, :string, default: nil, doc: "Text of the main button.")
@@ -307,6 +325,7 @@ defmodule LanternUI.Agent.AgentAsk do
               <.icon name="check" />{@note || Shared.translate("Done")}
             </.pill>
           </p>
+          <.undo :if={@state == "done" && @undo} label={@undo} />
           {if @state == "waiting", do: actions(assigns)}
         </div>
       </div>

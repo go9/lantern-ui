@@ -162,6 +162,20 @@ defmodule LanternUI.Agent.AgentAskTest do
              "Answered: Keep"
   end
 
+  test "an answer can be taken back while the app gives the words for it" do
+    undo = {"action", "undo", "Take it back"}
+    assert buttons(html(state: "done", undo: "Take it back")) == [undo]
+
+    assert buttons(html(variant: "plain", type: "text", state: "done", undo: "Take it back")) == [
+             undo
+           ]
+
+    assert buttons(html(state: "done", undo: nil)) == []
+
+    for state <- ~w(waiting working),
+        do: refute(undo in buttons(html(state: state, undo: "Take it back")))
+  end
+
   test "the recommended option is marked and not picked" do
     html = html(type: "choice", options: ["A", "B"], recommended: "B")
     assert html |> Floki.find("label") |> List.last() |> Floki.text() =~ "Recommended"
