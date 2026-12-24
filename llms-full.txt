@@ -966,7 +966,7 @@ Add a step when the agent takes it, and set `state="done"` at the end.
 Slots:
 - `:icon` — Replaces the sign before the label.
 - `:step` — One step.
-  - `state` — Without it the last one is `working` until all is done, and the others are `done`.
+  - `state` — Without it the last one is as the whole: `working`, `done` or `failed`.
   - `detail` — A file, a site or a result, in grey after the text.
   - `href` — Makes the step a link.
   - `image` — URL of a site's icon, for `search`.

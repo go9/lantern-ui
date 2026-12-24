@@ -113,7 +113,8 @@ defmodule LanternUI.Agent.Thinking do
   slot :step, doc: "One step. Its text is what was done." do
     attr(:state, :string,
       values: ~w(working done failed),
-      doc: "Without it the last one is `working` until all is done, and the others are `done`."
+      doc:
+        "Without it the last one is as the whole: `working`, `done` or `failed`. The others are `done`."
     )
 
     attr(:detail, :string, doc: "A file, a site or a result, in grey after the text.")
@@ -132,6 +133,9 @@ defmodule LanternUI.Agent.Thinking do
       !working? and
         (assigns.state == "failed" or match?(%{state: "failed"}, List.last(assigns.step)))
 
+    last =
+      if working?, do: "working", else: if(assigns.state == "failed", do: "failed", else: "done")
+
     assigns =
       assigns
       |> Shared.put_id(assigns.id, "thinking")
@@ -144,7 +148,7 @@ defmodule LanternUI.Agent.Thinking do
         :label,
         assigns.label || Shared.translate(if(working?, do: "Thinking", else: "Thought"))
       )
-      |> assign(:steps, steps(assigns.step, working?))
+      |> assign(:steps, steps(assigns.step, last))
 
     ~H"""
     <div
@@ -222,11 +226,11 @@ defmodule LanternUI.Agent.Thinking do
     """
   end
 
-  defp steps(steps, working?) do
-    last = length(steps) - 1
+  defp steps(steps, last) do
+    count = length(steps)
 
-    for {step, i} <- Enum.with_index(steps) do
-      {step, step[:state] || if(working? and i == last, do: "working", else: "done"), i}
+    for {step, i} <- Enum.with_index(steps, 1) do
+      {step, step[:state] || if(i == count, do: last, else: "done"), i - 1}
     end
   end
 

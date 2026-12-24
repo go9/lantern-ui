@@ -71,6 +71,13 @@ defmodule LanternUI.Agent.ThinkingTest do
     end
   end
 
+  test "a step without a state is where the run stopped when it is the last" do
+    for {state, sign} <- [{"working", "working"}, {"failed", "failed"}, {"done", "done"}] do
+      html = steps_html(state: state)
+      assert Floki.attribute(html, "li", "data-state") == ["done", sign]
+    end
+  end
+
   test "open overrules the state" do
     refute open?(steps_html(open: false))
     assert open?(steps_html(state: "done", open: true))
