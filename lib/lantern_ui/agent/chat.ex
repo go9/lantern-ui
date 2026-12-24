@@ -29,7 +29,7 @@ defmodule LanternUI.Agent.Chat do
           {m.text}
         </.chat_message>
         <:composer>
-          <.prompt_bar id="prompt" on_send="send" />
+          <.prompt_bar id="prompt" size="sm" on_send="send" />
         </:composer>
       </.chat>
   """

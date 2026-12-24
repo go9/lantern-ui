@@ -1,7 +1,7 @@
 defmodule LanternUI.QA.PromptBarLive do
   @moduledoc false
   # Host page for prompt_bar.mjs. `?delay=700` makes the event slow, `?late=700` its answer,
-  # `?upload=120` each part of a file, which without `auto_upload` is `?manual`. `?plain` leaves out the upload and `on_change`. What
+  # `?upload=120` each part of a file, which without `auto_upload` is `?manual`. `?plain` leaves out the upload and `on_change`, `?size=sm` is the small one. What
   # arrived is kept outside of the LiveView, as in a database.
   use Phoenix.LiveView
   use LanternUI
@@ -27,7 +27,7 @@ defmodule LanternUI.QA.PromptBarLive do
     {:ok,
      socket
      |> assign(page: params["page"], delay: delay, late: late, plain: params["plain"] != nil)
-     |> assign(value: nil, error: nil, typed: nil, streaming: false)
+     |> assign(size: params["size"], value: nil, error: nil, typed: nil, streaming: false)
      |> assign(sources: ~w(Sales Sonar Mail), model: "450")
      |> arrived()
      |> allow_upload(:files,
@@ -78,11 +78,13 @@ defmodule LanternUI.QA.PromptBarLive do
       {to || "none"}
     </button>
     <button :for={to <- ["Sales Mail", "Mail"]} phx-click="sources" phx-value-to={to}>{to}</button>
+    <button id="elsewhere">Elsewhere</button>
     <output id="got">{@got}</output>
     <output id="typed">{@typed}</output>
     <main style="padding: 20rem 1rem 1rem">
       <.prompt_bar
         id="p"
+        size={@size}
         on_send="send"
         on_change={!@plain && "typed"}
         upload={!@plain && @uploads.files}
