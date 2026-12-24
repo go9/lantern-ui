@@ -1,0 +1,53 @@
+<.page_shell
+  id="template-page"
+  title={@template.name}
+  breadcrumbs={[%{label: "Templates", navigate: "/templates"}]}
+>
+  <.form for={@template_form} id="template-form" phx-change="validate" phx-submit="save">
+    <.detail_layout>
+      <div id="editor" style="scroll-margin-top: 8rem;">
+        <.textarea
+          field={@template_form[:text]}
+          name={@version && "version"}
+          value={@version && @version.text}
+          label={if @version, do: "Version #{@version.number}, only to read", else: "Text"}
+          readonly={@version != nil}
+          draft={if !@version, do: "template-welcome-#{hd(@versions).number}"}
+          rows={16}
+          max_rows={1000}
+        />
+      </div>
+      <:rail>
+        <.page_section id="settings" title="Settings">
+          <.form_group>
+            <.input field={@template_form[:subject]} label="Subject" />
+            <.select
+              field={@template_form[:audience]}
+              label="Send to"
+              options={["New customers", "Everyone"]}
+            />
+          </.form_group>
+          <.button
+            variant="solid"
+            data-confirm={
+              @version && "Version #{@version.number} replaces the text you have now. Go on?"
+            }
+          >
+            {if @version, do: "Use version #{@version.number}", else: "Save"}
+          </.button>
+        </.page_section>
+        <.navlist heading="Versions">
+          <.navlink patch="/templates/welcome#editor" active={!@version}>Your text</.navlink>
+          <.navlink
+            :for={version <- @versions}
+            patch={"/templates/welcome?version=#{version.number}#editor"}
+            active={version == @version}
+          >
+            Version {version.number}
+            <.relative_time datetime={version.saved_at} format="date" />
+          </.navlink>
+        </.navlist>
+      </:rail>
+    </.detail_layout>
+  </.form>
+</.page_shell>

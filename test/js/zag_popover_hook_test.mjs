@@ -105,6 +105,25 @@ test("modal popover keeps Tab focus inside the open panel", async () => {
   assert.equal(document.activeElement.id, first.id)
 })
 
+test("a patch that moves the open popover leaves the focus where it was", async () => {
+  const { el, component, document, patch } = mount(fixture())
+  const move = () => patch(() => document.body.append(el))
+  await sleep()
+
+  el.querySelector('[data-part="trigger"] button').click()
+  await waitFor(() => component().api.open === true)
+  await sleep(80)
+  el.querySelector("#panel-last").focus()
+  move()
+  assert.equal(document.activeElement.id, "panel-last")
+
+  // Closed again, it takes nothing.
+  await dismissOutside(document, () => component().api.open)
+  document.activeElement.blur()
+  move()
+  assert.equal(document.activeElement, document.body)
+})
+
 test("client mode: outside pointerdown dismisses the panel", async () => {
   const { el, component, document } = mount(fixture())
   await sleep()

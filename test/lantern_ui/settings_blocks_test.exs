@@ -48,6 +48,9 @@ defmodule LanternUI.SettingsBlocksTest do
 
     assert Floki.attribute(clean, "button[type=submit]", "disabled") == ["disabled"]
     assert Floki.attribute(dirty, "button[type=submit]", "disabled") == []
+    assert Floki.attribute(clean, "button:not([hidden])", "aria-disabled") == ["true"]
+    assert Floki.attribute(clean, "button:not([hidden])", "data-saved") == ["true"]
+    assert Floki.attribute(dirty, "button", "data-saved") == ["false"]
     assert text(clean, "[role=status]") == ""
     assert text(dirty, "[role=status]") == "Unsaved changes"
   end
