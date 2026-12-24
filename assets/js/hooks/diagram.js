@@ -8,15 +8,25 @@ const TOKENS = { surface: "surface", fg: "fg", fgMuted: "fg-muted", border: "bor
 let canvas
 
 // Each token as `#rrggbb` over the surface, as renderers such as Mermaid only read hex or rgb.
-// Without a canvas (no browser) the values stay as CSS gives them.
+// A token is read as the colour the browser computes for it, so `light-dark()` and `var()` in a
+// theme resolve; a canvas cannot read them and would keep the colour before. Without a canvas
+// (no browser) the values stay as CSS gives them.
 export function themeOf(el) {
   const style = getComputedStyle(el)
   if (canvas === undefined) canvas = document.createElement("canvas").getContext?.("2d", { willReadFrequently: true }) ?? null
   const ctx = canvas
   const colors = {}
   let rgb = [255, 255, 255]
+  const probe = document.createElement("span")
+  probe.hidden = true
+  el.append(probe)
   for (const [key, token] of Object.entries(TOKENS)) {
-    const value = style.getPropertyValue(`--lantern-${token}`).trim()
+    probe.style.color = ""
+    probe.style.color = `var(--lantern-${token})`
+    const raw = style.getPropertyValue(`--lantern-${token}`).trim()
+    const computed = raw && getComputedStyle(probe).color
+    // A DOM without CSS colours (jsdom) leaves `var()` unresolved: then the token as written.
+    const value = computed && !computed.includes("var(") ? computed : raw
     if (!ctx) {
       colors[key] = value
       continue
@@ -29,6 +39,7 @@ export function themeOf(el) {
     if (key === "surface") rgb = [r, g, b]
     colors[key] = `#${[r, g, b].map((n) => n.toString(16).padStart(2, "0")).join("")}`
   }
+  probe.remove()
   const dark = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255 < 0.5
   return { colors, dark, font: style.fontFamily }
 }
