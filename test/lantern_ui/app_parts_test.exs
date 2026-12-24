@@ -660,6 +660,10 @@ defmodule LanternUI.AppPartsTest do
     # `none` would take the list away from VoiceOver in Safari.
     assert css =~ ~r/:where\(ol\[data-steps\]\) \{[^}]*list-style-type: "";/
     assert css =~ ~r/ol\[data-steps\] > li::before \{[^}]*content: counter\(list-item\);/
+    assert css =~ ~r/ol\[data-steps\] > li \{[^}]*padding-inline-start: 2.9em;/
+
+    assert css =~
+             ~r/ol\[data-steps\] > li:not\(:last-child\)::after \{[^}]*border-inline-start: 1px/
   end
 
   test "prose code shows >= as two characters, and a table's header stands out" do
