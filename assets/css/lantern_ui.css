@@ -1862,6 +1862,8 @@ a.lui-settings-nav-item:hover { background: var(--lui-nav-fill, var(--lantern-su
   .lui-table-wrap, .lui-tabs-list {
     animation: lui-scroll-fade linear both;
     animation-timeline: scroll(self inline);
+    /* Never quite at its end: a finished fade stays when the row no longer scrolls. */
+    animation-range-end: calc(100% + 1px);
     mask-image: linear-gradient(to right, transparent, #000 var(--lui-fade-start),
       #000 calc(100% - var(--lui-fade-end)), transparent);
   }
@@ -1913,7 +1915,7 @@ a.lui-settings-nav-item:hover { background: var(--lui-nav-fill, var(--lantern-su
 
 /* ── Tabs ── */
 .lui-tabs-list { display: inline-flex; align-items: center; max-width: 100%; overflow-x: auto;
-  scrollbar-width: none; }
+  scrollbar-width: none; scroll-padding-inline: 2.5rem; }
 .lui-tabs-list[data-variant="segmented"] { background: var(--lantern-surface-sunken);
   border: 1px solid var(--lantern-border);
   border-radius: calc(var(--lantern-radius) + 1px); padding: 3px; gap: 2px; }
@@ -1935,6 +1937,9 @@ a.lui-settings-nav-item:hover { background: var(--lui-nav-fill, var(--lantern-su
 .lui-tab-active .lui-badge[data-color="neutral"] { color: color-mix(in oklab, var(--lantern-accent) 75%, var(--lantern-fg)); }
 .lui-tab-closable { flex: none; position: relative; display: inline-flex; height: 100%; }
 .lui-tabs-list[data-size] .lui-tab-closable > .lui-tab { padding-inline-end: 1.75rem; }
+/* Tabs whose name can end in … get narrower before the row scrolls. */
+.lui-tab-closable:has(> .lui-tab > span:not([class])) { flex-shrink: 1; min-width: 6rem; }
+.lui-tab-closable > .lui-tab:has(> span:not([class])) { flex: 1 1 auto; min-width: 0; }
 .lui-tab-closable > .lui-tab > span:not([class]) { overflow: hidden; max-width: 10rem; text-overflow: ellipsis; }
 .lui-tab-close { position: absolute; inset-inline-end: 0.125rem; inset-block: 0; margin-block: auto; }
 .lui-tab-close, .lui-tags button { display: grid; flex: none; place-items: center; width: 1.5rem; height: 1.5rem; padding: 0; border: 0; background: none; cursor: pointer;

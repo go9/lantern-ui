@@ -221,8 +221,15 @@ export const LanternZagTabs = createZagLiveHook({
       if (payload?.value !== undefined) applyValue(payload.value)
     })
 
-    showOpenTab(el)
+    // Runs once at the start, and when the row is shown or gets another width.
+    component.count = component.ownedTriggers().length
+    component.sizes = new ResizeObserver(() => showOpenTab(el))
+    component.sizes.observe(el)
     return component
+  },
+
+  destroy(_hook, tabs) {
+    tabs.sizes.disconnect()
   },
 
   update(hook, tabs) {
@@ -242,10 +249,11 @@ export const LanternZagTabs = createZagLiveHook({
     // Always re-render: a morph may have reset Zag-written attributes while
     // the machine holds newer client state.
     tabs.render()
-    if (now !== was) showOpenTab(el)
     el.removeAttribute("data-loading")
 
     const left = tabs.ownedTriggers()
+    if (now !== was || left.length !== tabs.count) showOpenTab(el)
+    tabs.count = left.length
     if (tabs.closing && left.length < tabs.closing.count) {
       ;(left[tabs.closing.index] ?? left.at(-1))?.focus()
       tabs.closing = null
