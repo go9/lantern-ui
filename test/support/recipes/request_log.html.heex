@@ -1,5 +1,5 @@
 <.page_shell id="requests-page" title="Requests">
-  <div style="display: flex; gap: 1rem; height: calc(100dvh - 8rem);">
+  <div style="display: flex; gap: 1rem; height: calc(100dvh - 8rem); container-type: inline-size;">
     <.data_table
       id="requests"
       rows={@requests}
@@ -9,12 +9,12 @@
       flush
       density="compact"
       search_field={:path}
-      row_patch={&"/requests?#{Plug.Conn.Query.encode(Map.put(@params, "request", &1.id))}"}
+      row_patch={@open}
       current_id={@request && @request.id}
       data-lantern-list-nav
     >
       <:tab label="All" />
-      <:tab label="Failed" count={3} filters={[%{field: "failed", value: "true"}]} />
+      <:tab label="Failed" count={@failed} filters={[%{field: "failed", value: "true"}]} />
       <:col :let={request} label="Request" truncate>{request.method} {request.path}</:col>
       <:col :let={request} label="Status">
         <.badge color={if request.status < 400, do: "success", else: "danger"}>
@@ -31,23 +31,30 @@
         </.empty_state>
       </:empty>
     </.data_table>
-    <.side_panel id="request" open={@request != nil} aria-label="Request" style="width: 26rem;">
-      <.side_panel_section :if={@request}>
-        <.page_section title={"#{@request.method} #{@request.path}"}>
+    <.side_panel
+      id="request"
+      open={@params["request"] != nil}
+      on_close={JS.patch(@list_path)}
+      aria-label="Request"
+      style="width: 26rem;"
+    >
+      <.side_panel_section :if={@params["request"]}>
+        <.page_section title={
+          if @request,
+            do: "#{@request.method} #{@request.path}",
+            else: "This request is not in the log any more"
+        }>
           <:actions>
             <.button
               size="icon-sm"
               variant="ghost"
               label="Close"
-              phx-click={
-                JS.focus(to: "#requests tr[aria-current]")
-                |> JS.patch("/requests?#{Plug.Conn.Query.encode(Map.delete(@params, "request"))}")
-              }
+              patch={@list_path}
             >
               <.icon name="x-mark" />
             </.button>
           </:actions>
-          <.description_list layout="dense">
+          <.description_list :if={@request} layout="dense">
             <:item label="Status">{@request.status}</:item>
             <:item label="Time"><.relative_time datetime={@request.at} format="full" /></:item>
             <:item label="Duration">{@request.duration} ms</:item>

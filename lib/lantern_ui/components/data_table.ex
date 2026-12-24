@@ -1581,10 +1581,21 @@ defmodule LanternUI.Components.DataTable do
       end
     end)
     |> Enum.map(&elem(&1, 1))
+    |> Enum.filter(&filter?/1)
   end
 
-  defp filters_in(%{"filters" => filters}) when is_list(filters), do: filters
+  defp filters_in(%{"filters" => filters}) when is_list(filters),
+    do: Enum.filter(filters, &filter?/1)
+
   defp filters_in(_params), do: []
+
+  # The address can hold anything, such as `filters[0]=x` or a map as the value.
+  defp filter?(%{} = filter) do
+    for(key <- ["field", "op", "value"], part <- List.wrap(filter[key]), do: part)
+    |> Enum.all?(&(!is_list(&1) and String.Chars.impl_for(&1)))
+  end
+
+  defp filter?(_), do: false
 
   defp put_filters(params, filters) do
     params = Map.drop(params, ["page", "filters"])

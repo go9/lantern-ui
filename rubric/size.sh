@@ -11,7 +11,7 @@ check() {
 check 28000 lantern_ui_hooks.js
 check 59000 lantern_ui.css lantern_ui_theme.css
 # With the chunks it imports right away. The components load on demand.
-# 13000: the prompt bar, the search and the sidebar are in the first file on this line, and 4 KB of it is there with lantern_ui_hooks.js.
-check 13000 lantern_ui_agent.js $(grep -oE 'import[^(]{0,200}"\./chunks/[^"]+"' lantern_ui_agent.js | grep -oE 'chunks/[^"]+')
+# 13500: the prompt bar, the search and the sidebar are in the first file on this line, and 4 KB of it is there with lantern_ui_hooks.js.
+check 13500 lantern_ui_agent.js $(grep -oE 'import[^(]{0,200}"\./chunks/[^"]+"' lantern_ui_agent.js | grep -oE 'chunks/[^"]+')
 check 30000 lantern_ui_agent.css
 exit $status

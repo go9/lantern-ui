@@ -59,7 +59,12 @@ function initList(list) {
   const items = listItems(list)
   const current =
     items.find((item) => item === list.ownerDocument.activeElement) || items.find((item) => item.tabIndex === 0) || items[0]
-  for (const item of items) item.tabIndex = item === current ? 0 : -1
+  for (const item of items) {
+    item.tabIndex = item === current ? 0 : -1
+    // The row is the tab stop, and Enter opens the link in it.
+    const link = item.querySelector(".lui-row-link")
+    if (link) link.tabIndex = -1
+  }
 }
 
 function storage(root) {
@@ -161,7 +166,8 @@ export function installBehaviours(doc = typeof document === "undefined" ? null :
   doc.addEventListener("click", onPersistClick)
   doc.addEventListener("input", onColor)
   doc.addEventListener("input", onDraft)
-  doc.defaultView?.addEventListener("phx:lantern:clear-field", ({ detail }) => clearField(doc, detail.id))
+  doc.defaultView?.addEventListener("phx:lantern:clear-field", ({ detail }) => clearField(doc.getElementById(detail.id)))
+  doc.defaultView?.addEventListener("phx:lantern:clear-draft", ({ detail }) => clearDraft(doc.getElementById(detail.id)))
   doc.defaultView?.addEventListener("phx:lantern:reset-field", ({ detail }) => resetField(doc.getElementById(detail.id)))
   doc.addEventListener("change", onColor)
   doc.addEventListener("change", onSettingsNav)
@@ -211,11 +217,14 @@ function restoreDraft(field) {
   field.dispatchEvent(new field.ownerDocument.defaultView.Event("input", { bubbles: true }))
 }
 
-function clearField(doc, id) {
-  const field = doc.getElementById(id)
+function clearField(field) {
   if (!field) return
   field.value = ""
-  if (field.dataset.lanternDraft) writePersist(field, draftKey(field), "")
+  clearDraft(field)
+}
+
+function clearDraft(field) {
+  if (field?.dataset.lanternDraft) writePersist(field, draftKey(field), "")
 }
 
 // `LanternUI.reset_field`. The `select` component does it in its hook.

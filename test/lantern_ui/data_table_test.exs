@@ -1408,6 +1408,25 @@ defmodule LanternUI.DataTableTest do
     end
   end
 
+  test "ignores what is not a filter in the address" do
+    good = %{"field" => "name", "op" => "!=", "value" => "Ada"}
+
+    for bad <- ["x", ["x"], %{"field" => "name", "value" => %{"a" => "b"}}, %{"op" => [["a"]]}],
+        filters <- [%{"0" => bad, "1" => good}, [bad, good]] do
+      doc =
+        doc(
+          meta: meta(%{"filters" => filters}),
+          search_field: :name,
+          tab: [%{__slot__: :tab, label: "All", inner_block: nil}],
+          filter: [%{__slot__: :filter, field: :name, label: "Name", inner_block: nil}]
+        )
+
+      assert doc |> Floki.text() |> squish() =~ "Name is not Ada"
+    end
+
+    assert [_] = Floki.find(doc(meta: meta(%{"filters" => "x"})), "table")
+  end
+
   # The Tailwind file declares these for apps that had them. In the plain theme they would turn
   # the chips into pills and put a shadow under the active tab.
   test "the plain theme leaves chips and tabs as they are" do

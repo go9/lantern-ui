@@ -168,40 +168,79 @@ defmodule LanternUI.RecipesTest do
     assert html =~ "Pause run"
   end
 
-  test "editor page saves text and settings with one button, which rests while an old version is open" do
-    html = render_recipe(:editor_page)
-    doc = Floki.parse_fragment!(html)
+  defp render_with(name, assigns) do
+    Recipes.fixture_assigns()
+    |> Map.merge(Map.new(assigns))
+    |> Map.put(:__changed__, nil)
+    |> then(&apply(Recipes, name, [&1]))
+    |> rendered_to_string()
+    |> Floki.parse_fragment!()
+  end
 
-    assert [_] =
-             Floki.find(doc, "#template-form .lui-detail-main textarea[name='template[text]']")
+  test "editor page saves text and settings with one button, once something changed" do
+    doc = render_with(:editor_page, %{})
 
-    assert [save] = Floki.find(doc, "#template-form .lui-detail-rail [data-variant=solid]")
-    assert Floki.attribute(save, "disabled") == []
-    assert Floki.find(doc, ".lui-alert") == []
+    assert [text] =
+             Floki.find(
+               doc,
+               "#template-form .lui-detail-main div:not([hidden]) > * textarea[name='template[text]']"
+             )
 
-    assigns = Recipes.fixture_assigns()
-    [version | _] = assigns.versions
-
-    doc =
-      assigns
-      |> Map.merge(%{__changed__: nil, version: version})
-      |> Recipes.editor_page()
-      |> rendered_to_string()
-      |> Floki.parse_fragment!()
-
-    assert [_] = Floki.find(doc, "textarea[readonly]:not([name])")
-    assert [_] = Floki.find(doc, "[data-variant=solid][disabled]")
+    assert Floki.attribute(text, "data-lantern-draft") == ["template-welcome"]
+    assert [_] = Floki.find(doc, ".lui-detail-rail [data-variant=solid][disabled]")
     assert [_] = Floki.find(doc, "#versions a[aria-current]")
-    # The text in the form is not the newest version, so taking the old one asks first.
-    assert [_] = Floki.find(doc, "[data-confirm]")
+    assert Floki.find(doc, ".lui-alert, textarea[readonly]") == []
+
+    doc = render_with(:editor_page, changed?: true)
+    assert [_] = Floki.find(doc, ".lui-detail-rail [data-variant=solid]:not([disabled])")
+  end
+
+  test "an old version is read beside the hidden form, which keeps what people typed" do
+    old = %{number: 1, saved_at: ~U[2026-09-02 12:00:00Z], text: "An old text"}
+    versions = [%{old | number: 2}, old]
+    doc = render_with(:editor_page, version: old, versions: versions, changed?: true)
+
+    assert doc |> Floki.find("textarea[readonly]:not([name])") |> Floki.text() =~ "An old text"
+    assert [_] = Floki.find(doc, "div[hidden] textarea[name='template[text]']:not([disabled])")
+    assert [_] = Floki.find(doc, "[data-variant=solid][disabled]")
+    assert [row] = Floki.find(doc, "#versions a[aria-current]")
+    assert Floki.text(row) =~ "Version 1"
+
+    # The focus goes to the note, so a phone shows it, and back to the row.
+    assert [note] = Floki.attribute(doc, "#version-1", "phx-mounted")
+    assert note =~ ~s("focus") and note =~ "#back-to-your-text"
+    assert [back] = Floki.attribute(doc, "#back-to-your-text", "phx-click")
+    assert back =~ ~s("focus") and back =~ ~s("/templates/welcome")
+
+    assert [use_it] = Floki.find(doc, "[phx-value-number='1']")
+    assert [restore] = Floki.attribute(use_it, "phx-click")
+    assert restore =~ ~s("restore")
+    # It asks only when there is something to lose.
+    assert [_] = Floki.attribute(use_it, "data-confirm")
+    doc = render_with(:editor_page, version: old, versions: versions)
+    assert Floki.find(doc, "[data-confirm]") == []
   end
 
   test "request log keeps the page in the address of a row, and marks the open one" do
-    doc = render_recipe(:request_log) |> Floki.parse_fragment!()
+    doc = render_with(:request_log, %{})
     assert "/requests?page=2&request=req_2" in Floki.attribute(doc, "a.lui-row-link", "href")
     assert [row] = Floki.find(doc, "tr[aria-current]")
     assert Floki.text(row) =~ "/v1/orders"
     assert [panel] = Floki.find(doc, "#requests + #request:not([hidden])")
     assert Floki.text(panel) =~ "The address has no postcode."
+    assert Floki.attribute(doc, "#request a[aria-label=Close]", "href") == ["/requests?page=2"]
+    assert [close] = Floki.attribute(doc, "#request", "data-on-close")
+    assert close =~ "/requests?page=2"
+  end
+
+  test "request log hides the panel without an open request, and says when one is gone" do
+    doc = render_with(:request_log, params: %{}, request: nil)
+    assert [_] = Floki.find(doc, "#request[hidden]")
+    assert Floki.find(doc, "tr[aria-current]") == []
+
+    doc = render_with(:request_log, params: %{"request" => "gone"}, request: nil)
+    assert [panel] = Floki.find(doc, "#request:not([hidden])")
+    assert Floki.text(panel) =~ "not in the log any more"
+    assert [_] = Floki.find(panel, "a[aria-label=Close]")
   end
 end
