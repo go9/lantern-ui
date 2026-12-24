@@ -2039,6 +2039,7 @@ const LanternSortable = lazyHook(() => import("./hooks/sortable.js").then((m) =>
 
 const LanternSave = lazyHook(() => import("./hooks/save.js").then((m) => m.LanternSave))
 const LanternCode = lazyHook(() => import("./hooks/code.js").then((m) => m.LanternCode))
+const LanternCarousel = lazyHook(() => import("./hooks/carousel.js").then((m) => m.LanternCarousel))
 const LanternToc = lazyHook(() => import("./hooks/toc.js").then((m) => m.LanternToc))
 
 // Follows new lines and copies them: see hooks/log_view.js, loaded for `follow` or `copy`.
@@ -2336,6 +2337,7 @@ export const Hooks = {
   LanternLogView,
   LanternSave,
   LanternCode,
+  LanternCarousel,
   LanternToc,
   LanternTree,
   LanternMoney,
@@ -2386,6 +2388,7 @@ export {
   LanternLogView,
   LanternSave,
   LanternCode,
+  LanternCarousel,
   LanternToc,
   LanternTree,
   LanternMoney,

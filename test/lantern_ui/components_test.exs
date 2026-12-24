@@ -214,6 +214,7 @@ defmodule LanternUI.ComponentsTest do
                :button,
                :calendar,
                :card,
+               :carousel,
                :charts,
                :checkbox,
                :collapsible,

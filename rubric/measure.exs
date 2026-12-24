@@ -70,6 +70,7 @@ defmodule Rubric.Measure do
       {"action_bar", 3, one_item: %{n: "two"}},
       {"media_tile", 0, alt: %{n: "two"}, selected: %{on: true}},
       {"post_card", 3, title: %{n: "two"}, date: %{date: ~D[2026-12-02]}},
+      {"carousel", 10, one_item: %{n: "two"}, label: %{v: "b"}},
       {"thumbnail", 0, src: %{n: "two"}},
       {"meter", 0, value: %{page: 2}},
       {"navlist", 5, one_item: %{n: "two"}},
@@ -521,6 +522,14 @@ defmodule Rubric.Measure do
     <.breadcrumb>
       <:item navigate="/">Home</:item><:item navigate="/a">{@n}</:item><:item current>Here</:item>
     </.breadcrumb>
+    """
+  end
+
+  defp html("carousel", assigns) do
+    ~H"""
+    <.carousel id="ca" label={"L #{@v}"}>
+      <:item :for={i <- 1..10}>{if i == 3, do: @n, else: "Card #{i}"}</:item>
+    </.carousel>
     """
   end
 

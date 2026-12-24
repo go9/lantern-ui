@@ -902,7 +902,7 @@ msgstr ""
 msgid "New column"
 msgstr ""
 
-#: components/pagination.ex
+#: components/carousel.ex components/pagination.ex
 msgid "Next"
 msgstr ""
 
@@ -1076,7 +1076,7 @@ msgstr ""
 msgid "Plan finished in %{time}"
 msgstr ""
 
-#: components/pagination.ex
+#: components/carousel.ex components/pagination.ex
 msgid "Previous"
 msgstr ""
 
