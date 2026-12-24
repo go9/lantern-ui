@@ -46,7 +46,7 @@ function mount({ width = 500, count = 6, card = (i) => `<a href="#">${i}</a>`, r
   }, `<section class="lui-carousel"><div class="lui-carousel-nav" hidden>
     <button type="button" data-dir="prev"><i></i></button><button type="button" data-dir="next"><i></i></button></div>
     <ul class="lui-carousel-row">${items}</ul>
-    ${play ? `<div>${"<button data-to><i></i></button>".repeat(count)}</div>` : ""}</section>`)
+    ${play ? `<div class="lui-carousel-marks">${"<button data-to><i></i></button>".repeat(count)}</div>` : ""}</section>`)
 }
 
 test("the buttons show only when the row scrolls, also after the box changed its size", () => {

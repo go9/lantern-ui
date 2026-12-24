@@ -160,6 +160,11 @@ defmodule LanternUI.QA.PatchLive do
       <:action name="explain">Explain {@tick}</:action>
       <:action name="shorten" more>Shorten</:action>
     </.selection_actions>
+    <.carousel id="carousel" label="Quotes" min="100%" autoplay={60}>
+      <:item>One {@tick}</:item>
+      <:item>Two</:item>
+      <:item>Three</:item>
+    </.carousel>
     """
   end
 end

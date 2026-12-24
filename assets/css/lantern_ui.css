@@ -5552,15 +5552,15 @@ a.lui-tree-label::after { content: ""; position: absolute; inset: 0; }
 .lui-carousel:has(.lui-carousel-nav[hidden]) .lui-carousel-marks { display: none; }
 .lui-carousel-marks > button { flex: 1; max-width: 4rem; min-width: 0; padding: 0.65rem 0; border: 0; border-radius: var(--lantern-radius-sm); background: none; cursor: pointer; }
 .lui-carousel-marks > button:focus-visible { outline: 2px solid var(--lantern-ring); }
-.lui-carousel-marks i { display: block; overflow: hidden; height: 3px; border-radius: 3px; background: color-mix(in oklab, var(--lantern-fg) 22%, transparent); }
-.lui-carousel-marks > button:hover i { background: color-mix(in oklab, var(--lantern-fg) 45%, transparent); }
+.lui-carousel-marks i { display: block; overflow: hidden; height: 3px; border-radius: 3px; background: color-mix(in oklab, var(--lantern-fg) 46%, transparent); }
+.lui-carousel-marks > button:hover i { background: color-mix(in oklab, var(--lantern-fg) 70%, transparent); }
 .lui-carousel-marks i::after { content: ""; display: block; height: 100%; background: var(--lantern-accent); transform: scaleX(0); transform-origin: 0 50%; }
 .lui-carousel-marks i:dir(rtl)::after { transform-origin: 100% 50%; }
 .lui-carousel-marks [aria-current] i::after { transform: none; }
 .lui-pause[aria-pressed="false"] > :nth-child(2), .lui-pause[aria-pressed="true"] > :first-child { display: none; }
 @media (prefers-reduced-motion: no-preference) {
   .lui-carousel-marks [aria-current] i::after { animation: lui-carousel-clock var(--lui-carousel-every) linear; }
-  .lui-carousel:is([data-held], [data-away], :has(.lui-pause[aria-pressed="true"], :focus-visible:not(.lui-pause))) .lui-carousel-marks i::after { animation-play-state: paused; }
+  .lui-carousel:has(:is([data-held], [data-away]).lui-carousel-marks, .lui-pause[aria-pressed="true"], :focus-visible:not(.lui-pause)) .lui-carousel-marks i::after { animation-play-state: paused; }
   @media (hover: hover) { .lui-carousel:has(> .lui-carousel-row:hover) .lui-carousel-marks i::after { animation-play-state: paused; } }
 }
 @media (prefers-reduced-motion: reduce) { .lui-pause { display: none; } }

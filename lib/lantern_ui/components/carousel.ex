@@ -82,7 +82,7 @@ defmodule LanternUI.Components.Carousel do
       <div class="lui-carousel-head">
         {render_slot(@heading)}
         <%!-- The hook shows them when the row scrolls. --%>
-        <div class="lui-carousel-nav" hidden>
+        <div class="lui-carousel-nav" hidden phx-mounted={JS.ignore_attributes("hidden")}>
           <Button.button
             size="icon"
             type="button"
@@ -105,12 +105,18 @@ defmodule LanternUI.Components.Carousel do
       <ul class="lui-carousel-row" role="list">
         <li :for={item <- @item}>{render_slot(item)}</li>
       </ul>
-      <%!-- The mark that fills up is the clock: when it is full, the next item comes. --%>
-      <div :if={@play?} class="lui-carousel-marks">
+      <%!-- The mark that fills up is the clock: when it is full, the next item comes. A patch that took
+      away what the hook wrote, even for a moment, would start it again. --%>
+      <div
+        :if={@play?}
+        class="lui-carousel-marks"
+        phx-mounted={JS.ignore_attributes(["data-held", "data-away"])}
+      >
         <button
           :for={{_, n} <- Enum.with_index(@item, 1)}
           type="button"
           data-to
+          phx-mounted={JS.ignore_attributes("aria-current")}
           aria-label={Shared.translate("%{at} of %{count}", at: n, count: length(@item))}
         ><i></i></button>
       </div>
