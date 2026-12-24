@@ -2,7 +2,7 @@
 // a lost connection.
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import hooks from "../../priv/static/lantern_ui_agent.js"
+import hooks from "./helpers/agent.mjs"
 import { live } from "./helpers/live.mjs"
 
 globalThis.ResizeObserver = class {
