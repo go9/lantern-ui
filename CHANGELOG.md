@@ -102,6 +102,7 @@ All notable changes to this project are documented here. The format follows
 - `nav_item`: an icon of your own, a second line, a mark at the end, and a color for the badge. `app_shell`: `toggle_key` folds the sidebar.
 - `pagination`: `variant="simple"`. `collapsible`: `variant="quiet"`. `diff_viewer`: `patch` takes the changes of a file as Git writes them.
 - Agent: `prompt_bar`: `size="sm"` is one line whose `:tools` come when people write, for the foot of a chat. What people type is as large as an answer.
+- Agent: a source of `streaming_text` takes a `number`, for a text that cites by `[2]`. A source without an icon shows its number or first letter instead of a globe, and the marks spread out on hover.
 - `meter`: `shape="ring"`, a small circle that is grey until the value is not good. `tooltip`: around what is no control, a tap shows it too.
 - `status_glyph`: `working` (the only one that moves), `waiting` and `failed`, for what runs by itself, and `size="lg"`.
 - Agent: `thinking` takes `started_at` and `finished_at`, so one folded line can name the work of the moment and say how long it took.
@@ -210,6 +211,7 @@ All notable changes to this project are documented here. The format follows
 - Parts that no app we know of used: badges, glyphs and rails for one product, `icon_button`, `segmented`, `progress_ring`, `property_row`, `resource_list`, `matrix_table`, `topology_svg`, `date_range_popover`, `price_grid`, `inspector`, `scroll_area` and others. `docs/UPGRADING.md` says what to write for each.
 
 ### Fixed
+- Agent: `streaming_text`: a source without an address lined up its mark and its title below each other, and the list of sources had no room around it.
 - `data_table`, `log_line`, `select` and `sidebar_nav` show a change of the page's own text inside their slots.
 - `popover` and the `:menu` of a `breadcrumb` keep the focus when something is added in front of them while they are open.
 - `data_table` with `data-lantern-list-nav`: a row that Enter opens keeps the focus, and a row is one Tab stop, not two.

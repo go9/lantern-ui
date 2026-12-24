@@ -840,11 +840,12 @@ Slots:
 - `:follow_up` — Something to ask next.
   - `on_click` — Event or `JS` command that asks it.
 - `:inner_block` (required) — The answer so far.
-- `:source` — A page the answer is based on.
+- `:source` — A page or a file the answer is based on.
   - `title` — Name of the page or the site.
   - `href` — Address of the page.
   - `navigate` — A page of your app instead of `href`.
   - `patch` — As `navigate`, within the same LiveView.
+  - `number` — How the text cites it, such as `2` for `[2]`.
   - `image` — URL of the site's icon.
 
 ### LanternUI.Agent.TaskPlan
