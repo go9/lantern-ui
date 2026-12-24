@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { afterEach, test } from "node:test"
-import { mountHook } from "./helpers/dom.mjs"
+import { mountHook, sleep } from "./helpers/dom.mjs"
 import { claimEscape, leaveLayer } from "../../assets/js/layer.js"
 import { LanternSidePanel } from "../../assets/js/hooks/side_panel.js"
 
@@ -26,9 +26,10 @@ function show(row) {
   $("panel").hidden = !row
   ctx.hook.updated()
 }
-function escape(on = ctx.document.body, more) {
+async function escape(on = ctx.document.body, more) {
   const event = new ctx.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true, composed: true, ...more })
   on.dispatchEvent(event)
+  await sleep(1)
 }
 const focused = () => ctx.document.activeElement.id
 
@@ -89,35 +90,37 @@ test("without a list the focus goes back to the button, and stays where people t
   assert.equal(focused(), "search")
 })
 
-test("Escape closes it from the panel and from the list, not when it is closed or in a field", () => {
+test("Escape closes it from the panel and from the list, not when it is closed or in a field", async () => {
   mount()
-  escape()
+  await escape()
   assert.deepEqual(ran, [])
   show("a")
-  escape($("in"))
-  escape($("a"))
+  await escape($("in"))
+  await escape($("a"))
   assert.deepEqual(ran, ["close", "close"])
-  escape($("field"))
-  escape($("search"))
-  escape($("in"), { isComposing: true })
+  await escape($("field"))
+  await escape($("search"))
+  await escape($("in"), { isComposing: true })
   assert.equal(ran.length, 2)
   ctx.hook.destroyed()
-  escape($("in"))
+  await escape($("in"))
   assert.equal(ran.length, 2)
 })
 
-test("an Escape that closes a menu, or that something in it used, leaves the panel open", () => {
+test("an Escape that closes a menu, or that something in it used, leaves the panel open", async () => {
   mount()
   show("a")
   const menu = $("panel").appendChild(ctx.document.createElement("div"))
   claimEscape(menu)
   const close = () => leaveLayer(menu)
   ctx.document.addEventListener("keydown", close, { once: true })
-  escape($("in"))
+  await escape($("in"))
   assert.deepEqual(ran, [])
   $("in").addEventListener("keydown", (e) => e.preventDefault(), { once: true })
-  escape($("in"))
+  await escape($("in"))
   assert.deepEqual(ran, [])
-  escape($("in"))
+  // A tooltip stops the key, but is not what people close.
+  $("in").addEventListener("keydown", (e) => e.stopPropagation(), { once: true })
+  await escape($("in"))
   assert.deepEqual(ran, ["close"])
 })

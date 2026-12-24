@@ -7,15 +7,15 @@ export const LanternSidePanel = {
   mounted() {
     this.open = !this.el.hidden
     this.remember()
-    // A menu inside closes on the way of the same Escape, so whose key it is gets decided first.
-    this.first = (e) => {
-      this.mine = e.key === "Escape" && !this.el.hidden && keyIsFree(e, this.el)
+    // Before a menu closes on the same Escape, because then nothing says that it was the menu's. And
+    // run after all others had it: a tooltip stops the event on its way, something else may use it.
+    this.onKeydown = (e) => {
+      if (e.key !== "Escape" || this.el.hidden || !keyIsFree(e, this.el)) return
+      setTimeout(() => {
+        if (!e.defaultPrevented && !this.el.hidden) this.liveSocket.execJS(this.el, this.el.dataset.onClose)
+      })
     }
-    this.last = (e) => {
-      if (this.mine && !e.defaultPrevented) this.liveSocket.execJS(this.el, this.el.dataset.onClose)
-    }
-    window.addEventListener("keydown", this.first, true)
-    window.addEventListener("keydown", this.last)
+    window.addEventListener("keydown", this.onKeydown, true)
   },
 
   // The row that the panel shows, also when people went on to another one, or else what opened it.
@@ -40,7 +40,6 @@ export const LanternSidePanel = {
   },
 
   destroyed() {
-    window.removeEventListener("keydown", this.first, true)
-    window.removeEventListener("keydown", this.last)
+    window.removeEventListener("keydown", this.onKeydown, true)
   },
 }
