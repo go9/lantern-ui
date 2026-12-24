@@ -2463,7 +2463,8 @@ const LanternMessageScroller = {
     this.scroll = () => {
       this.updateState()
       if (this.atBottom) this.following = true
-      else if (this.following) this.following = false
+      // Where the hook scrolled to is no longer the end when the view got smaller since: no reader left it.
+      else if (this.viewport.scrollTop !== this.top) this.following = false
     }
     this.viewport.addEventListener("scroll", this.scroll)
     this._onRootClick = (event) => {
@@ -2533,6 +2534,7 @@ const LanternMessageScroller = {
   scrollToBottom() {
     this.el.dataset.autoscrolling = "true"
     this.viewport.scrollTop = this.viewport.scrollHeight
+    this.top = this.viewport.scrollTop
     this.updateState()
     if (this.reducedMotion) this.el.removeAttribute("data-autoscrolling")
     else requestAnimationFrame(() => this.el.removeAttribute("data-autoscrolling"))
