@@ -116,7 +116,7 @@ defmodule LanternUI.Components.Diagram do
       assigns
       |> Shared.put_id(assigns.id, "diagram")
       |> assign(:source, assigns.source || "")
-      |> assign(:aspect_ratio, aspect_ratio(assigns.aspect_ratio))
+      |> assign(:aspect_ratio, Shared.aspect_ratio(assigns.aspect_ratio, "16/9"))
 
     assigns =
       assign(assigns, :hook, String.length(assigns.source) <= @max_length && "LanternDiagram")
@@ -136,12 +136,5 @@ defmodule LanternUI.Components.Diagram do
       </div>
     </div>
     """
-  end
-
-  # "16:9" or "wide" would make the box 0 high, and a `;` would end the declaration.
-  defp aspect_ratio(ratio) do
-    parts = String.split(ratio || "", "/")
-    positive? = &match?({n, ""} when n > 0, Float.parse(String.trim(&1)))
-    if length(parts) <= 2 and Enum.all?(parts, positive?), do: ratio, else: "16/9"
   end
 end

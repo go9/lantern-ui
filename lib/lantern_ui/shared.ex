@@ -49,6 +49,16 @@ defmodule LanternUI.Shared do
   def put_id(assigns, key, given, _prefix), do: Component.assign(assigns, key, given)
 
   @doc """
+  `ratio` for the `style` of a box, or `default`. "16:9" or "wide" would make the box 0 high, and a
+  `;` would end the declaration.
+  """
+  def aspect_ratio(ratio, default) do
+    parts = String.split(ratio || "", "/")
+    positive? = &match?({n, ""} when n > 0, Float.parse(String.trim(&1)))
+    if length(parts) <= 2 and Enum.all?(parts, positive?), do: ratio, else: default
+  end
+
+  @doc """
   The caller's `phx-target` as `target`. LiveView marks all of `rest` as changed at every patch,
   so each row that reads it there is sent again.
   """

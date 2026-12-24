@@ -61,6 +61,22 @@ defmodule LanternUI.GeneratedIdTest do
         <.button saved={false}>Twin</.button>
         <.button saved={@tick > 0} disabled={@tick > 0} disabled_reason="All is saved">Off</.button>
       </section>
+      <section data-case="carousel">
+        <.carousel :for={n <- 1..2} label={"C#{n} #{@tick}"}>
+          <:item>I {@tick}</:item>
+        </.carousel>
+      </section>
+      <section data-case="gallery">
+        <.gallery :for={n <- 1..2} label={"G#{n} #{@tick}"}>
+          <:image src="/a.png" alt="A">I {@tick}</:image>
+        </.gallery>
+      </section>
+      <section data-case="picture_wall">
+        <.picture_wall :for={_ <- 1..2} images={["/a.png?#{@tick}"]} rows={1} />
+      </section>
+      <section data-case="tilt">
+        <.tilt :for={n <- 1..2}>T {n} {@tick}</.tilt>
+      </section>
       <section data-case="toc">
         <.toc label={"H #{@tick}"}>
           <:item for="a">A {@tick}</:item><h2 id="a">A</h2>
