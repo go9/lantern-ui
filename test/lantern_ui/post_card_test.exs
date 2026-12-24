@@ -52,7 +52,13 @@ defmodule LanternUI.PostCardTest do
   end
 
   test "a script address leaves the title as text" do
-    for href <- ["javascript:alert(1)", " JavaScript:alert(1)", "data:text/html,x"] do
+    for href <- [
+          "javascript:alert(1)",
+          " JavaScript:alert(1)",
+          "java\tscript:alert(1)",
+          "\x01javascript:alert(1)",
+          "data:text/html,x"
+        ] do
       html =
         render(fn assigns ->
           assigns = assign(assigns, :href, href)

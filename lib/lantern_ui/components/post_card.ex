@@ -60,7 +60,7 @@ defmodule LanternUI.Components.PostCard do
         author_image: present(assigns.author_image),
         label: present(assigns.label),
         summary: present(assigns.summary),
-        href: safe(assigns.href)
+        href: Shared.safe_href(assigns.href)
       )
 
     assigns = assign(assigns, :link?, !!(assigns.navigate || assigns.patch || assigns.href))
@@ -94,16 +94,6 @@ defmodule LanternUI.Components.PostCard do
     </article>
     """
   end
-
-  # A `javascript:` or other script address is no link at all, not a crash.
-  defp safe(href) when is_binary(href) do
-    case URI.parse(String.trim(href)) do
-      %URI{scheme: scheme} when scheme in [nil, "http", "https", "mailto"] -> href
-      _ -> nil
-    end
-  end
-
-  defp safe(_), do: nil
 
   defp present(text) when is_binary(text), do: if(String.trim(text) != "", do: text)
   defp present(_), do: nil
