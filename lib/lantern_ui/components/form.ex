@@ -167,7 +167,13 @@ defmodule LanternUI.Components.Form do
 
   attr(:description, :string, default: nil, doc: "Helper text under the label stack.")
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
-  attr(:size, :string, default: "md", values: @sizes, doc: "Control density / type scale.")
+
+  attr(:size, :string,
+    default: "md",
+    values: @sizes,
+    doc: "Control density / type scale. Not for `code`."
+  )
+
   attr(:mono, :boolean, default: false, doc: "Fixed-width text in the field, for code and keys.")
   attr(:disabled, :boolean, default: false, doc: "Render disabled and non-interactive.")
 
@@ -328,25 +334,31 @@ defmodule LanternUI.Components.Form do
         {@description}
       </p>
       <div class="lui-code" data-invalid={@invalid?} data-disabled={@disabled}>
-        <div class="lui-code-boxes" aria-hidden="true" phx-mounted={JS.ignore_attributes("style")}>
-          <i :for={_ <- 1..6}></i>
+        <div>
+          <div class="lui-code-boxes" aria-hidden="true" phx-mounted={JS.ignore_attributes("style")}>
+            <i :for={_ <- 1..6}></i>
+          </div>
+          <input
+            type="text"
+            id={@id}
+            name={@name}
+            value={@value}
+            disabled={@disabled}
+            inputmode="numeric"
+            autocomplete="one-time-code"
+            phx-hook="LanternCode"
+            aria-label={!@ref && @label}
+            aria-invalid={@invalid? && "true"}
+            {Shared.described(@ref, @errors, @description, @help_text, @rest)}
+            {@rest}
+          />
         </div>
-        <input
-          type="text"
-          id={@id}
-          name={@name}
-          value={@value}
-          disabled={@disabled}
-          inputmode="numeric"
-          autocomplete="one-time-code"
-          phx-hook="LanternCode"
-          aria-label={!@ref && @label}
-          aria-invalid={@invalid? && "true"}
-          {Shared.described(@ref, @errors, @description, @help_text, @rest)}
-          {@rest}
-        />
       </div>
-      <Shared.field_footer id={@ref} errors={@errors} help_text={@help_text} />
+      <Shared.field_footer :if={!@invalid?} id={@ref} errors={[]} help_text={@help_text} />
+      <%!-- The focus stays in the field, so nothing else would say that the code was wrong. --%>
+      <div class="lui-code-errors" aria-live="polite">
+        <Shared.field_footer :if={@invalid?} id={@ref} errors={@errors} help_text={nil} />
+      </div>
     </div>
     """
   end

@@ -249,6 +249,10 @@ defmodule LanternUI.FormControlsTest do
     # A limit would cut "482 913" when people paste it.
     assert values(doc, "input", "maxlength") == []
     assert length(Floki.find(doc, "[aria-hidden=true] > i")) == 6
+    # A patch leaves the ring where the hook put it.
+    assert [mounted] = values(doc, "[aria-hidden=true]", "phx-mounted")
+    assert mounted =~ "ignore_attrs" and mounted =~ "style"
+    assert doc |> Floki.find("[aria-live=polite]") |> Floki.text() =~ "is wrong"
   end
 
   test "two controls with one name and no id share no id" do
@@ -424,7 +428,7 @@ defmodule LanternUI.FormControlsTest do
       <.radio label={"Q #{@tick}"}><:radio value="a" /></.radio>
       <.input name="price" type="money" label={"Price #{@tick}"} />
       <.input name="cost" type="money" label={"Cost #{@tick}"} />
-      <.input name="code" type="code" label={"Code #{@tick}"} />
+      <.input name="code" type="code" label={"Code #{@tick}"} value="48" />
       <.input name="other" type="code" label={"Other #{@tick}"} />
       """
     end
@@ -443,6 +447,7 @@ defmodule LanternUI.FormControlsTest do
     html = view |> element("button", "Tick") |> render_click()
     assert html =~ "One 1"
     assert ids.(html) == before
+    assert has_element?(view, ~s|[name=code][value="48"]|)
 
     # No reference may be left pointing at an id that is not there.
     doc = Floki.parse_fragment!(html)
