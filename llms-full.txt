@@ -842,12 +842,14 @@ Slots:
 Add a step when the agent takes it, and set `state="done"` at the end.
 
 - `class` (:any) — Extra classes.
+- `finished_at` (:any) — Stops the time.
 - `id` (:string) — Element id.
 - `label` (:string) — What goes on, or what was done.
 - `more` (:integer) — How many steps are left out: `+7 more` below the rest.
 - `open` (:boolean) — Show the steps.
 - `query` (:string) — What was searched for, above the steps.
 - `rest` (:global) — HTML and `phx-*` attributes.
+- `started_at` (:any) — Shows how long it takes since then, such as `1m 5s`.
 - `state` (:string, values: working, done, default "working") — `working` shimmers, and the last step is under way.
 - `variant` (:string, values: steps, reasoning, search, coding, default "steps") — What the steps are: things to do, sentences, web pages, or files and commands.
 Slots:

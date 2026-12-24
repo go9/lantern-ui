@@ -14,7 +14,7 @@
 .lui-agent-chat .lui-message-scroller-content { gap: 0.625rem; padding: 0.625rem 0.75rem 0.25rem; }
 .lui-agent-chat .lui-message-scroller-content > [phx-update="stream"] { display: contents; }
 .lui-agent-chat .lui-message-scroller-viewport:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: -2px; }
-.lui-agent-chat-message { font-size: var(--lui-agent-text); line-height: 1.5; transform-origin: top left; transition: opacity 400ms var(--lui-agent-ease), filter 400ms var(--lui-agent-ease), scale 400ms var(--lui-agent-ease); animation: lui-agent-rise 400ms var(--lui-agent-ease); }
+.lui-agent-chat-message { font-size: var(--lantern-answer-text); line-height: 1.5; transform-origin: top left; transition: opacity 400ms var(--lui-agent-ease), filter 400ms var(--lui-agent-ease), scale 400ms var(--lui-agent-ease); animation: lui-agent-rise 400ms var(--lui-agent-ease); }
 /* The original is at 0.55, too weak to read. */
 .lui-agent-chat-message[data-pending] { opacity: 0.65; filter: blur(0.5px); scale: 0.985; }
 .lui-agent-chat-message[data-pending] .lui-message-header { color: var(--lantern-fg); }

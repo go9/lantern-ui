@@ -29,6 +29,7 @@
 .lui-agent-thinking-toggle:hover { --lui-agent-shimmer: var(--lantern-fg-muted); background: var(--lui-agent-hover-strong); }
 .lui-agent-thinking-toggle > span:not([aria-hidden]) { overflow: hidden; text-overflow: ellipsis; }
 .lui-agent-thinking-label { animation: lui-agent-fade 350ms ease-out; }
+.lui-agent-thinking-toggle > .lui-agent-timer { flex: none; margin-inline-start: -0.125rem; font-family: inherit; font-weight: 400; }
 .lui-agent-thinking-icon { display: flex; flex: none; color: var(--lui-agent-mark); transition: color 200ms ease; }
 .lui-agent-thinking[data-state="working"] .lui-agent-thinking-icon { color: var(--lantern-fg-muted); }
 .lui-agent-thinking-icon > * { width: 1rem; height: 1rem; }
