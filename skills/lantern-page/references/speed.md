@@ -77,7 +77,7 @@ A page with about 90 entries: 783 to 54 queries.
 
 ```heex
 <.button phx-click="show_all">Show all {@count}</.button>
-<.record :for={r <- @all} :if={@all?} record={r} />
+<.list_row :for={r <- if(@all?, do: @all, else: [])} title={r.name} />
 ```
 
 The same page: 12,173 to 1,489 elements. With rule 3, 1,159 to about 55 ms. The price: opening the largest part takes about 0.4 s.

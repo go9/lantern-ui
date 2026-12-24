@@ -57,7 +57,7 @@ defmodule LanternUI.SkillContractTest do
         assert task in tasks, "#{file} names mix #{task}"
       end
 
-      for [_, name] <- Regex.scan(~r/<\.([a-z_]+)/, text), name not in ~w(form link) do
+      for [_, name] <- Regex.scan(~r/<\.([a-z_]+)/, text), name not in ~w(form link async_result) do
         assert name in components, "#{file} names <.#{name}>"
       end
     end
