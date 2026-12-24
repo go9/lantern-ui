@@ -83,4 +83,11 @@ defmodule LanternUI.ChartCardTest do
 
     assert log =~ "chart_card/1 range_controls is deprecated"
   end
+
+  test "inside prose the title keeps the card's size and no heading margin" do
+    # .lui-prose :where(h2) weighs one class and comes later in the file, so
+    # the title rule needs two classes to win.
+    css = File.read!("assets/css/lantern_ui.css")
+    assert css =~ ".lui-chart-card .lui-chart-card__title > * { margin: 0; font: inherit; }"
+  end
 end
