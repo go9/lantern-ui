@@ -169,6 +169,22 @@ defmodule LanternUI.Agent.StreamingTextTest do
     assert Floki.attribute(html, ".lui-agent-answer-stack", "aria-hidden") == ["true"]
   end
 
+  test "a long number is marked, and an address that is no link is not shown" do
+    html =
+      render(fn assigns ->
+        ~H"""
+        <.streaming_text id="a">
+          x <:source title="A" number={9} />
+          <:source title="B" number={1234} />
+          <:source title="C" href=" javascript:alert(1)" />
+        </.streaming_text>
+        """
+      end)
+
+    assert text(html, "#a-sources [data-long]") == "1234"
+    assert Floki.find(html, ".lui-agent-answer-host") == []
+  end
+
   test "a source or a citation can be a page of the app" do
     html =
       render(fn assigns ->

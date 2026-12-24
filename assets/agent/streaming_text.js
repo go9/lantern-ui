@@ -86,10 +86,19 @@ export const LanternAgentAnswer = {
     this.el.toggleAttribute("data-typing", !!this.stop || !all)
     this.last = null
     this.show(this.body, all ? Infinity : this.shown)
+    if (all) this.reach()
     if (all && !this.streaming) return this.caret.remove()
     const at = this.last?.parentElement.closest(".lui-agent-citation") ?? this.last
     if (!at) this.body.prepend(this.caret)
     else if (at.nextSibling !== this.caret) at.after(this.caret)
+  },
+  // Wide code and tables scroll sideways. Safari gives them no place in the order of the Tab key.
+  reach() {
+    for (const el of this.body.querySelectorAll(":is(pre, table):not([class], [tabindex])")) {
+      if (el.scrollWidth <= el.clientWidth) continue
+      this.js().ignoreAttributes(el, "tabindex")
+      el.tabIndex = 0
+    }
   },
   // Shows the first `left` characters, and what was there already, and returns how many are left after `parent`.
   show(parent, left) {

@@ -184,7 +184,9 @@ defmodule LanternUI.Agent.StreamingText do
             <Parts.source_link from={source}>
               <.mark source={source} />
               <span class="lui-agent-answer-title">{source.title}</span>
-              <span :if={source[:href]} class="lui-agent-answer-host">{host(source.href)}</span>
+              <span :if={source[:href] && Parts.link_to(source) != []} class="lui-agent-answer-host">{host(
+                source.href
+              )}</span>
             </Parts.source_link>
           </li>
         </ul>
@@ -223,6 +225,7 @@ defmodule LanternUI.Agent.StreamingText do
     <span
       :if={@source[:number] || !@source[:image]}
       class="lui-agent-site"
+      data-long={(@source[:number] || 0) > 9}
       aria-hidden={!@source[:number] && "true"}
     >{@source[:number] || letter(@source.title)}</span>
     """

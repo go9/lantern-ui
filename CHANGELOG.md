@@ -103,6 +103,7 @@ All notable changes to this project are documented here. The format follows
 - `pagination`: `variant="simple"`. `collapsible`: `variant="quiet"`. `diff_viewer`: `patch` takes the changes of a file as Git writes them.
 - Agent: `prompt_bar`: `size="sm"` is one line whose `:tools` come when people write, for the foot of a chat. What people type is as large as an answer.
 - Agent: a source of `streaming_text` takes a `number`, for a text that cites by `[2]`. A source without an icon shows its number or first letter instead of a globe, and the marks spread out on hover.
+- Agent: `streaming_text`: long source numbers, titles and hosts stay readable, links in an answer have more contrast, and the Tab key reaches wide code in Safari too.
 - `meter`: `shape="ring"`, a small circle that is grey until the value is not good. `tooltip`: around what is no control, a tap shows it too.
 - `status_glyph`: `working` (the only one that moves), `waiting` and `failed`, for what runs by itself, and `size="lg"`.
 - Agent: `thinking` takes `started_at` and `finished_at`, so one folded line can name the work of the moment and say how long it took.
