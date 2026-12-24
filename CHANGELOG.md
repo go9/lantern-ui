@@ -9,6 +9,7 @@ All notable changes to this project are documented here. The format follows
 ### Added
 - `breadcrumb`: a `:menu` slot, a small button beside a step that switches it to another one.
 - `gantt` and `board_column`: `loading` holds the place of rows or cards while they are read, with the rest of the chart or column already there.
+- `activity_feed` with `follow` starts at its newest line, also before the script is there (in browsers that know `scroll-initial-target`).
 - `skeleton` is seen after 150ms and holds its place before that, so what loads quickly has no flash before it.
 - `button`: `kbd` also shows on a button with text. It did nothing there.
 - `button`: `popovertarget`, `popovertargetaction`, `command`, `commandfor`, `formaction`, `formnovalidate` and `replace` are accepted without a warning.

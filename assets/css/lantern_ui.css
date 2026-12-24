@@ -768,6 +768,8 @@ span.lui-activity-icon > * { width: 100%; height: 100%; }
 .lui-activity-item[data-color="success"] > .lui-activity-icon { color: var(--lantern-success); }
 .lui-activity-item[data-color="warning"] > .lui-activity-icon { color: var(--lantern-warning); }
 .lui-activity-item[data-color="danger"] > .lui-activity-icon, .lui-activity-item[data-color="danger"] .lui-activity-text > div { color: var(--lantern-danger); }
+/* The newest line is in view from the first paint, before the script follows it. */
+.lui-activity[data-follow] > ol > li:last-child:not(:has(li)), .lui-activity[data-follow] > ol > li:last-child li:last-child { scroll-initial-target: nearest; scroll-margin-block-end: var(--lantern-space-md); }
 .lui-activity-empty { padding-block: 1.5rem; color: var(--lantern-fg-muted); text-align: center; }
 .lui-activity-lines:has(> li) + .lui-activity-empty { display: none; }
 
