@@ -169,7 +169,7 @@ defmodule LanternUI.Components.LogView do
             leading={@leading}
             severity={@severity}
             text={@text}
-            body={@inner_block}
+            inner_block={@inner_block}
             meta={@meta}
           />
         </summary>
@@ -182,7 +182,7 @@ defmodule LanternUI.Components.LogView do
           leading={@leading}
           severity={@severity}
           text={@text}
-          body={@inner_block}
+          inner_block={@inner_block}
           meta={@meta}
         />
       </div>
@@ -205,7 +205,7 @@ defmodule LanternUI.Components.LogView do
     <span :if={@channel} class="lui-log-line-channel">{@channel}</span>
     <span :if={@leading != []} class="lui-log-line-icon">{render_slot(@leading)}</span>
     <span :if={@text} class="lui-log-line-body">{@text}</span>
-    <span :if={!@text} class="lui-log-line-body" data-markup>{render_slot(@body)}</span>
+    <span :if={!@text} class="lui-log-line-body" data-markup>{render_slot(@inner_block)}</span>
     <span :if={@meta} class="lui-log-line-meta">{@meta}</span>
     """
   end
