@@ -328,6 +328,33 @@ const checks = {
     await b.key("Backspace")
     assert.equal(await wide(), false)
   }],
+  "a small one shows its tools while it is used, and nothing moves away under a press": ["?size=sm", async (b) => {
+    const tools = () => b.page.$eval("#p .lui-agent-prompt-tools", (el) => el.offsetHeight > 0)
+    assert.equal(await tools(), false)
+    await b.page.click("#p textarea")
+    assert.equal(await tools(), true)
+    await b.page.click("#models button")
+    await b.page.waitForFunction(() => document.activeElement.closest("#models"))
+    await sleep(300)
+    await b.key("ArrowDown")
+    await b.enter()
+    await b.page.waitForFunction(() => document.querySelector("#models button").textContent.includes("451"))
+    assert.equal(await tools(), true)
+
+    const { x, y } = await (await b.page.$("#elsewhere")).clickablePoint()
+    await b.page.mouse.move(x, y)
+    await b.page.mouse.down()
+    await sleep(400)
+    assert.equal(await tools(), true)
+    await b.page.mouse.up()
+    await sleep(400)
+    assert.equal(await tools(), false)
+
+    await b.type("a draft")
+    await b.page.focus("#elsewhere")
+    await sleep(400)
+    assert.equal(await tools(), true)
+  }],
   "nothing is wider than a phone, and 500 results scroll": ["", async (b) => {
     await b.page.setViewport({ width: 390, height: 800 })
     await sleep(100)
