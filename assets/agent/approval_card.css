@@ -1,8 +1,10 @@
 .lui-agent-approval { position: relative; display: flow-root; width: 100%; outline: none; font-family: var(--lantern-font); overflow-wrap: anywhere; }
 .lui-agent-approval.lui-agent-card { animation: lui-agent-rise 380ms var(--lui-agent-ease); }
 .lui-agent-approval :is(h3, p) { margin: 0; }
+.lui-agent-approval > [hidden] { display: none; }
+.lui-btn.lui-agent-undo { color: var(--lantern-fg-muted); }
 .lui-agent-approval-done:not(:empty) { display: inline-flex; max-width: 100%; vertical-align: middle; }
-.lui-agent-approval-pages { position: relative; margin: var(--lui-agent-pad-card); }
+.lui-agent-approval-pages { position: relative; min-width: 0; margin: var(--lui-agent-pad-card); padding: 0; border: 0; }
 .lui-agent-approval-pages > section { display: grid; gap: 0.625rem; outline: none; font-size: var(--lui-agent-text); line-height: 1.5; }
 .lui-agent-approval-pages > section[hidden] { display: none; }
 .lui-agent-approval-pages > section[data-leaving] { position: absolute; inset: 0 0 auto; pointer-events: none; }

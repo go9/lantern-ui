@@ -44,19 +44,24 @@ const focusOn = (el) => {
 // `el`, and puts the focus somewhere useful instead of letting it fall to the page.
 export const keepFocus = (el) => {
   let here = el.contains(document.activeElement)
+  let last = here && document.activeElement
   const around = []
   for (let at = el.parentElement; at && at !== document.body; at = at.parentElement) around.push(at)
   const see = ({ target }) => (here = el.contains(target))
+  const keep = ({ target }) => el.contains(target) && (last = target)
   document.addEventListener("focusin", see)
+  document.addEventListener("focusin", keep)
   document.addEventListener("pointerdown", see, true)
   const lost = ({ activeElement: at } = document) => !at || at === document.body || at.disabled
   // Later, because LiveView gives the focus back to the button first, and what is in a fold can still be hidden.
   // With `now`, also away from a control that is still there.
-  const move = (to, now, tries = 9) =>
+  // A dialog around it gives the focus to its first control as soon as the one that had it is gone.
+  const move = (to, now, tries = 9, gone = here && last && (!last.isConnected || !!last.closest("[hidden]"))) =>
     setTimeout(() => {
-      const next = here && (now || lost()) && to()
+      const taken = gone && (document.activeElement === last || !el.contains(document.activeElement))
+      const next = (taken || (here && (now || lost()))) && to()
       if (!next) return
-      if (tries && getComputedStyle(next).visibility === "hidden") return move(to, now, tries - 1)
+      if (tries && getComputedStyle(next).visibility === "hidden") return move(to, now, tries - 1, gone)
       focusOn(next)
     }, 50)
   // What the app names with `focus_next`.
@@ -68,6 +73,7 @@ export const keepFocus = (el) => {
     // The whole of it is gone.
     stop() {
       document.removeEventListener("focusin", see)
+      document.removeEventListener("focusin", keep)
       document.removeEventListener("pointerdown", see, true)
       move(() => named() || around.find((at) => at.isConnected))
     },

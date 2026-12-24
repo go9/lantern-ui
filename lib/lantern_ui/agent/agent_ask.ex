@@ -5,7 +5,7 @@ defmodule LanternUI.Agent.AgentAsk do
   """
   use Phoenix.Component
 
-  import LanternUI.Agent.ApprovalCard, only: [choices: 1, undo: 1]
+  import LanternUI.Agent.ApprovalCard, only: [choices: 1]
   import LanternUI.Agent.Text, only: [pill: 1, shimmer: 1]
   import LanternUI.Components.Button
   import LanternUI.Components.Collapsible
@@ -13,6 +13,7 @@ defmodule LanternUI.Agent.AgentAsk do
   import LanternUI.Components.Icon
   import LanternUI.Components.RelativeTime
 
+  alias LanternUI.Agent.Parts
   alias LanternUI.Class
   alias LanternUI.Shared
   alias Phoenix.LiveView.JS
@@ -56,8 +57,8 @@ defmodule LanternUI.Agent.AgentAsk do
 
   With `state="working"` the buttons give way to the `note`, and with `state="done"` the
   `note` turns green and the fields are gone. In a chat or a list let `plain` fold to that one
-  line. `undo` is a button to take the answer back, which sends `"action"` as `"undo"`. Give it
-  only while your server can:
+  line. `undo` is a button to take the answer back, which sends `"action"` as `"undo"`. The
+  question is then as it was, with what the person typed. Give it only while your server can:
 
       <.agent_ask
         id="sort"
@@ -275,6 +276,9 @@ defmodule LanternUI.Agent.AgentAsk do
         plain?: assigns.variant == "plain",
         titled?: assigns.variant != "plain" or assigns.state != "done",
         press?: type == "choice" and assigns.press,
+        undoable?:
+          !!(assigns.state == "done" && assigns.undo &&
+               (assigns.on_submit || assigns.rest[:action])),
         name: String.replace(assigns.title, "`", "")
       )
 
@@ -313,7 +317,14 @@ defmodule LanternUI.Agent.AgentAsk do
             {render_slot(details)}
           </.collapsible>
         </div>
-        <div :if={!@yes && @state != "done"} class="lui-agent-ask-answer">{answer(assigns)}</div>
+        <%!-- What was typed waits here for Undo, but never a secret. --%>
+        <div
+          :if={!@yes && (@state != "done" || (@undoable? && @type in ~w(choice choices text)))}
+          class="lui-agent-ask-answer"
+          hidden={@undoable?}
+        >
+          {answer(assigns)}
+        </div>
         <.error :if={@error} id={"#{@id}-error"} role="alert">{@error}</.error>
         {if @yes && @state == "waiting", do: words(assigns)}
         <div class="lui-agent-ask-foot">
@@ -325,7 +336,7 @@ defmodule LanternUI.Agent.AgentAsk do
               <.icon name="check" />{@note || Shared.translate("Done")}
             </.pill>
           </p>
-          <.undo :if={@state == "done" && @undo} label={@undo} />
+          <Parts.undo :if={@undoable?} id={"#{@id}-undo"} label={@undo} />
           {if @state == "waiting", do: actions(assigns)}
         </div>
       </div>
@@ -478,7 +489,7 @@ defmodule LanternUI.Agent.AgentAsk do
         size="sm"
         variant={if option.recommended?, do: "solid", else: "surface"}
         class={["lui-agent-btn", option.recommended? && "lui-agent-ask-first"]}
-        disabled={@state == "working"}
+        disabled={@state != "waiting"}
         phx-click={
           option[:confirm] && show("#{@id}-confirm-#{i}", "#{@id}-confirm-#{i} button:last-child")
         }
@@ -510,7 +521,7 @@ defmodule LanternUI.Agent.AgentAsk do
           variant="solid"
           color="danger"
           class="lui-agent-btn"
-          disabled={@state == "working"}
+          disabled={@state != "waiting"}
         >
           {option.label}
         </.button>
@@ -532,7 +543,7 @@ defmodule LanternUI.Agent.AgentAsk do
         size="sm"
         variant="link"
         color="neutral"
-        disabled={@state == "working"}
+        disabled={@state != "waiting"}
         phx-click={show("#{@id}-other", "#{@id}-other input") |> JS.set_attribute({"hidden", ""})}
         phx-mounted={JS.ignore_attributes("hidden")}
       >{@other}</.button>
@@ -543,7 +554,7 @@ defmodule LanternUI.Agent.AgentAsk do
           size="sm"
           placeholder={@other}
           aria-label={@other}
-          disabled={@state == "working"}
+          disabled={@state != "waiting"}
           autocomplete="off"
         />
         <.button type="submit" size="sm" variant="solid" class="lui-agent-btn lui-agent-go">
@@ -566,7 +577,7 @@ defmodule LanternUI.Agent.AgentAsk do
       multiple={@type == "choices"}
       recommended={@recommended}
       other={@other}
-      disabled={@state == "working"}
+      disabled={@state != "waiting"}
     />
     """
   end
@@ -579,7 +590,7 @@ defmodule LanternUI.Agent.AgentAsk do
       :if={@upload}
       upload={@upload}
       aria-invalid={@refused != [] && "true"}
-      disabled={@state == "working"}
+      disabled={@state != "waiting"}
       aria-labelledby={"#{@id}-title"}
       aria-describedby={@error && "#{@id}-error"}
     />
@@ -589,7 +600,7 @@ defmodule LanternUI.Agent.AgentAsk do
       :if={!@upload}
       type="file"
       name="answer"
-      disabled={@state == "working"}
+      disabled={@state != "waiting"}
       aria-labelledby={"#{@id}-title"}
       aria-describedby={@error && "#{@id}-error"}
     />
@@ -615,7 +626,7 @@ defmodule LanternUI.Agent.AgentAsk do
       type={if @type == "secret", do: "password", else: "text"}
       name={if @type == "secret", do: "password", else: "answer"}
       placeholder={@placeholder}
-      disabled={@state == "working"}
+      disabled={@state != "waiting"}
       autocomplete="off"
       aria-label={String.replace(@title, "`", "")}
       aria-invalid={@error && "true"}
@@ -632,7 +643,7 @@ defmodule LanternUI.Agent.AgentAsk do
       aria-label={Shared.translate("Type %{word} to confirm", word: @confirm_word)}
       pattern={exactly(@confirm_word)}
       required
-      disabled={@state == "working"}
+      disabled={@state != "waiting"}
       autocomplete="off"
     />
     """

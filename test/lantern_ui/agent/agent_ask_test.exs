@@ -164,16 +164,37 @@ defmodule LanternUI.Agent.AgentAskTest do
 
   test "an answer can be taken back while the app gives the words for it" do
     undo = {"action", "undo", "Take it back"}
-    assert buttons(html(state: "done", undo: "Take it back")) == [undo]
+    given = [undo: "Take it back", on_submit: "answer"]
 
-    assert buttons(html(variant: "plain", type: "text", state: "done", undo: "Take it back")) == [
-             undo
-           ]
+    for more <- [[], [variant: "plain", type: "text"]] do
+      html = html([state: "done"] ++ more ++ given)
+      assert buttons(html) == [undo]
 
-    assert buttons(html(state: "done", undo: nil)) == []
+      # Else a patch makes it of the button that was pressed, and a second Enter takes the answer back.
+      assert Floki.attribute(html, "button", "id") == ["q-undo"]
+    end
 
-    for state <- ~w(waiting working),
-        do: refute(undo in buttons(html(state: state, undo: "Take it back")))
+    assert buttons(html(state: "done", undo: nil, on_submit: "answer")) == []
+    # There is nowhere to send it.
+    assert buttons(html(state: "done", undo: "Take it back")) == []
+
+    for state <- ~w(waiting working), do: refute(undo in buttons(html([state: state] ++ given)))
+  end
+
+  test "what was typed waits for Undo, switched off, and a secret does not" do
+    fields = fn type, undo ->
+      [type: type, state: "done", undo: undo, on_submit: "answer"]
+      |> html()
+      |> Floki.find("[hidden] input, [hidden] fieldset")
+    end
+
+    assert [input] = fields.("text", "Undo")
+    assert Floki.attribute([input], "disabled") != []
+    assert [{"fieldset", _, _} | _] = fields.("choice", "Undo")
+    assert fields.("text", nil) == []
+
+    assert html(type: "secret", state: "done", undo: "Undo", on_submit: "s")
+           |> Floki.find("input") == []
   end
 
   test "the recommended option is marked and not picked" do

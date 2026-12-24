@@ -78,6 +78,13 @@ defmodule LanternUI.Agent.ApprovalCardTest do
     assert card_html(done: "Sent", undo: "Undo") |> Floki.find(undo) |> Floki.text() =~ "Undo"
     assert card_html(done: "Sent") |> Floki.find(undo) == []
     assert card_html(undo: "Undo") |> Floki.find(undo) == []
+    # Nothing typed goes along, and all of it is there again afterwards.
+    assert [_, _, _] =
+             card_html(done: "Sent", undo: "Undo")
+             |> Floki.find("fieldset[disabled][hidden] > section")
+
+    assert card_html(done: "Sent") |> Floki.find("section") == []
+    assert card_html(undo: "Undo") |> Floki.find("fieldset[disabled], fieldset[hidden]") == []
     # Without a form there is nothing to send it with.
     assert card_html(done: "Sent", undo: "Undo", on_submit: nil) |> Floki.find(undo) == []
   end
