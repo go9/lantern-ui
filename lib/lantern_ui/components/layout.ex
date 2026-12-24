@@ -10,13 +10,13 @@ defmodule LanternUI.Components.Layout do
   sidebar's scroll position and open groups: they stay as they were on the next page,
   after a reload and with Back, and the list only scrolls when the current page's item
   is out of view. Under a Content-Security-Policy that forbids inline scripts, allow
-  them by their hashes: `'sha256-KJX+/mDWjJY1Tk1bDxR4VV8TZIMQTzIdMKkJcqfbOwI='` and
+  them by their hashes: `'sha256-z4RQlA7yVyw2thBiaSJe3oFuPWkeDTn4Gt1l1s9r9+k='` and
   `'sha256-SXvhF6gp47katvoOgc6WNPjcXrHk4GHTOqq0RMkYA+E='`.
 
   In a window between 769 and 1023px, such as a tablet held upright, the sidebar starts as
   that rail, until the person opens it.
 
-  On a narrow screen the sidebar is a drawer, opened by the button in the bar. It
+  On a narrower screen the sidebar is a drawer and never folded, opened by the button in the bar. It
   behaves as a modal dialog named by `nav_label`: focus moves into it and stays
   there, the rest of the page is inert, and focus returns to the button on close. It
   closes on its close button, a tap outside, Escape (unless a menu or dialog opened
@@ -157,7 +157,7 @@ defmodule LanternUI.Components.Layout do
       data-inset={@inset || nil}
       {@rest}
     >
-      <script :if={@collapsible?} phx-no-format>{let a=document.currentScript.parentElement,b;try{b=localStorage.getItem("lui-sidebar:"+a.id)}catch(e){}(b||innerWidth<1024)&&a.toggleAttribute("data-collapsed",b!=="false")}</script>
+      <script :if={@collapsible?} phx-no-format>{let a=document.currentScript.parentElement,w=innerWidth,b;try{b=localStorage.getItem("lui-sidebar:"+a.id)}catch(e){}(b||w<1024)&&a.toggleAttribute("data-collapsed",w>768&&b!=="false")}</script>
       <header class="lui-appbar">
         <button
           type="button"

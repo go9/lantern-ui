@@ -393,7 +393,7 @@ test("a kept choice is applied on mount without animating; a click animates and 
   })
 })
 
-test("a window below 1024px starts with the rail, until the person opens it", () => {
+test("a window from 769 to 1023px starts with the rail, until the person opens it", () => {
   const storage = memoryStorage()
   withStorage(storage, () => {
     const rail = { matches: true, addEventListener: (_, fn) => (rail.change = fn), removeEventListener() {} }
@@ -422,6 +422,38 @@ test("a window below 1024px starts with the rail, until the person opens it", ()
 
     m = mount()
     assert.equal(folded(m), false, "also on the next visit")
+    m.unmount()
+  })
+})
+
+test("on a phone the drawer is never folded, whatever was chosen on a wider window", () => {
+  withStorage(memoryStorage(), () => {
+    // Answers like a browser of this width.
+    let width = 390
+    const lists = []
+    const m = mountHook({ ...hooks.LanternSidebar, mounted() {} }, FOLD, { rootId: "shell" })
+    m.window.matchMedia = (query) => {
+      const [min = 0, max = Infinity] = ["min", "max"].map((edge) => query.match(`${edge}-width: (\\d+)`)?.[1])
+      const list = { get matches() { return width >= min && width <= max }, addEventListener: (_, fn) => (list.change = fn), removeEventListener() {} }
+      lists.push(list)
+      return list
+    }
+    hooks.LanternSidebar.mounted.call(m.hook)
+    const resize = (to) => { width = to; lists.forEach((list) => list.change?.()) }
+
+    assert.equal(folded(m), false, "390px without a choice")
+    resize(951)
+    assert.equal(folded(m), true)
+    resize(1440)
+    click(fold(m))
+    assert.equal(folded(m), true)
+    resize(390)
+    assert.equal(folded(m), false, "390px after folding it on a wide window")
+    m.el.setAttribute("data-collapsed", "")
+    m.hook.updated()
+    assert.equal(folded(m), false, "a patch does not fold it")
+    resize(1440)
+    assert.equal(folded(m), true, "the choice is kept")
     m.unmount()
   })
 })
@@ -566,6 +598,9 @@ test("the restore script applies a kept choice as the page is parsed", async () 
   assert.equal(run(null), false)
   assert.equal(run(null, "", 820), true)
   assert.equal(run("false", "", 820), false)
+  assert.equal(run(null, "", 390), false)
+  assert.equal(run("true", "", 390), false)
+  assert.equal(run(null, "data-collapsed", 390), false)
 })
 
 // ── the next page ───────────────────────────────────────────────────────────

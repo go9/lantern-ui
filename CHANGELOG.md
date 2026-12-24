@@ -129,7 +129,7 @@ On Hex, 0.13.0 follows 0.10.0. The sections 0.10.1, 0.11.0 and 0.12.0 below were
 
 ### Changed
 - `table` and `data_table`: in a frame below 34rem a row is a short block instead of a line that scrolls sideways. `narrow="scroll"` keeps the columns.
-- `app_shell`: between 769 and 1023px the sidebar starts as the icon rail, until the person opens it.
+- `app_shell`: between 769 and 1023px the sidebar starts as the icon rail, until the person opens it. Below 769px `data-collapsed` is never set: the drawer always shows everything.
 - Touch: menus, tabs and form fields are 44px high, and smaller buttons take presses around them.
 - `data_table` with `fill`: on a phone on its side the page scrolls instead of a strip of two rows.
 - Agent: `thinking`, `task_plan` and `task_row` show their states with `status_glyph`. `thinking` has it in place of the star, with a cross when the run `failed` or its last step did. A `rank` of `task_row` is a ring only until the task starts.
