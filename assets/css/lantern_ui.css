@@ -354,6 +354,24 @@ fieldset:disabled :is(.lui-btn, .lui-input-wrap, .lui-segmented-item, .lui-check
   font-size: var(--lantern-text);
   color: var(--lantern-fg);
 }
+/* Six digits in boxes. The text of the one field over them is spaced so that each digit is in the
+   middle of its box. The field is wider than the boxes, or it would scroll at the last digit;
+   `contain` keeps the page from scrolling to that. */
+.lui-code { display: grid; grid-template-columns: minmax(0, 20rem); max-width: 20rem; }
+.lui-code > div { --lui-pitch: calc((100cqi + 0.5rem) / 6); position: relative; contain: layout; container-type: inline-size; height: 3rem; direction: ltr; }
+.lui-code-boxes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.5rem; height: 100%; }
+.lui-code-boxes > i, .lui-code-boxes::after { box-sizing: border-box; border: 1px solid var(--lui-control-border, var(--lantern-border)); border-radius: var(--lantern-radius); }
+.lui-code-boxes > i { background: var(--lui-field-bg, var(--lantern-surface-raised)); }
+.lui-code[data-invalid] i { border-color: var(--lantern-danger); }
+.lui-code-boxes::after { content: ""; position: absolute; inset-block: 0; left: 0; width: calc(var(--lui-pitch) - 0.5rem); translate: calc(var(--lui-at, 0) * var(--lui-pitch)); border-color: transparent; outline: var(--lui-focus-ring-width) solid var(--lui-focus-ring-color); opacity: 0; transition: translate var(--lantern-duration) var(--lantern-ease); }
+.lui-code-boxes[style]:has(+ :focus)::after { opacity: 1; }
+.lui-code input { position: absolute; inset: 0; box-sizing: border-box; width: calc(100% + 2rem); margin: 0; padding: 0 0 0 calc((var(--lui-pitch) - 0.5rem - 1ch) / 2); clip-path: inset(0 2rem 0 0); border: 0; outline: none; background: none; color: var(--lantern-fg); font: 600 1.25rem/1 var(--lantern-font-mono); letter-spacing: calc(var(--lui-pitch) - 1ch); }
+/* A band over the boxes looks broken. Pale digits are the ones that the next key replaces. */
+.lui-code input::selection { background: transparent; color: var(--lantern-fg-muted); }
+.lui-code input:-webkit-autofill { -webkit-background-clip: text; -webkit-text-fill-color: var(--lantern-fg); }
+.lui-code[data-disabled] { opacity: 0.5; }
+.lui-code-errors:not(:has(*)) { margin-top: -0.3125rem; } /* no gap for nothing */
+
 .lui-input::placeholder, .lui-textarea::placeholder, .lui-dtf-parts input::placeholder { color: var(--lantern-fg-subtle); }
 .lui-inner-affix, .lui-outer-affix {
   display: inline-flex;

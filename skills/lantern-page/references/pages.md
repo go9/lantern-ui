@@ -41,6 +41,7 @@ Every page is `<Layouts.app>` around one `<.page_shell>`, which has the title, t
 | on or off, saved with a form | `switch` | `checkbox`, which is for choosing several and for "I agree" |
 | one setting that saves at once | `setting` in a `settings_section` | a Save button beside one field |
 | several of a few choices, all in view | `toggle_group` | `select multiple`, which is for long lists |
+| a code from an app or a message | `input` with `type="code"`; its last digit sends the form | six inputs |
 | words that people make up, such as labels | `tags_input` | an `input` with commas in it |
 | files | `file_upload` | `live_file_input` with your own drop area |
 | a short task over the page | `modal` | `sheet`, which is for reading beside the page |
