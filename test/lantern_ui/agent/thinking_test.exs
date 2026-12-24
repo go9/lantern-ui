@@ -159,6 +159,9 @@ defmodule LanternUI.Agent.ThinkingTest do
     assert ["working", "failed", "done"] =
              html |> Floki.find("li") |> Floki.attribute("data-state")
 
+    assert ["working", "working", "failed", "done"] =
+             html |> Floki.find(".lui-status-glyph") |> Floki.attribute("data-value")
+
     assert spinning(html) == "Reading"
     failed = Floki.find(html, ~s(li[data-state="failed"]))
     assert failed |> Floki.find(".lui-sr-only") |> Floki.text() == "Failed"

@@ -117,14 +117,11 @@ defmodule LanternUI.Agent.TaskPlanTest do
 
     assert read.("s1") == "Do 1"
     assert read.("s2") == "Doing 2"
-    assert text(html, ~s(li[aria-current="step"] .lui-sr-only)) == "Working"
     assert text(html, ".lui-agent-plan-result") == "Result 1"
   end
 
-  test "a failed step has its mark and its word, and says why" do
+  test "a failed step says why" do
     html = plan("failed", ~w(done failed todo todo))
-    assert [_] = Floki.find(html, "#p-s2-failed svg")
-    assert text(html, "#p-s2-failed") == "Failed"
     assert text(html, ~s(li[data-id="s2"] .lui-agent-plan-result)) == "Result 2"
     assert text(html, ".lui-agent-tag[data-on]") == "Failed"
   end
@@ -134,7 +131,7 @@ defmodule LanternUI.Agent.TaskPlanTest do
     assert text(html, ~s{[role="status"]:not([data-part])}) == ""
     assert text(html, ".lui-agent-plan-foot > span") == ""
     assert Floki.find(html, ".lui-agent-tag[data-on]") == []
-    assert Floki.find(html, "#p-s2-lost > *") == []
+    assert Floki.attribute(html, ~s(li[data-id="s2"] .lui-status-glyph), "aria-label") == []
   end
 
   test "it can stand in a form: no button submits, and the fields are not of the form" do
@@ -145,21 +142,20 @@ defmodule LanternUI.Agent.TaskPlanTest do
     end
   end
 
-  # See the same test of task_rows.
-  test "only the mark is new in another state, not the words beside it" do
-    html = plan("running", ~w(running todo todo todo))
-    assert [_] = Floki.find(html, "#p-s1-running")
-    assert Floki.find(html, ".lui-agent-plan-step > [id]") == []
-  end
-
-  test "a new state makes a new mark, so that it lands anew" do
-    mark = fn state ->
-      plan("running", [state, "todo", "todo", "todo"])
-      |> Floki.attribute("li:first-child .lui-agent-plan-mark", "id")
+  test "each state of a step has its sign and its word" do
+    for {state, sign, word} <- [
+          {"todo", "backlog", "To do"},
+          {"running", "working", "Working"},
+          {"waiting", "waiting", "Waiting for you"},
+          {"done", "done", "Done"},
+          {"skipped", "cancelled", "Skipped"},
+          {"stopped", "cancelled", "Stopped"},
+          {"failed", "failed", "Failed"}
+        ] do
+      html = plan("running", [state, "todo", "todo", "todo"])
+      assert Floki.attribute(html, "li:first-child .lui-status-glyph", "data-value") == [sign]
+      assert Floki.attribute(html, "li:first-child .lui-status-glyph", "aria-label") == [word]
     end
-
-    assert mark.("running") == ["p-s1-running"]
-    assert mark.("done") == ["p-s1-done"]
   end
 
   test "the list to edit belongs to the browser, and is there only with on_edit" do

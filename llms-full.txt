@@ -778,14 +778,14 @@ One task.
 - `finished_at` ({:struct, DateTime}) — Stops the clock.
 - `id` (:string) — Element id.
 - `open` (:boolean, default false) — Show the steps, until the person opens or closes them.
-- `rank` (:integer) — The number in the ring.
+- `rank` (:integer) — A number in the place of the sign, until the task is over.
 - `rest` (:global) — HTML and `phx-*` attributes.
 - `started_at` ({:struct, DateTime}) — Shows a clock that runs from here, in UTC.
-- `state` (:string, values: todo, running, retrying, failed, done, default "todo") — `running` turns the ring, the last three have a badge and a pill.
+- `state` (:string, values: todo, running, retrying, failed, done, default "todo") — `running` turns the sign, the last three have a pill.
 Slots:
 - `:end` — At the right: an amount, a link, a button.
 - `:inner_block` (required) — The name of the task.
-- `:lead` — An icon or an avatar in place of the ring.
+- `:lead` — An icon or an avatar in place of the sign.
 - `:meta` — A second line under the name.
 - `:step` — One line of what was done, shown when the row is open.
   - `detail` — A count or a result, at the right.
@@ -853,7 +853,7 @@ Add a step when the agent takes it, and set `state="done"` at the end.
 - `state` (:string, values: working, done, default "working") — `working` shimmers, and the last step is under way.
 - `variant` (:string, values: steps, reasoning, search, coding, default "steps") — What the steps are: things to do, sentences, web pages, or files and commands.
 Slots:
-- `:icon` — Replaces the star before the label.
+- `:icon` — Replaces the sign before the label.
 - `:step` — One step.
   - `state` — Without it the last one is `working` until all is done, and the others are `done`.
   - `detail` — A file, a site or a result, in grey after the text.
@@ -3517,8 +3517,8 @@ The status of a piece of work, as a circle that fills up.
 - `class` (:any) — Extra classes.
 - `label` (:string) — Name for screen readers, when no text says it.
 - `rest` (:global) — Any HTML or `phx-*` attribute.
-- `size` (:string, values: sm, md, default "md") — `sm` is 12px, `md` is 14px.
-- `status` (:string, required, values: backlog, todo, in_progress, done, cancelled) — What to draw.
+- `size` (:string, values: sm, md, lg, default "md") — 12, 14 or 16px.
+- `status` (:string, required, values: backlog, todo, in_progress, working, waiting, done, failed, cancelled) — What to draw.
 
 ### LanternUI.Components.Steps
 

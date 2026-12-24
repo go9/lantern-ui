@@ -17,26 +17,27 @@ defmodule LanternUI.Agent.TaskRowsTest do
     render(
       fn assigns ->
         ~H"""
-        <TaskRows.task_row id="r" state={@state} rank={3} open={@open}>
+        <TaskRows.task_row id="r" state={@state} rank={@rank} open={@open}>
           Draft emails
           <:step :for={{name, detail} <- @steps} detail={detail}>{name}</:step>
         </TaskRows.task_row>
         """
       end,
-      Enum.into(assigns, %{state: "todo", open: false, steps: []})
+      Enum.into(assigns, %{state: "todo", rank: 3, open: false, steps: []})
     )
   end
 
-  test "each state has its mark, its pill and its word" do
-    for {state, id, pill, name} <- [
-          {"todo", "r-ring", "", "Draft emails"},
-          {"running", "r-ring", "", "Draft emails Running"},
-          {"retrying", "r-failed", "Failed", "Draft emails Failed, trying again"},
-          {"failed", "r-failed", "Failed", "Draft emails Failed"},
-          {"done", "r-done", "Completed", "Draft emails Completed"}
+  test "each state has its sign, its pill and its word" do
+    for {state, sign, pill, name} <- [
+          {"todo", "backlog", "", "Draft emails"},
+          {"running", "working", "", "Draft emails Running"},
+          {"retrying", "failed", "Failed", "Draft emails Failed, trying again"},
+          {"failed", "failed", "Failed", "Draft emails Failed"},
+          {"done", "done", "Completed", "Draft emails Completed"}
         ] do
-      html = row(state: state)
-      assert [_] = Floki.find(html, "##{id}"), state
+      html = row(state: state, rank: nil)
+      assert Floki.attribute(html, ".lui-status-glyph", "data-value") == [sign]
+      assert Floki.find(html, ".lui-agent-task-ring") == []
       assert text(html, ".lui-agent-tag") == pill
       # The pill is for the eye: the word next to the name is what is read, once.
       assert text(html, ~s([aria-live="polite"][aria-atomic="true"])) == name
@@ -44,8 +45,20 @@ defmodule LanternUI.Agent.TaskRowsTest do
       spins = html |> Floki.find(".lui-agent-tag svg") |> length()
       assert spins == if(state == "retrying", do: 1, else: 0)
     end
+  end
 
-    assert text(row([]), "#r-ring") == "3"
+  test "a rank takes the place of the sign until the task is over" do
+    for state <- ~w(todo running) do
+      html = row(state: state)
+      assert text(html, ".lui-agent-task-ring") == "3"
+      assert Floki.find(html, ".lui-status-glyph") == []
+    end
+
+    for state <- ~w(retrying failed done) do
+      html = row(state: state)
+      assert Floki.find(html, ".lui-agent-task-ring") == []
+      assert [_] = Floki.find(html, ".lui-status-glyph")
+    end
   end
 
   test "with steps the name is a button that opens them" do
@@ -78,7 +91,7 @@ defmodule LanternUI.Agent.TaskRowsTest do
 
   test "an unknown state is a plain ring without a word" do
     html = row(state: "paused")
-    assert text(html, "#r-ring") == "3"
+    assert text(html, ".lui-agent-task-ring") == "3"
     assert text(html, ".lui-agent-task-name") == "Draft emails"
     assert Floki.find(html, ".lui-agent-tag") == []
   end
@@ -155,7 +168,7 @@ defmodule LanternUI.Agent.TaskRowsTest do
         """
       end)
 
-    assert [_] = Floki.find(html, ~s(.lui-agent-task-ring[data-state="todo"]))
+    assert [_] = Floki.find(html, ~s(.lui-status-glyph[data-value="backlog"]))
     assert [_] = Floki.find(html, ~s(button[aria-expanded="false"]))
   end
 end

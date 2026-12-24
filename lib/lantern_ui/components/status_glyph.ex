@@ -13,21 +13,28 @@ defmodule LanternUI.Components.StatusGlyph do
       <.status_glyph status="in_progress" /> In progress
       <.status_glyph status="done" label="Done" size="sm" />
 
+  Three are for work that runs by itself, such as a job or an agent. `working` turns, and it is
+  the only one that moves. `waiting` stands still: it goes on when a person does something.
+  `in_progress` is for work that people move along:
+
+      <.status_glyph status={@job.status} /> {@job.words}
+
   Without a `label` a screen reader skips it, so put the status in words next to it.
   """
   attr(:status, :string,
     required: true,
-    values: ~w(backlog todo in_progress done cancelled),
+    values: ~w(backlog todo in_progress working waiting done failed cancelled),
     doc: "What to draw. Any other status is drawn as `todo`."
   )
 
-  attr(:size, :string, default: "md", values: ~w(sm md), doc: "`sm` is 12px, `md` is 14px.")
+  attr(:size, :string, default: "md", values: ~w(sm md lg), doc: "12, 14 or 16px.")
   attr(:label, :string, default: nil, doc: "Name for screen readers, when no text says it.")
   attr(:class, :any, default: nil, doc: "Extra classes.")
   attr(:rest, :global, doc: "Any HTML or `phx-*` attribute.")
 
   def status_glyph(assigns) do
-    assigns = %{assigns | status: Deprecated.string(assigns.status, "status_glyph status")}
+    status = Deprecated.string(assigns.status, "status_glyph status")
+    assigns = assign(%{assigns | status: status}, :over?, status in ~w(done failed))
 
     ~H"""
     <svg
@@ -45,14 +52,17 @@ defmodule LanternUI.Components.StatusGlyph do
       aria-hidden={!@label && "true"}
       {@rest}
     >
+      <%!-- One circle for every status, so that a new status closes and fills it. --%>
       <circle
         cx="7"
         cy="7"
-        r={if @status == "done", do: "6.25", else: "5.5"}
-        fill={@status == "done" && "currentColor"}
-        stroke={@status == "done" && "none"}
-        stroke-dasharray={@status == "backlog" && "1.6 2.2"}
+        r="5.5"
+        fill="currentColor"
+        fill-opacity={if @over?, do: "1", else: "0"}
+        stroke-dasharray={dashes(@status)}
       />
+      <circle :if={@status == "working"} cx="7" cy="7" r="5.5" stroke-opacity="0.25" />
+      <circle :if={@status == "waiting"} cx="7" cy="7" r="2" fill="currentColor" stroke="none" />
       <path
         :if={@status == "in_progress"}
         d="M7 3.5a3.5 3.5 0 0 1 0 7z"
@@ -64,10 +74,19 @@ defmodule LanternUI.Components.StatusGlyph do
         d="M4.4 7.2l1.8 1.8 3.5-3.7"
         stroke="var(--lantern-surface, #fff)"
       />
-      <path :if={@status == "cancelled"} d="M5 5l4 4M9 5l-4 4" />
+      <path
+        :if={@status in ~w(failed cancelled)}
+        d="M5 5l4 4M9 5l-4 4"
+        stroke={@over? && "var(--lantern-surface, #fff)"}
+      />
     </svg>
     """
   end
+
+  # The circle is 34.6 around.
+  defp dashes("backlog"), do: "1.6 2.2"
+  defp dashes("working"), do: "9.6 25"
+  defp dashes(_), do: "34.6 0"
 
   @doc """
   The priority of a piece of work, as bars that fill up.
