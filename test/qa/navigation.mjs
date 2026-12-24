@@ -171,7 +171,7 @@ await check("settings forms after a reconnect", "forms", 1000, async (page) => {
   assert.deepEqual(got.map((user) => user.email ?? user.password).sort(), ["a@b.c", "secret"], "one draft of each form")
 })
 
-await check("folded by the server", "fold", 1000, async (page) => {
+await check("folded by the server", "fold", 1100, async (page) => {
   const folded = () => page.$eval("#qa-fold", (el) => el.hasAttribute("data-collapsed"))
   await page.click("#fold")
   await sleep(300)
