@@ -613,6 +613,167 @@ end
 </.page_shell>
 ```
 
+## Editor page
+
+**When to use:** One long text, such as a template, a prompt or a policy, with its settings and its older versions. The text grows with what is in it and the page scrolls; the rail stays, so the one solid Save is always in sight and saves the text and the settings together.
+
+An older version opens in the address (`?version=3`) and only to read. `validate` keeps what people typed in `@template_form`, so it is there when they come back; `restore` puts the old text in the form, and Save makes it a new version. `@versions` has the newest first. Show the last few, with a link to the others when there are many.
+
+```heex
+<.page_shell
+  id="template-page"
+  title={@template.name}
+  breadcrumbs={[%{label: "Templates", navigate: "/templates"}]}
+>
+  <.form for={@template_form} id="template-form" phx-change="validate" phx-submit="save">
+    <.detail_layout>
+      <.alert :if={@version} color="info" title={"You are reading version #{@version.number}"}>
+        <:actions>
+          <.button
+            size="sm"
+            phx-click={JS.focus(to: "#versions [aria-current]") |> JS.push("restore")}
+            phx-value-number={@version.number}
+            data-confirm={
+              @template_form[:text].value != hd(@versions).text &&
+                "This replaces what you have not saved. Go on?"
+            }
+          >
+            Use this text
+          </.button>
+          <.button
+            size="sm"
+            variant="ghost"
+            phx-click={JS.focus(to: "#versions [aria-current]") |> JS.patch("/templates/welcome")}
+          >
+            Back to your text
+          </.button>
+        </:actions>
+      </.alert>
+      <.textarea
+        :if={@version}
+        id="version-text"
+        label="Text"
+        value={@version.text}
+        readonly
+        rows={16}
+        max_rows={200}
+      />
+      <.textarea
+        :if={!@version}
+        field={@template_form[:text]}
+        label="Text"
+        rows={16}
+        max_rows={200}
+      />
+      <:rail>
+        <.page_section id="settings" title="Settings">
+          <.form_group>
+            <.input
+              field={@template_form[:subject]}
+              label="Subject"
+              disabled={@version != nil}
+            />
+            <.select
+              field={@template_form[:audience]}
+              label="Send to"
+              options={["New customers", "Everyone"]}
+              disabled={@version != nil}
+            />
+          </.form_group>
+          <.button variant="solid" disabled={@version != nil}>Save</.button>
+        </.page_section>
+        <.page_section id="versions" title="Versions">
+          <.list_rows label="Versions">
+            <.list_row
+              :for={version <- @versions}
+              title={"Version #{version.number}"}
+              patch={"/templates/welcome?version=#{version.number}"}
+              selected={version == @version}
+            >
+              <:trailing><.relative_time datetime={version.saved_at} format="short" /></:trailing>
+            </.list_row>
+          </.list_rows>
+        </.page_section>
+      </:rail>
+    </.detail_layout>
+  </.form>
+</.page_shell>
+```
+
+## Request log
+
+**When to use:** Many calls, events or deliveries that people skim, with the open one beside the list: API requests, webhooks, jobs. When a record has more to show than fits beside a table, give it a page of its own and use `row_navigate`.
+
+The open call is in the address (`?request=…`), beside the search and the filters, so a link shows the same and the back button closes it. `@params` are the parameters of `handle_params/3`, and `@request` is the call that `params["request"]` names, or `nil`. On a phone the panel takes the place of the table. `8rem` is what your header and the edges of the page take.
+
+```heex
+<.page_shell id="requests-page" title="Requests">
+  <div style="display: flex; gap: 1rem; height: calc(100dvh - 8rem);">
+    <.data_table
+      id="requests"
+      rows={@requests}
+      meta={@meta}
+      path="/requests"
+      fill
+      flush
+      density="compact"
+      search_field={:path}
+      row_patch={&"/requests?#{Plug.Conn.Query.encode(Map.put(@params, "request", &1.id))}"}
+      current_id={@request && @request.id}
+      data-lantern-list-nav
+    >
+      <:tab label="All" />
+      <:tab label="Failed" count={3} filters={[%{field: "failed", value: "true"}]} />
+      <:col :let={request} label="Request" truncate>{request.method} {request.path}</:col>
+      <:col :let={request} label="Status">
+        <.badge color={if request.status < 400, do: "success", else: "danger"}>
+          {request.status}
+        </.badge>
+      </:col>
+      <:col :let={request} label="Duration" numeric hide_below="sm">{request.duration} ms</:col>
+      <:col :let={request} label="Time" numeric>
+        <.relative_time datetime={request.at} format="time" />
+      </:col>
+      <:empty>
+        <.empty_state kind="no_match" title="No requests match">
+          <:actions><.button patch="/requests">Clear filters</.button></:actions>
+        </.empty_state>
+      </:empty>
+    </.data_table>
+    <.side_panel id="request" open={@request != nil} aria-label="Request" style="width: 26rem;">
+      <.side_panel_section :if={@request}>
+        <.page_section title={"#{@request.method} #{@request.path}"}>
+          <:actions>
+            <.button
+              size="icon-sm"
+              variant="ghost"
+              label="Close"
+              phx-click={
+                JS.focus(to: "#requests tr[aria-current]")
+                |> JS.patch("/requests?#{Plug.Conn.Query.encode(Map.delete(@params, "request"))}")
+              }
+            >
+              <.icon name="x-mark" />
+            </.button>
+          </:actions>
+          <.description_list layout="dense">
+            <:item label="Status">{@request.status}</:item>
+            <:item label="Time"><.relative_time datetime={@request.at} format="full" /></:item>
+            <:item label="Duration">{@request.duration} ms</:item>
+            <:item label="Request ID">{@request.id}</:item>
+            <:item label="Key">{@request.key}</:item>
+          </.description_list>
+        </.page_section>
+      </.side_panel_section>
+      <.log_view :if={@request} id={"response-#{@request.id}"} label="Response" wrap copy>
+        <.log_line :for={line <- @request.response} text={line} />
+        <:empty>No content</:empty>
+      </.log_view>
+    </.side_panel>
+  </div>
+</.page_shell>
+```
+
 ## Sign-in page
 
 **When to use:** The page signs someone in — a centered card, one primary action, SSO second, and a muted invite line. No app shell, no sidebar.

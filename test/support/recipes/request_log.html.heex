@@ -1,0 +1,65 @@
+<.page_shell id="requests-page" title="Requests">
+  <div style="display: flex; gap: 1rem; height: calc(100dvh - 8rem);">
+    <.data_table
+      id="requests"
+      rows={@requests}
+      meta={@meta}
+      path="/requests"
+      fill
+      flush
+      density="compact"
+      search_field={:path}
+      row_patch={&"/requests?#{Plug.Conn.Query.encode(Map.put(@params, "request", &1.id))}"}
+      current_id={@request && @request.id}
+      data-lantern-list-nav
+    >
+      <:tab label="All" />
+      <:tab label="Failed" count={3} filters={[%{field: "failed", value: "true"}]} />
+      <:col :let={request} label="Request" truncate>{request.method} {request.path}</:col>
+      <:col :let={request} label="Status">
+        <.badge color={if request.status < 400, do: "success", else: "danger"}>
+          {request.status}
+        </.badge>
+      </:col>
+      <:col :let={request} label="Duration" numeric hide_below="sm">{request.duration} ms</:col>
+      <:col :let={request} label="Time" numeric>
+        <.relative_time datetime={request.at} format="time" />
+      </:col>
+      <:empty>
+        <.empty_state kind="no_match" title="No requests match">
+          <:actions><.button patch="/requests">Clear filters</.button></:actions>
+        </.empty_state>
+      </:empty>
+    </.data_table>
+    <.side_panel id="request" open={@request != nil} aria-label="Request" style="width: 26rem;">
+      <.side_panel_section :if={@request}>
+        <.page_section title={"#{@request.method} #{@request.path}"}>
+          <:actions>
+            <.button
+              size="icon-sm"
+              variant="ghost"
+              label="Close"
+              phx-click={
+                JS.focus(to: "#requests tr[aria-current]")
+                |> JS.patch("/requests?#{Plug.Conn.Query.encode(Map.delete(@params, "request"))}")
+              }
+            >
+              <.icon name="x-mark" />
+            </.button>
+          </:actions>
+          <.description_list layout="dense">
+            <:item label="Status">{@request.status}</:item>
+            <:item label="Time"><.relative_time datetime={@request.at} format="full" /></:item>
+            <:item label="Duration">{@request.duration} ms</:item>
+            <:item label="Request ID">{@request.id}</:item>
+            <:item label="Key">{@request.key}</:item>
+          </.description_list>
+        </.page_section>
+      </.side_panel_section>
+      <.log_view :if={@request} id={"response-#{@request.id}"} label="Response" wrap copy>
+        <.log_line :for={line <- @request.response} text={line} />
+        <:empty>No content</:empty>
+      </.log_view>
+    </.side_panel>
+  </div>
+</.page_shell>

@@ -28,7 +28,7 @@ defmodule LanternUI.RecipesTest do
   test "docs include every recipe HEEx verbatim" do
     docs = File.read!("docs/recipes.md")
 
-    assert length(Recipes.names()) == 9
+    assert length(Recipes.names()) == 11
 
     for name <- Recipes.names() do
       body = heex_body(name)
@@ -166,5 +166,42 @@ defmodule LanternUI.RecipesTest do
     assert html =~ "embedded 4/12 files"
     assert html =~ "lui-log-view"
     assert html =~ "Pause run"
+  end
+
+  test "editor page saves text and settings with one button, which rests while an old version is open" do
+    html = render_recipe(:editor_page)
+    doc = Floki.parse_fragment!(html)
+
+    assert [_] =
+             Floki.find(doc, "#template-form .lui-detail-main textarea[name='template[text]']")
+
+    assert [save] = Floki.find(doc, "#template-form .lui-detail-rail [data-variant=solid]")
+    assert Floki.attribute(save, "disabled") == []
+    assert Floki.find(doc, ".lui-alert") == []
+
+    assigns = Recipes.fixture_assigns()
+    [version | _] = assigns.versions
+
+    doc =
+      assigns
+      |> Map.merge(%{__changed__: nil, version: version})
+      |> Recipes.editor_page()
+      |> rendered_to_string()
+      |> Floki.parse_fragment!()
+
+    assert [_] = Floki.find(doc, "textarea[readonly]:not([name])")
+    assert [_] = Floki.find(doc, "[data-variant=solid][disabled]")
+    assert [_] = Floki.find(doc, "#versions a[aria-current]")
+    # The text in the form is not the newest version, so taking the old one asks first.
+    assert [_] = Floki.find(doc, "[data-confirm]")
+  end
+
+  test "request log keeps the page in the address of a row, and marks the open one" do
+    doc = render_recipe(:request_log) |> Floki.parse_fragment!()
+    assert "/requests?page=2&request=req_2" in Floki.attribute(doc, "a.lui-row-link", "href")
+    assert [row] = Floki.find(doc, "tr[aria-current]")
+    assert Floki.text(row) =~ "/v1/orders"
+    assert [panel] = Floki.find(doc, "#requests + #request:not([hidden])")
+    assert Floki.text(panel) =~ "The address has no postcode."
   end
 end
