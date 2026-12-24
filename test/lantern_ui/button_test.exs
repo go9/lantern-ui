@@ -289,6 +289,70 @@ defmodule LanternUI.ButtonTest do
     end
   end
 
+  describe "saved" do
+    defp save(assigns) do
+      ~H"""
+      <form id="f" phx-submit="save">
+        <Button.button saved={@saved} disabled={@disabled} phx-value-x="1">Save</Button.button>
+      </form>
+      """
+    end
+
+    defp save_button(assigns),
+      do: %{saved: false, disabled: false} |> Map.merge(assigns) |> save() |> parse()
+
+    test "the answer lies over the text, and only the text is the name" do
+      doc = save_button(%{saved: true})
+      assert Floki.attribute(doc, "button", "data-saved") == ["true"]
+      assert Floki.attribute(save_button(%{}), "button", "data-saved") == ["false"]
+
+      assert ["Save", "", "Saved"] =
+               doc
+               |> Floki.find(".lui-btn-answer > span")
+               |> Enum.map(&String.trim(Floki.text(&1)))
+
+      assert doc |> Floki.find(".lui-btn-answer > [aria-hidden=true]") |> length() == 2
+    end
+
+    test "a screen reader gets an empty status beside it, which a patch leaves alone" do
+      doc = save_button(%{saved: true})
+      [id] = Floki.attribute(doc, "button", "id")
+      assert Floki.attribute(doc, "[role=status]", "id") == [id <> "-status"]
+      assert Floki.attribute(doc, "[role=status]", "phx-update") == ["ignore"]
+      assert doc |> Floki.find("[role=status]") |> Floki.text() |> String.trim() == ""
+    end
+
+    test "while it is off it keeps the focus, and nothing submits" do
+      doc = save_button(%{disabled: true})
+      assert [button] = Floki.find(doc, "button:not([hidden])")
+      assert Floki.attribute(button, "disabled") == []
+      assert Floki.attribute(button, "aria-disabled") == ["true"]
+      assert Floki.attribute(button, "type") == ["button"]
+      assert Floki.attribute(button, "phx-hook") == ["LanternSave"]
+      assert Floki.attribute(doc, "form > button:first-child", "disabled") == ["disabled"]
+    end
+
+    test "without saved, and on a link, there is nothing of it" do
+      assigns = %{}
+      link = ~H|<Button.button saved={true} href="/">Go</Button.button>|
+
+      for html <- [
+            save(%{saved: nil, disabled: true}),
+            link
+          ] do
+        doc = parse(html)
+        assert Floki.find(doc, ".lui-btn-answer, [role=status], [phx-hook], [data-saved]") == []
+      end
+    end
+
+    test "your own id stays" do
+      assigns = %{}
+      doc = parse(~H|<Button.button saved={false} id="mine">Save</Button.button>|)
+
+      assert Floki.attribute(doc, "button", "id") == ["mine"]
+    end
+  end
+
   test "pressed and reveal make a toggle that shows on hover" do
     for pressed <- [true, false] do
       assigns = %{pressed: pressed}

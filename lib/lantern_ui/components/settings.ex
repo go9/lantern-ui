@@ -174,7 +174,8 @@ defmodule LanternUI.Components.Settings do
       )
 
   @doc """
-  A section that is its own form, with one Save that stays off until `dirty`. Keep
+  A section that is its own form, with one Save that stays off until `dirty`, and says "Saved"
+  when the answer to a press is no longer `dirty`. So no toast is needed. Keep
   `dirty` on the server: compare the form's params with the record on change. After a
   lost connection LiveView finds the form by its `id` and sends that change again, so what was
   typed can still be saved.
@@ -225,6 +226,7 @@ defmodule LanternUI.Components.Settings do
             variant="solid"
             size="sm"
             disabled={!@dirty}
+            saved={!@dirty}
           >
             {@save_label || Shared.translate("Save")}
           </LanternUI.Components.Button.button>

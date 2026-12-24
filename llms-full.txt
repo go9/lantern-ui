@@ -1439,6 +1439,7 @@ Runs an action, or follows a link when it has `navigate`, `patch` or `href`.
 - `pressed` (:boolean) — State of a toggle (`aria-pressed`).
 - `rest` (:global) — HTML and `phx-*` attributes for the button or link.
 - `reveal` (:boolean, default false) — Show it only while its parent is hovered or focused.
+- `saved` (:boolean) — Whether the last press was saved.
 - `size` (:string, values: xs, sm, md, lg, xl, icon-xs, icon-sm, icon-md, icon, icon-lg, icon-xl, default "md") — Height: `xs` 24px, `sm` 28px, `md` 32px, `lg` 36px, `xl` 40px, like the inputs.
 - `variant` (:string, values: solid, soft, surface, outline, dashed, ghost, link, default "outline") — How loud it is.
 Slots:
@@ -3305,7 +3306,7 @@ Slots:
 
 #### `settings_form/1`
 
-A section that is its own form, with one Save that stays off until `dirty`.
+A section that is its own form, with one Save that stays off until `dirty`, and says "Saved" when the answer to a press is no longer `dirty`.
 
 - `class` (:any) — Extra classes merged onto the section.
 - `description` (:string) — One-line description under the title.

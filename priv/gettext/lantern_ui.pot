@@ -1216,7 +1216,7 @@ msgstr ""
 msgid "Save"
 msgstr ""
 
-#: agent/parts.ex components/form.ex
+#: agent/parts.ex components/button.ex components/form.ex
 msgid "Saved"
 msgstr ""
 

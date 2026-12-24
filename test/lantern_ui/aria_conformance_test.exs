@@ -332,6 +332,7 @@ defmodule LanternUI.ARIAConformanceTest do
           <Button.button>Publish</Button.button>
           <Button.button size="icon" label="Schedule">x</Button.button>
           <Button.button navigate="/log" disabled>Log</Button.button>
+          <Button.button saved={false} disabled>Save</Button.button>
         </Button.button_group>
         """
       end)

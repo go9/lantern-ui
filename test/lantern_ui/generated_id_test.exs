@@ -56,6 +56,10 @@ defmodule LanternUI.GeneratedIdTest do
         <.autocomplete options={["a", "b"]} label={"L #{@tick}"} />
         <.autocomplete options={["a", "b"]} label={"M #{@tick}"} />
       </section>
+      <section data-case="save button">
+        <.button saved={@tick > 0}>S {@tick}</.button>
+        <.button saved={false}>Twin</.button>
+      </section>
       <section data-case="toc">
         <.toc label={"H #{@tick}"}>
           <:item for="a">A {@tick}</:item><h2 id="a">A</h2>

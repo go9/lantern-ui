@@ -170,6 +170,20 @@
 .lui-btn:has(> span) { max-width: 100%; }
 .lui-btn > span { min-width: 0; overflow-x: clip; text-overflow: ellipsis; }
 
+/* A button that says "Saved": its text, a ring and the answer lie on each other, so its width stays. */
+.lui-btn-answer { display: inline-grid; grid-template-columns: minmax(0, 1fr); place-items: center; }
+.lui-btn-answer > * { grid-area: 1 / 1; min-width: 0; transition: opacity var(--lantern-duration) var(--lantern-ease), translate var(--lantern-duration) var(--lantern-ease); }
+.lui-btn-answer > :first-child { max-width: 100%; overflow-x: clip; text-overflow: ellipsis; }
+.lui-btn-answer > :last-child { display: inline-flex; align-items: center; gap: 0.25rem; }
+.lui-btn-answer > :not(:first-child), .lui-btn[data-state] > .lui-btn-answer > :first-child { opacity: 0; translate: 0 0.25rem; }
+.lui-btn[data-state="busy"] > .lui-btn-answer > .lui-loading-ring, .lui-btn[data-state="saved"] > .lui-btn-answer > :last-child { opacity: 1; translate: 0; }
+/* What is saved in a moment needs no ring. */
+.lui-btn[data-state="busy"] > .lui-btn-answer > * { transition-delay: 200ms; }
+.lui-btn-answer > .lui-loading-ring { --lui-loading-size: 1em; }
+.lui-btn:not([data-state="busy"]) > .lui-btn-answer > .lui-loading-ring { animation: none; }
+.lui-btn[data-state="saved"] > .lui-btn-answer path { stroke-dasharray: 24; animation: lui-draw calc(var(--lantern-duration) * 1.6) var(--lantern-ease); }
+@keyframes lui-draw { from { stroke-dashoffset: 24; } }
+
 .lui-input-wrap:focus-within, .lui-textarea:focus {
   border-color: var(--lantern-ring);
   box-shadow: 0 0 0 3px var(--lantern-ring-soft);
@@ -183,21 +197,23 @@
   opacity: 0.5;
   pointer-events: none;
 }
+.lui-btn[data-state="saved"] { opacity: 1; }
 
-/* Buttons also join from inside a tooltip, dropdown or popover trigger. */
+/* Buttons also join from inside a tooltip, dropdown or popover trigger. A button with `saved` has a
+   text for screen readers after it, and one that is off a hidden button before it. */
 .lui-btn-group { display: inline-flex; }
-.lui-btn-group > :not(:first-child) { margin-inline-start: -1px; }
-.lui-btn-group > .lui-btn:not(:first-child),
+.lui-btn-group > :not(:first-child, [hidden]:first-child + *) { margin-inline-start: -1px; }
+.lui-btn-group > .lui-btn:not(:first-child, [hidden]:first-child + *),
 .lui-btn-group > :not(:first-child) > [data-part="trigger"] .lui-btn {
   border-start-start-radius: 0;
   border-end-start-radius: 0;
 }
-.lui-btn-group > .lui-btn:not(:last-child),
+.lui-btn-group > .lui-btn:not(:last-child, :has(+ .lui-sr-only:last-child)),
 .lui-btn-group > :not(:last-child) > [data-part="trigger"] .lui-btn {
   border-start-end-radius: 0;
   border-end-end-radius: 0;
 }
-.lui-btn-group > .lui-btn[data-variant="solid"]:not(:first-child),
+.lui-btn-group > .lui-btn[data-variant="solid"]:not(:first-child, [hidden]:first-child + *),
 .lui-btn-group > :not(:first-child) > [data-part="trigger"] .lui-btn[data-variant="solid"] {
   border-inline-start-color: color-mix(in oklab, currentColor 30%, transparent);
 }
