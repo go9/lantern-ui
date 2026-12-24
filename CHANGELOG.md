@@ -289,6 +289,9 @@ All notable changes to this project are documented here. The format follows
 - A row of tabs that scrolls keeps the open one in view.
 - A list or a board that scrolls no longer makes the page wider or longer than it is.
 - `select`: one change event for each choice. With LiveView 1.1 the second one raised an error.
+- `list_row`: on a phone a row that opens keeps its chevron beside the title when its button goes under it.
+- `agent_ask`: a question with one line to write has its buttons beside the field where there is room.
+- `tabs`: the name of a tab that closes is no longer cut at the bottom of its letters.
 
 ## [0.12.0] - 2026-12-22
 

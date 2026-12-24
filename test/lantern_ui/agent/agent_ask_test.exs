@@ -54,6 +54,11 @@ defmodule LanternUI.Agent.AgentAskTest do
            ]
   end
 
+  test "one line to write is one row with its buttons, by the type in the page" do
+    assert [_] = Floki.find(html(type: "text"), "form[data-type=text]")
+    assert File.read!("assets/agent/agent_ask.css") =~ ~s(.lui-agent-ask[data-type="text"])
+  end
+
   test "the other types have a field and one button to send it" do
     names = fn assigns ->
       html = html(assigns)
