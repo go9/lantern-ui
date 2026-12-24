@@ -123,6 +123,7 @@ defmodule Rubric.Measure do
       {"shortcut", 0, value: %{n: "two"}},
       {"collapsible", 0, header: %{n: "two"}, open: %{on: true}},
       {"relative_time", 0, datetime: %{date: ~D[2026-12-02]}},
+      {"diagram", 0, source: %{n: "two"}},
       {"diff_table", 10, one_item: %{n: "two"}, excluded: %{page: 2}},
       {"filter_table", 10, one_item: %{n: "two"}, value: %{v: "done"}},
       {"records_table", 50, one_item: %{n: "two"}, selected: %{page: 3}},
@@ -715,6 +716,9 @@ defmodule Rubric.Measure do
     </.collapsible>
     """
   end
+
+  defp html("diagram", assigns),
+    do: ~H|<.diagram id="dg" label="Order flow" source={"flowchart LR\n  Cart --> #{@n}"} />|
 
   defp html("relative_time", assigns),
     do: ~H|<.relative_time id="rt" datetime={NaiveDateTime.new!(@date, ~T[12:00:00])} />|
