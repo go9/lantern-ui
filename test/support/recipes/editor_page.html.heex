@@ -1,0 +1,78 @@
+<.page_shell
+  id="template-page"
+  title={@template.name}
+  breadcrumbs={[%{label: "Templates", navigate: "/templates"}]}
+>
+  <.form for={@template_form} id="template-form" phx-change="validate" phx-submit="save">
+    <.detail_layout>
+      <.alert :if={@version} color="info" title={"You are reading version #{@version.number}"}>
+        <:actions>
+          <.button
+            size="sm"
+            phx-click={JS.focus(to: "#versions [aria-current]") |> JS.push("restore")}
+            phx-value-number={@version.number}
+            data-confirm={
+              @template_form[:text].value != hd(@versions).text &&
+                "This replaces what you have not saved. Go on?"
+            }
+          >
+            Use this text
+          </.button>
+          <.button
+            size="sm"
+            variant="ghost"
+            phx-click={JS.focus(to: "#versions [aria-current]") |> JS.patch("/templates/welcome")}
+          >
+            Back to your text
+          </.button>
+        </:actions>
+      </.alert>
+      <.textarea
+        :if={@version}
+        id="version-text"
+        label="Text"
+        value={@version.text}
+        readonly
+        rows={16}
+        max_rows={200}
+      />
+      <.textarea
+        :if={!@version}
+        field={@template_form[:text]}
+        label="Text"
+        rows={16}
+        max_rows={200}
+      />
+      <:rail>
+        <.page_section id="settings" title="Settings">
+          <.form_group>
+            <.input
+              field={@template_form[:subject]}
+              label="Subject"
+              disabled={@version != nil}
+            />
+            <.select
+              field={@template_form[:audience]}
+              label="Send to"
+              options={["New customers", "Everyone"]}
+              disabled={@version != nil}
+            />
+          </.form_group>
+          <.button variant="solid" disabled={@version != nil}>Save</.button>
+        </.page_section>
+        <.page_section id="versions" title="Versions">
+          <.list_rows label="Versions">
+            <.list_row
+              :for={version <- @versions}
+              title={"Version #{version.number}"}
+              patch={"/templates/welcome?version=#{version.number}"}
+              selected={version == @version}
+            >
+              <:trailing><.relative_time datetime={version.saved_at} format="short" /></:trailing>
+            </.list_row>
+          </.list_rows>
+        </.page_section>
+      </:rail>
+    </.detail_layout>
+  </.form>
+</.page_shell>
