@@ -617,7 +617,7 @@ end
 
 **When to use:** One long text, such as a template, a prompt or a policy, with its settings and its older versions. The text grows with what is in it and the page scrolls. One solid button saves the text and the settings together. Where the rail is beside the text that button is always in sight; on a narrow screen it is below the text.
 
-An older version opens in the address (`?version=3`), in the same field and only to read, and the button then makes it the newest. `#editor` in the address brings the field into view on a phone. `draft` keeps a text in the browser that was not saved, over a reload and when people leave; the settings are not kept. Its name has the number of the newest version in it, so an old draft never comes back over a newer text. Show the last few versions, with a link to the others when there are many.
+An older version opens in the address (`?version=3`), in the same field and only to read, and the button then makes it the newest. It always asks first, because Enter in a setting presses it too and the server may not know of a text that was not saved. `#editor` in the address brings the field into view on a phone. `draft` keeps a text in the browser that was not saved, over a reload and when people leave; the settings are not kept. Its name has the number of the newest version in it, so an old draft never comes back over a newer text. Show the last few versions, with a link to the others when there are many.
 
 ```heex
 <.page_shell
@@ -652,8 +652,7 @@ An older version opens in the address (`?version=3`), in the same field and only
           <.button
             variant="solid"
             data-confirm={
-              @version && @template_form[:text].value != hd(@versions).text &&
-                "This replaces what you have not saved. Go on?"
+              @version && "Version #{@version.number} replaces the text you have now. Go on?"
             }
           >
             {if @version, do: "Use version #{@version.number}", else: "Save"}
