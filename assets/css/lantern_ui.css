@@ -1866,7 +1866,7 @@ a.lui-settings-nav-item:hover { background: var(--lui-nav-fill, var(--lantern-su
 .lui-tr:last-child .lui-td { border-bottom: none; }
 .lui-tr:hover { background: var(--lantern-surface-hover); }
 .lui-tr-selected, .lui-tr-selected:hover { background: var(--lantern-accent-soft); }
-.lui-td-num, .lui-th-num { text-align: right; font-variant-numeric: tabular-nums; }
+.lui-td-num, .lui-th-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* The arrow of a sorted column goes before the title, so titles line up with their numbers. */
 .lui-th-num .lui-th-sort { flex-direction: row-reverse; }
 .lui-tr-placeholder,
@@ -3766,6 +3766,7 @@ a.lui-waterfall-row:focus-visible {
 .lui-log-view {
   --lui-log-view-gutter-w: 5.5rem;
   --lui-log-view-channel-w: 8rem;
+  --lui-log-view-gap: 0.75rem;
   /* Holds the `.lui-sr-only` severities. Without it they make the page itself scroll. */
   position: relative;
   display: flex;
@@ -3781,6 +3782,8 @@ a.lui-waterfall-row:focus-visible {
 .lui-log-view:not(:has(.lui-log-line-at)) { --lui-log-view-gutter-w: 0rem; }
 .lui-log-view:has(.lui-log-line-icon) { --lui-log-view-channel-w: 0.875rem; }
 .lui-log-view:not(:has(.lui-log-line-channel, .lui-log-line-icon)) { --lui-log-view-channel-w: 0rem; }
+/* Plain text gives back the gaps after those two columns too. */
+.lui-log-view:not(:has(.lui-log-line-at, .lui-log-line-channel, .lui-log-line-icon)) .lui-log-line-body { margin-inline-start: calc(-2 * var(--lui-log-view-gap)); }
 /* A long line is as wide as its text, so the view can scroll to the end. */
 .lui-log-view:not([data-wrap], [data-truncate]) .lui-log-line { width: max-content; min-width: 100%; }
 
@@ -3834,7 +3837,7 @@ a.lui-waterfall-row:focus-visible {
   grid-template-columns:
     var(--lui-log-view-gutter-w) var(--lui-log-view-channel-w)
     minmax(0, 1fr) auto auto;
-  column-gap: 0.75rem;
+  column-gap: var(--lui-log-view-gap);
   align-items: baseline;
   padding: 0.1875rem 0.75rem;
   font-family: var(--lantern-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
@@ -3961,8 +3964,8 @@ a.lui-waterfall-row:focus-visible {
   .lui-log-view {
     --lui-log-view-gutter-w: 4rem;
     --lui-log-view-channel-w: 3.5rem;
+    --lui-log-view-gap: 0.5rem;
   }
-  .lui-log-line-row { column-gap: 0.5rem; }
 }
 
 /* ═══ Dense type scale (see docs/scale.md) ═══ In px: rem shrinks under a 14px root. */
@@ -4379,12 +4382,16 @@ div.lui-list-fold { position: relative; }
   flex-shrink: 0;
   overflow-y: auto;
   border-left: 1px solid var(--lantern-border);
-  background: var(--lantern-surface-raised);
+  --lui-ground: var(--lantern-surface-raised);
+  background: var(--lui-ground);
   font-size: var(--lantern-text-sm);
 }
+.lui-side-panel > .lui-log-view :is(.lui-log-view-header, .lui-log-line-row) { padding-inline: 1rem; }
 .lui-side-panel[hidden] { display: none; }
 @media (max-width: 48rem) {
   .lui-side-panel { flex: 1 1 100%; border-left: 0; border-top: 1px solid var(--lantern-border); }
+  /* There is no room beside a table that fills the page, so the panel takes its place. */
+  .lui-datatable-fill:has(+ .lui-side-panel:not([hidden])) { display: none; }
 }
 
 /* ── data_table row links ──
