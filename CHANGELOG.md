@@ -12,6 +12,11 @@ All notable changes to this project are documented here. The format follows
 - `prose`: `<ol data-steps>` shows the numbers of instructions in circles on a line.
 - `toc`: the headings of a long page beside its text, with a mark where people read. On a phone it is one closed row above the text.
 - `carousel`: a few cards in one row that people scroll sideways, with buttons when there is more than fits. Nothing moves by itself.
+- `gallery`: screenshots one at a time with the next ones standing behind, and each one large on the whole screen. Swipe, arrow keys and a strip of small pictures.
+- `picture_wall`: rows of pictures that drift past each other behind the opening of a page, with a button that stops them.
+- `cover`: the wide strip at the top of a profile or a project: a picture, or slow colors made from the name.
+- `tilt`: a card that leans toward the pointer and catches light at its edge.
+- `rise`: content that comes in when people scroll to it. No script.
 - `post_card`: one entry in a list of articles: label, heading link, summary, author and day, tags.
 - `breadcrumb`: a `:menu` slot, a small button beside a step that switches it to another one. A menu for a step that is not there raises.
 - Recipes "Editor page" and "Request log".

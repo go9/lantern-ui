@@ -390,7 +390,7 @@ msgstr ""
 msgid "Clear selection"
 msgstr ""
 
-#: components/alert.ex components/modal.ex components/sheet.ex
+#: components/alert.ex components/gallery.ex components/modal.ex components/sheet.ex
 msgid "Close"
 msgstr ""
 
@@ -726,7 +726,7 @@ msgstr ""
 msgid "I have copied it"
 msgstr ""
 
-#: components/thumbnail.ex
+#: components/gallery.ex components/thumbnail.ex
 msgid "Image"
 msgstr ""
 
@@ -902,7 +902,7 @@ msgstr ""
 msgid "New column"
 msgstr ""
 
-#: components/carousel.ex components/pagination.ex
+#: components/carousel.ex components/gallery.ex components/pagination.ex
 msgid "Next"
 msgstr ""
 
@@ -1042,6 +1042,10 @@ msgstr ""
 msgid "Pasted text.txt"
 msgstr ""
 
+#: components/picture_wall.ex
+msgid "Pause"
+msgstr ""
+
 #: agent/task_plan.ex
 msgid "Paused on step %{step}"
 msgstr ""
@@ -1076,7 +1080,7 @@ msgstr ""
 msgid "Plan finished in %{time}"
 msgstr ""
 
-#: components/carousel.ex components/pagination.ex
+#: components/carousel.ex components/gallery.ex components/pagination.ex
 msgid "Previous"
 msgstr ""
 

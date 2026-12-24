@@ -1717,6 +1717,20 @@ Shows a text with a button to copy it.
 - `size` (:string, values: sm, md, default "md") — `sm` is one line without a frame, cut off at the end.
 - `value` (:string) — The text to show and copy.
 
+### LanternUI.Components.Cover
+
+`cover/1` is the wide strip at the top of a profile, a project or a team page.
+
+#### `cover/1`
+
+`cover/1` is the wide strip at the top of a profile, a project or a team page.
+
+- `aspect_ratio` (:string, default "4/1") — Width by height.
+- `class` (:any) — Extra classes.
+- `image_src` (:string) — Address of the picture.
+- `name` (:string, required) — What the page is about.
+- `rest` (:global) — HTML and `phx-*` attributes.
+
 ### LanternUI.Components.DataTable
 
 `data_table/1` shows rows that people sort, search, filter, select and page through.
@@ -2316,6 +2330,23 @@ The label of a control.
 Slots:
 - `:inner_block` (required) — Primary label text.
 
+### LanternUI.Components.Gallery
+
+`gallery/1` shows screenshots or photos one at a time, with the next ones standing behind, and opens each one large.
+
+#### `gallery/1`
+
+`gallery/1` shows screenshots or photos one at a time, with the next ones standing behind, and opens each one large.
+
+- `class` (:any) — Extra classes.
+- `id` (:string) — DOM id.
+- `label` (:string, required) — What the pictures are, for a screen reader.
+- `rest` (:global) — HTML and `phx-*` attributes.
+Slots:
+- `:image` — A picture; its content is the caption.
+  - `src` — Address of the picture.
+  - `alt` — What the picture shows.
+
 ### LanternUI.Components.Gantt
 
 `gantt/1` shows what ran when: rows of bars on one time axis that people zoom and move.
@@ -2396,7 +2427,7 @@ The name of a host, in a small `badge/1`.
 An icon as big as the text around it, in the text's color.
 
 - `class` (:any) — Extra classes.
-- `name` (:string, required, values: adjustments-horizontal, arrow-down, arrow-down-tray, arrow-path, arrow-right, arrow-trending-up, arrow-turn-down-right, arrow-up, arrow-up-right, arrow-up-tray, arrows-pointing-in, arrows-pointing-out, bars-3, bars-3-bottom-left, bookmark, calendar, calendar-days, chart-bar, check, check-circle, chevron-down, chevron-left, chevron-right, chevron-up, chevron-up-down, circle-stack, clock, cloud, code-bracket, command-line, cursor-arrow-rays, document, ellipsis-horizontal, ellipsis-vertical, exclamation-circle, exclamation-triangle, eye, eye-slash, face-smile, folder, folder-open, funnel, globe-alt, hand-thumb-down, hand-thumb-up, inbox, information-circle, lock-closed, magnifying-glass, map-pin, minus, pencil-square, photo, plus, presentation-chart-line, printer, question-mark-circle, scissors, sparkles, square-2-stack, squares-2x2, trash, user, view-columns, window, x-mark) — One of the names above.
+- `name` (:string, required, values: adjustments-horizontal, arrow-down, arrow-down-tray, arrow-path, arrow-right, arrow-trending-up, arrow-turn-down-right, arrow-up, arrow-up-right, arrow-up-tray, arrows-pointing-in, arrows-pointing-out, bars-3, bars-3-bottom-left, bookmark, calendar, calendar-days, chart-bar, check, check-circle, chevron-down, chevron-left, chevron-right, chevron-up, chevron-up-down, circle-stack, clock, cloud, code-bracket, command-line, cursor-arrow-rays, document, ellipsis-horizontal, ellipsis-vertical, exclamation-circle, exclamation-triangle, eye, eye-slash, face-smile, folder, folder-open, funnel, globe-alt, hand-thumb-down, hand-thumb-up, inbox, information-circle, lock-closed, magnifying-glass, map-pin, minus, pause, pencil-square, photo, plus, presentation-chart-line, printer, question-mark-circle, scissors, sparkles, square-2-stack, squares-2x2, trash, user, view-columns, window, x-mark) — One of the names above.
 - `rest` (:global) — HTML and `phx-*` attributes.
 
 ### LanternUI.Components.InfoTip
@@ -3034,6 +3065,20 @@ The count, page size menu and pager of a paged list.
 - `sibling_count` (:integer, default 1) — Page numbers on each side of the current one.
 - `variant` (:string, values: numbers, simple, default "numbers") — `simple` is Previous and Next as words, without the count, the numbers and the menu.
 
+### LanternUI.Components.PictureWall
+
+`picture_wall/1` fills a place with rows of pictures that drift past each other: the opening of a showcase, a gallery or a shop.
+
+#### `picture_wall/1`
+
+`picture_wall/1` fills a place with rows of pictures that drift past each other: the opening of a showcase, a gallery or a shop.
+
+- `class` (:any) — Extra classes.
+- `id` (:string) — DOM id.
+- `images` (:list, required) — Addresses of the pictures.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `rows` (:integer, default 3) — How many rows there are.
+
 ### LanternUI.Components.Popover
 
 `popover/1` shows a panel beside the button that opens it.
@@ -3194,6 +3239,20 @@ Shows "3 min ago", "in 2 hr" or "now".
 - `id` (:string) — DOM id.
 - `rest` (:global) — HTML attributes.
 - `until` (:any) — For `elapsed`: when it ended, as `datetime`.
+
+### LanternUI.Components.Rise
+
+`rise/1` lets something come in: it fades in when the page opens, and rises into place when people scroll to it.
+
+#### `rise/1`
+
+`rise/1` lets something come in: it fades in when the page opens, and rises into place when people scroll to it.
+
+- `class` (:any) — Extra classes.
+- `order` (:integer, default 0) — Place in its group, from 0.
+- `rest` (:global) — HTML and `phx-*` attributes.
+Slots:
+- `:inner_block` (required) — What comes in.
 
 ### LanternUI.Components.SecretDialog
 
@@ -3914,6 +3973,20 @@ An image of one fixed size, so that every row lines up.
 - `rest` (:global) — HTML attributes.
 - `size` (:string, values: sm, md, default "md") — Size.
 - `src` (:string) — The image.
+
+### LanternUI.Components.Tilt
+
+`tilt/1` makes a card lean toward the pointer, with a light that follows it along the edge.
+
+#### `tilt/1`
+
+`tilt/1` makes a card lean toward the pointer, with a light that follows it along the edge.
+
+- `class` (:any) — Extra classes.
+- `id` (:string) — DOM id.
+- `rest` (:global) — HTML and `phx-*` attributes.
+Slots:
+- `:inner_block` (required) — One card.
 
 ### LanternUI.Components.Timeline
 
