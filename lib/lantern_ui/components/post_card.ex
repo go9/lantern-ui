@@ -2,14 +2,14 @@ defmodule LanternUI.Components.PostCard do
   @moduledoc """
   `post_card/1` is one entry in a list of articles: a blog, a changelog, release notes, news.
 
-  It shows a small label, the title as a heading link, a short summary, who wrote it and when,
-  and its tags. The title is the only link. For a dense list in an app use `list_row`; for a
+  It shows a small label, the title as a heading link, a short summary, and one line with
+  who wrote it, when, and its tags. The title is the only link. For a dense list in an app use `list_row`; for a
   picture with a caption, `media_tile`.
   """
   use Phoenix.Component
 
   alias LanternUI.{Class, Dates, Shared}
-  alias LanternUI.Components.{Avatar, Badge}
+  alias LanternUI.Components.Avatar
 
   @doc """
       <.post_card
@@ -46,9 +46,14 @@ defmodule LanternUI.Components.PostCard do
     doc: "The day it came out: a `Date`, a time stamp or ISO 8601 text."
   )
 
-  attr(:author, :string, default: nil, doc: "Who wrote it. Its initials stand in for a photo.")
-  attr(:author_image, :string, default: nil, doc: "Address of the author's photo.")
-  attr(:tags, :list, default: [], doc: "Words that file it, shown as badges.")
+  attr(:author, :string, default: nil, doc: "Who wrote it.")
+
+  attr(:author_image, :string,
+    default: nil,
+    doc: "Address of the author's photo, shown beside the name."
+  )
+
+  attr(:tags, :list, default: [], doc: "Words that file it, shown after the date.")
   attr(:class, :any, default: nil, doc: "Extra classes.")
   attr(:rest, :global, doc: "HTML attributes.")
 
@@ -61,6 +66,7 @@ defmodule LanternUI.Components.PostCard do
         label: present(assigns.label),
         summary: present(assigns.summary),
         title: present(assigns.title),
+        tags: Enum.filter(assigns.tags || [], &present/1),
         navigate: Shared.safe_href(assigns.navigate),
         patch: Shared.safe_href(assigns.patch),
         href: Shared.safe_href(assigns.href)
@@ -76,36 +82,20 @@ defmodule LanternUI.Components.PostCard do
         <span :if={!@link?}>{@title}</span>
       </.dynamic_tag>
       <p :if={@summary} class="lui-post-card-summary">{@summary}</p>
-      <p :if={@author || @day} class="lui-post-card-byline">
+      <div :if={@author || @day || @tags != []} class="lui-post-card-byline">
         <Avatar.avatar :if={@author && @author_image} size="xs" aria-hidden="true">
           <img src={@author_image} alt="" />
         </Avatar.avatar>
-        <Avatar.avatar
-          :if={@author && !@author_image}
-          size="xs"
-          initials={initials(@author)}
-          aria-hidden="true"
-        />
         <span :if={@author}>{@author}</span>
         <time :if={@day} datetime={Date.to_iso8601(@day)}>{Dates.long(@day)}</time>
-      </p>
-      <ul :if={(@tags || []) != []} class="lui-post-card-tags" aria-label={Shared.translate("Tags")}>
-        <li :for={tag <- @tags}>
-          <Badge.badge size="sm" variant="outline" title={tag}><span>{tag}</span></Badge.badge>
-        </li>
-      </ul>
+        <ul :if={@tags != []} class="lui-post-card-tags" aria-label={Shared.translate("Tags")}>
+          <li :for={tag <- @tags} title={tag}>{tag}</li>
+        </ul>
+      </div>
     </article>
     """
   end
 
   defp present(text) when is_binary(text), do: if(String.trim(text) != "", do: text)
   defp present(_), do: nil
-
-  defp initials(name) do
-    name
-    |> String.split()
-    |> Enum.take(2)
-    |> Enum.map_join(&String.first/1)
-    |> String.upcase()
-  end
 end
