@@ -50,6 +50,7 @@ Every page is `<Layouts.app>` around one `<.page_shell>`, which has the title, t
 | a text to copy | `copy_button`, `copy_field` | a hook of your own |
 | what few people need | `collapsible` | a click that shows and hides it |
 | boxes with lines between them | `flow_canvas` | a drawing library |
+| a diagram written as text, such as Mermaid in a post | `diagram` with a renderer of the app | `flow_canvas`, which is for boxes people move; an SVG put into the page as HTML |
 | what an AI agent does or asks | `LanternUI.Agent`; its module doc has the setup | parts of your own |
 | an entry in a list of articles, posts or release notes | `post_card` | `list_row`, which is one dense line of an app; a `card` per entry |
 | a status | `badge` with `color` and a word | color alone |
