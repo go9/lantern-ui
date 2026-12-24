@@ -11,7 +11,9 @@ export const LanternCarousel = {
       const button = e.target.closest(".lui-carousel-nav [data-dir]")
       if (button && button.getAttribute("aria-disabled") !== "true") this.go(button.dataset.dir)
     }
+    this.onFocus = (e) => e.target.matches(":focus-visible") && this.reveal(e.target)
     this.el.addEventListener("click", this.onClick)
+    this.row.addEventListener("focusin", this.onFocus)
     this.row.addEventListener("scroll", this.sync, { passive: true })
     this.sizes = new ResizeObserver(this.sync)
     this.sizes.observe(this.row)
@@ -39,26 +41,43 @@ export const LanternCarousel = {
     this.el.querySelector(`[data-dir="${dir}"]`).setAttribute("aria-disabled", String(off))
   },
 
-  go(dir) {
-    const rtl = getComputedStyle(this.row).direction === "rtl"
+  // Where each item starts and ends, counted from the start of what is in view.
+  places() {
+    this.rtl = getComputedStyle(this.row).direction === "rtl"
     const box = this.row.getBoundingClientRect()
-    // Where each item starts and ends, counted from the start of what is in view.
     const items = [...this.row.children].map((el) => {
       const rect = el.getBoundingClientRect()
-      const from = rtl ? box.right - rect.right : rect.left - box.left
-      return { from, to: from + rect.width }
+      const from = this.rtl ? box.right - rect.right : rect.left - box.left
+      return { el, from, to: from + rect.width }
     })
+    return { box, items }
+  },
+
+  start({ from }) {
+    this.row.scrollBy({ left: this.rtl ? -from : from })
+  },
+
+  // The browser scrolls just far enough for the focus, and the snap then takes it back.
+  reveal(target) {
+    const { box, items } = this.places()
+    const item = items.find((i) => i.el.contains(target))
+    if (item && (item.from < -SLACK || item.to > box.width + SLACK)) this.start(item)
+  },
+
+  go(dir) {
+    const { box, items } = this.places()
     // On: the first one that is not all in view starts the row. Back: the last one that is not ends it.
     const cut = dir === "next"
       ? items.find((i) => i.from > SLACK && i.to > box.width + SLACK)
       : items.findLast((i) => i.from < -SLACK)
     const target = dir === "next" ? cut || items.at(-1) : items.find((i) => cut && i.from >= Math.min(cut.from, cut.to - box.width - SLACK)) || items[0]
-    this.row.scrollBy({ left: rtl ? -target.from : target.from })
+    this.start(target)
   },
 
   destroyed() {
     this.sizes?.disconnect()
     this.el.removeEventListener("click", this.onClick)
+    this.row?.removeEventListener("focusin", this.onFocus)
     this.row?.removeEventListener("scroll", this.sync)
   },
 }

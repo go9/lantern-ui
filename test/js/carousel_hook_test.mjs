@@ -84,6 +84,17 @@ test("Enter and Space work, and the button keeps the focus when it reaches the e
   assert.equal(at, 140)
 })
 
+test("Tab to an item that is cut brings all of it in view; one that is whole stays where it is", () => {
+  mount()
+  const link = (i) => $("ul").children[i].firstElementChild
+  link(1).focus()
+  assert.equal(at, 0)
+  link(2).focus()
+  assert.equal(at, 440)
+  link(1).focus()
+  assert.equal(at, 220)
+})
+
 test("the row is a Tab stop only when it scrolls and has nothing to land on", () => {
   mount()
   assert.equal($("ul").hasAttribute("tabindex"), false)
