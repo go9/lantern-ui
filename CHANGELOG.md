@@ -95,6 +95,7 @@ All notable changes to this project are documented here. The format follows
 - `modal`: `size`, `description` and `:footer`. `alert_dialog`: fields of your own.
 - `nav_item`: an icon of your own, a second line, a mark at the end, and a color for the badge. `app_shell`: `toggle_key` folds the sidebar.
 - `pagination`: `variant="simple"`. `collapsible`: `variant="quiet"`. `diff_viewer`: `patch` takes the changes of a file as Git writes them.
+- Agent: `thinking` takes `started_at` and `finished_at`, so one folded line can name the work of the moment and say how long it took.
 - Agent: `agent_ask` and `approval_card`: `undo` is a button beside the line that an answer leaves, and a long line wraps.
 - Agent: `agent_ask` can answer with one press, ask for a reason and show details. `prompt_bar`: `draft` keeps a text for each chat. `code_block`: `numbers`, `open` and `download`. `search`: groups, and several choices.
 - Agent: `loading_state` shows the command that runs and when it was last heard.
@@ -110,6 +111,7 @@ All notable changes to this project are documented here. The format follows
 - Less JavaScript on the first page: what places a popup beside its button loads when a page has one.
 - Two new install steps, `--format=esm --splitting` for esbuild and `type="module"` on the script tag, so that the scripts of components load on demand. Without them all of them are in `app.js`. See the README.
 - Requires LiveView 1.1.18. Before that, a change on the server opened again what people had closed.
+- Agent: answers and messages in a chat are 15px, set by `--lantern-answer-text`. They were 13px.
 - `button`: `color` shows in every variant. An `outline` or `ghost` `danger` button has red text, and the outline a red border; it looked like a neutral one.
 - `button`: `info` is blue. It used the accent color.
 - `button`: a pressed toggle has a tinted background in every variant. It was only colored text, unreadable on `solid`.
