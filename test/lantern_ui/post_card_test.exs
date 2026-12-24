@@ -73,6 +73,33 @@ defmodule LanternUI.PostCardTest do
              ~s(href="https://x.test/a")
   end
 
+  test "a script address in navigate or patch leaves the title as text too" do
+    for attr <- [:navigate, :patch], href <- ["javascript:alert(1)", "java\tscript:x"] do
+      html =
+        render(fn assigns ->
+          assigns = assign(assigns, :links, [{attr, href}])
+          ~H'<PostCard.post_card title="T" {@links} />'
+        end)
+
+      refute html =~ "<a ", "#{attr} #{inspect(href)}"
+    end
+  end
+
+  test "a blank title renders no empty heading" do
+    html = render(fn assigns -> ~H'<PostCard.post_card title="" date="2026-02-10" />' end)
+    refute html =~ "<h2"
+  end
+
+  test "a long tag ends in an ellipsis inside the card" do
+    html =
+      render(fn assigns ->
+        ~H'<PostCard.post_card title="T" tags={[String.duplicate("x", 200)]} />'
+      end)
+
+    # The span is what Badge's own `:has(> span)` rule clips to the width.
+    assert html =~ ~r/class="lui-badge[^"]*"[^>]*>\s*<span>x{200}<\/span>/
+  end
+
   test "a photo replaces the initials, and the avatar is hidden from screen readers" do
     html =
       render(fn assigns ->
