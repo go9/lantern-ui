@@ -74,6 +74,7 @@ defmodule Rubric.Measure do
       {"status_glyph", 0, label: %{n: "two"}},
       {"action_bar", 3, one_item: %{n: "two"}},
       {"media_tile", 0, alt: %{n: "two"}, selected: %{on: true}},
+      {"post_card", 3, title: %{n: "two"}, date: %{date: ~D[2026-12-02]}},
       {"thumbnail", 0, src: %{n: "two"}},
       {"meter", 0, value: %{page: 2}},
       {"navlist", 5, one_item: %{n: "two"}},
@@ -251,6 +252,20 @@ defmodule Rubric.Measure do
 
   defp html("media_tile", assigns) do
     ~H|<.media_tile id="mt" image_src="/a.jpg" image_alt={@n} selectable selected={@on} on_select="x" />|
+  end
+
+  defp html("post_card", assigns) do
+    ~H"""
+    <.post_card
+      title={@n}
+      navigate="/posts/1"
+      label="Billing"
+      date={@date}
+      author="Ada Lovelace"
+      tags={["queues", "postgres", "jobs"]}
+      summary="Each invoice is a job now."
+    />
+    """
   end
 
   defp html("thumbnail", assigns), do: ~H|<.thumbnail id="th" src={@n} alt="Soup" />|

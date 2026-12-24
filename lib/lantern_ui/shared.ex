@@ -123,6 +123,16 @@ defmodule LanternUI.Shared do
   end
 
   @doc """
+  `href` when it is a path, a query or a fragment, where a colon is only text, or has one of
+  a few known schemes; else `nil`. A `javascript:` address, also one disguised with a tab or
+  a control character, is never a link.
+  """
+  def safe_href(href) when is_binary(href),
+    do: if(href =~ ~r/\A(https?:|ftps?:|mailto:|tel:|[^:\/?#\s\x00-\x1f]*([\/?#]|\z))/i, do: href)
+
+  def safe_href(_href), do: nil
+
+  @doc """
   Until 1.0, a `href` with an app path keeps navigating inside the LiveView in a component that
   always did that. A download or another tab is the browser's work.
   """

@@ -14,6 +14,7 @@ defmodule LanternUI.Dates do
 
   @title "%B %Y"
   @day "%A, %B %-d, %Y"
+  @long "%B %-d, %Y"
 
   # The browser has the English ones: `WORDS` in assets/js/hooks/dates.js.
   @words %{
@@ -66,6 +67,7 @@ defmodule LanternUI.Dates do
   def month(date), do: translate(Enum.at(@months, date.month - 1))
   def title(date), do: strftime(date, @title)
   def day_name(date), do: strftime(date, @day)
+  def long(date), do: strftime(date, @long)
   def week_days, do: Enum.map(@short_days, &translate/1)
 
   defp strftime(date, pattern) do

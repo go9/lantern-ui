@@ -68,6 +68,7 @@ defmodule LanternUI do
     empty_state: LanternUI.Components.EmptyState,
     card: LanternUI.Components.Card,
     media_tile: LanternUI.Components.MediaTile,
+    post_card: LanternUI.Components.PostCard,
     thumbnail: LanternUI.Components.Thumbnail,
     description_list: LanternUI.Components.DescriptionList,
     layout: LanternUI.Components.Layout,
