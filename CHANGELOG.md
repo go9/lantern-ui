@@ -226,6 +226,7 @@ On Hex, 0.13.0 follows 0.10.0. The sections 0.10.1, 0.11.0 and 0.12.0 below were
 - Parts that no app we know of used: badges, glyphs and rails for one product, `icon_button`, `segmented`, `progress_ring`, `property_row`, `resource_list`, `matrix_table`, `topology_svg`, `date_range_popover`, `price_grid`, `inspector`, `scroll_area` and others. `docs/UPGRADING.md` says what to write for each.
 
 ### Fixed
+- Tables: the arrow of a column that is not sorted is no longer a blue emoji on iPhones.
 - `app_shell`: a phone that unfolds or turns keeps its place on the page. What was at the top stays there when the page gets another width.
 - `nav_item` and `card`: an icon of the app (`hero-*`) has the size of Lantern's own again. It came out larger since the CSS is in a layer.
 - Agent: `thinking`: a step with an address such as `example.com:8080/a` crashed the page. It shows as text now, as in a citation.

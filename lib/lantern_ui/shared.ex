@@ -258,5 +258,6 @@ defmodule LanternUI.Shared do
   @doc "The arrow in the header of a column, from its `aria-sort`."
   def sort_arrow("ascending"), do: "↑"
   def sort_arrow("descending"), do: "↓"
-  def sort_arrow("none"), do: "↕"
+  # iPhones draw this one as a blue emoji without the text selector after it.
+  def sort_arrow("none"), do: "↕\uFE0E"
 end

@@ -96,7 +96,7 @@ defmodule LanternUI.DataTableTest do
       assert text(doc, "h2") == ["People"]
       assert text(doc, ".lui-dt-header p") == ["All of them"]
       assert text(doc, ".lui-dt-header-actions") == ["Invite"]
-      assert text(doc, "th") == ["Name ↑", "Age ↕"]
+      assert text(doc, "th") == ["Name ↑", "Age ↕\uFE0E"]
       assert text(doc, "tbody tr") == ["Ada 36", "Alan 41"]
 
       assert text(doc, "td.lui-td-num") == ["36", "41"]
@@ -137,7 +137,7 @@ defmodule LanternUI.DataTableTest do
           row_action: [entry(:row_action, [], &"menu #{&1.id}")]
         )
 
-      assert ["Details", "", "Name ↑", "Age ↕", "Actions"] = text(doc, "th")
+      assert ["Details", "", "Name ↑", "Age ↕\uFE0E", "Actions"] = text(doc, "th")
       assert Floki.attribute(doc, "th input", "aria-label") == ["Select all on page"]
       assert text(doc, "td.lui-td-actions") == ["menu 1", "menu 2"]
     end
