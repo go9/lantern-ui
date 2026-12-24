@@ -26,6 +26,10 @@ defmodule LanternUI.Agent.StreamingText do
   with the text before, or no text at all, starts it again. Without `streaming` the text is just
   there.
 
+  Its text is 15px, and so is a message. `--lantern-answer-text` sets another size for both:
+
+      :root { --lantern-answer-text: 0.875rem; }
+
   ## Markdown
 
   Turn the Markdown into HTML in your app, for instance with [MDEx](https://hexdocs.pm/mdex):

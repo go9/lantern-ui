@@ -162,6 +162,68 @@ defmodule LanternUI.Agent.AgentAskTest do
              "Answered: Keep"
   end
 
+  test "an answer can be taken back while the app gives the words for it" do
+    undo = {"action", "undo", "Take it back"}
+    given = [undo: "Take it back", on_submit: "answer"]
+
+    for more <- [[], [variant: "plain", type: "text"]] do
+      html = html([state: "done"] ++ more ++ given)
+      assert buttons(html) == [undo]
+
+      # Else a patch makes it of the button that was pressed, and a second Enter takes the answer back.
+      assert Floki.attribute(html, "button", "id") == ["q-undo"]
+    end
+
+    assert buttons(html(state: "done", undo: nil, on_submit: "answer")) == []
+    # There is nowhere to send it.
+    assert buttons(html(state: "done", undo: "Take it back")) == []
+
+    for state <- ~w(waiting working), do: refute(undo in buttons(html([state: state] ++ given)))
+  end
+
+  test "what was typed waits for Undo, switched off, and a secret does not" do
+    fields = fn type, undo ->
+      [type: type, state: "done", undo: undo, on_submit: "answer"]
+      |> html()
+      |> Floki.find("[hidden] input, [hidden] fieldset")
+    end
+
+    assert [input] = fields.("text", "Undo")
+    assert Floki.attribute([input], "disabled") != []
+    assert [{"fieldset", _, _} | _] = fields.("choice", "Undo")
+    assert fields.("text", nil) == []
+
+    assert html(type: "secret", state: "done", undo: "Undo", on_submit: "s")
+           |> Floki.find("input") == []
+  end
+
+  test "the words that went with yes or no wait for Undo in the same place" do
+    words = fn more ->
+      [on_submit: "answer", undo: "Undo"]
+      |> Keyword.merge(more)
+      |> html()
+      |> Floki.find("fieldset.lui-agent-ask-said")
+    end
+
+    for given <- [[comment: "Add a comment"], [submit_reason: "Why?", decline_reason: "Why not?"]] do
+      assert [waiting] = words.([state: "waiting"] ++ given)
+      assert [_ | _] = Floki.find(waiting, "textarea")
+      assert Floki.attribute([waiting], "hidden") == []
+      assert Floki.attribute([waiting], "disabled") == []
+
+      for state <- ~w(working done) do
+        assert [later] = words.([state: state] ++ given)
+        assert Floki.children(later) == Floki.children(waiting)
+        assert Floki.attribute([later], "hidden") != []
+        assert Floki.attribute([later], "disabled") != []
+      end
+
+      assert words.([state: "done", undo: nil] ++ given) == []
+    end
+
+    assert words.(state: "waiting") == []
+  end
+
   test "the recommended option is marked and not picked" do
     html = html(type: "choice", options: ["A", "B"], recommended: "B")
     assert html |> Floki.find("label") |> List.last() |> Floki.text() =~ "Recommended"
