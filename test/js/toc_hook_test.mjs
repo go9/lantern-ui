@@ -35,10 +35,10 @@ class Observer {
 }
 
 const item = (id) => `<li><a href="#${id}">${id}</a></li>`
-function mount(places = { a: 100, b: 600, c: 1200, d: 1900, e: 1960 }, { hash = "", page = 2000 } = {}) {
+function mount(places = { a: 100, b: 600, c: 1200, d: 1900, e: 1960 }, { hash = "", page = 2000, at = 0, wait = false } = {}) {
   PAGE = page
   mock.timers.enable({ apis: ["setTimeout"] })
-  y = 0
+  y = at
   tops = places
   observers = []
   globalThis.IntersectionObserver = Observer
@@ -65,7 +65,7 @@ function mount(places = { a: 100, b: 600, c: 1200, d: 1900, e: 1960 }, { hash = 
     <div class="text">${ids.map((id) => `<h2 id="${id}">${id}</h2>`).join("")}</div></div></div>`)
   // The tests change the address themselves.
   ctx.document.addEventListener("click", (e) => e.preventDefault())
-  look()
+  if (!wait) look()
 }
 
 const look = () => observers.forEach((observer) => observer.check())
@@ -93,6 +93,16 @@ test("the mark follows the text, down and up, and also when a jump leaves headin
   assert.equal(now(), "c")
   scroll(0)
   assert.equal(now(), "a")
+})
+
+test("on a page that opens at its top the mark is at the first heading and stays there", () => {
+  mount(undefined, { wait: true })
+  assert.equal(now(), "a")
+  // The observers report one by one, in any order.
+  for (const observer of observers.toReversed()) {
+    observer.check()
+    assert.equal(now(), "a")
+  }
 })
 
 test("the last headings, which never get to the top, each have their turn", () => {
@@ -191,10 +201,7 @@ test("a window of another height moves the lines", () => {
 })
 
 test("a page opened at a heading near the end marks it", () => {
-  mount(undefined, { hash: "#d" })
-  y = PAGE - SCREEN
-  ctx.hook.jump(ctx.hook.linked())
-  look()
+  mount(undefined, { hash: "#d", at: PAGE - SCREEN })
   assert.equal(now(), "d")
 })
 

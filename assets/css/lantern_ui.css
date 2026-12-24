@@ -5490,6 +5490,7 @@ a.lui-tree-label::after { content: ""; position: absolute; inset: 0; }
 .lui-toc-list a:is(:hover, [aria-current]) { color: var(--lantern-fg); }
 .lui-toc-list :is(a, summary):focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: -2px; border-radius: var(--lantern-radius-sm); }
 .lui-toc-mark { position: absolute; top: 0; inset-inline-start: 0.875rem; width: 2px; border-radius: 2px; background: var(--lantern-accent); transition: translate calc(var(--lantern-duration) * 1.6) var(--lantern-ease), height calc(var(--lantern-duration) * 1.6) var(--lantern-ease); }
+.lui-toc-mark:not([style]) { display: none; } /* so the first time it is there at once */
 @media (forced-colors: active) { .lui-toc-mark { background: Highlight; } }
 .lui-toc-text { min-width: 0; }
 /* A browser that cannot show a closed <details> keeps the row. */
