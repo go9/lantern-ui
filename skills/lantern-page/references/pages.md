@@ -48,6 +48,7 @@ Every page is `<Layouts.app>` around one `<.page_shell>`, which has the title, t
 | content that loads | `skeleton` of about its size | `loading`, which is for inside a control |
 | how long ago | `relative_time` | text that you format on the server |
 | a text to copy | `copy_button`, `copy_field` | a hook of your own |
+| the headings of a long text, to jump to | `toc` around the text | `navlist`, which does not follow the reading |
 | what few people need | `collapsible` | a click that shows and hides it |
 | boxes with lines between them | `flow_canvas` | a drawing library |
 | a diagram written as text, such as Mermaid in a post | `diagram` with a renderer of the app | `flow_canvas`, which is for boxes people move; an SVG put into the page as HTML |

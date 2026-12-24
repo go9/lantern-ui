@@ -78,6 +78,7 @@ defmodule Rubric.Measure do
       {"thumbnail", 0, src: %{n: "two"}},
       {"meter", 0, value: %{page: 2}},
       {"navlist", 5, one_item: %{n: "two"}},
+      {"toc", 20, one_item: %{n: "two"}},
       {"price_cell", 5, price: %{n: "two"}, selected: %{on: true}},
       {"host_badge", 0, host: %{n: "two"}},
       {"top_shell", 3, one_item: %{n: "two"}, body: %{v: "b"}},
@@ -547,6 +548,15 @@ defmodule Rubric.Measure do
     <.breadcrumb>
       <:item navigate="/">Home</:item><:item navigate="/a">{@n}</:item><:item current>Here</:item>
     </.breadcrumb>
+    """
+  end
+
+  defp html("toc", assigns) do
+    ~H"""
+    <.toc id="toc">
+      <:item :for={i <- 1..20} for={"part-#{i}"}>{if i == 3, do: @n, else: "Part #{i}"}</:item>
+      Text
+    </.toc>
     """
   end
 
