@@ -152,6 +152,7 @@ All notable changes to this project are documented here. The format follows
 - Parts that no app we know of used: badges, glyphs and rails for one product, `icon_button`, `segmented`, `progress_ring`, `property_row`, `resource_list`, `matrix_table`, `topology_svg`, `date_range_popover`, `price_grid`, `inspector`, `scroll_area` and others. `docs/UPGRADING.md` says what to write for each.
 
 ### Fixed
+- `breadcrumb`: a step that is an `:item` slot shows its new text when only the text changes on the server.
 - `copy_button`: a caller can place it with `absolute` or `fixed`. Its own position won before.
 - `alert`: a message with a link or code in it stays one text, instead of a column of its parts.
 - `data_table`: with `fill` and no rows, the empty text is below the header and not at the bottom of the page.

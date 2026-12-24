@@ -925,7 +925,10 @@ button.lui-breadcrumb-link { cursor: pointer; }
   max-width: 24rem; }
 /* The button that switches a step: nothing around it until the mouse is there. */
 .lui-breadcrumb-menu { flex: none; }
-.lui-breadcrumb-switch { display: grid; place-items: center; width: 1.25rem; height: 1.5rem; padding: 0;
+/* In a narrow bar a step keeps two letters and its button: less, and the next step is drawn over it. */
+.lui-breadcrumb-item:has(> .lui-breadcrumb-menu) { min-width: 4.5rem; }
+.lui-breadcrumb-item:first-child:has(> .lui-breadcrumb-menu) { min-width: 3.5rem; }
+.lui-breadcrumb-switch { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; padding: 0;
   border: none; background: none; color: var(--lantern-fg-subtle); border-radius: var(--lantern-radius-sm); cursor: pointer; }
 .lui-breadcrumb-switch svg { width: 0.875rem; height: 0.875rem; }
 .lui-breadcrumb-switch:is(:hover, [aria-expanded="true"]) { color: var(--lantern-fg);
