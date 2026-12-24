@@ -152,7 +152,8 @@ defmodule LanternUI.Agent.Search do
           <.icon name="x-mark" />
         </button>
       </div>
-      <div class="lui-agent-glide">
+      <%!-- Chrome makes what scrolls a tab stop of its own, unless it is told otherwise. --%>
+      <div class="lui-agent-glide" tabindex="-1">
         <span class="lui-agent-glide-mark" aria-hidden="true"></span>
         <div id={"#{@id}-list"} role="listbox" aria-label={@label}>
           <div

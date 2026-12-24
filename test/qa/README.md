@@ -19,6 +19,8 @@ Set `QA_REPORT_DIR` to save screenshots and JSON measurements. Mutation evidence
 `focus.mjs` opens each dialog from a button and closes it on `/focus`, and checks where the focus is. The dialogs have a field with `autofocus`.
 `navigation.mjs` measures the app shell on a phone (every control in the bar can be tapped at its centre), split panes and settings pages on `/navigation`. Set `QA_NAV_SHOTS` to save screenshots.
 
+`prompt_bar.mjs` writes in the prompt bar on `/prompt_bar` during slow answers, uploads and lost connections, and checks that no message is lost or sent twice.
+
 The floating-layer first-frame check samples every animation frame from first
 visibility through 300ms later, measuring the positioner so popover fade+scale
 does not count as a jump. It covers table Filters and View,
