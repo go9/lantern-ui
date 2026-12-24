@@ -5321,7 +5321,8 @@ a.lui-tree-label::after { content: ""; position: absolute; inset: 0; }
 .lui-prose { min-width: 0; font-size: var(--lantern-text); line-height: 1.6; color: var(--lantern-fg); overflow-wrap: anywhere; }
 .lui-prose :where(mark) { padding: 0.05em 0.15em; border-radius: 3px; background: color-mix(in oklab, var(--lantern-warning) 25%, transparent); color: inherit; }
 .lui-prose[data-size="sm"] { font-size: var(--lantern-text-sm); }
-.lui-prose :where(p, ul, ol, blockquote, pre, table, figure, dl) { margin: 0.6em 0; }
+.lui-prose :where(p, ul, ol, dl) { margin: 0.6em 0; }
+.lui-prose :where(blockquote, pre, table, figure) { margin: 1.1em 0; }
 .lui-prose :where(h1, h2, h3, h4, h5, h6) { margin: 1.4em 0 0.5em; font-weight: var(--lui-weight-strong, 600); line-height: 1.3; }
 .lui-prose :where(h1) { font-size: 1.5em; }
 .lui-prose :where(h2) { font-size: 1.3em; }
@@ -5337,12 +5338,12 @@ a.lui-tree-label::after { content: ""; position: absolute; inset: 0; }
 .lui-prose :where(a) { color: var(--lantern-accent-text, var(--lantern-primary)); text-decoration: underline; text-underline-offset: 0.2em; }
 .lui-prose :where(strong) { font-weight: 600; }
 .lui-prose :where(blockquote) { padding-inline-start: 0.9em; border-inline-start: 2px solid var(--lantern-border); color: var(--lantern-fg-muted); }
-.lui-prose :where(code, kbd) { font-family: var(--lantern-font-mono); font-size: 0.88em; }
+.lui-prose :where(code, kbd) { font-family: var(--lantern-font-mono); font-size: 0.88em; font-variant-ligatures: none; }
 .lui-prose :where(:not(pre) > code) { padding: 0.1em 0.3em; border-radius: var(--lantern-radius-sm); background: var(--lantern-surface-sunken); }
 .lui-prose :where(pre) { overflow-x: auto; padding: 0.75rem; border-radius: var(--lantern-radius); background: var(--lantern-surface-sunken); line-height: 1.5; overflow-wrap: normal; }
 .lui-prose :where(table) { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
 .lui-prose :where(th, td) { padding: 0.3em 0.6em; border: 1px solid var(--lantern-border); text-align: start; overflow-wrap: normal; }
-.lui-prose :where(th) { font-weight: 500; }
+.lui-prose :where(th) { font-weight: var(--lui-weight-strong, 600); }
 .lui-prose :where(hr) { margin: 1.2em 0; border: 0; border-top: 1px solid var(--lantern-border); }
 .lui-prose :where(img) { max-width: 100%; height: auto; border-radius: var(--lantern-radius); }
 .lui-prose > :first-child { margin-top: 0; }
@@ -5446,11 +5447,13 @@ a.lui-tree-label::after { content: ""; position: absolute; inset: 0; }
 .lui-post-card-title a:hover { text-decoration: underline; text-underline-offset: 0.2em; }
 .lui-post-card-title a:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: 2px; }
 .lui-post-card-summary { margin: 0; font-size: var(--lantern-text); line-height: 1.55; color: var(--lantern-fg-muted); }
-.lui-post-card-byline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--lantern-space-xs) var(--lantern-space-sm); margin: 0;
+.lui-post-card-byline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--lantern-space-xs) var(--lantern-space-sm); min-width: 0;
   font-size: var(--lantern-text-sm); color: var(--lantern-fg-muted); }
 .lui-post-card-byline > span:not(.lui-avatar) { color: var(--lantern-fg); }
-.lui-post-card-tags { display: flex; flex-wrap: wrap; gap: var(--lantern-space-xs); margin: 0; padding: 0; list-style: none; }
-.lui-post-card-tags > li { min-width: 0; max-width: 100%; }
+.lui-post-card-byline > time:not(:first-child)::before, .lui-post-card-byline > * + ul > li:first-child::before { content: "\00b7"; content: "\00b7" / ""; margin-inline-end: var(--lantern-space-sm); }
+.lui-post-card-tags { display: flex; flex-wrap: wrap; gap: 0 0.3em; min-width: 0; max-width: 100%; margin: 0; padding: 0; list-style: none; }
+.lui-post-card-tags > li { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lui-post-card-tags > li:not(:last-child)::after { content: ","; content: "," / ""; }
 
 /* no iOS zoom on focus */
 @media (pointer: coarse) {

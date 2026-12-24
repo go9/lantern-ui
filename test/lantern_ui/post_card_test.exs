@@ -33,10 +33,10 @@ defmodule LanternUI.PostCardTest do
     assert html =~ ~s(<p class="lui-post-card-label">Billing</p>)
     assert html =~ "Each invoice is a job now."
     assert html =~ ~s(<time datetime="2026-03-04">March 4, 2026</time>)
-    assert html =~ "AL"
+    refute html =~ "lui-avatar"
     assert html =~ ~s(<span>Ada Lovelace</span>)
     assert html =~ ~s(aria-label="Tags")
-    assert html =~ "queues" and html =~ "postgres"
+    assert html =~ ~s(<li title="queues">queues</li>) and html =~ "postgres"
   end
 
   test "the page picks the heading level" do
@@ -96,11 +96,14 @@ defmodule LanternUI.PostCardTest do
         ~H'<PostCard.post_card title="T" tags={[String.duplicate("x", 200)]} />'
       end)
 
-    # The span is what Badge's own `:has(> span)` rule clips to the width.
-    assert html =~ ~r/class="lui-badge[^"]*"[^>]*>\s*<span>x{200}<\/span>/
+    assert html =~ ~r/<li title="x{200}">x{200}<\/li>/
+    css = File.read!("assets/css/lantern_ui.css")
+
+    assert css =~
+             ~r/\.lui-post-card-tags > li \{[^}]*max-width: 100%;[^}]*text-overflow: ellipsis;/
   end
 
-  test "a photo replaces the initials, and the avatar is hidden from screen readers" do
+  test "the avatar shows only with a photo, hidden from screen readers" do
     html =
       render(fn assigns ->
         ~H'<PostCard.post_card title="T" author="Ada Lovelace" author_image="/ada.png" />'
@@ -158,5 +161,11 @@ defmodule LanternUI.PostCardTest do
   test "a long word breaks instead of widening the page" do
     css = File.read!("assets/css/lantern_ui.css")
     assert css =~ ~r/\.lui-post-card \{[^}]*overflow-wrap: anywhere;/
+  end
+
+  test "blank tags are left out, and tags alone still make a line" do
+    html = render(fn assigns -> ~H'<PostCard.post_card title="T" tags={["", "ops"]} />' end)
+    assert html =~ "lui-post-card-byline"
+    assert [_] = Regex.scan(~r/<li /, html)
   end
 end
