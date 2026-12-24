@@ -3781,6 +3781,7 @@ A table that you write row by row: `table/1` around `table_head/1` and `table_bo
 The frame.
 
 - `class` (:any) — Extra classes for the frame.
+- `narrow` (:string, values: , stack, scroll) — In a frame below 34rem: `stack` puts the cells of a row below each other, `scroll` keeps the columns and scrolls sideways.
 - `rest` (:global) — HTML and `phx-*` attributes for the frame.
 - `sticky` (:boolean, default false) — The first column and the header stay in place while the rest scrolls.
 Slots:
@@ -3812,6 +3813,7 @@ Slots:
   - `patch` — The whole title is a link that changes the URL.
   - `on_click` — The whole title is a button.
   - `numeric` — Lines up with cells that are `numeric`.
+  - `hide_below` — Not in a table narrower than 40, 48 or 64rem.
   - `class` — Extra classes.
 - `:inner_block` — `th` elements of your own, after the columns.
 
@@ -3847,6 +3849,10 @@ Slots:
   - `on_click` — The whole cell is a button.
   - `colspan` — Number of columns it takes.
   - `numeric` — Lines up numbers on the right.
+  - `label` — Shows before the value where the row is stacked.
+  - `main` — The cell on top where the row is stacked.
+  - `actions` — Buttons and links that do something.
+  - `hide_below` — Not in a table narrower than 40, 48 or 64rem.
   - `truncate` — One line, cut off at the end.
   - `class` — Extra classes.
 - `:inner_block` — `td` elements of your own, after the cells.
