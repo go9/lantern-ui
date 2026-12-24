@@ -52,7 +52,7 @@ function mount(places = { a: 100, b: 600, c: 1200, d: 1900, e: 1960 }, { hash = 
       const box = document.documentElement
       Object.defineProperty(document, "scrollingElement", { value: box })
       Object.defineProperties(box, {
-        scrollHeight: { value: PAGE }, clientHeight: { value: SCREEN },
+        scrollHeight: { value: PAGE }, clientHeight: { value: SCREEN, configurable: true },
         scrollTop: { get: () => y }, scrollTo: { value: (_x, to) => scroll(to) },
       })
       HTMLElement.prototype.getBoundingClientRect = function () { return { top: (tops[this.id] ?? 0) - y } }
@@ -171,6 +171,23 @@ test("the back button in LiveView, where the browser stays where it is, goes to 
   assert.equal(now(), "b")
   changeHash("")
   assert.equal(y, 0)
+  // Where LiveView knows the place that people left, they are back there.
+  globalThis.history.state = { scroll: 1250 }
+  changeHash("#b")
+  assert.equal(y, 1250)
+  assert.equal(now(), "c")
+})
+
+test("a window of another height moves the lines", () => {
+  mount()
+  const box = ctx.document.documentElement
+  scroll(PAGE)
+  assert.equal(now(), "e")
+  Object.defineProperty(box, "clientHeight", { value: 1000, configurable: true })
+  ctx.window.dispatchEvent(new ctx.window.Event("resize"))
+  scroll(0)
+  scroll(PAGE - 1000)
+  assert.equal(now(), "e")
 })
 
 test("a page opened at a heading near the end marks it", () => {
