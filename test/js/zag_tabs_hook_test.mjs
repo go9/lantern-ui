@@ -10,6 +10,7 @@
 import assert from "node:assert/strict"
 import { afterEach, test } from "node:test"
 
+import { hooks, mountHook } from "./helpers/dom.mjs"
 import { mountZag, sleep, waitFor } from "./helpers/zag_mount.mjs"
 
 const { LanternZagTabs } = await import("../../assets/js/zag/tabs.js")
@@ -236,4 +237,44 @@ test("a patch that moves active_tab never clicks a link tab", async () => {
   await sleep(50)
 
   assert.equal(clicks, 0)
+})
+
+test("the open tab is in sight in a row that scrolls", async () => {
+  const lay = (el, scrolled = 0) => {
+    Object.defineProperties(el, { clientWidth: { value: 100 }, scrollWidth: { value: 300 } })
+    el.getBoundingClientRect = () => ({ left: 0, right: 100, width: 100 })
+    ;[...el.children].forEach((tab, i) => {
+      tab.getBoundingClientRect = () => ({ left: i * 100 - el.scrollLeft, right: i * 100 + 100 - el.scrollLeft, width: 100 })
+    })
+    el.scrollLeft = scrolled
+  }
+  const ctx = mount(fixture({ activeTab: "all" }), "scope")
+  await sleep()
+  lay(ctx.el)
+  ctx.patch((root) => root.setAttribute("data-active-tab", "backlog"))
+  await sleep()
+  assert.equal(ctx.el.scrollLeft, 200)
+  // A patch that opens no other tab leaves the row where people put it.
+  ctx.el.scrollLeft = 0
+  ctx.patch(() => {})
+  await sleep()
+  assert.equal(ctx.el.scrollLeft, 0)
+})
+
+test("LanternTabs scrolls a radio group to the open tab, once", () => {
+  const { el, hook, unmount } = mountHook(
+    hooks.LanternTabs,
+    `<div id="t" role="radiogroup" data-active-tab="a"><a data-part="segment" data-value="a"></a><a data-part="segment" data-value="b"></a></div>`,
+    { rootId: "t" },
+  )
+  Object.defineProperties(el, { clientWidth: { value: 200 }, scrollWidth: { value: 400 } })
+  el.getBoundingClientRect = () => ({ left: 0, right: 200, width: 200 })
+  el.lastElementChild.getBoundingClientRect = () => ({ left: 200, right: 400, width: 200 })
+  el.dataset.activeTab = "b"
+  hook.updated()
+  assert.equal(el.scrollLeft, 200)
+  el.scrollLeft = 0
+  hook.updated()
+  assert.equal(el.scrollLeft, 0)
+  unmount()
 })

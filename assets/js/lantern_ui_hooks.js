@@ -12,6 +12,7 @@
 
 import { computePosition, flip, offset, shift, size, autoUpdate } from "@floating-ui/dom"
 import { claimEscape, enterLayer, isComposing, leaveLayer, raiseToasts, topLayer, FLOATING } from "./layer.js"
+import { showOpenTab } from "./show_open_tab.js"
 import { installBehaviours } from "./behaviours.js"
 import { lazyHook, send } from "./lazy.js"
 import { LanternSecretDialog } from "./hooks/secret_dialog.js"
@@ -2062,6 +2063,7 @@ const LanternThumbnail = {
 const LanternSortable = lazyHook(() => import("./hooks/sortable.js").then((m) => m.LanternSortable))
 
 // Follows new lines and copies them: see hooks/log_view.js, loaded for `follow` or `copy`.
+const LanternToc = lazyHook(() => import("./hooks/toc.js").then((m) => m.LanternToc))
 const LanternLogView = lazyHook(() => import("./hooks/log_view.js").then((m) => m.LogView))
 
 // APG treeview. Server owns current/expanded (aria-current, aria-expanded,
@@ -2354,6 +2356,7 @@ export const Hooks = {
   LanternSortable,
   LanternThumbnail,
   LanternLogView,
+  LanternToc,
   LanternTree,
   LanternMoney,
   LanternRelativeTime,
@@ -2401,6 +2404,7 @@ export {
   LanternSortable,
   LanternThumbnail,
   LanternLogView,
+  LanternToc,
   LanternTree,
   LanternMoney,
   LanternRelativeTime,
@@ -2571,6 +2575,13 @@ const LanternTabsLegacy = {
   mounted() {
     this.onKey = (event) => this.onKeydown(event)
     this.el.addEventListener("keydown", this.onKey)
+    this.updated()
+  },
+
+  updated() {
+    if (this.shown === this.el.dataset.activeTab) return
+    this.shown = this.el.dataset.activeTab
+    showOpenTab(this.el)
   },
 
   destroyed() {

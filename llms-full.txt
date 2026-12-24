@@ -3827,6 +3827,23 @@ Toast messages in one stack.
 - `placement` (:string, values: top-left, top-center, top-right, bottom-left, bottom-center, bottom-right, default "top-right") — Corner or edge of the screen.
 - `rest` (:global) — HTML attributes for the stack.
 
+### LanternUI.Components.Toc
+
+`toc/1` puts the headings of a long page beside its text, and marks the one people are reading.
+
+#### `toc/1`
+
+Put the text inside, below the title of the page.
+
+- `class` (:any) — Extra classes.
+- `id` (:string) — DOM id.
+- `label` (:string) — Title of the list.
+- `rest` (:global) — HTML and `phx-*` attributes.
+Slots:
+- `:inner_block` (required) — The text with the headings.
+- `:item` — A heading, in the order of the page.
+  - `for` — The `id` of the heading.
+
 ### LanternUI.Components.ToggleGroup
 
 Buttons in a form that people turn on and off, as many as they like.

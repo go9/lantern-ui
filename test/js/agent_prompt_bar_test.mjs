@@ -2,7 +2,7 @@
 import assert from "node:assert/strict"
 import { mock, test } from "node:test"
 import { keydown, mountHook, sleep, type } from "./helpers/dom.mjs"
-import hooks from "../../priv/static/lantern_ui_agent.js"
+import hooks from "./helpers/agent.mjs"
 
 const { LanternAgentPrompt, LanternAgentModels } = hooks
 
