@@ -27,11 +27,12 @@
 .lui-agent-chat .lui-message[data-align="end"] { padding-left: 3.5rem; }
 .lui-agent-chat .lui-message[data-align="end"] .lui-message-bubble { padding: 0.375rem 0.75rem; border-radius: 0.75rem; background: var(--lantern-surface-sunken); line-height: 1.4; }
 
-/* The prompt bar, flat and always in two rows. */
+/* The prompt bar, flat and in two rows, unless it is a small one. */
 .lui-agent-chat-foot { flex: none; padding: 0.375rem; }
 .lui-agent-chat-foot .lui-agent-prompt { padding: 0.625rem; border-radius: var(--lantern-radius-md); background: var(--lantern-surface-sunken); box-shadow: 0 1px 2px rgb(0 0 0 / 0.035); }
 .lui-agent-chat-foot .lui-agent-prompt-row { gap: 0.5rem 0.25rem; }
-.lui-agent-chat-foot .lui-agent-prompt-box textarea { min-height: 1.125rem; padding: 0; }
+.lui-agent-chat-foot .lui-agent-prompt-box textarea { min-height: 1.25rem; padding: 0; }
+.lui-agent-chat-foot [data-size="sm"] .lui-agent-prompt-box { align-self: center; }
 .lui-agent-chat-foot .lui-agent-prompt-row .lui-btn[data-variant="ghost"]:not([aria-pressed="true"]):is(:hover, [aria-expanded="true"]) { background: var(--lui-agent-hover-strong); }
 
 @media (max-width: 40rem) {

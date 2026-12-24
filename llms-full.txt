@@ -465,7 +465,7 @@ A form with one growing field.
 - `placeholder` (:string) — Shown in the empty field.
 - `ready` (:boolean, default false) — There is something to send without text, for instance what `above` shows.
 - `rest` (:global) — HTML and `phx-*` attributes, `phx-target` among them.
-- `size` (:string, values: md, lg, default "md") — `md` is one line that grows.
+- `size` (:string, values: sm, md, lg, default "md") — `md` is one line that grows.
 - `streaming` (:boolean, default false) — An answer is coming in: nothing is sent, and Stop is there with `on_stop`.
 - `upload` ({:struct, Phoenix.LiveView.UploadConfig}) — Your `@uploads` entry.
 - `value` (:string) — Text to start with.
