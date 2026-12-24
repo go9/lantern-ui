@@ -102,6 +102,7 @@ All notable changes to this project are documented here. The format follows
 - `nav_item`: an icon of your own, a second line, a mark at the end, and a color for the badge. `app_shell`: `toggle_key` folds the sidebar.
 - `pagination`: `variant="simple"`. `collapsible`: `variant="quiet"`. `diff_viewer`: `patch` takes the changes of a file as Git writes them.
 - Agent: `prompt_bar`: `size="sm"` is one line whose `:tools` come when people write, for the foot of a chat. What people type is as large as an answer.
+- `meter`: `shape="ring"`, a small circle that is grey until the value is not good. `tooltip`: around what is no control, a tap shows it too.
 - `status_glyph`: `working` (the only one that moves), `waiting` and `failed`, for what runs by itself, and `size="lg"`.
 - Agent: `thinking` takes `started_at` and `finished_at`, so one folded line can name the work of the moment and say how long it took.
 - Agent: `agent_ask` and `approval_card`: `undo` is a button beside the line that an answer leaves, and a long line wraps.

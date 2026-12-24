@@ -62,6 +62,19 @@ export class LanternTooltip extends Component {
   }
 }
 
+/** A finger has no hover. Around something that a tap does nothing with, the tap shows the hint. */
+const onTap = (el, tooltip) => {
+  let opens
+  const away = ({ target }) => el.contains(target) || tooltip.api.setOpen(false)
+  // Before Zag, which closes an open one here.
+  el.addEventListener("pointerdown", (e) => (opens = e.pointerType !== "mouse" && !tooltip.api.open), true)
+  el.addEventListener("click", () => {
+    if (!opens || !el.querySelector(part("trigger")).hasAttribute("tabindex")) return
+    tooltip.api.setOpen(true)
+    document.addEventListener("pointerdown", away, { capture: true, once: true })
+  })
+}
+
 const tooltipProps = (el) => ({
   id: el.id,
   openDelay: getNumber(el, "delay") ?? 200,
@@ -76,7 +89,9 @@ export const LanternZagTooltip = createZagLiveHook({
 
   mount({ el }) {
     document.addEventListener("click", clicked, true) // the same function, so once for all
-    return (el.__lanternTooltip = new LanternTooltip(el, tooltipProps(el)))
+    el.__lanternTooltip = new LanternTooltip(el, tooltipProps(el))
+    onTap(el, el.__lanternTooltip)
+    return el.__lanternTooltip
   },
 
   update({ el }, tooltip) {

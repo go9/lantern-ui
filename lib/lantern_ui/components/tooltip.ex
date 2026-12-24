@@ -2,7 +2,7 @@ defmodule LanternUI.Components.Tooltip do
   @moduledoc """
   `tooltip/1` shows a short hint when people hover over a control or move the focus to it.
 
-  A phone has no hover, so never put something there that people need.
+  On a phone a control shows no hint, so never put something there that people need.
   """
   use Phoenix.Component
 
@@ -27,7 +27,7 @@ defmodule LanternUI.Components.Tooltip do
   needs a `label`, and that already comes with a tooltip.
 
   Around text or a disabled control the tooltip itself is the tab stop, so the keyboard
-  reaches it too.
+  reaches it too, and a tap shows it.
   """
   attr(:id, :string, default: nil, doc: "DOM id. Generated when left out.")
 
