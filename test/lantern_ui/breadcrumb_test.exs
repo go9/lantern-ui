@@ -115,6 +115,22 @@ defmodule LanternUI.BreadcrumbTest do
       |> Floki.parse_fragment!()
 
     assert Floki.attribute(doc, "[role=menuitem]", "phx-value-prefix") == ["p2", "p3"]
+    assert Floki.attribute(doc, "[role=menuitem]", "disabled") == []
+
+    # In the menu too, a step without a target is off, and the current one says so.
+    doc =
+      render(fn assigns ->
+        ~H"""
+        <Breadcrumb.breadcrumb>
+          <:item navigate="/1">1</:item>
+          <:item current>2</:item>
+          <:item :for={i <- 3..5} navigate={"/#{i}"}>{i}</:item>
+        </Breadcrumb.breadcrumb>
+        """
+      end)
+      |> Floki.parse_fragment!()
+
+    assert [_] = Floki.find(doc, "[role=menuitem][aria-current=page][disabled]")
   end
 
   test "a step with a menu has a named button beside it, and stays outside the \"…\"" do
@@ -133,6 +149,22 @@ defmodule LanternUI.BreadcrumbTest do
     end
 
     assert ARIAConformance.audit(render(trail, %{between: []})) == []
+
+    # A step in front of it does not send it to the "…" either.
+    doc =
+      render(fn assigns ->
+        ~H"""
+        <Breadcrumb.breadcrumb id="trail">
+          <:item :for={i <- 1..5} name={"s#{i}"} navigate={"/#{i}"}>{i}</:item>
+          <:item>Here</:item>
+          <:menu for="s3" label="Switch step 3">Every step</:menu>
+        </Breadcrumb.breadcrumb>
+        """
+      end)
+      |> Floki.parse_fragment!()
+
+    assert Floki.attribute(doc, "li > a.lui-breadcrumb-link", "href") == ["/1", "/2", "/3", "/5"]
+    assert Floki.attribute(doc, "[role=menuitem]", "href") == ["/4"]
     doc = trail |> render(%{between: [1, 2, 3]}) |> Floki.parse_fragment!()
 
     assert Floki.attribute(doc, "button.lui-breadcrumb-switch", "aria-label") ==

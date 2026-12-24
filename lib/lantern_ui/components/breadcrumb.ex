@@ -29,14 +29,16 @@ defmodule LanternUI.Components.Breadcrumb do
 
   A step can also switch to another one of its kind: a `:menu` puts a small button beside the
   step with that `name`, and opens what it holds in a `popover/1`. A step with a menu stays
-  outside the "…" when it comes first. The panel's id is that of the breadcrumb and the name, so
+  outside the "…". The panel's id is that of the breadcrumb and the name, so
   after a choice that stays on this page `LanternUI.close(socket, "trail-org")` closes it.
 
       <.breadcrumb id="trail">
         <:item name="org" navigate="/o/acme">Acme</:item>
         <:item>Tickets</:item>
         <:menu for="org" label="Switch organization: Acme">
-          <.link navigate="/o/globex">Globex</.link>
+          <.list_rows label="Organizations" size="sm">
+            <.list_row title="Globex" navigate="/o/globex" />
+          </.list_rows>
         </:menu>
       </.breadcrumb>
   """
@@ -111,7 +113,15 @@ defmodule LanternUI.Components.Breadcrumb do
               menu: step[:name] && Enum.find(assigns.menu, &(&1.for == step.name))
             })
 
-    lead = max(1, steps |> Enum.take_while(& &1.menu) |> length())
+    # In front stay the first step and all up to the last one with a menu.
+    last_menu =
+      steps
+      |> Enum.drop(-2)
+      |> Enum.with_index(1)
+      |> Enum.filter(&elem(&1, 0).menu)
+      |> List.last()
+
+    lead = if last_menu, do: elem(last_menu, 1), else: 1
 
     {first, folded, last} =
       if length(steps) > max(4, lead + 2),
@@ -145,7 +155,7 @@ defmodule LanternUI.Components.Breadcrumb do
           item={@item}
           menu={@menu}
         />
-        <li :if={@folded != []} class="lui-breadcrumb-item">
+        <li :if={@folded != []} class="lui-breadcrumb-item lui-breadcrumb-more">
           <.sep separator={@separator} />
           <Dropdown.dropdown id={@rest[:id] && "#{@rest[:id]}-more"}>
             <:toggle>
@@ -199,7 +209,7 @@ defmodule LanternUI.Components.Breadcrumb do
 
   defp step(assigns) do
     ~H"""
-    <li class="lui-breadcrumb-item">
+    <li id={@step.menu && @id && "#{@id}-#{@step.name}-step"} class="lui-breadcrumb-item">
       <.sep :if={!@step.first} separator={@separator} />
       <%= cond do %>
         <% @step.current -> %>
