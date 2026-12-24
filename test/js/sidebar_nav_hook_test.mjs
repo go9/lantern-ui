@@ -733,7 +733,7 @@ test("a phone that unfolds keeps what was at the top, also when its column is hi
   resize(400)
   assert.deepEqual(seen, [], "nobody has scrolled")
 
-  await new Promise((r) => setTimeout(r, 320))
+  await new Promise((r) => setTimeout(r, 420))
   main.scrollTop = 50
   main.dispatchEvent(new win.Event("scroll"))
   await new Promise((r) => setTimeout(r, 120))
@@ -743,5 +743,10 @@ test("a phone that unfolds keeps what was at the top, also when its column is hi
   hidden = true
   resize(951)
   assert.deepEqual(seen, ["cell", "row"])
+  // The window moves things once more while it settles, and that is not where people scrolled to.
+  main.scrollTop = 0
+  main.dispatchEvent(new win.Event("scroll"))
+  await new Promise((r) => setTimeout(r, 420))
+  assert.deepEqual(seen, ["cell", "row", "row"])
   m.unmount()
 })

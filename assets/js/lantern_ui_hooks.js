@@ -391,11 +391,11 @@ const LanternSidebar = {
     this.onMq = () => this.mq.matches && this.setNav(false)
     // A phone that unfolds or turns: rows get another height, and from 769px main scrolls instead of the
     // page. What was at the top when people stopped scrolling comes back there.
-    let place, timer, resized = 0, width = document.documentElement.clientWidth
+    let place, timer, settling, width = document.documentElement.clientWidth
     const main = this.el.querySelector(".lui-app-main")
     const bar = () => (this.el.querySelector(".lui-appbar")?.offsetHeight ?? 0) + 8
     this.onScroll = ({ target }) => {
-      if (Date.now() - resized < 300) return // that was the window, not the person
+      if (settling) return // that is the window, not the person
       const page = target === document
       if (!main || !(page || target === main || target.parentElement?.matches(".lui-datatable-fill"))) return
       clearTimeout(timer)
@@ -404,16 +404,24 @@ const LanternSidebar = {
         place = top > 0 ? thingAt(page ? main : target, page ? bar() : target.getBoundingClientRect().top) : null
       }, 100)
     }
-    this.onResize = () => {
-      const now = document.documentElement.clientWidth
-      if (now === width) return
-      width = now
-      resized = Date.now()
+    const back = () => {
       if (!place?.isConnected) return
       // A column can be hidden at the new width: then its row.
       while (!place.getClientRects().length && place !== main) place = place.parentElement
       place.scrollIntoView()
       window.scrollBy(0, -bar())
+    }
+    this.onResize = () => {
+      const now = document.documentElement.clientWidth
+      if (now === width) return
+      width = now
+      clearTimeout(timer)
+      clearTimeout(settling)
+      settling = setTimeout(() => {
+        back()
+        settling = setTimeout(() => (settling = null), 100) // its own scroll event comes a frame later
+      }, 300)
+      back()
     }
     this.listeners = [
       [this.el, "click", this.onClick],
