@@ -5430,6 +5430,35 @@ a.lui-tree-label::after { content: ""; position: absolute; inset: 0; }
 }
 @media (pointer: coarse) { .lui-tree-cell > .lui-dt-row-toggle { width: 2rem; height: calc(1lh + 1rem); margin: -0.5rem -0.375rem -0.5rem -0.625rem; } }
 
+/* A narrow table that stacks: a row is a block, its main cell on top with the actions beside it, then the
+   others on lines of their own. The titles go, but those that sort stay as a line of links. */
+@container (max-width: 34rem) {
+  .lui-table-wrap[data-narrow="stack"] { mask-image: none; }
+  [data-narrow="stack"] > .lui-table, [data-narrow="stack"] > .lui-table > .lui-tbody { display: block; }
+  [data-narrow="stack"] > .lui-table > * > tr:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center;
+    gap: 0.25rem 0.75rem; padding: 0.625rem var(--lui-table-cell-px, 0.7rem); border-bottom: 1px solid var(--lantern-border); }
+  [data-narrow="stack"] > .lui-table > .lui-tbody:last-child > tr:last-child { border-bottom: 0; }
+  /* Ends the first line. */
+  [data-narrow="stack"] > .lui-table > .lui-tbody > tr::before { content: ""; order: 2; flex-basis: 100%; margin-top: -0.25rem; }
+  :where([data-narrow="stack"] > .lui-table > * > tr) > :is(td, th, .lui-td) { order: 3; box-sizing: border-box; min-width: 0; max-width: 100%;
+    width: auto; height: auto; padding: 0; border: 0; text-align: start; white-space: normal; overflow-wrap: anywhere; }
+  :where([data-narrow="stack"] > .lui-table > * > tr) > :is(td, th, .lui-td):not([data-hidden]) { display: block; }
+  :where([data-narrow="stack"] > .lui-table > .lui-tbody > tr) > .lui-td { color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm); }
+  :where([data-narrow="stack"] > .lui-table > * > tr) > :is(.lui-td-check, .lui-th-check, .lui-td-toggle, [data-main]) { order: 0; }
+  :where([data-narrow="stack"] > .lui-table > .lui-tbody > tr) > [data-main] { flex: 1 1 0; color: var(--lantern-fg); font-size: inherit; }
+  :where([data-narrow="stack"] > .lui-table > .lui-tbody > tr) > td:last-child:not([data-main], :empty):has(> :is(.lui-btn, .lui-dropdown, [data-actions])),
+  :where([data-narrow="stack"] > .lui-table > .lui-tbody > tr) > .lui-td-actions { order: 1; }
+  [data-narrow="stack"] > .lui-table > .lui-tbody > tr > .lui-td-truncate > div { contain: none; min-width: 0; overflow: visible; white-space: normal; }
+  :where([data-narrow="stack"] > .lui-table > .lui-tbody > tr) > :is([colspan]:not([colspan="1"])) { flex: 1 1 100%; }
+  [data-narrow="stack"] > .lui-table > .lui-tbody > tr > [data-label]::before { content: attr(data-label) "\00a0"; }
+  :where([data-narrow="stack"] > .lui-table > .lui-tbody > tr) > .lui-td:empty { display: none; }
+  [data-narrow="stack"] > .lui-table > .lui-thead:not(:has(.lui-th-sort, .lui-th-check)),
+  [data-narrow="stack"] > .lui-table > .lui-thead th:not(:has(.lui-th-sort), .lui-th-check) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  [data-narrow="stack"] > .lui-table > .lui-thead:has(.lui-th-sort, .lui-th-check) { display: block; }
+  /* The row has the colour, not its cells: there is room between them. */
+  .lui-table-wrap[data-narrow="stack"] > .lui-table > .lui-tbody > tr > td { background: none; }
+}
+
 /* ── Fields: as text, and with fixed-width text ── */
 .lui-field[data-mono] :is(.lui-input, .lui-textarea) { font-family: var(--lantern-font-mono); }
 .lui-field[data-variant="text"] :is(.lui-select-toggle, .lui-input-wrap) { padding-inline: 0.5rem; border-color: transparent; background: transparent; box-shadow: none; }
