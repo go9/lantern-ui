@@ -5396,6 +5396,36 @@ a.lui-tree-label::after { content: ""; position: absolute; inset: 0; }
 .lui-prose > :first-child { margin-top: 0; }
 .lui-prose > :last-child { margin-bottom: 0; }
 
+/* ── Toc: the headings beside the text, or in one closed row above it ── */
+.lui-toc { container: lui-toc / inline-size; min-width: 0; }
+.lui-toc-nav { position: relative; margin-bottom: 1.5rem; border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius); color: var(--lantern-fg); font-size: var(--lantern-text); line-height: 1.35; overflow-wrap: anywhere; }
+.lui-toc-title { display: none; margin: 0 0 0.6rem; font-weight: var(--lui-weight-strong, 600); }
+.lui-toc-list > summary { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.75rem 0.875rem; border-radius: inherit; font-weight: 500; list-style: none; cursor: pointer; }
+.lui-toc-list > summary::-webkit-details-marker { display: none; }
+.lui-toc-list > summary .lui-icon { flex-shrink: 0; color: var(--lantern-fg-muted); transition: transform var(--lantern-duration) var(--lantern-ease); }
+.lui-toc-list[open] > summary .lui-icon { transform: rotate(180deg); }
+.lui-toc-list ol { margin: 0 0.875rem 0.875rem; padding: 0; border-inline-start: 1px solid var(--lantern-border); list-style: none; }
+.lui-toc-list a { display: block; padding: 0.6rem 0 0.6rem 0.875rem; color: var(--lantern-fg-muted); text-decoration: none; transition: color var(--lantern-duration) var(--lantern-ease); }
+.lui-toc-list a:is(:hover, [aria-current]) { color: var(--lantern-fg); }
+.lui-toc-list :is(a, summary):focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: -2px; border-radius: var(--lantern-radius-sm); }
+.lui-toc-mark { position: absolute; top: 0; inset-inline-start: 0.875rem; width: 2px; border-radius: 2px; background: var(--lantern-accent); transition: translate calc(var(--lantern-duration) * 1.6) var(--lantern-ease), height calc(var(--lantern-duration) * 1.6) var(--lantern-ease); }
+@media (forced-colors: active) { .lui-toc-mark { background: Highlight; } }
+.lui-toc-text { min-width: 0; }
+/* A browser that cannot show a closed <details> keeps the row. */
+@supports selector(::details-content) {
+  @container lui-toc (min-width: 48rem) {
+    .lui-toc-columns:has(> .lui-toc-nav) { display: grid; grid-template-columns: minmax(0, 1fr) 13rem; column-gap: 2.5rem; }
+    .lui-toc-text { grid-area: 1 / 1; }
+    .lui-toc-nav { grid-area: 1 / 2; align-self: start; box-sizing: border-box; position: sticky; top: max(var(--lui-toc-top, 0px), 1rem); max-height: calc(100dvh - max(var(--lui-toc-top, 0px), 1rem) - 1rem); margin: 0; border: 0; overflow-y: auto; font-size: var(--lantern-text-sm); }
+    .lui-toc-title { display: block; }
+    .lui-toc-list > summary { display: none; }
+    .lui-toc-list::details-content { content-visibility: visible; }
+    .lui-toc-list ol { margin: 0; }
+    .lui-toc-list a { padding-block: 0.35rem; }
+    .lui-toc-mark { inset-inline-start: 0; }
+  }
+}
+
 /* ── Pagination in words ── */
 .lui-pagination[data-variant="simple"] { justify-content: flex-end; }
 .lui-pagination[data-variant="simple"] .lui-pagination-count { margin: 0; }

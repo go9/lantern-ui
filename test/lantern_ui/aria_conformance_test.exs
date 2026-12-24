@@ -104,6 +104,7 @@ defmodule LanternUI.ARIAConformanceTest do
   alias LanternUI.Components.Textarea
   alias LanternUI.Components.ToggleGroup
   alias LanternUI.Components.Thumbnail
+  alias LanternUI.Components.Toc
   alias LanternUI.Components.Tooltip
   alias LanternUI.Components.TopShell
   alias LanternUI.Components.Tree
@@ -916,6 +917,18 @@ defmodule LanternUI.ARIAConformanceTest do
         <SidePanel.side_panel id="panel" aria-label="Properties">
           <SidePanel.side_panel_section title="People">Ada</SidePanel.side_panel_section>
         </SidePanel.side_panel>
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "toc: a named landmark" do
+      render(fn assigns ->
+        ~H"""
+        <Toc.toc>
+          <:item for="pack">Pack the parcel</:item>
+          <h2 id="pack">Pack the parcel</h2>
+        </Toc.toc>
         """
       end)
       |> assert_conformant()

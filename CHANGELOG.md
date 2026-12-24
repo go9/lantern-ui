@@ -8,6 +8,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 - `diagram`: a flow or sequence chart written as text (such as Mermaid), drawn by a renderer the app gives with `setDiagramRenderer`, shown as an image, and as code until then.
+- `toc`: the headings of a long page beside its text, with a mark where people read. On a phone it is one closed row above the text.
 - `breadcrumb`: a `:menu` slot, a small button beside a step that switches it to another one.
 - `gantt` and `board_column`: `loading` holds the place of rows or cards while they are read, with the rest of the chart or column already there.
 - `activity_feed` with `follow` starts at its newest line, also before the script is there (in browsers that know `scroll-initial-target`).
