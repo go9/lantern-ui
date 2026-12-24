@@ -81,7 +81,8 @@ defmodule LanternUI.Components.Diagram do
 
   Here `@post.diagram` holds the text, for example `"flowchart LR\\n  Cart --> Checkout --> Paid"`.
 
-  Choose the `aspect_ratio` near the shape of the drawing: the picture shrinks to fit the box.
+  Choose the `aspect_ratio` near the shape of the drawing: the picture shrinks to fit the box. A wide
+  drawing gets small on a phone; there a chart from top to bottom (`flowchart TD`) reads better.
 
       <.diagram aspect_ratio="3/4" label="Sign in" source={@sequence} />
   """
