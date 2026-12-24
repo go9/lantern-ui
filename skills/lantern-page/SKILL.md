@@ -53,7 +53,7 @@ For each part, take the first that fits:
 - Opening, closing and copying happen in the browser: `LanternUI.open/1`, `JS`, never a server event that flips an assign.
 - `handle_event` checks permission again. A page calls the context; it holds no business rule.
 
-More, with code, in [references/liveview.md](references/liveview.md).
+More, with code, in [references/liveview.md](references/liveview.md). A page that is slow, jumps, or shows much data: [references/speed.md](references/speed.md).
 
 ## 4. Take away, then look
 

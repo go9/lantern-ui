@@ -177,7 +177,7 @@ On Hex, 0.13.0 follows 0.10.0. The sections 0.10.1, 0.11.0 and 0.12.0 below were
 - `settings_form` needs an `id`.
 - The shipped CSS is minified, a third smaller. A patch that searches its text no longer finds it.
 - `page_shell` has one solid row by default. `layout="stacked"` keeps the two rows.
-- One skill, `lantern-page`, replaces `phoenix-page-design` and `lantern-recipes`. `mix lantern.install_skills` installs it for Claude and for other agents.
+- One skill, `lantern-page`, replaces `phoenix-page-design` and `lantern-recipes`. `mix lantern.install_skills` installs it for Claude and for other agents. Its page about speed has nine rules, each with what it gained in a real app.
 - `llms.txt` starts with how to choose a page and its parts. The attributes of every component are in `llms-full.txt`.
 - `data_table`: a `:tab` replaces only the filters on the fields that the tabs use, and the others stay.
 - `settings_page` needs no `title`, because `page_shell` shows it.
