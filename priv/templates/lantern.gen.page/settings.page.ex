@@ -23,11 +23,7 @@ defmodule <%= @module %> do
   def handle_event("save", %{"settings" => params}, socket) do
     case Ecto.Changeset.apply_action(changeset(socket.assigns.saved, params), :update) do
       {:ok, settings} ->
-        {:noreply,
-         socket
-         |> assign(saved: settings)
-         |> assign_form(%{})
-         |> LanternUI.send_toast(:success, "Settings saved.")}
+        {:noreply, socket |> assign(saved: settings) |> assign_form(%{})}
 
       {:error, changeset} ->
         {:noreply, assign(socket, form: to_form(changeset, as: :settings))}

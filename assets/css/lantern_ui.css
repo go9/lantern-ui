@@ -170,6 +170,21 @@
 .lui-btn:has(> span) { max-width: 100%; }
 .lui-btn > span { min-width: 0; overflow-x: clip; text-overflow: ellipsis; }
 
+/* A button that says "Saved": its text, a ring and the answer lie on each other, so its width stays. */
+.lui-btn-answer { display: inline-grid; grid-template-columns: minmax(0, 1fr); place-items: center; gap: inherit; }
+.lui-btn-answer > * { grid-area: 1 / 1; min-width: 0; transition: opacity var(--lantern-duration) var(--lantern-ease), translate var(--lantern-duration) var(--lantern-ease); }
+.lui-btn-answer > :first-child { max-width: 100%; overflow-x: clip; text-overflow: ellipsis; }
+.lui-btn-answer > :first-child:has(> :is(svg, .lui-icon, kbd)) { display: inline-flex; align-items: center; gap: inherit; }
+.lui-btn-answer > :last-child { display: inline-flex; align-items: center; gap: 0.25rem; }
+.lui-btn-answer > :not(:first-child), .lui-btn[data-state] > .lui-btn-answer > :first-child { opacity: 0; translate: 0 0.25rem; }
+.lui-btn[data-state="busy"] > .lui-btn-answer > .lui-loading-ring, .lui-btn[data-state="saved"] > .lui-btn-answer > :last-child { opacity: 1; translate: 0; }
+/* What is saved in a moment needs no ring. */
+.lui-btn[data-state="busy"] > .lui-btn-answer > * { transition-delay: 200ms; }
+.lui-btn-answer > .lui-loading-ring { --lui-loading-size: 1em; }
+.lui-btn:not([data-state="busy"]) > .lui-btn-answer > .lui-loading-ring { animation: none; }
+.lui-btn[data-state="saved"] > .lui-btn-answer path { stroke-dasharray: 24; animation: lui-draw calc(var(--lantern-duration) * 1.6) var(--lantern-ease); }
+@keyframes lui-draw { from { stroke-dashoffset: 24; } }
+
 .lui-input-wrap:focus-within, .lui-textarea:focus {
   border-color: var(--lantern-ring);
   box-shadow: 0 0 0 3px var(--lantern-ring-soft);
@@ -183,13 +198,15 @@
   opacity: 0.5;
   pointer-events: none;
 }
+.lui-btn[data-state="saved"] { opacity: 1; }
 /* A disabled `<fieldset>`, as in a `setting`, leaves no attribute on what is in it. */
 fieldset:disabled :is(.lui-btn, .lui-input-wrap, .lui-segmented-item, .lui-checkbox-row, .lui-radio, .lui-switch) {
   opacity: 0.5;
   pointer-events: none;
 }
 
-/* Buttons also join from inside a tooltip, dropdown or popover trigger. */
+/* Buttons also join from inside a tooltip, dropdown or popover trigger. After a button
+   that is off or has `saved` there can be something that nobody sees. */
 .lui-btn-group { display: inline-flex; }
 .lui-btn-group > :not(:first-child) { margin-inline-start: -1px; }
 .lui-btn-group > .lui-btn:not(:first-child),
@@ -197,7 +214,7 @@ fieldset:disabled :is(.lui-btn, .lui-input-wrap, .lui-segmented-item, .lui-check
   border-start-start-radius: 0;
   border-end-start-radius: 0;
 }
-.lui-btn-group > .lui-btn:not(:last-child),
+.lui-btn-group > .lui-btn:has(~ :not([hidden], .lui-sr-only)),
 .lui-btn-group > :not(:last-child) > [data-part="trigger"] .lui-btn {
   border-start-end-radius: 0;
   border-end-end-radius: 0;
@@ -341,6 +358,24 @@ fieldset:disabled :is(.lui-btn, .lui-input-wrap, .lui-segmented-item, .lui-check
   font-size: var(--lantern-text);
   color: var(--lantern-fg);
 }
+/* Six digits in boxes. The text of the one field over them is spaced so that each digit is in the
+   middle of its box. The field is wider than the boxes, or it would scroll at the last digit;
+   `contain` keeps the page from scrolling to that. */
+.lui-code { display: grid; grid-template-columns: minmax(0, 20rem); max-width: 20rem; }
+.lui-code > div { --lui-pitch: calc((100cqi + 0.5rem) / 6); position: relative; contain: layout; container-type: inline-size; height: 3rem; direction: ltr; }
+.lui-code-boxes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.5rem; height: 100%; }
+.lui-code-boxes > i, .lui-code-boxes::after { box-sizing: border-box; border: 1px solid var(--lui-control-border, var(--lantern-border)); border-radius: var(--lantern-radius); }
+.lui-code-boxes > i { background: var(--lui-field-bg, var(--lantern-surface-raised)); }
+.lui-code[data-invalid] i { border-color: var(--lantern-danger); }
+.lui-code-boxes::after { content: ""; position: absolute; inset-block: 0; left: 0; width: calc(var(--lui-pitch) - 0.5rem); translate: calc(var(--lui-at, 0) * var(--lui-pitch)); border-color: transparent; outline: var(--lui-focus-ring-width) solid var(--lui-focus-ring-color); opacity: 0; transition: translate var(--lantern-duration) var(--lantern-ease); }
+.lui-code-boxes[style]:has(+ :focus)::after { opacity: 1; }
+.lui-code input { position: absolute; inset: 0; box-sizing: border-box; width: calc(100% + 2rem); margin: 0; padding: 0 0 0 calc((var(--lui-pitch) - 0.5rem - 1ch) / 2); clip-path: inset(0 2rem 0 0); border: 0; outline: none; background: none; color: var(--lantern-fg); font: 600 1.25rem/1 var(--lantern-font-mono); letter-spacing: calc(var(--lui-pitch) - 1ch); }
+/* A band over the boxes looks broken. Pale digits are the ones that the next key replaces. */
+.lui-code input::selection { background: transparent; color: var(--lantern-fg-muted); }
+.lui-code input:-webkit-autofill { -webkit-background-clip: text; -webkit-text-fill-color: var(--lantern-fg); }
+.lui-code[data-disabled] { opacity: 0.5; }
+.lui-code-errors:not(:has(*)) { margin-top: -0.3125rem; } /* no gap for nothing */
+
 .lui-input::placeholder, .lui-textarea::placeholder, .lui-dtf-parts input::placeholder { color: var(--lantern-fg-subtle); }
 .lui-inner-affix, .lui-outer-affix {
   display: inline-flex;
@@ -4311,6 +4346,7 @@ div.lui-list-fold { position: relative; }
   align-items: center;
   gap: 0.4rem;
 }
+.lui-icon-btn-tip .lui-tooltip:not([hidden], :has(*)) { display: none; }
 .lui-icon-btn-kbd {
   font-family: var(--lantern-font-mono);
   font-size: var(--lantern-text-meta, 11px);
@@ -5435,8 +5471,47 @@ a.lui-tree-label::after { content: ""; position: absolute; inset: 0; }
 .lui-prose :where(th) { font-weight: var(--lui-weight-strong, 600); }
 .lui-prose :where(hr) { margin: 1.2em 0; border: 0; border-top: 1px solid var(--lantern-border); }
 .lui-prose :where(img) { max-width: 100%; height: auto; border-radius: var(--lantern-radius); }
+/* Steps on a line: `ol[data-steps]`. With `none` instead of "" Safari says that it is no list. A
+   step has no padding above and below, so the margins of what is in it do not add to its own. */
+.lui-prose :where(ol[data-steps]) { margin: 1.1em 0; padding: 0; list-style-type: ""; }
+.lui-prose ol[data-steps] > li { position: relative; margin: 0; padding-inline-start: 2.9em; }
+.lui-prose ol[data-steps] > li:not(:last-child) { margin-bottom: 1.7em; }
+.lui-prose ol[data-steps] > li > :is(h1, h2, h3, h4, h5, h6):first-child { margin-top: 0; }
+.lui-prose ol[data-steps] > li::before { content: counter(list-item); position: absolute; inset-block-start: calc(-0.2em / 0.85); inset-inline-start: 0; display: grid; place-items: center; box-sizing: border-box; width: calc(2em / 0.85); height: calc(2em / 0.85); border: 1px solid var(--lantern-border-strong, var(--lantern-border)); border-radius: 50%; background: var(--lantern-surface); font-size: 0.85em; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lui-prose ol[data-steps] > li:not(:last-child)::after { content: ""; position: absolute; inset-block: 2.15em -1.15em; inset-inline-start: 1em; border-inline-start: 1px solid var(--lantern-border-strong, var(--lantern-border)); }
 .lui-prose > :first-child { margin-top: 0; }
 .lui-prose > :last-child { margin-bottom: 0; }
+
+/* ── Toc: the headings beside the text, or in one closed row above it ── */
+.lui-toc { container: lui-toc / inline-size; min-width: 0; }
+.lui-toc-nav { position: relative; margin-bottom: 1.5rem; border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius); color: var(--lantern-fg); font-size: var(--lantern-text); line-height: 1.35; overflow-wrap: anywhere; }
+.lui-toc-title { display: none; margin: 0 0 0.6rem; font-weight: var(--lui-weight-strong, 600); }
+.lui-toc-list > summary { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.75rem 0.875rem; border-radius: inherit; font-weight: 500; list-style: none; cursor: pointer; }
+.lui-toc-list > summary::-webkit-details-marker { display: none; }
+.lui-toc-list > summary .lui-icon { flex-shrink: 0; color: var(--lantern-fg-muted); transition: transform var(--lantern-duration) var(--lantern-ease); }
+.lui-toc-list[open] > summary .lui-icon { transform: rotate(180deg); }
+.lui-toc-list ol { margin: 0 0.875rem 0.875rem; padding: 0; border-inline-start: 1px solid var(--lantern-border); list-style: none; }
+.lui-toc-list a { display: block; padding-block: 0.6rem; padding-inline-start: 0.875rem; color: var(--lantern-fg-muted); text-decoration: none; transition: color var(--lantern-duration) var(--lantern-ease); }
+.lui-toc-list a:is(:hover, [aria-current]) { color: var(--lantern-fg); }
+.lui-toc-list :is(a, summary):focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: -2px; border-radius: var(--lantern-radius-sm); }
+.lui-toc-mark { position: absolute; top: 0; inset-inline-start: 0.875rem; width: 2px; border-radius: 2px; background: var(--lantern-accent); transition: translate calc(var(--lantern-duration) * 1.6) var(--lantern-ease), height calc(var(--lantern-duration) * 1.6) var(--lantern-ease); }
+.lui-toc-mark:not([style]) { display: none; } /* so the first time it is there at once */
+@media (forced-colors: active) { .lui-toc-mark { background: Highlight; } }
+.lui-toc-text { min-width: 0; }
+/* A browser that cannot show a closed <details> keeps the row. */
+@supports selector(::details-content) {
+  @container lui-toc (min-width: 48rem) {
+    .lui-toc-columns:has(> .lui-toc-nav) { display: grid; grid-template-columns: minmax(0, 1fr) 13rem; column-gap: 2.5rem; }
+    .lui-toc-text { grid-area: 1 / 1; }
+    .lui-toc-nav { grid-area: 1 / 2; align-self: start; box-sizing: border-box; position: sticky; top: max(var(--lui-toc-top, 0px), 1rem); max-height: calc(var(--lui-toc-room, 100dvh) - max(var(--lui-toc-top, 0px), 1rem) - 1rem); margin: 0; border: 0; overflow-y: auto; font-size: var(--lantern-text-sm); }
+    .lui-toc-title { display: block; }
+    .lui-toc-list > summary { display: none; }
+    .lui-toc-list::details-content { content-visibility: visible; }
+    .lui-toc-list ol { margin: 0; }
+    .lui-toc-list a { padding-block: 0.35rem; }
+    .lui-toc-mark { inset-inline-start: 0; }
+  }
+}
 
 /* ── Pagination in words ── */
 .lui-pagination[data-variant="simple"] { justify-content: flex-end; }

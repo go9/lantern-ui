@@ -286,6 +286,7 @@ defmodule LanternUI.ComponentsTest do
                :thumbnail,
                :timeline,
                :toast,
+               :toc,
                :toggle_group,
                :tooltip,
                :top_shell,
