@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The format follows
 ## [0.13.0] - Unreleased
 
 ### Added
+- `post_card`: one entry in a list of articles: label, heading link, summary, author and day, tags.
 - `button`: `kbd` also shows on a button with text. It did nothing there.
 - `button`: `popovertarget`, `popovertargetaction`, `command`, `commandfor`, `formaction`, `formnovalidate` and `replace` are accepted without a warning.
 - `button`: every variant gets a shade darker (lighter in dark mode) while the mouse is down.
