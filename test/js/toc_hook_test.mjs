@@ -252,3 +252,18 @@ test("nothing is left after it goes", () => {
   patch()
   assert.equal(now(), "a")
 })
+
+test("a list that starts near the top of the page stays where it starts; one that starts lower goes up", () => {
+  const top = () => ctx.el.querySelector(".lui-toc-nav").style.getPropertyValue("--lui-toc-top")
+  mount()
+  assert.equal(top(), "0px")
+  ctx.el.getBoundingClientRect = () => ({ top: 120 - y })
+  ctx.hook.observe()
+  assert.equal(top(), "120px")
+  scroll(900)
+  ctx.hook.observe()
+  assert.equal(top(), "120px", "the same after people scrolled")
+  ctx.el.getBoundingClientRect = () => ({ top: 300 - y })
+  ctx.hook.observe()
+  assert.equal(top(), "0px")
+})

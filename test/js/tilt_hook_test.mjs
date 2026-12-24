@@ -41,3 +41,14 @@ test("with less motion, or without a pointer that hovers, it stands still", () =
   move(300, 100)
   assert.deepEqual([value("ry"), ctx.el.hasAttribute("data-lit")], ["", false])
 })
+
+test("a patch from the server keeps the lean while the pointer rests on it, and not after", () => {
+  mount()
+  const patch = () => { ctx.el.removeAttribute("style"); ctx.el.removeAttribute("data-lit"); ctx.hook.updated() }
+  move(300, 100)
+  patch()
+  assert.deepEqual([value("rx"), value("ry"), value("x"), value("y"), ctx.el.hasAttribute("data-lit")], ["7deg", "7deg", "100%", "0%", true])
+  ctx.el.dispatchEvent(new ctx.window.MouseEvent("pointerleave"))
+  patch()
+  assert.deepEqual([value("rx"), ctx.el.hasAttribute("data-lit")], ["", false])
+})

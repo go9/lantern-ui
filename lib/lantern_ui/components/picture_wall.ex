@@ -1,7 +1,7 @@
 defmodule LanternUI.Components.PictureWall do
   @moduledoc """
-  `picture_wall/1` fills a place with rows of pictures that drift past each other: the opening of
-  a showcase, a gallery or a shop.
+  `picture_wall/1` lets rows of pictures drift past each other, straight on the page: the opening of
+  a showcase, a gallery or a shop. They fade out at its edges.
 
   It is decoration, and a screen reader skips it. What people have to see or press goes below it,
   in a `media_tile_grid/1`. One on a page is enough.
@@ -9,15 +9,15 @@ defmodule LanternUI.Components.PictureWall do
   use Phoenix.Component
 
   alias LanternUI.{Class, Shared}
-  alias LanternUI.Components.{Button, Icon}
-  alias Phoenix.LiveView.JS
+  alias LanternUI.Components.Carousel
 
   @per_row 6
 
   @doc """
       <.picture_wall images={Enum.map(@projects, & &1.image_url)} class="h-80" />
 
-  Give it a height. The pictures repeat when there are few. People can stop it with its button, and
+  Give it a height, and small versions of the pictures: each is about 300 pixels wide. Three rows show
+  the first ten, two rows eight, one row six. The pictures repeat when there are fewer. People can stop it with its button, and
   with less motion it stands still.
   """
   attr(:images, :list,
@@ -40,21 +40,15 @@ defmodule LanternUI.Components.PictureWall do
 
     ~H"""
     <div :if={@rows != []} id={@id} class={Class.merge(["lui-picture-wall", @class])} {@rest}>
-      <div class="lui-picture-wall-plane" aria-hidden="true">
-        <%!-- Twice the same pictures: when the first half is gone, the row starts over unseen. --%>
-        <div :for={row <- @rows}>
-          <img :for={src <- row ++ row} src={src} alt="" />
+      <div class="lui-picture-wall-view" aria-hidden="true">
+        <div class="lui-picture-wall-plane">
+          <%!-- Twice the same pictures: when the first half is gone, the row starts over unseen. --%>
+          <div :for={row <- @rows}>
+            <img :for={src <- row ++ row} src={src} alt="" loading="lazy" fetchpriority="low" />
+          </div>
         </div>
       </div>
-      <Button.button
-        size="icon-sm"
-        type="button"
-        aria-label={Shared.translate("Pause")}
-        aria-pressed="false"
-        phx-click={JS.toggle_attribute({"aria-pressed", "true", "false"})}
-      >
-        <Icon.icon name="pause" />
-      </Button.button>
+      <Carousel.pause />
     </div>
     """
   end

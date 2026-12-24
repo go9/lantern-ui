@@ -1,6 +1,8 @@
 // gallery/1: the browser scrolls the row. This marks the picture in the middle, goes to another one,
 // and shows a copy of the row on the whole screen.
 
+import { onEscape } from "../../agent/parts.js"
+
 const middle = (el) => {
   const box = el.getBoundingClientRect()
   return box.left + box.width / 2
@@ -44,6 +46,7 @@ export const LanternGallery = {
       if (n >= 0 && e.target.matches(":focus-visible")) this.go(n)
     }
     this.onClose = () => {
+      this.release()
       this.copy.remove()
       this.copy = null
       this.go(this.at, "instant")
@@ -69,7 +72,13 @@ export const LanternGallery = {
 
   mark(n) {
     this.at = n
-    ;[...this.row.children].forEach((item, i) => item.toggleAttribute("data-front", i === n))
+    for (const row of [this.row, this.copy]) {
+      ;[...(row?.children || [])].forEach((item, i) => {
+        item.toggleAttribute("data-front", i === n)
+        // The next ones are there before people go to them.
+        if (Math.abs(i - n) < 2) item.querySelector("img").removeAttribute("loading")
+      })
+    }
     this.el.querySelectorAll("[data-to]").forEach((el, i) => {
       if (i === n) el.setAttribute("aria-current", "true")
       else el.removeAttribute("aria-current")
@@ -115,13 +124,17 @@ export const LanternGallery = {
     this.copy = this.row.cloneNode(true)
     // In the copy a picture opens nothing.
     this.copy.querySelectorAll("a").forEach((a) => a.replaceWith(...a.childNodes))
+    this.copy.querySelectorAll("source").forEach((small) => small.remove())
     this.follow(this.copy)
     this.large.prepend(this.copy)
     this.large.showModal()
+    // A dialog around the gallery stays open.
+    this.release = onEscape(this.large, () => this.large.close())
     show(this.copy, this.at, "instant")
   },
 
   destroyed() {
+    this.release?.()
     this.row?.removeEventListener("scroll", this.sync)
     this.row?.removeEventListener("scrollend", this.sync)
     this.el.removeEventListener("click", this.onClick)

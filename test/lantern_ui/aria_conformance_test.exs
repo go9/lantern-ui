@@ -51,6 +51,7 @@ defmodule LanternUI.ARIAConformanceTest do
   alias LanternUI.Components.Button
   alias LanternUI.Components.Calendar
   alias LanternUI.Components.Card
+  alias LanternUI.Components.Carousel
   alias LanternUI.Components.Checkbox
   alias LanternUI.Components.ColorInput
   alias LanternUI.Components.Command
@@ -68,6 +69,7 @@ defmodule LanternUI.ARIAConformanceTest do
   alias LanternUI.Components.FileUpload
   alias LanternUI.Components.FlowCanvas
   alias LanternUI.Components.Form
+  alias LanternUI.Components.Gallery
   alias LanternUI.Components.Gantt
   alias LanternUI.Components.Layout
   alias LanternUI.Components.ListRow
@@ -1197,6 +1199,22 @@ defmodule LanternUI.ARIAConformanceTest do
             <ActivityFeed.activity_item color="danger" code="mix test">Failed</ActivityFeed.activity_item>
           </ActivityFeed.activity_section>
         </ActivityFeed.activity_feed>
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "gallery and carousel: named regions with a list" do
+      render(fn assigns ->
+        ~H"""
+        <Gallery.gallery id="screens" label="Screenshots">
+          <:image src="/a.png" alt="The inbox">Inbox</:image>
+          <:image src="/b.png" alt="A reply" />
+        </Gallery.gallery>
+        <Carousel.carousel id="projects" label="Projects">
+          <:item><a href="/a">Harbor</a></:item>
+          <:item><a href="/b">Tidemark</a></:item>
+        </Carousel.carousel>
         """
       end)
       |> assert_conformant()

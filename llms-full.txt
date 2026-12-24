@@ -1405,6 +1405,7 @@ Slots:
 
 `carousel/1` puts a few cards in one row that people scroll sideways: showcased projects, related products, customer stories.
 
+- `autoplay` (:integer) — Seconds each item stands before the next one comes.
 - `class` (:any) — Extra classes.
 - `id` (:string) — DOM id.
 - `label` (:string, required) — What is in the row, for a screen reader.
@@ -2234,6 +2235,7 @@ Slots:
 Slots:
 - `:image` — A picture; its content is the caption.
   - `src` — Address of the picture.
+  - `thumb_src` — Address of a small version of the same picture.
   - `alt` — What the picture shows.
 
 ### LanternUI.Components.Gantt
@@ -2316,7 +2318,7 @@ The name of a host, in a small `badge/1`.
 An icon as big as the text around it, in the text's color.
 
 - `class` (:any) — Extra classes.
-- `name` (:string, required, values: adjustments-horizontal, arrow-down, arrow-down-tray, arrow-path, arrow-right, arrow-trending-up, arrow-turn-down-right, arrow-up, arrow-up-right, arrow-up-tray, arrows-pointing-in, arrows-pointing-out, bars-3, bars-3-bottom-left, bookmark, calendar, calendar-days, chart-bar, check, check-circle, chevron-down, chevron-left, chevron-right, chevron-up, chevron-up-down, circle-stack, clock, cloud, code-bracket, command-line, cursor-arrow-rays, document, ellipsis-horizontal, ellipsis-vertical, exclamation-circle, exclamation-triangle, eye, eye-slash, face-smile, folder, folder-open, funnel, globe-alt, hand-thumb-down, hand-thumb-up, inbox, information-circle, lock-closed, magnifying-glass, map-pin, minus, pause, pencil-square, photo, plus, presentation-chart-line, printer, question-mark-circle, scissors, sparkles, square-2-stack, squares-2x2, trash, user, view-columns, window, x-mark) — One of the names above.
+- `name` (:string, required, values: adjustments-horizontal, arrow-down, arrow-down-tray, arrow-path, arrow-right, arrow-trending-up, arrow-turn-down-right, arrow-up, arrow-up-right, arrow-up-tray, arrows-pointing-in, arrows-pointing-out, bars-3, bars-3-bottom-left, bookmark, calendar, calendar-days, chart-bar, check, check-circle, chevron-down, chevron-left, chevron-right, chevron-up, chevron-up-down, circle-stack, clock, cloud, code-bracket, command-line, cursor-arrow-rays, document, ellipsis-horizontal, ellipsis-vertical, exclamation-circle, exclamation-triangle, eye, eye-slash, face-smile, folder, folder-open, funnel, globe-alt, hand-thumb-down, hand-thumb-up, inbox, information-circle, lock-closed, magnifying-glass, map-pin, minus, pause, pencil-square, photo, play, plus, presentation-chart-line, printer, question-mark-circle, scissors, sparkles, square-2-stack, squares-2x2, trash, user, view-columns, window, x-mark) — One of the names above.
 - `rest` (:global) — HTML and `phx-*` attributes.
 
 ### LanternUI.Components.InfoTip
@@ -2956,11 +2958,11 @@ The count, page size menu and pager of a paged list.
 
 ### LanternUI.Components.PictureWall
 
-`picture_wall/1` fills a place with rows of pictures that drift past each other: the opening of a showcase, a gallery or a shop.
+`picture_wall/1` lets rows of pictures drift past each other, straight on the page: the opening of a showcase, a gallery or a shop.
 
 #### `picture_wall/1`
 
-`picture_wall/1` fills a place with rows of pictures that drift past each other: the opening of a showcase, a gallery or a shop.
+`picture_wall/1` lets rows of pictures drift past each other, straight on the page: the opening of a showcase, a gallery or a shop.
 
 - `class` (:any) — Extra classes.
 - `id` (:string) — DOM id.
@@ -3931,7 +3933,7 @@ Toast messages in one stack.
 
 #### `toc/1`
 
-Put the text inside, below the title of the page.
+Put the title of the page and its text inside.
 
 - `class` (:any) — Extra classes.
 - `id` (:string) — DOM id.
@@ -3941,6 +3943,7 @@ Slots:
 - `:inner_block` (required) — The text with the headings.
 - `:item` — A heading, in the order of the page.
   - `for` — The `id` of the heading.
+- `:title` — The title of the page and what belongs to it, such as the author and the day.
 
 ### LanternUI.Components.ToggleGroup
 

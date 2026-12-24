@@ -35,7 +35,7 @@ function mount({ count = 4, rtl = false } = {}) {
       Object.setPrototypeOf(this, Object.assign(Object.create(LanternGallery), LanternGallery))
       LanternGallery.mounted.call(this)
     },
-  }, `<section class="lui-gallery"><ul class="lui-gallery-row">${Array.from({ length: count }, (_, i) => `<li><figure><a href="/${i}.png"><img src="/${i}.png" alt="P${i}"></a><figcaption>C${i}</figcaption></figure></li>`).join("")}</ul>
+  }, `<section class="lui-gallery"><ul class="lui-gallery-row">${Array.from({ length: count }, (_, i) => `<li><figure><a href="/${i}.png"><picture><source srcset="/s${i}.png"><img src="/${i}.png" alt="P${i}" loading="lazy"></picture></a><figcaption>C${i}</figcaption></figure></li>`).join("")}</ul>
     <div class="lui-gallery-strip"><button data-dir="prev"></button><div>${"<button data-to></button>".repeat(count)}</div><button data-dir="next"></button></div>
     <dialog><button data-close></button><button data-dir="prev"></button><button data-dir="next"></button></dialog></section>`)
 }
@@ -90,7 +90,7 @@ test("a picture behind comes forward; the one in front opens large", () => {
   mount()
   const click = (n, init = {}) => {
     const e = new ctx.window.MouseEvent("click", { bubbles: true, cancelable: true, ...init })
-    link(n).firstElementChild.dispatchEvent(e)
+    link(n).querySelector("img").dispatchEvent(e)
     return e
   }
   assert.equal(click(2).defaultPrevented, true)
@@ -130,4 +130,36 @@ test("a patch keeps the picture in front, also when one is gone", () => {
   $("li:last-child").remove()
   ctx.hook.updated()
   assert.equal(front(), 2)
+})
+
+test("Escape closes the large view and not the dialog around the gallery", () => {
+  mount()
+  let around = 0
+  const listen = (e) => { if (e.key === "Escape" && !e.defaultPrevented) around += 1 }
+  ctx.window.addEventListener("keydown", listen)
+  link(0).click()
+  const button = $("[data-close]")
+  assert.equal(keydown(button, "Escape").defaultPrevented, true)
+  assert.deepEqual([$("dialog").open, around], [false, 0])
+  assert.equal(ctx.document.activeElement, link(0))
+  keydown(link(0), "Escape")
+  assert.equal(around, 1, "the next one is for what is around it")
+})
+
+test("a gallery that goes away while it is large leaves nothing that takes the key", () => {
+  mount()
+  link(0).click()
+  ctx.hook.destroyed()
+  assert.equal(keydown(ctx.document.body, "Escape").defaultPrevented, false)
+})
+
+test("only the pictures beside the front one load ahead, and the large view asks for the large files", () => {
+  mount({ count: 5 })
+  const eager = (row) => [...row.children].map((el) => el.querySelector("img").getAttribute("loading") !== "lazy")
+  assert.deepEqual(eager($(".lui-gallery-row")), [true, true, false, false, false])
+  $$("[data-to]")[3].click()
+  assert.deepEqual(eager($(".lui-gallery-row")), [true, true, true, true, true])
+  assert.equal($$("source").length, 5)
+  link(3).click()
+  assert.equal($$("dialog source").length, 0)
 })

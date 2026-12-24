@@ -67,4 +67,35 @@ defmodule LanternUI.CarouselTest do
     assert [a, b] = ids
     assert a != b
   end
+
+  test "a width that would end the declaration is not used" do
+    style = fn min -> Floki.attribute(doc(%{min: min}), "section", "style") end
+    assert style.("min(20rem, 100%)") == ["--lui-carousel-min: min(20rem, 100%)"]
+
+    for bad <- ["1rem; position: fixed", "}", "", nil],
+        do: assert(style.(bad) == ["--lui-carousel-min: 16rem"])
+  end
+
+  test "with autoplay it has a clock, a mark for each item and a button that stops it" do
+    play = fn seconds, items ->
+      assigns = %{seconds: seconds, items: items}
+
+      ~H|<.carousel id="p" label="P" autoplay={@seconds}>
+  <:item :for={i <- @items}>{i}</:item>
+</.carousel>|
+      |> rendered_to_string()
+      |> Floki.parse_fragment!()
+    end
+
+    doc = play.(7, 1..3)
+    assert Floki.attribute(doc, "#p", "style") |> hd() =~ "; --lui-carousel-every: 7s"
+    assert Floki.attribute(doc, "[data-to]", "aria-label") == ["1 of 3", "2 of 3", "3 of 3"]
+    assert Floki.attribute(doc, "button", "type") |> Enum.uniq() == ["button"]
+    assert Floki.attribute(doc, "button[aria-pressed]", "aria-label") == ["Pause"]
+
+    for still <- [play.(nil, 1..3), play.(0, 1..3), play.(7, [1])] do
+      assert Floki.find(still, "[data-to], [aria-pressed]") == []
+      refute Floki.attribute(still, "#p", "style") |> hd() =~ "every"
+    end
+  end
 end

@@ -22,6 +22,13 @@ defmodule LanternUI.Components.Gallery do
 
   What is inside an `:image` is its caption. Press the picture in front, or Enter, to see it large.
   Without a script each picture is a link to its file.
+
+  Large files make a page slow. Give each picture a version about 800 pixels wide too, for phones
+  and for the row of small pictures:
+
+      <.gallery label="Screenshots">
+        <:image src="/images/inbox.png" thumb_src="/images/inbox-800.webp" alt="The inbox" />
+      </.gallery>
   """
   attr(:label, :string, required: true, doc: "What the pictures are, for a screen reader.")
   attr(:id, :string, default: nil, doc: "DOM id. Generated when left out.")
@@ -30,6 +37,7 @@ defmodule LanternUI.Components.Gallery do
 
   slot :image, doc: "A picture; its content is the caption. Without any there is no gallery." do
     attr(:src, :string, required: true, doc: "Address of the picture.")
+    attr(:thumb_src, :string, doc: "Address of a small version of the same picture.")
     attr(:alt, :string, doc: "What the picture shows.")
   end
 
@@ -46,9 +54,12 @@ defmodule LanternUI.Components.Gallery do
       {@rest}
     >
       <ul class="lui-gallery-row" role="list">
-        <li :for={image <- @image}>
+        <li :for={{image, n} <- Enum.with_index(@image)}>
           <figure>
-            <a href={Shared.safe_href(image.src)}><img src={image.src} alt={alt(image)} /></a>
+            <a href={Shared.safe_href(image.src)}><picture>
+              <source :if={image[:thumb_src]} media="(max-width: 40rem)" srcset={image.thumb_src} />
+              <img src={image.src} alt={alt(image)} loading={n > 0 && "lazy"} />
+            </picture></a>
             <figcaption :if={image.inner_block}>{render_slot(image)}</figcaption>
           </figure>
         </li>
@@ -62,7 +73,7 @@ defmodule LanternUI.Components.Gallery do
             data-to
             aria-label={"#{Shared.translate("Image")} #{n}"}
           >
-            <img src={image.src} alt="" loading="lazy" />
+            <img src={image[:thumb_src] || image.src} alt="" loading="lazy" />
           </button>
         </div>
         <.step dir="next" />

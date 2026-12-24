@@ -9,20 +9,24 @@ export const LanternTilt = {
       if (this.still.matches) return
       const box = this.el.getBoundingClientRect()
       const x = (e.clientX - box.left) / box.width, y = (e.clientY - box.top) / box.height
-      const set = (name, value) => this.el.style.setProperty(`--lui-tilt-${name}`, value)
-      set("x", `${x * 100}%`)
-      set("y", `${y * 100}%`)
-      set("rx", `${(0.5 - y) * 2 * MOST}deg`)
-      set("ry", `${(x - 0.5) * 2 * MOST}deg`)
-      this.el.dataset.lit = ""
+      this.lean = { x: `${x * 100}%`, y: `${y * 100}%`, rx: `${(0.5 - y) * 2 * MOST}deg`, ry: `${(x - 0.5) * 2 * MOST}deg` }
+      this.updated()
     }
     this.onLeave = () => {
+      this.lean = null
       delete this.el.dataset.lit
       this.el.style.removeProperty("--lui-tilt-rx")
       this.el.style.removeProperty("--lui-tilt-ry")
     }
     this.el.addEventListener("pointermove", this.onMove)
     this.el.addEventListener("pointerleave", this.onLeave)
+  },
+
+  // A patch puts back what the server wrote, while the pointer may still rest on the card.
+  updated() {
+    if (!this.lean) return
+    for (const name in this.lean) this.el.style.setProperty(`--lui-tilt-${name}`, this.lean[name])
+    this.el.dataset.lit = ""
   },
 
   destroyed() {
