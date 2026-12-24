@@ -1391,6 +1391,23 @@ Cards side by side.
 Slots:
 - `:inner_block` (required) — The cards.
 
+### LanternUI.Components.Carousel
+
+`carousel/1` puts a few cards in one row that people scroll sideways: showcased projects, related products, customer stories.
+
+#### `carousel/1`
+
+`carousel/1` puts a few cards in one row that people scroll sideways: showcased projects, related products, customer stories.
+
+- `class` (:any) — Extra classes.
+- `id` (:string) — DOM id.
+- `label` (:string, required) — What is in the row, for a screen reader.
+- `min` (:string, default "16rem") — Smallest width of an item, as a CSS length.
+- `rest` (:global) — HTML and `phx-*` attributes.
+Slots:
+- `:heading` — A title above the row, on one line with the buttons.
+- `:item` — A card.
+
 ### LanternUI.Components.Checkbox
 
 A checkbox with its label and errors.

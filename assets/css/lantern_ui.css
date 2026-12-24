@@ -5431,6 +5431,24 @@ a.lui-tree-label::after { content: ""; position: absolute; inset: 0; }
   }
 }
 
+/* ── Carousel ── */
+.lui-carousel { --lui-carousel-ring: 4px; min-width: 0; }
+.lui-carousel-head { display: flex; align-items: center; gap: var(--lantern-space-md); margin-block-end: var(--lantern-space-sm); }
+.lui-carousel-nav { display: flex; gap: var(--lantern-space-xs); margin-inline-start: auto; }
+/* It holds its place, so nothing moves when the script shows it. Alone in the line, there is no line. */
+.lui-carousel-nav[hidden] { visibility: hidden; }
+.lui-carousel-head:has(> .lui-carousel-nav[hidden]:only-child) { display: none; }
+.lui-carousel-nav > [aria-disabled="true"] { opacity: 0.4; cursor: default; }
+/* The room at the edges is for focus rings, which a scrolling box cuts off. */
+.lui-carousel-row { display: flex; gap: var(--lui-carousel-gap, var(--lantern-space-md)); margin: calc(-1 * var(--lui-carousel-ring)); padding: var(--lui-carousel-ring); overflow-x: auto; overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory; scroll-padding-inline: var(--lui-carousel-ring); scrollbar-width: none; list-style: none; }
+.lui-carousel-row::-webkit-scrollbar { display: none; }
+.lui-carousel-row:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: 0; border-radius: var(--lantern-radius); }
+.lui-carousel-row > li { flex: 1 0 min(var(--lui-carousel-min), 85%); min-width: 0; max-width: 100%; scroll-snap-align: start; }
+.lui-carousel-row > li > :only-child { height: 100%; }
+@media (prefers-reduced-motion: no-preference) { .lui-carousel-row { scroll-behavior: smooth; } }
+@media print { .lui-carousel-row { flex-wrap: wrap; } .lui-carousel-nav { display: none; } }
+
 /* ── Pagination in words ── */
 .lui-pagination[data-variant="simple"] { justify-content: flex-end; }
 .lui-pagination[data-variant="simple"] .lui-pagination-count { margin: 0; }

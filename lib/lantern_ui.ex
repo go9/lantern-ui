@@ -69,6 +69,7 @@ defmodule LanternUI do
     card: LanternUI.Components.Card,
     media_tile: LanternUI.Components.MediaTile,
     post_card: LanternUI.Components.PostCard,
+    carousel: LanternUI.Components.Carousel,
     thumbnail: LanternUI.Components.Thumbnail,
     description_list: LanternUI.Components.DescriptionList,
     layout: LanternUI.Components.Layout,
