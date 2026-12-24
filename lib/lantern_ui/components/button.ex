@@ -223,8 +223,6 @@ defmodule LanternUI.Components.Button do
       update(assigns, :label, &if(&1 && assigns.count, do: "#{&1}, #{assigns.count}", else: &1))
 
     ~H"""
-    <%!-- Off, and first in the form: so Enter in a field does not submit either. --%>
-    <button :if={@off && @submit? && !@link?} type="submit" form={@form} disabled hidden></button>
     <button
       :if={!@link?}
       id={@answer_id}
@@ -244,6 +242,9 @@ defmodule LanternUI.Components.Button do
     >
       {content(assigns)}
     </button>
+    <%!-- The form's first submit button is off then: so Enter in a field does not submit either.
+    After the button, or LiveView would move that and it would lose the focus. --%>
+    <button :if={@off && @submit? && !@link?} type="submit" form={@form} disabled hidden></button>
     <%!-- Beside the button, whose content is one name to a screen reader. --%>
     <span
       :if={@answer_id}

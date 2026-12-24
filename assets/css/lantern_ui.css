@@ -174,7 +174,7 @@
 .lui-btn-answer { display: inline-grid; grid-template-columns: minmax(0, 1fr); place-items: center; gap: inherit; }
 .lui-btn-answer > * { grid-area: 1 / 1; min-width: 0; transition: opacity var(--lantern-duration) var(--lantern-ease), translate var(--lantern-duration) var(--lantern-ease); }
 .lui-btn-answer > :first-child { max-width: 100%; overflow-x: clip; text-overflow: ellipsis; }
-.lui-btn-answer > :first-child:has(> *) { display: inline-flex; align-items: center; gap: inherit; }
+.lui-btn-answer > :first-child:has(> :is(svg, .lui-icon, kbd)) { display: inline-flex; align-items: center; gap: inherit; }
 .lui-btn-answer > :last-child { display: inline-flex; align-items: center; gap: 0.25rem; }
 .lui-btn-answer > :not(:first-child), .lui-btn[data-state] > .lui-btn-answer > :first-child { opacity: 0; translate: 0 0.25rem; }
 .lui-btn[data-state="busy"] > .lui-btn-answer > .lui-loading-ring, .lui-btn[data-state="saved"] > .lui-btn-answer > :last-child { opacity: 1; translate: 0; }
@@ -200,21 +200,21 @@
 }
 .lui-btn[data-state="saved"] { opacity: 1; }
 
-/* Buttons also join from inside a tooltip, dropdown or popover trigger. A button with `saved` has a
-   text for screen readers after it, and one that is off a hidden button before it. */
+/* Buttons also join from inside a tooltip, dropdown or popover trigger. After a button
+   that is off or has `saved` there can be something that nobody sees. */
 .lui-btn-group { display: inline-flex; }
-.lui-btn-group > :not(:first-child, [hidden]:first-child + *) { margin-inline-start: -1px; }
-.lui-btn-group > .lui-btn:not(:first-child, [hidden]:first-child + *),
+.lui-btn-group > :not(:first-child) { margin-inline-start: -1px; }
+.lui-btn-group > .lui-btn:not(:first-child),
 .lui-btn-group > :not(:first-child) > [data-part="trigger"] .lui-btn {
   border-start-start-radius: 0;
   border-end-start-radius: 0;
 }
-.lui-btn-group > .lui-btn:not(:last-child, :has(+ .lui-sr-only:last-child)),
+.lui-btn-group > .lui-btn:has(~ :not([hidden], .lui-sr-only)),
 .lui-btn-group > :not(:last-child) > [data-part="trigger"] .lui-btn {
   border-start-end-radius: 0;
   border-end-end-radius: 0;
 }
-.lui-btn-group > .lui-btn[data-variant="solid"]:not(:first-child, [hidden]:first-child + *),
+.lui-btn-group > .lui-btn[data-variant="solid"]:not(:first-child),
 .lui-btn-group > :not(:first-child) > [data-part="trigger"] .lui-btn[data-variant="solid"] {
   border-inline-start-color: color-mix(in oklab, currentColor 30%, transparent);
 }

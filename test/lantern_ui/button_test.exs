@@ -329,7 +329,10 @@ defmodule LanternUI.ButtonTest do
       assert Floki.attribute(button, "aria-disabled") == ["true"]
       assert Floki.attribute(button, "type") == ["button"]
       assert Floki.attribute(button, "phx-hook") == ["LanternSave"]
-      assert Floki.attribute(doc, "form > button:first-child", "disabled") == ["disabled"]
+      # After the button: one before it would make LiveView move the button, without its focus.
+      assert Floki.attribute(doc, ".lui-btn + button[type=submit][hidden]", "disabled") == [
+               "disabled"
+             ]
     end
 
     test "it needs no phx-disable-with, whose text would replace the check mark" do
