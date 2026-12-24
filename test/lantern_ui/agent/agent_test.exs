@@ -70,6 +70,24 @@ defmodule LanternUI.AgentTest do
     assert Parts.clock(65_000, "recording") == "01:05"
   end
 
+  # The same table as in test/js/agent_hooks_test.mjs.
+  test "clock goes on to hours at 60 minutes and to days at 24 hours" do
+    for {ms, tenths, clock} <- [
+          {59_900, "59.9s", "0:59"},
+          {60_000, "1m 0.0s", "1:00"},
+          {3_599_900, "59m 59.9s", "59:59"},
+          {3_600_000, "1h 0m", "1:00:00"},
+          {57_600_000, "16h 0m", "16:00:00"},
+          {86_399_900, "23h 59m", "23:59:59"},
+          {86_400_000, "1d 0h", "1d 0h"},
+          {183_600_000, "2d 3h", "2d 3h"}
+        ] do
+      assert {Parts.clock(ms, "tenths"), Parts.clock(ms, "clock")} == {tenths, clock}
+    end
+
+    assert Parts.clock(3_600_000, "recording") == "1:00:00"
+  end
+
   test "since counts from a time, never below zero" do
     assert Parts.since(nil) == 0
     assert Parts.since(DateTime.add(DateTime.utc_now(), 60)) == 0
