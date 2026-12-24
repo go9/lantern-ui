@@ -10,6 +10,16 @@ All notable changes to this project are documented here. The format follows
 - `diagram`: a flow or sequence chart written as text (such as Mermaid), drawn by a renderer the app gives with `setDiagramRenderer`, shown as an image, and as code until then.
 - `toc`: the headings of a long page beside its text, with a mark where people read. On a phone it is one closed row above the text.
 - `breadcrumb`: a `:menu` slot, a small button beside a step that switches it to another one.
+- `carousel`: a few cards in one row that people scroll sideways, with buttons when there is more than fits. Nothing moves by itself.
+- `gallery`: screenshots one at a time with the next ones standing behind, and each one large on the whole screen. Swipe, arrow keys and a strip of small pictures.
+- `picture_wall`: rows of pictures that drift past each other behind the opening of a page, with a button that stops them.
+- `cover`: the wide strip at the top of a profile or a project: a picture, or slow colors made from the name.
+- `tilt`: a card that leans toward the pointer and catches light at its edge.
+- `rise`: content that comes in when people scroll to it. No script.
+- `post_card`: one entry in a list of articles: label, heading link, summary, author and day, tags.
+- `breadcrumb`: a `:menu` slot, a small button beside a step that switches it to another one. A menu for a step that is not there raises.
+- Recipes "Editor page" and "Request log".
+- `side_panel`: `on_close`, for a panel that shows the open row of a list. Escape closes it, it takes the focus when it opens, and the row gets it back.
 - `gantt` and `board_column`: `loading` holds the place of rows or cards while they are read, with the rest of the chart or column already there.
 - `activity_feed` with `follow` starts at its newest line, also before the script is there (in browsers that know `scroll-initial-target`).
 - `skeleton` is seen after 150ms and holds its place before that, so what loads quickly has no flash before it.

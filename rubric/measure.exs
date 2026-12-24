@@ -75,6 +75,11 @@ defmodule Rubric.Measure do
       {"action_bar", 3, one_item: %{n: "two"}},
       {"media_tile", 0, alt: %{n: "two"}, selected: %{on: true}},
       {"post_card", 3, title: %{n: "two"}, date: %{date: ~D[2026-12-02]}},
+      {"gallery", 5, one_item: %{n: "two"}, label: %{v: "b"}},
+      {"picture_wall", 0, id: %{v: "b"}},
+      {"cover", 0, image_src: %{n: "two"}},
+      {"rise", 0, order: %{page: 2}},
+      {"tilt", 0, text: %{n: "two"}},
       {"carousel", 10, one_item: %{n: "two"}, label: %{v: "b"}},
       {"thumbnail", 0, src: %{n: "two"}},
       {"meter", 0, value: %{page: 2}},
@@ -551,6 +556,24 @@ defmodule Rubric.Measure do
     </.breadcrumb>
     """
   end
+
+  defp html("gallery", assigns) do
+    ~H"""
+    <.gallery id="ga" label={"L #{@v}"}>
+      <:image :for={i <- 1..5} src={"/#{i}.png"} alt={"Picture #{i}"}>
+        {if i == 3, do: @n, else: "C #{i}"}
+      </:image>
+    </.gallery>
+    """
+  end
+
+  defp html("picture_wall", assigns) do
+    ~H|<.picture_wall id="pw" images={["/a.png"]} rows={1} data-x={@v} />|
+  end
+
+  defp html("cover", assigns), do: ~H|<.cover name="Harbor" image_src={@n} />|
+  defp html("rise", assigns), do: ~H|<.rise order={@page}>A</.rise>|
+  defp html("tilt", assigns), do: ~H|<.tilt id="ti">{@n}</.tilt>|
 
   defp html("carousel", assigns) do
     ~H"""

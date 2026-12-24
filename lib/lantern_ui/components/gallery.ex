@@ -1,0 +1,102 @@
+defmodule LanternUI.Components.Gallery do
+  @moduledoc """
+  `gallery/1` shows screenshots or photos one at a time, with the next ones standing behind, and
+  opens each one large.
+
+  It is a row that scrolls, so a swipe, a trackpad and the arrow keys work. Pictures keep their own
+  shape: a phone beside a wide window is fine. Nothing moves by itself.
+
+  For cards that link to other pages use `carousel/1`; for a page of pictures to pick from,
+  `media_tile_grid/1`.
+  """
+  use Phoenix.Component
+
+  alias LanternUI.{Class, Shared}
+  alias LanternUI.Components.{Button, Icon}
+
+  @doc """
+      <.gallery label="Screenshots">
+        <:image src="/images/inbox.png" alt="The inbox with three open requests">The inbox</:image>
+        <:image src="/images/reply.png" alt="A reply being written" />
+      </.gallery>
+
+  What is inside an `:image` is its caption. Press the picture in front, or Enter, to see it large.
+  Without a script each picture is a link to its file.
+  """
+  attr(:label, :string, required: true, doc: "What the pictures are, for a screen reader.")
+  attr(:id, :string, default: nil, doc: "DOM id. Generated when left out.")
+  attr(:class, :any, default: nil, doc: "Extra classes.")
+  attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
+
+  slot :image, doc: "A picture; its content is the caption. Without any there is no gallery." do
+    attr(:src, :string, required: true, doc: "Address of the picture.")
+    attr(:alt, :string, doc: "What the picture shows.")
+  end
+
+  def gallery(assigns) do
+    assigns = Shared.put_id(assigns, assigns.id, "gallery")
+
+    ~H"""
+    <section
+      :if={@image != []}
+      id={@id}
+      class={Class.merge(["lui-gallery", @class])}
+      aria-label={@label}
+      phx-hook="LanternGallery"
+      {@rest}
+    >
+      <ul class="lui-gallery-row" role="list">
+        <li :for={image <- @image}>
+          <figure>
+            <a href={Shared.safe_href(image.src)}><img src={image.src} alt={alt(image)} /></a>
+            <figcaption :if={image.inner_block}>{render_slot(image)}</figcaption>
+          </figure>
+        </li>
+      </ul>
+      <div :if={length(@image) > 1} class="lui-gallery-strip">
+        <.step dir="prev" />
+        <div>
+          <button
+            :for={{image, n} <- Enum.with_index(@image, 1)}
+            type="button"
+            data-to
+            aria-label={"#{Shared.translate("Image")} #{n}"}
+          >
+            <img src={image.src} alt="" loading="lazy" />
+          </button>
+        </div>
+        <.step dir="next" />
+      </div>
+      <%!-- The hook copies the row into it when it opens. --%>
+      <dialog id={"#{@id}-large"} class="lui-gallery-large" aria-label={@label} phx-update="ignore">
+        <Button.button
+          size="icon"
+          type="button"
+          aria-label={Shared.translate("Close")}
+          data-close
+        >
+          <Icon.icon name="x-mark" />
+        </Button.button>
+        <.step dir="prev" /><.step dir="next" />
+      </dialog>
+    </section>
+    """
+  end
+
+  attr(:dir, :string, required: true)
+
+  defp step(assigns) do
+    ~H"""
+    <Button.button
+      size="icon"
+      type="button"
+      aria-label={if @dir == "prev", do: Shared.translate("Previous"), else: Shared.translate("Next")}
+      data-dir={@dir}
+    >
+      <Icon.icon name={if @dir == "prev", do: "chevron-left", else: "chevron-right"} />
+    </Button.button>
+    """
+  end
+
+  defp alt(image), do: image[:alt] || Shared.translate("Image")
+end

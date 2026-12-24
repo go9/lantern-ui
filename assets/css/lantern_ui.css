@@ -5449,6 +5449,122 @@ a.lui-tree-label::after { content: ""; position: absolute; inset: 0; }
 @media (prefers-reduced-motion: no-preference) { .lui-carousel-row { scroll-behavior: smooth; } }
 @media print { .lui-carousel-row { flex-wrap: wrap; } .lui-carousel-nav { display: none; } }
 
+/* ── Cover ── */
+.lui-cover { position: relative; isolation: isolate; overflow: hidden; width: 100%; min-height: 9rem; aspect-ratio: var(--lui-cover-ratio); border-radius: var(--lantern-radius);
+  background: light-dark(oklch(0.86 0.07 var(--lui-cover-hue)), oklch(0.3 0.07 var(--lui-cover-hue))); }
+.lui-cover > :is(i, img) { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lui-cover > img { object-fit: cover; }
+/* Three wide spots of light. Only their place changes, which the browser moves without drawing again. */
+.lui-cover > i { inset: -60% -20%; width: auto; height: auto; background: radial-gradient(closest-side, light-dark(oklch(0.8 0.14 var(--lui-hue)), oklch(0.6 0.17 var(--lui-hue))), transparent); }
+.lui-cover > i:nth-of-type(1) { --lui-hue: calc(var(--lui-cover-hue) + 35); translate: -32% -12%; }
+.lui-cover > i:nth-of-type(2) { --lui-hue: calc(var(--lui-cover-hue) - 45); translate: 34% 14%; }
+.lui-cover > i:nth-of-type(3) { --lui-hue: var(--lui-cover-hue); translate: 4% 40%; scale: 0.7; }
+/* A little grain, or the soft colors show steps. */
+.lui-cover::after { content: ""; position: absolute; inset: 0; opacity: 0.35; mix-blend-mode: soft-light;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.4 -.2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.lui-cover:has(> img)::after { content: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .lui-cover > i { animation: lui-cover-drift 17s ease-in-out infinite alternate; }
+  .lui-cover > i:nth-of-type(2) { animation-duration: 23s; animation-direction: alternate-reverse; }
+  .lui-cover > i:nth-of-type(3) { animation-duration: 13s; }
+  @supports (animation-timeline: view()) { .lui-cover > img { animation: lui-cover-pass linear both; animation-timeline: view(); } }
+}
+@keyframes lui-cover-drift { from { transform: translate(-14%, 10%) rotate(-12deg); } to { transform: translate(16%, -12%) rotate(14deg) scale(1.25); } }
+@keyframes lui-cover-pass { from { transform: scale(1.14) translateY(-6%); } to { transform: scale(1.14) translateY(6%); } }
+
+/* ── Rise ── */
+@media (prefers-reduced-motion: no-preference) {
+  .lui-rise { animation: lui-fade 0.7s var(--lantern-ease) calc(var(--lui-rise-order) * 80ms) backwards; }
+  /* The scroll moves it and leaves it opaque, so no text is ever waited for. */
+  @supports (animation-timeline: view()) {
+    .lui-rise { animation: lui-fade 0.7s var(--lantern-ease) calc(var(--lui-rise-order) * 80ms) backwards, lui-rise-up ease-out backwards; animation-timeline: auto, view();
+      animation-range: normal, entry 0% entry calc(70% + var(--lui-rise-order) * 6%); }
+  }
+}
+@keyframes lui-rise-up { from { transform: perspective(60rem) translateY(5rem) rotateX(-14deg) scale(0.92); } }
+
+/* ── Tilt ── */
+.lui-tilt { position: relative; }
+.lui-tilt > * { height: 100%; }
+.lui-tilt::after { content: ""; position: absolute; inset: 0; z-index: 5; height: auto; padding: 2px; border-radius: var(--lantern-radius); pointer-events: none; opacity: 0; transition: opacity 0.3s;
+  background: radial-gradient(16rem circle at var(--lui-tilt-x, 50%) var(--lui-tilt-y, 50%), var(--lantern-primary), transparent);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .lui-tilt { transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .lui-tilt[data-lit] { z-index: 1; transform: perspective(60rem) rotateX(var(--lui-tilt-rx, 0deg)) rotateY(var(--lui-tilt-ry, 0deg)) scale(1.02); transition-duration: 0.12s; }
+  .lui-tilt[data-lit]::after { opacity: 1; }
+}
+
+/* ── Picture wall ── */
+.lui-picture-wall { position: relative; isolation: isolate; overflow: hidden; }
+.lui-picture-wall-plane { position: absolute; inset: 50% auto auto 50%; display: grid; gap: var(--lantern-space-md); translate: -50% -50%; rotate: -8deg; }
+.lui-picture-wall-plane > div { display: flex; width: max-content; }
+.lui-picture-wall-plane img { width: 15rem; aspect-ratio: 16 / 10; margin-inline-end: var(--lantern-space-md); object-fit: cover; border-radius: var(--lantern-radius); background: var(--lantern-surface-sunken); }
+.lui-picture-wall > .lui-btn { position: absolute; inset: auto var(--lantern-space-sm) var(--lantern-space-sm) auto; }
+@media (prefers-reduced-motion: no-preference) {
+  .lui-picture-wall-plane > div { animation: lui-picture-wall 70s linear infinite; }
+  .lui-picture-wall-plane > div:nth-child(even) { animation-direction: reverse; animation-duration: 90s; }
+  .lui-picture-wall:has(> [aria-pressed="true"]) .lui-picture-wall-plane > div { animation-play-state: paused; }
+}
+@media (prefers-reduced-motion: reduce) { .lui-picture-wall > .lui-btn { display: none; } }
+@keyframes lui-picture-wall { to { transform: translateX(-50%); } }
+
+/* ── Gallery ── */
+/* Its sizes follow its own width, not the window. */
+.lui-gallery { --lui-gallery-h: 32rem; container-type: inline-size; min-width: 0; }
+/* The room at both ends lets the first and the last picture stand in the middle. */
+.lui-gallery-row { display: flex; align-items: center; margin: 0; padding: var(--lantern-space-md) 50%; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; list-style: none; }
+.lui-gallery-row::-webkit-scrollbar { display: none; }
+.lui-gallery-row > li { flex: none; scroll-snap-align: center; scroll-snap-stop: always; }
+.lui-gallery-row > li:only-child { margin-inline: auto; }
+.lui-gallery-row:has(> li:only-child) { padding-inline: 0; }
+.lui-gallery-row figure { display: grid; gap: var(--lantern-space-sm); margin: 0; justify-items: center; }
+.lui-gallery-row a { display: block; border-radius: var(--lantern-radius); cursor: pointer; }
+.lui-gallery-row > [data-front] a { cursor: zoom-in; }
+.lui-gallery-row a:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: 3px; }
+.lui-gallery-row img { display: block; width: auto; min-width: 6rem; max-width: 76cqw; height: auto; min-height: 6rem; max-height: min(var(--lui-gallery-h), 46cqw + 6rem); border-radius: var(--lantern-radius); }
+.lui-gallery-row figcaption { max-width: 40rem; color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm); text-align: center; }
+.lui-gallery-strip { display: flex; align-items: center; justify-content: center; gap: var(--lantern-space-sm); }
+.lui-gallery-strip > div { display: flex; gap: var(--lantern-space-xs); min-width: 0; padding: 4px; overflow-x: auto; scrollbar-width: none; }
+.lui-gallery-strip [data-to] { flex: none; padding: 0; border: 0; border-radius: var(--lantern-radius-sm); background: none; opacity: 0.55; cursor: pointer; transition: opacity 0.2s; }
+.lui-gallery-strip [data-to]:is(:hover, :focus-visible, [aria-current]) { opacity: 1; }
+.lui-gallery-strip [data-to]:is(:focus-visible, [aria-current]) { outline: 2px solid var(--lantern-ring); outline-offset: 1px; }
+.lui-gallery-strip [data-to] img { display: block; width: 4.5rem; height: 3rem; object-fit: cover; border-radius: inherit; }
+.lui-gallery [data-dir][aria-disabled="true"] { opacity: 0.35; cursor: default; }
+@media (max-width: 40rem) { .lui-gallery-strip > [data-dir] { display: none; } }
+/* Those beside the front one turn away and stand back. */
+@supports (animation-timeline: view()) {
+  .lui-gallery > .lui-gallery-row > li { margin-inline: -1.5cqw; }
+  .lui-gallery > .lui-gallery-row > li:not(:only-child) { animation: lui-gallery-order linear both; animation-timeline: view(inline); }
+  @media (prefers-reduced-motion: no-preference) {
+    .lui-gallery > .lui-gallery-row > li:not(:only-child) { view-timeline: --lui-gallery inline; }
+    .lui-gallery > .lui-gallery-row > li:not(:only-child) figure { animation: lui-gallery-turn linear both; animation-timeline: --lui-gallery; }
+  }
+}
+@keyframes lui-gallery-order { from, to { z-index: 0; } 50% { z-index: 20; } }
+@keyframes lui-gallery-turn {
+  from { transform: perspective(70rem) rotateY(-48deg) scale(0.72); filter: brightness(0.45); }
+  42%, 58% { transform: none; filter: none; }
+  to { transform: perspective(70rem) rotateY(48deg) scale(0.72); filter: brightness(0.45); }
+}
+.lui-gallery-large { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: rgb(0 0 0 / 0.9); color: #fff; }
+.lui-gallery-large[open] { display: grid; }
+.lui-gallery-large::backdrop { background: none; }
+.lui-gallery-large .lui-gallery-row { gap: 100vw; height: 100dvh; padding-block: 0; scroll-behavior: auto; }
+.lui-gallery-large .lui-gallery-row img { min-width: 0; max-width: 94vw; min-height: 0; max-height: 84dvh; }
+.lui-gallery-large figcaption { color: inherit; }
+.lui-gallery-large > .lui-btn { position: fixed; top: 50%; translate: 0 -50%; z-index: 1; }
+.lui-gallery-large > [data-dir="prev"] { inset-inline-start: var(--lantern-space-md); }
+.lui-gallery-large > [data-dir="next"] { inset-inline-end: var(--lantern-space-md); }
+.lui-gallery-large > [data-close] { top: var(--lantern-space-md); inset-inline-end: var(--lantern-space-md); translate: none; }
+.lui-gallery-large:has(li:only-child) > [data-dir] { display: none; }
+:root:has(.lui-gallery-large[open]) { overflow: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .lui-gallery-row { scroll-behavior: smooth; }
+  .lui-gallery-large[open] { animation: lui-fade 0.2s; }
+  .lui-gallery-large[open] li { animation: lui-pop 0.25s; }
+}
+
 /* ── Pagination in words ── */
 .lui-pagination[data-variant="simple"] { justify-content: flex-end; }
 .lui-pagination[data-variant="simple"] .lui-pagination-count { margin: 0; }
