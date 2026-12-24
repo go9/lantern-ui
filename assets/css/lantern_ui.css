@@ -5511,6 +5511,7 @@ a.lui-tree-label::after { content: ""; position: absolute; inset: 0; }
 .lui-toc-mark { position: absolute; top: 0; inset-inline-start: 0.875rem; width: 2px; border-radius: 2px; background: var(--lantern-accent); transition: translate calc(var(--lantern-duration) * 1.6) var(--lantern-ease), height calc(var(--lantern-duration) * 1.6) var(--lantern-ease); }
 .lui-toc-mark:not([style]) { display: none; } /* so the first time it is there at once */
 @media (forced-colors: active) { .lui-toc-mark { background: Highlight; } }
+@media (prefers-reduced-motion: reduce) { .lui-toc-mark { transition: none; } }
 .lui-toc-text { min-width: 0; }
 /* A browser that cannot show a closed <details> keeps the row. */
 @supports selector(::details-content) {
@@ -5760,10 +5761,13 @@ a.lui-tree-label::after { content: ""; position: absolute; inset: 0; }
 .lui-post-card-title a:hover { text-decoration: underline; text-underline-offset: 0.2em; }
 .lui-post-card-title a:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: 2px; }
 .lui-post-card-summary { margin: 0; font-size: var(--lantern-text); line-height: 1.55; color: var(--lantern-fg-muted); }
-.lui-post-card-byline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--lantern-space-xs) var(--lantern-space-sm); min-width: 0;
+/* The dot stands in the gap before its item, so one that starts a new line loses it at the edge. */
+.lui-post-card-byline { --_dot: 1.4em; display: flex; flex-wrap: wrap; align-items: center; gap: var(--lantern-space-xs) var(--_dot); min-width: 0; overflow-x: clip;
   font-size: var(--lantern-text-sm); color: var(--lantern-fg-muted); }
 .lui-post-card-byline > span:not(.lui-avatar) { color: var(--lantern-fg); }
-.lui-post-card-byline > time:not(:first-child)::before, .lui-post-card-byline > * + ul > li:first-child::before { content: "\00b7"; content: "\00b7" / ""; margin-inline-end: var(--lantern-space-sm); }
+.lui-post-card-byline > .lui-avatar { margin-inline-end: calc(var(--lantern-space-sm) - var(--_dot)); }
+.lui-post-card-byline > :is(time, ul) { position: relative; }
+.lui-post-card-byline > :is(time, ul)::before { content: "\00b7"; content: "\00b7" / ""; position: absolute; inset-inline-end: 100%; width: var(--_dot); text-align: center; }
 .lui-post-card-tags { display: flex; flex-wrap: wrap; gap: 0 0.3em; min-width: 0; max-width: 100%; margin: 0; padding: 0; list-style: none; }
 .lui-post-card-tags > li { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lui-post-card-tags > li:not(:last-child)::after { content: ","; content: "," / ""; }
@@ -5776,7 +5780,7 @@ a.lui-tree-label::after { content: ""; position: absolute; inset: 0; }
   .lui-post-card[data-wide] > .lui-post-card-byline > .lui-avatar { display: none; }
   .lui-post-card[data-wide] > .lui-post-card-byline > time { grid-area: 1 / 1; }
   .lui-post-card[data-wide] > .lui-post-card-byline > ul { grid-area: 2 / 3; }
-  .lui-post-card[data-wide] > .lui-post-card-byline :is(time, li)::before { content: none !important; }
+  .lui-post-card[data-wide] > .lui-post-card-byline > *::before { content: none; }
 }
 
 /* no iOS zoom on focus */
