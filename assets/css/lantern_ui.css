@@ -220,6 +220,20 @@
   font: var(--lantern-text-sm) var(--lantern-font-mono); }
 .lui-copy-prompt { color: var(--lantern-fg-muted); font: var(--lantern-text-sm) var(--lantern-font-mono); }
 
+/* diagram/1: a box of its aspect ratio, there before the picture. The hook adds the image; until then,
+   and when it cannot draw, the text shows as code. */
+.lui-diagram { display: grid; aspect-ratio: var(--lui-diagram-aspect, 16 / 9); overflow: hidden; background: var(--lantern-surface);
+  border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius-md); }
+.lui-diagram > * { grid-area: 1 / 1; min-width: 0; min-height: 0; position: relative; }
+.lui-diagram > [data-part="picture"]:empty,
+.lui-diagram > [data-part="picture"]:not(:empty) + [data-part="source"] { display: none; }
+/* At its own size, smaller to fit: a small drawing does not grow. */
+.lui-diagram img { position: absolute; inset: var(--lantern-space-md); margin: auto;
+  max-width: calc(100% - 2 * var(--lantern-space-md)); max-height: calc(100% - 2 * var(--lantern-space-md)); }
+.lui-diagram img:not([src]) { visibility: hidden; }
+.lui-diagram pre { position: absolute; inset: 0; margin: 0; overflow: auto; padding: var(--lantern-space-md);
+  color: var(--lantern-fg); background: var(--lantern-surface-sunken); font: var(--lantern-text-sm) var(--lantern-font-mono); }
+
 /* ── Form field ── */
 .lui-field {
   display: flex;

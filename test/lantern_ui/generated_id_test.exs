@@ -96,6 +96,9 @@ defmodule LanternUI.GeneratedIdTest do
       <section data-case="relative time">
         <.relative_time datetime={~U[2026-12-22 14:03:00Z]} class={"c-#{@tick}"} />
       </section>
+      <section data-case="diagram">
+        <.diagram :for={_ <- 1..2} label={"D #{@tick}"} source={"flowchart LR\n  A --> B#{@tick}"} />
+      </section>
       <section data-case="copy button">
         <.copy_button value={"V #{@tick}"} />
         <.copy_field label={"L #{@tick}"} value={"V #{@tick}"} secret />

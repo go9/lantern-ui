@@ -127,6 +127,7 @@ defmodule LanternUI do
     flow_canvas: LanternUI.Components.FlowCanvas,
     tree: LanternUI.Components.Tree,
     relative_time: LanternUI.Components.RelativeTime,
+    diagram: LanternUI.Components.Diagram,
     collapsible: LanternUI.Components.Collapsible,
     copy_button: LanternUI.Components.CopyButton,
     shortcut: LanternUI.Components.Shortcut,
