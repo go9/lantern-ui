@@ -234,6 +234,7 @@ All notable changes to this project are documented here. The format follows
 - `agent_ask`: a question with one line to write has its buttons beside the field where there is room.
 - `tabs`: the name of a tab that closes is no longer cut at the bottom of its letters.
 - `select`: a click on an option with content of its own, shown on the button, always opens the list.
+- `message_scroller`: a transcript that opens stays at its newest message when the page around it takes room at the same moment.
 - `tabs`: a number in a narrow tab stays whole, and the name gets shorter instead.
 - `prompt_bar`: a `select` with `variant="text"` in `tools` shows its arrow.
 
