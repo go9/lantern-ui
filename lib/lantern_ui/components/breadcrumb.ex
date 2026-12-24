@@ -209,7 +209,7 @@ defmodule LanternUI.Components.Breadcrumb do
 
   defp step(assigns) do
     ~H"""
-    <li id={@step.menu && @id && "#{@id}-#{@step.name}-step"} class="lui-breadcrumb-item">
+    <li class="lui-breadcrumb-item">
       <.sep :if={!@step.first} separator={@separator} />
       <%= cond do %>
         <% @step.current -> %>

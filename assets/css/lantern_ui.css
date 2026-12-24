@@ -4489,8 +4489,8 @@ div.lui-list-fold { position: relative; }
 .lui-time-series-chart i[data-comparison] { width: 12px; height: 2px; border-radius: 0; background: linear-gradient(90deg, var(--lui-series-color) 5px, transparent 5px 7px, var(--lui-series-color) 7px); }
 .lui-time-series-chart__empty { display: grid; place-items: center; height: var(--lui-chart-height); color: var(--lantern-fg-muted); }
 .lui-time-series-chart__table { margin-top: 8px; color: var(--lantern-fg-muted); }
-.lui-time-series-chart__table table { width: 100%; border-collapse: collapse; }
-.lui-time-series-chart__table :is(th, td) { padding: 5px 8px; border-bottom: 1px solid var(--lantern-border); text-align: right; }
+.lui-time-series-chart__table table { display: table; width: 100%; margin: 0; border-collapse: collapse; }
+.lui-time-series-chart__table :is(th, td) { padding: 5px 8px; border: solid var(--lantern-border); border-width: 0 0 1px; text-align: right; }
 .lui-time-series-chart__table th:first-child { text-align: left; }
 .lui-sparkline { display: block; width: 100%; overflow: visible; color: var(--lantern-chart-1); fill: currentColor; }
 .lui-sparkline rect { fill-opacity: 0.85; }
