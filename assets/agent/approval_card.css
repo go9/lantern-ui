@@ -45,6 +45,8 @@
 
 /* The one action the agent waits for. */
 .lui-btn.lui-agent-go { --lui-c: var(--lantern-accent); --lui-c-fg: var(--lantern-accent-fg); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14); }
+/* Until there is an answer: grey, as in the prompt bar. Half see-through it cannot be read. */
+.lui-btn.lui-agent-go:disabled { background: var(--lantern-border-strong); color: var(--lantern-fg-muted); opacity: 1; box-shadow: none; }
 
 /* It worked: a green line with a check. */
 .lui-badge.lui-agent-done {
