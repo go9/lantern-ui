@@ -29,7 +29,8 @@ defmodule LanternUI.Components.Breadcrumb do
 
   A step can also switch to another one of its kind: a `:menu` puts a small button beside the
   step with that `name`, and opens what it holds in a `popover/1`. A step with a menu stays
-  outside the "…" when it comes first.
+  outside the "…" when it comes first. The panel's id is that of the breadcrumb and the name, so
+  after a choice that stays on this page `LanternUI.close(socket, "trail-org")` closes it.
 
       <.breadcrumb id="trail">
         <:item name="org" navigate="/o/acme">Acme</:item>
@@ -136,7 +137,14 @@ defmodule LanternUI.Components.Breadcrumb do
             <.home_icon />
           </.link>
         </li>
-        <.step :for={step <- @first} step={step} separator={@separator} id={@rest[:id]} />
+        <.step
+          :for={step <- @first}
+          step={step}
+          separator={@separator}
+          id={@rest[:id]}
+          item={@item}
+          menu={@menu}
+        />
         <li :if={@folded != []} class="lui-breadcrumb-item">
           <.sep separator={@separator} />
           <Dropdown.dropdown id={@rest[:id] && "#{@rest[:id]}-more"}>
@@ -154,7 +162,7 @@ defmodule LanternUI.Components.Breadcrumb do
                 patch={step[:patch]}
                 href={step[:href]}
               >
-                <.label step={step} />
+                <.label step={step} item={@item} />
               </Dropdown.dropdown_link>
               <Dropdown.dropdown_button
                 :if={!link?(step)}
@@ -164,12 +172,19 @@ defmodule LanternUI.Components.Breadcrumb do
                 phx-value-prefix={step[:"phx-value-prefix"]}
                 phx-target={step[:"phx-target"]}
               >
-                <.label step={step} />
+                <.label step={step} item={@item} />
               </Dropdown.dropdown_button>
             <% end %>
           </Dropdown.dropdown>
         </li>
-        <.step :for={step <- @last} step={step} separator={@separator} id={@rest[:id]} />
+        <.step
+          :for={step <- @last}
+          step={step}
+          separator={@separator}
+          id={@rest[:id]}
+          item={@item}
+          menu={@menu}
+        />
       </ol>
     </nav>
     """
@@ -178,6 +193,9 @@ defmodule LanternUI.Components.Breadcrumb do
   attr(:step, :map, required: true)
   attr(:separator, :string, required: true)
   attr(:id, :string, required: true)
+  # Not drawn: LiveView looks up by a slot's own name whether what is inside it changed.
+  attr(:item, :list, required: true)
+  attr(:menu, :list, required: true)
 
   defp step(assigns) do
     ~H"""
@@ -185,7 +203,7 @@ defmodule LanternUI.Components.Breadcrumb do
       <.sep :if={!@step.first} separator={@separator} />
       <%= cond do %>
         <% @step.current -> %>
-          <span class="lui-breadcrumb-current" aria-current="page"><.label step={@step} /></span>
+          <span class="lui-breadcrumb-current" aria-current="page"><.label step={@step} item={@item} /></span>
         <% link?(@step) -> %>
           <.link
             class="lui-breadcrumb-link"
@@ -193,7 +211,7 @@ defmodule LanternUI.Components.Breadcrumb do
             patch={@step[:patch]}
             href={@step[:href]}
           >
-            <.label step={@step} />
+            <.label step={@step} item={@item} />
           </.link>
         <% @step[:"phx-click"] -> %>
           <button
@@ -203,10 +221,10 @@ defmodule LanternUI.Components.Breadcrumb do
             phx-value-prefix={@step[:"phx-value-prefix"]}
             phx-target={@step[:"phx-target"]}
           >
-            <.label step={@step} />
+            <.label step={@step} item={@item} />
           </button>
         <% true -> %>
-          <span class="lui-breadcrumb-link"><.label step={@step} /></span>
+          <span class="lui-breadcrumb-link"><.label step={@step} item={@item} /></span>
       <% end %>
       <Popover.popover
         :if={@step.menu}
