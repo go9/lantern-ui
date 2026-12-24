@@ -254,6 +254,7 @@ defmodule LanternUI.ComponentsTest do
                :page,
                :pagination,
                :popover,
+               :post_card,
                :price_cell,
                :progress,
                :prose,

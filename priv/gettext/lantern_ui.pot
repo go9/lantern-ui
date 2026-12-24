@@ -1400,7 +1400,7 @@ msgstr ""
 msgid "Table options"
 msgstr ""
 
-#: components/tags_input.ex
+#: components/post_card.ex components/tags_input.ex
 msgid "Tags"
 msgstr ""
 

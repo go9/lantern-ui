@@ -3010,6 +3010,29 @@ Slots:
 - `:content` (required) — The panel.
 - `:inner_block` (required) — The button.
 
+### LanternUI.Components.PostCard
+
+`post_card/1` is one entry in a list of articles: a blog, a changelog, release notes, news.
+
+#### `post_card/1`
+
+The summary goes inside:
+
+- `author` (:string) — Who wrote it.
+- `author_image` (:string) — Address of the author's photo.
+- `class` (:any) — Extra classes.
+- `date` (:any) — The day it came out: a `Date`, a time stamp or ISO 8601 text.
+- `heading` (:string, values: h2, h3, h4, default "h2") — Level of the title: `h2` in a list under the page title, `h3` under a section.
+- `href` (:string) — Load a page, here or on another site.
+- `label` (:string) — Small text above the title, such as a category.
+- `navigate` (:string) — Go to another LiveView.
+- `patch` (:string) — Patch the current LiveView.
+- `rest` (:global) — HTML attributes.
+- `tags` (:list, default []) — Words that file it, shown as badges.
+- `title` (:string, required) — The heading, and the text of the link.
+Slots:
+- `:inner_block` — The summary, a sentence or two.
+
 ### LanternUI.Components.PriceCell
 
 A button with a name over its price, for picking one of several priced options: the condition of a card, the size of a shirt.
