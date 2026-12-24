@@ -37,7 +37,7 @@ defmodule LanternUI.QA.ShadcnPresetLive do
       style="background: var(--lantern-surface); color: var(--lantern-fg); font-family: var(--lantern-font);"
     >
       <.app_shell id="preset-shell" compact nav_label="Main">
-        <:brand>Flicker</:brand>
+        <:brand>Acme</:brand>
         <:header>
           <.breadcrumb aria_label="Breadcrumb">
             <:item current>Projects</:item>

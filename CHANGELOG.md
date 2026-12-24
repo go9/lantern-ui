@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [0.13.0] - Unreleased
 
+On Hex, 0.13.0 follows 0.10.0. The sections 0.10.1, 0.11.0 and 0.12.0 below were never published.
+
 ### Added
 - `button`: `saved` lets a button that saves say so itself: a ring when it takes longer, then a check mark and "Saved" for two seconds. `settings_form` uses it.
 - `input`: `type="code"` has six boxes for a code from an app or a message. It is one field, so pasting and the phone's suggestion work, and the last digit sends the form.
@@ -184,7 +186,7 @@ All notable changes to this project are documented here. The format follows
 - `thumbnail` has `size="md"` by default.
 - `action_bar` measures its own width with CSS, so its buttons are right before the script runs. A notice that a person closed stays closed.
 - `navlist` marks the current page with `aria-current` alone.
-- `modal` is at most 32rem wide by default. It was 28rem; `size="sm"` is that width.
+- `modal` is 32rem wide by default. It was as wide as its content, up to 28rem; `size="sm"` makes it 28rem.
 - An `alert` with `:actions` and no title is one line.
 - `progress`: the word of a part that has started stands out.
 - Lantern's CSS is in the layer `components`, so a Tailwind class on a component wins. Your own rules for bare tags, such as `button { … }`, belong in `@layer base`; see `docs/UPGRADING.md`.
@@ -212,6 +214,7 @@ All notable changes to this project are documented here. The format follows
 - Parts that no app we know of used: badges, glyphs and rails for one product, `icon_button`, `segmented`, `progress_ring`, `property_row`, `resource_list`, `matrix_table`, `topology_svg`, `date_range_popover`, `price_grid`, `inspector`, `scroll_area` and others. `docs/UPGRADING.md` says what to write for each.
 
 ### Fixed
+- Agent: `thinking`: a step with an address such as `example.com:8080/a` crashed the page. It shows as text now, as in a citation.
 - Agent: `streaming_text`: a source without an address lined up its mark and its title below each other, and the list of sources had no room around it.
 - `data_table`, `log_line`, `select` and `sidebar_nav` show a change of the page's own text inside their slots.
 - `popover` and the `:menu` of a `breadcrumb` keep the focus when something is added in front of them while they are open.

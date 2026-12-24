@@ -1,6 +1,6 @@
 defmodule LanternUI.ShadcnGallery do
   @moduledoc """
-  Static gallery of the ten step-1 components (flicker #3420): button, input,
+  Static gallery of the ten step-1 components: button, input,
   textarea, select trigger, badge, card, alert, table, tabs, separator.
 
   Rendered by `LanternUI.ShadcnPresetTest` into `test/fixtures/shadcn_gallery/`

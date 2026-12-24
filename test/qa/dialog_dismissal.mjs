@@ -1,4 +1,4 @@
-// Real-browser repro for flicker #3453 (dialog dismissal + select width).
+// Real-browser repro for dialogs (dialog dismissal + select width).
 // Real mouse/keyboard events only — no synthetic dispatch.
 //
 //   BASE=http://localhost:4013 PUPPETEER_CORE=/path/to/node_modules/puppeteer-core \

@@ -1,9 +1,8 @@
 name: PR-Agent
 
-# AI PR review (PR-Agent v0.41.1) via OpenRouter, review-only. Model + behavior
-# live in `.pr_agent.toml` at the repo root and are mirrored as env overrides
-# below so the FIRST PR gets a review before that file lands on the default
-# branch. The OpenRouter key is the `OPENROUTER_KEY` repo secret.
+# AI PR review (PR-Agent v0.41.1) via OpenRouter, review-only. Model and
+# behavior are the env values below. The OpenRouter key is the `OPENROUTER_KEY`
+# repo secret.
 #
 # Triggered on `pull_request` only (never `pull_request_target`), review-only:
 # no slash commands. No checkout and no untrusted code execution: PR-Agent
@@ -38,8 +37,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           OPENROUTER__KEY: ${{ secrets.OPENROUTER_KEY }}
-          # First-PR config: env overrides of `.pr_agent.toml`, active before
-          # the file exists on the default branch. v0.41.1 accepts dotted or
+          # v0.41.1 accepts dotted or
           # double-underscore names; booleans as strings, arrays as JSON
           # strings.
           GITHUB_ACTION_CONFIG__AUTO_REVIEW: "true"

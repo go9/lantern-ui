@@ -285,7 +285,7 @@ defmodule LanternUI.WaterfallTest do
 
     test "the icon is a slot, so a host app's own icon set works" do
       # An earlier cut took an icon NAME and rendered it with the library's
-      # curated set. flicker passes heroicon names from its own pipeline, and
+      # curated set. An app passes heroicon names from its own pipeline, and
       # Map.fetch! on an unknown key crashed the whole run page. A shared
       # component does not get to dictate the host's icon vocabulary.
       html =

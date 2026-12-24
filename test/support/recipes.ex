@@ -36,7 +36,7 @@ defmodule LanternUI.Recipes do
         date: "Sep 3",
         completed: 7,
         scope: 19,
-        body: "Extract the ring from flicker so 7/19 is visible."
+        body: "Extract the ring so 7/19 is visible."
       },
       tickets: [
         %{

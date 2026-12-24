@@ -10,13 +10,13 @@ defmodule LanternUI.HostBadgeTest do
 
     html =
       rendered_to_string(~H"""
-      <.host_badge host="Flicker" />
+      <.host_badge host="Acme" />
       """)
 
     doc = Floki.parse_fragment!(html)
 
     assert [_] = Floki.find(doc, "span.lui-badge.lui-host-badge")
-    assert Floki.text(doc) |> String.trim() == "Flicker"
+    assert Floki.text(doc) |> String.trim() == "Acme"
     assert Floki.attribute(doc, "data-size") == ["sm"]
     assert Floki.attribute(doc, "data-color") == ["neutral"]
     assert Floki.attribute(doc, "data-coming-soon") == []

@@ -190,22 +190,16 @@ defmodule LanternUI.Agent.Thinking do
         <p :if={@query} class="lui-agent-thinking-query"><.icon name="magnifying-glass" />{@query}</p>
         <ul role="list" aria-label={Shared.translate("Steps")}>
           <li
-            :for={{step, state, i} <- @steps}
+            :for={{step, state, i, link} <- @steps}
             style={"--i: #{min(i, 3)}"}
             data-state={state}
             aria-current={state == "working" && "step"}
           >
-            <.link
-              :if={step[:href]}
-              href={step[:href]}
-              target="_blank"
-              rel="noreferrer"
-              class="lui-agent-step"
-            >
+            <.link :if={link != []} class="lui-agent-step" {link}>
               <.content step={step} state={state} index={i} variant={@variant} />
             </.link>
             <button
-              :if={!step[:href] && step[:on_click]}
+              :if={link == [] && step[:on_click]}
               type="button"
               class="lui-agent-step"
               aria-pressed={to_string(step[:selected] || false)}
@@ -213,7 +207,7 @@ defmodule LanternUI.Agent.Thinking do
             >
               <.content step={step} state={state} index={i} variant={@variant} />
             </button>
-            <div :if={!step[:href] && !step[:on_click]} class="lui-agent-step">
+            <div :if={link == [] && !step[:on_click]} class="lui-agent-step">
               <.content step={step} state={state} index={i} variant={@variant} />
             </div>
           </li>
@@ -230,7 +224,7 @@ defmodule LanternUI.Agent.Thinking do
     count = length(steps)
 
     for {step, i} <- Enum.with_index(steps, 1) do
-      {step, step[:state] || if(i == count, do: last, else: "done"), i - 1}
+      {step, step[:state] || if(i == count, do: last, else: "done"), i - 1, Parts.link_to(step)}
     end
   end
 

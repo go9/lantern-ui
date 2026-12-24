@@ -1,8 +1,8 @@
-// Bundle-level routing for `LanternModal` (flicker #3416, step 2, PR B).
+// Bundle-level routing for `LanternModal`.
 //
 // Roots carrying `data-zag` (every `<.modal>` / `<.alert_dialog>`) upgrade
 // to the Zag dialog chunk; everything else — notably hand-rolled dialog
-// markup such as enventory_new's dismantle-modal — stays on the legacy
+// markup such as an app's own modal — stays on the legacy
 // hook, so `LanternUI.open_dialog/close_dialog` keep working there.
 //
 // Mounts the built bundle hooks through the shared Zag mount harness (full

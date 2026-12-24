@@ -135,7 +135,7 @@ test("selection pushes a server event and dispatches a client event", async () =
 
   // Tabs are server-driven (`data-active-tab`): the machine holds until the
   // server patch flows in — then selection state is DOM truth, not just
-  // machine state (#3448 audit).
+  // machine state.
   patch((root) => root.setAttribute("data-active-tab", "active"))
   await waitFor(() => component().api.value === "active")
   const trigger = (name) => el.querySelector(`[data-part="trigger"][data-value="${name}"]`)

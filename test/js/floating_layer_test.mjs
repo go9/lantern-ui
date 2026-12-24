@@ -1,5 +1,5 @@
 // Floating panels live in the browser top layer, `fixed`, with flip + shift
-// (flicker #3480). jsdom has no Popover API, so each test installs a small stub
+// jsdom has no Popover API, so each test installs a small stub
 // on the document's HTMLElement prototype and asserts what the layer helper
 // does with it.
 

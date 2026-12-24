@@ -1,4 +1,4 @@
-// Open-state ownership for modal / alert_dialog / sheet (flicker #3453):
+// Open-state ownership for modal / alert_dialog / sheet:
 // a server patch must never close a dialog the client opened, focus leaving
 // the panel (LiveView blurs the field on phx-submit) is not dismissal, and a
 // click on a button inside the panel after a patch is an inside click.

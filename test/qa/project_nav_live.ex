@@ -1,6 +1,6 @@
 defmodule LanternUI.QA.ProjectNavLive do
   @moduledoc false
-  # Demo + browser fixture for flicker #3880: a project sidebar built only from
+  # Demo + browser fixture for project nav: a project sidebar built only from
   # released-shape lantern parts. Pinned and All projects are peers; each
   # project row is an identity link, a disclosure for its pages and a pin
   # button. Disclosure state is keyed by the (simulated, server-trusted) user

@@ -1,4 +1,4 @@
-// Real-browser regression for flicker #3880: project nav rows (link /
+// Real-browser regression for project nav rows (link /
 // disclosure / pin), keyed disclosure persistence, and the mobile drawer as a
 // modal sheet. Real keyboard/mouse input only.
 //

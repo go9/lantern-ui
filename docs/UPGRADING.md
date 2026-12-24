@@ -10,6 +10,9 @@ write it as a plain string. What still works until 1.0 warns too.
 An optional attribute that is `nil` has its default. The words that Lantern writes itself, such as
 "Close", can be translated: see "Other languages" in the `LanternUI` module.
 
+On Hex, 0.13.0 follows 0.10.0: 0.10.1, 0.11 and 0.12 were never published. From 0.10.0, read their
+sections below too; some of what they add is gone again (see "Parts that are gone").
+
 ### One name for one thing
 
 The names on the left are gone. This prints each place in your app that still uses one, with its
@@ -133,7 +136,7 @@ CSS and tests of an app that reach inside a chart have to follow.
 | `<.area_chart>`, `<.line_chart>` | still work and warn: `<.time_series_chart type="area">`, `<.time_series_chart>` |
 | `<.bar_chart>` | removed: `<.time_series_chart type="bar">`, with `on_select` instead of an `href` per bar |
 | `<.chart_settings>`, and the card slots `tabs` and `settings_trigger` | removed: put your own controls in `<:actions>` |
-| `empty` and `<:empty_action>` of `<.chart_card>` | removed: `empty_message` of the chart, or `<.empty_state>` |
+| `empty` and `<:empty_action>` of `<.chart_card>` | removed: `empty` of the chart (a text), or `<.empty_state>` |
 | `<:range_controls>` | still works and warns: `<:actions>` |
 | `type={:bar}` and other atoms | still work, with a warning when you compile: `type="bar"` |
 | `type={:grouped_bar}` | still works: `type="bar"` |
@@ -167,12 +170,12 @@ one made from the start field.
 
 | Before | Now |
 |---|---|
-| `<.modal>` is at most 28rem wide | 32rem. Write `size="sm"` for the old width |
+| `<.modal>` is as wide as its content, up to 28rem | always 32rem, or the width of a smaller screen. `size="sm"` makes it 28rem |
 | `LanternUI.open_dialog`, `close_dialog` | still work: `LanternUI.open`, `LanternUI.close`, because they also open a popover, a select and an editable |
 | `on_open` on `modal`, `sheet` | Put it in the button: `phx-click={LanternUI.open(JS.push("load"), "edit")}` |
 | `close_on_esc` on `modal`, `alert_dialog`, `sheet` | `prevent_closing` on `modal` and `sheet`, when Escape may not close it |
 | `container_class`, `backdrop_class` on `modal`, `alert_dialog`, `sheet` | CSS on `.lui-modal`, `.lui-modal-backdrop`, `.lui-sheet`, `.lui-sheet-backdrop` |
-| `controlled`, `on_change`, `on_change_client` on `modal` | `open` and `on_close` |
+| `controlled`, `on_change`, `on_change_client` on `modal` | `open` and `on_close`. `on_change` took the name of an event; `on_close` takes a `JS` command, `on_close={JS.push("closed")}`, here and in the rows below. It runs on closing only |
 | `initial_focus` on `modal` | `autofocus` on the element |
 | `aria_describedby` on `modal` | `aria-describedby` |
 | `on_change_client` on `sheet`, `popover` | `on_close` |
@@ -258,7 +261,7 @@ A field in a form that does not store its edits can lose them on the next patch,
 | Before | Now |
 |---|---|
 | `controlled` on `switch`, `radio` and `slider` | Nothing: the server's value always arrives |
-| `on_change` and `on_change_client` on the same three | `phx-change` on the form, or `phx-click` on a switch without a form. The params are the form's |
+| `on_change` and `on_change_client` on the same three | `phx-change` on the form, with the form's params. Or `phx-click` on a switch without a form: the event has no `checked` and no `id`. It has `value` when the switch is turned on and none when it is turned off, so read `Map.has_key?(params, "value")`, and add `phx-value-id` if you need an id |
 | The events `lantern:switch:set-checked`, `lantern:radio:set-value` and `lantern:slider:set-value` | Assign the new `checked` or `value` |
 | The hooks `LanternSwitch` and `LanternRadio` | Nothing: remove them from a list of hooks written by hand |
 | `<.input type="switch">`, `type="radio"`, `type="slider"` | `<.switch>`, `<.radio>`, `<.slider>`. These rendered a text box; now they raise |
@@ -290,7 +293,7 @@ Selectors: `data-zag`, `data-part` and `data-scope` on switch, radio and slider 
 | `animation`, `animation_enter`, `animation_leave` on `autocomplete` | Nothing: they had no effect |
 | `open_on_focus` on `autocomplete` | Nothing: a click or an arrow key opens the list |
 | `search_mode` on `autocomplete` | `on_search`, and match on the server |
-| Slots `:header` and `:footer` of `autocomplete` | `description` or `help_text`; `:empty_state` when nothing matches |
+| Slots `:header` and `:footer` of `autocomplete` | `description` or `help_text`; `<:empty>` when nothing matches |
 | Slots `:outer_prefix` and `:outer_suffix` of `autocomplete` | Your own markup before and after it |
 | `class` on a slot of `autocomplete` | `class` on your own element inside the slot |
 | `list_class` on `command` | `class` on the panel |
@@ -382,7 +385,7 @@ What works differently:
   consumer using `mix compile --warnings-as-errors` must migrate every call
   before upgrading. `mix lantern.lint` reports it as `deprecated_component`.
   The other 0.8.2 deprecations (`icon_button`, `segmented`, `progress_ring`,
-  and `property_row`) still render.
+  and `property_row`) are gone in 0.13: see "Parts that are gone".
 
   Before:
 
@@ -558,8 +561,9 @@ other new components as needed.
 - `page_header/1`: deprecated in 0.10; migrate to `page_shell/1`. Removal is
   planned for 1.0.
 - `icon_button/1`, `segmented/1`, `progress_ring/1`, and `property_row/1`:
-  deprecated since 0.8.2. They still render; the current registry schedules no
-  removal for them.
+  deprecated since 0.8.2, gone in 0.13. Write `<.button size="icon">`,
+  `<.tabs_list variant="segmented">`, `<.progress shape="ring">` and
+  `<.description_list layout="dense">`; see "Parts that are gone".
 
 ## Upgrade verification
 

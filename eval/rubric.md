@@ -1,4 +1,4 @@
-# Eval rubric (flicker #3415, step 1)
+# Eval rubric
 
 Each task × condition run gets two scores: an **automatic score** (0–100, from
 `checks.exs` + `mix compile`, no human judgement) and a **human screenshot

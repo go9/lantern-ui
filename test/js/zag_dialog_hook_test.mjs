@@ -59,7 +59,7 @@ function mount(html, opts = {}) {
 
 const content = (el) => el.querySelector('[data-part="content"]')
 // Visibility is the ROOT `hidden` (what the server renders) AND the content
-// `hidden` (what Zag spreads): both must agree with machine state (#3448).
+// `hidden` (what Zag spreads): both must agree with machine state.
 const assertVisibility = (el, open) => {
   assert.equal(el.hidden, !open, `root hidden should be ${!open}`)
   assert.equal(content(el).hidden, !open, `content hidden should be ${!open}`)

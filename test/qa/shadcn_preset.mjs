@@ -1,11 +1,11 @@
 // shadcn "app" preset gate: measures the projects-index fixture against the
-// spec table (the Flicker prototype's computed styles at 1440, 14px root).
+// spec table (the prototype's computed styles at 1440, 14px root).
 //
 //   MIX_ENV=test PORT=4231 mix run --no-halt test/qa/server.exs &
 //   BASE=http://127.0.0.1:4231 CHROME_PATH=/path/to/chrome node test/qa/shadcn_preset.mjs
 //
 // QA_PRESET_SHOTS=dir  also writes default/shadcn/app shots (light + dark).
-// The fixture sets a 14px root, as the preset and Flicker do.
+// The fixture sets a 14px root, as the preset does.
 // Row padding is read from the first cell (the table markup pads cells, the
 // prototype pads rows); that mapping is the only one.
 import { createRequire } from "node:module"
