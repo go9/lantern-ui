@@ -5421,6 +5421,14 @@ a.lui-tree-label::after { content: ""; position: absolute; inset: 0; }
 .lui-prose :where(th) { font-weight: var(--lui-weight-strong, 600); }
 .lui-prose :where(hr) { margin: 1.2em 0; border: 0; border-top: 1px solid var(--lantern-border); }
 .lui-prose :where(img) { max-width: 100%; height: auto; border-radius: var(--lantern-radius); }
+/* Steps on a line: `ol[data-steps]`. With `none` instead of "" Safari says that it is no list. */
+.lui-prose :where(ol[data-steps]) { --lui-step: 2em; margin: 1.1em 0; padding: 0; list-style-type: ""; }
+.lui-prose ol[data-steps] > li { position: relative; box-sizing: border-box; min-height: var(--lui-step); margin: 0; padding: calc((var(--lui-step) - 1.6em) / 2) 0 1.5em calc(var(--lui-step) + 0.9em); }
+.lui-prose ol[data-steps] > li:last-child { padding-bottom: 0; }
+.lui-prose ol[data-steps] > li > :first-child { margin-top: 0; }
+.lui-prose ol[data-steps] > li > :last-child { margin-bottom: 0; }
+.lui-prose ol[data-steps] > li::before { content: counter(list-item); position: absolute; inset-block-start: 0; inset-inline-start: 0; display: grid; place-items: center; box-sizing: border-box; width: calc(var(--lui-step) / 0.85); height: calc(var(--lui-step) / 0.85); border: 1px solid var(--lantern-border-strong, var(--lantern-border)); border-radius: 50%; background: var(--lantern-surface); font-size: 0.85em; font-weight: 600; font-variant-numeric: tabular-nums; }
+.lui-prose ol[data-steps] > li:not(:last-child)::after { content: ""; position: absolute; inset-block: calc(var(--lui-step) + 0.35em) 0.35em; inset-inline-start: calc(var(--lui-step) / 2); border-inline-start: 1px solid var(--lantern-border-strong, var(--lantern-border)); }
 .lui-prose > :first-child { margin-top: 0; }
 .lui-prose > :last-child { margin-bottom: 0; }
 

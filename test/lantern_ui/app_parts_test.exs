@@ -655,6 +655,13 @@ defmodule LanternUI.AppPartsTest do
     assert Floki.attribute(doc, ".lui-prose", "data-size") == ["md", "sm", "md"]
   end
 
+  test "prose: steps on a line stay a list, with the numbers of the list" do
+    css = File.read!("assets/css/lantern_ui.css")
+    # `none` would take the list away from VoiceOver in Safari.
+    assert css =~ ~r/:where\(ol\[data-steps\]\) \{[^}]*list-style-type: "";/
+    assert css =~ ~r/ol\[data-steps\] > li::before \{[^}]*content: counter\(list-item\);/
+  end
+
   test "prose code shows >= as two characters, and a table's header stands out" do
     css = File.read!("assets/css/lantern_ui.css")
     assert css =~ ~r/\.lui-prose :where\(code, kbd\) \{[^}]*font-variant-ligatures: none;/
