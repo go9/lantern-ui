@@ -1,6 +1,8 @@
 // relative_time/1: keeps "3 min ago" right while the page is open, in the reader's own language
 // and time zone. The server renders the same words in English and UTC.
 
+import { elapsed } from "../elapsed.js"
+
 const UNITS = [
   ["year", 31536000],
   ["month", 2592000],
@@ -15,17 +17,6 @@ export const relativeTime = (seconds, lang = "en", style = "short") => {
   return new Intl.RelativeTimeFormat(lang, { style, numeric })
     .format(Math.trunc(seconds / size), unit)
     .replace(".", "")
-}
-
-// "12s", "3m 4s", "1h 4m" or "2d 3h": the two largest units.
-export const elapsed = (seconds, lang = "en") => {
-  const s = Math.max(0, Math.trunc(seconds))
-  const [days, hours, minutes] = [Math.trunc(s / 86400), Math.trunc(s / 3600) % 24, Math.trunc(s / 60) % 60]
-  const parts = days ? { days, hours } : hours ? { hours, minutes } : minutes ? { minutes, seconds: s % 60 } : { seconds: s }
-  if (!Intl.DurationFormat) return Object.entries(parts).map(([unit, n]) => n + unit[0]).join(" ")
-  // Zero shows too, so the text keeps its two units.
-  const always = Object.fromEntries(Object.keys(parts).map((unit) => [`${unit}Display`, "always"]))
-  return new Intl.DurationFormat(lang, { style: "narrow", ...always }).format(parts)
 }
 
 const FORMATS = {

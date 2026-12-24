@@ -1,4 +1,4 @@
-.lui-agent-context { width: 100%; max-width: 23.75rem; font-family: var(--lantern-font); color: var(--lantern-fg); }
+.lui-agent-context { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; font-family: var(--lantern-font); color: var(--lantern-fg); }
 .lui-agent-context :is(p, ul) { margin: 0; padding: 0; list-style: none; }
 .lui-agent-context > ul { display: grid; gap: 0.5rem; }
 .lui-agent-context .lui-agent-context-head {

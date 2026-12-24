@@ -53,6 +53,35 @@ test("LanternAgentTimer counts on through patches and restarts on a new time", (
   })
 })
 
+// The same table as in test/lantern_ui/agent/agent_test.exs. The page is German, and the server
+// writes no other words than these: the first tick may not change them.
+test("LanternAgentTimer goes on to hours at 60 minutes and to days at 24 hours", () => {
+  for (const [ms, tenths, clock] of [
+    [59_900, "59.9s", "0:59"],
+    [60_000, "1m 0.0s", "1:00"],
+    [3_599_900, "59m 59.9s", "59:59"],
+    [3_600_000, "1h 0m", "1:00:00"],
+    [57_600_000, "16h 0m", "16:00:00"],
+    [86_399_900, "23h 59m", "23:59:59"],
+    [86_400_000, "1d 0h", "1d 0h"],
+    [183_600_000, "2d 3h", "2d 3h"],
+  ]) {
+    for (const [format, words] of [["tenths", tenths], ["clock", clock]]) {
+      drive(LanternAgentTimer, `<span lang="de" data-ms="${ms}" data-format="${format}"></span>`, (h) => {
+        assert.equal(h.el.textContent, words)
+      })
+    }
+  }
+})
+
+test("LanternAgentTimer that counts down goes from hours to minutes", () => {
+  drive(LanternAgentTimer, `<span data-ms="3600000" data-format="clock" data-down></span>`, (h, pass) => {
+    assert.equal(h.el.textContent, "1:00:00")
+    pass(200)
+    assert.equal(h.el.textContent, "59:59")
+  })
+})
+
 test("LanternAgentTimer rests while the tab is hidden and is right when it is back", () => {
   drive(LanternAgentTimer, `<span data-ms="0"></span>`, (h, pass, hide) => {
     pass(1000)

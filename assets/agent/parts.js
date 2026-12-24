@@ -1,6 +1,7 @@
 // What several agent components do in the browser. README.md says when to use which.
 
 import { copyText } from "../js/clipboard.js"
+import { elapsed } from "../js/elapsed.js"
 import { claimEscape, leaveLayer, topLayer } from "../js/layer.js"
 
 export const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -76,16 +77,19 @@ export const glideWidth = (el, from, ms) => {
   el.animate([{ width: `${from}px` }, { width: `${to}px` }], { duration: ms, easing: "cubic-bezier(0.23, 1, 0.32, 1)" })
 }
 
-// `3.4s` and `1m 2.3s`, `1:05`, or `01:05`. LanternUI.Agent.Parts.clock/2 writes the same.
+// `3.4s`, `1m 2.3s` and `1h 4m`, `1:05` and `1:04:05`, or `01:05`. From a day on `2d 3h`.
+// LanternUI.Agent.Parts.clock/2 writes the same, so in English on every page.
 export const clock = (ms, format) => {
   if (format === "recording") return clock(ms, "clock").padStart(5, "0")
+  const seconds = Math.floor(ms / 1000)
+  if (seconds >= (format === "clock" ? 86400 : 3600)) return elapsed(seconds)
+  const minutes = Math.floor(seconds / 60)
   if (format === "clock") {
-    const seconds = Math.floor(ms / 1000)
-    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`
+    const two = (n) => String(n % 60).padStart(2, "0")
+    return `${minutes < 60 ? minutes : `${Math.floor(minutes / 60)}:${two(minutes)}`}:${two(seconds)}`
   }
-  const tenths = Math.floor(ms / 100)
-  const seconds = `${((tenths % 600) / 10).toFixed(1)}s`
-  return tenths < 600 ? seconds : `${Math.floor(tenths / 600)}m ${seconds}`
+  const rest = `${seconds % 60}.${Math.floor(ms / 100) % 10}s`
+  return minutes ? `${minutes}m ${rest}` : rest
 }
 
 export const LanternAgentTimer = {
