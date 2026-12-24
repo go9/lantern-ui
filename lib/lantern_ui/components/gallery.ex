@@ -61,7 +61,7 @@ defmodule LanternUI.Components.Gallery do
       {@rest}
     >
       <ul class="lui-gallery-row" role="list">
-        <li :for={{image, n} <- Enum.with_index(@image)}>
+        <li :for={{image, n} <- Enum.with_index(@image)} data-tall={tall?(image)}>
           <figure>
             <a href={Shared.safe_href(image.src)}><picture>
               <source :if={image[:thumb_src]} media="(max-width: 40rem)" srcset={image.thumb_src} />
@@ -121,9 +121,10 @@ defmodule LanternUI.Components.Gallery do
 
   defp size(_unknown), do: []
 
-  defp between?([%{width: w, height: h}, _, _ | _]) when is_integer(w) and is_integer(h),
-    do: h > w
+  defp tall?(%{width: w, height: h}) when is_integer(w) and is_integer(h), do: h > w
+  defp tall?(_unknown), do: false
 
+  defp between?([first, _, _ | _]), do: tall?(first)
   defp between?(_images), do: false
 
   defp alt(image), do: image[:alt] || Shared.translate("Image")

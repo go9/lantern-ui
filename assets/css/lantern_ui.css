@@ -5657,6 +5657,7 @@ a.lui-tree-label::after { content: ""; position: absolute; inset: 0; }
 /* Those beside the front one turn away and stand back. */
 @supports (animation-timeline: view()) {
   .lui-gallery > .lui-gallery-row > li:not(:only-child) { margin-inline: -1.5cqw; }
+  .lui-gallery > .lui-gallery-row > li[data-tall]:not(:only-child) { margin-inline: 1.5cqw; }
   .lui-gallery > .lui-gallery-row > li:not(:only-child) { animation: lui-gallery-order linear both; animation-timeline: view(inline); }
   @media (prefers-reduced-motion: no-preference) {
     .lui-gallery > .lui-gallery-row > li:not(:only-child) { view-timeline: --lui-gallery inline; }
