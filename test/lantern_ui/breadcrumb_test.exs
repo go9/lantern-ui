@@ -133,6 +133,19 @@ defmodule LanternUI.BreadcrumbTest do
     assert [_] = Floki.find(doc, "[role=menuitem][aria-current=page][disabled]")
   end
 
+  test "a menu for a name that no step has raises" do
+    assigns = %{}
+
+    assert_raise ArgumentError, ~r/no step has the name "team"/, fn ->
+      rendered_to_string(~H"""
+      <Breadcrumb.breadcrumb id="trail">
+        <:item name="org" navigate="/acme">Acme</:item>
+        <:menu for="team" label="Switch team">Every team</:menu>
+      </Breadcrumb.breadcrumb>
+      """)
+    end
+  end
+
   test "a step with a menu has a named button beside it, and stays outside the \"…\"" do
     trail = fn assigns ->
       ~H"""

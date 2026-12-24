@@ -36,17 +36,49 @@ defmodule LanternUI.Components.SidePanel do
       </div>
 
   It is an `<aside>`, so give it an `aria-label`. On a narrow screen it takes the whole width and
-  goes under the content, when the row around it can wrap.
+  goes under the content, when the row around it can wrap. Right after a `data_table/1` with `fill` it
+  takes the place of the table there. With `container-type: inline-size` on the box around the two,
+  the width of that box counts.
+
+  A panel that shows the open row of a list gets an `on_close`. Then it takes the focus when it
+  opens, Escape closes it (not in a field, and not while a menu or dialog is open), and the focus
+  goes back to the row with `aria-current`, or to what opened it. Keep the panel in the page and
+  change `open`, and give it a button that closes it too:
+
+      <.side_panel
+        id="request"
+        open={@request != nil}
+        on_close={JS.patch(~p"/requests")}
+        aria-label="Request"
+      >
+        <.button size="icon-sm" variant="ghost" label="Close" patch={~p"/requests"}>
+          <.icon name="x-mark" />
+        </.button>
+      </.side_panel>
   """
   attr(:id, :string, required: true, doc: "Id, also for `aria-controls` of the button.")
   attr(:open, :boolean, default: true, doc: "Set to `false` to hide the panel.")
+
+  attr(:on_close, Phoenix.LiveView.JS,
+    default: nil,
+    doc: "What Escape does. With it the panel also takes the focus and gives it back."
+  )
+
   attr(:class, :any, default: nil, doc: "Extra classes.")
   attr(:rest, :global, doc: "`aria-label` first of all, and any HTML or `phx-*` attribute.")
   slot(:inner_block, required: true, doc: "The `side_panel_section/1`s, or your own content.")
 
   def side_panel(assigns) do
     ~H"""
-    <aside id={@id} class={Class.merge(["lui-side-panel", @class])} hidden={!@open} {@rest}>
+    <aside
+      id={@id}
+      class={Class.merge(["lui-side-panel", @class])}
+      hidden={!@open}
+      tabindex={@on_close && "-1"}
+      phx-hook={@on_close && "LanternSidePanel"}
+      data-on-close={@on_close}
+      {@rest}
+    >
       {render_slot(@inner_block)}
     </aside>
     """

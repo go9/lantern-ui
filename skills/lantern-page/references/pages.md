@@ -9,6 +9,8 @@
 | settings | `mix lantern.gen.page settings Settings` | `settings_page`, `settings_form`, `danger_zone` |
 | numbers over time | `mix lantern.gen.page dashboard Overview` | `stat_grid`, `chart_card`, `time_series_chart` |
 | a form for one record | recipe "Form page" | `page_container`, `form_group`, `input`, `form_actions` |
+| one long text with settings and versions | recipe "Editor page" | `detail_layout` with `:rail`, `textarea`, `navlist` |
+| a log of requests, calls or events | recipe "Request log" | `data_table fill`, `side_panel`, `log_view` |
 | a list beside the open item | recipe "Three-column inbox" | `list_row`, `side_panel` |
 | a conversation | recipe "Conversation thread" | `message_scroller`, `message`, `textarea` |
 | a run or a log | recipe "Run trace" | `timeline`, `log_view` |
@@ -30,7 +32,8 @@ Every page is `<Layouts.app>` around one `<.page_shell>`, which has the title, t
 | other filters | `:filter` of `data_table` | your own selects above the table |
 | what to do with the rows that people picked | `selection_bar` | a menu in the title bar |
 | work that moves between columns | `board` | `sortable` lists side by side |
-| a side panel with the facts of one record | `:rail` of `detail_layout`, with a `description_list` | `side_panel`, a `card` per fact, a table |
+| a side panel with the facts of the record that the page is about | `:rail` of `detail_layout`, with a `description_list` | `side_panel`, a `card` per fact, a table |
+| the open row of a table, beside it | `side_panel` after a `data_table fill`, with `row_patch` and `current_id` | a `modal`, a `sheet` |
 | a part of a page | `page_section` | `card` |
 | one thing among others like it, or a chart | `card`, `chart_card` | a card around the whole page |
 | views of one thing | `tabs_list` with `patch` | tabs over different things |

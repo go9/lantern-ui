@@ -1,7 +1,7 @@
 // Whole-bundle invariants that no per-hook test can see.
 
 import assert from "node:assert/strict"
-import { readFile } from "node:fs/promises"
+import { readFile, readdir } from "node:fs/promises"
 import test from "node:test"
 
 import { hooks } from "./helpers/dom.mjs"
@@ -59,4 +59,13 @@ test("every hook in the Hooks map is also a named export", () => {
 test("the standalone bundle registers and exports the action bar hook", () => {
   assert.equal(standalone.Hooks.LanternActionBar, standalone.LanternActionBar)
   assert.ok(standalone.Hooks.LanternActionBar)
+})
+
+test("every hook that a component names is in the bundle", async () => {
+  const dir = new URL("../../lib/lantern_ui/components/", import.meta.url)
+  const files = (await readdir(dir)).filter((file) => file.endsWith(".ex"))
+  const code = (await Promise.all(files.map((file) => readFile(new URL(file, dir), "utf8")))).join("\n")
+  const named = new Set([...code.matchAll(/phx-hook=(?:\{[^}]*?)?"(Lantern\w+)"/g)].map((m) => m[1]))
+  assert.ok(named.has("LanternSidePanel") && named.size > 20)
+  assert.deepEqual([...named].filter((name) => !(name in (hooks.default ?? hooks))), [])
 })

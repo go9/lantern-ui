@@ -3413,6 +3413,7 @@ The panel.
 
 - `class` (:any) — Extra classes.
 - `id` (:string, required) — Id, also for `aria-controls` of the button.
+- `on_close` ({:struct, Phoenix.LiveView.JS}) — What Escape does.
 - `open` (:boolean, default true) — Set to `false` to hide the panel.
 - `rest` (:global) — `aria-label` first of all, and any HTML or `phx-*` attribute.
 Slots:
@@ -4651,6 +4652,141 @@ From `docs/recipes.md` (Form page):
       </.form_actions>
     </.form>
   </.page_container>
+</.page_shell>
+```
+
+From `docs/recipes.md` (Editor page):
+
+```heex
+<.page_shell
+  id="template-page"
+  title={@template.name}
+  breadcrumbs={[%{label: "Templates", navigate: "/templates"}]}
+>
+  <.form for={@template_form} id="template-form" phx-change="validate" phx-submit="save">
+    <.detail_layout>
+      <div id="editor" style="scroll-margin-top: 8rem;">
+        <.textarea
+          field={@template_form[:text]}
+          name={@version && "version"}
+          value={@version && @version.text}
+          label={if @version, do: "Version #{@version.number}, only to read", else: "Text"}
+          readonly={@version != nil}
+          draft={if !@version, do: "template-welcome-#{hd(@versions).number}"}
+          rows={16}
+          max_rows={1000}
+        />
+      </div>
+      <:rail>
+        <.page_section id="settings" title="Settings">
+          <.form_group>
+            <.input field={@template_form[:subject]} label="Subject" />
+            <.select
+              field={@template_form[:audience]}
+              label="Send to"
+              options={["New customers", "Everyone"]}
+            />
+          </.form_group>
+          <.button
+            variant="solid"
+            data-confirm={
+              @version && "Version #{@version.number} replaces the text you have now. Go on?"
+            }
+          >
+            {if @version, do: "Use version #{@version.number}", else: "Save"}
+          </.button>
+        </.page_section>
+        <.navlist heading="Versions">
+          <.navlink patch="/templates/welcome#editor" active={!@version}>Your text</.navlink>
+          <.navlink
+            :for={version <- @versions}
+            patch={"/templates/welcome?version=#{version.number}#editor"}
+            active={version == @version}
+          >
+            Version {version.number}
+            <.relative_time datetime={version.saved_at} format="date" />
+          </.navlink>
+        </.navlist>
+      </:rail>
+    </.detail_layout>
+  </.form>
+</.page_shell>
+```
+
+From `docs/recipes.md` (Request log):
+
+```heex
+<.page_shell id="requests-page" title="Requests">
+  <div style="display: flex; gap: 1rem; height: calc(100dvh - 8rem); container-type: inline-size;">
+    <.data_table
+      id="requests"
+      rows={@requests}
+      meta={@meta}
+      path="/requests"
+      fill
+      flush
+      density="compact"
+      search_field={:path}
+      row_patch={@open}
+      current_id={@request && @request.id}
+      data-lantern-list-nav
+    >
+      <:tab label="All" />
+      <:tab label="Failed" count={@failed} filters={[%{field: "failed", value: "true"}]} />
+      <:col :let={request} label="Request" truncate>{request.method} {request.path}</:col>
+      <:col :let={request} label="Status">
+        <.badge color={if request.status < 400, do: "success", else: "danger"}>
+          {request.status}
+        </.badge>
+      </:col>
+      <:col :let={request} label="Duration" numeric hide_below="sm">{request.duration} ms</:col>
+      <:col :let={request} label="Time" numeric>
+        <.relative_time datetime={request.at} format="time" />
+      </:col>
+      <:empty>
+        <.empty_state kind="no_match" title="No requests match">
+          <:actions><.button patch="/requests">Clear filters</.button></:actions>
+        </.empty_state>
+      </:empty>
+    </.data_table>
+    <.side_panel
+      id="request"
+      open={@params["request"] != nil}
+      on_close={JS.patch(@list_path)}
+      aria-label="Request"
+      style="width: 26rem;"
+    >
+      <.side_panel_section>
+        <.page_section title={
+          if @request,
+            do: "#{@request.method} #{@request.path}",
+            else: "This request is not in the log any more"
+        }>
+          <:actions>
+            <.button
+              size="icon-sm"
+              variant="ghost"
+              label="Close"
+              patch={@list_path}
+            >
+              <.icon name="x-mark" />
+            </.button>
+          </:actions>
+          <.description_list :if={@request} layout="dense">
+            <:item label="Status">{@request.status}</:item>
+            <:item label="Time"><.relative_time datetime={@request.at} format="full" /></:item>
+            <:item label="Duration">{@request.duration} ms</:item>
+            <:item label="Request ID">{@request.id}</:item>
+            <:item label="Key">{@request.key}</:item>
+          </.description_list>
+        </.page_section>
+      </.side_panel_section>
+      <.log_view :if={@request} id={"response-#{@request.id}"} label="Response" wrap copy>
+        <.log_line :for={line <- @request.response} text={line} />
+        <:empty>No content</:empty>
+      </.log_view>
+    </.side_panel>
+  </div>
 </.page_shell>
 ```
 

@@ -183,6 +183,11 @@
   opacity: 0.5;
   pointer-events: none;
 }
+/* A disabled `<fieldset>`, as in a `setting`, leaves no attribute on what is in it. */
+fieldset:disabled :is(.lui-btn, .lui-input-wrap, .lui-segmented-item, .lui-checkbox-row, .lui-radio, .lui-switch) {
+  opacity: 0.5;
+  pointer-events: none;
+}
 
 /* Buttons also join from inside a tooltip, dropdown or popover trigger. */
 .lui-btn-group { display: inline-flex; }
@@ -1304,7 +1309,7 @@ button.lui-breadcrumb-link { cursor: pointer; }
 .lui-page-heading-actions { display: flex; flex: none; align-items: center; gap: var(--lantern-space-sm); }
 .lui-page-section { display: flex; flex-direction: column; gap: var(--lantern-space-md); min-width: 0; }
 .lui-page-section-head { display: flex; align-items: center; justify-content: space-between; gap: var(--lantern-space-md); }
-.lui-page-section-text { min-width: 0; }
+.lui-page-section-text { min-width: 0; overflow-wrap: anywhere; }
 .lui-page-section-title { margin: 0; font-size: var(--lantern-text); font-weight: var(--lui-weight-strong, 550); line-height: 1.3; color: var(--lantern-fg); }
 .lui-page-section-count { margin-inline-start: 0.25rem; color: var(--lantern-fg-subtle); font-weight: 400; font-variant-numeric: tabular-nums; }
 .lui-page-section[data-size="sm"] { gap: var(--lantern-space-xs, 0.25rem); }
@@ -1881,7 +1886,7 @@ a.lui-settings-nav-item:hover { background: var(--lui-nav-fill, var(--lantern-su
 .lui-tr:last-child .lui-td { border-bottom: none; }
 .lui-tr:hover { background: var(--lantern-surface-hover); }
 .lui-tr-selected, .lui-tr-selected:hover { background: var(--lantern-accent-soft); }
-.lui-td-num, .lui-th-num { text-align: right; font-variant-numeric: tabular-nums; }
+.lui-td-num, .lui-th-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* The arrow of a sorted column goes before the title, so titles line up with their numbers. */
 .lui-th-num .lui-th-sort { flex-direction: row-reverse; }
 .lui-tr-placeholder,
@@ -1929,7 +1934,7 @@ a.lui-settings-nav-item:hover { background: var(--lui-nav-fill, var(--lantern-su
 .lui-tabs-list[data-variant="underline"] .lui-tab-active { color: var(--lantern-fg);
   border-bottom-color: var(--lantern-accent); font-weight: var(--lui-weight-strong, 600); }
 .lui-tab .lui-badge { margin-left: 0.1rem; }
-.lui-tab-active .lui-badge[data-color="neutral"] { color: var(--lantern-accent); }
+.lui-tab-active .lui-badge[data-color="neutral"] { color: color-mix(in oklab, var(--lantern-accent) 75%, var(--lantern-fg)); }
 .lui-tab-closable { flex: none; position: relative; display: inline-flex; height: 100%; }
 .lui-tabs-list[data-size] .lui-tab-closable > .lui-tab { padding-inline-end: 1.75rem; }
 /* Tabs whose name can end in … get narrower before the row scrolls. */
@@ -2426,6 +2431,7 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
   box-shadow: 0 0 0 3px var(--lantern-ring-soft);
 }
 .lui-switch-label { cursor: pointer; font-weight: 500; }
+:is(fieldset:disabled, [data-disabled]) .lui-switch-label { cursor: default; }
 
 /* ── Slider ──────────────────────────────────────────────────────────── */
 .lui-slider-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; }
@@ -3790,6 +3796,7 @@ a.lui-waterfall-row:focus-visible {
 .lui-log-view {
   --lui-log-view-gutter-w: 5.5rem;
   --lui-log-view-channel-w: 8rem;
+  --lui-log-view-gap: 0.75rem;
   /* Holds the `.lui-sr-only` severities. Without it they make the page itself scroll. */
   position: relative;
   display: flex;
@@ -3805,6 +3812,8 @@ a.lui-waterfall-row:focus-visible {
 .lui-log-view:not(:has(.lui-log-line-at)) { --lui-log-view-gutter-w: 0rem; }
 .lui-log-view:has(.lui-log-line-icon) { --lui-log-view-channel-w: 0.875rem; }
 .lui-log-view:not(:has(.lui-log-line-channel, .lui-log-line-icon)) { --lui-log-view-channel-w: 0rem; }
+/* Plain text gives back the gaps after those two columns too. */
+.lui-log-view:not(:has(.lui-log-line-at, .lui-log-line-channel, .lui-log-line-icon)) .lui-log-line-body { margin-inline-start: calc(-2 * var(--lui-log-view-gap)); }
 /* A long line is as wide as its text, so the view can scroll to the end. */
 .lui-log-view:not([data-wrap], [data-truncate]) .lui-log-line { width: max-content; min-width: 100%; }
 
@@ -3858,7 +3867,7 @@ a.lui-waterfall-row:focus-visible {
   grid-template-columns:
     var(--lui-log-view-gutter-w) var(--lui-log-view-channel-w)
     minmax(0, 1fr) auto auto;
-  column-gap: 0.75rem;
+  column-gap: var(--lui-log-view-gap);
   align-items: baseline;
   padding: 0.1875rem 0.75rem;
   font-family: var(--lantern-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
@@ -3985,8 +3994,8 @@ a.lui-waterfall-row:focus-visible {
   .lui-log-view {
     --lui-log-view-gutter-w: 4rem;
     --lui-log-view-channel-w: 3.5rem;
+    --lui-log-view-gap: 0.5rem;
   }
-  .lui-log-line-row { column-gap: 0.5rem; }
 }
 
 /* ═══ Dense type scale (see docs/scale.md) ═══ In px: rem shrinks under a 14px root. */
@@ -4403,12 +4412,23 @@ div.lui-list-fold { position: relative; }
   flex-shrink: 0;
   overflow-y: auto;
   border-left: 1px solid var(--lantern-border);
-  background: var(--lantern-surface-raised);
+  --lui-ground: var(--lantern-surface-raised);
+  background: var(--lui-ground);
   font-size: var(--lantern-text-sm);
 }
+.lui-side-panel > .lui-log-view :is(.lui-log-view-header, .lui-log-line-row) { padding-inline: 1rem; }
 .lui-side-panel[hidden] { display: none; }
+.lui-side-panel:focus { outline: none; }
+.lui-side-panel:focus-visible { box-shadow: inset 0 0 0 2px var(--lantern-ring-soft); }
 @media (max-width: 48rem) {
   .lui-side-panel { flex: 1 1 100%; border-left: 0; border-top: 1px solid var(--lantern-border); }
+  .lui-datatable-fill:has(+ .lui-side-panel:not([hidden])) { display: none; }
+}
+/* Without room beside a table that fills the page, the panel takes its place. The box around the two
+   can be a container; then its own width counts. */
+@container (max-width: 48rem) {
+  .lui-datatable-fill:has(+ .lui-side-panel:not([hidden])) { display: none; }
+  .lui-datatable-fill + .lui-side-panel { flex: 1 1 100%; border-left: 0; border-top: 1px solid var(--lantern-border); }
 }
 
 /* ── data_table row links ──
@@ -5443,7 +5463,6 @@ a.lui-tree-label::after { content: ""; position: absolute; inset: 0; }
 .lui-selection-bar[data-position="top"] { top: 0.5rem; bottom: auto; }
 .lui-selection-bar > [role="status"] { font-variant-numeric: tabular-nums; color: var(--lantern-fg); }
 .lui-selection-bar > fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; min-width: 0; margin: 0 0 0 auto; padding: 0; border: 0; }
-.lui-selection-bar > fieldset:disabled { opacity: 0.5; }
 
 /* ── Rows of fields ── */
 .lui-field-rows { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.5rem; min-width: 0; }

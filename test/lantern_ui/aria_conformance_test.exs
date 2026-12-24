@@ -1154,6 +1154,9 @@ defmodule LanternUI.ARIAConformanceTest do
         <SidePanel.side_panel id="panel" aria-label="Properties">
           <SidePanel.side_panel_section title="People">Ada</SidePanel.side_panel_section>
         </SidePanel.side_panel>
+        <SidePanel.side_panel id="open-row" on_close={%Phoenix.LiveView.JS{}} aria-label="Order">
+          Two
+        </SidePanel.side_panel>
         """
       end)
       |> assert_conformant()

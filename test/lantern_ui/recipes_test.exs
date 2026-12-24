@@ -28,7 +28,7 @@ defmodule LanternUI.RecipesTest do
   test "docs include every recipe HEEx verbatim" do
     docs = File.read!("docs/recipes.md")
 
-    assert length(Recipes.names()) == 9
+    assert length(Recipes.names()) == 11
 
     for name <- Recipes.names() do
       body = heex_body(name)
@@ -166,5 +166,146 @@ defmodule LanternUI.RecipesTest do
     assert html =~ "embedded 4/12 files"
     assert html =~ "lui-log-view"
     assert html =~ "Pause run"
+  end
+
+  defp render_with(name, assigns) do
+    Recipes.fixture_assigns()
+    |> Map.merge(Map.new(assigns))
+    |> Map.put(:__changed__, nil)
+    |> then(&apply(Recipes, name, [&1]))
+    |> rendered_to_string()
+    |> Floki.parse_fragment!()
+  end
+
+  test "editor page: the text and the settings are in one form with one solid button" do
+    doc = render_with(:editor_page, %{})
+    text = "#template-form textarea[name='template[text]']:not([readonly])"
+    assert [text] = Floki.find(doc, text)
+    # An old draft does not come back over a newer version.
+    assert Floki.attribute(text, "data-lantern-draft") == ["template-welcome-2"]
+    assert [button] = Floki.find(doc, "#template-form [data-variant=solid]")
+    assert Floki.text(button) =~ "Save"
+    assert Floki.attribute(button, "data-confirm") == []
+    assert [row] = Floki.find(doc, ".lui-detail-layout nav a[aria-current]")
+    assert Floki.text(row) =~ "Your text"
+  end
+
+  test "an old version is in the same field, only to read, and the button uses it" do
+    old = %{number: 1, saved_at: ~U[2026-09-02 12:00:00Z], text: "An old text"}
+    form = Phoenix.Component.to_form(%{"text" => "Typed"}, as: :template)
+    versions = [%{old | number: 2, text: "Saved"}, old]
+    doc = render_with(:editor_page, version: old, versions: versions, template_form: form)
+
+    assert [text] = Floki.find(doc, "textarea")
+    assert Floki.text(text) =~ "An old text"
+    assert Floki.attribute(text, "name") == ["version"]
+    assert [_] = Floki.attribute(text, "readonly")
+    assert Floki.attribute(text, "data-lantern-draft") == []
+    assert [row] = Floki.find(doc, ".lui-detail-layout nav a[aria-current]")
+    assert Floki.text(row) =~ "Version 1"
+    assert [button] = Floki.find(doc, "#template-form [data-variant=solid]")
+    assert Floki.text(button) =~ "Use version 1"
+
+    # It always asks: Enter in a setting presses this button too, and after a reload only the
+    # browser knows of a text that was not saved.
+    assert [question] = Floki.attribute(button, "data-confirm")
+    assert question =~ "Version 1 replaces"
+  end
+
+  test "request log keeps the page in the address of a row, and marks the open one" do
+    doc = render_with(:request_log, %{})
+    assert "/requests?page=2&request=req_2" in Floki.attribute(doc, "a.lui-row-link", "href")
+    assert [row] = Floki.find(doc, "tr[aria-current]")
+    assert Floki.text(row) =~ "/v1/orders"
+    assert [panel] = Floki.find(doc, "#requests + #request:not([hidden])")
+    assert Floki.text(panel) =~ "The address has no postcode."
+    assert Floki.attribute(doc, "#request a[aria-label=Close]", "href") == ["/requests?page=2"]
+    assert [close] = Floki.attribute(doc, "#request", "data-on-close")
+    assert close =~ "/requests?page=2"
+  end
+
+  test "request log hides the panel without an open request, and says when one is gone" do
+    doc = render_with(:request_log, params: %{}, request: nil)
+    assert [_] = Floki.find(doc, "#request[hidden]")
+    assert Floki.find(doc, "tr[aria-current]") == []
+
+    doc = render_with(:request_log, params: %{"request" => "gone"}, request: nil)
+    assert [panel] = Floki.find(doc, "#request:not([hidden])")
+    assert Floki.text(panel) =~ "not in the log any more"
+    assert [_] = Floki.find(panel, "a[aria-label=Close]")
+  end
+
+  # The Elixir in the docs, compiled as people paste it, with the app's own modules beside it.
+  defp page(title) do
+    [_, section] = "docs/recipes.md" |> File.read!() |> String.split("## #{title}\n")
+    [_, rest] = String.split(section, "```elixir\n", parts: 2)
+    name = "LanternUI.RecipesTest.Page#{System.unique_integer([:positive])}"
+
+    [{module, _} | _] =
+      Code.compile_string("""
+      defmodule #{name} do
+        use Phoenix.LiveView
+        alias LanternUI.RecipesTest.{Requests, Templates}
+        def render(assigns), do: ~H""
+        #{rest |> String.split("\n```") |> hd()}
+      end
+      """)
+
+    module
+  end
+
+  defmodule Templates do
+    def save(_template, %{"text" => ""}), do: {:error, %{"text" => ""}}
+    def save(_template, params), do: {:ok, [%{number: 3, text: params["text"]}]}
+  end
+
+  defmodule Requests do
+    def list(_params), do: {[%{id: "req_1"}], %{}}
+    def count_failed, do: 1
+    def get(id), do: if(id == "req_1", do: %{id: id})
+  end
+
+  defp socket(assigns), do: Phoenix.Component.assign(%Phoenix.LiveView.Socket{}, assigns)
+
+  test "the editor's code keeps what people typed, and saves the text or the open version" do
+    page = page("Editor page")
+    form = Phoenix.Component.to_form(%{"text" => "Saved", "subject" => "S"}, as: :template)
+    versions = [%{number: 2, text: "Saved"}, %{number: 1, text: "Old"}]
+    socket = socket(template: %{}, template_form: form, versions: versions)
+
+    {:noreply, socket} = page.handle_params(%{"version" => "9"}, "", socket)
+    assert socket.assigns.version == nil
+
+    typed = %{"template" => %{"text" => "Typed", "subject" => "S"}}
+    {:noreply, socket} = page.handle_event("validate", typed, socket)
+    {:noreply, socket} = page.handle_params(%{"version" => "1"}, "", socket)
+    assert socket.assigns.version.text == "Old"
+    without_text = %{"template" => %{"subject" => "New"}}
+    {:noreply, socket} = page.handle_event("validate", without_text, socket)
+    assert socket.assigns.template_form.params == %{"text" => "Typed", "subject" => "New"}
+
+    {:noreply, used} = page.handle_event("save", without_text, socket)
+    assert [%{text: "Old"}] = used.assigns.versions
+    assert used.assigns.template_form.params["text"] == "Old"
+
+    {:noreply, own} = page.handle_params(%{}, "", socket)
+    {:noreply, own} = page.handle_event("save", typed, own)
+    assert [%{text: "Typed"}] = own.assigns.versions
+  end
+
+  test "the request log's code keeps the list's address, and finds the open request" do
+    page = page("Request log")
+    params = %{"page" => "2", "request" => "req_1"}
+    {:noreply, %{assigns: assigns}} = page.handle_params(params, "", socket(%{}))
+    assert assigns.request == %{id: "req_1"}
+    assert assigns.list_path == "/requests?page=2"
+    assert assigns.open.(%{id: "req_7"}) == "/requests?page=2&request=req_7"
+
+    {:noreply, %{assigns: other}} =
+      page.handle_params(%{params | "request" => "req_9"}, "", socket(%{}))
+
+    assert other.request == nil
+    # The same function, so the rows are not sent again.
+    assert other.open == assigns.open
   end
 end
