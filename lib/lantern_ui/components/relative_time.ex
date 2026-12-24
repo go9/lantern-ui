@@ -99,9 +99,9 @@ defmodule LanternUI.Components.RelativeTime do
   defp utc(%NaiveDateTime{} = naive), do: DateTime.from_naive!(naive, "Etc/UTC")
   defp utc(%DateTime{} = datetime), do: DateTime.shift_zone!(datetime, "Etc/UTC")
 
-  defp text("elapsed", datetime, until) do
-    seconds = max(DateTime.diff(until || DateTime.utc_now(), datetime), 0)
-
+  @doc false
+  # Seconds as the two largest units, also for the clocks of LanternUI.Agent.
+  def elapsed(seconds) do
     case {div(seconds, 86_400), div(rem(seconds, 86_400), 3600), div(rem(seconds, 3600), 60)} do
       {0, 0, 0} -> "#{seconds}s"
       {0, 0, m} -> "#{m}m #{rem(seconds, 60)}s"
@@ -109,6 +109,9 @@ defmodule LanternUI.Components.RelativeTime do
       {d, h, _} -> "#{d}d #{h}h"
     end
   end
+
+  defp text("elapsed", datetime, until),
+    do: (until || DateTime.utc_now()) |> DateTime.diff(datetime) |> max(0) |> elapsed()
 
   defp text(format, datetime, _until), do: text(format, datetime)
 

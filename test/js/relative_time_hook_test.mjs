@@ -1,7 +1,8 @@
 import assert from "node:assert/strict"
 import { afterEach, mock, test } from "node:test"
 import { mountHook } from "./helpers/dom.mjs"
-import { LanternRelativeTime, elapsed, relativeTime } from "../../assets/js/hooks/relative_time.js"
+import { elapsed } from "../../assets/js/elapsed.js"
+import { LanternRelativeTime, relativeTime } from "../../assets/js/hooks/relative_time.js"
 
 let ctx
 afterEach(() => {
