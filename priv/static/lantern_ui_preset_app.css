@@ -233,9 +233,14 @@
 [data-lantern-preset="app"] .lui-card-foot {
   padding: 0.5rem 1rem;
 }
-/* Rows stay one line at any width: a narrow table scrolls horizontally instead of wrapping. */
-[data-lantern-preset="app"] .lui-td {
-  white-space: nowrap;
+/* Rows stay one line: a table scrolls horizontally instead of wrapping. On a phone a row is a block, and on a
+   tablet it wraps before it scrolls. */
+@media not (pointer: coarse) {
+  @container (width > 34rem) {
+    [data-lantern-preset="app"] .lui-td {
+      white-space: nowrap;
+    }
+  }
 }
 /* Density: row menu triggers are one 28px control, accordion triggers are one row. */
 [data-lantern-preset="app"] .lui-btn.lui-row-menu-trigger.lui-row-menu-trigger[data-size] {

@@ -5448,8 +5448,8 @@ a.lui-tree-label::after { content: ""; position: absolute; inset: 0; }
   [data-narrow="stack"] > .lui-table > .lui-tbody:last-child > tr:last-child { border-bottom: 0; }
   /* Ends the first line. */
   [data-narrow="stack"] > .lui-table > .lui-tbody > tr::before { content: ""; order: 2; flex-basis: 100%; margin-top: -0.25rem; }
-  :where([data-narrow="stack"] > .lui-table > * > tr) > :is(td, th, .lui-td) { order: 3; box-sizing: border-box; min-width: 0; max-width: 100% !important;
-    width: auto; height: auto; padding: 0; border: 0; text-align: start; white-space: normal; overflow-wrap: anywhere; }
+  :where([data-narrow="stack"] > .lui-table > * > tr) > :is(td, th, .lui-td) { order: 3; box-sizing: border-box; min-width: 0; width: auto !important; max-width: 100% !important;
+    height: auto; padding: 0; border: 0; text-align: start; white-space: normal; overflow-wrap: anywhere; }
   :where([data-narrow="stack"] > .lui-table > * > tr) > :is(td, th, .lui-td):not([data-hidden], [data-hide-below]) { display: block; }
   :where([data-narrow="stack"] > .lui-table > .lui-tbody > tr) > .lui-td { --lui-td-tuck: 0; color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm); }
   :where([data-narrow="stack"] > .lui-table > * > tr) > :is([data-main], :has(~ [data-main])) { order: 0; }
