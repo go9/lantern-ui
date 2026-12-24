@@ -1363,6 +1363,7 @@ One column of a `board/1`, with `board_card/1` elements in it.
 - `count` (:any) — How many there are, after the title.
 - `empty` (:string) — A quiet line when it has no cards.
 - `key` (:string, required) — Names the column in `from` and `to`.
+- `loading` (:any) — How many cards to hold a place for while they are read.
 - `on_collapse` (:any) — Event of the button that folds the column.
 - `open` (:boolean, default true) — `false` leaves only a strip with its name.
 - `rest` (:global) — HTML attributes.
@@ -1392,6 +1393,7 @@ The trail to the current page.
 - `separator` (:string) — Optional text separator between items.
 Slots:
 - `:item` — One path segment; link, button, or current page.
+  - `name` — What a `:menu` calls this step.
   - `current` — Marks another step than the last as the current page.
   - `navigate` — LiveView navigate target for this segment.
   - `patch` — LiveView patch target for this segment.
@@ -1399,6 +1401,10 @@ Slots:
   - `phx-click` — LiveView click event when rendering as a button.
   - `phx-value-prefix` — Optional phx-value-prefix for the click event.
   - `phx-target` — LiveView target for the click event.
+- `:menu` — What the button beside a step opens.
+  - `for` — The `name` of the step.
+  - `label` — Name of the button: what it switches, from what.
+  - `class` — Extra classes on the panel.
 
 ### LanternUI.Components.BrowserStorage
 
@@ -2285,6 +2291,7 @@ The chart, with a `gantt_row/1` for each line.
 - `id` (:string, required) — DOM id.
 - `label` (:string, required) — Name of the chart, shown above the names of the rows.
 - `loaded` (:any) — `{from, to}` of the bars that are here.
+- `loading` (:any) — How many rows to hold a place for, instead of rows.
 - `marks` (:list, default []) — For the map of the whole history: maps with `at` and maybe a `color`.
 - `now` (:any, required) — The time on the server.
 - `on_range` (:any) — Event with `from` and `to` when people look beyond `loaded`, which it needs.
@@ -2293,7 +2300,7 @@ The chart, with a `gantt_row/1` for each line.
 Slots:
 - `:actions` — Before the zoom buttons, such as filters.
 - `:empty` — Shown while there are no rows.
-- `:inner_block` (required) — The rows.
+- `:inner_block` — The rows.
 - `:legend` — What a kind of bar means, behind a button with a question mark.
   - `color` — The color of the bar.
   - `variant` — The variant of the bar, or `pin`.

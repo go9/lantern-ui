@@ -64,8 +64,11 @@ export const LanternGantt = {
     const { now, epoch } = this.el.dataset
     if (this.serverNow !== now) this.readAt = performance.now()
     this.serverNow = now
+    // Where the history starts is known only once the first rows are here: the window stays in time.
+    const moved = this.view && this.epoch !== +epoch ? this.epoch - epoch : 0
     this.epoch = +epoch
     this.now = +now + (performance.now() - this.readAt) / 1000
+    if (moved) this.view = fitWindow({ ...this.view, a: this.view.a + moved }, this.now)
   },
 
   // A window that ends at the present goes along with it.
@@ -156,7 +159,7 @@ export const LanternGantt = {
   },
 
   drawMap() {
-    const map = this.el.querySelector(".lui-gantt-map")
+    const map = this.el.querySelector(".lui-gantt-map:has(b)")
     if (!map) return
     const { a, s } = this.view
     const share = (at) => clamp(at / Math.max(this.now, 1), 0, 1) * 100

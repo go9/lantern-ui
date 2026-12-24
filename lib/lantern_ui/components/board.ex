@@ -12,6 +12,7 @@ defmodule LanternUI.Components.Board do
   alias LanternUI.Class
   alias LanternUI.Components.Button
   alias LanternUI.Components.Icon
+  alias LanternUI.Components.Skeleton
   alias LanternUI.Components.Sortable
   alias LanternUI.Shared
 
@@ -105,6 +106,12 @@ defmodule LanternUI.Components.Board do
 
   attr(:empty, :string, default: nil, doc: "A quiet line when it has no cards.")
   attr(:open, :boolean, default: true, doc: "`false` leaves only a strip with its name.")
+
+  attr(:loading, :any,
+    default: nil,
+    doc: "How many cards to hold a place for while they are read. Nothing says a count then."
+  )
+
   attr(:on_collapse, :any, default: nil, doc: "Event of the button that folds the column.")
   attr(:class, :any, default: nil, doc: "Extra classes.")
   attr(:rest, :global, doc: "HTML attributes.")
@@ -122,12 +129,13 @@ defmodule LanternUI.Components.Board do
       class={Class.merge(["lui-board-column", @class])}
       aria-labelledby={"#{@id}-title"}
       data-collapsed={!@open}
+      aria-busy={@loading && "true"}
       {@rest}
     >
       <header>
         {render_slot(@leading)}
         <h3 id={"#{@id}-title"}>{@title}</h3>
-        <span :if={@count} data-part="count">{@count}</span>
+        <span :if={@count || @loading} data-part="count">{if !@loading, do: @count}</span>
         <span :if={@open && @actions != []}>{render_slot(@actions)}</span>
         <Button.button
           :if={@on_collapse}
@@ -158,7 +166,14 @@ defmodule LanternUI.Components.Board do
         phx-target={@board.target}
         data-shortcut={@shortcut}
       >
-        <ol :if={@open}>{render_slot(@inner_block)}</ol>
+        <ol :if={@open}>
+          <li :for={_ <- 1..(@loading || 0)//1} class="lui-board-card" aria-hidden="true">
+            <div><Skeleton.skeleton variant="text" style="width:4rem" /></div>
+            <span data-part="main"><Skeleton.skeleton variant="text" style="width:80%" /></span>
+            <div><Skeleton.skeleton variant="text" style="width:5rem" /></div>
+          </li>
+          {if !@loading, do: render_slot(@inner_block)}
+        </ol>
         <p :if={@empty && @open}>{@empty}</p>
       </Sortable.sortable>
       <footer :if={@footer != [] && @open}>{render_slot(@footer)}</footer>

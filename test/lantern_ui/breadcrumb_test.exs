@@ -2,10 +2,31 @@ defmodule LanternUI.BreadcrumbTest do
   use ExUnit.Case, async: true
 
   import Phoenix.Component
-  import Phoenix.LiveViewTest, only: [rendered_to_string: 1]
+  import Phoenix.LiveViewTest, except: [render: 1]
 
   alias LanternUI.ARIAConformance
   alias LanternUI.Components.Breadcrumb
+
+  @endpoint LanternUI.TestEndpoint
+
+  defmodule Live do
+    use Phoenix.LiveView
+
+    def mount(_params, _session, socket), do: {:ok, assign(socket, project: "Shop")}
+    def handle_event("switch", _params, socket), do: {:noreply, assign(socket, project: "Site")}
+
+    def render(assigns) do
+      ~H"""
+      <LanternUI.Components.Breadcrumb.breadcrumb id="trail">
+        <:item name="project" navigate="/acme/shop">{@project}</:item>
+        <:item :for={i <- 1..3} navigate={"/#{i}"}>{@project} {i}</:item>
+        <:item>{@project} page</:item>
+        <:menu for="project" label={"Switch project: #{@project}"}>Not {@project}</:menu>
+      </LanternUI.Components.Breadcrumb.breadcrumb>
+      <button phx-click="switch">Switch</button>
+      """
+    end
+  end
 
   defp trail(assigns) do
     ~H"""
@@ -94,6 +115,49 @@ defmodule LanternUI.BreadcrumbTest do
       |> Floki.parse_fragment!()
 
     assert Floki.attribute(doc, "[role=menuitem]", "phx-value-prefix") == ["p2", "p3"]
+  end
+
+  test "a step with a menu has a named button beside it, and stays outside the \"…\"" do
+    trail = fn assigns ->
+      ~H"""
+      <Breadcrumb.breadcrumb id="trail">
+        <:item name="org" navigate="/acme">Acme</:item>
+        <:item name="project" navigate="/acme/shop">Shop</:item>
+        <:item :for={i <- @between} navigate={"/#{i}"}>{i}</:item>
+        <:item name="page">Here</:item>
+        <:menu for="org" label="Switch organization: Acme" class="wide">Every organization</:menu>
+        <:menu for="project" label="Switch project: Shop">Every project</:menu>
+        <:menu for="page" label="Switch page: Here">Every page</:menu>
+      </Breadcrumb.breadcrumb>
+      """
+    end
+
+    assert ARIAConformance.audit(render(trail, %{between: []})) == []
+    doc = trail |> render(%{between: [1, 2, 3]}) |> Floki.parse_fragment!()
+
+    assert Floki.attribute(doc, "button.lui-breadcrumb-switch", "aria-label") ==
+             ["Switch organization: Acme", "Switch project: Shop", "Switch page: Here"]
+
+    # The step stays a link of its own, and the menu is not inside it.
+    assert Floki.attribute(doc, "li > a.lui-breadcrumb-link", "href") ==
+             ["/acme", "/acme/shop", "/3"]
+
+    assert doc |> Floki.find("#trail-org .lui-popover-panel.wide") |> Floki.text() =~
+             "Every organization"
+
+    # The last step is still the page, with a menu or not.
+    assert doc |> Floki.find("[aria-current=page]") |> Floki.text() |> String.trim() == "Here"
+    assert Floki.attribute(doc, "[role=menuitem]", "href") == ["/1", "/2"]
+  end
+
+  test "a new name on the server reaches the step, its menu, the \"…\" and the page" do
+    {:ok, view, html} = live_isolated(Phoenix.ConnTest.build_conn(), Live)
+    assert html =~ "Not Shop"
+
+    html = view |> element("button", ~r/^Switch$/) |> render_click()
+    refute html =~ "Shop"
+    assert html =~ "Not Site"
+    assert html =~ "Site page"
   end
 
   test "passes the structural ARIA conformance gate" do

@@ -8,6 +8,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 - `post_card`: one entry in a list of articles: label, heading link, summary, author and day, tags.
+- `breadcrumb`: a `:menu` slot, a small button beside a step that switches it to another one.
+- `gantt` and `board_column`: `loading` holds the place of rows or cards while they are read, with the rest of the chart or column already there.
+- `activity_feed` with `follow` starts at its newest line, also before the script is there (in browsers that know `scroll-initial-target`).
+- `skeleton` is seen after 150ms and holds its place before that, so what loads quickly has no flash before it.
 - `button`: `kbd` also shows on a button with text. It did nothing there.
 - `button`: `popovertarget`, `popovertargetaction`, `command`, `commandfor`, `formaction`, `formnovalidate` and `replace` are accepted without a warning.
 - `button`: every variant gets a shade darker (lighter in dark mode) while the mouse is down.
@@ -199,6 +203,7 @@ All notable changes to this project are documented here. The format follows
 - `select`: in Safari a click on the text of the button always opens it. Before, some clicks did nothing.
 - `tooltip`: in Safari on a touch screen, a tap that opens a popover no longer shows the tip of its first button.
 - What a person opened stays open after a patch, also in a part that appeared while its parent waited for the server.
+- `breadcrumb`: a step that is an `:item` slot shows its new text when only the text changes on the server.
 - `copy_button`: a caller can place it with `absolute` or `fixed`. Its own position won before.
 - `alert`: a message with a link or code in it stays one text, instead of a column of its parts.
 - `data_table`: with `fill` and no rows, the empty text is below the header and not at the bottom of the page.

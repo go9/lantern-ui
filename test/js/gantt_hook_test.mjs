@@ -128,6 +128,16 @@ test("a patch keeps the window, and the end of what is loaded asks for more once
     assert.deepEqual(pushEvent, [{ event: "load", payload: { from: iso(31), to: iso(61) } }])
   }))
 
+test("the window stays in time when the first rows say where the history starts", () =>
+  gantt(({ hook, el, hours }) => {
+    const root = el ?? hook.el
+    const [a, s] = hours()
+    root.dataset.epoch = EPOCH + 10 * HOUR
+    root.dataset.now = NOW - 10 * HOUR
+    hook.updated()
+    assert.deepEqual(hours(), [a - 10, s])
+  }))
+
 test("the map is a slider: arrows, Home and End", () =>
   gantt(({ $, hours }) => {
     const map = $(".lui-gantt-map")

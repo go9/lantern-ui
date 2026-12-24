@@ -22,7 +22,7 @@ export const LanternBoard = {
     sections.forEach((section, i) => {
       const button = this.nav.children[i] ?? this.nav.appendChild(Object.assign(document.createElement("button"), { type: "button" }))
       const texts = [section.querySelector("h3"), section.querySelector('header > [data-part="count"]')].map((el) => el?.textContent.trim())
-      button.replaceChildren(texts[0], ...(texts[1] ? [" ", Object.assign(document.createElement("span"), { textContent: texts[1] })] : []))
+      button.replaceChildren(texts[0], ...(texts[1] != null ? [" ", Object.assign(document.createElement("span"), { textContent: texts[1] })] : []))
     })
     this.mark()
   },
