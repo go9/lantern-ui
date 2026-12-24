@@ -64,6 +64,7 @@ test("a row that begins with tall pictures opens at the second, once it can be s
   const row = $(".lui-gallery-row")
   look() // in a closed tab: no width yet
   assert.equal(row.scrollLeft, 0)
+  swipe(row, 5) // the browser snaps to the first one by itself
   Object.defineProperty(row, "clientWidth", { value: 100 })
   look()
   assert.deepEqual([row.scrollLeft, current(), front(), look], [100, 1, 1, null])
