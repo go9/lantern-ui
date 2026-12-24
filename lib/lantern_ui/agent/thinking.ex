@@ -7,6 +7,7 @@ defmodule LanternUI.Agent.Thinking do
 
   import LanternUI.Agent.Text, only: [shimmer: 1]
   import LanternUI.Components.Icon
+  import LanternUI.Components.RelativeTime
 
   alias LanternUI.Agent.Parts
   alias LanternUI.Class
@@ -26,6 +27,19 @@ defmodule LanternUI.Agent.Thinking do
 
   The last step is the one it works on, and the others are done. A step's own `state` says
   otherwise: `failed`, or `working` when several run at once.
+
+  In a chat one line is enough for all the work. Keep it folded, let the `label` say what goes on
+  now, and give it a clock. Afterwards the steps, their times and the cost are one press away:
+
+      <.thinking
+        open={false}
+        state={@run.state}
+        label={if @run.finished_at, do: "Worked for", else: @run.now}
+        started_at={@run.started_at}
+        finished_at={@run.finished_at}
+      >
+        <:step :for={step <- @run.steps} detail={step.took}>{step.title}</:step>
+      </.thinking>
 
   `reasoning` is for sentences. `search` lists the pages that were read:
 
@@ -68,6 +82,16 @@ defmodule LanternUI.Agent.Thinking do
     doc: "What goes on, or what was done. Screen readers hear it when it changes."
   )
 
+  attr(:started_at, :any,
+    default: nil,
+    doc: "Shows how long it takes since then, such as `1m 5s`. A `DateTime`, or as Ecto gives it."
+  )
+
+  attr(:finished_at, :any,
+    default: nil,
+    doc: "Stops the time. Without it no time shows once it is `done`."
+  )
+
   attr(:query, :string, default: nil, doc: "What was searched for, above the steps.")
 
   attr(:more, :integer,
@@ -107,6 +131,7 @@ defmodule LanternUI.Agent.Thinking do
       |> Shared.put_id(assigns.id, "thinking")
       |> assign(:variant, assigns.variant || "steps")
       |> assign(:working?, working?)
+      |> assign(:timed?, assigns.started_at && (working? || assigns.finished_at))
       |> assign(:open?, if(is_nil(assigns.open), do: working?, else: assigns.open))
       |> assign(
         :label,
@@ -137,10 +162,20 @@ defmodule LanternUI.Agent.Thinking do
         </span>
         <.shimmer :if={@working?}>{@label}</.shimmer>
         <span :if={!@working?} class="lui-agent-thinking-label">{@label}</span>
+        <.relative_time
+          :if={@timed?}
+          id={"#{@id}-timer"}
+          class="lui-agent-timer"
+          datetime={@started_at}
+          until={@finished_at}
+          format="elapsed"
+          aria-hidden={@working? && "true"}
+        />
         <.icon name="chevron-down" />
       </button>
       <%!-- A status inside a button is not announced. --%>
-      <span class="lui-sr-only" role="status">{@label}</span>
+      <span class="lui-sr-only" role="status" phx-no-format>{@label}<%= if @timed? && !@working? do %> <.relative_time
+        id={"#{@id}-took"} datetime={@started_at} until={@finished_at} format="elapsed" /><% end %></span>
       <Parts.reveal id={"#{@id}-steps"} open={@open?}>
         <p :if={@query} class="lui-agent-thinking-query"><.icon name="magnifying-glass" />{@query}</p>
         <ul role="list" aria-label={Shared.translate("Steps")}>
