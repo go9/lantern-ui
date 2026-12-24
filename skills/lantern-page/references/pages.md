@@ -9,7 +9,7 @@
 | settings | `mix lantern.gen.page settings Settings` | `settings_page`, `settings_form`, `danger_zone` |
 | numbers over time | `mix lantern.gen.page dashboard Overview` | `stat_grid`, `chart_card`, `time_series_chart` |
 | a form for one record | recipe "Form page" | `page_container`, `form_group`, `input`, `form_actions` |
-| one long text with settings and versions | recipe "Editor page" | `detail_layout` with `:rail`, `textarea`, `list_rows` |
+| one long text with settings and versions | recipe "Editor page" | `detail_layout` with `:rail`, `textarea`, `navlist` |
 | a log of requests, calls or events | recipe "Request log" | `data_table fill`, `side_panel`, `log_view` |
 | a list beside the open item | recipe "Three-column inbox" | `list_row`, `side_panel` |
 | a conversation | recipe "Conversation thread" | `message_scroller`, `message`, `textarea` |
