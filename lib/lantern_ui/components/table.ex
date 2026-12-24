@@ -270,6 +270,12 @@ defmodule LanternUI.Components.Table do
       doc: "The cell on top where the row is stacked. Default: the first one."
     )
 
+    attr(:actions, :boolean,
+      doc:
+        "Buttons and links that do something. Where the row is stacked they are at the end of its " <>
+          "first line. A button or menu in the last cell is there by itself."
+    )
+
     attr(:hide_below, :string,
       values: ~w(sm md lg),
       doc: "Not in a table narrower than 40, 48 or 64rem. Give its title the same."
@@ -317,6 +323,7 @@ defmodule LanternUI.Components.Table do
         }
         role="cell"
         data-main={index == @main}
+        data-actions={cell[:actions]}
         data-label={cell[:label]}
         data-hide-below={cell[:hide_below]}
         colspan={cell[:colspan]}
