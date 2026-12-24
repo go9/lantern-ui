@@ -57,7 +57,8 @@ function onListNavKey(e) {
 
 function initList(list) {
   const items = listItems(list)
-  const current = items.find((item) => item.tabIndex === 0) || items[0]
+  const current =
+    items.find((item) => item === list.ownerDocument.activeElement) || items.find((item) => item.tabIndex === 0) || items[0]
   for (const item of items) item.tabIndex = item === current ? 0 : -1
 }
 

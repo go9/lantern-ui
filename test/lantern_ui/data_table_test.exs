@@ -1013,6 +1013,8 @@ defmodule LanternUI.DataTableTest do
         assert name =~ "Ada"
         assert Floki.find(doc, "[data-row-click], [tabindex='0'][data-lantern-list-item]") == []
         assert Floki.find(doc, "[phx-hook=LanternRowClick]") == []
+        # Arrow keys put the focus on a row, and a patch may not take that away.
+        assert Floki.attribute(doc, "[data-lantern-list-item]", "tabindex") == ["-1", "-1"]
       end
     end
 

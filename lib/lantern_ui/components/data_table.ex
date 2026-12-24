@@ -1098,7 +1098,7 @@ defmodule LanternUI.Components.DataTable do
         data-depth={@tree && @tree[id(row, @row_id)].depth}
         data-row={@tree && id(row, @row_id)}
         hidden={@tree && @tree[id(row, @row_id)].hidden?}
-        tabindex={command(row, @row_navigate, @row_patch, @row_click) && "0"}
+        tabindex={tabindex(row, @row_navigate, @row_patch, @row_click)}
       >
         <td :if={@row_toggle} class="lui-td lui-td-toggle">
           <button
@@ -1183,7 +1183,7 @@ defmodule LanternUI.Components.DataTable do
       aria-current={mark(at, row, @marks).current? && "true"}
       data-lantern-list-item={linked?(row, @row_navigate, @row_patch, @row_click)}
       data-row-click={command(row, @row_navigate, @row_patch, @row_click)}
-      tabindex={command(row, @row_navigate, @row_patch, @row_click) && "0"}
+      tabindex={tabindex(row, @row_navigate, @row_patch, @row_click)}
     >
       <.row_check
         :if={@checkboxes?}
@@ -1455,6 +1455,16 @@ defmodule LanternUI.Components.DataTable do
   defp linked?(_row, nil, nil, nil), do: false
   defp linked?(row, nil, nil, click), do: !!call(click, row)
   defp linked?(row, navigate, patch, _click), do: !!link(row, navigate, patch)
+
+  # `data-lantern-list-nav` moves the focus from row to row. A row without a tabindex of its own
+  # would lose it when a patch takes away the one from the browser.
+  defp tabindex(row, navigate, patch, click) do
+    cond do
+      command(row, navigate, patch, click) -> "0"
+      linked?(row, navigate, patch, click) -> "-1"
+      true -> nil
+    end
+  end
 
   defp current?(_row, %{current_id: nil}), do: false
   defp current?(row, a), do: to_string(id(row, a.row_id)) == to_string(a.current_id)
