@@ -6,6 +6,7 @@ defmodule LanternUI.Agent.Parts do
   alias LanternUI.Class
   alias LanternUI.Components.Button
   alias LanternUI.Components.Icon
+  alias LanternUI.Components.RelativeTime
   alias LanternUI.Components.Tabs
   alias LanternUI.Shared
   alias Phoenix.LiveView.JS
@@ -22,7 +23,7 @@ defmodule LanternUI.Agent.Parts do
   attr(:format, :string,
     default: "tenths",
     values: ~w(tenths clock recording),
-    doc: "`3.4s`, `1:05` or `01:05`."
+    doc: "`3.4s`, `1:05` or `01:05`. After an hour `1h 4m` or `1:04:05`, after a day `2d 3h`."
   )
 
   attr(:class, :any, default: nil)
@@ -58,7 +59,7 @@ defmodule LanternUI.Agent.Parts do
     """
   end
 
-  @doc "The time between two moments, as `1:05`."
+  @doc "The time between two moments, as `1:05` or `1:04:05`."
   def took(from, to), do: to |> DateTime.diff(from, :millisecond) |> max(0) |> clock("clock")
 
   @doc "Milliseconds since `time`, or 0 without one."
@@ -66,11 +67,17 @@ defmodule LanternUI.Agent.Parts do
   def since(time), do: max(DateTime.diff(DateTime.utc_now(), time, :millisecond), 0)
 
   @doc "Milliseconds as `timer/1` writes them."
+  def clock(ms, "tenths") when ms >= 3_600_000, do: ms |> div(1000) |> RelativeTime.elapsed()
+  def clock(ms, _format) when ms >= 86_400_000, do: ms |> div(1000) |> RelativeTime.elapsed()
   def clock(ms, "recording"), do: ms |> clock("clock") |> String.pad_leading(5, "0")
 
   def clock(ms, "clock") do
     seconds = div(ms, 1000)
-    "#{div(seconds, 60)}:#{seconds |> rem(60) |> to_string() |> String.pad_leading(2, "0")}"
+    minutes = div(seconds, 60)
+
+    if minutes < 60,
+      do: "#{minutes}:#{two(seconds)}",
+      else: "#{div(minutes, 60)}:#{two(minutes)}:#{two(seconds)}"
   end
 
   def clock(ms, "tenths") do
@@ -78,6 +85,8 @@ defmodule LanternUI.Agent.Parts do
     seconds = "#{tenths |> rem(600) |> div(10)}.#{rem(tenths, 10)}s"
     if tenths < 600, do: seconds, else: "#{div(tenths, 600)}m #{seconds}"
   end
+
+  defp two(n), do: n |> rem(60) |> to_string() |> String.pad_leading(2, "0")
 
   @doc """
   Content that folds open and shut, and whose height glides when the content changes. A

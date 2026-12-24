@@ -15,7 +15,7 @@ defmodule LanternUI.Agent.Chat do
 
   @doc """
   A card with a fixed height. The conversation scrolls, and follows new messages while the
-  person is at its end. Give it another height with `class`.
+  person is at its end. It is as wide as its place. Give it another height with `class`.
 
       <.chat label="Sales assistant" streaming={@answering}>
         <:tab active={@topic == "sales"} on_click={JS.push("topic", value: %{to: "sales"})}>Sales</:tab>
