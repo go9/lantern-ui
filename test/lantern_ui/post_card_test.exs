@@ -19,9 +19,8 @@ defmodule LanternUI.PostCardTest do
           date={~D[2026-03-04]}
           author="Ada Lovelace"
           tags={["queues", "postgres"]}
-        >
-          Each invoice is a job now.
-        </PostCard.post_card>
+          summary="Each invoice is a job now."
+        />
         """
       end)
 
@@ -91,6 +90,7 @@ defmodule LanternUI.PostCardTest do
           date="not a date"
           tags={nil}
           heading={nil}
+          summary={nil}
         />
         """
       end)
