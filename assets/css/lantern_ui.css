@@ -5496,10 +5496,12 @@ a.lui-tree-label::after { content: ""; position: absolute; inset: 0; }
 }
 
 /* ── Picture wall ── */
-.lui-picture-wall { position: relative; isolation: isolate; overflow: hidden; }
-.lui-picture-wall-plane { position: absolute; inset: 50% auto auto 50%; display: grid; gap: var(--lantern-space-md); translate: -50% -50%; rotate: -8deg; }
+.lui-picture-wall { position: relative; isolation: isolate; overflow: hidden; container-type: inline-size; }
+/* It reaches past both sides, for the corners the turn would leave empty. */
+.lui-picture-wall-plane { position: absolute; inset: 0 -4rem; display: grid; align-content: center; justify-items: start; gap: var(--lantern-space-md); rotate: -8deg; }
 .lui-picture-wall-plane > div { display: flex; width: max-content; }
-.lui-picture-wall-plane img { width: 15rem; aspect-ratio: 16 / 10; margin-inline-end: var(--lantern-space-md); object-fit: cover; border-radius: var(--lantern-radius); background: var(--lantern-surface-sunken); }
+/* Half a row is six pictures, and always wider than the wall: no hole before it starts over. */
+.lui-picture-wall-plane img { width: max(15rem, 21cqi); aspect-ratio: 16 / 10; margin-inline-end: var(--lantern-space-md); object-fit: cover; border-radius: var(--lantern-radius); background: var(--lantern-surface-sunken); }
 .lui-picture-wall > .lui-btn { position: absolute; inset: auto var(--lantern-space-sm) var(--lantern-space-sm) auto; }
 @media (prefers-reduced-motion: no-preference) {
   .lui-picture-wall-plane > div { animation: lui-picture-wall 70s linear infinite; }
@@ -5670,6 +5672,17 @@ a.lui-tree-label::after { content: ""; position: absolute; inset: 0; }
 .lui-post-card-tags { display: flex; flex-wrap: wrap; gap: 0 0.3em; min-width: 0; max-width: 100%; margin: 0; padding: 0; list-style: none; }
 .lui-post-card-tags > li { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lui-post-card-tags > li:not(:last-child)::after { content: ","; content: "," / ""; }
+@media (min-width: 64rem) {
+  .lui-post-card[data-wide] { display: grid; grid-template-columns: 9rem minmax(0, 1fr) 13rem; grid-auto-flow: dense; align-items: baseline; gap: var(--lantern-space-xs) var(--lantern-space-lg); }
+  .lui-post-card[data-wide] > :is(.lui-post-card-title, .lui-post-card-summary) { grid-column: 2; max-width: 44rem; }
+  .lui-post-card[data-wide] > .lui-post-card-label { grid-area: 1 / 3; }
+  .lui-post-card[data-wide] > .lui-post-card-byline { display: contents; }
+  .lui-post-card[data-wide] > .lui-post-card-byline > * { grid-area: 2 / 1; font-size: var(--lantern-text-sm); }
+  .lui-post-card[data-wide] > .lui-post-card-byline > .lui-avatar { display: none; }
+  .lui-post-card[data-wide] > .lui-post-card-byline > time { grid-area: 1 / 1; }
+  .lui-post-card[data-wide] > .lui-post-card-byline > ul { grid-area: 2 / 3; }
+  .lui-post-card[data-wide] > .lui-post-card-byline :is(time, li)::before { content: none !important; }
+}
 
 /* no iOS zoom on focus */
 @media (pointer: coarse) {
