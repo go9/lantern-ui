@@ -14,13 +14,11 @@ Prime directive: reuse a LanternUI component when one exists. Keep genuinely app
 
 ## 1. Wire dependency
 
-Prefer released Hex version. When testing unreleased main, use reproducible full SHA:
+Add the release on Hex to `mix.exs`:
 
 ```elixir
-{:lantern_ui, git: "https://github.com/go9/lantern-ui.git", ref: "<40-char-sha>"}
+{:lantern_ui, "~> 0.13"}
 ```
-
-If dependency is pinned in `mix.exs`, update pin there before `mix deps.get`; editing `mix.lock` alone is temporary.
 
 Import from application web module:
 
@@ -78,7 +76,7 @@ Use Lantern semantic tokens and `lui-*` component styles. Do not bulk-delete leg
 
 1. Search LanternUI components and registry.
 2. If concept is reusable, add it to LanternUI with tests and release note.
-3. Consume released version or pinned commit.
+3. Consume the released version.
 4. If concept is app-specific, keep it local and state why.
 
 No temporary reusable hand-roll.
