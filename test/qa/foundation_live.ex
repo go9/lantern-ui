@@ -57,7 +57,9 @@ defmodule LanternUI.QA.FoundationLive do
        tick: 0,
        form: %{},
        results: ["Alpha", "Beta"],
-       other?: false
+       other?: false,
+       chats: 8,
+       chat: "8"
      )}
   end
 
@@ -67,6 +69,11 @@ defmodule LanternUI.QA.FoundationLive do
   def handle_event("controlled", %{"value" => value}, socket),
     do:
       {:noreply, if(socket.assigns.accept, do: assign(socket, :controlled, value), else: socket)}
+
+  def handle_event("chat", %{"tab" => tab}, socket), do: {:noreply, assign(socket, :chat, tab)}
+
+  def handle_event("chats", %{"count" => count}, socket),
+    do: {:noreply, assign(socket, :chats, String.to_integer(count))}
 
   def handle_event("change", params, socket), do: {:noreply, assign(socket, :form, params)}
 
@@ -205,6 +212,14 @@ defmodule LanternUI.QA.FoundationLive do
     </.radio>
     <.slider id="slider" name="slider" value={if @other?, do: 70, else: 20} />
     <.slider id="free-slider" name="free" value={20} label={"Free #{@tick}"} />
+    <div id="chats-box">
+      <.tabs_list id="chats" size="sm" active_tab={@chat} aria-label="Open chats">
+        <:tab :for={n <- 1..@chats} name={to_string(n)} phx-click="chat" on_close="close">
+          <span>{n}. A chat with a long name</span>
+        </:tab>
+      </.tabs_list>
+    </div>
+    <button :for={n <- [5, 7, 8]} id={"chats-#{n}"} phx-click="chats" phx-value-count={n}>{n}</button>
     <.tabs_list id="tabs" active_tab={if @other?, do: "b", else: "a"} controlled>
       <:tab name="a">A</:tab>
       <:tab name="b">B</:tab>

@@ -12,6 +12,7 @@
 
 import { computePosition, flip, offset, shift, size, autoUpdate } from "@floating-ui/dom"
 import { claimEscape, enterLayer, isComposing, leaveLayer, raiseToasts, topLayer, FLOATING } from "./layer.js"
+import { showOpenTab } from "./show_open_tab.js"
 import { installBehaviours } from "./behaviours.js"
 import { lazyHook, send } from "./lazy.js"
 import { LanternSecretDialog } from "./hooks/secret_dialog.js"
@@ -2568,6 +2569,13 @@ const LanternTabsLegacy = {
   mounted() {
     this.onKey = (event) => this.onKeydown(event)
     this.el.addEventListener("keydown", this.onKey)
+    this.updated()
+  },
+
+  updated() {
+    if (this.shown === this.el.dataset.activeTab) return
+    this.shown = this.el.dataset.activeTab
+    showOpenTab(this.el)
   },
 
   destroyed() {

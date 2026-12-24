@@ -1,0 +1,1 @@
+function r(t){let o=[...t.querySelectorAll("[data-value]")].find(a=>a.dataset.value===t.dataset.activeTab);if(!o||t.scrollWidth<=t.clientWidth)return;let[e,n]=[t.getBoundingClientRect(),o.getBoundingClientRect()];n.left>=e.left+40&&n.right<=e.right-40||(t.scrollLeft+=n.left-e.left-(e.width-n.width)/2)}export{r as a};

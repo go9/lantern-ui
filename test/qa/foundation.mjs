@@ -159,6 +159,44 @@ check("scope: a radio, a slider, accordion, tabs and pager follow the server", a
   assert.deepEqual(state, { radio: true, slider: "70", accordion: ["false", "true"], tabs: ["false", "true"], pager: "3" })
 })
 
+check("tabs: names get shorter before the row scrolls, and the open one is always in sight", async (page) => {
+  // What of the open tab is out of the row or under its fade, and whether there is more to see.
+  const row = () => page.$eval("#chats", (el) => {
+    const [list, tab] = [el, el.querySelector('[aria-selected="true"]')].map((e) => e.getBoundingClientRect())
+    const more = el.scrollWidth - el.clientWidth
+    const [left, right] = [el.scrollLeft > 0 ? 40 : 0, el.scrollLeft < more - 1 ? 40 : 0]
+    // A row that scrolls fades where there is more, and only then.
+    const style = getComputedStyle(el), fade = parseFloat(style.getPropertyValue("--lui-fade-start")) + parseFloat(style.getPropertyValue("--lui-fade-end")) > 1
+    return { more: more > 0, fade, hidden: Math.max(0, Math.round(list.left + left - tab.left), Math.round(tab.right - list.right + right)) }
+  })
+  // On the body, as a patch takes a style from the elements of the page.
+  const narrow = (width) => page.evaluate((width) => {
+    const box = document.querySelector("#chats-box")
+    document.body.style.width = `${document.body.offsetWidth + width - box.offsetWidth}px`
+    if (box.offsetWidth !== width) throw new Error(`${box.offsetWidth}px`)
+  }, width)
+  for (const [width, count, more] of [[497, 8, true], [497, 5, false], [390, 5, true], [390, 8, true]]) {
+    await narrow(width)
+    await page.evaluate((count) => document.querySelector(`#chats-${count}`).click(), count)
+    for (const n of [1, 3, count, 4]) {
+      await page.evaluate((n) => document.querySelector(`#chats [data-value="${n}"]`).click(), n)
+      await settle()
+      assert.deepEqual(await row(), { more, fade: more, hidden: 0 }, `tab ${n} of ${count} at ${width}px`)
+    }
+  }
+  // Also when the row gets narrower, and at first when the page opens.
+  await page.evaluate(() => document.querySelector('#chats [data-value="6"]').click())
+  await settle()
+  await narrow(250)
+  await settle()
+  assert.equal((await row()).hidden, 0)
+})
+
+check("tabs: the open one is in sight when the page opens", async (page) => {
+  const [list, tab] = await page.evaluate(() => ["#chats", '#chats [aria-selected="true"]'].map((s) => document.querySelector(s).getBoundingClientRect().right))
+  assert.ok(tab <= list, `${tab} > ${list}`)
+}, { viewport: { width: 390 } })
+
 // A patch from elsewhere: a script click moves no focus and dismisses nothing.
 const patch = async (page) => {
   await page.evaluate(() => document.querySelector("#tick").click())
