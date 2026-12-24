@@ -224,6 +224,7 @@ defmodule LanternUI.ComponentsTest do
                :date_picker,
                :datetime_field,
                :description_list,
+               :diagram,
                :diff_viewer,
                :dropdown,
                :editable,
