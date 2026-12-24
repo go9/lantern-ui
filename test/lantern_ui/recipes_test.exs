@@ -206,11 +206,10 @@ defmodule LanternUI.RecipesTest do
     assert [button] = Floki.find(doc, "#template-form [data-variant=solid]")
     assert Floki.text(button) =~ "Use version 1"
 
-    # It asks only when there is something to lose.
-    assert [_] = Floki.attribute(button, "data-confirm")
-    form = Phoenix.Component.to_form(%{"text" => "Saved"}, as: :template)
-    doc = render_with(:editor_page, version: old, versions: versions, template_form: form)
-    assert Floki.find(doc, "[data-confirm]") == []
+    # It always asks: Enter in a setting presses this button too, and after a reload only the
+    # browser knows of a text that was not saved.
+    assert [question] = Floki.attribute(button, "data-confirm")
+    assert question =~ "Version 1 replaces"
   end
 
   test "request log keeps the page in the address of a row, and marks the open one" do
