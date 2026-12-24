@@ -34,7 +34,7 @@ defmodule LanternUI.Agent.Thinking do
       <.thinking
         open={false}
         state={@run.state}
-        label={if @run.state == "done", do: "Worked for", else: @run.now}
+        label={if @run.finished_at, do: "Worked for", else: @run.now}
         started_at={@run.started_at}
         finished_at={@run.finished_at}
       >
