@@ -2747,7 +2747,8 @@ A bar that is as full as the value.
 - `min` (:any, default 0) — Number of an empty bar.
 - `optimum` (:any) — The best number.
 - `rest` (:global) — HTML and `phx-*` attributes.
-- `size` (:string, values: sm, md, lg, default "md") — Height of the bar.
+- `shape` (:string, values: bar, ring, default "bar") — A track or a circle.
+- `size` (:string, values: sm, md, lg, default "md") — Height of the bar, or width of the ring (16, 20 and 28 px).
 - `value` (:any, required) — The number to show.
 - `value_text` (:string) — The value in words for screen readers, when the bare number says too little.
 

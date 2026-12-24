@@ -138,6 +138,36 @@ test("focus on the button inside opens the tip", async () => {
   await waitFor(() => component().api.open === true)
 })
 
+test("a tap shows the tip around what a tap does nothing with, and a second one or one elsewhere closes it", async () => {
+  const press = async (target, pointerType) => {
+    const { PointerEvent, MouseEvent, Event } = target.ownerDocument.defaultView
+    const down = new (PointerEvent ?? Event)("pointerdown", { bubbles: true, pointerType })
+    if (down.pointerType !== pointerType) Object.defineProperty(down, "pointerType", { value: pointerType })
+    target.dispatchEvent(down)
+    target.dispatchEvent(new Event("pointerleave", { bubbles: true }))
+    target.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }))
+    await sleep(20)
+  }
+  const plain = mount(fixture().replace("<button>Hover me</button>", "<i>62%</i>"))
+  await sleep()
+  const text = plain.el.querySelector("i")
+  const open = () => plain.component().api.open
+  await press(text, "mouse")
+  assert.equal(open(), false)
+  await press(text, "touch")
+  assert.equal(open(), true)
+  await press(text, "touch")
+  assert.equal(open(), false)
+  await press(text, "touch")
+  await press(plain.el.ownerDocument.body, "touch")
+  assert.equal(open(), false)
+
+  const button = mount(fixture())
+  await sleep()
+  await press(button.el.querySelector("button"), "touch")
+  assert.equal(button.component().api.open, false)
+})
+
 test("Escape closes the tip, and the focus stays on the button", async () => {
   const { el, component } = mount(fixture())
   await sleep()

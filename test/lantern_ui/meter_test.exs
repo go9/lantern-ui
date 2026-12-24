@@ -48,6 +48,32 @@ defmodule LanternUI.MeterTest do
       assert html =~ ~s(style="width: 50.0%")
     end
 
+    test "a ring is as full as the value, and says the same to screen readers" do
+      ring = fn assigns ->
+        fn assigns ->
+          ~H"""
+          <Meter.meter shape="ring" size="sm" max={200} low={160} high={190} optimum={0} {@given} />
+          """
+        end
+        |> render(%{given: assigns})
+        |> Floki.parse_fragment!()
+      end
+
+      for {value, dash, state} <- [
+            {0, "0.0 100", "optimal"},
+            {124, "62.0 100", "optimal"},
+            {170, "85.0 100", "suboptimal"},
+            {500, "100.0 100", "critical"}
+          ] do
+        html = ring.(value: value, value_text: "#{value}k tokens", label: "Context")
+        assert [_] = Floki.find(html, ".lui-meter-ring[role=meter][aria-label=Context]")
+        assert Floki.attribute(html, "circle", "stroke-dasharray") == [dash]
+        assert Floki.attribute(html, "[role=meter]", "data-state") == [state]
+        assert Floki.attribute(html, "[role=meter]", "aria-valuetext") == ["#{value}k tokens"]
+        assert Floki.find(html, ".lui-meter, .lui-meter-fill") == []
+      end
+    end
+
     test "the bar stays in the range, and is empty at the start of it" do
       for {value, fill} <- [{-10, nil}, {0, nil}, {150, "width: 100.0%"}] do
         html =
