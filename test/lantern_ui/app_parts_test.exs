@@ -655,6 +655,12 @@ defmodule LanternUI.AppPartsTest do
     assert Floki.attribute(doc, ".lui-prose", "data-size") == ["md", "sm", "md"]
   end
 
+  test "prose code shows >= as two characters, and a table's header stands out" do
+    css = File.read!("assets/css/lantern_ui.css")
+    assert css =~ ~r/\.lui-prose :where\(code, kbd\) \{[^}]*font-variant-ligatures: none;/
+    assert css =~ ~r/\.lui-prose :where\(th\) \{ font-weight: var\(--lui-weight-strong, 600\);/
+  end
+
   test "suggestions that are still empty have an id for later" do
     doc = doc(fn assigns -> ~H|<.input name="city" suggestions={[]} />| end)
     assert [id] = Floki.attribute(doc, "datalist", "id")
