@@ -119,7 +119,7 @@ defmodule LanternUI.Components.MediaTile do
       </button>
 
       <div
-        :if={@image_src || @inner_block != [] || @empty_text != false}
+        :if={@image_src || @empty_text != false}
         class="lui-media-tile-well"
         style={"--lui-media-tile-aspect: #{@aspect_ratio}"}
       >

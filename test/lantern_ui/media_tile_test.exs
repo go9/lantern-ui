@@ -31,8 +31,21 @@ defmodule LanternUI.MediaTileTest do
   end
 
   test "empty_text false leaves the picture area out, a picture still shows" do
+    assigns = %{}
     assert Floki.find(tile(empty_text: false), ".lui-media-tile-well") == []
     assert [_] = Floki.find(tile(empty_text: false, image_src: "/a.jpg"), ".lui-media-tile-image")
+
+    # A caption makes the inner block non-empty, so it must not bring the area back.
+    doc =
+      rendered_to_string(~H"""
+      <.media_tile empty_text={false}>
+        <:caption>Beacon</:caption>
+      </.media_tile>
+      """)
+      |> Floki.parse_fragment!()
+
+    assert Floki.find(doc, ".lui-media-tile-well") == []
+    assert Floki.text(doc) =~ "Beacon"
   end
 
   test "slots go in their places, and your own picture goes in the well" do
