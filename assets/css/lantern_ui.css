@@ -1055,13 +1055,13 @@ button.lui-breadcrumb-link { cursor: pointer; }
 .lui-appbar-brand img { max-width: 100%; }
 :is(.lui-appbar-brand, .lui-appbar-brand > :not(svg, img), .lui-appbar-header:not(:has(> *)),
   .lui-appbar-header [data-part="trigger"] > *, :is(.lui-appbar-header, .lui-appbar-actions) > button:not(.lui-btn)) {
-  overflow: clip; text-overflow: ellipsis; white-space: nowrap; }
+  overflow-x: clip; text-overflow: ellipsis; white-space: nowrap; }
 .lui-appbar-brand > * { min-width: 0; }
 :is(.lui-appbar-header, .lui-appbar-actions) > * { min-width: 2rem; }
 .lui-appbar :is([data-part="trigger"], [data-part="trigger"] > *) { max-width: 100%; }
 /* Bare text in a flex button has no "…": make those buttons blocks. */
 :is(.lui-appbar-actions, .lui-appbar-header, .lui-appbar [data-part="trigger"]) > .lui-btn:not([data-size="icon"], :has(> span)) {
-  display: block; align-content: center; overflow: clip; text-overflow: ellipsis; }
+  display: block; align-content: center; overflow-x: clip; text-overflow: ellipsis; }
 .lui-appbar .lui-btn > .lui-icon { vertical-align: middle; margin-block: -0.5em; }
 .lui-appbar-brand .lui-icon { color: var(--lantern-accent); font-size: 1.15rem; }
 .lui-appbar-header { flex: 0 9999 auto; display: flex; align-items: center; gap: 0.4rem; min-width: 3rem;
@@ -2240,7 +2240,7 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
 .lui-dt-chip svg { width: 0.8rem; height: 0.8rem; flex: none; color: var(--lantern-fg-muted); }
 .lui-dt-chip:hover { border-color: var(--lantern-ring); background: var(--lantern-surface-hover); }
 .lui-dt-chip:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: 2px; }
-.lui-dt-filterpanel { box-sizing: border-box; width: min(16rem, calc(100vw - 2rem)); max-height: min(38rem, calc(100dvh - 2rem));
+.lui-dt-filterpanel { box-sizing: border-box; width: min(16rem, calc(100vw - 2rem)); max-height: min(38rem, 100dvh - 2rem, var(--available-height, 38rem));
   display: flex; flex-direction: column; gap: 0.55rem; padding: 0.5rem 0.6rem; overflow: auto; }
 .lui-dt-filterpanel-inner { display: flex; flex-direction: column; gap: 0.5rem; }
 .lui-dt-chromerow .lui-btn[data-variant="outline"] { box-shadow: none; }
@@ -2330,6 +2330,10 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
   flex: 1 1 0%;
   min-height: 0;
   overflow-y: auto;
+}
+/* A phone on its side leaves room for two rows: there the page scrolls. */
+@media (max-height: 30rem) {
+  .lui-datatable-fill, .lui-datatable-fill > :is(.lui-table-wrap, .lui-dt-list, .lui-dt-cards) { flex: none; }
 }
 /* Without rows the text is right below the header, not at the bottom of the free height. */
 .lui-datatable-fill:has(> .lui-dt-empty) > :is(.lui-table-wrap, .lui-dt-list, .lui-dt-cards) { flex: none; }
@@ -5848,11 +5852,12 @@ a.lui-tree-label::after { content: ""; position: absolute; inset: 0; }
    half of the usual gap, so that two buttons side by side stay two. ── */
 @media (pointer: coarse) {
   .lui-nav-item, .lui-nav-link, .lui-navlink, .lui-settings-nav-item, .lui-dropdown-item, .lui-select-option, .lui-command-item { min-height: 2.75rem; }
+  .lui-dt-filterpanel .lui-checkbox-row { min-height: 2.75rem; align-items: center; }
   .lui-tabs-list, :is(.lui-field, .lui-select-native-wrap):not(.lui-td *, .lui-dt-chromerow *) :is(.lui-input-wrap, .lui-select-native, .lui-select-toggle, .lui-autocomplete-control) { min-height: 2.75rem; }
   :where(.lui-btn, .lui-breadcrumb-link, .lui-breadcrumb-home, .lui-breadcrumb-switch, .lui-pg, .lui-th-sort, .lui-info-tip-button,
-    .lui-select-toggle, .lui-accordion-trigger, .lui-collapse-btn, .lui-appbar-toggle) { position: relative; }
+    .lui-select-toggle, .lui-accordion-trigger, .lui-collapse-btn, .lui-appbar-toggle, .lui-message-scroller-button, .lui-agent-thinking-toggle, .lui-agent-answer-sources) { position: relative; }
   :is(.lui-btn, .lui-breadcrumb-link, .lui-breadcrumb-home, .lui-breadcrumb-switch, .lui-pg, .lui-th-sort, .lui-info-tip-button,
-    .lui-select-toggle, .lui-accordion-trigger, .lui-collapse-btn, .lui-appbar-toggle)::after { content: ""; position: absolute;
+    .lui-select-toggle, .lui-accordion-trigger, .lui-collapse-btn, .lui-appbar-toggle, .lui-message-scroller-button, .lui-agent-thinking-toggle, .lui-agent-answer-sources)::after { content: ""; position: absolute;
     inset: min(0px, (100% - 2.75rem) / 2) clamp(-0.25rem, (100% - 2.75rem) / 2, 0px); }
 }
 

@@ -63,6 +63,7 @@
 }
 .lui-agent-prompt-box textarea::placeholder { color: var(--lantern-fg-subtle); opacity: 1; }
 .lui-agent-prompt:not([data-size="lg"]) textarea::placeholder { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+@media (pointer: coarse) { .lui-agent-prompt .lui-agent-prompt-box textarea { font-size: 16px; } } /* below that iOS zooms in on focus */
 .lui-agent-prompt-box textarea:disabled { cursor: not-allowed; }
 [data-size="lg"] .lui-agent-prompt-box textarea { min-height: 4.25rem; padding: 0.5rem; }
 /* The hook measures the text here. */
