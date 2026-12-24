@@ -53,7 +53,7 @@ function mount(places = { a: 100, b: 600, c: 1200, d: 1900, e: 1960 }, { hash = 
       Object.defineProperty(document, "scrollingElement", { value: box })
       Object.defineProperties(box, {
         scrollHeight: { value: PAGE }, clientHeight: { value: SCREEN, configurable: true },
-        scrollTop: { get: () => y }, scrollTo: { value: (_x, to) => scroll(to) },
+        scrollTop: { get: () => y }, scrollTo: { value: ({ top, behavior }) => behavior === "instant" && scroll(top) },
       })
       HTMLElement.prototype.getBoundingClientRect = function () { return { top: (tops[this.id] ?? 0) - y } }
       HTMLElement.prototype.scrollIntoView = function () { scroll(tops[this.id]) }

@@ -29,9 +29,9 @@ export const LanternToc = {
       const manual = history.scrollRestoration === "manual"
       // It writes down where people were on the page, in the entry they left.
       const place = this.root ? null : history.state?.scroll
-      if (manual && place != null) this.box.scrollTo(0, place)
-      else if (manual && head) head.scrollIntoView()
-      else if (manual && !location.hash) this.box.scrollTo(0, 0)
+      if (manual && place != null) this.box.scrollTo({ top: place, behavior: "instant" })
+      else if (manual && head) head.scrollIntoView({ behavior: "instant" })
+      else if (manual && !location.hash) this.box.scrollTo({ top: 0, behavior: "instant" })
       this.jump(link, manual && place == null)
     }
     this.onClick = (e) => {
