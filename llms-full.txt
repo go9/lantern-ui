@@ -1835,7 +1835,7 @@ Slots:
 
 Shows `source` as a picture, in a box of the given `aspect_ratio` that is there before it is drawn.
 
-- `aspect_ratio` (:string, default "16/9") — Width by height of the box.
+- `aspect_ratio` (:string, default "16/9") — Width by height of the box, such as `"4/3"` or `"1.5"`.
 - `class` (:any) — Extra classes.
 - `id` (:string) — DOM id.
 - `label` (:string, required) — What it shows, for people who cannot see it.

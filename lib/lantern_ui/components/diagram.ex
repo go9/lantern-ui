@@ -41,6 +41,15 @@ defmodule LanternUI.Components.Diagram do
             noteBkgColor: colors.surface,
             noteBorderColor: colors.border,
             noteTextColor: colors.fg,
+            labelBoxBkgColor: colors.accentSoft,
+            labelBoxBorderColor: colors.accent,
+            labelTextColor: colors.fg,
+            loopTextColor: colors.fg,
+            clusterBkg: colors.surface,
+            clusterBorder: colors.border,
+            edgeLabelBackground: colors.surface,
+            rowOdd: colors.surface,
+            rowEven: colors.accentSoft,
           },
         })
         const { svg } = await mermaid.render(id, source)
@@ -48,6 +57,8 @@ defmodule LanternUI.Components.Diagram do
       })
 
   Keep the `import("mermaid")` inside the function, so pages without a diagram do not load it.
+  These variables cover flow, sequence, class, state and ER diagrams in light and dark; a
+  variable left out takes a colour Mermaid works out, which can be light on a dark page.
   `colors` has `surface`, `fg`, `fgMuted`, `border`, `accent`, `accentSoft` and `accentFg` as
   `#rrggbb`, and `dark` is true on a dark surface. When the theme changes, Lantern calls the
   function again.
@@ -81,15 +92,20 @@ defmodule LanternUI.Components.Diagram do
 
   Here `@post.diagram` holds the text, for example `"flowchart LR\\n  Cart --> Checkout --> Paid"`.
 
-  Choose the `aspect_ratio` near the shape of the drawing: the picture shrinks to fit the box. A wide
-  drawing gets small on a phone; there a chart from top to bottom (`flowchart TD`) reads better.
+  Choose the `aspect_ratio` near the shape of the drawing. The picture shrinks to fit the box,
+  but not below three quarters of its size, so the words stay readable: on a phone a wide drawing
+  scrolls sideways, and its edge fades where there is more. A chart from top to bottom
+  (`flowchart TD`) needs a tall box:
 
       <.diagram aspect_ratio="3/4" label="Sign in" source={@sequence} />
   """
   attr(:source, :string, required: true, doc: "The diagram as text, for example Mermaid.")
   attr(:label, :string, required: true, doc: "What it shows, for people who cannot see it.")
 
-  attr(:aspect_ratio, :string, default: "16/9", doc: "Width by height of the box.")
+  attr(:aspect_ratio, :string,
+    default: "16/9",
+    doc: "Width by height of the box, such as `\"4/3\"` or `\"1.5\"`. Anything else is `16/9`."
+  )
 
   attr(:id, :string, default: nil, doc: "DOM id. Generated when left out.")
   attr(:class, :any, default: nil, doc: "Extra classes.")
@@ -100,6 +116,7 @@ defmodule LanternUI.Components.Diagram do
       assigns
       |> Shared.put_id(assigns.id, "diagram")
       |> assign(:source, assigns.source || "")
+      |> assign(:aspect_ratio, aspect_ratio(assigns.aspect_ratio))
 
     assigns =
       assign(assigns, :hook, String.length(assigns.source) <= @max_length && "LanternDiagram")
@@ -108,7 +125,7 @@ defmodule LanternUI.Components.Diagram do
     <div
       id={@id}
       class={Class.merge(["lui-diagram", @class])}
-      style={"--lui-diagram-aspect: #{@aspect_ratio || "16/9"}"}
+      style={"--lui-diagram-aspect: #{@aspect_ratio}"}
       phx-hook={@hook}
       {@rest}
     >
@@ -119,5 +136,12 @@ defmodule LanternUI.Components.Diagram do
       </div>
     </div>
     """
+  end
+
+  # "16:9" or "wide" would make the box 0 high, and a `;` would end the declaration.
+  defp aspect_ratio(ratio) do
+    parts = String.split(ratio || "", "/")
+    positive? = &match?({n, ""} when n > 0, Float.parse(String.trim(&1)))
+    if length(parts) <= 2 and Enum.all?(parts, positive?), do: ratio, else: "16/9"
   end
 end

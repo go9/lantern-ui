@@ -33,9 +33,9 @@ export function themeOf(el) {
   return { colors, dark, font: style.fontFamily }
 }
 
-// A `blob:` address of the SVG with the size of its viewBox, or null when it is not an SVG.
+// The SVG with the size of its viewBox, as a `blob:` address, or null when it is not an SVG.
 // Mermaid gives `width="100%"`, and an image needs its own size.
-export function svgUrl(svg) {
+export function svgImage(svg) {
   if (typeof svg !== "string") return null
   const doc = new DOMParser().parseFromString(svg, "image/svg+xml")
   const root = doc.documentElement
@@ -45,8 +45,12 @@ export function svgUrl(svg) {
     root.setAttribute("width", width)
     root.setAttribute("height", height)
   }
-  return URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(root)], { type: "image/svg+xml" }))
+  const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(root)], { type: "image/svg+xml" }))
+  return { url, width, height }
 }
+
+// It shrinks to fit its box, but not below this share of its size: then it scrolls.
+export const MIN_SCALE = 0.75
 
 export const LanternDiagram = {
   mounted() {
@@ -57,6 +61,10 @@ export const LanternDiagram = {
     this.media = window.matchMedia?.("(prefers-color-scheme: dark)")
     this.media?.addEventListener?.("change", this.onTheme)
     window.addEventListener("lantern:theme", this.onTheme)
+    this.onScroll = () => this.mark()
+    this.picture().addEventListener("scroll", this.onScroll, { passive: true })
+    this.resized = window.ResizeObserver && new ResizeObserver(this.onScroll)
+    this.resized?.observe(this.picture())
     this.draw()
   },
 
@@ -70,45 +78,78 @@ export const LanternDiagram = {
     const theme = themeOf(this.el)
     const key = JSON.stringify([source, theme])
     if (this.img()) this.img().alt = this.label()
-    if (!render || !source.trim() || key === this.key || this.gone) return
+    if (key === this.key || this.gone) return
     this.key = key
     const run = ++this.runs
-    // An image without an address yet hides the code and keeps the box empty while it draws.
-    if (!this.img()) this.el.querySelector('[data-part="picture"]').append(document.createElement("img"))
+    // The server leaves out `phx-hook` for a text over its limit; a patch can make it that long.
+    if (!render || !source.trim() || !this.el.getAttribute("phx-hook")) return this.show(null)
 
-    let url = null
+    let image = null
     let timer
     try {
       const svg = await Promise.race([
         render(source, { ...theme, id: `${this.el.id}-svg` }),
         new Promise((_, reject) => (timer = setTimeout(reject, TIME_LIMIT))),
       ])
-      url = svgUrl(svg)
+      image = svgImage(svg)
+      // The code, or the picture before, stays until the new one can be seen.
+      if (image) {
+        image.img = document.createElement("img")
+        image.img.src = image.url
+        await image.img.decode?.().catch(() => {})
+      }
     } catch (_) {
       // Shows the code.
     } finally {
       clearTimeout(timer)
     }
-    if (this.gone || run !== this.runs) return url && URL.revokeObjectURL(url)
+    if (this.gone || run !== this.runs) return image && URL.revokeObjectURL(image.url)
+    this.show(image)
+  },
 
-    const img = this.img()
-    if (img?.src) URL.revokeObjectURL(img.src)
-    if (!url) return img?.remove()
+  // Puts in the new picture, or none, which shows the code.
+  show(image) {
+    const old = this.img()
+    if (old) URL.revokeObjectURL(old.src)
+    if (!image) return old?.remove()
+    const { img, width, height } = image
     img.alt = this.label()
-    img.src = url
+    if (width > 0 && height > 0) {
+      img.style.minWidth = `${width * MIN_SCALE}px`
+      img.style.minHeight = `${height * MIN_SCALE}px`
+    }
+    if (old) old.replaceWith(img)
+    else this.picture().append(img)
+    this.mark()
+  },
+
+  // Says which edges hide more of it, for the fade there; when there is more, it can be focused
+  // and scrolled with the arrow keys.
+  mark() {
+    const img = this.img()
+    if (!img) return
+    const { scrollLeft: x, scrollTop: y, scrollWidth, scrollHeight, clientWidth, clientHeight } = this.picture()
+    const more = [x > 1 && "left", x + clientWidth < scrollWidth - 1 && "right", y > 1 && "top", y + clientHeight < scrollHeight - 1 && "bottom"]
+    img.dataset.more = more.filter(Boolean).join(" ")
+    img.tabIndex = scrollWidth > clientWidth || scrollHeight > clientHeight ? 0 : -1
   },
 
   label() {
     return this.el.querySelector('[data-part="source"] .lui-sr-only').textContent
   },
 
+  picture() {
+    return this.el.querySelector('[data-part="picture"]')
+  },
+
   img() {
-    return this.el.querySelector('[data-part="picture"] img')
+    return this.picture().querySelector("img")
   },
 
   destroyed() {
     this.gone = true
     this.observer?.disconnect()
+    this.resized?.disconnect()
     this.media?.removeEventListener?.("change", this.onTheme)
     window.removeEventListener("lantern:theme", this.onTheme)
     const src = this.img()?.src
