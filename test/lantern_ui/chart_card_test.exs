@@ -90,4 +90,11 @@ defmodule LanternUI.ChartCardTest do
     css = File.read!("assets/css/lantern_ui.css")
     assert css =~ ".lui-chart-card .lui-chart-card__title > * { margin: 0; font: inherit; }"
   end
+
+  test "inside prose the table with the chart's data keeps its own margin and lines" do
+    # `.lui-prose :where(table)` sets these three, so the chart has to say them too.
+    css = File.read!("assets/css/lantern_ui.css")
+    assert css =~ ~r/__table table { display: table; [^}]*margin: 0;/
+    assert css =~ ~r/__table :is\(th, td\) { [^}]*border-width: 0 0 1px;/
+  end
 end
