@@ -2668,7 +2668,7 @@ One picture, with what belongs to it.
 
 - `aspect_ratio` (:string, default "5/7") — Width by height of the picture's box.
 - `class` (:any) — Extra classes.
-- `empty` (:string) — Text of a tile without a picture.
+- `empty` (:any) — Text of a tile without a picture.
 - `href` (:string) — Load a page.
 - `id` (:string) — Element id.
 - `image_alt` (:string, default "") — What the picture shows.

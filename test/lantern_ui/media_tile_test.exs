@@ -30,6 +30,11 @@ defmodule LanternUI.MediaTileTest do
     assert Floki.text(tile(empty: "No photo yet")) =~ "No photo yet"
   end
 
+  test "empty false leaves the picture area out, a picture still shows" do
+    assert Floki.find(tile(empty: false), ".lui-media-tile-well") == []
+    assert [_] = Floki.find(tile(empty: false, image_src: "/a.jpg"), ".lui-media-tile-image")
+  end
+
   test "slots go in their places, and your own picture goes in the well" do
     assigns = %{__changed__: nil}
 

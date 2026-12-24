@@ -72,9 +72,9 @@ defmodule LanternUI.Components.MediaTile do
     doc: "Event sent with `%{\"id\" => id, \"selected\" => selected?}`, the new state."
   )
 
-  attr(:empty, :string,
+  attr(:empty, :any,
     default: nil,
-    doc: "Text of a tile without a picture. Without it: `No image`."
+    doc: "Text of a tile without a picture. Without it: `No image`. `false`: no picture area."
   )
 
   attr(:class, :any, default: nil, doc: "Extra classes.")
@@ -118,7 +118,11 @@ defmodule LanternUI.Components.MediaTile do
         <span class="lui-media-tile-checkbox"><Icon.icon :if={@selected} name="check" /></span>
       </button>
 
-      <div class="lui-media-tile-well" style={"--lui-media-tile-aspect: #{@aspect_ratio}"}>
+      <div
+        :if={@image_src || @inner_block != [] || @empty != false}
+        class="lui-media-tile-well"
+        style={"--lui-media-tile-aspect: #{@aspect_ratio}"}
+      >
         <%= if @image_src do %>
           <img
             src={@image_src}
