@@ -7,6 +7,8 @@ defmodule LanternUI.Agent.Thinking do
 
   import LanternUI.Agent.Text, only: [shimmer: 1]
   import LanternUI.Components.Icon
+  import LanternUI.Components.RelativeTime
+  import LanternUI.Components.StatusGlyph, only: [status_glyph: 1]
 
   alias LanternUI.Agent.Parts
   alias LanternUI.Class
@@ -26,6 +28,19 @@ defmodule LanternUI.Agent.Thinking do
 
   The last step is the one it works on, and the others are done. A step's own `state` says
   otherwise: `failed`, or `working` when several run at once.
+
+  In a chat one line is enough for all the work. Keep it folded, let the `label` say what goes on
+  now, and give it a clock. Afterwards the steps, their times and the cost are one press away:
+
+      <.thinking
+        open={false}
+        state={@run.state}
+        label={if @run.finished_at, do: "Worked for", else: @run.now}
+        started_at={@run.started_at}
+        finished_at={@run.finished_at}
+      >
+        <:step :for={step <- @run.steps} detail={step.took}>{step.title}</:step>
+      </.thinking>
 
   `reasoning` is for sentences. `search` lists the pages that were read:
 
@@ -59,13 +74,24 @@ defmodule LanternUI.Agent.Thinking do
 
   attr(:state, :string,
     default: "working",
-    values: ~w(working done),
-    doc: "`working` shimmers, and the last step is under way."
+    values: ~w(working done failed),
+    doc:
+      "`working` shimmers, and the last step is under way. A run whose last step `failed` has failed too."
   )
 
   attr(:label, :string,
     default: nil,
     doc: "What goes on, or what was done. Screen readers hear it when it changes."
+  )
+
+  attr(:started_at, :any,
+    default: nil,
+    doc: "Shows how long it takes since then, such as `1m 5s`. A `DateTime`, or as Ecto gives it."
+  )
+
+  attr(:finished_at, :any,
+    default: nil,
+    doc: "Stops the time. Without it no time shows once it is `done`."
   )
 
   attr(:query, :string, default: nil, doc: "What was searched for, above the steps.")
@@ -82,12 +108,13 @@ defmodule LanternUI.Agent.Thinking do
 
   attr(:class, :any, default: nil, doc: "Extra classes.")
   attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
-  slot(:icon, doc: "Replaces the star before the label.")
+  slot(:icon, doc: "Replaces the sign before the label.")
 
   slot :step, doc: "One step. Its text is what was done." do
     attr(:state, :string,
       values: ~w(working done failed),
-      doc: "Without it the last one is `working` until all is done, and the others are `done`."
+      doc:
+        "Without it the last one is as the whole: `working`, `done` or `failed`. The others are `done`."
     )
 
     attr(:detail, :string, doc: "A file, a site or a result, in grey after the text.")
@@ -100,26 +127,35 @@ defmodule LanternUI.Agent.Thinking do
   end
 
   def thinking(assigns) do
-    working? = assigns.state != "done"
+    working? = assigns.state not in ~w(done failed)
+
+    failed? =
+      !working? and
+        (assigns.state == "failed" or match?(%{state: "failed"}, List.last(assigns.step)))
+
+    last =
+      if working?, do: "working", else: if(assigns.state == "failed", do: "failed", else: "done")
 
     assigns =
       assigns
       |> Shared.put_id(assigns.id, "thinking")
       |> assign(:variant, assigns.variant || "steps")
       |> assign(:working?, working?)
+      |> assign(:sign, if(working?, do: "working", else: if(failed?, do: "failed", else: "done")))
+      |> assign(:timed?, assigns.started_at && (working? || assigns.finished_at))
       |> assign(:open?, if(is_nil(assigns.open), do: working?, else: assigns.open))
       |> assign(
         :label,
         assigns.label || Shared.translate(if(working?, do: "Thinking", else: "Thought"))
       )
-      |> assign(:steps, steps(assigns.step, working?))
+      |> assign(:steps, steps(assigns.step, last))
 
     ~H"""
     <div
       id={@id}
       class={Class.merge(["lui-agent-thinking", @class])}
       data-variant={@variant}
-      data-state={if @working?, do: "working", else: "done"}
+      data-state={@sign}
       {@rest}
     >
       <button
@@ -131,16 +167,25 @@ defmodule LanternUI.Agent.Thinking do
       >
         <span class="lui-agent-thinking-icon" aria-hidden="true">
           {render_slot(@icon)}
-          <svg :if={@icon == []} viewBox="0 0 24 24" fill="currentColor">
-            <path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z" />
-          </svg>
+          <.status_glyph :if={@icon == []} status={@sign} />
         </span>
         <.shimmer :if={@working?}>{@label}</.shimmer>
         <span :if={!@working?} class="lui-agent-thinking-label">{@label}</span>
+        <span :if={@sign == "failed"} class="lui-sr-only">{Shared.translate("Failed")}</span>
+        <.relative_time
+          :if={@timed?}
+          id={"#{@id}-timer"}
+          class="lui-agent-timer"
+          datetime={@started_at}
+          until={@finished_at}
+          format="elapsed"
+          aria-hidden={@working? && "true"}
+        />
         <.icon name="chevron-down" />
       </button>
       <%!-- A status inside a button is not announced. --%>
-      <span class="lui-sr-only" role="status">{@label}</span>
+      <span class="lui-sr-only" role="status" phx-no-format>{@label}<%= if @timed? && !@working? do %> <.relative_time
+        id={"#{@id}-took"} datetime={@started_at} until={@finished_at} format="elapsed" /><% end %><%= if @sign == "failed" do %> {Shared.translate("Failed")}<% end %></span>
       <Parts.reveal id={"#{@id}-steps"} open={@open?}>
         <p :if={@query} class="lui-agent-thinking-query"><.icon name="magnifying-glass" />{@query}</p>
         <ul role="list" aria-label={Shared.translate("Steps")}>
@@ -157,7 +202,7 @@ defmodule LanternUI.Agent.Thinking do
               rel="noreferrer"
               class="lui-agent-step"
             >
-              <.content step={step} index={i} variant={@variant} />
+              <.content step={step} state={state} index={i} variant={@variant} />
             </.link>
             <button
               :if={!step[:href] && step[:on_click]}
@@ -166,10 +211,10 @@ defmodule LanternUI.Agent.Thinking do
               aria-pressed={to_string(step[:selected] || false)}
               phx-click={step[:on_click]}
             >
-              <.content step={step} index={i} variant={@variant} />
+              <.content step={step} state={state} index={i} variant={@variant} />
             </button>
             <div :if={!step[:href] && !step[:on_click]} class="lui-agent-step">
-              <.content step={step} index={i} variant={@variant} />
+              <.content step={step} state={state} index={i} variant={@variant} />
             </div>
           </li>
         </ul>
@@ -181,24 +226,24 @@ defmodule LanternUI.Agent.Thinking do
     """
   end
 
-  defp steps(steps, working?) do
-    last = length(steps) - 1
+  defp steps(steps, last) do
+    count = length(steps)
 
-    for {step, i} <- Enum.with_index(steps) do
-      {step, step[:state] || if(working? and i == last, do: "working", else: "done"), i}
+    for {step, i} <- Enum.with_index(steps, 1) do
+      {step, step[:state] || if(i == count, do: last, else: "done"), i - 1}
     end
   end
 
   attr(:step, :map, required: true)
+  attr(:state, :string, required: true)
   attr(:index, :integer, required: true)
   attr(:variant, :string, required: true)
 
   defp content(assigns) do
     ~H"""
-    <span :if={@step[:state] == "failed"} class="lui-agent-step-mark"><.icon name="x-mark" /></span>
-    <span :if={@variant == "steps" && @step[:state] != "failed"} class="lui-agent-step-mark"><.icon name="check" /></span>
+    <.status_glyph :if={@variant == "steps" || @state == "failed"} status={@state} />
     <span
-      :if={@variant == "search" && @step[:state] != "failed"}
+      :if={@variant == "search" && @state != "failed"}
       class="lui-agent-step-site"
       data-tone={rem(@index, 3)}
     >
@@ -206,7 +251,7 @@ defmodule LanternUI.Agent.Thinking do
       <.icon :if={!@step[:image]} name="globe-alt" />
     </span>
     <span class="lui-agent-step-text">{render_slot(@step)}</span>
-    <span :if={@step[:state] == "failed"} class="lui-sr-only">{Shared.translate("Failed")}</span>
+    <span :if={@state == "failed"} class="lui-sr-only">{Shared.translate("Failed")}</span>
     <span :if={@step[:detail]} class="lui-agent-step-detail">{@step[:detail]}</span>
     <span :if={@step[:added] || @step[:removed]} class="lui-agent-step-lines">
       <ins>+{@step[:added] || 0}</ins> <del>−{@step[:removed] || 0}</del>

@@ -26,6 +26,10 @@ defmodule LanternUI.Agent.StreamingText do
   with the text before, or no text at all, starts it again. Without `streaming` the text is just
   there.
 
+  Its text is 15px, and so is a message. `--lantern-answer-text` sets another size for both:
+
+      :root { --lantern-answer-text: 0.875rem; }
+
   ## Markdown
 
   Turn the Markdown into HTML in your app, for instance with [MDEx](https://hexdocs.pm/mdex):
@@ -59,6 +63,14 @@ defmodule LanternUI.Agent.StreamingText do
           What sells in winter?
         </:follow_up>
       </.streaming_text>
+
+  When the text cites by number, such as `[2]`, give each source its `number`. It takes the place
+  of the icon. Without sources nothing shows:
+
+      <.streaming_text id="answer">
+        <p>{@answer.text}</p>
+        <:source :for={s <- @answer.sources} number={s.number} title={s.file} navigate={s.path} />
+      </.streaming_text>
   """
   attr(:id, :string, default: nil, doc: "Element id. One is generated without it.")
 
@@ -86,12 +98,16 @@ defmodule LanternUI.Agent.StreamingText do
   slot(:inner_block, required: true, doc: "The answer so far.")
 
   slot :source,
-    doc: "A page the answer is based on. Three show their icon, all are in the list." do
+    doc: "A page or a file the answer is based on. Three show their mark, all are in the list." do
     attr(:title, :string, required: true, doc: "Name of the page or the site.")
     attr(:href, :string, doc: "Address of the page. It opens in a new tab.")
     attr(:navigate, :string, doc: "A page of your app instead of `href`.")
     attr(:patch, :string, doc: "As `navigate`, within the same LiveView.")
-    attr(:image, :string, doc: "URL of the site's icon. A globe without it.")
+    attr(:number, :integer, doc: "How the text cites it, such as `2` for `[2]`.")
+
+    attr(:image, :string,
+      doc: "URL of the site's icon. Without it: the `number`, or the first letter of the title."
+    )
   end
 
   slot :follow_up, doc: "Something to ask next." do
@@ -156,7 +172,7 @@ defmodule LanternUI.Agent.StreamingText do
           phx-click={Parts.toggle("#{@id}-sources")}
         >
           <span class="lui-agent-answer-stack" aria-hidden="true">
-            <.site :for={source <- Enum.take(@source, 3)} image={source[:image]} />
+            <.mark :for={source <- Enum.take(@source, 3)} source={source} />
           </span>
           {sources(length(@source))}
         </button>
@@ -165,9 +181,11 @@ defmodule LanternUI.Agent.StreamingText do
         <ul class="lui-agent-answer-list" role="list" aria-label={Shared.translate("Sources")}>
           <li :for={source <- @source}>
             <Parts.source_link from={source}>
-              <.site image={source[:image]} />
+              <.mark source={source} />
               <span class="lui-agent-answer-title">{source.title}</span>
-              <span :if={source[:href]} class="lui-agent-answer-host">{host(source.href)}</span>
+              <span :if={source[:href] && Parts.link_to(source) != []} class="lui-agent-answer-host">{host(
+                source.href
+              )}</span>
             </Parts.source_link>
           </li>
         </ul>
@@ -198,6 +216,23 @@ defmodule LanternUI.Agent.StreamingText do
 
   defp host(nil), do: nil
   defp host(href), do: String.replace_prefix(URI.parse(href).host || href, "www.", "")
+
+  attr(:source, :map, required: true)
+
+  defp mark(assigns) do
+    ~H"""
+    <.site :if={@source[:image] && !@source[:number]} image={@source.image} />
+    <span
+      :if={@source[:number] || !@source[:image]}
+      class="lui-agent-site"
+      data-long={(@source[:number] || 0) > 9}
+      aria-hidden={!@source[:number] && "true"}
+    >{@source[:number] || letter(@source.title)}</span>
+    """
+  end
+
+  # A letter is only a mark: the title is beside it.
+  defp letter(title), do: title |> to_string() |> String.trim() |> String.first() |> to_string()
 
   attr(:image, :string, default: nil)
 

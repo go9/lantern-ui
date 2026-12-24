@@ -11,6 +11,27 @@ defmodule LanternUI.Agent.Parts do
   alias LanternUI.Shared
   alias Phoenix.LiveView.JS
 
+  @doc "Takes an answer back, after the line it left. With an id, so that a patch makes it of no other button."
+  attr(:id, :string, required: true)
+  attr(:label, :string, required: true)
+
+  def undo(assigns) do
+    ~H"""
+    <Button.button
+      id={@id}
+      type="submit"
+      name="action"
+      value="undo"
+      size="sm"
+      variant="ghost"
+      class="lui-agent-btn lui-agent-undo"
+      formnovalidate
+    >
+      {@label}
+    </Button.button>
+    """
+  end
+
   @doc """
   A running clock. The browser counts, so a patch does not move it. `ms` is where it starts,
   see `since/1`. A clock that has stopped is `clock/2`, as text. Screen readers skip a running

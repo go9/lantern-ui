@@ -143,6 +143,18 @@ const answer = (html, streaming = true) => {
   return { ...h, body, status, patch, seen, caret: () => body.querySelector(".lui-agent-answer-caret") }
 }
 
+test("the Tab key gets to code that is wider than the answer, and only to that", () => {
+  const h = answer("<pre>long</pre><pre class='own'>long</pre>", false)
+  const [code, own] = h.body.children
+  assert.equal(code.hasAttribute("tabindex"), false)
+  for (const el of [code, own]) Object.defineProperty(el, "scrollWidth", { value: 500 })
+  h.patch("<pre>long!</pre><pre class='own'>long</pre>", false)
+  h.patch("<pre>longer</pre><pre class='own'>long</pre>", false)
+  assert.equal(code.getAttribute("tabindex"), "0", "it stays after a patch")
+  assert.equal(own.hasAttribute("tabindex"), false)
+  h.unmount()
+})
+
 test("types what arrives word by word, inside the server's elements", () => {
   const h = answer("<p></p>")
   assert.ok(h.caret())

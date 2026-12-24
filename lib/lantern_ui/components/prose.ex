@@ -16,6 +16,18 @@ defmodule LanternUI.Components.Prose do
         <ul><li>Unused</li><li>With the receipt</li></ul>
       </.prose>
 
+  Instructions that people follow one by one can have their numbers on a line. Say so on the
+  list; every other numbered list stays plain:
+
+      <.prose>
+        <ol data-steps>
+          <li><h3>Connect the printer</h3><p>Plug it in and turn it on.</p></li>
+          <li><h3>Print a test page</h3><p>Hold the button for three seconds.</p></li>
+        </ol>
+      </.prose>
+
+  How far something is, is `LanternUI.Components.Steps.steps/1`.
+
   It does not turn Markdown into HTML and does not clean it. Do both before you put the text in
   with `Phoenix.HTML.raw/1`:
 

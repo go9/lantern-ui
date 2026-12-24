@@ -19,7 +19,25 @@ defmodule LanternUI.Components.Meter do
       <.meter value={92} low={60} high={85} optimum={0} label="Disk space in use" />
 
   The bar has no text, so show the number or the state next to it as well.
+
+  With `shape="ring"` it is a small circle, for one more number in a quiet place: how much an
+  agent has in its memory, how many seats are taken. It is grey until the value is not good.
+  A `tooltip` around it has the words, on hover, focus and a tap:
+
+      <.tooltip value="124k of 200k tokens. Over that, the oldest messages are left out.">
+        <.meter
+          shape="ring"
+          value={124}
+          max={200}
+          low={160}
+          high={190}
+          optimum={0}
+          label="Context in use"
+          value_text="124k of 200k tokens"
+        />
+      </.tooltip>
   """
+  attr(:shape, :string, default: "bar", values: ~w(bar ring), doc: "A track or a circle.")
   attr(:value, :any, required: true, doc: "The number to show.")
   attr(:min, :any, default: 0, doc: "Number of an empty bar.")
   attr(:max, :any, default: 100, doc: "Number of a full bar.")
@@ -38,7 +56,12 @@ defmodule LanternUI.Components.Meter do
     doc: "The value in words for screen readers, when the bare number says too little."
   )
 
-  attr(:size, :string, default: "md", values: ~w(sm md lg), doc: "Height of the bar.")
+  attr(:size, :string,
+    default: "md",
+    values: ~w(sm md lg),
+    doc: "Height of the bar, or width of the ring (16, 20 and 28 px)."
+  )
+
   attr(:class, :any, default: nil, doc: "Extra classes.")
   attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
 
@@ -51,7 +74,7 @@ defmodule LanternUI.Components.Meter do
 
     ~H"""
     <div
-      class={Class.merge(["lui-meter", @class])}
+      class={Class.merge([if(@shape == "ring", do: "lui-meter-ring", else: "lui-meter"), @class])}
       role="meter"
       aria-label={@label || Shared.translate("Meter")}
       aria-valuemin={@min}
@@ -62,7 +85,22 @@ defmodule LanternUI.Components.Meter do
       data-state={@state}
       {@rest}
     >
-      <div :if={@percent > 0} class="lui-meter-fill" style={"width: #{@percent}%"}></div>
+      <div
+        :if={@shape != "ring" && @percent > 0}
+        class="lui-meter-fill"
+        style={"width: #{@percent}%"}
+      >
+      </div>
+      <svg
+        :if={@shape == "ring"}
+        viewBox="0 0 16 16"
+        fill="none"
+        stroke-width="2"
+        aria-hidden="true"
+      >
+        <circle cx="8" cy="8" r="6.75" />
+        <circle cx="8" cy="8" r="6.75" pathLength="100" stroke-dasharray={"#{@percent} 100"} />
+      </svg>
     </div>
     """
   end

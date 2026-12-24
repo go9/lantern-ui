@@ -7,6 +7,7 @@ defmodule LanternUI.Agent.TaskPlan do
 
   import LanternUI.Agent.Text, only: [shimmer: 1]
   import LanternUI.Components.Icon
+  import LanternUI.Components.StatusGlyph, only: [status_glyph: 1]
 
   alias LanternUI.Agent.Parts
   alias LanternUI.Class
@@ -138,7 +139,7 @@ defmodule LanternUI.Agent.TaskPlan do
       ></span>
       <div class="lui-agent-plan-fold" data-face="line">
         <button type="button" class="lui-agent-plan-line" aria-expanded="false" data-part="open">
-          <.mark state="done" />
+          <.status_glyph status="done" size="lg" />
           <span>{finished(@took)} · {summary(@done, @total)}</span>
           <.icon name="chevron-down" />
         </button>
@@ -258,8 +259,11 @@ defmodule LanternUI.Agent.TaskPlan do
       aria-current={@step[:state] in ~w(running waiting) && "step"}
     >
       <div class="lui-agent-plan-step">
-        <%!-- Alone in here: what follows a new mark in the same parent is made anew by a patch. --%>
-        <span><.mark id={@id} state={@step[:state] || "todo"} /></span>
+        <.status_glyph
+          status={sign(@step[:state])}
+          size="lg"
+          label={word(@step[:state])}
+        />
         <span class="lui-agent-plan-text">
           <span data-part="title" aria-hidden={@step[:state] == "running" && "true"}>{render_slot(
             @step
@@ -310,32 +314,15 @@ defmodule LanternUI.Agent.TaskPlan do
     """
   end
 
-  attr(:id, :string, default: nil)
-  attr(:state, :string, required: true)
-
-  # Another id makes another element, so that the mark lands anew.
-  defp mark(assigns) do
-    assigns = assign(assigns, :word, @words[assigns.state])
-
-    ~H"""
-    <span id={@id && "#{@id}-#{@state}"} class="lui-agent-plan-mark" data-state={@state}>
-      <.icon :if={@state == "done"} name="check" />
-      <.icon :if={@state == "failed"} name="x-mark" />
-      <svg
-        :if={@state == "waiting"}
-        class="lui-icon"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      >
-        <path d="M12 5v7.5l4.5 2.5" />
-      </svg>
-      <span :if={@id && @word} class="lui-sr-only">{Shared.translate(@word)}</span>
-    </span>
-    """
+  defp word(state) do
+    word = @words[state || "todo"]
+    word && Shared.translate(word)
   end
+
+  defp sign("running"), do: "working"
+  defp sign(state) when state in ~w(skipped stopped), do: "cancelled"
+  defp sign(state) when state in [nil, "todo"], do: "backlog"
+  defp sign(state), do: state
 
   attr(:id, :string, required: true)
 

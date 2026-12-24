@@ -72,6 +72,11 @@ defmodule LanternUI.GeneratedIdTest do
       <section data-case="tilt">
         <.tilt :for={n <- 1..2}>T {n} {@tick}</.tilt>
       </section>
+      <section data-case="save button">
+        <.button saved={@tick > 0}>S {@tick}</.button>
+        <.button saved={false}>Twin</.button>
+        <.button saved={@tick > 0} disabled={@tick > 0} disabled_reason="All is saved">Off</.button>
+      </section>
       <section data-case="toc">
         <.toc label={"H #{@tick}"}>
           <:item for="a">A {@tick}</:item><h2 id="a">A</h2>

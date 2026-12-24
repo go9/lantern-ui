@@ -271,4 +271,11 @@ defmodule LanternUI.ListRowTest do
     assert rows != []
     for [row] <- rows, do: assert(row =~ ~r/^<\.list_row[^>]* id=/)
   end
+
+  test "on a phone the chevron keeps its place when a button goes under the title" do
+    css = File.read!("assets/css/lantern_ui.css")
+
+    assert css =~
+             ~r/lui-list-row-action .lui-btn[^{]*\) > \.lui-list-row-chevron \{ position: absolute/
+  end
 end

@@ -83,7 +83,7 @@ defmodule LanternUI.Agent.StreamingTextTest do
         ~H|<.streaming_text><:source title="P" href="/p" />x</.streaming_text>|
       end)
 
-    assert text(html, ".lui-agent-answer-sources") == "1 source"
+    assert text(html, ".lui-agent-answer-sources") == "P 1 source"
     assert text(html, ".lui-agent-answer-host") == "/p"
   end
 
@@ -144,6 +144,45 @@ defmodule LanternUI.Agent.StreamingTextTest do
 
     assert text(html, "a") == "Scoop"
     assert [_] = Floki.find(html, "svg.lui-agent-site")
+  end
+
+  test "the mark of a source is its number, its icon or the first letter of its title" do
+    html =
+      render(fn assigns ->
+        ~H"""
+        <.streaming_text id="a">
+          x <:source title="Prices.pdf" number={2} image="/i.svg" />
+          <:source title="Site" image="/i.svg" />
+          <:source title=" élan" />
+          <:source title="" />
+        </.streaming_text>
+        """
+      end)
+
+    for list <- [".lui-agent-answer-stack", "#a-sources"] do
+      assert html |> Floki.find("#{list} span.lui-agent-site") |> Enum.map(&Floki.text/1) ==
+               if(list == "#a-sources", do: ["2", "é", ""], else: ["2", "é"])
+
+      assert length(Floki.find(html, "#{list} img")) == 1
+    end
+
+    assert Floki.attribute(html, ".lui-agent-answer-stack", "aria-hidden") == ["true"]
+  end
+
+  test "a long number is marked, and an address that is no link is not shown" do
+    html =
+      render(fn assigns ->
+        ~H"""
+        <.streaming_text id="a">
+          x <:source title="A" number={9} />
+          <:source title="B" number={1234} />
+          <:source title="C" href=" javascript:alert(1)" />
+        </.streaming_text>
+        """
+      end)
+
+    assert text(html, "#a-sources [data-long]") == "1234"
+    assert Floki.find(html, ".lui-agent-answer-host") == []
   end
 
   test "a source or a citation can be a page of the app" do

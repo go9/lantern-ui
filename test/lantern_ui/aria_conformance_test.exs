@@ -247,6 +247,7 @@ defmodule LanternUI.ARIAConformanceTest do
           <Button.button>Publish</Button.button>
           <Button.button size="icon" label="Schedule">x</Button.button>
           <Button.button navigate="/log" disabled>Log</Button.button>
+          <Button.button saved={false} disabled>Save</Button.button>
         </Button.button_group>
         """
       end)
@@ -489,6 +490,7 @@ defmodule LanternUI.ARIAConformanceTest do
       render(fn assigns ->
         ~H"""
         <Form.input id="i" name="i" label="I" description="D" help_text="H" />
+        <Form.input id="six" name="six" type="code" label="C" description="D" errors={["no"]} />
         <Textarea.textarea id="t" name="t" label="T" errors={["no", "still no"]} />
         <Checkbox.checkbox id="c" name="c" label="C" errors={["no"]} />
         <ColorInput.color_input id="k" name="k" label="K" help_text="H" />

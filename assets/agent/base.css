@@ -67,6 +67,9 @@
   --lui-agent-text-3xs: 0.6875rem;
   --lui-agent-text-4xs: 0.65625rem;
 
+  /* What people read: an answer, and the message it answers. For apps to set. */
+  --lantern-answer-text: 0.9375rem;
+
   /* Motion. Almost everything uses the first curve. */
   --lui-agent-ease: cubic-bezier(0.23, 1, 0.32, 1);
   --lui-agent-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);

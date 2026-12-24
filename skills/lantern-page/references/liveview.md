@@ -21,8 +21,8 @@ Treat them as input from a stranger: allow the fields you know, and never `Strin
 ```
 
 - `to_form(changeset, action: :validate)` on change; `input` shows an error once its field was used.
-- `settings_form` has one Save, off until `dirty`. Compute `dirty` on the server: the changeset has changes.
-- After a save that stays on the page, send a toast. After one that leaves it, `put_flash` and `push_navigate`.
+- `settings_form` has one Save, off until `dirty`, which says "Saved" itself. Compute `dirty` on the server: the changeset has changes.
+- After a save that stays on the page, set `saved` of the button, also to false when it failed. After one that leaves it, `put_flash` and `push_navigate`.
 
 ## Without the server
 

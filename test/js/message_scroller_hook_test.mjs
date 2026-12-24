@@ -208,6 +208,22 @@ test("scrolling away disables following and marks the jump button active", () =>
   assert.equal(viewport.scrollTop, scrollTop)
 })
 
+test("a page that takes room right after the scroll is not a reader who left", () => {
+  const { hook, viewport, sizes } = setup()
+  viewport.clientHeight = 700
+  viewport.scrollHeight = 1_600
+  let top = 0 // stops at the end, as in a browser
+  Object.defineProperty(viewport, "scrollTop", { get: () => top, set: (to) => { top = Math.min(to, viewport.scrollHeight - viewport.clientHeight) } })
+  hook.scrollToBottom()
+
+  // The event of that scroll comes when a bar above has already made the view smaller.
+  viewport.clientHeight = 650
+  viewport.dispatchEvent({ type: "scroll", bubbles: false, target: null })
+  assert.equal(hook.following, true)
+  sizes.change()
+  assert.equal(viewport.scrollTop, 950)
+})
+
 test("scrolling back down resumes following", () => {
   const { hook, viewport } = setup()
   viewport.scrollHeight = 900

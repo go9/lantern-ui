@@ -29,8 +29,8 @@
 .lui-agent-thinking-toggle:hover { --lui-agent-shimmer: var(--lantern-fg-muted); background: var(--lui-agent-hover-strong); }
 .lui-agent-thinking-toggle > span:not([aria-hidden]) { overflow: hidden; text-overflow: ellipsis; }
 .lui-agent-thinking-label { animation: lui-agent-fade 350ms ease-out; }
+.lui-agent-thinking-toggle > .lui-agent-timer { flex: none; margin-inline-start: -0.125rem; font-family: inherit; font-weight: 400; }
 .lui-agent-thinking-icon { display: flex; flex: none; color: var(--lui-agent-mark); transition: color 200ms ease; }
-.lui-agent-thinking[data-state="working"] .lui-agent-thinking-icon { color: var(--lantern-fg-muted); }
 .lui-agent-thinking-icon > * { width: 1rem; height: 1rem; }
 .lui-agent-thinking-toggle > .lui-icon { width: 0.75rem; height: 0.75rem; stroke-width: 2.4; color: var(--lui-agent-mark); transition: transform 300ms ease; }
 .lui-agent-thinking-toggle[aria-expanded="true"] > .lui-icon { transform: rotate(180deg); }
@@ -87,20 +87,6 @@ a.lui-agent-step:is(:hover, :focus-visible) > .lui-agent-step-text::after { tran
 /* 4.5:1 on the hover color of the dark theme. */
 .lui-agent-step:hover del { color: color-mix(in oklab, var(--lantern-danger) 80%, var(--lantern-fg)); }
 
-.lui-agent-step-mark { display: grid; place-items: center; flex: none; width: 0.875rem; height: 0.875rem; color: var(--lui-agent-mark); }
-.lui-agent-step-mark .lui-icon { width: 0.9375rem; height: 0.9375rem; stroke-width: 2.3; }
-[data-state="failed"] > * > .lui-agent-step-mark { color: var(--lui-agent-danger); }
-[data-state="working"] > * > .lui-agent-step-mark .lui-icon { display: none; }
-[data-state="working"] > * > .lui-agent-step-mark::before {
-  content: "";
-  box-sizing: border-box;
-  width: 0.75rem;
-  height: 0.75rem;
-  border: 1.5px solid var(--lantern-border-strong);
-  border-top-color: var(--lantern-fg-muted);
-  border-radius: 999px;
-  animation: lui-agent-spin 700ms linear infinite;
-}
 .lui-agent-step-site { display: grid; place-items: center; flex: none; overflow: hidden; width: 0.875rem; height: 0.875rem; border-radius: 999px; background: var(--lui-agent-accent); color: #fff; }
 .lui-agent-step-site[data-tone="1"] { background: var(--lui-agent-warning); }
 .lui-agent-step-site[data-tone="2"] { background: var(--lui-agent-success); }

@@ -136,6 +136,20 @@ test("LanternAgentApproval: the focus goes to the next question, then to the car
     assert.equal(h.document.activeElement, h.el)
   }))
 
+test("LanternAgentApproval: after Undo the person is on the page and with the text they left", () =>
+  drive(LanternAgentApproval, three, async (h) => {
+    h.$("[data-step=on]").click()
+    type(h.$("[name=b]"), "Mint")
+    const pages = h.$(".lui-agent-approval-pages")
+    h.$("section:not([hidden])").focus()
+    h.patch(() => (pages.hidden = true))
+    await sleep(70)
+    assert.equal(h.document.activeElement, h.el)
+    h.patch(() => (pages.hidden = false))
+    assert.equal(shown(h), "c-b")
+    assert.equal(h.$("[name=b]").value, "Mint")
+  }))
+
 test("LanternAgentApproval goes on after a click on a choice, not after an arrow key, and never sends", () =>
   drive(LanternAgentApproval, three, async (h) => {
     let sent = 0
@@ -269,6 +283,21 @@ test("LanternAgentAsk keeps the focus when its buttons give way", () =>
     h.patch((el) => el.querySelector("button").remove())
     await sleep(70)
     assert.equal(h.document.activeElement, h.el)
+  }))
+
+test("LanternAgentAsk takes the focus back from a dialog that gives it to its first control", () =>
+  drive(LanternAgentAsk, `<form tabindex="-1"><button class="lui-agent-go"></button></form>`, async (h) => {
+    const first = h.el.before(h.document.createElement("button")) ?? h.el.previousSibling
+    h.$("button").focus()
+    h.patch((el) => el.querySelector("button").remove())
+    first.focus()
+    await sleep(70)
+    assert.equal(h.document.activeElement, h.el)
+    // But not from a person who went there.
+    first.focus()
+    h.patch()
+    await sleep(70)
+    assert.equal(h.document.activeElement, first)
   }))
 
 test("LanternAgentAsk does not send a secret along with Dismiss", () =>

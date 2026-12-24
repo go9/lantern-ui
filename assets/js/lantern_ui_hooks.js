@@ -640,6 +640,7 @@ export const setDiagramRenderer = (render) => {
 const LanternDiagram = lazyHook(() => import("./hooks/diagram.js").then((m) => ({ ...m.LanternDiagram, renderer: () => diagramRenderer })))
 const LanternCopy = lazyHook(() => import("./hooks/copy_button.js").then((m) => m.LanternCopy))
 const LanternSecret = lazyHook(() => import("./hooks/copy_button.js").then((m) => m.LanternSecret))
+const LanternSidePanel = lazyHook(() => import("./hooks/side_panel.js").then((m) => m.LanternSidePanel))
 const LanternRowTree = lazyHook(() => import("./hooks/row_tree.js").then((m) => m.LanternRowTree))
 const LanternEditable = lazyHook(() => import("./hooks/editable.js").then((m) => m.LanternEditable))
 const LanternConfirm = lazyHook(() => import("./hooks/confirm.js").then((m) => m.LanternConfirm))
@@ -2061,11 +2062,14 @@ const LanternThumbnail = {
 // Moves items within and between lists: see hooks/sortable.js, loaded when a page has a list.
 const LanternSortable = lazyHook(() => import("./hooks/sortable.js").then((m) => m.LanternSortable))
 
-// Follows new lines and copies them: see hooks/log_view.js, loaded for `follow` or `copy`.
 const LanternCarousel = lazyHook(() => import("./hooks/carousel.js").then((m) => m.LanternCarousel))
 const LanternGallery = lazyHook(() => import("./hooks/gallery.js").then((m) => m.LanternGallery))
 const LanternTilt = lazyHook(() => import("./hooks/tilt.js").then((m) => m.LanternTilt))
+const LanternSave = lazyHook(() => import("./hooks/save.js").then((m) => m.LanternSave))
+const LanternCode = lazyHook(() => import("./hooks/code.js").then((m) => m.LanternCode))
 const LanternToc = lazyHook(() => import("./hooks/toc.js").then((m) => m.LanternToc))
+
+// Follows new lines and copies them: see hooks/log_view.js, loaded for `follow` or `copy`.
 const LanternLogView = lazyHook(() => import("./hooks/log_view.js").then((m) => m.LogView))
 
 // APG treeview. Server owns current/expanded (aria-current, aria-expanded,
@@ -2353,6 +2357,7 @@ export const Hooks = {
   LanternRowClick,
   LanternEditable,
   LanternRowTree,
+  LanternSidePanel,
   LanternTheme,
   LanternSortable,
   LanternThumbnail,
@@ -2360,6 +2365,8 @@ export const Hooks = {
   LanternCarousel,
   LanternGallery,
   LanternTilt,
+  LanternSave,
+  LanternCode,
   LanternToc,
   LanternTree,
   LanternMoney,
@@ -2403,6 +2410,7 @@ export {
   LanternRowClick,
   LanternEditable,
   LanternRowTree,
+  LanternSidePanel,
   LanternTheme,
   LanternSortable,
   LanternThumbnail,
@@ -2410,6 +2418,8 @@ export {
   LanternCarousel,
   LanternGallery,
   LanternTilt,
+  LanternSave,
+  LanternCode,
   LanternToc,
   LanternTree,
   LanternMoney,
@@ -2487,7 +2497,8 @@ const LanternMessageScroller = {
     this.scroll = () => {
       this.updateState()
       if (this.atBottom) this.following = true
-      else if (this.following) this.following = false
+      // Where the hook scrolled to is no longer the end when the view got smaller since: no reader left it.
+      else if (this.viewport.scrollTop !== this.top) this.following = false
     }
     this.viewport.addEventListener("scroll", this.scroll)
     this._onRootClick = (event) => {
@@ -2557,6 +2568,7 @@ const LanternMessageScroller = {
   scrollToBottom() {
     this.el.dataset.autoscrolling = "true"
     this.viewport.scrollTop = this.viewport.scrollHeight
+    this.top = this.viewport.scrollTop
     this.updateState()
     if (this.reducedMotion) this.el.removeAttribute("data-autoscrolling")
     else requestAnimationFrame(() => this.el.removeAttribute("data-autoscrolling"))

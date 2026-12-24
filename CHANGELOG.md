@@ -8,8 +8,13 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 - `diagram`: a flow or sequence chart written as text (such as Mermaid), drawn by a renderer the app gives with `setDiagramRenderer`, shown as an image, and as code until then.
+- `breadcrumb`: a `:menu` slot, a small button beside a step that switches it to another one. A menu for a step that is not there raises.
+- Recipes "Editor page" and "Request log".
+- `side_panel`: `on_close`, for a panel that shows the open row of a list. Escape closes it, it takes the focus when it opens, and the row gets it back.
+- `button`: `saved` lets a button that saves say so itself: a ring when it takes longer, then a check mark and "Saved" for two seconds. `settings_form` uses it.
+- `input`: `type="code"` has six boxes for a code from an app or a message. It is one field, so pasting and the phone's suggestion work, and the last digit sends the form.
+- `prose`: `<ol data-steps>` shows the numbers of instructions in circles on a line.
 - `toc`: the headings of a long page beside its text, with a mark where people read. On a phone it is one closed row above the text.
-- `breadcrumb`: a `:menu` slot, a small button beside a step that switches it to another one.
 - `carousel`: a few cards in one row that people scroll sideways, with buttons when there is more than fits. Nothing moves by itself.
 - `gallery`: screenshots one at a time with the next ones standing behind, and each one large on the whole screen. Swipe, arrow keys and a strip of small pictures.
 - `picture_wall`: rows of pictures that drift past each other behind the opening of a page, with a button that stops them.
@@ -18,9 +23,6 @@ All notable changes to this project are documented here. The format follows
 - `post_card`: `wide` lays an entry out as one row: date, title and summary, label and tags.
 - `rise`: content that comes in when people scroll to it. No script.
 - `post_card`: one entry in a list of articles: label, heading link, summary, author and day, tags.
-- `breadcrumb`: a `:menu` slot, a small button beside a step that switches it to another one. A menu for a step that is not there raises.
-- Recipes "Editor page" and "Request log".
-- `side_panel`: `on_close`, for a panel that shows the open row of a list. Escape closes it, it takes the focus when it opens, and the row gets it back.
 - `gantt` and `board_column`: `loading` holds the place of rows or cards while they are read, with the rest of the chart or column already there.
 - `activity_feed` with `follow` starts at its newest line, also before the script is there (in browsers that know `scroll-initial-target`).
 - `skeleton` is seen after 150ms and holds its place before that, so what loads quickly has no flash before it.
@@ -82,8 +84,17 @@ All notable changes to this project are documented here. The format follows
 - `mix lantern.gen.page` writes a page to start from, with a test: a list, a detail page, settings or a dashboard.
 - `mix lantern.inventory` lists the components of your app and those of Lantern in `COMPONENTS.md`, and prints one in full. `--check` is for CI.
 - `mix lantern.lint` finds a title that is there twice, a card in a card, two solid buttons in one view, a form without an `id`, and a click that only shows or hides something.
+- Agent: `prompt_bar`: `size="sm"` is one line whose `:tools` come when people write, for the foot of a chat. What people type is as large as an answer.
+- Agent: a source of `streaming_text` takes a `number`, for a text that cites by `[2]`. A source without an icon shows its number or first letter instead of a globe, and the marks spread out on hover.
+- Agent: `streaming_text`: long source numbers, titles and hosts stay readable, links in an answer have more contrast, and the Tab key reaches wide code in Safari too.
+- `meter`: `shape="ring"`, a small circle that is grey until the value is not good. `tooltip`: around what is no control, a tap shows it too.
+- `status_glyph`: `working` (the only one that moves), `waiting` and `failed`, for what runs by itself, and `size="lg"`.
+- Agent: `thinking` takes `started_at` and `finished_at`, so one folded line can name the work of the moment and say how long it took.
+- Agent: `agent_ask` and `approval_card`: `undo` is a button beside the line that an answer leaves, and a long line wraps.
 
 ### Changed
+- Agent: `thinking`, `task_plan` and `task_row` show their states with `status_glyph`. `thinking` has it in place of the star, with a cross when the run `failed` or its last step did. A `rank` of `task_row` is a ring only until the task starts.
+- Agent: answers and messages in a chat are 15px, set by `--lantern-answer-text`. They were 13px.
 - `button`: `color` shows in every variant. An `outline` or `ghost` `danger` button has red text, and the outline a red border; it looked like a neutral one.
 - `button`: `info` is blue. It used the accent color.
 - `button`: a pressed toggle has a tinted background in every variant. It was only colored text, unreadable on `solid`.
@@ -165,6 +176,16 @@ All notable changes to this project are documented here. The format follows
 - Parts that no app we know of used: badges, glyphs and rails for one product, `icon_button`, `segmented`, `progress_ring`, `property_row`, `resource_list`, `matrix_table`, `topology_svg`, `date_range_popover`, `price_grid`, `inspector`, `scroll_area` and others. `docs/UPGRADING.md` says what to write for each.
 
 ### Fixed
+- `data_table`, `log_line` and `select` show a change of the page's own text inside their slots.
+- Agent: `streaming_text`: a source without an address lined up its mark and its title below each other, and the list of sources had no room around it.
+- `popover` and the `:menu` of a `breadcrumb` keep the focus when something is added in front of them while they are open.
+- `data_table` with `data-lantern-list-nav`: a row that Enter opens keeps the focus, and a row is one Tab stop, not two.
+- `data_table` ignores a filter in the address that is not one, such as `filters[0]=x`. It crashed.
+- `side_panel` after a `data_table` with `fill` takes the place of the table where there is no room for both.
+- `setting` with `disabled`, and every disabled `<fieldset>`: switches, checkboxes, radios, buttons and fields in it look disabled.
+- `log_view` without times and channels has no empty space for them.
+- `page_section`: a long title without spaces wraps.
+- The count in the open tab is dark enough to read (4.49:1 before).
 - `breadcrumb`: a step that is an `:item` slot shows its new text when only the text changes on the server.
 - `copy_button`: a caller can place it with `absolute` or `fixed`. Its own position won before.
 - `alert`: a message with a link or code in it stays one text, instead of a column of its parts.
@@ -217,6 +238,13 @@ All notable changes to this project are documented here. The format follows
 - `media_tile` keeps its picture after a patch, and its buttons can be clicked.
 - `top_shell` fits a narrow screen.
 - `price_cell` and `waterfall`: small text reaches 4.5:1.
+- `list_row`: on a phone a row that opens keeps its chevron beside the title when its button goes under it.
+- `agent_ask`: a question with one line to write has its buttons beside the field where there is room.
+- `tabs`: the name of a tab that closes is no longer cut at the bottom of its letters.
+- `select`: a click on an option with content of its own, shown on the button, always opens the list.
+- `message_scroller`: a transcript that opens stays at its newest message when the page around it takes room at the same moment.
+- `tabs`: a number in a narrow tab stays whole, and the name gets shorter instead.
+- `prompt_bar`: a `select` with `variant="text"` in `tools` shows its arrow.
 
 ## [0.12.0] - 2026-12-22
 

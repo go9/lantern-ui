@@ -52,6 +52,7 @@ A form with one question.
 - `submit_reason` (:string) — Asks for a reason with the main answer: the hint in its field.
 - `title` (:string, required) — The question.
 - `type` (:string, values: approve, yes_no, choice, choices, text, secret, file, default "approve") — How it is answered.
+- `undo` (:string) — Text of a button after the `note` of `done` that takes the answer back, if you can.
 - `upload` ({:struct, Phoenix.LiveView.UploadConfig}) — For `file`: `@uploads.name`.
 - `variant` (:string, values: card, plain, default "card") — `plain` has no card, for inside a row or a panel.
 - `waiting_since` (:any) — A `DateTime`.
@@ -134,6 +135,7 @@ A card with a page for each question.
 - `on_submit` (:any) — Event or `JS` command that gets the answers.
 - `rest` (:global) — HTML and `phx-*` attributes.
 - `submit` (:string) — Text of the button on the last page.
+- `undo` (:string) — Text of a button after `done` that takes the answers back, if you can.
 Slots:
 - `:page` — One question.
   - `id` — Says which question it is, also when the list changes.
@@ -463,7 +465,7 @@ A form with one growing field.
 - `placeholder` (:string) — Shown in the empty field.
 - `ready` (:boolean, default false) — There is something to send without text, for instance what `above` shows.
 - `rest` (:global) — HTML and `phx-*` attributes, `phx-target` among them.
-- `size` (:string, values: md, lg, default "md") — `md` is one line that grows.
+- `size` (:string, values: sm, md, lg, default "md") — `md` is one line that grows.
 - `streaming` (:boolean, default false) — An answer is coming in: nothing is sent, and Stop is there with `on_stop`.
 - `upload` ({:struct, Phoenix.LiveView.UploadConfig}) — Your `@uploads` entry.
 - `value` (:string) — Text to start with.
@@ -728,11 +730,12 @@ Slots:
 - `:follow_up` — Something to ask next.
   - `on_click` — Event or `JS` command that asks it.
 - `:inner_block` (required) — The answer so far.
-- `:source` — A page the answer is based on.
+- `:source` — A page or a file the answer is based on.
   - `title` — Name of the page or the site.
   - `href` — Address of the page.
   - `navigate` — A page of your app instead of `href`.
   - `patch` — As `navigate`, within the same LiveView.
+  - `number` — How the text cites it, such as `2` for `[2]`.
   - `image` — URL of the site's icon.
 
 ### LanternUI.Agent.TaskPlan
@@ -776,14 +779,14 @@ One task.
 - `finished_at` ({:struct, DateTime}) — Stops the clock.
 - `id` (:string) — Element id.
 - `open` (:boolean, default false) — Show the steps, until the person opens or closes them.
-- `rank` (:integer) — The number in the ring.
+- `rank` (:integer) — A number in the place of the sign, until the task starts.
 - `rest` (:global) — HTML and `phx-*` attributes.
 - `started_at` ({:struct, DateTime}) — Shows a clock that runs from here, in UTC.
-- `state` (:string, values: todo, running, retrying, failed, done, default "todo") — `running` turns the ring, the last three have a badge and a pill.
+- `state` (:string, values: todo, running, retrying, failed, done, default "todo") — `running` turns the sign, the last three have a pill.
 Slots:
 - `:end` — At the right: an amount, a link, a button.
 - `:inner_block` (required) — The name of the task.
-- `:lead` — An icon or an avatar in place of the ring.
+- `:lead` — An icon or an avatar in place of the sign.
 - `:meta` — A second line under the name.
 - `:step` — One line of what was done, shown when the row is open.
   - `detail` — A count or a result, at the right.
@@ -840,18 +843,20 @@ Slots:
 Add a step when the agent takes it, and set `state="done"` at the end.
 
 - `class` (:any) — Extra classes.
+- `finished_at` (:any) — Stops the time.
 - `id` (:string) — Element id.
 - `label` (:string) — What goes on, or what was done.
 - `more` (:integer) — How many steps are left out: `+7 more` below the rest.
 - `open` (:boolean) — Show the steps.
 - `query` (:string) — What was searched for, above the steps.
 - `rest` (:global) — HTML and `phx-*` attributes.
-- `state` (:string, values: working, done, default "working") — `working` shimmers, and the last step is under way.
+- `started_at` (:any) — Shows how long it takes since then, such as `1m 5s`.
+- `state` (:string, values: working, done, failed, default "working") — `working` shimmers, and the last step is under way.
 - `variant` (:string, values: steps, reasoning, search, coding, default "steps") — What the steps are: things to do, sentences, web pages, or files and commands.
 Slots:
-- `:icon` — Replaces the star before the label.
+- `:icon` — Replaces the sign before the label.
 - `:step` — One step.
-  - `state` — Without it the last one is `working` until all is done, and the others are `done`.
+  - `state` — Without it the last one is as the whole: `working`, `done` or `failed`.
   - `detail` — A file, a site or a result, in grey after the text.
   - `href` — Makes the step a link.
   - `image` — URL of a site's icon, for `search`.
@@ -1329,6 +1334,7 @@ Runs an action, or follows a link when it has `navigate`, `patch` or `href`.
 - `pressed` (:boolean) — State of a toggle (`aria-pressed`).
 - `rest` (:global) — HTML and `phx-*` attributes for the button or link.
 - `reveal` (:boolean, default false) — Show it only while its parent is hovered or focused.
+- `saved` (:boolean) — Whether the last press was saved.
 - `size` (:string, values: xs, sm, md, lg, xl, icon-xs, icon-sm, icon-md, icon, icon-lg, icon-xl, default "md") — Height: `xs` 24px, `sm` 28px, `md` 32px, `lg` 36px, `xl` 40px, like the inputs.
 - `variant` (:string, values: solid, soft, surface, outline, dashed, ghost, link, default "outline") — How loud it is.
 Slots:
@@ -2193,7 +2199,7 @@ A text field with its label, help and errors.
 - `sublabel` (:string) — Secondary label line under the primary label.
 - `submit` (:string, values: formatted, raw, default "formatted") — `type="money"`: `formatted` posts `"40,000"`; `raw` adds a hidden input so `name` posts `"40000"`.
 - `suggestions` (:list) — Texts to pick from while people type.
-- `type` (:string, default "text") — HTML input type (text, email, hidden, …), `money` for a grouped amount, or `textarea` or `checkbox`.
+- `type` (:string, default "text") — HTML input type (text, email, hidden, …), `money` for a grouped amount, `code` for six digits in boxes, or `textarea` or `checkbox`.
 - `value` (:any) — Current input value.
 Slots:
 - `:inner_prefix` — Affix inside the control, before the input.
@@ -2790,7 +2796,8 @@ A bar that is as full as the value.
 - `min` (:any, default 0) — Number of an empty bar.
 - `optimum` (:any) — The best number.
 - `rest` (:global) — HTML and `phx-*` attributes.
-- `size` (:string, values: sm, md, lg, default "md") — Height of the bar.
+- `shape` (:string, values: bar, ring, default "bar") — A track or a circle.
+- `size` (:string, values: sm, md, lg, default "md") — Height of the bar, or width of the ring (16, 20 and 28 px).
 - `value` (:any, required) — The number to show.
 - `value_text` (:string) — The value in words for screen readers, when the bare number says too little.
 
@@ -3271,7 +3278,7 @@ Slots:
 
 #### `settings_form/1`
 
-A section that is its own form, with one Save that stays off until `dirty`.
+A section that is its own form, with one Save that stays off until `dirty`, and says "Saved" when the answer to a press is no longer `dirty`.
 
 - `class` (:any) — Extra classes merged onto the section.
 - `description` (:string) — One-line description under the title.
@@ -3375,6 +3382,7 @@ The panel.
 
 - `class` (:any) — Extra classes.
 - `id` (:string, required) — Id, also for `aria-controls` of the button.
+- `on_close` ({:struct, Phoenix.LiveView.JS}) — What Escape does.
 - `open` (:boolean, default true) — Set to `false` to hide the panel.
 - `rest` (:global) — `aria-label` first of all, and any HTML or `phx-*` attribute.
 Slots:
@@ -3588,8 +3596,8 @@ The status of a piece of work, as a circle that fills up.
 - `class` (:any) — Extra classes.
 - `label` (:string) — Name for screen readers, when no text says it.
 - `rest` (:global) — Any HTML or `phx-*` attribute.
-- `size` (:string, values: sm, md, default "md") — `sm` is 12px, `md` is 14px.
-- `status` (:string, required, values: backlog, todo, in_progress, done, cancelled) — What to draw.
+- `size` (:string, values: sm, md, lg, default "md") — 12, 14 or 16px.
+- `status` (:string, required, values: backlog, todo, in_progress, working, waiting, done, failed, cancelled) — What to draw.
 
 ### LanternUI.Components.Steps
 
@@ -4644,6 +4652,141 @@ From `docs/recipes.md` (Form page):
       </.form_actions>
     </.form>
   </.page_container>
+</.page_shell>
+```
+
+From `docs/recipes.md` (Editor page):
+
+```heex
+<.page_shell
+  id="template-page"
+  title={@template.name}
+  breadcrumbs={[%{label: "Templates", navigate: "/templates"}]}
+>
+  <.form for={@template_form} id="template-form" phx-change="validate" phx-submit="save">
+    <.detail_layout>
+      <div id="editor" style="scroll-margin-top: 8rem;">
+        <.textarea
+          field={@template_form[:text]}
+          name={@version && "version"}
+          value={@version && @version.text}
+          label={if @version, do: "Version #{@version.number}, only to read", else: "Text"}
+          readonly={@version != nil}
+          draft={if !@version, do: "template-welcome-#{hd(@versions).number}"}
+          rows={16}
+          max_rows={1000}
+        />
+      </div>
+      <:rail>
+        <.page_section id="settings" title="Settings">
+          <.form_group>
+            <.input field={@template_form[:subject]} label="Subject" />
+            <.select
+              field={@template_form[:audience]}
+              label="Send to"
+              options={["New customers", "Everyone"]}
+            />
+          </.form_group>
+          <.button
+            variant="solid"
+            data-confirm={
+              @version && "Version #{@version.number} replaces the text you have now. Go on?"
+            }
+          >
+            {if @version, do: "Use version #{@version.number}", else: "Save"}
+          </.button>
+        </.page_section>
+        <.navlist heading="Versions">
+          <.navlink patch="/templates/welcome#editor" active={!@version}>Your text</.navlink>
+          <.navlink
+            :for={version <- @versions}
+            patch={"/templates/welcome?version=#{version.number}#editor"}
+            active={version == @version}
+          >
+            Version {version.number}
+            <.relative_time datetime={version.saved_at} format="date" />
+          </.navlink>
+        </.navlist>
+      </:rail>
+    </.detail_layout>
+  </.form>
+</.page_shell>
+```
+
+From `docs/recipes.md` (Request log):
+
+```heex
+<.page_shell id="requests-page" title="Requests">
+  <div style="display: flex; gap: 1rem; height: calc(100dvh - 8rem); container-type: inline-size;">
+    <.data_table
+      id="requests"
+      rows={@requests}
+      meta={@meta}
+      path="/requests"
+      fill
+      flush
+      density="compact"
+      search_field={:path}
+      row_patch={@open}
+      current_id={@request && @request.id}
+      data-lantern-list-nav
+    >
+      <:tab label="All" />
+      <:tab label="Failed" count={@failed} filters={[%{field: "failed", value: "true"}]} />
+      <:col :let={request} label="Request" truncate>{request.method} {request.path}</:col>
+      <:col :let={request} label="Status">
+        <.badge color={if request.status < 400, do: "success", else: "danger"}>
+          {request.status}
+        </.badge>
+      </:col>
+      <:col :let={request} label="Duration" numeric hide_below="sm">{request.duration} ms</:col>
+      <:col :let={request} label="Time" numeric>
+        <.relative_time datetime={request.at} format="time" />
+      </:col>
+      <:empty>
+        <.empty_state kind="no_match" title="No requests match">
+          <:action><.button patch="/requests">Clear filters</.button></:action>
+        </.empty_state>
+      </:empty>
+    </.data_table>
+    <.side_panel
+      id="request"
+      open={@params["request"] != nil}
+      on_close={JS.patch(@list_path)}
+      aria-label="Request"
+      style="width: 26rem;"
+    >
+      <.side_panel_section>
+        <.page_section title={
+          if @request,
+            do: "#{@request.method} #{@request.path}",
+            else: "This request is not in the log any more"
+        }>
+          <:actions>
+            <.button
+              size="icon-sm"
+              variant="ghost"
+              label="Close"
+              patch={@list_path}
+            >
+              <.icon name="x-mark" />
+            </.button>
+          </:actions>
+          <.description_list :if={@request} layout="dense">
+            <:item label="Status">{@request.status}</:item>
+            <:item label="Time"><.relative_time datetime={@request.at} format="full" /></:item>
+            <:item label="Duration">{@request.duration} ms</:item>
+            <:item label="Request ID">{@request.id}</:item>
+            <:item label="Key">{@request.key}</:item>
+          </.description_list>
+        </.page_section>
+      </.side_panel_section>
+      <.log_view :if={@request} id={"response-#{@request.id}"} label="Response" wrap copy>
+        <.log_line :for={line <- @request.response} text={line} />
+        <:empty>No content</:empty>
+      </.log_view>
+    </.side_panel>
+  </div>
 </.page_shell>
 ```
 

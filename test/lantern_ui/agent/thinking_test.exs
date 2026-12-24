@@ -47,9 +47,70 @@ defmodule LanternUI.Agent.ThinkingTest do
     assert done |> Floki.find("button .lui-agent-thinking-label") |> Floki.text() == "Thought"
   end
 
+  defp ended(assigns) do
+    ~H"""
+    <Thinking.thinking id="t" state={@state} label="Ran the tests">
+      <:step :for={state <- @steps} state={state}>Step</:step>
+    </Thinking.thinking>
+    """
+  end
+
+  test "a run that failed has no check" do
+    for {state, steps, sign} <- [
+          {"done", ~w(done failed), "failed"},
+          {"failed", ~w(done done), "failed"},
+          {"failed", [], "failed"},
+          # It went wrong on the way and right in the end.
+          {"done", ~w(failed done), "done"},
+          {"working", ~w(done failed), "working"}
+        ] do
+      html = render(&ended/1, %{state: state, steps: steps})
+      assert Floki.attribute(html, "button .lui-status-glyph", "data-value") == [sign]
+      heard = html |> Floki.find("[role=status]") |> Floki.text()
+      assert heard == if(sign == "failed", do: "Ran the tests Failed", else: "Ran the tests")
+    end
+  end
+
+  test "a step without a state is where the run stopped when it is the last" do
+    for {state, sign} <- [{"working", "working"}, {"failed", "failed"}, {"done", "done"}] do
+      html = steps_html(state: state)
+      assert Floki.attribute(html, "li", "data-state") == ["done", sign]
+    end
+  end
+
   test "open overrules the state" do
     refute open?(steps_html(open: false))
     assert open?(steps_html(state: "done", open: true))
+  end
+
+  defp line(assigns) do
+    ~H"""
+    <Thinking.thinking
+      id="t"
+      open={false}
+      state={@state}
+      label={@label}
+      started_at={~U[2026-12-23 12:00:00Z]}
+      finished_at={@finished_at}
+    />
+    """
+  end
+
+  defp line_html(assigns),
+    do: render(&line/1, Enum.into(assigns, %{state: "working", label: "Reads", finished_at: nil}))
+
+  test "it counts while it works, and says how long it took" do
+    assert [_] = Floki.find(line_html([]), "button time")
+    # Not at every second.
+    assert line_html([]) |> Floki.find("[role=status]") |> Floki.text() == "Reads"
+
+    done = line_html(state: "done", label: "Worked for", finished_at: ~N[2026-12-23 12:01:05])
+    assert done |> Floki.find("button time") |> Floki.text() == "1m 5s"
+    assert done |> Floki.find("[role=status]") |> Floki.text() == "Worked for 1m 5s"
+
+    # A clock that goes on after the end would lie.
+    assert Floki.find(line_html(state: "done"), "time") == []
+    assert Floki.find(steps_html([]), "time") == []
   end
 
   test "screen readers hear the label, from outside the button" do
@@ -128,6 +189,9 @@ defmodule LanternUI.Agent.ThinkingTest do
 
     assert ["working", "failed", "done"] =
              html |> Floki.find("li") |> Floki.attribute("data-state")
+
+    assert ["working", "working", "failed", "done"] =
+             html |> Floki.find(".lui-status-glyph") |> Floki.attribute("data-value")
 
     assert spinning(html) == "Reading"
     failed = Floki.find(html, ~s(li[data-state="failed"]))
