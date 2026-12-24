@@ -226,8 +226,7 @@ defmodule LanternUI.Agent.Parts do
   end
 
   # A path or a query, where a colon is only text, or one of a few schemes.
-  defp safe(:href, to) when is_binary(to),
-    do: if(to =~ ~r/\A(https?:|ftps?:|mailto:|tel:|[^:\/?#]*([\/?#]|\z))/, do: to)
+  defp safe(:href, to) when is_binary(to), do: LanternUI.Shared.safe_href(to)
 
   defp safe(_live, to) when is_binary(to),
     do: if(to =~ ~r/\A(https?:|[^:\/?#]*([\/?#]|\z))/, do: to)
