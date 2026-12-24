@@ -4490,7 +4490,7 @@ div.lui-list-fold { position: relative; }
 :is(.lui-sparkline, .lui-time-series-chart__svg) path { vector-effect: non-scaling-stroke; }
 .lui-chart-card { gap: var(--lantern-space-md); overflow-wrap: anywhere; padding: var(--lantern-space-lg); }
 .lui-chart-card__header, .lui-chart-card__actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--lantern-space-sm); }
-.lui-chart-card__title > * { margin: 0; font: inherit; }
+.lui-chart-card .lui-chart-card__title > * { margin: 0; font: inherit; }
 .lui-chart-card__title, .lui-chart-card__footer { color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm); }
 .lui-chart-card__value { font-size: 1.5rem; font-weight: var(--lui-weight-strong, 600); }
 
