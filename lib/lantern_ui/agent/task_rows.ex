@@ -90,7 +90,7 @@ defmodule LanternUI.Agent.TaskRows do
 
   attr(:rank, :integer,
     default: nil,
-    doc: "A number in the place of the sign, until the task is over."
+    doc: "A number in the place of the sign, until the task starts."
   )
 
   attr(:started_at, DateTime,
@@ -124,7 +124,8 @@ defmodule LanternUI.Agent.TaskRows do
       |> assign(:right, assigns.end)
       |> assign(
         :ring?,
-        assigns.rank && assigns.lead == [] && assigns.state not in ~w(retrying failed done)
+        assigns.rank && assigns.lead == [] &&
+          assigns.state not in ~w(running retrying failed done)
       )
 
     ~H"""
@@ -135,7 +136,6 @@ defmodule LanternUI.Agent.TaskRows do
           <span
             :if={@ring?}
             class="lui-agent-task-ring"
-            data-state={@state || "todo"}
             aria-hidden="true"
           >{@rank}</span>
           <.status_glyph :if={@lead == [] && !@ring?} status={sign(@state)} size="lg" />

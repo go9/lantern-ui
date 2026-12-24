@@ -74,8 +74,9 @@ defmodule LanternUI.Agent.Thinking do
 
   attr(:state, :string,
     default: "working",
-    values: ~w(working done),
-    doc: "`working` shimmers, and the last step is under way."
+    values: ~w(working done failed),
+    doc:
+      "`working` shimmers, and the last step is under way. A run whose last step `failed` has failed too."
   )
 
   attr(:label, :string,
@@ -125,13 +126,18 @@ defmodule LanternUI.Agent.Thinking do
   end
 
   def thinking(assigns) do
-    working? = assigns.state != "done"
+    working? = assigns.state not in ~w(done failed)
+
+    failed? =
+      !working? and
+        (assigns.state == "failed" or match?(%{state: "failed"}, List.last(assigns.step)))
 
     assigns =
       assigns
       |> Shared.put_id(assigns.id, "thinking")
       |> assign(:variant, assigns.variant || "steps")
       |> assign(:working?, working?)
+      |> assign(:sign, if(working?, do: "working", else: if(failed?, do: "failed", else: "done")))
       |> assign(:timed?, assigns.started_at && (working? || assigns.finished_at))
       |> assign(:open?, if(is_nil(assigns.open), do: working?, else: assigns.open))
       |> assign(
@@ -145,7 +151,7 @@ defmodule LanternUI.Agent.Thinking do
       id={@id}
       class={Class.merge(["lui-agent-thinking", @class])}
       data-variant={@variant}
-      data-state={if @working?, do: "working", else: "done"}
+      data-state={@sign}
       {@rest}
     >
       <button
@@ -157,10 +163,11 @@ defmodule LanternUI.Agent.Thinking do
       >
         <span class="lui-agent-thinking-icon" aria-hidden="true">
           {render_slot(@icon)}
-          <.status_glyph :if={@icon == []} status={if @working?, do: "working", else: "done"} />
+          <.status_glyph :if={@icon == []} status={@sign} />
         </span>
         <.shimmer :if={@working?}>{@label}</.shimmer>
         <span :if={!@working?} class="lui-agent-thinking-label">{@label}</span>
+        <span :if={@sign == "failed"} class="lui-sr-only">{Shared.translate("Failed")}</span>
         <.relative_time
           :if={@timed?}
           id={"#{@id}-timer"}
@@ -174,7 +181,7 @@ defmodule LanternUI.Agent.Thinking do
       </button>
       <%!-- A status inside a button is not announced. --%>
       <span class="lui-sr-only" role="status" phx-no-format>{@label}<%= if @timed? && !@working? do %> <.relative_time
-        id={"#{@id}-took"} datetime={@started_at} until={@finished_at} format="elapsed" /><% end %></span>
+        id={"#{@id}-took"} datetime={@started_at} until={@finished_at} format="elapsed" /><% end %><%= if @sign == "failed" do %> {Shared.translate("Failed")}<% end %></span>
       <Parts.reveal id={"#{@id}-steps"} open={@open?}>
         <p :if={@query} class="lui-agent-thinking-query"><.icon name="magnifying-glass" />{@query}</p>
         <ul role="list" aria-label={Shared.translate("Steps")}>

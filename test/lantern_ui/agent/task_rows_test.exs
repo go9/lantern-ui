@@ -47,14 +47,12 @@ defmodule LanternUI.Agent.TaskRowsTest do
     end
   end
 
-  test "a rank takes the place of the sign until the task is over" do
-    for state <- ~w(todo running) do
-      html = row(state: state)
-      assert text(html, ".lui-agent-task-ring") == "3"
-      assert Floki.find(html, ".lui-status-glyph") == []
-    end
+  test "a rank takes the place of the sign until the task starts" do
+    html = row(state: "todo")
+    assert text(html, ".lui-agent-task-ring") == "3"
+    assert Floki.find(html, ".lui-status-glyph") == []
 
-    for state <- ~w(retrying failed done) do
+    for state <- ~w(running retrying failed done) do
       html = row(state: state)
       assert Floki.find(html, ".lui-agent-task-ring") == []
       assert [_] = Floki.find(html, ".lui-status-glyph")

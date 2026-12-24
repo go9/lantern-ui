@@ -117,7 +117,7 @@ All notable changes to this project are documented here. The format follows
 - The class `lui-link` for a link in text.
 
 ### Changed
-- Agent: `thinking`, `task_plan` and `task_row` show their states with `status_glyph`. `thinking` has it in place of the star, and a `rank` of `task_row` is a ring only until the task is over.
+- Agent: `thinking`, `task_plan` and `task_row` show their states with `status_glyph`. `thinking` has it in place of the star, with a cross when the run `failed` or its last step did. A `rank` of `task_row` is a ring only until the task starts.
 - `side_panel` after a `data_table` with `fill` takes the place of the table on a narrow screen, or in a narrow container.
 - A cell of a `numeric` column stays on one line, so a number keeps its unit.
 - **Breaking:** one name for one thing: `description`, `help_text`, `open`, `submit_label` and `<:actions>` in every component. Also `no_results_text` and `empty`. The first table of `docs/UPGRADING.md` has the old names.

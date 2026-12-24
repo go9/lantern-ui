@@ -889,7 +889,7 @@ One task.
 - `finished_at` ({:struct, DateTime}) — Stops the time.
 - `id` (:string) — Element id.
 - `open` (:boolean, default false) — Show the steps, until the person opens or closes them.
-- `rank` (:integer) — A number in the place of the sign, until the task is over.
+- `rank` (:integer) — A number in the place of the sign, until the task starts.
 - `rest` (:global) — HTML and `phx-*` attributes.
 - `started_at` ({:struct, DateTime}) — Shows how long it takes since then, such as `1m 5s`.
 - `state` (:string, values: todo, running, retrying, failed, done, default "todo") — `running` turns the sign, the last three have a pill.
@@ -961,7 +961,7 @@ Add a step when the agent takes it, and set `state="done"` at the end.
 - `query` (:string) — What was searched for, above the steps.
 - `rest` (:global) — HTML and `phx-*` attributes.
 - `started_at` (:any) — Shows how long it takes since then, such as `1m 5s`.
-- `state` (:string, values: working, done, default "working") — `working` shimmers, and the last step is under way.
+- `state` (:string, values: working, done, failed, default "working") — `working` shimmers, and the last step is under way.
 - `variant` (:string, values: steps, reasoning, search, coding, default "steps") — What the steps are: things to do, sentences, web pages, or files and commands.
 Slots:
 - `:icon` — Replaces the sign before the label.

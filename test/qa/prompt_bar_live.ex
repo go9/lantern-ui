@@ -100,8 +100,9 @@ defmodule LanternUI.QA.PromptBarLive do
           <.model_picker id="models" value={@model} on_change="model" search>
             <:model :for={n <- 1..500} value={"#{n}"}>Model {n}</:model>
           </.model_picker>
+          <button :if={@size == "sm"} type="button" id="plain">Plain</button>
         </:tools>
-        <:action value="later">Send later</:action>
+        <:action :if={@size != "sm"} value="later">Send later</:action>
       </.prompt_bar>
       <.search id="search" limit={500}>
         <:result :for={n <- 1..500}>Result {n}</:result>
