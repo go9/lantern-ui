@@ -3122,6 +3122,7 @@ title="Moving the invoices to a queue" navigate="/blog/12-moving-the-invoices-to
 - `summary` (:string) — What it is about, in a sentence or two.
 - `tags` (:list, default []) — Words that file it, shown after the date.
 - `title` (:string, required) — The heading, and the text of the link.
+- `wide` (:boolean, default false) — One row in three columns, for a list as wide as the page.
 
 ### LanternUI.Components.PriceCell
 

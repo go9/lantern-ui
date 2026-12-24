@@ -168,4 +168,9 @@ defmodule LanternUI.PostCardTest do
     assert html =~ "lui-post-card-byline"
     assert [_] = Regex.scan(~r/<li /, html)
   end
+
+  test "wide is on the element only when asked" do
+    assert render(fn assigns -> ~H"<PostCard.post_card title=\"A\" wide />" end) =~ "data-wide"
+    refute render(fn assigns -> ~H"<PostCard.post_card title=\"A\" />" end) =~ "data-wide"
+  end
 end

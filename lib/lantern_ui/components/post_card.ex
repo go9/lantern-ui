@@ -26,6 +26,11 @@ defmodule LanternUI.Components.PostCard do
   heading.
 
       <.post_card heading="h3" title="Release 4.2" href="/changelog/4-2" date="2026-02-10" />
+
+  A list with the whole page to itself reads better with `wide`: the date at the left, the label and
+  the tags at the right. On a small window it is the same as without.
+
+      <.post_card wide title="Release 4.2" label="Billing" date="2026-02-10" tags={["queues"]} />
   """
   attr(:title, :string, required: true, doc: "The heading, and the text of the link.")
   attr(:navigate, :string, default: nil, doc: "Go to another LiveView.")
@@ -54,6 +59,12 @@ defmodule LanternUI.Components.PostCard do
   )
 
   attr(:tags, :list, default: [], doc: "Words that file it, shown after the date.")
+
+  attr(:wide, :boolean,
+    default: false,
+    doc: "One row in three columns, for a list as wide as the page."
+  )
+
   attr(:class, :any, default: nil, doc: "Extra classes.")
   attr(:rest, :global, doc: "HTML attributes.")
 
@@ -75,7 +86,7 @@ defmodule LanternUI.Components.PostCard do
     assigns = assign(assigns, :link?, !!(assigns.navigate || assigns.patch || assigns.href))
 
     ~H"""
-    <article class={Class.merge(["lui-post-card", @class])} {@rest}>
+    <article class={Class.merge(["lui-post-card", @class])} data-wide={@wide} {@rest}>
       <p :if={@label} class="lui-post-card-label">{@label}</p>
       <.dynamic_tag :if={@title} tag_name={@heading || "h2"} class="lui-post-card-title">
         <.link :if={@link?} navigate={@navigate} patch={@patch} href={@href}>{@title}</.link>
