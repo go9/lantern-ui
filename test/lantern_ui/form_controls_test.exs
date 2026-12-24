@@ -220,6 +220,7 @@ defmodule LanternUI.FormControlsTest do
       <.checkbox name="n" errors={["no"]} />
       <.input name="n" description="D" help_text="H" />
       <.input type="money" name="n" description="D" help_text="H" />
+      <.input type="code" name="n" description="D" errors={["no"]} />
       <.textarea name="n" description="D" errors={["no", "nope"]} />
       <.radio name="n" description="D"><:radio value="a" /></.radio>
       <.slider name="n" description="D" />
@@ -229,7 +230,25 @@ defmodule LanternUI.FormControlsTest do
     assert values(doc, "[aria-describedby]", "aria-describedby") == []
 
     assert values(doc, "[aria-description]", "aria-description") ==
-             ["D no", "no", "D H", "D H", "D no nope", "D", "D", "H"]
+             ["D no", "no", "D H", "D H", "D no", "D no nope", "D", "D", "H"]
+  end
+
+  test "a code is one field that phones know, and its boxes say nothing" do
+    form = Phoenix.Component.to_form(%{"code" => "48"}, as: :v, errors: [code: {"is wrong", []}])
+    assigns = %{form: form}
+    doc = parse(~H|<.input field={@form[:code]} type="code" label="Code" autofocus />|)
+
+    assert values(doc, "input", "name") == ["v[code]"]
+    assert values(doc, "input", "value") == ["48"]
+    assert values(doc, "input", "type") == ["text"]
+    assert values(doc, "input", "inputmode") == ["numeric"]
+    assert values(doc, "input", "autocomplete") == ["one-time-code"]
+    assert values(doc, "input", "aria-invalid") == ["true"]
+    assert values(doc, "input", "autofocus") == ["autofocus"]
+    assert values(doc, "label", "for") == values(doc, "input", "id")
+    # A limit would cut "482 913" when people paste it.
+    assert values(doc, "input", "maxlength") == []
+    assert length(Floki.find(doc, "[aria-hidden=true] > i")) == 6
   end
 
   test "two controls with one name and no id share no id" do
@@ -240,6 +259,7 @@ defmodule LanternUI.FormControlsTest do
       <%= for _ <- 1..2 do %>
         <.input name="n" label="L" />
         <.input type="money" name="n" label="L" submit="raw" errors={["no"]} />
+        <.input type="code" name="n" label="L" errors={["no"]} />
         <.textarea name="n" label="L" />
         <.checkbox name="n" label="L" errors={["no"]} />
         <.switch name="n" label="L" errors={["no"]} />
@@ -404,6 +424,8 @@ defmodule LanternUI.FormControlsTest do
       <.radio label={"Q #{@tick}"}><:radio value="a" /></.radio>
       <.input name="price" type="money" label={"Price #{@tick}"} />
       <.input name="cost" type="money" label={"Cost #{@tick}"} />
+      <.input name="code" type="code" label={"Code #{@tick}"} />
+      <.input name="other" type="code" label={"Other #{@tick}"} />
       """
     end
   end
@@ -416,7 +438,7 @@ defmodule LanternUI.FormControlsTest do
     end
 
     before = ids.(html)
-    assert length(before) == 6
+    assert length(before) == 8
     assert Enum.uniq(before) == before
     html = view |> element("button", "Tick") |> render_click()
     assert html =~ "One 1"
@@ -478,13 +500,13 @@ defmodule LanternUI.FormControlsTest do
       apply(unquote(module), unquote(name), [assigns]) |> rendered_to_string()
     end
 
-    # The money input reads attrs of its own.
+    # These have a clause of their own.
     if name == :input do
-      test "a money input renders with #{attr}={nil}" do
+      test "a money and a code input render with #{attr}={nil}" do
         assigns = %{attr: unquote(attr)}
         rest = if unquote(attr) in [:name, :id], do: %{id: "m", name: "m"}, else: %{name: "m"}
         assigns = Map.put(assigns, :rest, Map.put(rest, unquote(attr), nil))
-        parse(~H|<.input type="money" {@rest} />|)
+        parse(~H|<.input type="money" {@rest} /><.input type="code" {@rest} />|)
       end
     end
   end

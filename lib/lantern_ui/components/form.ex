@@ -55,6 +55,7 @@ defmodule LanternUI.Components.Form do
   alias LanternUI.Components.Checkbox
   alias LanternUI.Components.Textarea
   alias LanternUI.Shared
+  alias Phoenix.LiveView.JS
 
   @sizes ~w(xs sm md lg xl)
 
@@ -143,6 +144,17 @@ defmodule LanternUI.Components.Form do
       <.input name="q" value={@q} aria-label="Search" placeholder="Search…">
         <:inner_prefix><.icon name="magnifying-glass" /></:inner_prefix>
       </.input>
+
+  A code of six digits, from an app or a message, has a box for each digit. It is one field, so
+  pasting and the phone's own suggestion work. The last digit sends the form:
+
+      <.form for={@form} id="code-form" phx-submit="verify">
+        <.input field={@form[:code]} type="code" label="Code" help_text="Open your authenticator app." />
+        <.button variant="solid">Verify</.button>
+      </.form>
+
+  Put what is wrong with the code into its errors. The field then has the focus, and the next
+  digit starts a new code.
   """
   attr(:id, :any, default: nil, doc: "Element id; derived from field when omitted.")
   attr(:label, :string, default: nil, doc: "Primary label above the control.")
@@ -172,7 +184,7 @@ defmodule LanternUI.Components.Form do
     default: "text",
     doc:
       "HTML input type (text, email, hidden, …), `money` for a grouped amount, " <>
-        "or `textarea` or `checkbox`."
+        "`code` for six digits in boxes, or `textarea` or `checkbox`."
   )
 
   attr(:currency, :any,
@@ -300,6 +312,43 @@ defmodule LanternUI.Components.Form do
     |> assign(:raw, raw)
     |> assign(:rest, Map.merge(money_rest, assigns.rest))
     |> render_input()
+  end
+
+  def input(%{type: "code"} = assigns) do
+    assigns =
+      assigns
+      |> assign(:ref, assigns.id)
+      |> Shared.put_id(assigns.id, "code")
+      |> Shared.assign_errors()
+
+    ~H"""
+    <div class={Class.merge(["lui-field", @class])}>
+      <.label :if={@label} for={@id} sublabel={@sublabel}>{@label}</.label>
+      <p :if={@description} id={@ref && "#{@ref}-description"} class="lui-description">
+        {@description}
+      </p>
+      <div class="lui-code" data-invalid={@invalid?} data-disabled={@disabled}>
+        <div class="lui-code-boxes" aria-hidden="true" phx-mounted={JS.ignore_attributes("style")}>
+          <i :for={_ <- 1..6}></i>
+        </div>
+        <input
+          type="text"
+          id={@id}
+          name={@name}
+          value={@value}
+          disabled={@disabled}
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          phx-hook="LanternCode"
+          aria-label={!@ref && @label}
+          aria-invalid={@invalid? && "true"}
+          {Shared.described(@ref, @errors, @description, @help_text, @rest)}
+          {@rest}
+        />
+      </div>
+      <Shared.field_footer id={@ref} errors={@errors} help_text={@help_text} />
+    </div>
+    """
   end
 
   def input(%{type: "hidden"} = assigns) do
