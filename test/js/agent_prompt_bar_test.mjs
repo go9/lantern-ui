@@ -18,11 +18,11 @@ const option = (id, name, more = "") =>
 const menu = (kind, options) => `
   <div id="p-${kind}" class="lui-agent-prompt-menu" hidden>
     <div><span class="lui-agent-glide-mark"></span><div id="p-${kind}-list" role="listbox">${options}</div></div>
-    <p data-part="empty" hidden>Nothing for <span></span></p>
+    <p data-part="empty" hidden>No results</p>
   </div>`
 
 const BAR = `
-  <form id="p" data-max-length="40" data-paste="20">
+  <form id="p" data-max-length="40" data-too-long="Characters too many: %{count}. The limit is %{limit}." data-paste="20" data-paste-name="Pasted text.txt" data-listening="Listening…" data-no-microphone="No microphone.">
     <p data-part="note" id="p-note" hidden></p>
     <div>
       <button type="button" data-part="plus" aria-expanded="false">+</button>
@@ -50,11 +50,11 @@ const bar = async (fn, html = BAR) => {
   h.el.addEventListener("submit", (e) => {
     e.preventDefault()
     sent.push({ text: field.value, id: h.document.querySelector('[name="message_id"]').value })
-    const loadingComplete = new Promise((resolve) => (answered = resolve))
-    h.el.dispatchEvent(
-      new h.window.CustomEvent("phx:push", { detail: { eventType: "submit", loadingComplete } }),
-    )
+    const answer = new Promise((resolve) => (answered = resolve))
+    push(h.el, { eventType: "submit", payload: {}, loadingComplete: answer, lockComplete: answer })
   })
+  const push = (target, detail) =>
+    target.dispatchEvent(new h.window.CustomEvent("phx:push", { bubbles: true, detail }))
   const answer = async (patch = () => {}) => {
     patch()
     h.hook.updated()
@@ -70,7 +70,7 @@ const bar = async (fn, html = BAR) => {
   const open = () => [...h.document.querySelectorAll(".lui-agent-prompt-menu")].find((m) => !m.hidden)
   const shown = () => [...(open()?.querySelectorAll('[role="option"]') ?? [])].filter((o) => !o.hidden).map((o) => o.dataset.name)
   try {
-    await fn({ ...h, field, send, sent, uploads, answer, write, open, shown })
+    await fn({ ...h, field, send, sent, uploads, push, answer, write, open, shown })
   } finally {
     h.unmount()
     Object.assign(globalThis, before)
@@ -110,6 +110,7 @@ test("a message goes once, and what is typed meanwhile is the next one", () =>
     keydown(field, "Enter")
     await answer()
     assert.equal(field.value, "")
+    assert.equal(send.disabled, true)
     assert.notEqual(sent[1].id, sent[0].id, "the same words later are a new message")
   }))
 
@@ -129,10 +130,131 @@ test("after a lost connection the text can be sent again", () =>
   bar(({ hook, field, send, sent, write }) => {
     write("Hello")
     keydown(field, "Enter")
+    hook.disconnected()
     hook.reconnected()
     assert.equal(send.disabled, false)
     keydown(field, "Enter")
     assert.equal(sent[1].id, sent[0].id)
+  }))
+
+test("LiveView hears of the next message when the last one has its answer", () =>
+  bar(async ({ window, field, write, answer }) => {
+    const heard = []
+    window.addEventListener("input", () => heard.push(field.value))
+    write("One")
+    keydown(field, "Enter")
+    write("One, two")
+    assert.deepEqual(heard, ["One"])
+    await answer()
+    assert.deepEqual(heard, ["One", ", two"])
+  }))
+
+test("an error that a later change of the form keeps back still keeps the text", () =>
+  bar(async ({ el, field, write, push, answer }) => {
+    write("One")
+    keydown(field, "Enter")
+    let unlock
+    push(el, { eventType: "change", lockComplete: new Promise((resolve) => (unlock = resolve)) })
+    await answer()
+    assert.equal(field.value, "One")
+    el.dataset.error = ""
+    unlock()
+    await sleep(0)
+    assert.equal(field.value, "One")
+  }))
+
+test("a send that LiveView gives up, since a file failed, keeps the text", () =>
+  bar(async ({ window, el, field, send, write, push }) => {
+    const message = async (read) => {
+      let answered
+      const answer = new Promise((resolve) => (answered = resolve))
+      push(el, { eventType: "submit", loadingComplete: answer, lockComplete: answer })
+      write(`${field.value} and two`)
+      const formData = new window.FormData()
+      formData.set("text", field.value)
+      if (read) el.dispatchEvent(Object.assign(new window.Event("formdata"), { formData }))
+      answered()
+      await sleep(0)
+      return formData.get("text")
+    }
+    write("One")
+    await message(false)
+    assert.equal(field.value, "One and two")
+    assert.equal(send.disabled, false)
+    assert.equal(await message(true), "One and two", "what is typed after Send does not go along")
+    assert.equal(field.value, " and two")
+  }))
+
+test("files that went are not sent again, and a new one waits until the server has it", () =>
+  bar(async ({ hook, el, document, field, send, sent, write, push, answer }) => {
+    el.insertAdjacentHTML("afterbegin", '<div id="f0" data-part="file">a.txt</div>')
+    hook.updated()
+    keydown(field, "Enter")
+    await answer()
+    assert.equal(send.disabled, true, "it is still on the page")
+    write("Next")
+    assert.equal(send.disabled, false)
+
+    let unlock
+    const lockComplete = new Promise((resolve) => (unlock = resolve))
+    push(document.querySelector('[type="file"]'), { eventType: "change", lockComplete })
+    push(el, { eventType: "change", lockComplete })
+    keydown(field, "Enter")
+    assert.equal(sent.length, 1)
+    unlock()
+    await sleep(0)
+    keydown(field, "Enter")
+    assert.equal(sent.length, 2)
+  }))
+
+test("a file over the limit goes up when there is room again", () =>
+  bar(({ hook, el, document }) => {
+    let told = 0
+    document.querySelector('[type="file"]').addEventListener("input", () => told++)
+    el.dataset.full = ""
+    hook.updated()
+    assert.equal(told, 0)
+    delete el.dataset.full
+    hook.updated()
+    hook.updated()
+    assert.equal(told, 1)
+  }))
+
+test("no value, the same value and a new connection keep a draft", () =>
+  bar(({ hook, field, write, document }) => {
+    const box = document.querySelector(".lui-agent-prompt-box")
+    const give = (value) => {
+      if (value === undefined) delete box.dataset.value
+      else box.dataset.value = value
+      hook.updated()
+      return field.value
+    }
+    write("Mine")
+    field.blur()
+    assert.equal(give(undefined), "Mine")
+    assert.equal(give("Idea"), "Idea")
+    write("Idea!")
+    field.blur()
+    assert.equal(give("Idea"), "Idea!")
+    assert.equal(give(undefined), "Idea!")
+    hook.disconnected()
+    assert.equal(give("Start"), "Idea!")
+    hook.reconnected()
+    assert.equal(give("Start"), "Idea!")
+    assert.equal(give("Idea"), "Idea", "after another one it is new again")
+    assert.equal(give(""), "")
+  }))
+
+test("Enter does not send when the source under it goes away", () =>
+  bar(({ hook, field, sent, write, document }) => {
+    write("@mail")
+    document.querySelector("#s0").remove()
+    hook.updated()
+    keydown(field, "Enter")
+    assert.equal(sent.length, 0)
+    write("@mail!")
+    keydown(field, "Enter")
+    assert.equal(sent.length, 1, "this is only text")
   }))
 
 test("a patch changes the text only when nobody is typing", () =>
@@ -156,7 +278,7 @@ test("text over the limit says so and is not sent", () =>
   bar(({ field, send, sent, write, document }) => {
     const note = document.querySelector("#p-note")
     write("x".repeat(43))
-    assert.match(note.textContent, /^3 characters too many\. The limit is 40\.$/)
+    assert.match(note.textContent, /^Characters too many: 3\. The limit is 40\.$/)
     assert.equal(note.hidden, false)
     assert.equal(field.hasAttribute("aria-invalid"), true)
     assert.equal(send.disabled, true)
@@ -227,7 +349,6 @@ test("no match says so, and Escape closes the menu until the next letter", () =>
     write("@zz")
     assert.deepEqual(shown(), [])
     assert.equal(open().querySelector('[data-part="empty"]').hidden, false)
-    assert.equal(open().querySelector('[data-part="empty"] span').textContent, "zz")
     write("@m")
     assert.equal(keydown(field, "Escape").defaultPrevented, true)
     assert.equal(open(), undefined)
@@ -406,17 +527,18 @@ test("the rainbow runs once, and not for people who want calm", () =>
 const model = (id, name, group, more = "") =>
   `<div id="${id}" role="option" data-group="${group}" aria-selected="false" ${more}><b>${name}</b></div>`
 const PICKER = `
-  <div data-value="b">
+  <div data-part="content" hidden><div id="models" data-value="b">
     <input type="text">
     <div phx-update="ignore"><input type="radio" name="g" value="One" checked><input type="radio" name="g" value="Two"></div>
     <span class="lui-agent-glide-mark"></span>
     <div role="listbox">${model("m0", "Alpha", "One")}${model("m1", "Beta", "One").replace("false", "true")}${model("m2", "Alto", "Two")}</div>
     <p data-part="empty" hidden></p>
     <input type="radio" name="level" value="Low" checked>
-  </div>`
+  </div></div>`
+const picker = (html = PICKER) => mountHook(LanternAgentModels, html, { rootId: "models" })
 
 test("the model picker filters by tab and text, and starts at the model in use", () => {
-  const h = mountHook(LanternAgentModels, PICKER)
+  const h = picker()
   const [search] = h.el.querySelectorAll("input")
   const [, two] = h.el.querySelectorAll('[name="g"]')
   const shown = () => [...h.el.querySelectorAll('[role="option"]')].filter((o) => !o.hidden).map((o) => o.id)
@@ -445,8 +567,36 @@ test("the model picker filters by tab and text, and starts at the model in use",
   h.unmount()
 })
 
+test("the model in use is in view as the panel opens, before any focus", async () => {
+  const h = picker()
+  const [search] = h.el.querySelectorAll("input")
+  const at = () => search.getAttribute("aria-activedescendant")
+  const seen = []
+  h.window.HTMLElement.prototype.scrollIntoView = function () { seen.push(this.id) }
+  const panel = h.el.parentElement
+  const patched = () => new Promise((resolve) => setTimeout(resolve))
+
+  assert.equal(at(), null)
+  panel.hidden = false
+  await patched()
+  assert.deepEqual([at(), seen], ["m1", ["m1"]])
+
+  keydown(search, "ArrowUp")
+  panel.hidden = true // LiveView writes what the server knows, and the popover puts it right
+  panel.hidden = false
+  await patched()
+  assert.equal(at(), "m0", "a patch does not move the highlight")
+
+  panel.hidden = true
+  await patched()
+  panel.hidden = false
+  await patched()
+  assert.equal(at(), "m1", "it starts there each time")
+  h.unmount()
+})
+
 test("without a search field the list has the focus, and every key", () => {
-  const h = mountHook(LanternAgentModels, PICKER.replace('<input type="text">', "").replace('role="listbox"', 'role="listbox" tabindex="0"').replace("checked", ""))
+  const h = picker(PICKER.replace('<input type="text">', "").replace('role="listbox"', 'role="listbox" tabindex="0"').replace("checked", ""))
   const list = h.el.querySelector('[role="listbox"]')
   const at = () => list.getAttribute("aria-activedescendant")
   const taken = []
@@ -467,7 +617,7 @@ test("without a search field the list has the focus, and every key", () => {
 })
 
 test("the rainbow runs when a flagship is chosen, not on every patch", () => {
-  const h = mountHook(LanternAgentModels, PICKER)
+  const h = picker()
   let sweeps = 0
   h.el.addEventListener("lantern:agent:sweep", () => sweeps++)
   h.el.dataset.flagship = ""
