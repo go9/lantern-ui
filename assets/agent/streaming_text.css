@@ -1,4 +1,4 @@
-.lui-agent-answer { width: 100%; max-width: 23.75rem; font-family: var(--lantern-font); color: var(--lantern-fg); }
+.lui-agent-answer { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; font-family: var(--lantern-font); color: var(--lantern-fg); }
 .lui-agent-answer-text { font-size: var(--lui-agent-text); line-height: 1.625; overflow-wrap: anywhere; }
 [data-ahead] { display: none !important; }
 .lui-agent-answer-caret {
@@ -19,7 +19,7 @@
 .lui-agent-answer-text :is(ul, ol) { padding-left: 1.25rem; }
 .lui-agent-answer-text ul { list-style: disc; }
 .lui-agent-answer-text ol { list-style: decimal; }
-.lui-agent-answer-text li { margin: 0.25rem 0; }
+.lui-agent-answer-text li + li { margin-top: 0.25rem; }
 .lui-agent-answer-text li::marker { color: var(--lantern-fg-subtle); }
 .lui-agent-answer-text :is(strong, th) { font-weight: 600; }
 .lui-agent-answer-text a:not([class]) { color: var(--lantern-accent-text, var(--lantern-accent)); text-underline-offset: 2px; }
