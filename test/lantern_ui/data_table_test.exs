@@ -96,7 +96,7 @@ defmodule LanternUI.DataTableTest do
       assert text(doc, "h2") == ["People"]
       assert text(doc, ".lui-dt-header p") == ["All of them"]
       assert text(doc, ".lui-dt-header-actions") == ["Invite"]
-      assert text(doc, "th") == ["Name ↑", "Age ↕"]
+      assert text(doc, "th") == ["Name ↑", "Age ↕\uFE0E"]
       assert text(doc, "tbody tr") == ["Ada 36", "Alan 41"]
 
       assert text(doc, "td.lui-td-num") == ["36", "41"]
@@ -137,7 +137,7 @@ defmodule LanternUI.DataTableTest do
           row_action: [entry(:row_action, [], &"menu #{&1.id}")]
         )
 
-      assert ["Details", "", "Name ↑", "Age ↕", "Actions"] = text(doc, "th")
+      assert ["Details", "", "Name ↑", "Age ↕\uFE0E", "Actions"] = text(doc, "th")
       assert Floki.attribute(doc, "th input", "aria-label") == ["Select all on page"]
       assert text(doc, "td.lui-td-actions") == ["menu 1", "menu 2"]
     end
@@ -681,6 +681,18 @@ defmodule LanternUI.DataTableTest do
       assert_raise ArgumentError, ~r/main/, fn ->
         doc(column_settings: true, col: [name_col(), age_col(hidden: true, main: true)])
       end
+    end
+
+    test "stacks when it is narrow, unless the columns or `:stacked` say what shows there" do
+      narrow = &(&1 |> doc() |> Floki.attribute(".lui-table-wrap", "data-narrow"))
+
+      assert narrow.(col: [name_col(), age_col()]) == ["stack"]
+      assert narrow.(col: [name_col(), age_col(hide_below: "sm")]) == ["scroll"]
+      assert narrow.(col: [name_col()], stacked: [entry(:stacked, [], & &1.name)]) == ["scroll"]
+
+      doc = doc(col: [age_col(), name_col(main: true)])
+      assert text(doc, "tbody [data-main]") == ["Ada", "Alan"]
+      assert Floki.attribute(doc, "tbody [data-label]", "data-label") == ["Age", "Age"]
     end
 
     test "the main column holds the link, the name, the second line and the arrow, and stays" do

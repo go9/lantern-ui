@@ -13,7 +13,9 @@ defmodule LanternUI.Components.Table do
   alias LanternUI.Shared
 
   @doc """
-  The frame. It scrolls sideways when the table is wider than the page.
+  The frame. In a narrow one, such as on a phone, a row is a block instead of a line of columns:
+  its first cell on top, then the others, one after another. See `label` and `hide_below` of
+  `table_row/1`.
 
       <.table>
         <.table_head>
@@ -35,6 +37,14 @@ defmodule LanternUI.Components.Table do
         <.table_body><.table_row><:cell>Desk lamp</:cell></.table_row></.table_body>
       </.table>
 
+  Numbers and switches that only make sense below their title stay in columns with
+  `narrow="scroll"`:
+
+      <.table narrow="scroll">
+        <.table_head><:col>Event</:col><:col>In the app</:col><:col>Email</:col></.table_head>
+        <.table_body><.table_row><:cell>Deploy failed</:cell><:cell>On</:cell><:cell>Off</:cell></.table_row></.table_body>
+      </.table>
+
   For more rows and columns than fit, such as the result of a query, `sticky` keeps the first
   column in place, and the header too once the frame has a height. `aria-busy="true"` dims the
   rows while the next ones load:
@@ -51,14 +61,27 @@ defmodule LanternUI.Components.Table do
     doc: "The first column and the header stay in place while the rest scrolls."
   )
 
+  attr(:narrow, :string,
+    default: nil,
+    values: [nil, "stack", "scroll"],
+    doc:
+      "In a frame below 34rem: `stack` puts the cells of a row below each other, `scroll` keeps the " <>
+        "columns and scrolls sideways. Default: `stack`, and `scroll` with `sticky`."
+  )
+
   attr(:class, :any, default: nil, doc: "Extra classes for the frame.")
   attr(:rest, :global, doc: "HTML and `phx-*` attributes for the frame.")
   slot(:inner_block, required: true, doc: "A `table_head` and a `table_body`.")
 
   def table(assigns) do
     ~H"""
-    <div class={Class.merge(["lui-table-wrap", @sticky && "lui-table-sticky", @class])} {@rest}>
-      <table class="lui-table">
+    <div
+      class={Class.merge(["lui-table-wrap", @sticky && "lui-table-sticky", @class])}
+      data-narrow={@narrow || if(@sticky, do: "scroll", else: "stack")}
+      {@rest}
+    >
+      <%!-- The roles say again what the elements are: a browser forgets it when CSS stacks them. --%>
+      <table class="lui-table" role="table">
         {render_slot(@inner_block)}
       </table>
     </div>
@@ -100,6 +123,12 @@ defmodule LanternUI.Components.Table do
     attr(:patch, :string, doc: "The whole title is a link that changes the URL.")
     attr(:on_click, :any, doc: "The whole title is a button. Event name or `JS` command.")
     attr(:numeric, :boolean, doc: "Lines up with cells that are `numeric`.")
+
+    attr(:hide_below, :string,
+      values: ~w(sm md lg),
+      doc: "Not in a table narrower than 40, 48 or 64rem. Give its cells the same."
+    )
+
     attr(:class, :any, doc: "Extra classes.")
   end
 
@@ -107,8 +136,8 @@ defmodule LanternUI.Components.Table do
 
   def table_head(assigns) do
     ~H"""
-    <thead class={Class.merge(["lui-thead", @class])} {@rest}>
-      <tr>
+    <thead class={Class.merge(["lui-thead", @class])} role="rowgroup" {@rest}>
+      <tr role="row">
         <th
           :for={col <- @col}
           class={
@@ -119,7 +148,9 @@ defmodule LanternUI.Components.Table do
               col[:class]
             ])
           }
+          data-hide-below={col[:hide_below]}
           scope="col"
+          role="columnheader"
           aria-sort={col[:sort] && direction(@sort, col.sort)}
         >
           <%= if col[:sort] do %>
@@ -171,10 +202,15 @@ defmodule LanternUI.Components.Table do
 
   def table_body(assigns) do
     ~H"""
-    <tbody class={Class.merge(["lui-tbody", @class])} {@rest}>
+    <tbody class={Class.merge(["lui-tbody", @class])} role="rowgroup" {@rest}>
       <%!-- CSS hides it next to a row. A stream needs the id. --%>
-      <tr :if={@empty != []} id={@rest[:id] && "#{@rest.id}-empty"} class="lui-tr lui-tr-empty">
-        <td class="lui-td" colspan="100">{render_slot(@empty)}</td>
+      <tr
+        :if={@empty != []}
+        id={@rest[:id] && "#{@rest.id}-empty"}
+        class="lui-tr lui-tr-empty"
+        role="row"
+      >
+        <td class="lui-td" role="cell" colspan="100">{render_slot(@empty)}</td>
       </tr>
       {render_slot(@inner_block)}
     </tbody>
@@ -208,6 +244,16 @@ defmodule LanternUI.Components.Table do
         <:cell selected={@slot == "fri-9"} on_click={JS.push("pick", value: %{slot: "fri-9"})}>Free</:cell>
         <:cell colspan={2}>Closed in the afternoon</:cell>
       </.table_row>
+
+  A narrow table has no titles above its cells. `label` says it there, for a value that does not
+  explain itself, and `hide_below` leaves out what nobody needs to choose a row:
+
+      <.table_row navigate={~p"/hosts/1"}>
+        <:cell>Frankfurt</:cell>
+        <:cell>Running</:cell>
+        <:cell numeric label="Load">18%</:cell>
+        <:cell hide_below="sm">10.0.0.4</:cell>
+      </.table_row>
   """
   attr(:selected, :boolean, default: false, doc: "Tints the row.")
   attr(:depth, :integer, default: 0, doc: "Moves the first cell in, below the row it belongs to.")
@@ -223,6 +269,22 @@ defmodule LanternUI.Components.Table do
     attr(:on_click, :any, doc: "The whole cell is a button. Event name or `JS` command.")
     attr(:colspan, :integer, doc: "Number of columns it takes.")
     attr(:numeric, :boolean, doc: "Lines up numbers on the right.")
+    attr(:label, :string, doc: "Shows before the value where the row is stacked.")
+
+    attr(:main, :boolean,
+      doc: "The cell on top where the row is stacked. Default: the first one."
+    )
+
+    attr(:actions, :boolean,
+      doc:
+        "Buttons and links that do something. Where the row is stacked they are at the end of its " <>
+          "first line. A button or menu in the last cell is there by itself."
+    )
+
+    attr(:hide_below, :string,
+      values: ~w(sm md lg),
+      doc: "Not in a table narrower than 40, 48 or 64rem. Give its title the same."
+    )
 
     attr(:truncate, :boolean,
       doc: "One line, cut off at the end. The column takes the width left."
@@ -234,7 +296,11 @@ defmodule LanternUI.Components.Table do
   slot(:inner_block, doc: "`td` elements of your own, after the cells.")
 
   def table_row(assigns) do
-    assigns = assign(assigns, :linked?, !!(assigns.navigate || assigns.patch || assigns.href))
+    assigns =
+      assign(assigns,
+        linked?: !!(assigns.navigate || assigns.patch || assigns.href),
+        main: Enum.find_index(assigns.cell, & &1[:main]) || 0
+      )
 
     ~H"""
     <tr
@@ -246,6 +312,7 @@ defmodule LanternUI.Components.Table do
           @class
         ])
       }
+      role="row"
       {@rest}
     >
       <td
@@ -259,6 +326,11 @@ defmodule LanternUI.Components.Table do
             cell[:class]
           ])
         }
+        role="cell"
+        data-main={index == @main}
+        data-actions={cell[:actions]}
+        data-label={cell[:label]}
+        data-hide-below={cell[:hide_below]}
         colspan={cell[:colspan]}
       >
         <.cell truncate={cell[:truncate]} depth={index == 0 && @depth}>
@@ -343,8 +415,8 @@ defmodule LanternUI.Components.Table do
     assigns = Shared.put_defaults(assigns, __MODULE__, :table_placeholder_row)
 
     ~H"""
-    <tr class={Class.merge(["lui-tr", "lui-tr-placeholder", @class])}>
-      <td class="lui-td lui-td-placeholder" colspan={@colspan}>
+    <tr class={Class.merge(["lui-tr", "lui-tr-placeholder", @class])} role="row">
+      <td class="lui-td lui-td-placeholder" role="cell" colspan={@colspan}>
         <Button.button
           type={!(@navigate || @patch || @href) && "button"}
           variant="ghost"

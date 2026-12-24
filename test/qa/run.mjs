@@ -285,12 +285,17 @@ if (CONSISTENCY_ONLY) {
       row.documentWidth = result.documentWidth
       row.viewportWidth = result.viewportWidth
       if (!legacy && !baseline) {
+        // A finger gets 44px: fields always, tabs where they are the page's own. Buttons keep their size, and a press beside them counts.
+        const touch = vw < 600
+        const field = /^(input|search|select|custom-select|multiselect|lui-autocomplete-control)/
+        const fits = (height, token, kind) =>
+          touch && field.test(kind) ? Math.abs(height - 44) <= 1 : Math.abs(height - token) <= 1 || (touch && /tabs/.test(kind) && Math.abs(height - 44) <= 1)
         if (row.segmentedGeometry.length !== 9) row.problems.push(`segmented geometry: expected 9 cases, got ${row.segmentedGeometry.length}`)
         for (const geometry of row.segmentedGeometry) {
           const expected = scale[geometry.size]
           const { top, right, bottom, left } = geometry.inset
           if (!geometry.hasPill) row.problems.push(`${geometry.id}: active pill missing`)
-          if (Math.abs(geometry.height - expected) > 1) row.problems.push(`${geometry.id}: group height ${geometry.height}px != ${expected}px`)
+          if (!fits(geometry.height, expected, "tabs")) row.problems.push(`${geometry.id}: group height ${geometry.height}px != ${expected}px`)
           if (Math.abs(top - bottom) > 1) row.problems.push(`${geometry.id}: vertical inset differs ${top.toFixed(2)}/${bottom.toFixed(2)}px`)
           if ([top, right, bottom, left].some((inset) => inset < 2)) row.problems.push(`${geometry.id}: active pill escapes or crowds its group ${JSON.stringify(geometry.inset)}`)
           if (geometry.padding.some((padding) => padding !== geometry.padding[0])) row.problems.push(`${geometry.id}: group padding is uneven ${geometry.padding.join("/")}`)
@@ -298,7 +303,7 @@ if (CONSISTENCY_ONLY) {
         }
         for (const control of row.controls) {
           if (control.kind !== "wrap-button" && control.kind !== "textarea") {
-            if (Math.abs(control.delta) > 1) row.problems.push(`${control.id}: ${control.height}px is ${control.delta > 0 ? "+" : ""}${control.delta}px from ${control.size} token (${control.expectedHeight}px)`)
+            if (!fits(control.height, control.expectedHeight, control.kind)) row.problems.push(`${control.id}: ${control.height}px is ${control.delta > 0 ? "+" : ""}${control.delta}px from ${control.size} token (${control.expectedHeight}px)`)
             if (Math.abs(control.expectedHeight - control.proposedHeight) > 1) row.problems.push(`${control.size} token is ${control.expectedHeight}px, expected proposed ${control.proposedHeight}px`)
           }
           if (control.clipping.clipped.length) row.problems.push(`${control.id}: clipped content/icon ${JSON.stringify(control.clipping.clipped)}`)
@@ -507,12 +512,11 @@ for (const vw of VWS) {
   await page.close()
 }
 
-// A page shell must keep wide non-fill table columns reachable without making
-// the document itself horizontally scroll. The table wrapper owns the scroll.
+// On a phone a row stacks: every column of a wide table is in view, and nothing scrolls sideways.
 if (VWS.includes(390) && mine()) {
   const page = await browser.newPage()
   await page.setViewport({ width: 390, height: 844 })
-  const row = { vw: 390, ctx: "page_shell", cmp: "wide-table-scroll", problems: [] }
+  const row = { vw: 390, ctx: "page_shell", cmp: "wide-table-stacks", problems: [] }
 
   try {
     await page.goto(`${BASE}/qa?ctx=page_shell`, { waitUntil: "networkidle2" })
@@ -521,29 +525,28 @@ if (VWS.includes(390) && mine()) {
     const result = await page.evaluate(() => {
       const wrapper = document.querySelector("#qa-shell-table .lui-table-wrap")
       const headers = [...wrapper.querySelectorAll("thead th")]
-      const last = headers.at(-1)
+      const cells = [...wrapper.querySelector("tbody tr").querySelectorAll("td")]
       const overflows = wrapper.scrollWidth > wrapper.clientWidth + 1
       const documentOverflows = document.documentElement.scrollWidth > innerWidth + 1
 
-      wrapper.scrollLeft = wrapper.scrollWidth
       const wrapperRect = wrapper.getBoundingClientRect()
-      const lastRect = last.getBoundingClientRect()
 
       return {
         columns: headers.length,
         overflows,
         documentOverflows,
-        scrollLeft: wrapper.scrollLeft,
-        lastColumnVisible:
-          lastRect.left >= wrapperRect.left - 1 && lastRect.right <= wrapperRect.right + 1,
+        cells: cells.length,
+        outside: cells.filter((cell) => {
+          const rect = cell.getBoundingClientRect()
+          return rect.width < 1 || rect.left < wrapperRect.left - 1 || rect.right > wrapperRect.right + 1
+        }).length,
       }
     })
 
     if (result.columns !== 9) row.problems.push(`expected 9 columns, found ${result.columns}`)
-    if (!result.overflows) row.problems.push("wide table has no horizontal scroll range")
+    if (result.overflows) row.problems.push("wide table scrolls horizontally")
     if (result.documentOverflows) row.problems.push("document overflows horizontally")
-    if (result.scrollLeft <= 0) row.problems.push("table wrapper did not scroll horizontally")
-    if (!result.lastColumnVisible) row.problems.push("last table column is not reachable after scrolling")
+    if (result.cells !== 9 || result.outside) row.problems.push(`${result.outside} of ${result.cells} cells are out of view`)
     row.scroll = result
     if (row.problems.length) await page.screenshot({ path: `${SHOTS}/390-page-shell-wide-table.png` })
   } catch (e) {
@@ -553,7 +556,7 @@ if (VWS.includes(390) && mine()) {
 
   row.status = row.problems.length ? "FAIL" : "ok"
   rows.push(row)
-  if (row.problems.length) console.log(`FAIL 390 page_shell/wide-table-scroll: ${row.problems.join("; ")}`)
+  if (row.problems.length) console.log(`FAIL 390 page_shell/wide-table-stacks: ${row.problems.join("; ")}`)
   await page.close()
 }
 
@@ -869,7 +872,9 @@ for (const vw of [1440, 768, 390]) {
         if (!separated(measurements.actions, measurements.header)) row.problems.push("table header overlaps the action row")
       if (measurements.pageScrollTop <= 0) row.problems.push("app shell page did not scroll")
       if (measurements.tableScrollTop <= 0) row.problems.push("fill table scroll region did not scroll")
-      if (Math.abs(measurements.header.top - measurements.wrapper.top - 1) > 2) {
+      // A stacked table, on a phone, has no header row.
+      const stacked = vw < 600
+      if (!stacked && Math.abs(measurements.header.top - measurements.wrapper.top - 1) > 2) {
         row.problems.push("fill table header did not remain pinned to its own scroll region")
       }
       if (measurements.compact !== (ctx === "app_page_shell_compact")) row.problems.push("app_shell compact mode does not match the context")
@@ -899,7 +904,7 @@ for (const vw of [1440, 768, 390]) {
       if (!printed.tableVisible || printed.tablePosition !== "static" || printed.tableOverflow !== "visible") {
         row.problems.push("print table did not return to natural document flow")
       }
-      if (printed.headerGroup !== "table-header-group") row.problems.push("print table header is not a repeating header group")
+      if (!stacked && printed.headerGroup !== "table-header-group") row.problems.push("print table header is not a repeating header group")
       if (printed.rows < 3) row.problems.push("print table rows are missing")
       row.print = printed
       await page.screenshot({ path: `${SHOTS}/${vw}-${ctx}-print.png`, fullPage: true })

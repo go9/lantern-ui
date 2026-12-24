@@ -393,6 +393,71 @@ test("a kept choice is applied on mount without animating; a click animates and 
   })
 })
 
+test("a window from 769 to 1023px starts with the rail, until the person opens it", () => {
+  const storage = memoryStorage()
+  withStorage(storage, () => {
+    const rail = { matches: true, addEventListener: (_, fn) => (rail.change = fn), removeEventListener() {} }
+    const mount = () => {
+      const m = mountHook({ ...hooks.LanternSidebar, mounted() {} }, FOLD, { rootId: "shell" })
+      m.window.matchMedia = (query) => (query.includes("1023") ? rail : { matches: false, addEventListener() {}, removeEventListener() {} })
+      hooks.LanternSidebar.mounted.call(m.hook)
+      return m
+    }
+    const resize = (matches) => { rail.matches = matches; rail.change() }
+
+    let m = mount()
+    assert.equal(folded(m), true)
+    assert.equal(storage.getItem("lui-sidebar:shell"), null, "the window chose, not the person")
+    resize(false)
+    assert.equal(folded(m), false)
+    resize(true)
+    assert.equal(folded(m), true)
+
+    click(fold(m))
+    assert.equal(folded(m), false)
+    resize(false)
+    resize(true)
+    assert.equal(folded(m), false, "the person's choice stays")
+    m.unmount()
+
+    m = mount()
+    assert.equal(folded(m), false, "also on the next visit")
+    m.unmount()
+  })
+})
+
+test("on a phone the drawer is never folded, whatever was chosen on a wider window", () => {
+  withStorage(memoryStorage(), () => {
+    // Answers like a browser of this width.
+    let width = 390
+    const lists = []
+    const m = mountHook({ ...hooks.LanternSidebar, mounted() {} }, FOLD, { rootId: "shell" })
+    m.window.matchMedia = (query) => {
+      const [min = 0, max = Infinity] = ["min", "max"].map((edge) => query.match(`${edge}-width: (\\d+)`)?.[1])
+      const list = { get matches() { return width >= min && width <= max }, addEventListener: (_, fn) => (list.change = fn), removeEventListener() {} }
+      lists.push(list)
+      return list
+    }
+    hooks.LanternSidebar.mounted.call(m.hook)
+    const resize = (to) => { width = to; lists.forEach((list) => list.change?.()) }
+
+    assert.equal(folded(m), false, "390px without a choice")
+    resize(951)
+    assert.equal(folded(m), true)
+    resize(1440)
+    click(fold(m))
+    assert.equal(folded(m), true)
+    resize(390)
+    assert.equal(folded(m), false, "390px after folding it on a wide window")
+    m.el.setAttribute("data-collapsed", "")
+    m.hook.updated()
+    assert.equal(folded(m), false, "a patch does not fold it")
+    resize(1440)
+    assert.equal(folded(m), true, "the choice is kept")
+    m.unmount()
+  })
+})
+
 test("a patch keeps the person's choice", () => {
   withStorage(memoryStorage(), () => {
     const m = mountHook(hooks.LanternSidebar, FOLD, { rootId: "shell" })
@@ -515,11 +580,14 @@ test("the restore script applies a kept choice as the page is parsed", async () 
   const source = await readFile(new URL("../../lib/lantern_ui/components/layout.ex", import.meta.url), "utf8")
   const [[, script]] = source.matchAll(/phx-no-format>(.*?)<\/script>/g)
 
-  const run = (stored, attr = "") => {
+  const run = (stored, attr = "", width = 1440) => {
     const dom = new JSDOM(`<div id="shell" ${attr}><script>${script}</script></div>`, {
       url: "https://lantern.test/",
       runScripts: "dangerously",
-      beforeParse: (window) => stored !== null && window.localStorage.setItem("lui-sidebar:shell", stored),
+      beforeParse: (window) => {
+        window.innerWidth = width
+        if (stored !== null) window.localStorage.setItem("lui-sidebar:shell", stored)
+      },
     })
     return dom.window.document.getElementById("shell").hasAttribute("data-collapsed")
   }
@@ -528,6 +596,11 @@ test("the restore script applies a kept choice as the page is parsed", async () 
   assert.equal(run("false", "data-collapsed"), false)
   assert.equal(run(null, "data-collapsed"), true)
   assert.equal(run(null), false)
+  assert.equal(run(null, "", 820), true)
+  assert.equal(run("false", "", 820), false)
+  assert.equal(run(null, "", 390), false)
+  assert.equal(run("true", "", 390), false)
+  assert.equal(run(null, "data-collapsed", 390), false)
 })
 
 // ── the next page ───────────────────────────────────────────────────────────
@@ -673,4 +746,42 @@ test("scrolling between the first paint and the connection is kept", () => {
     { html: GROUPS(), act: (m) => (nav(m).scrollTop = 30) },
     { html: GROUPS(), before: (m) => (nav(m).top = 80), act: (m) => assert.equal(nav(m).scrollTop, 80) },
   ])
+})
+
+test("a phone that unfolds keeps what was at the top, also when its column is hidden there", async () => {
+  const m = mount()
+  const win = m.document.defaultView
+  const main = $(m, "main")
+  main.innerHTML = `<p id="above">1</p><p id="row"><span id="cell">2</span></p>`
+  const box = { above: [-50, 0], row: [0, 60], cell: [0, 60] }
+  for (const [id, [top, bottom]] of Object.entries(box)) $(m, `#${id}`).getBoundingClientRect = () => ({ top, bottom })
+  let hidden = false
+  $(m, "#cell").getClientRects = () => (hidden ? [] : [1])
+  $(m, "#row").getClientRects = () => [1]
+  const seen = []
+  win.HTMLElement.prototype.scrollIntoView = function () { seen.push(this.id) }
+  win.scrollBy = () => {}
+  const resize = (width) => {
+    Object.defineProperty(m.document.documentElement, "clientWidth", { value: width, configurable: true })
+    win.dispatchEvent(new win.Event("resize"))
+  }
+  resize(400)
+  assert.deepEqual(seen, [], "nobody has scrolled")
+
+  await new Promise((r) => setTimeout(r, 420))
+  main.scrollTop = 50
+  main.dispatchEvent(new win.Event("scroll"))
+  await new Promise((r) => setTimeout(r, 120))
+  resize(400)
+  assert.deepEqual(seen, [], "the keyboard changes only the height")
+  resize(669)
+  hidden = true
+  resize(951)
+  assert.deepEqual(seen, ["cell", "row"])
+  // The window moves things once more while it settles, and that is not where people scrolled to.
+  main.scrollTop = 0
+  main.dispatchEvent(new win.Event("scroll"))
+  await new Promise((r) => setTimeout(r, 420))
+  assert.deepEqual(seen, ["cell", "row", "row"])
+  m.unmount()
 })

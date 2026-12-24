@@ -101,6 +101,7 @@ On Hex, 0.13.0 follows 0.10.0. The sections 0.10.1, 0.11.0 and 0.12.0 below were
 - `LanternUI.clear_field` empties a field, and `LanternUI.reset_field` puts back a choice that the server refused.
 - `table`: sort in the header, rows and cells that link, `:empty`, and a first column that stays in view.
 - `data_table`: rows below rows (`row_depth`), and `stacked` for a narrow table.
+- `table`: `hide_below` on a column and its cells, `label`, `main` and `actions` on a cell, and `narrow` say how a row looks on a phone.
 - `tree`: checkboxes (`on_check`), rows that link, columns at the end, and `remember` for what was open.
 - `select`: groups, and an `:option` slot for content of your own. `select` and `tags_input`: `variant="text"`.
 - `input`: `suggestions`. `textarea`: `mono`, and `draft` keeps what was typed. `radio`: `variant="segmented"`. `file_upload`: `variant="button"`, or around a list, and files can go straight to storage.
@@ -127,6 +128,10 @@ On Hex, 0.13.0 follows 0.10.0. The sections 0.10.1, 0.11.0 and 0.12.0 below were
 - The class `lui-link` for a link in text.
 
 ### Changed
+- `table` and `data_table`: in a frame below 34rem a row is a short block instead of a line that scrolls sideways. `narrow="scroll"` keeps the columns.
+- `app_shell`: between 769 and 1023px the sidebar starts as the icon rail, until the person opens it. Below 769px `data-collapsed` is never set: the drawer always shows everything.
+- Touch: menus, tabs and form fields are 44px high, and smaller buttons take presses around them.
+- `data_table` with `fill`: on a phone on its side the page scrolls instead of a strip of two rows.
 - Agent: `thinking`, `task_plan` and `task_row` show their states with `status_glyph`. `thinking` has it in place of the star, with a cross when the run `failed` or its last step did. A `rank` of `task_row` is a ring only until the task starts.
 - `side_panel` after a `data_table` with `fill` takes the place of the table on a narrow screen, or in a narrow container.
 - A cell of a `numeric` column stays on one line, so a number keeps its unit.
@@ -221,6 +226,9 @@ On Hex, 0.13.0 follows 0.10.0. The sections 0.10.1, 0.11.0 and 0.12.0 below were
 - Parts that no app we know of used: badges, glyphs and rails for one product, `icon_button`, `segmented`, `progress_ring`, `property_row`, `resource_list`, `matrix_table`, `topology_svg`, `date_range_popover`, `price_grid`, `inspector`, `scroll_area` and others. `docs/UPGRADING.md` says what to write for each.
 
 ### Fixed
+- Tables: the arrow of a column that is not sorted is no longer a blue emoji on iPhones.
+- `app_shell`: a phone that unfolds or turns keeps its place on the page. What was at the top stays there when the page gets another width.
+- `nav_item` and `card`: an icon of the app (`hero-*`) has the size of Lantern's own again. It came out larger since the CSS is in a layer.
 - Agent: `thinking`: a step with an address such as `example.com:8080/a` crashed the page. It shows as text now, as in a citation.
 - Agent: `streaming_text`: a source without an address lined up its mark and its title below each other, and the list of sources had no room around it.
 - `data_table`, `log_line`, `select` and `sidebar_nav` show a change of the page's own text inside their slots.

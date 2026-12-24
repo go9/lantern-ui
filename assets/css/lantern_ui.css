@@ -1022,7 +1022,7 @@ button.lui-breadcrumb-link { cursor: pointer; }
 .lui-app { --lui-sidebar-expanded-w: 15rem; --lui-sidebar-w: var(--lui-sidebar-expanded-w); --lui-appbar-h: 3.25rem;
   /* Page-shell sticky rows account for the fixed bar when the document scrolls. */
   --lui-shell-appbar-offset: var(--lui-appbar-h);
-  min-height: 100vh; background: var(--lantern-surface); color: var(--lantern-fg);
+  min-height: 100dvh; background: var(--lantern-surface); color: var(--lantern-fg);
   font-family: var(--lantern-font); }
 .lui-app[data-collapsed] { --lui-sidebar-w: 3.5rem; }
 .lui-app[data-compact] { --lui-appbar-h: var(--lui-topline-h); }
@@ -1055,13 +1055,13 @@ button.lui-breadcrumb-link { cursor: pointer; }
 .lui-appbar-brand img { max-width: 100%; }
 :is(.lui-appbar-brand, .lui-appbar-brand > :not(svg, img), .lui-appbar-header:not(:has(> *)),
   .lui-appbar-header [data-part="trigger"] > *, :is(.lui-appbar-header, .lui-appbar-actions) > button:not(.lui-btn)) {
-  overflow: clip; text-overflow: ellipsis; white-space: nowrap; }
+  overflow-x: clip; text-overflow: ellipsis; white-space: nowrap; }
 .lui-appbar-brand > * { min-width: 0; }
 :is(.lui-appbar-header, .lui-appbar-actions) > * { min-width: 2rem; }
 .lui-appbar :is([data-part="trigger"], [data-part="trigger"] > *) { max-width: 100%; }
 /* Bare text in a flex button has no "…": make those buttons blocks. */
 :is(.lui-appbar-actions, .lui-appbar-header, .lui-appbar [data-part="trigger"]) > .lui-btn:not([data-size="icon"], :has(> span)) {
-  display: block; align-content: center; overflow: clip; text-overflow: ellipsis; }
+  display: block; align-content: center; overflow-x: clip; text-overflow: ellipsis; }
 .lui-appbar .lui-btn > .lui-icon { vertical-align: middle; margin-block: -0.5em; }
 .lui-appbar-brand .lui-icon { color: var(--lantern-accent); font-size: 1.15rem; }
 .lui-appbar-header { flex: 0 9999 auto; display: flex; align-items: center; gap: 0.4rem; min-width: 3rem;
@@ -1592,7 +1592,7 @@ a.lui-settings-nav-item:hover { background: var(--lui-nav-fill, var(--lantern-su
 @media (min-width: 769px) {
   .lui-app[data-inset] .lui-app-main {
     border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius-lg);
-    margin-right: 0.5rem; height: calc(100vh - var(--lui-appbar-h) - 0.5rem); }
+    margin-right: 0.5rem; height: calc(100dvh - var(--lui-appbar-h) - 0.5rem); }
 }
 
 /* Sidebar (below the bar, fixed) */
@@ -1628,8 +1628,8 @@ a.lui-settings-nav-item:hover { background: var(--lui-nav-fill, var(--lantern-su
    (<=768px, sidebar becomes a drawer) keeps natural page scroll. */
 @media (min-width: 769px) {
   /* The main element is the scrollport and starts below the fixed appbar. */
-  .lui-app { height: 100vh; overflow: hidden; --lui-shell-appbar-offset: 0px; }
-  .lui-app-main { box-sizing: border-box; height: calc(100vh - var(--lui-appbar-h));
+  .lui-app { height: 100dvh; overflow: hidden; --lui-shell-appbar-offset: 0px; }
+  .lui-app-main { box-sizing: border-box; height: calc(100dvh - var(--lui-appbar-h));
     overflow-y: auto; display: flex; flex-direction: column; }
   /* The 4rem bottom gutter is sized for scrolling content. A `.lui-datatable-fill`
      is a full-height panel, so that gutter becomes a dead band under it (the
@@ -1681,11 +1681,9 @@ a.lui-settings-nav-item:hover { background: var(--lui-nav-fill, var(--lantern-su
   font-weight: 500; white-space: nowrap; pointer-events: none;
 }
 /* A host heroicon (hero-*) renders as a CSS-mask span whose own hero-* class sets
-   a larger default size (and loads after this file); constrain it to match
-   lantern's inline icons. Two classes on the element out-specify the single
-   `.hero-*` class regardless of source order. Scoped to the mask marker so
-   lantern's SVG icons (sized by font-size) are untouched. */
-.lui-nav-item-icon.lui-nav-item-icon-mask { width: 1.15rem; height: 1.15rem; }
+   a larger default size, and in no layer: only `!important` gets past that.
+   Lantern's SVG icons (sized by font-size) are untouched. */
+.lui-nav-item-icon-mask { width: 1.15rem !important; height: 1.15rem !important; }
 /* An icon of the app's own. An avatar keeps its size. */
 .lui-nav-item-icon:not(svg, .lui-nav-item-icon-mask) { display: inline-flex; }
 .lui-nav-item-icon > svg { width: 1rem; height: 1rem; }
@@ -2240,7 +2238,7 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
 .lui-dt-chip svg { width: 0.8rem; height: 0.8rem; flex: none; color: var(--lantern-fg-muted); }
 .lui-dt-chip:hover { border-color: var(--lantern-ring); background: var(--lantern-surface-hover); }
 .lui-dt-chip:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: 2px; }
-.lui-dt-filterpanel { box-sizing: border-box; width: min(16rem, calc(100vw - 2rem)); max-height: min(38rem, calc(100dvh - 2rem));
+.lui-dt-filterpanel { box-sizing: border-box; width: min(16rem, calc(100vw - 2rem)); max-height: min(38rem, 100dvh - 2rem, var(--available-height, 38rem));
   display: flex; flex-direction: column; gap: 0.55rem; padding: 0.5rem 0.6rem; overflow: auto; }
 .lui-dt-filterpanel-inner { display: flex; flex-direction: column; gap: 0.5rem; }
 .lui-dt-chromerow .lui-btn[data-variant="outline"] { box-shadow: none; }
@@ -2330,6 +2328,10 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
   flex: 1 1 0%;
   min-height: 0;
   overflow-y: auto;
+}
+/* A phone on its side leaves room for two rows: there the page scrolls. */
+@media (max-height: 30rem) {
+  .lui-datatable-fill, .lui-datatable-fill > :is(.lui-table-wrap, .lui-dt-list, .lui-dt-cards) { flex: none; }
 }
 /* Without rows the text is right below the header, not at the bottom of the free height. */
 .lui-datatable-fill:has(> .lui-dt-empty) > :is(.lui-table-wrap, .lui-dt-list, .lui-dt-cards) { flex: none; }
@@ -4085,7 +4087,7 @@ a.lui-waterfall-row:focus-visible {
 .lui-card-icon { flex: none; width: 1rem; height: 1rem; color: var(--lantern-fg-muted); }
 /* The host's own `hero-*` class supplies the mask; lantern only sizes it —
    same contract as .lui-nav-item-icon-mask. */
-.lui-card-icon.lui-card-icon-mask { width: 1rem; height: 1rem; }
+.lui-card-icon-mask { width: 1rem !important; height: 1rem !important; }
 /* As high as the title's line, so a button of any size is centred on the title. */
 .lui-card-actions { flex: none; display: flex; align-items: center; gap: 0.4rem; height: 1.25rem; }
 .lui-card-body { padding: 1rem; min-width: 0; }
@@ -4776,6 +4778,9 @@ div.lui-list-fold { position: relative; }
   background: var(--lantern-surface-raised);
   box-shadow: var(--lantern-shadow-sm);
 }
+@media (max-width: 30rem) { /* five short tabs fit on a phone */
+  .lui-tabs-list[data-size]:not([data-variant="underline"]) .lui-tab { padding-inline: 0.5rem; }
+}
 .lui-tab:hover:not(:disabled) { color: var(--lantern-fg); }
 .lui-tab:disabled { opacity: 0.5; cursor: not-allowed; }
 
@@ -5237,6 +5242,7 @@ a.lui-tree-label::after { content: ""; position: absolute; inset: 0; }
   position: absolute; inset: 0; overflow: clip; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
   background: radial-gradient(var(--lantern-border-strong) 1px, transparent 0) calc(var(--x) * var(--d)) var(--y) / calc(24 * var(--u)) calc(24 * var(--u));
 }
+@container (max-width: 48rem) { .lui-flow-view { --least: 0.5; } }
 @container (max-width: 480px) { .lui-flow-view { --least: 0.02; } }
 .lui-flow-world { position: absolute; top: 0; inset-inline-start: 0; transform-origin: 0 0; transform: translate(calc(var(--x) * var(--d)), var(--y)) scale(var(--z)); }
 .lui-flow-lines { position: absolute; width: 1px; height: 1px; overflow: visible; transform-origin: 0 0; scale: var(--d) 1; pointer-events: none; fill: none; stroke: var(--lantern-fg-subtle); stroke-width: 1.5; }
@@ -5378,7 +5384,7 @@ a.lui-tree-label::after { content: ""; position: absolute; inset: 0; }
 .lui-tr-empty:hover { background: transparent; }
 .lui-tr-empty > .lui-td { padding-block: 1rem; color: var(--lantern-fg-muted); }
 /* A small control in a cell leaves the height of the row alone. */
-.lui-td:not(.lui-datatable *) :is(.lui-btn:not([data-variant="link"]), .lui-select, .lui-select-native-wrap, .lui-input-wrap, .lui-switch):not(:is(.lui-dropdown-menu, .lui-popover-panel, .lui-modal-panel, .lui-tr-placeholder) *) { margin-block: -0.3125rem; }
+.lui-td:not(.lui-datatable *) :is(.lui-btn:not([data-variant="link"]), .lui-select, .lui-select-native-wrap, .lui-input-wrap, .lui-switch):not(:is(.lui-dropdown-menu, .lui-popover-panel, .lui-modal-panel, .lui-tr-placeholder) *) { margin-block: var(--lui-td-tuck, -0.3125rem); }
 
 /* ── Table: a cell to press, a row below another, a first column and a header that stay ── */
 .lui-table { --lui-td-tint: transparent; }
@@ -5429,6 +5435,38 @@ a.lui-tree-label::after { content: ""; position: absolute; inset: 0; }
   .lui-tree-cell { padding-inline-start: calc(var(--lui-depth) * 0.75rem); }
 }
 @media (pointer: coarse) { .lui-tree-cell > .lui-dt-row-toggle { width: 2rem; height: calc(1lh + 1rem); margin: -0.5rem -0.375rem -0.5rem -0.625rem; } }
+
+/* A narrow table that stacks: a row is a block, its main cell on top with the actions beside it, then the
+   others on lines of their own. The titles go, but those that sort stay as a line of links. */
+@container (max-width: 34rem) {
+  .lui-table-wrap[data-narrow="stack"] { mask-image: none; }
+  [data-narrow="stack"] > .lui-table, [data-narrow="stack"] > .lui-table > .lui-tbody { display: block; }
+  [data-narrow="stack"] > .lui-table > * > tr:not([hidden], .lui-tr-empty) { display: flex; flex-wrap: wrap; align-items: center;
+    gap: 0.25rem 0.75rem; padding: 0.625rem var(--lui-table-cell-px, 0.7rem); border-bottom: 1px solid var(--lantern-border); height: auto !important; }
+  [data-narrow="stack"] > .lui-table > .lui-tbody:last-child > tr:last-child { border-bottom: 0; }
+  /* Ends the first line. */
+  [data-narrow="stack"] > .lui-table > .lui-tbody > tr::before { content: ""; order: 2; flex-basis: 100%; margin-top: -0.25rem; }
+  :where([data-narrow="stack"] > .lui-table > * > tr) > :is(td, th, .lui-td) { order: 3; box-sizing: border-box; min-width: 0; width: auto !important; max-width: 100% !important;
+    height: auto; padding: 0; border: 0; text-align: start; white-space: normal; overflow-wrap: anywhere; }
+  :where([data-narrow="stack"] > .lui-table > * > tr) > :is(td, th, .lui-td):not([data-hidden], [data-hide-below]) { display: block; }
+  :where([data-narrow="stack"] > .lui-table > .lui-tbody > tr) > .lui-td { --lui-td-tuck: 0; color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm); }
+  :where([data-narrow="stack"] > .lui-table > * > tr) > :is([data-main], :has(~ [data-main])) { order: 0; }
+  :where([data-narrow="stack"] > .lui-table > .lui-tbody > tr) > [data-main] { --lui-td-tuck: initial; flex: 1 1 0; color: var(--lantern-fg); font-size: inherit; }
+  :where([data-narrow="stack"] > .lui-table > .lui-tbody > tr) > :is([data-actions], td:last-child:not([data-main]):has(> :is(.lui-btn, .lui-dropdown))),
+  :where([data-narrow="stack"] > .lui-table > .lui-tbody > tr) > .lui-td-actions { order: 1; }
+  /* A name and one value are one line. */
+  :where([data-narrow="stack"] > .lui-table > .lui-tbody > tr) > [data-main]:first-child + .lui-td:last-child { order: 1; max-width: 60% !important; }
+  [data-narrow="stack"] > .lui-table > .lui-tbody > tr > .lui-td-truncate > div { contain: none; min-width: 0; overflow: visible; white-space: normal; }
+  :where([data-narrow="stack"] > .lui-table > .lui-tbody > tr) > :is([colspan]:not([colspan="1"])) { flex: 1 1 100%; }
+  :where([data-narrow="stack"] > .lui-table > .lui-tbody > tr) > [data-label]:not([data-hidden], [data-hide-below]) { display: flex; align-items: center; gap: 0.375rem; color: var(--lantern-fg); }
+  [data-narrow="stack"] > .lui-table > .lui-tbody > tr > [data-label]::before { content: attr(data-label); color: var(--lantern-fg-muted); }
+  :where([data-narrow="stack"] > .lui-table > .lui-tbody > tr) > .lui-td:empty { display: none; }
+  [data-narrow="stack"] > .lui-table > .lui-thead:not(:has(.lui-th-sort, .lui-th-check)),
+  [data-narrow="stack"] > .lui-table > .lui-thead th:not(:has(.lui-th-sort), .lui-th-check) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  [data-narrow="stack"] > .lui-table > .lui-thead:has(.lui-th-sort, .lui-th-check) { display: block; }
+  /* The row has the colour, not its cells: there is room between them. */
+  .lui-table-wrap[data-narrow="stack"] > .lui-table > .lui-tbody > tr > td { background: none; }
+}
 
 /* ── Fields: as text, and with fixed-width text ── */
 .lui-field[data-mono] :is(.lui-input, .lui-textarea) { font-family: var(--lantern-font-mono); }
@@ -5806,6 +5844,19 @@ a.lui-tree-label::after { content: ""; position: absolute; inset: 0; }
   .lui-post-card[data-wide] > .lui-post-card-byline > time { grid-area: 1 / 1; }
   .lui-post-card[data-wide] > .lui-post-card-byline > ul { grid-area: 2 / 3; }
   .lui-post-card[data-wide] > .lui-post-card-byline > *::before { content: none; }
+}
+
+/* ── A finger: 44px. A row of a menu is that high; what is drawn smaller takes presses around it, sideways only
+   half of the usual gap, so that two buttons side by side stay two. ── */
+@media (pointer: coarse) {
+  .lui-nav-item, .lui-nav-link, .lui-navlink, .lui-settings-nav-item, .lui-dropdown-item, .lui-select-option, .lui-command-item { min-height: 2.75rem; }
+  .lui-dt-filterpanel .lui-checkbox-row { min-height: 2.75rem; align-items: center; }
+  .lui-tabs-list, :is(.lui-field, .lui-select-native-wrap):not(.lui-td *, .lui-dt-chromerow *) :is(.lui-input-wrap, .lui-select-native, .lui-select-toggle, .lui-autocomplete-control) { min-height: 2.75rem; }
+  :where(.lui-btn, .lui-breadcrumb-link, .lui-breadcrumb-home, .lui-breadcrumb-switch, .lui-pg, .lui-th-sort, .lui-info-tip-button,
+    .lui-select-toggle, .lui-accordion-trigger, .lui-collapse-btn, .lui-appbar-toggle, .lui-message-scroller-button, .lui-agent-thinking-toggle, .lui-agent-answer-sources) { position: relative; }
+  :is(.lui-btn, .lui-breadcrumb-link, .lui-breadcrumb-home, .lui-breadcrumb-switch, .lui-pg, .lui-th-sort, .lui-info-tip-button,
+    .lui-select-toggle, .lui-accordion-trigger, .lui-collapse-btn, .lui-appbar-toggle, .lui-message-scroller-button, .lui-agent-thinking-toggle, .lui-agent-answer-sources)::after { content: ""; position: absolute;
+    inset: min(0px, (100% - 2.75rem) / 2) clamp(-0.25rem, (100% - 2.75rem) / 2, 0px); }
 }
 
 /* no iOS zoom on focus */

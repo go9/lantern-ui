@@ -222,8 +222,12 @@ What changed without a new attribute:
 | `DataTable.sort_direction/2` | Your own `aria-sort`, in a table of your own |
 | The content of `table_placeholder_row` | `label`, `icon` and `kbd` |
 
-Two defaults changed:
+Three defaults changed:
 
+- In a frame below 34rem the cells of a row stand below each other instead of scrolling sideways,
+  `table` too. Give a number a `label`, mark the buttons with `actions`, and leave out what a phone
+  does not need with `hide_below="sm"`. `narrow="scroll"` keeps the columns of a `table`; a
+  `data_table` with `hide_below` or `:stacked` stays as it was.
 - The button for columns is off. `column_settings` turns it on.
 - Checkboxes show when there is a `:bulk_action`. `show_checkboxes` turns them
   on without one, and `show_checkboxes={false}` can go.
@@ -354,6 +358,7 @@ What works differently:
 | `<.settings_form>` without an `id` | `id` is required: LiveView finds the form by it after a reconnect. It is on the `form` now, and the section inside is `<id>-section` |
 | `<.accordion value={...}>` without `on_change` stays as the server set it | people open and close it, and your next change of `value` wins. So does a change of `open` on `nav_item`, `collapsed` on `app_shell` and `size` on `split_pane` |
 | your own code that keeps the sidebar's scroll position and open groups | delete it: `app_shell` does it. It has a second inline script, so a Content-Security-Policy with hashes needs the new one from the `LanternUI.Components.Layout` docs |
+| a sidebar that starts open between 769 and 1023px | it starts as the icon rail there, until the person opens it. The first inline script changed with it, and so did its hash in the `LanternUI.Components.Layout` docs |
 | a breadcrumb of more than four steps shows them all | the middle ones are in a "…" menu |
 | `.lui-navlink-active`, and `active` on a `<.navlink>` with `:item`s | `.lui-navlink[aria-current]`, and `active` on the `:item` |
 | `.lui-nav-link-label`, `.lui-nav-link-out` | `.lui-nav-item-label`; the arrow is CSS. The links stay on the folded sidebar |

@@ -191,7 +191,8 @@ const LanternPicker = lazyHook(() => floating() && import("./hooks/dates.js").th
 // App-shell sidebar. Two independent states:
 //
 //   data-collapsed — desktop icon rail, persisted per element id in
-//     localStorage. Triggered by the sidebar's own collapse control
+//     localStorage. Without a choice a window from 769 to 1023px starts with it. Below
+//     769px it is never set: the drawer has room for everything. Triggered by the sidebar's own collapse control
 //     ([data-part="sidebar-collapse"]) — deliberately NOT the generic
 //     [data-part="toggle"], which other components (date picker, dropdown)
 //     use inside the shell.
@@ -215,6 +216,8 @@ const LanternPicker = lazyHook(() => floating() && import("./hooks/dates.js").th
 // hook's sticky `js()` commands where LiveView provides them, so patches keep
 // them too.
 const MOBILE_NAV_MQ = "(min-width: 769px)"
+const RAIL_MQ = "(min-width: 769px) and (max-width: 1023px)"
+const DRAWER_MQ = "(max-width: 768px)"
 const NAV_STATE_PREFIX = "lui-nav:"
 
 // Read a key, write it, or (value null) remove it. Storage can be blocked.
@@ -250,6 +253,15 @@ function otherLayerOpen(root) {
   return !!sidebar?.querySelector('[aria-expanded="true"]:not([data-part="nav-disclosure"])')
 }
 
+// The smallest thing in `el` that is at or below `edge`, a height in the window.
+function thingAt(el, edge) {
+  for (let next = el; next; ) {
+    el = next
+    next = [...el.children].find((child) => child.getBoundingClientRect().bottom > edge && !/sticky|fixed/.test(getComputedStyle(child).position))
+  }
+  return el
+}
+
 const LanternSidebar = {
   key() {
     return `lui-sidebar:${this.el.id}`
@@ -258,6 +270,8 @@ const LanternSidebar = {
   mounted() {
     this.navOpen = false
     this.serverCollapsed = this.el.dataset.defaultCollapsed
+    this.rail = window.matchMedia(RAIL_MQ)
+    this.drawer = window.matchMedia(DRAWER_MQ)
     this.syncTablesFromDOM()
 
     this.pageKey = `lui-sidebar-page:${this.el.id}`
@@ -378,6 +392,40 @@ const LanternSidebar = {
     }
     this.mq = window.matchMedia(MOBILE_NAV_MQ)
     this.onMq = () => this.mq.matches && this.setNav(false)
+    // A phone that unfolds or turns: rows get another height, and from 769px main scrolls instead of the
+    // page. What was at the top when people stopped scrolling comes back there.
+    let place, timer, settling, width = document.documentElement.clientWidth
+    const main = this.el.querySelector(".lui-app-main")
+    const bar = () => (this.el.querySelector(".lui-appbar")?.offsetHeight ?? 0) + 8
+    this.onScroll = ({ target }) => {
+      if (settling) return // that is the window, not the person
+      const page = target === document
+      if (!main || !(page || target === main || target.parentElement?.matches(".lui-datatable-fill"))) return
+      clearTimeout(timer)
+      timer = setTimeout(() => {
+        const top = page ? window.scrollY : target.scrollTop
+        place = top > 0 ? thingAt(page ? main : target, page ? bar() : target.getBoundingClientRect().top) : null
+      }, 100)
+    }
+    const back = () => {
+      if (!place?.isConnected) return
+      // A column can be hidden at the new width: then its row.
+      while (!place.getClientRects().length && place !== main) place = place.parentElement
+      place.scrollIntoView()
+      window.scrollBy(0, -bar())
+    }
+    this.onResize = () => {
+      const now = document.documentElement.clientWidth
+      if (now === width) return
+      width = now
+      clearTimeout(timer)
+      clearTimeout(settling)
+      settling = setTimeout(() => {
+        back()
+        settling = setTimeout(() => (settling = null), 100) // its own scroll event comes a frame later
+      }, 300)
+      back()
+    }
     this.listeners = [
       [this.el, "click", this.onClick],
       [document, "keydown", this.onHotkey],
@@ -388,7 +436,11 @@ const LanternSidebar = {
       [this.el, "lantern:table-expand", this.onTableExpand],
       [document, "keydown", this.onKey, true],
       [window, "pagehide", this.onLeave],
+      [document, "scroll", this.onScroll, { capture: true, passive: true }],
+      [window, "resize", this.onResize],
       [this.mq, "change", this.onMq],
+      [this.rail, "change", () => this.syncCollapsed()],
+      [this.drawer, "change", () => this.syncCollapsed()],
     ]
     for (const [target, ...listener] of this.listeners) target.addEventListener(...listener)
   },
@@ -407,8 +459,8 @@ const LanternSidebar = {
     if (expanded && !this.expanded) this.choice = null
     this.expanded = expanded
     // No button (collapsible={false}): the server's `collapsed` decides.
-    const kept = (button && stored(this.key())) || this.el.dataset.defaultCollapsed
-    const collapsed = this.choice ?? (expanded || kept === "true")
+    const kept = (button && (stored(this.key()) || (this.rail.matches && "true"))) || this.el.dataset.defaultCollapsed
+    const collapsed = !this.drawer.matches && (this.choice ?? (expanded || kept === "true"))
     this.el.toggleAttribute("data-collapsed", collapsed)
     this.el.toggleAttribute("data-table-expand", expanded)
     this.el.toggleAttribute("data-table-expand-sidebar-open", expanded && !collapsed)

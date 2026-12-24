@@ -85,6 +85,10 @@ defmodule LanternUI.Components.DataTable do
         <:col :let={file} label="Checksum" hidden>{file.checksum}</:col>
       </.data_table>
 
+  On a phone a row is a block: the first column on top, then the others, one after another. A
+  `numeric` one has its label before it there. Choose what shows yourself with `hide_below` on the
+  columns, or with `:stacked`, and the rows stay lines.
+
   With `row_depth` rows open and close the rows below them. Give the rows in their order, each
   one after its parent. All of them are on the page, so opening is instant, and the browser
   remembers it, like the columns. `:stacked` is a second line under the main cell, for a narrow
@@ -1006,16 +1010,17 @@ defmodule LanternUI.Components.DataTable do
     ~H"""
     <div
       class="lui-table-wrap"
+      data-narrow={narrow(@col, @stacked)}
       id={@row_depth && "#{@id}-tree"}
       phx-hook={@row_depth && "LanternRowTree"}
     >
-      <table class="lui-table">
-        <thead class="lui-thead">
-          <tr>
-            <th :if={@row_toggle} class="lui-th lui-th-toggle" scope="col">
+      <table class="lui-table" role="table">
+        <thead class="lui-thead" role="rowgroup">
+          <tr role="row">
+            <th :if={@row_toggle} class="lui-th lui-th-toggle" scope="col" role="columnheader">
               <span class="lui-sr-only">{Shared.translate("Details")}</span>
             </th>
-            <th :if={@checkboxes?} class="lui-th lui-th-check" scope="col">
+            <th :if={@checkboxes?} class="lui-th lui-th-check" scope="col" role="columnheader">
               <input
                 type="checkbox"
                 class="lui-checkbox"
@@ -1034,6 +1039,7 @@ defmodule LanternUI.Components.DataTable do
               data-hide-below={col[:hide_below]}
               data-hidden={col[:hidden]}
               scope="col"
+              role="columnheader"
               aria-sort={sort}
             >
               <.link :if={url} patch={url} class="lui-th-sort">
@@ -1042,7 +1048,7 @@ defmodule LanternUI.Components.DataTable do
               </.link>
               {if !url, do: col[:label]}
             </th>
-            <th :if={@row_action != []} class="lui-th lui-th-actions" scope="col">
+            <th :if={@row_action != []} class="lui-th lui-th-actions" scope="col" role="columnheader">
               <span class="lui-sr-only">{Shared.translate("Actions")}</span>
             </th>
           </tr>
@@ -1052,16 +1058,21 @@ defmodule LanternUI.Components.DataTable do
           id={@marks && "#{@id}-rows"}
           phx-update={@marks && "stream"}
           class="lui-tbody"
+          role="rowgroup"
           aria-label={label}
         >
-          <tr :if={label} class="lui-dt-band">
-            <th colspan={width(@col, @row_action, @row_toggle, @checkboxes?)} scope="rowgroup">
+          <tr :if={label} class="lui-dt-band" role="row">
+            <th
+              colspan={width(@col, @row_action, @row_toggle, @checkboxes?)}
+              scope="rowgroup"
+              role="rowheader"
+            >
               {label}
             </th>
           </tr>
           {table_rows(assign(assigns, :entries, rows))}
         </tbody>
-        <tbody :if={@placeholder != []} class="lui-tbody">
+        <tbody :if={@placeholder != []} class="lui-tbody" role="rowgroup">
           <Table.table_placeholder_row
             :for={row <- @placeholder}
             colspan={width(@col, @row_action, @row_toggle, @checkboxes?)}
@@ -1092,6 +1103,7 @@ defmodule LanternUI.Components.DataTable do
           linked?(row, @row_navigate, @row_patch, @row_click) && "lui-row-linked",
           mark(at, row, @marks).current? && "lui-row-current"
         ]}
+        role="row"
         aria-current={mark(at, row, @marks).current? && "true"}
         data-row-click={command(row, @row_navigate, @row_patch, @row_click)}
         data-lantern-list-item={linked?(row, @row_navigate, @row_patch, @row_click)}
@@ -1100,7 +1112,7 @@ defmodule LanternUI.Components.DataTable do
         hidden={@tree && @tree[id(row, @row_id)].hidden?}
         tabindex={tabindex(row, @row_navigate, @row_patch, @row_click)}
       >
-        <td :if={@row_toggle} class="lui-td lui-td-toggle">
+        <td :if={@row_toggle} class="lui-td lui-td-toggle" role="cell">
           <button
             type="button"
             class="lui-dt-row-toggle"
@@ -1112,7 +1124,7 @@ defmodule LanternUI.Components.DataTable do
             <Icon.icon name={if call(@row_expanded, row), do: "chevron-down", else: "chevron-right"} />
           </button>
         </td>
-        <td :if={@checkboxes?} class="lui-td lui-td-check">
+        <td :if={@checkboxes?} class="lui-td lui-td-check" role="cell">
           <.row_check
             checked={mark(at, row, @marks).selected?}
             row={id(row, @row_id)}
@@ -1132,6 +1144,9 @@ defmodule LanternUI.Components.DataTable do
             col[:truncate] && "lui-td-truncate",
             col[:td_class]
           ]}
+          role="cell"
+          data-main={i == @main}
+          data-label={col[:numeric] && col[:label]}
           data-hide-below={col[:hide_below]}
           data-hidden={col[:hidden]}
         >
@@ -1152,7 +1167,7 @@ defmodule LanternUI.Components.DataTable do
             labelledby={"#{@id}-row-#{id(row, @row_id)}-main"}
           />
         </td>
-        <td :if={@row_action != []} class="lui-td lui-td-actions">
+        <td :if={@row_action != []} class="lui-td lui-td-actions" role="cell">
           {render_slot(@row_action, row)}
         </td>
       </tr>
@@ -1160,8 +1175,13 @@ defmodule LanternUI.Components.DataTable do
         :if={@row_toggle && @row_detail != [] && call(@row_expanded, row)}
         id={"#{@id}-row-#{id(row, @row_id)}-detail"}
         class="lui-tr"
+        role="row"
       >
-        <td colspan={width(@col, @row_action, @row_toggle, @checkboxes?)} class="lui-td lui-td-detail">
+        <td
+          colspan={width(@col, @row_action, @row_toggle, @checkboxes?)}
+          class="lui-td lui-td-detail"
+          role="cell"
+        >
           {render_slot(@row_detail, row)}
         </td>
       </tr>
@@ -1438,6 +1458,10 @@ defmodule LanternUI.Components.DataTable do
 
   defp width(cols, action, toggle, checkboxes?),
     do: max(length(cols) + Enum.count([action != [], toggle, checkboxes?], & &1), 1)
+
+  # Who said what a narrow table shows gets that. Any other one stacks.
+  defp narrow(cols, stacked),
+    do: if(stacked != [] or Enum.any?(cols, & &1[:hide_below]), do: "scroll", else: "stack")
 
   # ── One row ───────────────────────────────────────────────────────────────
 
