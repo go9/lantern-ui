@@ -235,7 +235,8 @@
 .lui-diagram > [data-part="picture"] { display: flex; overflow: auto; padding: var(--lantern-space-md);
   --lui-fade-l: #000; --lui-fade-r: #000; --lui-fade-t: #000; --lui-fade-b: #000; }
 .lui-diagram img { flex: none; margin: auto; max-width: 100%; max-height: 100%; border-radius: var(--lantern-radius-sm); }
-.lui-diagram img:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: -2px; }
+.lui-diagram:has(img:focus-visible) { outline: 2px solid var(--lantern-ring); outline-offset: 2px; }
+.lui-diagram img:focus-visible { outline: none; }
 /* An edge that hides more of the picture fades out. */
 .lui-diagram > [data-part="picture"]:has(> img[data-more]:not([data-more=""])) {
   mask: linear-gradient(to right, var(--lui-fade-l), #000 3rem, #000 calc(100% - 3rem), var(--lui-fade-r)),
