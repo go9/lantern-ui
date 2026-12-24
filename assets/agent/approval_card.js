@@ -28,7 +28,7 @@ export const LanternAgentApproval = {
     const answeredHere = this.id && !this.page()
     this.sync()
     if (answeredHere && this.page()) this.slide(null, this.page(), 1, this.height)
-    this.focus.move(() => this.page() || this.el)
+    this.focus.move(() => (!this.part("pages")?.hidden && this.page()) || this.el)
   },
   destroyed() {
     clearTimeout(this.timer)

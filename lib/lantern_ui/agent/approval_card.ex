@@ -29,8 +29,8 @@ defmodule LanternUI.Agent.ApprovalCard do
   The answers go to `on_submit` together, as params with the names of the fields. A page that
   was skipped sends nothing, or an empty text. Nothing is sent before the person presses Send.
   Afterwards say so with `done`, and the card gives way to that line. `undo` is a
-  button to take the answers back, which sends `"action"` as `"undo"`. Give it only while your
-  server can.
+  button to take the answers back, which sends `"action"` as `"undo"`. The card is then as it was,
+  with what the person typed. Give it only while your server can.
 
   All pages stay in the document, so what was typed on one is still there after a look at
   another. The person turns the pages and not the server: when a question arrives or is
@@ -102,6 +102,7 @@ defmodule LanternUI.Agent.ApprovalCard do
       assigns
       |> assign(:form?, !!(assigns.on_submit || assigns.rest[:action]))
       |> assign(:count, length(assigns.page))
+      |> then(&assign(&1, :undoable?, !!(&1.done && &1.undo && &1.form?)))
       |> assign(
         :class,
         Class.merge(["lui-agent-approval", !assigns.done && "lui-agent-card", assigns.class])
@@ -146,7 +147,7 @@ defmodule LanternUI.Agent.ApprovalCard do
     <p role="status" class="lui-agent-approval-done">
       <.pill :if={@done} color="success" class="lui-agent-done"><.icon name="check" />{@done}</.pill>
     </p>
-    <.undo :if={@done && @undo && @form?} label={@undo} />
+    <Parts.undo :if={@undoable?} id={"#{@id}-undo"} label={@undo} />
     <.button
       :if={@on_dismiss && !@done}
       type="button"
@@ -158,7 +159,14 @@ defmodule LanternUI.Agent.ApprovalCard do
     >
       <.icon name="x-mark" />
     </.button>
-    <div :if={!@done} class="lui-agent-approval-pages">
+    <%!-- What was typed waits here for Undo. Switched off, so that Undo does not send it. --%>
+    <fieldset
+      :if={!@done || @undoable?}
+      class="lui-agent-approval-pages"
+      role="presentation"
+      disabled={@undoable?}
+      hidden={@undoable?}
+    >
       <section
         :for={{page, i} <- Enum.with_index(@page)}
         id={"#{@id}-page-#{page.id}"}
@@ -170,8 +178,12 @@ defmodule LanternUI.Agent.ApprovalCard do
         <h3 :if={page[:title]} id={"#{@id}-h3-#{page.id}"}>{page.title}</h3>
         {render_slot(page)}
       </section>
-    </div>
-    <div :if={!@done && @count > 0 && (@form? || @count > 1)} class="lui-agent-approval-foot">
+    </fieldset>
+    <div
+      :if={(!@done || @undoable?) && @count > 0 && (@form? || @count > 1)}
+      class="lui-agent-approval-foot"
+      hidden={@undoable?}
+    >
       <div :if={@count > 1} class="lui-agent-approval-pager">
         <button
           type="button"
@@ -228,17 +240,6 @@ defmodule LanternUI.Agent.ApprovalCard do
         {@submit || Shared.translate("Send")}
       </.button>
     </div>
-    """
-  end
-
-  @doc false
-  attr(:label, :string, required: true)
-
-  def undo(assigns) do
-    ~H"""
-    <.button type="submit" name="action" value="undo" size="sm" variant="ghost" class="lui-agent-btn">
-      {@label}
-    </.button>
     """
   end
 
