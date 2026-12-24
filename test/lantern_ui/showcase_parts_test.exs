@@ -156,6 +156,34 @@ defmodule LanternUI.ShowcasePartsTest do
       assert Floki.attribute(doc, "dialog", "phx-update") == ["ignore"]
     end
 
+    test "known sizes hold the place, and tall pictures open at the second" do
+      doc = fn images ->
+        assigns = %{images: images}
+
+        parse(~H"""
+        <.gallery label="Screens">
+          <:image :for={{w, h} <- @images} src="/a.png" width={w} height={h} />
+        </.gallery>
+        """)
+      end
+
+      tall = doc.([{956, 2080}, {1600, 900}, {956, 2080}])
+
+      assert ["--lui-gallery-px: 956; --lui-gallery-py: 2080" | _] =
+               Floki.attribute(tall, "ul img", "style")
+
+      assert Floki.attribute(tall, "section", "data-start") == ["1"]
+
+      for other <- [
+            [{956, 2080}, {956, 2080}],
+            [{1600, 900}, {956, 2080}, {1, 1}],
+            [{nil, nil}, {0, 9}, {"1;x", 2}]
+          ],
+          do: assert(Floki.attribute(doc.(other), "section", "data-start") == [])
+
+      assert Floki.attribute(doc.([{nil, 5}, {0, 9}, {"1;x", 2}]), "ul img", "width") == []
+    end
+
     test "the first picture loads at once, the others when people come near" do
       doc = gallery_of(@two)
       assert Floki.attribute(doc, "ul img", "loading") == ["lazy"]
