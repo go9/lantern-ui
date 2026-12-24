@@ -100,6 +100,10 @@ defmodule LanternUI.Components.Breadcrumb do
         for item <- assigns.items || [], do: %{label: item_label(item), navigate: item_path(item)}
       end
 
+    for menu <- assigns.menu, not Enum.any?(steps, &(&1[:name] == menu.for)) do
+      raise ArgumentError, "breadcrumb: no step has the name #{inspect(menu.for)} of a :menu"
+    end
+
     current = Enum.find_index(steps, & &1[:current]) || length(steps) - 1
 
     steps =

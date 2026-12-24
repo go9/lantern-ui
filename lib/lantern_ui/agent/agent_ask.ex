@@ -326,7 +326,18 @@ defmodule LanternUI.Agent.AgentAsk do
           {answer(assigns)}
         </div>
         <.error :if={@error} id={"#{@id}-error"} role="alert">{@error}</.error>
-        {if @yes && @state == "waiting", do: words(assigns)}
+        <%!-- One place in every state, so that the words are still there after Undo. --%>
+        <fieldset
+          :if={
+            @yes && (@comment || @submit_reason || @decline_reason) &&
+              (@state != "done" || @undoable?)
+          }
+          class="lui-agent-ask-said"
+          hidden={@state != "waiting"}
+          disabled={@state != "waiting"}
+        >
+          {words(assigns)}
+        </fieldset>
         <div class="lui-agent-ask-foot">
           <p role="status">
             <span :if={@state == "working"} class="lui-agent-ask-working">
@@ -708,9 +719,8 @@ defmodule LanternUI.Agent.AgentAsk do
       size="sm"
       variant="ghost"
       class="lui-agent-btn"
-      phx-click={show("#{@id}-comment", "#{@id}-comment") |> JS.set_attribute({"hidden", ""})}
-      id={"#{@id}-comment-open"}
-      phx-mounted={JS.ignore_attributes("hidden")}
+      phx-click={show("#{@id}-comment", "#{@id}-comment")}
+      data-part="comment"
     >
       {@comment}
     </.button>

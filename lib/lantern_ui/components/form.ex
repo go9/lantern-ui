@@ -387,7 +387,8 @@ defmodule LanternUI.Components.Form do
   end
 
   @doc """
-  The form's action row, right-aligned.
+  The form's action row, right-aligned. When people stay on the page after saving, give the
+  button `saved`, and it says so itself.
 
       <.form_actions>
         <.button variant="ghost" type="button" phx-click="cancel">Cancel</.button>

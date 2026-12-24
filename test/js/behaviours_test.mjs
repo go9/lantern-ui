@@ -64,6 +64,25 @@ test("list nav: j/k, arrows, Home/End, Enter clicks the row link", async () => {
   }
 })
 
+test("list nav: the row that people are on stays the tab stop when the server draws it again", () => {
+  const ctx = withDoc(`
+    <ul data-lantern-list-nav>
+      <li data-lantern-list-item tabindex="-1">One</li>
+      <li data-lantern-list-item tabindex="-1">Two</li>
+    </ul>
+  `)
+  try {
+    const items = [...ctx.document.querySelectorAll("[data-lantern-list-item]")]
+    items[0].focus()
+    keydown(items[0], "j")
+    items[1].setAttribute("tabindex", "-1") // what a patch does
+    ctx.window.dispatchEvent(new ctx.window.Event("phx:page-loading-stop"))
+    assert.deepEqual(items.map((item) => item.tabIndex), [-1, 0])
+  } finally {
+    ctx.unmount()
+  }
+})
+
 test("list nav: from anywhere on the page with data-lantern-list-nav=page", () => {
   const ctx = withDoc(`
     <button id="out">Out</button><input id="field">
@@ -280,4 +299,13 @@ test("what comes into the page runs its ignore_attrs again, and nothing else", a
     delete globalThis.liveSocket
     ctx.unmount()
   }
+})
+
+test("a row of a list is one tab stop, not two", () => {
+  const ctx = withDoc(`<table data-lantern-list-nav>
+    <tr data-lantern-list-item><td><a class="lui-row-link" href="#a"></a><a id="own" href="#b">Own</a></td></tr></table>`)
+  assert.equal(ctx.document.querySelector("tr").tabIndex, 0)
+  assert.equal(ctx.document.querySelector(".lui-row-link").tabIndex, -1)
+  assert.equal(ctx.document.getElementById("own").tabIndex, 0)
+  ctx.unmount()
 })

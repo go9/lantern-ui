@@ -9,6 +9,8 @@
 | settings | `mix lantern.gen.page settings Settings` | `settings_page`, `settings_form`, `danger_zone` |
 | numbers over time | `mix lantern.gen.page dashboard Overview` | `stat_grid`, `chart_card`, `time_series_chart` |
 | a form for one record | recipe "Form page" | `page_container`, `form_group`, `input`, `form_actions` |
+| one long text with settings and versions | recipe "Editor page" | `detail_layout` with `:rail`, `textarea`, `list_rows` |
+| a log of requests, calls or events | recipe "Request log" | `data_table fill`, `side_panel`, `log_view` |
 | a list beside the open item | recipe "Three-column inbox" | `list_row`, `side_panel` |
 | a conversation | recipe "Conversation thread" | `message_scroller`, `message`, `textarea` |
 | a run or a log | recipe "Run trace" | `timeline`, `log_view` |
@@ -28,7 +30,8 @@ Every page is `<Layouts.app>` around one `<.page_shell>`, which has the title, t
 | the status filter of a list, up to five values | `:tab` of `data_table` with `count` | `:filter` for the same field as well |
 | the filters of a list that is not a `data_table` | `filter_bar` | your own chips and popover |
 | other filters | `:filter` of `data_table` | your own selects above the table |
-| a side panel with the facts of one record | `:rail` of `detail_layout`, with a `description_list` | `side_panel`, a `card` per fact, a table |
+| a side panel with the facts of the record that the page is about | `:rail` of `detail_layout`, with a `description_list` | `side_panel`, a `card` per fact, a table |
+| the open row of a table, beside it | `side_panel` after a `data_table fill`, with `row_patch` and `current_id` | a `modal`, a `sheet` |
 | a part of a page | `page_section` | `card` |
 | one thing among others like it, or a chart | `card`, `chart_card` | a card around the whole page |
 | views of one thing | `tabs_list` with `patch` | tabs over different things |
@@ -42,7 +45,8 @@ Every page is `<Layouts.app>` around one `<.page_shell>`, which has the title, t
 | files | `file_upload` | `live_file_input` with your own drop area |
 | a short task over the page | `modal` | `sheet`, which is for reading beside the page |
 | "are you sure?" | `alert_dialog` | `modal`; `data-confirm` is enough for what can be undone |
-| "it worked" | `LanternUI.send_toast/3`, or a flash when you leave the page | an `alert` in the page |
+| "it worked" in a form that stays open | `settings_form`, or `saved` of its `button` | a toast as well |
+| "it worked" anywhere else | `LanternUI.send_toast/3`, or a flash when you leave the page | an `alert` in the page |
 | something is wrong on this page | `alert color="danger"`, `empty_state kind="error"` | a toast, which goes away |
 | nothing to show | `empty_state` with `kind` | a sentence in grey |
 | content that loads | `skeleton` of about its size | `loading`, which is for inside a control |
@@ -55,4 +59,6 @@ Every page is `<Layouts.app>` around one `<.page_shell>`, which has the title, t
 | what an AI agent does or asks | `LanternUI.Agent`; its module doc has the setup | parts of your own |
 | an entry in a list of articles, posts or release notes | `post_card` | `list_row`, which is one dense line of an app; a `card` per entry |
 | a status | `badge` with `color` and a word | color alone |
+| instructions to follow one by one | `<ol data-steps>` in `prose` | `steps` |
+| how far something is, in named steps | `steps` | a row of badges |
 | actions of a row | `row_menu` in `:row_action` | three icon buttons on each row |

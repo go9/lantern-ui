@@ -123,6 +123,7 @@ export const LanternZagPopover = createZagLiveHook({
         component._closeTimer = undefined
         const byPerson = reportOpen(hook, details)
         if (details.open) return el.removeAttribute("data-closing")
+        component.focused = undefined
         const content = el.querySelector(part("content"))
         const ms = popoverCloseMs(content || el)
         if (!byPerson || ms <= 0 || !content || content.hidden) return
@@ -147,6 +148,10 @@ export const LanternZagPopover = createZagLiveHook({
       if (["Enter", " ", "ArrowDown"].includes(event.key)) prepareOpen(event)
     }, true)
 
+    dom.add("focusin", (event) => {
+      if (component.api.open) component.focused = event.target
+    })
+
     addOpenEvents(registries, el, component)
     // The event of 0.12 and before.
     const setOpen = (detail) => typeof detail?.open === "boolean" && component.api.setOpen(detail.open)
@@ -162,6 +167,11 @@ export const LanternZagPopover = createZagLiveHook({
     // Always re-render: a morph may have reset Zag-written attributes while
     // the machine holds newer client state.
     popover.render()
+    // Something added in front of an open popover makes the patch move it, and what moves loses the focus.
+    const { focused } = popover
+    if (popover.api.open && document.activeElement === document.body && hook.el.contains(focused)) {
+      focused.focus({ preventScroll: true })
+    }
     hook.el.removeAttribute("data-loading")
   },
 })
