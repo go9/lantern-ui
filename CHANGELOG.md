@@ -164,6 +164,7 @@ All notable changes to this project are documented here. The format follows
 - `setting` with `disabled`, and every disabled `<fieldset>`: switches, checkboxes, radios, buttons and fields in it look disabled.
 - `log_view` without times and channels has no empty space for them.
 - `page_section`: a long title without spaces wraps.
+- The count in the open tab is dark enough to read (4.49:1 before).
 - `breadcrumb`: a step that is an `:item` slot shows its new text when only the text changes on the server.
 - `copy_button`: a caller can place it with `absolute` or `fixed`. Its own position won before.
 - `alert`: a message with a link or code in it stays one text, instead of a column of its parts.
