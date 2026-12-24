@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { afterEach, mock, test } from "node:test"
 import { JSDOM } from "jsdom"
 import { mountHook } from "./helpers/dom.mjs"
-import { LanternDiagram, TIME_LIMIT } from "../../assets/js/hooks/diagram.js"
+import { LanternDiagram, MIN_SCALE, TIME_LIMIT } from "../../assets/js/hooks/diagram.js"
 
 // What a browser has and the harness does not install.
 const { window: browser } = new JSDOM("")
@@ -19,7 +19,7 @@ const SVG = (body = "") =>
 
 // As diagram/1 renders it.
 const fixture = (source, label = "Order flow") =>
-  `<div id="d" class="lui-diagram" style="--lantern-surface: #ffffff; --lantern-accent: #2563eb">` +
+  `<div id="d" class="lui-diagram" phx-hook="LanternDiagram" style="--lantern-surface: #ffffff; --lantern-accent: #2563eb">` +
   `<div id="d-picture" data-part="picture" phx-update="ignore"></div>` +
   `<div data-part="source"><span class="lui-sr-only">${label}</span><pre tabindex="0"><code>${source}</code></pre></div></div>`
 
@@ -65,7 +65,7 @@ test("shows the code when there is no renderer, it fails, it gives no SVG, or it
 
   mock.timers.enable({ apis: ["setTimeout"] })
   mount(() => new Promise(() => {}))
-  assert.ok(ctx.el.querySelector('[data-part="picture"] img:not([src])'), "an empty image holds the box while it draws")
+  assert.equal(ctx.el.querySelector('[data-part="picture"]').children.length, 0, "the code shows while it draws")
   mock.timers.tick(TIME_LIMIT)
   await settle()
   assert.equal(ctx.el.querySelector('[data-part="picture"]').children.length, 0)
@@ -103,4 +103,70 @@ test("draws again in the colours of a new theme, and not after it is gone", asyn
   ctx.el.style.setProperty("--lantern-accent", "#16a34a")
   ctx.hook.draw()
   assert.equal(calls.length, 2)
+})
+
+test("a theme change keeps the picture there until the new one is ready", async () => {
+  const answers = []
+  mount(() => new Promise((resolve) => answers.push(resolve)))
+  answers[0](SVG("<text>light</text>"))
+  await settle()
+  const before = ctx.el.querySelector("img")
+
+  ctx.el.style.setProperty("--lantern-accent", "#f97316")
+  ctx.hook.draw()
+  assert.equal(ctx.el.querySelector("img"), before, "the old picture stays while it draws")
+  answers[1](SVG("<text>dark</text>"))
+  await settle()
+  const after = ctx.el.querySelector("img")
+  assert.notEqual(after, before)
+  assert.equal(ctx.el.querySelectorAll("img").length, 1)
+  assert.match(await (await fetch(after.src)).text(), /dark/)
+})
+
+test("a patch to a text over the limit shows the code, also while one is drawing", async () => {
+  const answers = []
+  const calls = mount(() => new Promise((resolve) => answers.push(resolve)))
+  answers[0](SVG())
+  await settle()
+  assert.ok(ctx.el.querySelector("img"))
+
+  // The server leaves out phx-hook over 10,000 characters; the hook stays.
+  ctx.el.removeAttribute("phx-hook")
+  ctx.el.querySelector("code").textContent = "flowchart LR\n" + "  A --> B\n".repeat(1200)
+  ctx.hook.updated()
+  assert.equal(calls.length, 1, "not drawn")
+  assert.equal(ctx.el.querySelector("img"), null)
+
+  ctx.el.setAttribute("phx-hook", "LanternDiagram")
+  ctx.el.querySelector("code").textContent = "flowchart LR\n  A --> C"
+  ctx.hook.updated()
+  ctx.el.removeAttribute("phx-hook")
+  ctx.el.querySelector("code").textContent += "\n" + "  C --> D\n".repeat(1200)
+  ctx.hook.updated()
+  answers[1](SVG())
+  await settle()
+  assert.equal(ctx.el.querySelector("img"), null, "the answer for the shorter text is dropped")
+})
+
+test("does not shrink below three quarters, and can be scrolled by keyboard when it is larger", async () => {
+  mount(async () => SVG())
+  await settle()
+  const img = ctx.el.querySelector("img")
+  assert.equal(img.style.minWidth, `${320 * MIN_SCALE}px`)
+  assert.equal(img.style.minHeight, `${120 * MIN_SCALE}px`)
+  assert.equal(img.tabIndex, -1, "no Tab stop when all of it is in view")
+
+  const picture = ctx.el.querySelector('[data-part="picture"]')
+  const size = { scrollWidth: 480, clientWidth: 300, scrollHeight: 150, clientHeight: 150, scrollLeft: 0, scrollTop: 0 }
+  for (const [key, value] of Object.entries(size)) Object.defineProperty(picture, key, { value, configurable: true, writable: true })
+  picture.dispatchEvent(new ctx.window.Event("scroll"))
+  assert.equal(img.dataset.more, "right")
+  assert.equal(img.tabIndex, 0)
+
+  picture.scrollLeft = 90
+  picture.dispatchEvent(new ctx.window.Event("scroll"))
+  assert.equal(img.dataset.more, "left right")
+  picture.scrollLeft = 180
+  picture.dispatchEvent(new ctx.window.Event("scroll"))
+  assert.equal(img.dataset.more, "left")
 })

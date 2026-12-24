@@ -1931,6 +1931,21 @@ Slots:
   - `wide` — Take a whole row, for long text.
   - `class` — Extra classes on the pair.
 
+### LanternUI.Components.Diagram
+
+`diagram/1` shows a diagram written as text, such as Mermaid, as a picture.
+
+#### `diagram/1`
+
+Shows `source` as a picture, in a box of the given `aspect_ratio` that is there before it is drawn.
+
+- `aspect_ratio` (:string, default "16/9") — Width by height of the box, such as `"4/3"` or `"1.5"`.
+- `class` (:any) — Extra classes.
+- `id` (:string) — DOM id.
+- `label` (:string, required) — What it shows, for people who cannot see it.
+- `rest` (:global) — HTML attributes.
+- `source` (:string, required) — The diagram as text, for example Mermaid.
+
 ### LanternUI.Components.DiffViewer
 
 `diff_viewer/1` shows what changed between two texts, line by line.

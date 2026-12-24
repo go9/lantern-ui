@@ -75,4 +75,35 @@ defmodule LanternUI.DiagramTest do
              "#{two}-picture"
            ]
   end
+
+  test "an aspect ratio that CSS cannot use is the default, so the box does not collapse" do
+    for {given, kept} <- [
+          {"4/3", "4/3"},
+          {"1.5", "1.5"},
+          {" 3 / 4 ", " 3 / 4 "},
+          {"16:9", "16/9"},
+          {"wide", "16/9"},
+          {"0/1", "16/9"},
+          {"4/3/2", "16/9"},
+          {"1/1; background: red", "16/9"},
+          {"", "16/9"}
+        ] do
+      assigns = %{given: given}
+      html = parse(~H|<.diagram id="a" label="A" source="a" aspect_ratio={@given} />|)
+      assert Floki.attribute(html, "#a", "style") == ["--lui-diagram-aspect: #{kept}"], given
+    end
+  end
+
+  test "the documented Mermaid setup colours what each kind of diagram draws" do
+    {:docs_v1, _, _, _, %{"en" => moduledoc}, _, _} =
+      Code.fetch_docs(LanternUI.Components.Diagram)
+
+    # ER rows, sequence loops and notes, flow subgraphs: Mermaid works them out light otherwise.
+    for name <- ~w(primaryColor actorBkg noteBkgColor labelBoxBkgColor clusterBkg rowOdd rowEven) do
+      assert moduledoc =~ "#{name}: colors.", name
+    end
+
+    assert moduledoc =~ ~s(securityLevel: "strict")
+    assert moduledoc =~ "htmlLabels: false"
+  end
 end
