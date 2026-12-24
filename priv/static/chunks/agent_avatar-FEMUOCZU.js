@@ -1,4 +1,4 @@
-import{a as m}from"./chunk-RYIXIICQ.js";import"./chunk-JZKTYER7.js";import"./chunk-5XURCNAZ.js";import"./chunk-VC46IEJQ.js";var g=`
+import{a as m}from"./chunk-SDJ7DYX6.js";import"./chunk-VKYY76FT.js";import"./chunk-JZKTYER7.js";import"./chunk-5XURCNAZ.js";import"./chunk-VC46IEJQ.js";var g=`
 precision highp float;
 uniform vec2 u_res;
 uniform float u_time;

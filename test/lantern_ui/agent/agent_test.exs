@@ -81,6 +81,50 @@ defmodule LanternUI.AgentTest do
     assert Parts.clock(65_000, "recording") == "01:05"
   end
 
+  # The same table as in test/js/agent_hooks_test.mjs.
+  test "clock goes on to hours at 60 minutes and to days at 24 hours" do
+    for {ms, tenths, clock} <- [
+          {59_900, "59.9s", "0:59"},
+          {60_000, "1m 0.0s", "1:00"},
+          {3_599_900, "59m 59.9s", "59:59"},
+          {3_600_000, "1h 0m", "1:00:00"},
+          {57_600_000, "16h 0m", "16:00:00"},
+          {86_399_900, "23h 59m", "23:59:59"},
+          {86_400_000, "1d 0h", "1d 0h"},
+          {183_600_000, "2d 3h", "2d 3h"}
+        ] do
+      assert {Parts.clock(ms, "tenths"), Parts.clock(ms, "clock")} == {tenths, clock}
+    end
+
+    assert Parts.clock(3_600_000, "recording") == "1:00:00"
+  end
+
+  @css Path.expand("../../../assets/agent", __DIR__)
+  test "a text column is as wide as the app makes it, a card with buttons has a limit" do
+    rule = fn file, class ->
+      Regex.run(~r/^\.#{class} \{([^}]*)\}/m, File.read!("#{@css}/#{file}.css")) |> List.last()
+    end
+
+    for {file, class} <- [
+          {"streaming_text", "lui-agent-answer"},
+          {"thinking", "lui-agent-thinking"},
+          {"context_cards", "lui-agent-context"}
+        ] do
+      refute rule.(file, class) =~ "max-width"
+      # Else a line of code or a cut label makes a phone's page wider than the phone.
+      assert rule.(file, class) =~ "minmax(0, 1fr)"
+    end
+
+    refute rule.("chat", "lui-agent-chat") =~ "max-width"
+
+    for {file, class} <- [
+          {"approval_expired", "lui-agent-expired"},
+          {"credential_setup", "lui-agent-credential"},
+          {"recommendation_card", "lui-agent-recommendation"}
+        ],
+        do: assert(rule.(file, class) =~ "max-width")
+  end
+
   test "since counts from a time, never below zero" do
     assert Parts.since(nil) == 0
     assert Parts.since(DateTime.add(DateTime.utc_now(), 60)) == 0
