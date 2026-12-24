@@ -99,6 +99,32 @@ defmodule LanternUI.AgentTest do
     assert Parts.clock(3_600_000, "recording") == "1:00:00"
   end
 
+  @css Path.expand("../../../assets/agent", __DIR__)
+  test "a text column is as wide as the app makes it, a card with buttons has a limit" do
+    rule = fn file, class ->
+      Regex.run(~r/^\.#{class} \{([^}]*)\}/m, File.read!("#{@css}/#{file}.css")) |> List.last()
+    end
+
+    for {file, class} <- [
+          {"streaming_text", "lui-agent-answer"},
+          {"thinking", "lui-agent-thinking"},
+          {"context_cards", "lui-agent-context"}
+        ] do
+      refute rule.(file, class) =~ "max-width"
+      # Else a line of code or a cut label makes a phone's page wider than the phone.
+      assert rule.(file, class) =~ "minmax(0, 1fr)"
+    end
+
+    refute rule.("chat", "lui-agent-chat") =~ "max-width"
+
+    for {file, class} <- [
+          {"approval_expired", "lui-agent-expired"},
+          {"credential_setup", "lui-agent-credential"},
+          {"recommendation_card", "lui-agent-recommendation"}
+        ],
+        do: assert(rule.(file, class) =~ "max-width")
+  end
+
   test "since counts from a time, never below zero" do
     assert Parts.since(nil) == 0
     assert Parts.since(DateTime.add(DateTime.utc_now(), 60)) == 0
