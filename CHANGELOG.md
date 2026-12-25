@@ -226,6 +226,9 @@ On Hex, 0.13.0 follows 0.10.0. The sections 0.10.1, 0.11.0 and 0.12.0 below were
 - Parts that no app we know of used: badges, glyphs and rails for one product, `icon_button`, `segmented`, `progress_ring`, `property_row`, `resource_list`, `matrix_table`, `topology_svg`, `date_range_popover`, `price_grid`, `inspector`, `scroll_area` and others. `docs/UPGRADING.md` says what to write for each.
 
 ### Fixed
+- `data_table` with `flush`: selecting rows no longer adds an empty screen below the page.
+- `data_table` on a phone: when the sort links need two lines, those on the first line can be seen and tapped.
+- `data_table` with `flush` on a phone: the first line of a row starts where the others do.
 - Date fields: the last digit of the day, month and year is whole in a page that has `box-sizing: border-box`, and so is `AM` in a wide font.
 - Date fields: a page no longer freezes when a hidden input with the same `id` takes the place of a `date_picker`, such as after "No deadline".
 - Tables: the arrow of a column that is not sorted is no longer a blue emoji on iPhones.

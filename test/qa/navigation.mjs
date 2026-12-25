@@ -18,12 +18,12 @@ const browser = await puppeteer.launch({
 })
 let failed = 0
 
-async function check(name, query, width, run) {
+async function check(name, query, width, run, touch = false) {
   if (only && !name.includes(only)) return
   const context = await browser.createBrowserContext()
   const page = await context.newPage()
   try {
-    await page.setViewport({ width, height: 700 })
+    await page.setViewport({ width, height: 700, hasTouch: touch, isMobile: touch })
     await page.goto(`${BASE}/navigation?case=${query}`)
     await page.waitForSelector(".phx-connected")
     await sleep(200)
@@ -186,6 +186,38 @@ await check("date fields show whole digits", "dates", 390, async (page) => {
     return cut
   })
   assert.deepEqual(cut, [])
+})
+
+for (const width of [390, 1440]) {
+  await check(`table with a selection ${width}`, "table&fill=1&flush=1&pick=1", width, async (page) => {
+    assert.ok(await page.$(".lui-dt-bulkbar"))
+    assert.equal(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight), 0, "an empty screen below the page")
+  })
+}
+
+for (const [how, touch] of [["touch", true], ["mouse", false]]) {
+  await check(`table header on two lines ${how}`, "table&flush=1", 390, async (page) => {
+    const { lines, covered } = await page.evaluate(() => {
+      const links = [...document.querySelectorAll(".lui-th-sort")]
+      const boxes = links.map((el) => el.getBoundingClientRect())
+      const at = (r, y) => document.elementFromPoint(r.x + r.width / 2, y)
+      // Top, middle and bottom of the text.
+      const covered = links.filter((el, i) => ![1, boxes[i].height / 2, boxes[i].height - 1].every((y) => el.contains(at(boxes[i], boxes[i].y + y))))
+      return { lines: new Set(boxes.map((r) => r.y)).size, covered: covered.map((el) => el.textContent.trim()) }
+    })
+    assert.equal(lines, 2)
+    assert.deepEqual(covered, [])
+  }, touch)
+}
+
+await check("lines of a stacked row start at one edge", "table&flush=1", 390, async (page) => {
+  const [first, second] = await page.evaluate(() => {
+    const [check, , tickets] = document.querySelector("tbody tr").cells
+    const text = document.createRange()
+    text.selectNodeContents(tickets)
+    return [check.querySelector("input"), text].map((el) => Math.round(el.getBoundingClientRect().left))
+  })
+  assert.equal(first, second)
 })
 
 await check("settings forms after a reconnect", "forms", 1000, async (page) => {

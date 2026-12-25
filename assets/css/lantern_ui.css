@@ -2293,10 +2293,12 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
   /* A browser without `overflow-y: clip` beside a sideways scroll leaves it in place. */
   .lui-datatable > .lui-table-wrap > .lui-table > .lui-thead .lui-th { position: sticky;
     top: var(--lui-table-top, 0px); z-index: 2; }
-  /* No rows between the header, or the selection, and the edge of the page. The frame clips both. */
+  /* No rows between the header, or the selection, and the edge of the page. The frame clips both,
+     and a flush table has none: there the page would scroll on into the second. */
   .lui-datatable > .lui-table-wrap > .lui-table > .lui-thead .lui-th::before, .lui-dt-bulkbar::after {
     content: ""; position: absolute; bottom: 100%; inset-inline: 0; height: 100vh; background: inherit; }
   .lui-dt-bulkbar::after { inset-block: 100% auto; }
+  .lui-datatable.lui-datatable-flush:has(> .lui-dt-bulkbar) { overflow-y: clip; }
 }
 /* Directly in a shell it stops under the bars that stick too. Deeper it does not: in a box that
    clips, that space would push the header down over the first rows. */
@@ -5442,7 +5444,7 @@ a.lui-tree-label::after { content: ""; position: absolute; inset: 0; }
    others on lines of their own. The titles go, but those that sort stay as a line of links. */
 @container (max-width: 34rem) {
   .lui-table-wrap[data-narrow="stack"] { mask-image: none; }
-  [data-narrow="stack"] > .lui-table, [data-narrow="stack"] > .lui-table > .lui-tbody { display: block; }
+  [data-narrow="stack"] > .lui-table, [data-narrow="stack"] > .lui-table > .lui-tbody { --lui-dt-cell-inset: 0; display: block; }
   [data-narrow="stack"] > .lui-table > * > tr:not([hidden], .lui-tr-empty) { display: flex; flex-wrap: wrap; align-items: center;
     gap: 0.25rem 0.75rem; padding: 0.625rem var(--lui-table-cell-px, 0.7rem); border-bottom: 1px solid var(--lantern-border); height: auto !important; }
   [data-narrow="stack"] > .lui-table > .lui-tbody:last-child > tr:last-child { border-bottom: 0; }
@@ -5466,6 +5468,10 @@ a.lui-tree-label::after { content: ""; position: absolute; inset: 0; }
   [data-narrow="stack"] > .lui-table > .lui-thead:not(:has(.lui-th-sort, .lui-th-check)),
   [data-narrow="stack"] > .lui-table > .lui-thead th:not(:has(.lui-th-sort), .lui-th-check) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   [data-narrow="stack"] > .lui-table > .lui-thead:has(.lui-th-sort, .lui-th-check) { display: block; }
+  /* They wrap, and what a stuck one has above it would cover the line above. */
+  .lui-datatable > .lui-table-wrap[data-narrow="stack"] > .lui-table > .lui-thead .lui-th { position: static; }
+  /* The area for a finger is 44px high: closer, a line would take the taps of the one above. */
+  @media (pointer: coarse) { [data-narrow="stack"] > .lui-table > .lui-thead > tr { row-gap: 1.875rem; } }
   /* The row has the colour, not its cells: there is room between them. */
   .lui-table-wrap[data-narrow="stack"] > .lui-table > .lui-tbody > tr > td { background: none; }
 }
