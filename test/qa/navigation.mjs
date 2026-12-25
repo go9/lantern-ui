@@ -168,6 +168,26 @@ await check("a hidden input takes over from a date field", "dates", 390, async (
   }
 })
 
+await check("date fields show whole digits", "dates", 390, async (page) => {
+  const cut = await page.evaluate(() => {
+    const parts = [...document.querySelectorAll("#due-picker [data-key]")]
+    const cut = []
+    // With the reset that most apps have, and without.
+    for (const box of ["border-box", "content-box"]) {
+      const reset = new CSSStyleSheet()
+      reset.replaceSync(`@layer base { * { box-sizing: ${box} } }`)
+      document.adoptedStyleSheets = [reset]
+      for (const font of ["system-ui", "serif", "sans-serif", "monospace"])
+        for (const size of [13, 16, 20]) {
+          document.querySelector("#due-picker .lui-input-wrap").style.font = `${size}px ${font}`
+          for (const el of parts) if (el.scrollWidth > el.clientWidth) cut.push(`${box} ${size}px ${font}: ${el.value}`)
+        }
+    }
+    return cut
+  })
+  assert.deepEqual(cut, [])
+})
+
 await check("settings forms after a reconnect", "forms", 1000, async (page) => {
   await page.type('[name="user[email]"]', "a@b.c")
   await page.type('[name="user[password]"]', "secret")
