@@ -39,7 +39,7 @@ export async function everyPage(pages, schemes, viewport, work) {
   // loads the page again whose cookie lost.
   const home = await visit("/", "light", viewport, links)
   const paths = [...new Set([...home, ...(await visit("/components", "light", viewport, links))])]
-    .filter((path) => pages.test(path) && (!only || path.endsWith(only)))
+    .filter((path) => pages.test(path) && !/\.\w+$/.test(path) && (!only || path.endsWith(only))) // no pictures or other files
     .sort()
   if (!paths.length) throw new Error(`no docs pages found at ${base}`)
   const jobs = paths.flatMap((path) => schemes.map((scheme) => ({ path, scheme })))

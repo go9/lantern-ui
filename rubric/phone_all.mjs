@@ -117,6 +117,17 @@ const calm = (page) =>
       new Promise((resolve) => setTimeout(resolve, 3000)),
     ]).then(() => {}))
 
+// Until an example that plays by itself is done: it moves the page away under the finger. A page that
+// never stands still, such as one with a clock, is checked after 20 seconds.
+const played = (page) =>
+  page.evaluate(() =>
+    new Promise((resolve) => {
+      let quiet = setTimeout(resolve, 1500)
+      new MutationObserver(() => (clearTimeout(quiet), (quiet = setTimeout(resolve, 1500))))
+        .observe(document.body, { subtree: true, childList: true, characterData: true })
+      setTimeout(resolve, 20000)
+    }))
+
 // Twice, because some examples play by themselves: what is wrong stays wrong.
 const check = async (page, closed) => {
   await calm(page)
@@ -133,6 +144,7 @@ const viewport = { width: WIDTH, height: 844, hasTouch: true, isMobile: engine !
 // `livecode` is another package; its coloured code moves with the field over it.
 const paths = await everyPage(/^(?!\/livecode)/, ["light"], viewport, async (page, path) => {
   const note = (state, found) => found.forEach((text) => findings.push(`${path}${state}: ${text}`))
+  await played(page)
   note("", await check(page, true))
   const openers = (await page.$$(OPENER)).slice(0, MAX_OPENERS)
   for (const opener of openers) {
