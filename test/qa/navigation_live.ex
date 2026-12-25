@@ -26,7 +26,7 @@ defmodule LanternUI.QA.NavigationLive do
   def render(%{case: "header-empty"} = assigns) do
     ~H"""
     <.app_shell id="qa-empty">
-      <:brand>Northwind Traders</:brand>
+      <:brand>Northwind Ltd</:brand>
       <:header :if={!@params["blank"]}></:header>
       <:header :if={@params["blank"]}>
         <span :if={@folded}>Production</span>
