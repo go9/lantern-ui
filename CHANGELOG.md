@@ -232,6 +232,7 @@ On Hex, 0.13.0 follows 0.10.0. The sections 0.10.1, 0.11.0 and 0.12.0 below were
 - `data_table` on a phone: when the sort links need two lines, those on the first line can be seen and tapped.
 - `data_table` with `flush` on a phone: the first line of a row starts where the others do.
 - `data_table` on a phone: a selected row keeps its color right after the tap, and under the mouse in a narrow table.
+- `data_table` on a phone: the row of `current_id` has its tint, and its line at the edge of the row.
 - Date fields: the last digit of the day, month and year is whole in a page that has `box-sizing: border-box`, and so is `AM` in a wide font.
 - Date fields: a page no longer freezes when a hidden input with the same `id` takes the place of a `date_picker`, such as after "No deadline".
 - Tables: the arrow of a column that is not sorted is no longer a blue emoji on iPhones.

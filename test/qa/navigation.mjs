@@ -224,6 +224,18 @@ for (const [how, touch] of [["touch", true], ["mouse", false]]) {
 
 // A finger leaves :hover behind on the row it tapped.
 for (const [how, width, touch] of [["tap", 390, true], ["mouse", 390, false], ["mouse", 1440, false]]) {
+  await check(`the open row shows it ${how} ${width}`, "table&current=1", width, async (page) => {
+    const look = () => page.$eval(".lui-row-current", (row) => [row.cells[1], row].map((el) => getComputedStyle(el).backgroundColor).find((c) => c !== "rgba(0, 0, 0, 0)"))
+    const colour = await look()
+    assert.ok(colour, "it has a colour")
+    const row = await page.$(".lui-row-current")
+    await (touch ? row.tap() : row.hover())
+    await sleep(300)
+    assert.ok(await row.evaluate((el) => el.matches(":hover")))
+    if (width === 390) assert.equal(await look(), colour)
+    const edge = await row.evaluate((row) => [row, ...row.cells].find((el) => getComputedStyle(el).boxShadow !== "none").getBoundingClientRect().left - row.getBoundingClientRect().left)
+    assert.equal(edge, 0, "the line is at the edge of the row")
+  }, touch)
   await check(`a selected row keeps its colour ${how} ${width}`, "table&pick=1", width, async (page) => {
     const colour = (n) => page.$eval(`tbody tr:nth-child(${n})`, (row) =>
       [row.cells[1], row].map((el) => getComputedStyle(el).backgroundColor).find((c) => c !== "rgba(0, 0, 0, 0)"))
