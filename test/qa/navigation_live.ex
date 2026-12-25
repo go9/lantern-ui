@@ -22,12 +22,15 @@ defmodule LanternUI.QA.NavigationLive do
 
   defp long, do: "The key that the deploy script uses at night"
 
-  # A name without a mark, and a header with nothing in it.
+  # A name without a mark, and a header with nothing in it, or only the space around an `:if`.
   def render(%{case: "header-empty"} = assigns) do
     ~H"""
     <.app_shell id="qa-empty">
       <:brand>Northwind Traders</:brand>
-      <:header></:header>
+      <:header :if={!@params["blank"]}></:header>
+      <:header :if={@params["blank"]}>
+        <span :if={@folded}>Production</span>
+      </:header>
       <:actions>
         <.button size="sm">New</.button>
         <.button size="icon-sm" variant="ghost" label="Inbox"><.icon name="inbox" /></.button>

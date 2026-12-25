@@ -1066,8 +1066,10 @@ button.lui-breadcrumb-link { cursor: pointer; }
   display: block; align-content: center; overflow-x: clip; text-overflow: ellipsis; }
 .lui-appbar .lui-btn > .lui-icon { vertical-align: middle; margin-block: -0.5em; }
 .lui-appbar-brand .lui-icon { color: var(--lantern-accent); font-size: 1.15rem; }
-.lui-appbar-header { flex: 0 9999 auto; display: flex; align-items: center; gap: 0.4rem; min-width: 3rem;
+/* It shrinks to 3rem, or to its content when that is less: a header can be there with nothing in it. */
+.lui-appbar-header { flex: 0 9999 max-content; display: flex; align-items: center; gap: 0.4rem; width: 3rem;
   color: var(--lantern-fg-muted); font-size: 0.8125rem; }
+.lui-appbar-header:empty { display: none; }
 .lui-appbar-actions { min-width: 0; margin-left: auto; display: flex; align-items: center; gap: 0.5rem; }
 /* The padding leaves room for a focus ring. */
 :is(.lui-appbar-header, .lui-appbar-actions) { overflow-x: clip; padding-inline: 0.25rem; margin-inline-end: -0.25rem; }

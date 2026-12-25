@@ -85,6 +85,14 @@ for (const brand of ["icon", "short", "link", "text", "span"]) {
   }
 }
 
+for (const query of ["header-empty", "header-empty&blank=1"]) {
+  await check(`${query} leaves the name whole`, query, 375, async (page) => {
+    const { seen, whole, missed } = await bar(page)
+    assert.deepEqual(missed, [])
+    assert.ok(seen >= whole - 1, `the name shows ${seen} of ${whole} px`)
+  })
+}
+
 await check("header crowded 390", "crowd", 390, async (page) => {
   const seen = await bar(page)
   assert.deepEqual(seen.missed, [], "controls that something covers")
