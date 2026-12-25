@@ -86,7 +86,8 @@ defmodule LanternUI.Components.DataTable do
       </.data_table>
 
   On a phone a row is a block: the first column on top, then the others, one after another. A
-  `numeric` one has its label before it there. Choose what shows yourself with `hide_below` on the
+  `numeric` one has its label before it there. The titles that sort stay above the rows, on two
+  lines when they need them. Choose what shows yourself with `hide_below` on the
   columns, or with `:stacked`, and the rows stay lines.
 
   With `row_depth` rows open and close the rows below them. Give the rows in their order, each

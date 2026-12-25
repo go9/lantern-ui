@@ -18,12 +18,12 @@ const browser = await puppeteer.launch({
 })
 let failed = 0
 
-async function check(name, query, width, run) {
+async function check(name, query, width, run, touch = false) {
   if (only && !name.includes(only)) return
   const context = await browser.createBrowserContext()
   const page = await context.newPage()
   try {
-    await page.setViewport({ width, height: 700 })
+    await page.setViewport({ width, height: 700, hasTouch: touch, isMobile: touch })
     await page.goto(`${BASE}/navigation?case=${query}`)
     await page.waitForSelector(".phx-connected")
     await sleep(200)
@@ -66,6 +66,7 @@ const bar = (page) => page.evaluate(() => {
     mark: !mark || mark.parentElement.contains(centre(mark)),
     whole: name.width,
     seen: inBar ? Math.min(name.right, box.right) - name.left : 0,
+    below: !inBar && brand.contains(document.elementFromPoint(name.x + 5, name.y + name.height / 2)),
     wide: document.documentElement.scrollWidth,
   }
 })
@@ -78,6 +79,7 @@ for (const brand of ["icon", "short", "link", "text", "span"]) {
       assert.deepEqual(seen.headless, [], "controls that lose the start of their text")
       assert.ok(seen.controls >= 3)
       assert.ok(seen.mark, "the brand keeps its mark")
+      assert.ok(!seen.below, "a name without room is gone, not below the bar")
       assert.ok(seen.seen < 1 || seen.seen >= Math.min(seen.whole - 1, 90), `the name shows ${seen.seen} of ${seen.whole} px`)
       if (width === 900) assert.ok(seen.seen >= seen.whole - 1, "with room the name is whole")
       assert.ok(seen.wide <= width, `the page is ${seen.wide} px wide`)
@@ -85,11 +87,19 @@ for (const brand of ["icon", "short", "link", "text", "span"]) {
   }
 }
 
+for (const query of ["header-empty", "header-empty&blank=1"]) {
+  await check(`${query} leaves the name whole`, query, 375, async (page) => {
+    const { seen, whole, missed } = await bar(page)
+    assert.deepEqual(missed, [])
+    assert.ok(seen >= whole - 1, `the name shows ${seen} of ${whole} px`)
+  })
+}
+
 await check("header crowded 390", "crowd", 390, async (page) => {
   const seen = await bar(page)
   assert.deepEqual(seen.missed, [], "controls that something covers")
   assert.deepEqual(seen.headless, [], "controls that lose the start of their text")
-  assert.ok(seen.mark && seen.seen < 1, "the mark stays, the name goes")
+  assert.ok(seen.mark && seen.seen < 1 && !seen.below, "the mark stays, the name goes")
   const spilled = await page.$$eval(".lui-appbar button", (all) => all
     .filter((el) => el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflowX === "visible" && !el.matches(".lui-btn") && !el.querySelector("#dot")).map((el) => el.textContent.trim()))
   assert.deepEqual(spilled, [], "text that runs out of its button")
@@ -157,6 +167,69 @@ await check("list rows in a narrow column", "rows", 390, async (page) => {
   assert.deepEqual(lists.map(({ small }) => small), Array(3).fill([true, true, true]), "an icon or the chevron on a line of its own")
   assert.deepEqual(lists.map(({ buttons }) => buttons), [[true, true], [true, false], [true, false]], "buttons go down only under a long title")
   assert.ok(lists.every(({ wide }) => !wide))
+})
+
+await check("a hidden input takes over from a date field", "dates", 390, async (page) => {
+  for (const type of ["hidden", "text", "hidden"]) {
+    page.click("#none").catch(() => {}) // a page that hangs does not answer
+    await sleep(600)
+    const due = page.$eval("#due", (el) => [el.type, el.value])
+    assert.deepEqual(await Promise.race([due, sleep(2000)]), [type, "2027-01-24"])
+  }
+})
+
+await check("date fields show whole digits", "dates", 390, async (page) => {
+  const cut = await page.evaluate(() => {
+    const parts = [...document.querySelectorAll("#due-picker [data-key]")]
+    const cut = []
+    // With the reset that most apps have, and without.
+    for (const box of ["border-box", "content-box"]) {
+      const reset = new CSSStyleSheet()
+      reset.replaceSync(`@layer base { * { box-sizing: ${box} } }`)
+      document.adoptedStyleSheets = [reset]
+      for (const font of ["system-ui", "serif", "sans-serif", "monospace"])
+        for (const size of [13, 16, 20]) {
+          document.querySelector("#due-picker .lui-input-wrap").style.font = `${size}px ${font}`
+          for (const el of parts) if (el.scrollWidth > el.clientWidth) cut.push(`${box} ${size}px ${font}: ${el.value}`)
+        }
+    }
+    return cut
+  })
+  assert.deepEqual(cut, [])
+})
+
+for (const width of [390, 1440]) {
+  await check(`table with a selection ${width}`, "table&fill=1&flush=1&pick=1", width, async (page) => {
+    assert.ok(await page.$(".lui-dt-bulkbar"))
+    assert.equal(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight), 0, "an empty screen below the page")
+  })
+}
+
+for (const [how, touch] of [["touch", true], ["mouse", false]]) {
+  await check(`table header on two lines ${how}`, "table&flush=1", 390, async (page) => {
+    const { lines, covered, left } = await page.evaluate(() => {
+      const links = [...document.querySelectorAll(".lui-th-sort")]
+      const boxes = links.map((el) => el.getBoundingClientRect())
+      const at = (r, y) => document.elementFromPoint(r.x + r.width / 2, y)
+      // Top, middle and bottom of the text.
+      const covered = links.filter((el, i) => ![1, boxes[i].height / 2, boxes[i].height - 1].every((y) => el.contains(at(boxes[i], boxes[i].y + y))))
+      const left = document.querySelector("thead").getBoundingClientRect().bottom - boxes.at(-1).bottom
+      return { lines: new Set(boxes.map((r) => r.y)).size, covered: covered.map((el) => el.textContent.trim()), left }
+    })
+    assert.equal(lines, 2)
+    assert.deepEqual(covered, [])
+    assert.ok(left < 16, `the titles that do not sort leave ${left} px empty`)
+  }, touch)
+}
+
+await check("lines of a stacked row start at one edge", "table&flush=1", 390, async (page) => {
+  const [first, second] = await page.evaluate(() => {
+    const [check, , tickets] = document.querySelector("tbody tr").cells
+    const text = document.createRange()
+    text.selectNodeContents(tickets)
+    return [check.querySelector("input"), text].map((el) => Math.round(el.getBoundingClientRect().left))
+  })
+  assert.equal(first, second)
 })
 
 await check("settings forms after a reconnect", "forms", 1000, async (page) => {

@@ -492,7 +492,9 @@ fieldset:disabled :is(.lui-btn, .lui-input-wrap, .lui-segmented-item, .lui-check
 .lui-dtf { flex: none; position: relative; cursor: text; }
 .lui-dtf-parts { color: var(--lantern-fg-subtle); white-space: nowrap; overflow: hidden; }
 .lui-dtf-parts input {
-  width: 2ch;
+  --lui-part-w: 2ch;
+  box-sizing: border-box;
+  width: calc(var(--lui-part-w) + 0.25rem);
   padding: 0.0625rem 0.125rem;
   border: 0;
   border-radius: var(--lantern-radius-sm);
@@ -503,9 +505,9 @@ fieldset:disabled :is(.lui-btn, .lui-input-wrap, .lui-segmented-item, .lui-check
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
-.lui-dtf-parts [data-key="year"] { width: 4ch; }
-.lui-dtf-parts [data-key="millisecond"], .lui-dtf-parts [data-key="meridiem"] { width: 3ch; }
-.lui-dtf-parts [data-key="month"]:placeholder-shown { width: 3.25ch; }
+.lui-dtf-parts [data-key="year"] { --lui-part-w: 4ch; }
+.lui-dtf-parts [data-key="millisecond"] { --lui-part-w: 3ch; }
+.lui-dtf-parts [data-key="meridiem"], .lui-dtf-parts [data-key="month"]:placeholder-shown { --lui-part-w: 3.25ch; }
 .lui-dtf-parts input:focus { background: var(--lantern-primary); caret-color: transparent; }
 .lui-dtf-parts input:focus, .lui-dtf-parts input:focus::placeholder { color: var(--lantern-primary-fg); }
 .lui-dtf-parts input::selection { background: none; }
@@ -1047,9 +1049,9 @@ button.lui-breadcrumb-link { cursor: pointer; }
 .lui-appbar-brand:not(:has(> *)) { display: block; height: auto; }
 .lui-appbar-brand:has(svg, img) { flex: 0 99999999 auto; min-width: 1.5rem; }
 /* Beside a mark the name is whole or gone: when it does not fit it wraps to a second line,
-   and ::before makes the first one as high as the bar. */
+   which is cut away, and ::before makes the first one as high as the bar. */
 :is(.lui-appbar-brand, .lui-appbar-brand > *):has(> svg, > img) {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.5rem; height: 100%; }
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.5rem; height: 100%; overflow-y: clip; }
 :is(.lui-appbar-brand, .lui-appbar-brand > *):has(> svg, > img)::before {
   content: ""; height: 100%; margin-inline-end: -0.5rem; }
 .lui-appbar-brand img { max-width: 100%; }
@@ -1064,8 +1066,10 @@ button.lui-breadcrumb-link { cursor: pointer; }
   display: block; align-content: center; overflow-x: clip; text-overflow: ellipsis; }
 .lui-appbar .lui-btn > .lui-icon { vertical-align: middle; margin-block: -0.5em; }
 .lui-appbar-brand .lui-icon { color: var(--lantern-accent); font-size: 1.15rem; }
-.lui-appbar-header { flex: 0 9999 auto; display: flex; align-items: center; gap: 0.4rem; min-width: 3rem;
+/* It shrinks to 3rem, or to its content when that is less: a header can be there with nothing in it. */
+.lui-appbar-header { flex: 0 9999 max-content; display: flex; align-items: center; gap: 0.4rem; width: 3rem;
   color: var(--lantern-fg-muted); font-size: 0.8125rem; }
+.lui-appbar-header:empty { display: none; }
 .lui-appbar-actions { min-width: 0; margin-left: auto; display: flex; align-items: center; gap: 0.5rem; }
 /* The padding leaves room for a focus ring. */
 :is(.lui-appbar-header, .lui-appbar-actions) { overflow-x: clip; padding-inline: 0.25rem; margin-inline-end: -0.25rem; }
@@ -2289,12 +2293,14 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
 .lui-datatable .lui-th { background: var(--lui-table-head-bg, var(--lantern-surface-raised)); }
 @media screen {
   /* A browser without `overflow-y: clip` beside a sideways scroll leaves it in place. */
-  .lui-datatable > .lui-table-wrap > .lui-table > .lui-thead .lui-th { position: sticky;
+  :where(.lui-datatable > .lui-table-wrap > .lui-table > .lui-thead) .lui-th { position: sticky;
     top: var(--lui-table-top, 0px); z-index: 2; }
-  /* No rows between the header, or the selection, and the edge of the page. The frame clips both. */
+  /* No rows between the header, or the selection, and the edge of the page. The frame clips both,
+     and a flush table has none: there the page would scroll on into the second. */
   .lui-datatable > .lui-table-wrap > .lui-table > .lui-thead .lui-th::before, .lui-dt-bulkbar::after {
     content: ""; position: absolute; bottom: 100%; inset-inline: 0; height: 100vh; background: inherit; }
   .lui-dt-bulkbar::after { inset-block: 100% auto; }
+  .lui-datatable.lui-datatable-flush:has(> .lui-dt-bulkbar) { overflow-y: clip; }
 }
 /* Directly in a shell it stops under the bars that stick too. Deeper it does not: in a box that
    clips, that space would push the header down over the first rows. */
@@ -5440,7 +5446,7 @@ a.lui-tree-label::after { content: ""; position: absolute; inset: 0; }
    others on lines of their own. The titles go, but those that sort stay as a line of links. */
 @container (max-width: 34rem) {
   .lui-table-wrap[data-narrow="stack"] { mask-image: none; }
-  [data-narrow="stack"] > .lui-table, [data-narrow="stack"] > .lui-table > .lui-tbody { display: block; }
+  [data-narrow="stack"] > .lui-table, [data-narrow="stack"] > .lui-table > .lui-tbody { --lui-dt-cell-inset: 0; display: block; }
   [data-narrow="stack"] > .lui-table > * > tr:not([hidden], .lui-tr-empty) { display: flex; flex-wrap: wrap; align-items: center;
     gap: 0.25rem 0.75rem; padding: 0.625rem var(--lui-table-cell-px, 0.7rem); border-bottom: 1px solid var(--lantern-border); height: auto !important; }
   [data-narrow="stack"] > .lui-table > .lui-tbody:last-child > tr:last-child { border-bottom: 0; }
@@ -5464,6 +5470,10 @@ a.lui-tree-label::after { content: ""; position: absolute; inset: 0; }
   [data-narrow="stack"] > .lui-table > .lui-thead:not(:has(.lui-th-sort, .lui-th-check)),
   [data-narrow="stack"] > .lui-table > .lui-thead th:not(:has(.lui-th-sort), .lui-th-check) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   [data-narrow="stack"] > .lui-table > .lui-thead:has(.lui-th-sort, .lui-th-check) { display: block; }
+  /* They wrap, and what a stuck one has above it would cover the line above. */
+  :where([data-narrow="stack"] > .lui-table > .lui-thead) .lui-th { position: static; }
+  /* The area for a finger is 44px high: closer, a line would take the taps of the one above. */
+  @media (pointer: coarse) { [data-narrow="stack"] > .lui-table > .lui-thead > tr { row-gap: 1.875rem; } }
   /* The row has the colour, not its cells: there is room between them. */
   .lui-table-wrap[data-narrow="stack"] > .lui-table > .lui-tbody > tr > td { background: none; }
 }

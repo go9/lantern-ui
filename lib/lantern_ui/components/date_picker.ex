@@ -38,6 +38,12 @@ defmodule LanternUI.Components.DatePicker do
   `phx-change` fires on the form, or on the field itself:
 
       <.date_picker name="day" label="Day" phx-change="show_day" />
+
+  To take the field away and keep its day in the form, put a hidden input with the same id and
+  name in its place:
+
+      <.date_picker :if={!@now} id="publish-on" name="day" label="Publish on" value={@day} />
+      <input :if={@now} type="hidden" id="publish-on" name="day" value={@day} />
   """
   attr(:id, :any, default: nil, doc: "Id of the input. Taken from `field` when there is one.")
   attr(:field, FormField, default: nil, doc: "Gives the id, name, value and errors.")

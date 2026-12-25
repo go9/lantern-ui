@@ -22,6 +22,9 @@ In a Phoenix 1.8 app called `my_app`:
 @import "../../deps/lantern_ui/priv/static/lantern_ui.css";
 ```
 
+With Tailwind 3 the first is `lantern_ui_theme.css` as well, and `assets/tailwind.config.js` needs
+`safelist: [{ pattern: /^lui-/ }]`. Without that line Tailwind 3 drops most of Lantern's styles.
+
 ```js
 // assets/js/app.js, below the other imports
 import LanternHooks from "../../deps/lantern_ui/priv/static/lantern_ui_hooks.js"

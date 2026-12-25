@@ -2496,7 +2496,7 @@ Slots:
   - `patch` — Live-patch destination for a folded navigating entry.
   - `href` — Plain href for a folded navigating entry.
   - `data-confirm` — Confirmation prompt for the folded menu item.
-- `:header` — inline context after the brand (switchers, etc.)
+- `:header` — inline context after the brand (switchers, etc.).
 - `:inner_block` (required) — Main content column.
 - `:sidebar` (required) — nav_group / nav_item
 - `:sidebar_footer` — Links pinned below the nav (support, docs, Sign out): `nav_link/1`s.

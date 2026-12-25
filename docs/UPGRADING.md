@@ -13,6 +13,22 @@ An optional attribute that is `nil` has its default. The words that Lantern writ
 On Hex, 0.13.0 follows 0.10.0: 0.10.1, 0.11 and 0.12 were never published. From 0.10.0, read their
 sections below too; some of what they add is gone again (see "Parts that are gone").
 
+### With Tailwind 3
+
+Lantern's CSS is in the layer `components` now, and Tailwind 3 drops every class in that layer that it
+does not find in your own files. Nearly all of Lantern would lose its style. Add one line:
+
+```js
+// assets/tailwind.config.js
+module.exports = {
+  safelist: [{ pattern: /^lui-/ }],
+  // ...
+}
+```
+
+Import `lantern_ui_theme.css` and `lantern_ui.css`: `lantern_ui_tailwind.css` is for Tailwind 4, which
+needs no setting.
+
 ### One name for one thing
 
 The names on the left are gone. This prints each place in your app that still uses one, with its

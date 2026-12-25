@@ -128,6 +128,7 @@ On Hex, 0.13.0 follows 0.10.0. The sections 0.10.1, 0.11.0 and 0.12.0 below were
 - The class `lui-link` for a link in text.
 
 ### Changed
+- An app with Tailwind 3 needs one line in its config, or most of Lantern's styles are gone: see "With Tailwind 3" in the upgrade guide.
 - `table` and `data_table`: in a frame below 34rem a row is a short block instead of a line that scrolls sideways. `narrow="scroll"` keeps the columns.
 - `app_shell`: between 769 and 1023px the sidebar starts as the icon rail, until the person opens it. Below 769px `data-collapsed` is never set: the drawer always shows everything.
 - Touch: menus, tabs and form fields are 44px high, and smaller buttons take presses around them.
@@ -226,6 +227,12 @@ On Hex, 0.13.0 follows 0.10.0. The sections 0.10.1, 0.11.0 and 0.12.0 below were
 - Parts that no app we know of used: badges, glyphs and rails for one product, `icon_button`, `segmented`, `progress_ring`, `property_row`, `resource_list`, `matrix_table`, `topology_svg`, `date_range_popover`, `price_grid`, `inspector`, `scroll_area` and others. `docs/UPGRADING.md` says what to write for each.
 
 ### Fixed
+- `app_shell`: an empty `:header` takes no room, so on a phone the name of the app is no longer cut for it.
+- `data_table` with `flush`: selecting rows no longer adds an empty screen below the page.
+- `data_table` on a phone: when the sort links need two lines, those on the first line can be seen and tapped.
+- `data_table` with `flush` on a phone: the first line of a row starts where the others do.
+- Date fields: the last digit of the day, month and year is whole in a page that has `box-sizing: border-box`, and so is `AM` in a wide font.
+- Date fields: a page no longer freezes when a hidden input with the same `id` takes the place of a `date_picker`, such as after "No deadline".
 - Tables: the arrow of a column that is not sorted is no longer a blue emoji on iPhones.
 - `app_shell`: a phone that unfolds or turns keeps its place on the page. What was at the top stays there when the page gets another width.
 - `nav_item` and `card`: an icon of the app (`hero-*`) has the size of Lantern's own again. It came out larger since the CSS is in a layer.

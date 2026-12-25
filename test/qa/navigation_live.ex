@@ -4,12 +4,16 @@ defmodule LanternUI.QA.NavigationLive do
   use LanternUI
 
   def mount(_params, _session, socket),
-    do: {:ok, assign(socket, folded: false, count: 3, got: [])}
+    do: {:ok, assign(socket, folded: false, count: 3, got: [], date?: true)}
 
   def handle_params(params, _uri, socket),
-    do: {:noreply, assign(socket, case: params["case"], folded: params["folded"] == "1")}
+    do:
+      {:noreply,
+       assign(socket, params: params, case: params["case"], folded: params["folded"] == "1")}
 
   def handle_event("fold", _, socket), do: {:noreply, update(socket, :folded, &(!&1))}
+
+  def handle_event("date", _, socket), do: {:noreply, update(socket, :date?, &(!&1))}
 
   def handle_event("change", params, socket),
     do: {:noreply, update(socket, :got, &[params["user"] | &1])}
@@ -17,6 +21,26 @@ defmodule LanternUI.QA.NavigationLive do
   def handle_event(_, _, socket), do: {:noreply, socket}
 
   defp long, do: "The key that the deploy script uses at night"
+
+  # A name without a mark, and a header with nothing in it, or only the space around an `:if`.
+  def render(%{case: "header-empty"} = assigns) do
+    ~H"""
+    <.app_shell id="qa-empty">
+      <:brand>Northwind Ltd</:brand>
+      <:header :if={!@params["blank"]}></:header>
+      <:header :if={@params["blank"]}>
+        <span :if={@folded}>Production</span>
+      </:header>
+      <:actions>
+        <.button size="sm">New</.button>
+        <.button size="icon-sm" variant="ghost" label="Inbox"><.icon name="inbox" /></.button>
+        <.button size="icon-sm" variant="ghost" label="Account"><.icon name="user" /></.button>
+      </:actions>
+      <:sidebar><.nav_item label="First" icon="folder" navigate="/navigation" /></:sidebar>
+      Page
+    </.app_shell>
+    """
+  end
 
   def render(%{case: "header-" <> brand} = assigns) do
     assigns = assign(assigns, brand: brand)
@@ -102,6 +126,58 @@ defmodule LanternUI.QA.NavigationLive do
       <:sidebar><.nav_item label="First" icon="folder" navigate="/navigation" /></:sidebar>
       Page
     </.app_shell>
+    """
+  end
+
+  # A field fades out while a hidden input takes over its id, and comes back.
+  def render(%{case: "dates"} = assigns) do
+    ~H"""
+    <form id="deadline">
+      <input type="checkbox" id="none" aria-label="No deadline" phx-click="date" />
+      <div :if={@date?} id="field" phx-remove={hide()}>
+        <.date_picker id="due" name="due" value="2027-01-24" label="Due" />
+      </div>
+      <input :if={!@date?} type="hidden" id="due" name="due" value="2027-01-24" />
+    </form>
+    """
+  end
+
+  # `fill`, `flush` and `pick` (two rows are selected) in the address switch those on.
+  def render(%{case: "table"} = assigns) do
+    assigns =
+      assign(assigns,
+        rows:
+          for(i <- 1..30, do: %{id: i, name: "Project number #{i}", tickets: i, owner: "Ada"}),
+        meta: %{
+          params: %{},
+          flop: %{order_by: [:name], order_directions: [:asc]},
+          total_count: 30
+        },
+        fill: is_map_key(assigns.params, "fill"),
+        flush: is_map_key(assigns.params, "flush"),
+        picked: if(is_map_key(assigns.params, "pick"), do: [1, 2], else: [])
+      )
+
+    ~H"""
+    <div style={@fill && "display: flex; flex-direction: column; height: 100dvh"}>
+      <.data_table
+        id="projects"
+        rows={@rows}
+        meta={@meta}
+        path="/navigation"
+        fill={@fill}
+        flush={@flush}
+        selected_ids={@picked}
+        pagination={false}
+      >
+        <:col :let={row} field={:name} label="Name of the project" sortable>{row.name}</:col>
+        <:col :let={row} field={:tickets} label="Tickets that are open" sortable>{row.tickets}</:col>
+        <:col :let={row} field={:owner} label="Owner of the project" sortable>{row.owner}</:col>
+        <:col :let={row} field={:state} label="State of the project" sortable>Open {row.id}</:col>
+        <:col :let={row} :for={_ <- 1..9} label="Notes">{row.id}</:col>
+        <:bulk_action label="Archive" event="archive" />
+      </.data_table>
+    </div>
     """
   end
 
@@ -194,6 +270,9 @@ defmodule LanternUI.QA.NavigationLive do
     </.app_shell>
     """
   end
+
+  defp hide,
+    do: Phoenix.LiveView.JS.hide(transition: {"fade", "opacity-100", "opacity-0"}, time: 300)
 
   defp pane(assigns) do
     ~H"""

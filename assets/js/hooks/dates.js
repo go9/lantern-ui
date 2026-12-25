@@ -332,11 +332,15 @@ export const LanternDatetimeField = {
     }
     this.form?.addEventListener("reset", this.onReset)
     // LiveView patches an input that waited for its own answer without calling updated().
-    new MutationObserver(() => this.updated()).observe(this.input, { attributeFilter: ["value"] })
+    // It also moves the input out when a hidden one takes over its id. There a write to `value` changes
+    // the attribute, so the answer would be a new change, for ever.
+    this.watch = new MutationObserver(() => this.el.contains(this.input) && this.updated())
+    this.watch.observe(this.input, { attributeFilter: ["value"] })
     this.updated()
   },
 
   destroyed() {
+    this.watch.disconnect()
     this.form?.removeEventListener("reset", this.onReset)
   },
 
