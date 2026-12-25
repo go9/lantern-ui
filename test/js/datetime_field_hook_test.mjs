@@ -398,6 +398,26 @@ test("a field that is gone no longer listens to its form", async () => {
   m.unmount()
 })
 
+// LiveView keeps an element with the same id: the input of the field becomes the hidden one of the
+// page. A write to the value of a hidden input changes its attribute, which froze the page.
+test("a field whose input went elsewhere leaves it alone, before and after it is gone", async () => {
+  const m = mount("2027-01-24")
+  let calls = 0
+  m.hook.updated = () => calls++
+  const change = async (value) => {
+    m.input.setAttribute("value", value)
+    await new Promise((resolve) => setTimeout(resolve))
+    return calls
+  }
+  assert.equal(await change("2027-01-25"), 1)
+  m.el.after(m.input)
+  assert.equal(await change("2027-01-26"), 1)
+  m.el.append(m.input)
+  m.hook.destroyed()
+  assert.equal(await change("2027-01-27"), 1)
+  m.unmount()
+})
+
 test("the parts can stand in another order, with another separator", () => {
   const m = mount("2026-12-24", "date", ["day", "month", "year"])
   m.part("day").focus()

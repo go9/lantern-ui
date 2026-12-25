@@ -159,6 +159,15 @@ await check("list rows in a narrow column", "rows", 390, async (page) => {
   assert.ok(lists.every(({ wide }) => !wide))
 })
 
+await check("a hidden input takes over from a date field", "dates", 390, async (page) => {
+  for (const type of ["hidden", "text", "hidden"]) {
+    page.click("#none").catch(() => {}) // a page that hangs does not answer
+    await sleep(600)
+    const due = page.$eval("#due", (el) => [el.type, el.value])
+    assert.deepEqual(await Promise.race([due, sleep(2000)]), [type, "2027-01-24"])
+  }
+})
+
 await check("settings forms after a reconnect", "forms", 1000, async (page) => {
   await page.type('[name="user[email]"]', "a@b.c")
   await page.type('[name="user[password]"]', "secret")
