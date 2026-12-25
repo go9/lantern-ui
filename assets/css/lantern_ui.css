@@ -1049,9 +1049,9 @@ button.lui-breadcrumb-link { cursor: pointer; }
 .lui-appbar-brand:not(:has(> *)) { display: block; height: auto; }
 .lui-appbar-brand:has(svg, img) { flex: 0 99999999 auto; min-width: 1.5rem; }
 /* Beside a mark the name is whole or gone: when it does not fit it wraps to a second line,
-   and ::before makes the first one as high as the bar. */
+   which is cut away, and ::before makes the first one as high as the bar. */
 :is(.lui-appbar-brand, .lui-appbar-brand > *):has(> svg, > img) {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.5rem; height: 100%; }
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.5rem; height: 100%; overflow-y: clip; }
 :is(.lui-appbar-brand, .lui-appbar-brand > *):has(> svg, > img)::before {
   content: ""; height: 100%; margin-inline-end: -0.5rem; }
 .lui-appbar-brand img { max-width: 100%; }

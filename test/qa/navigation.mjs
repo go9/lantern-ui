@@ -66,6 +66,7 @@ const bar = (page) => page.evaluate(() => {
     mark: !mark || mark.parentElement.contains(centre(mark)),
     whole: name.width,
     seen: inBar ? Math.min(name.right, box.right) - name.left : 0,
+    below: !inBar && brand.contains(document.elementFromPoint(name.x + 5, name.y + name.height / 2)),
     wide: document.documentElement.scrollWidth,
   }
 })
@@ -78,6 +79,7 @@ for (const brand of ["icon", "short", "link", "text", "span"]) {
       assert.deepEqual(seen.headless, [], "controls that lose the start of their text")
       assert.ok(seen.controls >= 3)
       assert.ok(seen.mark, "the brand keeps its mark")
+      assert.ok(!seen.below, "a name without room is gone, not below the bar")
       assert.ok(seen.seen < 1 || seen.seen >= Math.min(seen.whole - 1, 90), `the name shows ${seen.seen} of ${seen.whole} px`)
       if (width === 900) assert.ok(seen.seen >= seen.whole - 1, "with room the name is whole")
       assert.ok(seen.wide <= width, `the page is ${seen.wide} px wide`)
@@ -97,7 +99,7 @@ await check("header crowded 390", "crowd", 390, async (page) => {
   const seen = await bar(page)
   assert.deepEqual(seen.missed, [], "controls that something covers")
   assert.deepEqual(seen.headless, [], "controls that lose the start of their text")
-  assert.ok(seen.mark && seen.seen < 1, "the mark stays, the name goes")
+  assert.ok(seen.mark && seen.seen < 1 && !seen.below, "the mark stays, the name goes")
   const spilled = await page.$$eval(".lui-appbar button", (all) => all
     .filter((el) => el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflowX === "visible" && !el.matches(".lui-btn") && !el.querySelector("#dot")).map((el) => el.textContent.trim()))
   assert.deepEqual(spilled, [], "text that runs out of its button")
