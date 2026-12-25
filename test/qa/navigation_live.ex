@@ -142,7 +142,8 @@ defmodule LanternUI.QA.NavigationLive do
     """
   end
 
-  # `fill`, `flush` and `pick` (two rows are selected) in the address switch those on.
+  # `fill`, `flush`, `pick` (two rows are selected) and `current` (the fourth is the open one) in the
+  # address switch those on.
   def render(%{case: "table"} = assigns) do
     assigns =
       assign(assigns,
@@ -168,6 +169,7 @@ defmodule LanternUI.QA.NavigationLive do
         fill={@fill}
         flush={@flush}
         selected_ids={@picked}
+        current_id={@params["current"] && 4}
         pagination={false}
       >
         <:col :let={row} field={:name} label="Name of the project" sortable>{row.name}</:col>

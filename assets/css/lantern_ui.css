@@ -5476,6 +5476,9 @@ a.lui-tree-label::after { content: ""; position: absolute; inset: 0; }
   @media (pointer: coarse) { [data-narrow="stack"] > .lui-table > .lui-thead > tr { row-gap: 1.875rem; } }
   /* The row has the colour, not its cells: there is room between them. */
   .lui-table-wrap[data-narrow="stack"] > .lui-table > .lui-tbody > tr > td { background: none; }
+  [data-narrow="stack"] > .lui-table > .lui-tbody > .lui-row-current {
+    background: color-mix(in oklab, var(--lantern-accent) 8%, var(--lantern-surface)); box-shadow: inset 2px 0 0 var(--lantern-accent); }
+  [data-narrow="stack"] > .lui-table > .lui-tbody > .lui-row-current > .lui-td:first-child { box-shadow: none; }
 }
 
 /* ── Fields: as text, and with fixed-width text ── */
