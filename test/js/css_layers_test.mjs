@@ -5,11 +5,16 @@ import { readFileSync } from "node:fs"
 import test from "node:test"
 import { JSDOM } from "jsdom"
 
+const guide = readFileSync(new URL("../../docs/UPGRADING.md", import.meta.url), "utf8")
+const SAFELIST = new RegExp(guide.match(/safelist: \[\{ pattern: \/(.+)\/ \}\]/)[1])
+
 for (const file of ["lantern_ui.css", "lantern_ui_theme.css", "lantern_ui_agent.css", "lantern_ui_preset_beautiful.css", "lantern_ui_preset_app.css"]) {
-  test(`${file}: every rule for a component is in the components layer`, () => {
+  test(`${file}: every rule for a component is in the components layer, and the safelist for Tailwind 3 keeps it`, () => {
     const css = readFileSync(new URL(`../../priv/static/${file}`, import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "")
     const around = []
     const outside = []
+    // Tailwind 3 drops what is in this layer when none of its classes is in use or in the safelist.
+    const dropped = []
     let start = 0
     for (let i = 0; i < css.length; i++) {
       if (css[i] === ";") start = i + 1
@@ -20,11 +25,15 @@ for (const file of ["lantern_ui.css", "lantern_ui_theme.css", "lantern_ui_agent.
       if (css[i] !== "{") continue
       const head = css.slice(start, i).trim()
       if (/\.lui-/.test(head) && !around.includes("@layer components")) outside.push(head.slice(0, 80))
+      const classes = [...head.matchAll(/\.([a-z][\w-]*)/gi)].map(([, name]) => name)
+      if (around.includes("@layer components") && !head.startsWith("@") && classes.length && !classes.some((name) => SAFELIST.test(name))) dropped.push(head)
       around.push(head)
       start = i + 1
     }
     assert.equal(around.length, 0)
     assert.deepEqual(outside, [])
+    // Those three are for the pages of an app, which use them by name.
+    assert.deepEqual(dropped.filter((head) => !/^\.text-(meta|caption|mono-meta)$/.test(head)), [])
   })
 }
 

@@ -22,6 +22,10 @@ Three stylesheets ship in `priv/static`, built without comments from `assets/css
 
 Without Tailwind, import `lantern_ui_theme.css` in place of the first two.
 
+With Tailwind 3, import `lantern_ui_theme.css` in place of the second, and add
+`safelist: [{ pattern: /^lui-/ }]` to `tailwind.config.js`. Without that line Tailwind 3 drops the
+styles of all classes that it does not find in your own files.
+
 ## Your CSS wins
 
 Lantern's rules are in the layer `components`, so a Tailwind class on a component wins, and so does

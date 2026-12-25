@@ -128,6 +128,7 @@ On Hex, 0.13.0 follows 0.10.0. The sections 0.10.1, 0.11.0 and 0.12.0 below were
 - The class `lui-link` for a link in text.
 
 ### Changed
+- An app with Tailwind 3 needs one line in its config, or most of Lantern's styles are gone: see "With Tailwind 3" in the upgrade guide.
 - `table` and `data_table`: in a frame below 34rem a row is a short block instead of a line that scrolls sideways. `narrow="scroll"` keeps the columns.
 - `app_shell`: between 769 and 1023px the sidebar starts as the icon rail, until the person opens it. Below 769px `data-collapsed` is never set: the drawer always shows everything.
 - Touch: menus, tabs and form fields are 44px high, and smaller buttons take presses around them.
