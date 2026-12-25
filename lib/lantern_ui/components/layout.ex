@@ -88,7 +88,11 @@ defmodule LanternUI.Components.Layout do
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
   attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
   slot(:brand, required: true, doc: "logo/name, top-left corner")
-  slot(:header, doc: "inline context after the brand (switchers, etc.)")
+
+  slot(:header,
+    doc: "inline context after the brand (switchers, etc.). Takes no room while it is empty."
+  )
+
   slot(:actions, doc: "top-right of the bar (user menu, etc.)")
   slot(:breadcrumb, doc: "compact sticky trail under the appbar (pass <.breadcrumb>)")
 
