@@ -142,10 +142,7 @@ defmodule LanternUI.QA.NavigationLive do
     """
   end
 
-  defp hide,
-    do: Phoenix.LiveView.JS.hide(transition: {"fade", "opacity-100", "opacity-0"}, time: 300)
-
-  # `fill`, `flush`, `pick` (rows are selected) and `narrow` switch parts of it on.
+  # `fill`, `flush` and `pick` (two rows are selected) in the address switch those on.
   def render(%{case: "table"} = assigns) do
     assigns =
       assign(assigns,
@@ -273,6 +270,9 @@ defmodule LanternUI.QA.NavigationLive do
     </.app_shell>
     """
   end
+
+  defp hide,
+    do: Phoenix.LiveView.JS.hide(transition: {"fade", "opacity-100", "opacity-0"}, time: 300)
 
   defp pane(assigns) do
     ~H"""
