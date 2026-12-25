@@ -2260,7 +2260,7 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
 
 /* Keep separators square and full width, including on hover and selection. */
 .lui-datatable .lui-table { border-collapse: separate; border-spacing: 0; }
-.lui-datatable .lui-tr:hover { background: transparent; }
+.lui-datatable .lui-tr:not(.lui-tr-selected):hover { background: transparent; }
 .lui-datatable .lui-tr:hover .lui-td { background: var(--lantern-surface-hover); }
 .lui-datatable .lui-tr-placeholder .lui-td,
 .lui-datatable .lui-tr-placeholder:hover .lui-td { background: transparent; }
