@@ -222,6 +222,21 @@ for (const [how, touch] of [["touch", true], ["mouse", false]]) {
   }, touch)
 }
 
+// A finger leaves :hover behind on the row it tapped.
+for (const [how, width, touch] of [["tap", 390, true], ["mouse", 390, false], ["mouse", 1440, false]]) {
+  await check(`a selected row keeps its colour ${how} ${width}`, "table&pick=1", width, async (page) => {
+    const colour = (n) => page.$eval(`tbody tr:nth-child(${n})`, (row) =>
+      [row.cells[1], row].map((el) => getComputedStyle(el).backgroundColor).find((c) => c !== "rgba(0, 0, 0, 0)"))
+    const selected = await colour(1)
+    assert.ok(selected && selected !== (await colour(3)), "it has one")
+    const row = await page.$("tbody tr")
+    await (touch ? row.tap() : row.hover())
+    await sleep(300)
+    assert.ok(await row.evaluate((el) => el.matches(":hover")))
+    assert.equal(await colour(1), selected)
+  }, touch)
+}
+
 await check("lines of a stacked row start at one edge", "table&flush=1", 390, async (page) => {
   const [first, second] = await page.evaluate(() => {
     const [check, , tickets] = document.querySelector("tbody tr").cells
