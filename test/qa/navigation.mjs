@@ -205,16 +205,18 @@ for (const width of [390, 1440]) {
 
 for (const [how, touch] of [["touch", true], ["mouse", false]]) {
   await check(`table header on two lines ${how}`, "table&flush=1", 390, async (page) => {
-    const { lines, covered } = await page.evaluate(() => {
+    const { lines, covered, left } = await page.evaluate(() => {
       const links = [...document.querySelectorAll(".lui-th-sort")]
       const boxes = links.map((el) => el.getBoundingClientRect())
       const at = (r, y) => document.elementFromPoint(r.x + r.width / 2, y)
       // Top, middle and bottom of the text.
       const covered = links.filter((el, i) => ![1, boxes[i].height / 2, boxes[i].height - 1].every((y) => el.contains(at(boxes[i], boxes[i].y + y))))
-      return { lines: new Set(boxes.map((r) => r.y)).size, covered: covered.map((el) => el.textContent.trim()) }
+      const left = document.querySelector("thead").getBoundingClientRect().bottom - boxes.at(-1).bottom
+      return { lines: new Set(boxes.map((r) => r.y)).size, covered: covered.map((el) => el.textContent.trim()), left }
     })
     assert.equal(lines, 2)
     assert.deepEqual(covered, [])
+    assert.ok(left < 16, `the titles that do not sort leave ${left} px empty`)
   }, touch)
 }
 

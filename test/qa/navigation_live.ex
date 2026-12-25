@@ -177,6 +177,7 @@ defmodule LanternUI.QA.NavigationLive do
         <:col :let={row} field={:tickets} label="Tickets that are open" sortable>{row.tickets}</:col>
         <:col :let={row} field={:owner} label="Owner of the project" sortable>{row.owner}</:col>
         <:col :let={row} field={:state} label="State of the project" sortable>Open {row.id}</:col>
+        <:col :let={row} :for={_ <- 1..9} label="Notes">{row.id}</:col>
         <:bulk_action label="Archive" event="archive" />
       </.data_table>
     </div>
