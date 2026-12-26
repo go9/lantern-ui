@@ -199,6 +199,22 @@ for (const width of [1200, 390]) await check(`flush has no frame at ${width}`, "
   assert.ok(row[0] !== "rgba(0, 0, 0, 0)" && row[1] !== "0px", "no shape under the pointer")
 })
 
+for (const width of [1200, 390]) await check(`numbered steps and a title with a logo at ${width}`, "steps", width, async (page) => {
+  const got = await page.evaluate(() => {
+    const box = (el) => el.getBoundingClientRect()
+    const items = [...document.querySelectorAll(".lui-steps > li")]
+    return {
+      page: document.documentElement.scrollWidth,
+      cut: [...document.querySelectorAll(".lui-steps *, .lui-page-section *")].filter((el) => !el.matches(".lui-sr-only, svg *") && box(el).right > innerWidth).length,
+      marks: new Set(items.map((li) => box(li.firstElementChild).left + box(li.firstElementChild).width)).size,
+      beside: items.every((li) => box(li.lastElementChild).left > box(li.firstElementChild).right),
+      logo: box(document.querySelector(".lui-page-section-leading")).right <= box(document.querySelector(".lui-page-section-title")).left,
+      line: items.map((li) => parseFloat(getComputedStyle(li, "::after").height) > 10),
+    }
+  })
+  assert.deepEqual(got, { page: width, cut: 0, marks: 1, beside: true, logo: true, line: [true, true, false] })
+})
+
 await check("a hidden input takes over from a date field", "dates", 390, async (page) => {
   for (const type of ["hidden", "text", "hidden"]) {
     page.click("#none").catch(() => {}) // a page that hangs does not answer

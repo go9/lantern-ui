@@ -282,6 +282,24 @@ defmodule LanternUI.QA.NavigationLive do
     """
   end
 
+  def render(%{case: "steps"} = assigns) do
+    ~H"""
+    <.page_section size="lg" title={String.duplicate("t", 80)} description={long()}>
+      <:leading><.avatar flush size="lg" initials="A" /></:leading>
+      <:actions><.button>Open</.button></:actions>
+    </.page_section>
+    <.steps label="Connect">
+      <:step title={String.duplicate("w", 80)} description={long()} state="done">
+        <.button>Open</.button>
+      </:step>
+      <:step title="Paste it" state="current">
+        <.input id="token" name="token" value="" aria-label="Token" />
+      </:step>
+      <:step title="Use it" />
+    </.steps>
+    """
+  end
+
   def render(%{case: "forms"} = assigns) do
     ~H"""
     <.settings_form

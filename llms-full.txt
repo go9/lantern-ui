@@ -3048,11 +3048,12 @@ A part of a page under its own small heading.
 - `description` (:string) — One supporting line.
 - `id` (:string) — Element id; also labels the section.
 - `rest` (:global) — HTML and `phx-*` attributes.
-- `size` (:string, values: sm, md, default "md") — `sm` is a small grey label, for a side column or many short lists.
+- `size` (:string, values: sm, md, lg, default "md") — `sm` is a small grey label, for a side column or many short lists.
 - `title` (:string, required) — Section heading.
 Slots:
 - `:actions` — Quiet actions beside the heading.
-- `:inner_block` (required) — The section's content.
+- `:inner_block` — The section's content.
+- `:leading` — A logo or an avatar before the heading.
 
 ### LanternUI.Components.Pagination
 
@@ -3719,7 +3720,7 @@ The status of a piece of work, as a circle that fills up.
 
 ### LanternUI.Components.Steps
 
-`steps/1` is a line of named steps that says how far something is.
+`steps/1` is a line of named steps that says how far something is, or a numbered list of what to do, with content under each title.
 
 #### `steps/1`
 
@@ -3730,6 +3731,8 @@ The steps in their order, each with its state.
 - `rest` (:global) — HTML and `phx-*` attributes.
 Slots:
 - `:step` (required) — The name of a step.
+  - `title` — Name of the step.
+  - `description` — One line under the `title`.
   - `state` — `todo` without it.
   - `pulse` — Work goes on right now.
 

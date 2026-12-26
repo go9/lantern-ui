@@ -86,16 +86,19 @@ defmodule LanternUI.Components.Page do
 
   attr(:size, :string,
     default: "md",
-    values: ~w(sm md),
-    doc: "`sm` is a small grey label, for a side column or many short lists."
+    values: ~w(sm md lg),
+    doc:
+      "`sm` is a small grey label, for a side column or many short lists. `lg` names what the " <>
+        "whole page is about."
   )
 
   attr(:description, :string, default: nil, doc: "One supporting line.")
   attr(:id, :string, default: nil, doc: "Element id; also labels the section.")
   attr(:class, :any, default: nil, doc: "Extra classes.")
   attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
+  slot(:leading, doc: "A logo or an avatar before the heading.")
   slot(:actions, doc: "Quiet actions beside the heading.")
-  slot(:inner_block, required: true, doc: "The section's content.")
+  slot(:inner_block, doc: "The section's content.")
 
   @doc """
   A part of a page under its own small heading. With an `id`, the heading names the section.
@@ -108,17 +111,24 @@ defmodule LanternUI.Components.Page do
       <.page_section size="sm" title="Waiting" count={length(@waiting)}>
         <.list_row :for={order <- @waiting} title={order.name} />
       </.page_section>
+
+  At the top of a page about one app, team or person, with its logo:
+
+      <.page_section size="lg" title={@app.name} description="Reads tables and views.">
+        <:leading><.avatar flush><img src={@app.logo_url} alt="" /></.avatar></:leading>
+      </.page_section>
   """
   def page_section(assigns) do
     ~H"""
     <section
       id={@id}
       class={Class.merge(["lui-page-section", @class])}
-      data-size={@size == "sm" && "sm"}
+      data-size={@size in ~w(sm lg) && @size}
       aria-labelledby={@id && "#{@id}-title"}
       {@rest}
     >
       <div class="lui-page-section-head">
+        <div :if={@leading != []} class="lui-page-section-leading">{render_slot(@leading)}</div>
         <div class="lui-page-section-text">
           <h3 id={@id && "#{@id}-title"} class="lui-page-section-title">
             {@title} <span :if={@count} class="lui-page-section-count">{@count}</span>
