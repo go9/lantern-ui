@@ -169,6 +169,107 @@ await check("list rows in a narrow column", "rows", 390, async (page) => {
   assert.ok(lists.every(({ wide }) => !wide))
 })
 
+for (const width of [1200, 390]) await check(`flush has no frame at ${width}`, "flush", width, async (page) => {
+  await page.$$eval(".lui-show-more", (all) => all.forEach((el) => { el.open = true }))
+  const [framed, flush] = await page.evaluate(() => [false, true].map((on) => {
+    const all = (what) => [...document.querySelectorAll(`#flush-${on} ${what}`)]
+    // A border, a fill, a line or a shadow that shows.
+    const seen = (el) => {
+      const s = getComputedStyle(el)
+      return parseFloat(s.borderTopWidth) > 0 && s.borderTopColor !== "rgba(0, 0, 0, 0)" || s.backgroundColor !== "rgba(0, 0, 0, 0)" ||
+        s.boxShadow !== "none" && !s.boxShadow.startsWith("rgba(0, 0, 0, 0)")
+    }
+    const rows = all(".lui-list-row")
+    return {
+      seen: ["", "-footer"].flatMap((part) => all(`.lui-list${part}`)).concat(all(".lui-table-wrap"), all(".lui-avatar")).filter(seen).length,
+      left: new Set(rows.map((row) => row.getBoundingClientRect().left)).size,
+      wide: rows.some((row) => row.scrollWidth > row.clientWidth),
+      stuck: getComputedStyle(all(".lui-table-sticky .lui-th")[0]).backgroundColor,
+    }
+  }))
+  assert.equal(framed.seen, 6, "the frames of the others stay")
+  assert.equal(framed.left, 1, "columns need flush")
+  assert.equal(flush.seen, 0, "a frame or a fill")
+  assert.equal(flush.left, width === 1200 ? 2 : 1, "two columns where there is room, also behind show_more")
+  assert.equal(flush.wide, false)
+  assert.notEqual(flush.stuck, "rgba(0, 0, 0, 0)", "rows show through a header that sticks")
+  await page.hover("#flush-true .lui-list-row")
+  await sleep(300)
+  const row = await page.$eval("#flush-true .lui-list-row", (el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).borderRadius])
+  assert.ok(row[0] !== "rgba(0, 0, 0, 0)" && row[1] !== "0px", "no shape under the pointer")
+})
+
+for (const width of [1200, 390]) await check(`flush lines up with its heading at ${width}`, "lined", width, async (page) => {
+  // The preset has a small page title.
+  await page.evaluate(() => { document.documentElement.dataset.lanternTheme = "beautiful" })
+  await page.$$eval(".lui-show-more", (all) => all.forEach((el) => { el.open = true }))
+  const lists = await page.evaluate(() => ["#c1", "#c2"].map((id) => {
+    const box = (el) => el.getBoundingClientRect()
+    const list = document.querySelector(id).closest(".lui-list")
+    const rows = [...list.querySelectorAll(".lui-list-row")]
+    const words = document.createRange()
+    words.selectNodeContents(list.querySelector("summary > :last-child"))
+    const left = box(list.closest("section").querySelector("h3")).left
+    return {
+      rows: box(rows[0].firstElementChild).left - left,
+      less: box(words).left - left,
+      below: box(words).top > box(rows.at(-1)).bottom - 1,
+      lines: rows.map((row) => getComputedStyle(row).boxShadow.includes("inset")),
+    }
+  }))
+  const two = width === 1200
+  assert.deepEqual(lists, [false, two].map((two) => ({ rows: 0, less: 0, below: true, lines: [false, !two, true, false, true, true, true] })), "the fourth is selected: it has a fill for a line")
+  const sizes = await page.evaluate(() => {
+    const px = (what, name) => parseFloat(getComputedStyle(document.querySelector(what))[name])
+    return [px("[data-size=lg] .lui-page-section-title", "fontSize"), px(".lui-page-section-leading svg", "width"), px("#c1 .lui-list-row:nth-child(3) .lui-avatar", "fontSize")]
+  })
+  assert.deepEqual(sizes, [22, 48, 19.2], "the title, an icon and a letter are large")
+  await page.hover("#c1 .lui-list-row")
+  const [selected, hover] = await page.evaluate(() => [4, 1].map((n) => {
+    const s = getComputedStyle(document.querySelector(`#c1 .lui-list-row:nth-child(${n})`))
+    return s.boxShadow.split(s.backgroundColor).length - 1
+  }))
+  assert.deepEqual([selected, hover], [2, 2], "the fill goes out at both sides in its own color")
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, "and makes the page no wider")
+  await page.focus("#c1 .lui-list-row")
+  await page.keyboard.press("Tab")
+  assert.match(await page.evaluate(() => { const s = getComputedStyle(document.activeElement); return `${s.outlineStyle} ${s.outlineOffset}` }), /^solid 2px$/)
+})
+
+await check("flush stays out of what is in it", "nested", 1200, async (page) => {
+  const high = () => page.$eval("#beside", (el) => el.getBoundingClientRect().height)
+  const before = await high()
+  await page.click("#opens > summary")
+  await sleep(300)
+  assert.ok(await page.$eval("#opens", (el) => el.open))
+  assert.equal(await high(), before, "an open row makes the one beside it higher")
+  const inner = await page.$$eval("#opens .lui-list .lui-list-row", (rows) => rows.map((el) => [getComputedStyle(el).borderRadius, getComputedStyle(el).boxShadow.startsWith("rgba(0, 0, 0, 0)")]))
+  assert.deepEqual(inner, [["0px", false], ["0px", false]], "a list with a frame has straight rows and lines")
+  assert.equal(await page.$eval(".lui-avatar[data-flush] > img", (el) => getComputedStyle(el).objectFit), "contain")
+})
+
+await check("cards of a pinned group stand in the columns of the others", "rows", 1440, async (page) => {
+  await page.goto(`${BASE}/table_bands?view=cards`)
+  const cards = await page.$$eval(".lui-dt-card-band > :not(.lui-dt-band)", (all) => all.map((el) => el.getBoundingClientRect().width))
+  assert.ok(cards.length === 3 && cards.every((width) => width < 300), `cards are ${cards} wide`)
+})
+
+for (const width of [1200, 390]) await check(`numbered steps and a title with a logo at ${width}`, "steps", width, async (page) => {
+  const got = await page.evaluate(() => {
+    const box = (el) => el.getBoundingClientRect()
+    const items = [...document.querySelectorAll(".lui-steps > li")]
+    return {
+      page: document.documentElement.scrollWidth,
+      cut: [...document.querySelectorAll(".lui-steps *, .lui-page-section *")].filter((el) => !el.matches(".lui-sr-only, svg *") && box(el).right > innerWidth).length,
+      marks: new Set(items.map((li) => box(li.firstElementChild).left + box(li.firstElementChild).width)).size,
+      beside: items.every((li) => box(li.lastElementChild).left > box(li.firstElementChild).right),
+      logo: box(document.querySelector(".lui-page-section-leading")).right <= box(document.querySelector(".lui-page-section-title")).left,
+      line: items.map((li) => parseFloat(getComputedStyle(li, "::after").height) > 10),
+    }
+  })
+  assert.deepEqual(got, { page: width, cut: 0, marks: 1, beside: true, logo: true, line: [true, true, false] })
+})
+
 await check("a hidden input takes over from a date field", "dates", 390, async (page) => {
   for (const type of ["hidden", "text", "hidden"]) {
     page.click("#none").catch(() => {}) // a page that hangs does not answer
