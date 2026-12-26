@@ -65,6 +65,14 @@ defmodule LanternUI.Components.Settings do
       "`\"narrow\"` (default) caps the stacked panel at the form measure, `\"wide\"` at 48rem; `\"full\"` lets a list or table fill the width beside `:nav`."
   )
 
+  attr(:nav_headings, :string,
+    default: "muted",
+    values: ~w(muted strong),
+    doc:
+      "How the `:nav` group headings read. `\"strong\"` is heavier and in the text color, " <>
+        "for a menu where the headings say whose areas follow."
+  )
+
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
   attr(:rest, :global, doc: "Arbitrary HTML/`phx-*` attributes passed through.")
   slot(:actions, doc: "Right-side page actions (rarely needed: sections own their Save).")
@@ -99,6 +107,7 @@ defmodule LanternUI.Components.Settings do
       data-layout={@layout || "split"}
       data-panel={@panel || "narrow"}
       data-has-nav={@nav != [] && "true"}
+      data-nav-headings={@nav_headings == "strong" && "strong"}
       {@rest}
     >
       <header :if={@title || @description || @actions != []} class="lui-settings-page-header">

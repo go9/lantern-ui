@@ -3415,6 +3415,7 @@ The page: sections one under another.
 - `class` (:any) — Extra classes merged onto the root element.
 - `description` (:string) — One supporting line under the title.
 - `layout` (:string, values: split, stacked, default "split") — `"split"` puts each section's title beside its fields; `"stacked"` puts it above, left-aligned at the form width.
+- `nav_headings` (:string, values: muted, strong, default "muted") — How the `:nav` group headings read.
 - `nav_label` (:string) — Accessible name for `:nav`.
 - `panel` (:string, values: narrow, wide, full, default "narrow") — `"narrow"` (default) caps the stacked panel at the form measure, `"wide"` at 48rem; `"full"` lets a list or table fill the width beside `:nav`.
 - `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.

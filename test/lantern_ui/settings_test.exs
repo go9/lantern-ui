@@ -63,6 +63,22 @@ defmodule LanternUI.SettingsTest do
     end
   end
 
+  describe "settings_page/1 nav_headings" do
+    test "marks the page only when the headings are strong" do
+      page = fn assigns ->
+        ~H"""
+        <Settings.settings_page nav_headings={@headings}>
+          <:nav group="Project" href="/s" active>General</:nav>
+          <p>body</p>
+        </Settings.settings_page>
+        """
+      end
+
+      assert render(page, %{headings: "strong"}) =~ ~s(data-nav-headings="strong")
+      refute render(page, %{headings: "muted"}) =~ "data-nav-headings"
+    end
+  end
+
   describe "settings_section/1" do
     test "renders label column, fields and right-aligned actions, labelled by its title" do
       html =
