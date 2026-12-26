@@ -56,6 +56,11 @@ defmodule LanternUI.QA.TablePartsLive do
           </.board>
         </:board>
       </.data_table>
+      <.data_table id="loading" rows={[]} meta={@meta} path="/table_parts" loading={2}>
+        <:col label="Name">Ada</:col>
+        <:col label="Role">Owner</:col>
+        <:col label="Seats" numeric>3</:col>
+      </.data_table>
       <.alert id="quiet" variant="quiet" color="info">Quiet</.alert>
       <.alert id="soft" color="info">Soft</.alert>
       <.status_glyph id="grey" status="done" muted />
