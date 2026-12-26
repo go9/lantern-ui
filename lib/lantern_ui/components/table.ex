@@ -279,6 +279,13 @@ defmodule LanternUI.Components.Table do
         <:cell hide_below="sm">10.0.0.4</:cell>
       </.table_row>
 
+  `arrived` marks a row that was just added, with a short tint and a check, so that people find
+  it. It runs once; take it away when you like:
+
+      <.table_row arrived={@file.id == @added}>
+        <:cell>size-guide.pdf</:cell>
+      </.table_row>
+
   `:detail` is the whole width under the row, for a small form or a question about it. Not in a
   stream:
 
@@ -298,6 +305,7 @@ defmodule LanternUI.Components.Table do
       </.table_row>
   """
   attr(:selected, :boolean, default: false, doc: "Tints the row.")
+  attr(:arrived, :boolean, default: false, doc: "A short tint and a check: it was just added.")
   attr(:depth, :integer, default: 0, doc: "Moves the first cell in, below the row it belongs to.")
   attr(:navigate, :string, default: nil, doc: "Go to another LiveView.")
   attr(:patch, :string, default: nil, doc: "Change the URL of this LiveView.")
@@ -351,6 +359,7 @@ defmodule LanternUI.Components.Table do
         Class.merge([
           "lui-tr",
           @selected && "lui-tr-selected",
+          @arrived && "lui-tr-arrived",
           @linked? && "lui-row-linked",
           @class
         ])

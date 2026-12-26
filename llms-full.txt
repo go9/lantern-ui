@@ -1773,6 +1773,7 @@ Shows one page of rows, with the controls that the slots and attributes ask for.
 - `path` (:string, required) — Path that sorting, filtering and paging patch.
 - `quick_filters_label` (:string) — Name of the `:tab` row for screen readers.
 - `rest` (:global) — HTML and `phx-*` attributes for the outer element.
+- `row_arrived` (:any) — Function from a row to whether it was just added: a short tint and a check in the table.
 - `row_click` (:any) — Function from a row to a `JS` command, run on click and Enter, for rows without a link.
 - `row_depth` (:any) — Function from a row to its level: 0, or 1 for a row below another.
 - `row_expanded` (:any) — Function from a row to whether its `:row_detail` is open.
@@ -1827,6 +1828,7 @@ Slots:
   - `multiple` — Several choices (operator `in`).
   - `searchable` — A search box in the choices.
 - `:filter_footer` — At the foot of the filter panel, for a switch such as two lines.
+- `:first_rows` — `tr`s of your own above the rows of the table, such as `upload_rows`.
 - `:header_action` — Buttons next to the title.
 - `:list_item` — A row as a line of a plain list.
 - `:overview` — Content above the table that people can fold away.
@@ -2182,6 +2184,22 @@ Slots:
 - `:empty` — What to say when there are none.
 - `:row` (required) — The fields of a row, with `:let` for its form or its value.
 
+### LanternUI.Components.FilePreview
+
+`file_preview/1` shows what is in a file, on the page of that file: a picture, the first page of a PDF, a CSV file as a table, Markdown, or text.
+
+#### `file_preview/1`
+
+The end of `name` says what it is.
+
+- `class` (:any) — Extra classes.
+- `name` (:string, required) — Name of the file, such as `guide.md`.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `src` (:string) — Address of a picture or a PDF.
+- `text` (:string) — The start of the file, for text, CSV and Markdown.
+Slots:
+- `:inner_block` — HTML of a Markdown file.
+
 ### LanternUI.Components.FileUpload
 
 A drop area and a row per file, for an upload from `Phoenix.LiveView.allow_upload/3`.
@@ -2197,12 +2215,24 @@ Goes in a form with a `phx-change`, as `live_file_input` does:
 - `help_text` (:string) — Line in the area.
 - `id` (:string) — DOM id.
 - `label` (:string) — Label above the area.
+- `list` (:boolean, default true) — `false` leaves out the list of files, for a page that shows them with `upload_rows/1`.
 - `on_cancel` (:any, required) — Event name, or a `JS.push/2`, for the button that takes a file away.
 - `rest` (:global) — HTML and `phx-*` attributes.
 - `upload` ({:struct, Phoenix.LiveView.UploadConfig}, required) — One of `@uploads`.
 - `variant` (:string, values: area, button, wrap, default "area") — `button` is only a button, for one more picture or a new logo.
 Slots:
 - `:inner_block` — Text in the area or on the button, or the content of `wrap`.
+
+#### `upload_rows/1`
+
+The files of an upload as rows of your own table, above the files that are there already.
+
+- `class` (:any) — Extra classes for each row.
+- `error_text` (:any) — As in `file_upload`.
+- `offset` (:integer, default 0) — Columns before the one with the names, such as 1 for checkboxes.
+- `on_cancel` (:any, required) — Event name, or a `JS.push/2`, as in `file_upload`.
+- `rest` (:global) — HTML attributes for each row.
+- `upload` ({:struct, Phoenix.LiveView.UploadConfig}, required) — One of `@uploads`.
 
 ### LanternUI.Components.FilterBar
 
@@ -3250,7 +3280,7 @@ Slots:
 
 ### LanternUI.Components.Radio
 
-One choice out of a few, as a list or as cards.
+One choice out of a few, as a list, as cards or as pictures.
 
 #### `radio/1`
 
@@ -3267,7 +3297,7 @@ A form `field`, or `name` and `value`, with one `radio` slot for each option.
 - `rest` (:global) — Arbitrary HTML/`phx-*` attributes passed through.
 - `sublabel` (:string) — Secondary line under the group label.
 - `value` (:any) — Currently selected option value.
-- `variant` (:string, values: list, cards, segmented, default "list") — `cards` are panels.
+- `variant` (:string, values: list, cards, segmented, pictures, default "list") — `cards` are panels.
 Slots:
 - `:radio` (required) — One option.
   - `value` — Option value submitted when selected.
@@ -3936,6 +3966,7 @@ A last row that is one button, to add a row or to show more of them.
 
 One row, with its cells in the order of the columns.
 
+- `arrived` (:boolean, default false) — A short tint and a check: it was just added.
 - `class` (:any) — Extra classes.
 - `depth` (:integer, default 0) — Moves the first cell in, below the row it belongs to.
 - `href` (:string) — Load a page, here or on another site.

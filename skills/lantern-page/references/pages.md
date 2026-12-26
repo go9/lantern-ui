@@ -47,7 +47,7 @@ Every page is `<Layouts.app>` around one `<.page_shell>`, which has the title, t
 | several of a few choices, all in view | `toggle_group` | `select multiple`, which is for long lists |
 | several choices that need a line of help | `checkbox_group` | a `checkbox` for each |
 | words that people make up, such as labels | `tags_input` | an `input` with commas in it |
-| files | `file_upload` | `live_file_input` with your own drop area |
+| files | `file_upload`; in a table of files: `variant="wrap"` with `upload_rows` in the table; what is in one: `file_preview` on its page | `live_file_input` with your own drop area |
 | a short task | `modal`; up to three fields or a question about one thing, in the page: `inline_form` with `:if` | `sheet`, which is for reading beside the page |
 | a title or a text that people change where it stands | `editable` | a `modal` with one field |
 | "are you sure?" | `alert_dialog` | `modal`; `data-confirm` is enough for what can be undone |

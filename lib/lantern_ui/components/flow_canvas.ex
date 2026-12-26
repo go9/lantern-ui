@@ -16,6 +16,8 @@ defmodule LanternUI.Components.FlowCanvas do
   alias Phoenix.LiveView.JS
 
   @pad 32
+  # The name above a column, which fits in the space around the boxes.
+  @name_height 28
 
   # What the hook says while a line is drawn. It fills in the names.
   @words %{
@@ -50,6 +52,9 @@ defmodule LanternUI.Components.FlowCanvas do
     * `x` and `y` - its place. Boxes without one are placed for you, along the lines.
     * `width` and `height` - 200 by 64 unless you say so, and higher for a long label. A box
       grows with what you put in it, so give a taller one its height and the layout leaves room.
+    * `column` - the name above its column, such as `"Apps"`. Give one to every box: the columns are
+      then in the order the names first come, and no longer follow the lines. With
+      `direction="down"` they are rows.
     * `muted` - `true` for something that is not there yet, or not here: a dashed, quiet box.
 
   A line is a map with a `source` and a `target`, and an optional `label` and `line`: `"solid"`,
@@ -210,6 +215,7 @@ defmodule LanternUI.Components.FlowCanvas do
         Enum.map(lines, &Map.put(trace(&1, by_id, selected, assigns.direction), :cut, cuts))
       )
       |> assign(view: view, style: "--lui-flow-h:#{height}px;#{style}", rest: rest)
+      |> assign(:columns, column_names(boxes, assigns.direction))
       |> assign(joins: !!(assigns.on_connect && !assigns.readonly), cuts: cuts)
 
     ~H"""
@@ -246,6 +252,14 @@ defmodule LanternUI.Components.FlowCanvas do
           phx-mounted={JS.ignore_attributes("data-ready")}
         >
           <.edges id={@id} lines={@lines} />
+          <p
+            :for={column <- @columns}
+            :key={column.name}
+            class="lui-flow-column"
+            style={"--x:#{column.x};--y:#{column.y};--w:#{column.w}"}
+          >
+            {column.name}
+          </p>
           <.box
             :for={box <- @boxes}
             :key={box.id}
@@ -433,10 +447,31 @@ defmodule LanternUI.Components.FlowCanvas do
         w: width,
         h: size(get(node, :height), max(64, text_height(label, width))),
         placed: placed,
-        muted: get(node, :muted) == true
+        muted: get(node, :muted) == true,
+        column: (column = get(node, :column)) && to_string(column)
       }
     end
   end
+
+  # Above the first box of all, or of its row. Most boxes of a column share an `x`; people may have
+  # moved the others.
+  defp column_names(boxes, direction) do
+    top = boxes |> Enum.map(& &1.y) |> Enum.min(fn -> 0 end)
+
+    for name <- names(boxes), column = Enum.filter(boxes, &(&1.column == name)) do
+      x = column |> Enum.frequencies_by(& &1.x) |> Enum.max_by(&elem(&1, 1)) |> elem(0)
+      down? = direction == "down"
+
+      %{
+        name: name,
+        x: if(down?, do: column |> Enum.map(& &1.x) |> Enum.min(), else: x),
+        y: if(down?, do: column |> Enum.map(& &1.y) |> Enum.min(), else: top) - @name_height,
+        w: column |> Enum.map(& &1.w) |> Enum.max()
+      }
+    end
+  end
+
+  defp names(boxes), do: boxes |> Enum.map(& &1.column) |> Enum.uniq() |> Enum.reject(&is_nil/1)
 
   defp accepts([]), do: nil
   defp accepts(outputs), do: Enum.map_join(outputs, "\n", &to_string/1)

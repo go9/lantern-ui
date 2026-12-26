@@ -233,6 +233,7 @@ defmodule LanternUI.ComponentsTest do
                :empty_state,
                :env_input,
                :field_rows,
+               :file_preview,
                :file_upload,
                :filter_bar,
                :flow_canvas,

@@ -39,7 +39,8 @@ defmodule LanternUI.Components.DataTable do
     :all_matching?,
     :excluded_ids,
     :current_id,
-    :row_selectable
+    :row_selectable,
+    :row_arrived
   ]
 
   @doc """
@@ -190,6 +191,12 @@ defmodule LanternUI.Components.DataTable do
   attr(:row_click, :any,
     default: nil,
     doc: "Function from a row to a `JS` command, run on click and Enter, for rows without a link."
+  )
+
+  attr(:row_arrived, :any,
+    default: nil,
+    doc:
+      "Function from a row to whether it was just added: a short tint and a check in the table."
   )
 
   attr(:row_toggle, :any,
@@ -469,6 +476,12 @@ defmodule LanternUI.Components.DataTable do
     attr(:class, :any, doc: "Extra classes.")
   end
 
+  slot(:first_rows,
+    doc:
+      "`tr`s of your own above the rows of the table, such as `upload_rows`. In place of `:empty`, " <>
+        "so give it an `:if`. Not in other views."
+  )
+
   slot :placeholder, doc: "A last row that adds one, as in `table_placeholder_row`." do
     attr(:label, :string, required: true, doc: "Text.")
     attr(:event, :string, doc: "`phx-click` event.")
@@ -524,7 +537,10 @@ defmodule LanternUI.Components.DataTable do
       {if toolbar?(assigns), do: toolbar(assigns)}
       {body(assigns)}
       <div
-        :if={@empty? && (@empty != [] || @placeholder == [] || @view != "table")}
+        :if={
+          @empty? &&
+            (@view != "table" || (@first_rows == [] && (@empty != [] || @placeholder == [])))
+        }
         class="lui-dt-empty"
       >
         {render_slot(@empty)}
@@ -1311,6 +1327,9 @@ defmodule LanternUI.Components.DataTable do
             </th>
           </tr>
         </thead>
+        <tbody :if={@first_rows != []} class="lui-tbody" role="rowgroup">
+          {render_slot(@first_rows)}
+        </tbody>
         {if @places != [], do: place_rows(assigns)}
         <tbody
           :for={{label, rows} <- @bands}
@@ -1403,6 +1422,7 @@ defmodule LanternUI.Components.DataTable do
         class={[
           "lui-tr",
           mark(at, row, @marks).selected? && "lui-tr-selected",
+          mark(at, row, @marks).arrived? && "lui-tr-arrived",
           linked?(row, @row_navigate, @row_patch, @row_click) && "lui-row-linked",
           mark(at, row, @marks).current? && "lui-row-current"
         ]}
@@ -1760,7 +1780,8 @@ defmodule LanternUI.Components.DataTable do
     do: %{
       selected?: selected?(row, assigns),
       current?: current?(row, assigns),
-      selectable?: selectable?(row, assigns)
+      selectable?: selectable?(row, assigns),
+      arrived?: !!call(assigns.row_arrived, row)
     }
 
   defp mark(%{} = marks, _row, _assigns), do: marks

@@ -49,6 +49,8 @@ defmodule LanternUI.Components.FileUpload do
         <.table>…</.table>
       </.file_upload>
 
+  Files on their way can be rows of that table, with `list={false}` here and `upload_rows/1` there.
+
   ### Straight to your storage
 
   Lantern has an uploader that sends each file with a `PUT` to an address your server signed, such as
@@ -100,6 +102,11 @@ defmodule LanternUI.Components.FileUpload do
     doc: "Function from an error, such as `:too_large`, to text. On `nil` the own text shows."
   )
 
+  attr(:list, :boolean,
+    default: true,
+    doc: "`false` leaves out the list of files, for a page that shows them with `upload_rows/1`."
+  )
+
   attr(:disabled, :boolean, default: false, doc: "Takes no more files.")
   attr(:class, :any, default: nil, doc: "Extra classes.")
   attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
@@ -111,7 +118,7 @@ defmodule LanternUI.Components.FileUpload do
 
     assigns =
       assign(assigns,
-        files: for(entry <- upload.entries, do: {entry, upload_errors(upload, entry)}),
+        files: files(upload),
         errors: upload |> upload_errors() |> Enum.map(text),
         text: text
       )
@@ -122,6 +129,7 @@ defmodule LanternUI.Components.FileUpload do
       class={Class.merge(["lui-field lui-file-upload", @class])}
       phx-hook="LanternFileUpload"
       phx-drop-target={!@disabled && @upload.ref}
+      tabindex={@variant == "wrap" && "-1"}
       {@rest}
     >
       <Form.label :if={@label} for={@upload.ref}>{@label}</Form.label>
@@ -146,8 +154,8 @@ defmodule LanternUI.Components.FileUpload do
         </span>
       </label>
       <Form.error :for={error <- @errors}>{error}</Form.error>
-      <ul :if={@files != []} aria-label={@label || Shared.translate("Files")}>
-        <li :for={{entry, errors} <- @files} id={"#{@upload.ref}-#{entry.ref}"}>
+      <ul :if={@files != [] and @list != false} aria-label={@label || Shared.translate("Files")}>
+        <li :for={{entry, errors} <- @files} :key={entry.ref} id={"#{@upload.ref}-#{entry.ref}"}>
           <%!-- The name is beside it. `alt` is not among its attributes. --%>
           <.live_img_preview :if={image?(entry)} entry={entry} {[alt: ""]} />
           <Icon.icon :if={entry.done?} name="check-circle" />
@@ -167,33 +175,139 @@ defmodule LanternUI.Components.FileUpload do
               do: "#{entry.progress}%",
               else: size(entry.client_size)}
           </span>
-          <Button.button
-            :if={Enum.any?(errors, &retry?/1)}
-            type="button"
-            size="sm"
-            phx-click={@on_cancel}
-            phx-value-ref={entry.ref}
-            data-retry={"#{entry.client_name}:#{entry.client_size}:#{entry.client_last_modified}"}
-            aria-label={Shared.translate("Try %{file} again", file: entry.client_name)}
-          >
-            {Shared.translate("Try again")}
-          </Button.button>
-          <Button.button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            label={Shared.translate("Remove %{file}", file: entry.client_name)}
-            phx-click={@on_cancel}
-            phx-value-ref={entry.ref}
-          >
-            <Icon.icon name="x-mark" />
-          </Button.button>
+          <.buttons entry={entry} errors={errors} stop={false} on_cancel={@on_cancel} />
         </li>
       </ul>
       <span class="lui-sr-only" role="status">{status(@files, @errors, @text)}</span>
     </div>
     """
   end
+
+  @doc """
+  The files of an upload as rows of your own table, above the files that are there already. They go
+  inside a `file_upload` with `variant="wrap"`, which takes the files and tries one again:
+
+      <.file_upload
+        variant="wrap"
+        list={false}
+        form="files-form"
+        upload={@uploads.files}
+        on_cancel="cancel-upload"
+      >
+        <.table>
+          <.table_head>
+            <:col>Name</:col>
+            <:col>Size</:col>
+          </.table_head>
+          <.table_body>
+            <.upload_rows upload={@uploads.files} on_cancel="cancel-upload" />
+            <.table_row :for={file <- @files} arrived={file.id in @new}>
+              <:cell>{file.name}</:cell>
+              <:cell>{file.size}</:cell>
+            </.table_row>
+          </.table_body>
+        </.table>
+      </.file_upload>
+
+  A row fills a ring, and has a button to stop. One that broke off says why and stays, with a button
+  to try again. When you consume the file its row goes away: show the file itself, with `arrived`
+  of `table_row`. In a `data_table` they go in `:first_rows`.
+  """
+  attr(:upload, Phoenix.LiveView.UploadConfig, required: true, doc: "One of `@uploads`.")
+
+  attr(:on_cancel, :any,
+    required: true,
+    doc: "Event name, or a `JS.push/2`, as in `file_upload`."
+  )
+
+  attr(:error_text, :any, default: nil, doc: "As in `file_upload`.")
+
+  attr(:offset, :integer,
+    default: 0,
+    doc: "Columns before the one with the names, such as 1 for checkboxes."
+  )
+
+  attr(:class, :any, default: nil, doc: "Extra classes for each row.")
+  attr(:rest, :global, doc: "HTML attributes for each row.")
+
+  def upload_rows(assigns) do
+    ~H"""
+    <tr
+      :for={{entry, errors} <- files(@upload)}
+      :key={entry.ref}
+      id={"#{@upload.ref}-#{entry.ref}-row"}
+      class={Class.merge(["lui-tr lui-tr-upload", @class])}
+      role="row"
+      {@rest}
+    >
+      <td :if={(@offset || 0) > 0} class="lui-td" role="cell" colspan={@offset} aria-hidden="true">
+      </td>
+      <td class="lui-td" role="cell" colspan="100" data-main>
+        <div>
+          <Icon.icon :if={entry.done?} name="check-circle" />
+          <Progress.progress
+            :if={!entry.done?}
+            shape="ring"
+            size="sm"
+            value={entry.progress}
+            color={if errors == [], do: "primary", else: "danger"}
+            label={Shared.translate("Upload of %{file}", file: entry.client_name)}
+          />
+          <span class="lui-tr-upload-name" title={entry.client_name}>{entry.client_name}</span>
+          <Form.error :for={error <- errors}>{error_text(error, @error_text)}</Form.error>
+          <span :if={errors == []} class="lui-help">
+            {if entry.progress in 1..99,
+              do:
+                Shared.translate("%{percent} of %{size}",
+                  percent: "#{entry.progress}%",
+                  size: size(entry.client_size)
+                ),
+              else: size(entry.client_size)}
+          </span>
+          <.buttons
+            entry={entry}
+            errors={errors}
+            stop={errors == [] and not entry.done?}
+            on_cancel={@on_cancel}
+          />
+        </div>
+      </td>
+    </tr>
+    """
+  end
+
+  # Try again, for what broke off on the way, and the button that takes the file away.
+  defp buttons(assigns) do
+    ~H"""
+    <Button.button
+      :if={Enum.any?(@errors, &retry?/1)}
+      type="button"
+      size="sm"
+      phx-click={@on_cancel}
+      phx-value-ref={@entry.ref}
+      data-retry={"#{@entry.client_name}:#{@entry.client_size}:#{@entry.client_last_modified}"}
+      aria-label={Shared.translate("Try %{file} again", file: @entry.client_name)}
+    >
+      {Shared.translate("Try again")}
+    </Button.button>
+    <Button.button
+      type="button"
+      variant="ghost"
+      size="icon-sm"
+      label={
+        if @stop,
+          do: Shared.translate("Stop %{file}", file: @entry.client_name),
+          else: Shared.translate("Remove %{file}", file: @entry.client_name)
+      }
+      phx-click={@on_cancel}
+      phx-value-ref={@entry.ref}
+    >
+      <Icon.icon name="x-mark" />
+    </Button.button>
+    """
+  end
+
+  defp files(upload), do: for(entry <- upload.entries, do: {entry, upload_errors(upload, entry)})
 
   defp prompt(%{max_entries: 1}), do: Shared.translate("Drop a file here, or choose one")
   defp prompt(_upload), do: Shared.translate("Drop files here, or choose")
