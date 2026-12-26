@@ -20,7 +20,8 @@ defmodule LanternUI.Components.Avatar do
 
       <.avatar initials="AL" role="img" aria-label="Ada Lovelace" />
 
-  A logo has a shape of its own. `flush` shows it alone, as large as the avatar:
+  A logo has a shape of its own. `flush` shows it alone, as large as the avatar. An icon or a
+  letter grows with it:
 
       <.avatar flush size="sm"><img src={@app.logo_url} alt={@app.name} /></.avatar>
   """

@@ -9,7 +9,7 @@ All notable changes to this project are documented here. The format follows
 On Hex, 0.13.0 follows 0.10.0. The sections 0.10.1, 0.11.0 and 0.12.0 below were never published.
 
 ### Added
-- `list_rows`, `table` and `avatar`: `flush`, as `data_table` has it: no border and no fill. Rows of a list get their fill under the pointer, and `columns={2}` puts two beside each other where there is room. A logo in an `avatar` is not cut off.
+- `list_rows`, `table` and `avatar`: `flush`, as `data_table` has it: no border and no fill. Rows of a list line up with the heading above them and get a fill under the pointer, and `columns={2}` puts two beside each other where there is room. A logo in an `avatar` is not cut off, and an icon or a letter is as large as one.
 - `steps`: with a `title` the steps stand below each other, numbered, with their content under it.
 - `page_section`: a `:leading` slot for a logo, and `size="lg"` for the name of what the page is about.
 - `button`: `saved` lets a button that saves say so itself: a ring when it takes longer, then a check mark and "Saved" for two seconds. `settings_form` uses it.

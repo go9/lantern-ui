@@ -1366,7 +1366,7 @@ button.lui-breadcrumb-link { cursor: pointer; }
 .lui-page-section-count { margin-inline-start: 0.25rem; color: var(--lantern-fg-subtle); font-weight: 400; font-variant-numeric: tabular-nums; }
 .lui-page-section-leading { display: flex; flex: none; }
 .lui-page-section-leading + .lui-page-section-text { flex: 1; }
-.lui-page-section[data-size="lg"] > .lui-page-section-head .lui-page-section-title { font-size: var(--lui-page-title, 1.375rem); letter-spacing: -0.01em; }
+.lui-page-section[data-size="lg"] > .lui-page-section-head .lui-page-section-title { font-size: max(1.375rem, var(--lui-page-title, 0rem)); letter-spacing: -0.01em; }
 .lui-page-section[data-size="sm"] { gap: var(--lantern-space-xs, 0.25rem); }
 .lui-page-section[data-size="sm"] > .lui-page-section-head { min-height: 1.5rem; }
 .lui-page-section[data-size="sm"] > .lui-page-section-head .lui-page-section-title { color: var(--lantern-fg-muted); font-size: 0.75rem; font-weight: 500; }
@@ -3347,8 +3347,11 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
 .lui-avatar[data-size="xs"] { width: var(--lantern-chat-avatar-xs); height: var(--lantern-chat-avatar-xs); font-size: 0.625rem; }
 .lui-avatar[data-size="sm"] { width: 2rem; height: 2rem; font-size: 0.75rem; }
 .lui-avatar[data-size="lg"] { width: 3rem; height: 3rem; font-size: 1rem; }
-.lui-avatar[data-flush] { overflow: visible; background: none; border: 0; }
-.lui-avatar[data-flush] > img { object-fit: contain; }
+.lui-avatar[data-flush] { overflow: visible; background: none; border: 0; font-size: 1.5rem; }
+.lui-avatar[data-flush][data-size="xs"] { font-size: calc(var(--lantern-chat-avatar-xs) * 0.6); }
+.lui-avatar[data-flush][data-size="sm"] { font-size: 1.2rem; }
+.lui-avatar[data-flush][data-size="lg"] { font-size: 1.8rem; }
+.lui-avatar[data-flush] > :is(img, svg) { width: 100%; height: 100%; object-fit: contain; }
 .lui-message { display: flex; gap: var(--lantern-space-md, 0.75rem); align-items: flex-end; }
 .lui-message[data-align="end"] { flex-direction: row-reverse; }
 .lui-message-body { min-width: 0; display: flex; flex-direction: column; gap: var(--lantern-space-xs, 0.25rem); max-width: var(--lantern-chat-message-max-width); align-items: flex-start; }
@@ -4180,7 +4183,7 @@ a.lui-waterfall-row:focus-visible {
   gap: 0.625rem;
   height: 2.25rem;
   width: 100%;
-  padding: 0 0.75rem;
+  padding: 0 var(--lui-list-row-px, 0.75rem);
   box-sizing: border-box;
   font-family: inherit;
   font-size: var(--lantern-text);
@@ -4203,7 +4206,8 @@ a.lui-waterfall-row:focus-visible {
   background: var(--lantern-surface-hover);
 }
 .lui-list-row[data-selected] {
-  background: var(--lantern-accent-soft);
+  --lui-list-fill: var(--lantern-accent-soft);
+  background: var(--lui-list-fill);
 }
 .lui-list-row:focus-visible {
   outline: none;
@@ -4307,13 +4311,13 @@ div.lui-list-fold { position: relative; }
 .lui-list-fold > details > summary:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: -2px; border-radius: inherit; }
 .lui-list-fold:has(> details > summary:hover) > .lui-list-row:not([data-selected]) { background: var(--lantern-surface-hover); }
 .lui-list-fold > .lui-list-row :is(.lui-list-row-action, .lui-list-row-title a), .lui-list-fold > details > .lui-list-row-body { position: relative; z-index: 1; }
-.lui-list-row-body { padding: 0.25rem 0.75rem 0.75rem; font-size: var(--lantern-text); }
+.lui-list-row-body { padding: 0.25rem var(--lui-list-row-px, 0.75rem) 0.75rem; font-size: var(--lantern-text); }
 /* A list in a row is more of the same rows, a step further in and no longer than the page. */
 .lui-list-row-body:has(> .lui-list) { padding: 0; }
 .lui-list-row-body > .lui-list { max-height: 24rem; overflow-y: auto; border-width: 1px 0 0; border-radius: 0; background: var(--lantern-surface-sunken); }
 @media (prefers-reduced-motion: reduce) { .lui-list-row-chevron { transition: none; } }
 
-.lui-list { --lui-list-row-h: 2.5rem; --lui-list-line: var(--lantern-border); --lui-list-row-radius: 0; min-width: 0; overflow: hidden; border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius);
+.lui-list { --lui-list-row-h: 2.5rem; --lui-list-line: var(--lantern-border); --lui-list-row-px: 0.75rem; min-width: 0; overflow: hidden; border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius);
   background: var(--lantern-surface-raised); color: var(--lantern-fg); font-size: var(--lantern-text); container-type: inline-size; }
 .lui-list[data-size="sm"] { --lui-list-row-h: 2.25rem; }
 .lui-list[data-size="lg"] { --lui-list-row-h: 2.75rem; }
@@ -4322,15 +4326,29 @@ div.lui-list-fold { position: relative; }
 /* The lines, also between rows that are not a list_row. */
 .lui-list-rows > * + * { box-shadow: inset 0 1px 0 var(--lui-list-line); }
 .lui-list > * + :is(.lui-list-footer) { border-top: 1px solid var(--lui-list-line); }
-.lui-list-empty { display: flex; align-items: center; gap: 0.5rem; min-height: var(--lui-list-row-h); box-sizing: border-box; padding: 0.25rem 0.75rem; color: var(--lantern-fg-muted); }
+.lui-list-empty { display: flex; align-items: center; gap: 0.5rem; min-height: var(--lui-list-row-h); box-sizing: border-box; padding: 0.25rem var(--lui-list-row-px); color: var(--lantern-fg-muted); }
 .lui-list-rows:has(> *) + .lui-list-empty { display: none; }
 .lui-list-footer > .lui-btn { width: 100%; border-radius: 0; color: var(--lantern-fg-muted); }
-.lui-list[data-flush] { --lui-list-line: transparent; --lui-list-row-radius: var(--lantern-radius); overflow: visible; border: 0; border-radius: 0; background: none; }
-.lui-list[data-flush] :is(.lui-list-row, .lui-list-fold, .lui-show-more > summary, .lui-list-footer > .lui-btn) { border-radius: var(--lui-list-row-radius); }
+/* `flush`: the text lines up with the heading above it. The fill of a row goes out at both sides, as a
+   shadow, which makes no page scroll. A list with a frame in it keeps its own look. */
+.lui-list[data-flush] { --lui-list-row-px: 0rem; overflow: visible; border: 0; border-radius: 0; background: none; }
+.lui-list[data-flush] .lui-list-row:not([data-flush] .lui-list:not([data-flush]) *) { transition: none; }
+.lui-list[data-flush] :is(.lui-list-row:is(:hover, [data-selected]), .lui-list-fold:has(> details > summary:hover) > .lui-list-row, .lui-show-more > summary:hover):not([data-flush] .lui-list:not([data-flush]) *) {
+  border-radius: var(--lantern-radius); box-shadow: -0.75rem 0 0 var(--lui-list-fill, var(--lantern-surface-hover)), 0.75rem 0 0 var(--lui-list-fill, var(--lantern-surface-hover)); }
+.lui-list[data-flush] :is(.lui-list-row, summary):focus-visible:not([data-flush] .lui-list:not([data-flush]) *),
+.lui-list[data-flush] .lui-list-row-cover:not([data-flush] .lui-list:not([data-flush]) *):focus-visible::after { outline: 2px solid var(--lantern-ring); outline-offset: 2px; border-radius: var(--lantern-radius-sm); }
+.lui-list[data-flush] .lui-list-row-cover:not([data-flush] .lui-list:not([data-flush]) *):focus-visible::after { box-shadow: none; }
+.lui-list[data-flush] > .lui-list-footer { border-top: 0; }
+/* The rest comes above the button that folds it, as more of the same rows. */
+.lui-list[data-flush] > .lui-list-rows > .lui-show-more { box-shadow: none; }
+.lui-list[data-flush] > .lui-list-rows > .lui-show-more[open] { display: flex; flex-direction: column; }
+.lui-list[data-flush] > .lui-list-rows > .lui-show-more[open] > summary { order: 1; }
+.lui-list[data-flush] > .lui-list-rows > .lui-show-more > :nth-child(2) { box-shadow: inset 0 1px 0 var(--lui-list-line); }
 @container (min-width: 48rem) {
-  .lui-list[data-flush][data-columns="2"] > .lui-list-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 0.5rem; align-items: start; }
+  .lui-list[data-flush][data-columns="2"] > .lui-list-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2.5rem; align-items: start; }
+  .lui-list[data-flush][data-columns="2"] > .lui-list-rows > :nth-child(2) { box-shadow: none; }
   .lui-list[data-flush][data-columns="2"] > .lui-list-rows > .lui-show-more { grid-column: 1 / -1; }
-  .lui-list[data-flush][data-columns="2"] > .lui-list-rows > .lui-show-more::details-content { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 0.5rem; align-items: start; }
+  .lui-list[data-flush][data-columns="2"] > .lui-list-rows > .lui-show-more::details-content { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2.5rem; align-items: start; }
 }
 /* On a phone the end of the row goes under the title when there is no room for both. The title asks
    for its text, at most this wide, and then grows: a percentage counts in the layout only. A row that
@@ -4341,11 +4359,11 @@ div.lui-list-fold { position: relative; }
   .lui-list-row-title > * { min-width: 100%; max-width: calc(60cqi - 0.9rem); } /* 60% inside the padding */
   .lui-list-row:has(> :is(.lui-list-row-action, .lui-list-row-chevron)):not(:has(> .lui-list-row-action .lui-btn:not([data-size^="icon"]))) > .lui-list-row-title > * { max-width: 4rem; }
   /* A row that opens keeps its chevron beside the title when its button goes under it. */
-  .lui-list .lui-list-fold > .lui-list-row:has(> .lui-list-row-action .lui-btn:not([data-size^="icon"])) { position: relative; padding-block: 0.625rem; padding-inline-end: 2.25rem; }
-  .lui-list-row:has(> .lui-list-row-action .lui-btn:not([data-size^="icon"])) > .lui-list-row-chevron { position: absolute; inset-block-start: 0.8125rem; inset-inline-end: 0.75rem; }
+  .lui-list .lui-list-fold > .lui-list-row:has(> .lui-list-row-action .lui-btn:not([data-size^="icon"])) { position: relative; padding-block: 0.625rem; padding-inline-end: calc(var(--lui-list-row-px) + 1.5rem); }
+  .lui-list-row:has(> .lui-list-row-action .lui-btn:not([data-size^="icon"])) > .lui-list-row-chevron { position: absolute; inset-block-start: 0.8125rem; inset-inline-end: var(--lui-list-row-px, 0.75rem); }
 }
 .lui-show-more { font-size: var(--lantern-text); }
-.lui-show-more > summary { display: flex; align-items: center; min-height: var(--lui-list-row-h, 2rem); box-sizing: border-box; padding-inline: 0.75rem;
+.lui-show-more > summary { display: flex; align-items: center; min-height: var(--lui-list-row-h, 2rem); box-sizing: border-box; padding-inline: var(--lui-list-row-px, 0.75rem);
   list-style: none; cursor: pointer; color: var(--lantern-fg-muted); }
 .lui-show-more > summary:hover { color: var(--lantern-fg); background: var(--lantern-surface-hover); }
 .lui-show-more > summary:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: -2px; }

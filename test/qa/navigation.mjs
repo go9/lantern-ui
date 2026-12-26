@@ -181,15 +181,15 @@ for (const width of [1200, 390]) await check(`flush has no frame at ${width}`, "
     }
     const rows = all(".lui-list-row")
     return {
-      seen: ["", "-rows > *", "-row", "-footer"].flatMap((part) => all(`.lui-list${part}`)).concat(all(".lui-table-wrap"), all(".lui-avatar")).filter(seen).length,
+      seen: ["", "-footer"].flatMap((part) => all(`.lui-list${part}`)).concat(all(".lui-table-wrap"), all(".lui-avatar")).filter(seen).length,
       left: new Set(rows.map((row) => row.getBoundingClientRect().left)).size,
       wide: rows.some((row) => row.scrollWidth > row.clientWidth),
       stuck: getComputedStyle(all(".lui-table-sticky .lui-th")[0]).backgroundColor,
     }
   }))
-  assert.ok(framed.seen >= 8, "the frames and lines of the others stay")
+  assert.equal(framed.seen, 6, "the frames of the others stay")
   assert.equal(framed.left, 1, "columns need flush")
-  assert.equal(flush.seen, 0, "a frame, a fill or a line")
+  assert.equal(flush.seen, 0, "a frame or a fill")
   assert.equal(flush.left, width === 1200 ? 2 : 1, "two columns where there is room, also behind show_more")
   assert.equal(flush.wide, false)
   assert.notEqual(flush.stuck, "rgba(0, 0, 0, 0)", "rows show through a header that sticks")
@@ -197,6 +197,43 @@ for (const width of [1200, 390]) await check(`flush has no frame at ${width}`, "
   await sleep(300)
   const row = await page.$eval("#flush-true .lui-list-row", (el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).borderRadius])
   assert.ok(row[0] !== "rgba(0, 0, 0, 0)" && row[1] !== "0px", "no shape under the pointer")
+})
+
+for (const width of [1200, 390]) await check(`flush lines up with its heading at ${width}`, "lined", width, async (page) => {
+  // The preset has a small page title.
+  await page.evaluate(() => { document.documentElement.dataset.lanternTheme = "beautiful" })
+  await page.$$eval(".lui-show-more", (all) => all.forEach((el) => { el.open = true }))
+  const lists = await page.evaluate(() => ["#c1", "#c2"].map((id) => {
+    const box = (el) => el.getBoundingClientRect()
+    const list = document.querySelector(id).closest(".lui-list")
+    const rows = [...list.querySelectorAll(".lui-list-row")]
+    const words = document.createRange()
+    words.selectNodeContents(list.querySelector("summary > :last-child"))
+    const left = box(list.closest("section").querySelector("h3")).left
+    return {
+      rows: box(rows[0].firstElementChild).left - left,
+      less: box(words).left - left,
+      below: box(words).top > box(rows.at(-1)).bottom - 1,
+      lines: rows.map((row) => getComputedStyle(row).boxShadow.includes("inset")),
+    }
+  }))
+  const two = width === 1200
+  assert.deepEqual(lists, [false, two].map((two) => ({ rows: 0, less: 0, below: true, lines: [false, !two, true, false, true, true, true] })), "the fourth is selected: it has a fill for a line")
+  const sizes = await page.evaluate(() => {
+    const px = (what, name) => parseFloat(getComputedStyle(document.querySelector(what))[name])
+    return [px("[data-size=lg] .lui-page-section-title", "fontSize"), px(".lui-page-section-leading svg", "width"), px("#c1 .lui-list-row:nth-child(3) .lui-avatar", "fontSize")]
+  })
+  assert.deepEqual(sizes, [22, 48, 19.2], "the title, an icon and a letter are large")
+  await page.hover("#c1 .lui-list-row")
+  const [selected, hover] = await page.evaluate(() => [4, 1].map((n) => {
+    const s = getComputedStyle(document.querySelector(`#c1 .lui-list-row:nth-child(${n})`))
+    return s.boxShadow.split(s.backgroundColor).length - 1
+  }))
+  assert.deepEqual([selected, hover], [2, 2], "the fill goes out at both sides in its own color")
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, "and makes the page no wider")
+  await page.focus("#c1 .lui-list-row")
+  await page.keyboard.press("Tab")
+  assert.match(await page.evaluate(() => { const s = getComputedStyle(document.activeElement); return `${s.outlineStyle} ${s.outlineOffset}` }), /^solid 2px$/)
 })
 
 await check("flush stays out of what is in it", "nested", 1200, async (page) => {

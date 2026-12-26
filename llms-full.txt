@@ -2665,7 +2665,7 @@ The box around the rows.
 - `class` (:any) — Extra classes.
 - `color` (:string, values: neutral, danger, default "neutral") — `danger` for a box with what destroys things.
 - `columns` (:integer, values: 1, 2, default 1) — With `flush`: rows beside each other, in a list of at least 48rem.
-- `flush` (:boolean, default false) — No border, no fill and no lines.
+- `flush` (:boolean, default false) — No border and no fill, only the lines between rows.
 - `id` (:string) — DOM id.
 - `label` (:string) — Name for screen readers, without a heading above it.
 - `rest` (:global) — HTML attributes for the element that holds the rows.

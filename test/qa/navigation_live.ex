@@ -297,6 +297,41 @@ defmodule LanternUI.QA.NavigationLive do
     """
   end
 
+  # As an app has them: a heading, and lists under it.
+  def render(%{case: "lined"} = assigns) do
+    ~H"""
+    <main style="padding: 24px; background: var(--lantern-surface)">
+      <.page_section size="lg" title="Integrations" description="What your agents can reach.">
+        <:leading>
+          <.avatar flush size="lg"><.icon name="cloud" /></.avatar>
+        </:leading>
+      </.page_section>
+      <br />
+      <.page_section :for={columns <- [1, 2]} title="Connected">
+        <.list_rows flush columns={columns} size="lg" label="Connected" id={"c#{columns}"}>
+          <.list_row
+            :for={i <- 1..4}
+            title={"Row #{i}"}
+            description="Reads tables and views"
+            selected={i == 4}
+            navigate="/navigation"
+          >
+            <:leading>
+              <.avatar flush size="sm">
+                <.icon :if={i < 3} name="cloud" />{if i > 2, do: "R"}
+              </.avatar>
+            </:leading>
+            <:trailing>Today</:trailing>
+          </.list_row>
+          <.show_more label="Show all 7" less_label="Show fewer">
+            <.list_row :for={i <- 5..7} title={"Row #{i}"} description="More" navigate="/navigation" />
+          </.show_more>
+        </.list_rows>
+      </.page_section>
+    </main>
+    """
+  end
+
   def render(%{case: "steps"} = assigns) do
     ~H"""
     <.page_section size="lg" title={String.duplicate("t", 80)} description={long()}>

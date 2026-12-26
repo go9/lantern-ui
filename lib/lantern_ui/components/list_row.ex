@@ -36,8 +36,9 @@ defmodule LanternUI.Components.ListRow do
         </.list_row>
       </.list_rows>
 
-  With `flush` the rows stand on the page itself, without a border, a fill or lines. A row has a
-  shape only under the pointer. `columns={2}` puts two beside each other where there is room:
+  With `flush` the rows stand on the page itself, without a border or a fill, and line up with the
+  heading above them. Under the pointer a row gets a fill, which goes out 0.75rem at both sides.
+  `columns={2}` puts two beside each other where there is room:
 
       <.list_rows flush columns={2} label="Integrations">
         <.list_row :for={app <- @apps} title={app.name} description={app.text} navigate={app.path}>
@@ -67,7 +68,8 @@ defmodule LanternUI.Components.ListRow do
 
   attr(:flush, :boolean,
     default: false,
-    doc: "No border, no fill and no lines. A row gets its fill under the pointer."
+    doc:
+      "No border and no fill, only the lines between rows. A row gets a fill under the pointer."
   )
 
   attr(:columns, :integer,
