@@ -19,6 +19,11 @@ defmodule LanternUI.Components.Avatar do
   `role="img"` and `aria-label` on initials.
 
       <.avatar initials="AL" role="img" aria-label="Ada Lovelace" />
+
+  A logo has a shape of its own. `flush` shows it alone, as large as the avatar. An icon or a
+  letter grows with it:
+
+      <.avatar flush size="sm"><img src={@app.logo_url} alt={@app.name} /></.avatar>
   """
   attr(:size, :string,
     default: "md",
@@ -27,6 +32,12 @@ defmodule LanternUI.Components.Avatar do
   )
 
   attr(:shape, :string, default: "circle", values: ~w(circle square), doc: "Outline.")
+
+  attr(:flush, :boolean,
+    default: false,
+    doc: "No border, no fill and no `shape`: nothing is cut off."
+  )
+
   attr(:initials, :string, default: nil, doc: "Letters shown when there is no content.")
   attr(:class, :any, default: nil, doc: "Extra classes.")
   attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
@@ -39,6 +50,7 @@ defmodule LanternUI.Components.Avatar do
       data-part="avatar"
       data-size={@size || "md"}
       data-shape={@shape || "circle"}
+      data-flush={@flush}
       {@rest}
     >
       {if @inner_block != [], do: render_slot(@inner_block), else: @initials}

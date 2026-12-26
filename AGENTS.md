@@ -52,6 +52,7 @@ BASE=http://127.0.0.1:4013 CHROME_PATH="/Applications/Brave Browser.app/Contents
   | `help_text` | A line under a control. An error takes its place |
   | `hint` | An explanation behind an "i" |
   | `sublabel` | Quiet text beside a label |
+  | `flush` | No frame: no border and no fill of its own. For `card`, no padding around the body |
   | `open`, `open_ids` | What shows its content, never `expanded` or `collapsed`. Two are not about that: `collapsed` of `app_shell` (the rail stays) and `expanded` of `data_table` (the whole window) |
   | `<name>_label` | The text of a button, such as `submit_label` |
   | `:actions` | A slot for controls. `:action` only where each entry is one control with its own attributes, like `:col` |

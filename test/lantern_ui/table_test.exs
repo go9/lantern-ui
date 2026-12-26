@@ -47,6 +47,23 @@ defmodule LanternUI.TableTest do
              ["Ada", "$42", "Own cell"]
   end
 
+  test "flush is on the frame, and not there without it" do
+    assigns = %{}
+
+    doc =
+      parse(~H"""
+      <.table id="plain" flush={nil}>
+        <.table_body></.table_body>
+      </.table>
+      <.table id="flush" flush>
+        <.table_body></.table_body>
+      </.table>
+      """)
+
+    assert Floki.attribute(doc, "#plain", "data-flush") == []
+    assert Floki.attribute(doc, "#flush", "data-flush") != []
+  end
+
   test "stacks when it is narrow, unless it says scroll or is sticky" do
     narrow = fn assigns ->
       doc =

@@ -38,6 +38,24 @@ defmodule LanternUI.PageTest do
     assert Floki.find(bare, "p, .lui-auth-shell-logo, .lui-auth-shell-foot") == []
   end
 
+  test "a section at the top of a page has a logo before its large title" do
+    assigns = %{}
+
+    doc =
+      parse(~H"""
+      <.page_section size="lg" title="Acme">
+        <:leading><b>logo</b></:leading>
+      </.page_section>
+      """)
+
+    assert Floki.attribute(doc, "data-size") == ["lg"]
+
+    assert [_] =
+             Floki.find(doc, ".lui-page-section-head > .lui-page-section-leading:first-child b")
+
+    assert text(doc, "h3") == "Acme"
+  end
+
   test "a small section counts what it holds" do
     assigns = %{}
     doc = parse(~H|<.page_section size="sm" title="Waiting" count={0}>None</.page_section>|)

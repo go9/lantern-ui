@@ -1284,6 +1284,7 @@ Slots:
 Initials, or a photo that fills the shape.
 
 - `class` (:any) — Extra classes.
+- `flush` (:boolean, default false) — No border, no fill and no `shape`: nothing is cut off.
 - `initials` (:string) — Letters shown when there is no content.
 - `rest` (:global) — HTML and `phx-*` attributes.
 - `shape` (:string, values: circle, square, default "circle") — Outline.
@@ -2628,7 +2629,7 @@ Slots:
 
 ### LanternUI.Components.ListRow
 
-`list_rows/1` is a framed box of rows with lines between them.
+`list_rows/1` is a framed box of rows with lines between them, or with `flush` only the rows.
 
 #### `list_row/1`
 
@@ -2663,6 +2664,8 @@ The box around the rows.
 
 - `class` (:any) — Extra classes.
 - `color` (:string, values: neutral, danger, default "neutral") — `danger` for a box with what destroys things.
+- `columns` (:integer, values: 1, 2, default 1) — With `flush`: rows beside each other, in a list of at least 48rem.
+- `flush` (:boolean, default false) — No border and no fill, only the lines between rows.
 - `id` (:string) — DOM id.
 - `label` (:string) — Name for screen readers, without a heading above it.
 - `rest` (:global) — HTML attributes for the element that holds the rows.
@@ -3045,11 +3048,12 @@ A part of a page under its own small heading.
 - `description` (:string) — One supporting line.
 - `id` (:string) — Element id; also labels the section.
 - `rest` (:global) — HTML and `phx-*` attributes.
-- `size` (:string, values: sm, md, default "md") — `sm` is a small grey label, for a side column or many short lists.
+- `size` (:string, values: sm, md, lg, default "md") — `sm` is a small grey label, for a side column or many short lists.
 - `title` (:string, required) — Section heading.
 Slots:
 - `:actions` — Quiet actions beside the heading.
-- `:inner_block` (required) — The section's content.
+- `:inner_block` — The section's content.
+- `:leading` — A logo or an avatar before the heading.
 
 ### LanternUI.Components.Pagination
 
@@ -3716,7 +3720,7 @@ The status of a piece of work, as a circle that fills up.
 
 ### LanternUI.Components.Steps
 
-`steps/1` is a line of named steps that says how far something is.
+`steps/1` is a line of named steps that says how far something is, or a numbered list of what to do, with content under each title.
 
 #### `steps/1`
 
@@ -3727,6 +3731,8 @@ The steps in their order, each with its state.
 - `rest` (:global) — HTML and `phx-*` attributes.
 Slots:
 - `:step` (required) — The name of a step.
+  - `title` — Name of the step.
+  - `description` — One line under the `title`.
   - `state` — `todo` without it.
   - `pulse` — Work goes on right now.
 
@@ -3781,6 +3787,7 @@ A table that you write row by row: `table/1` around `table_head/1` and `table_bo
 The frame.
 
 - `class` (:any) — Extra classes for the frame.
+- `flush` (:boolean, default false) — No border and no fill.
 - `narrow` (:string, values: , stack, scroll) — In a frame below 34rem: `stack` puts the cells of a row below each other, `scroll` keeps the columns and scrolls sideways.
 - `rest` (:global) — HTML and `phx-*` attributes for the frame.
 - `sticky` (:boolean, default false) — The first column and the header stay in place while the rest scrolls.

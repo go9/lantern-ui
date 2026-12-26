@@ -248,6 +248,108 @@ defmodule LanternUI.QA.NavigationLive do
     """
   end
 
+  # Each part with and without `flush`, on a page with a color of its own.
+  def render(%{case: "flush"} = assigns) do
+    ~H"""
+    <div :for={flush <- [false, true]} id={"flush-#{flush}"}>
+      <.list_rows flush={flush} columns={2} label="Apps">
+        <.list_row :for={title <- ["One", long()]} title={title} phx-click="open">
+          <:leading>
+            <.avatar flush={flush} size="sm"><svg width="100%" height="100%" /></.avatar>
+          </:leading>
+          <:trailing>23 files</:trailing>
+        </.list_row>
+        <.list_row title="Three">
+          <:content>Text</:content>
+        </.list_row>
+        <.show_more label="2 more">
+          <.list_row :for={title <- ["Four", "Five"]} title={title} />
+        </.show_more>
+        <:footer><.button variant="ghost">Load more</.button></:footer>
+      </.list_rows>
+      <.table :for={sticky <- [false, true]} flush={flush} sticky={sticky}>
+        <.table_head>
+          <:col>Name</:col><:col>Plan</:col>
+        </.table_head>
+        <.table_body>
+          <.table_row :for={name <- ["Ada", "Tom"]}>
+            <:cell>{name}</:cell>
+            <:cell>Pro</:cell>
+          </.table_row>
+        </.table_body>
+      </.table>
+    </div>
+    """
+  end
+
+  # A list with a frame in one without, and a wide logo.
+  def render(%{case: "nested"} = assigns) do
+    ~H"""
+    <.list_rows flush columns={2} label="Outer">
+      <.list_row title="Opens" id="opens">
+        <:content>
+          <.list_rows label="Inner"><.list_row title="A" /><.list_row title="B" /></.list_rows>
+        </:content>
+      </.list_row>
+      <.list_row title="Beside" id="beside" phx-click="open" />
+    </.list_rows>
+    <.avatar flush><img src="/qa-thumbnail.svg" alt="" /></.avatar>
+    """
+  end
+
+  # As an app has them: a heading, and lists under it.
+  def render(%{case: "lined"} = assigns) do
+    ~H"""
+    <main style="padding: 24px; background: var(--lantern-surface)">
+      <.page_section size="lg" title="Integrations" description="What your agents can reach.">
+        <:leading>
+          <.avatar flush size="lg"><.icon name="cloud" /></.avatar>
+        </:leading>
+      </.page_section>
+      <br />
+      <.page_section :for={columns <- [1, 2]} title="Connected">
+        <.list_rows flush columns={columns} size="lg" label="Connected" id={"c#{columns}"}>
+          <.list_row
+            :for={i <- 1..4}
+            title={"Row #{i}"}
+            description="Reads tables and views"
+            selected={i == 4}
+            navigate="/navigation"
+          >
+            <:leading>
+              <.avatar flush size="sm">
+                <.icon :if={i < 3} name="cloud" />{if i > 2, do: "R"}
+              </.avatar>
+            </:leading>
+            <:trailing>Today</:trailing>
+          </.list_row>
+          <.show_more label="Show all 7" less_label="Show fewer">
+            <.list_row :for={i <- 5..7} title={"Row #{i}"} description="More" navigate="/navigation" />
+          </.show_more>
+        </.list_rows>
+      </.page_section>
+    </main>
+    """
+  end
+
+  def render(%{case: "steps"} = assigns) do
+    ~H"""
+    <.page_section size="lg" title={String.duplicate("t", 80)} description={long()}>
+      <:leading><.avatar flush size="lg" initials="A" /></:leading>
+      <:actions><.button>Open</.button></:actions>
+    </.page_section>
+    <.steps label="Connect">
+      <:step title={String.duplicate("w", 80)} description={long()} state="done">
+        <.button>Open</.button>
+      </:step>
+      <:step title="Paste it" state="current">
+        <.input id="token" name="token" value="" aria-label="Token" />
+      </:step>
+      <:step title="Use it" />
+    </.steps>
+    """
+  end
+
   def render(%{case: "forms"} = assigns) do
     ~H"""
     <.settings_form

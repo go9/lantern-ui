@@ -37,6 +37,14 @@ defmodule LanternUI.Components.Table do
         <.table_body><.table_row><:cell>Desk lamp</:cell></.table_row></.table_body>
       </.table>
 
+  With `flush` it stands on the page itself, without a border or a fill. The lines between the
+  rows stay:
+
+      <.table flush>
+        <.table_head><:col>Order</:col></.table_head>
+        <.table_body><.table_row><:cell>Desk lamp</:cell></.table_row></.table_body>
+      </.table>
+
   Numbers and switches that only make sense below their title stay in columns with
   `narrow="scroll"`:
 
@@ -69,6 +77,7 @@ defmodule LanternUI.Components.Table do
         "columns and scrolls sideways. Default: `stack`, and `scroll` with `sticky`."
   )
 
+  attr(:flush, :boolean, default: false, doc: "No border and no fill.")
   attr(:class, :any, default: nil, doc: "Extra classes for the frame.")
   attr(:rest, :global, doc: "HTML and `phx-*` attributes for the frame.")
   slot(:inner_block, required: true, doc: "A `table_head` and a `table_body`.")
@@ -78,6 +87,7 @@ defmodule LanternUI.Components.Table do
     <div
       class={Class.merge(["lui-table-wrap", @sticky && "lui-table-sticky", @class])}
       data-narrow={@narrow || if(@sticky, do: "scroll", else: "stack")}
+      data-flush={@flush}
       {@rest}
     >
       <%!-- The roles say again what the elements are: a browser forgets it when CSS stacks them. --%>

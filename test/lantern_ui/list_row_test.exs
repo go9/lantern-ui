@@ -264,6 +264,24 @@ defmodule LanternUI.ListRowTest do
     assert doc |> Floki.find("[aria-current=true]") |> Enum.map(&elem(&1, 0)) == ["div", "a"]
   end
 
+  test "flush and columns are on the list, and not there without them" do
+    assigns = %{}
+
+    [plain, flush] =
+      ~H"""
+      <.list_rows flush={nil} columns={nil}><.list_row title="A" /></.list_rows>
+      <.list_rows flush columns={2}><.list_row title="A" /></.list_rows>
+      """
+      |> rendered_to_string()
+      |> Floki.parse_fragment!()
+      |> Floki.find(".lui-list")
+
+    assert Floki.attribute(plain, "data-flush") == []
+    assert Floki.attribute(plain, "data-columns") == []
+    assert Floki.attribute(flush, "data-flush") != []
+    assert Floki.attribute(flush, "data-columns") == ["2"]
+  end
+
   test "the examples of rows that open have an id, because the browser finds them by it" do
     {:docs_v1, _, _, _, _, _, docs} = Code.fetch_docs(LanternUI.Components.ListRow)
     [text] = for {{:function, :list_row, 1}, _, _, %{"en" => text}, _} <- docs, do: text
