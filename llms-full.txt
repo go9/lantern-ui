@@ -4100,7 +4100,7 @@ Runtime theming — persisted `--lantern-*` token overrides.
 An invisible element that applies the theme.
 
 - `id` (:string) — Element id.
-- `preset` (:string, values: shadcn, shadcn-app, beautiful, ) — Built-in theme preset.
+- `preset` (:string, values: shadcn, shadcn-app, beautiful, ember, ) — Built-in theme preset.
 - `storage_key` (:string, default "lui-theme") — localStorage key for persisted token overrides.
 
 ### LanternUI.Components.Thumbnail

@@ -32,7 +32,7 @@ const themes = {
   light: block(":root"),
   ".light": block(".light"),
   dark: block(".dark"),
-  "system dark": block(':root:not(.light):where(:not([data-lantern-theme="shadcn"], [data-lantern-theme="beautiful"]))').replace(/^/, ""),
+  "system dark": block(':root:not(.light):where(:not([data-lantern-theme="shadcn"], [data-lantern-theme="beautiful"], [data-lantern-theme="ember"]))').replace(/^/, ""),
 }
 
 for (const [name, body] of Object.entries(themes)) {

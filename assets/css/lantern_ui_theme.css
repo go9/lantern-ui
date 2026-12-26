@@ -322,7 +322,7 @@
 /* System dark: applies unless the host opts into `.light`, or picks a preset
  * that follows the `.dark` class only. */
 @media (prefers-color-scheme: dark) {
-  :root:not(.light):where(:not([data-lantern-theme="shadcn"], [data-lantern-theme="beautiful"])) {
+  :root:not(.light):where(:not([data-lantern-theme="shadcn"], [data-lantern-theme="beautiful"], [data-lantern-theme="ember"])) {
     color-scheme: dark;
     --lantern-fg: var(--foreground, var(--lantern-dark-fg));
     --lantern-fg-muted: var(--foreground-soft, var(--lantern-dark-fg-muted));

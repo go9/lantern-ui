@@ -24,4 +24,5 @@ check 59000 lantern_ui.css lantern_ui_theme.css
 check 12000 $(first lantern_ui_agent.js)
 check 30000 lantern_ui_agent.css
 check 3000 lantern_ui_preset_beautiful.css
+check 3000 lantern_ui_preset_ember.css
 exit $status

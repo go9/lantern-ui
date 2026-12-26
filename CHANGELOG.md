@@ -14,6 +14,7 @@ On Hex, 0.13.0 follows 0.10.0. The sections 0.10.1, 0.11.0 and 0.12.0 below were
 - `table_row`: `arrived` marks a row that was just added with a short tint and a check. `data_table`: `row_arrived` does the same, and `:first_rows` holds rows of your own above the others.
 - `flow_canvas`: `column` of a box puts it in the column of that name, with the name above it.
 - `radio`: `variant="pictures"`, a picture above each label.
+- The preset `ember` for a whole app, light and dark: a warm main button, dark for what is chosen, round panels. `data-lantern-theme="ember"`, and import `lantern_ui_preset_ember.css` last. See `docs/theming.md`.
 - `inline_form`: a short form, or a question, that opens where the button was. With `confirm` people type a name first. It takes the focus and gives it back, and Escape closes it.
 - `inline_secret`: a key that is shown once, in the page. `LanternUI.show_secret` fills it, as it fills `secret_dialog`.
 - `settings_table` and `setting_row`: settings as a table of name, value and button, with "Saved" or the error in the row that was changed and a form below it. On a phone the name is at the left and the value at the right.
