@@ -641,7 +641,14 @@ defmodule LanternUI.Components.DataTable do
         </Tabs.tabs_list>
       </div>
 
-      {if @chips != [] && !@filter_picker, do: active_filters(assigns)}
+      <.active_filters
+        :if={@chips != [] && !@filter_picker}
+        chips={@chips}
+        own_line={@filter_picker}
+        label={@active_filters_label}
+        path={@path}
+        params={@params}
+      />
 
       <div class="lui-dt-spacer"></div>
       {render_slot(@toolbar)}
@@ -661,8 +668,7 @@ defmodule LanternUI.Components.DataTable do
         />
       </div>
 
-      {if @filter != [] && @filter_picker, do: picker(assigns)}
-      {if @filter != [] && !@filter_picker, do: filters(assigns)}
+      {if @filter != [], do: if(@filter_picker, do: picker(assigns), else: filters(assigns))}
 
       <Tabs.tabs_list
         :if={length(@layouts) > 1}
@@ -693,18 +699,26 @@ defmodule LanternUI.Components.DataTable do
       >
         <Icon.icon name={if @expanded, do: "arrows-pointing-in", else: "arrows-pointing-out"} />
       </Button.button>
-      {if @chips != [] && @filter_picker, do: active_filters(assigns)}
+      <.active_filters
+        :if={@chips != [] && @filter_picker}
+        chips={@chips}
+        own_line={@filter_picker}
+        label={@active_filters_label}
+        path={@path}
+        params={@params}
+      />
     </div>
     """
   end
 
+  # A component, not a call with all assigns: a change of the rows then sends nothing of it.
   defp active_filters(assigns) do
     ~H"""
     <div
       class="lui-dt-chips"
-      data-own-line={@filter_picker}
+      data-own-line={@own_line}
       role="group"
-      aria-label={@active_filters_label || Shared.translate("Active filters")}
+      aria-label={@label || Shared.translate("Active filters")}
     >
       <.link
         :for={chip <- @chips}
@@ -716,7 +730,7 @@ defmodule LanternUI.Components.DataTable do
         <Icon.icon name="x-mark" />
       </.link>
       <Button.button
-        :if={@filter_picker}
+        :if={@own_line}
         size="sm"
         variant="ghost"
         patch={chip_url(@path, @params, Enum.map(@chips, & &1.index))}
