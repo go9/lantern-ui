@@ -43,6 +43,19 @@ defmodule LanternUI.InlineFormTest do
     assert ARIAConformance.audit(rendered_to_string(html), []) == []
   end
 
+  test "without a title and a description there is no empty line, and with one of them there is" do
+    for {title, description, lines} <- [{nil, nil, 0}, {"New", nil, 1}, {nil, "A copy.", 1}] do
+      assigns = %{title: title, description: description}
+
+      doc =
+        parse(~H"""
+        <.inline_form id="f" title={@title} description={@description} on_submit="go" on_cancel="no" />
+        """)
+
+      assert length(Floki.find(doc, ".lui-inline-form-text")) == lines
+    end
+  end
+
   test "a question has no fields, and its error is said at once" do
     assigns = %{}
 
