@@ -58,6 +58,10 @@ try {
   assert.equal(await style("#parts .lui-dt-columns", "display"), "none")
   assert.ok(await page.$eval("body", (el) => el.scrollWidth <= innerWidth), "nothing is wider than the phone")
 
+  const bars = (await box("#loading .lui-dt-places .lui-skeleton")).map(({ width }) => width)
+  assert.equal(bars.length, 6)
+  assert.ok(Math.min(...bars) > 24, `the bars of rows that load are ${bars} wide`)
+
   // The arrow is inside what clips it, and 22px above and below its middle a tap is still its own.
   const arrow = await page.$eval('#parts [data-row="3"] [data-part=tree-toggle]', (el) => {
     const icon = el.querySelector("svg, .lui-icon").getBoundingClientRect()
