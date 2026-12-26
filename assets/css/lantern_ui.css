@@ -868,6 +868,7 @@ span.lui-activity-icon > * { width: 100%; height: 100%; }
 .lui-steps[data-list] > li:not(:last-child)::after { position: absolute; inset-block: 1.75rem 0.25rem; inset-inline-start: 0.75rem; width: 1px; height: auto; margin: 0; }
 .lui-steps[data-list] > li > .lui-steps-mark { width: 1.5rem; height: 1.5rem; font-size: 0.75rem; font-variant-numeric: tabular-nums; }
 .lui-steps[data-list] > li > .lui-steps-mark > .lui-icon { width: 0.875rem; height: 0.875rem; }
+.lui-steps[data-list] > :is([data-state="waiting"], [data-state="stopped"]) > .lui-steps-mark { background: none; }
 .lui-steps-body { display: grid; flex: 1; gap: 0.5rem; min-width: 0; padding-top: 0.125rem; overflow-wrap: anywhere; }
 .lui-steps-body > .lui-btn { justify-self: start; }
 .lui-steps-title { font-weight: var(--lui-weight-strong, 550); }
@@ -3347,6 +3348,7 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
 .lui-avatar[data-size="sm"] { width: 2rem; height: 2rem; font-size: 0.75rem; }
 .lui-avatar[data-size="lg"] { width: 3rem; height: 3rem; font-size: 1rem; }
 .lui-avatar[data-flush] { overflow: visible; background: none; border: 0; }
+.lui-avatar[data-flush] > img { object-fit: contain; }
 .lui-message { display: flex; gap: var(--lantern-space-md, 0.75rem); align-items: flex-end; }
 .lui-message[data-align="end"] { flex-direction: row-reverse; }
 .lui-message-body { min-width: 0; display: flex; flex-direction: column; gap: var(--lantern-space-xs, 0.25rem); max-width: var(--lantern-chat-message-max-width); align-items: flex-start; }
@@ -4311,7 +4313,7 @@ div.lui-list-fold { position: relative; }
 .lui-list-row-body > .lui-list { max-height: 24rem; overflow-y: auto; border-width: 1px 0 0; border-radius: 0; background: var(--lantern-surface-sunken); }
 @media (prefers-reduced-motion: reduce) { .lui-list-row-chevron { transition: none; } }
 
-.lui-list { --lui-list-row-h: 2.5rem; --lui-list-line: var(--lantern-border); min-width: 0; overflow: hidden; border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius);
+.lui-list { --lui-list-row-h: 2.5rem; --lui-list-line: var(--lantern-border); --lui-list-row-radius: 0; min-width: 0; overflow: hidden; border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius);
   background: var(--lantern-surface-raised); color: var(--lantern-fg); font-size: var(--lantern-text); container-type: inline-size; }
 .lui-list[data-size="sm"] { --lui-list-row-h: 2.25rem; }
 .lui-list[data-size="lg"] { --lui-list-row-h: 2.75rem; }
@@ -4323,12 +4325,12 @@ div.lui-list-fold { position: relative; }
 .lui-list-empty { display: flex; align-items: center; gap: 0.5rem; min-height: var(--lui-list-row-h); box-sizing: border-box; padding: 0.25rem 0.75rem; color: var(--lantern-fg-muted); }
 .lui-list-rows:has(> *) + .lui-list-empty { display: none; }
 .lui-list-footer > .lui-btn { width: 100%; border-radius: 0; color: var(--lantern-fg-muted); }
-.lui-list[data-flush] { --lui-list-line: transparent; overflow: visible; border: 0; border-radius: 0; background: none; }
-.lui-list[data-flush] :is(.lui-list-row, .lui-list-fold, .lui-show-more > summary, .lui-list-footer > .lui-btn) { border-radius: var(--lantern-radius); }
+.lui-list[data-flush] { --lui-list-line: transparent; --lui-list-row-radius: var(--lantern-radius); overflow: visible; border: 0; border-radius: 0; background: none; }
+.lui-list[data-flush] :is(.lui-list-row, .lui-list-fold, .lui-show-more > summary, .lui-list-footer > .lui-btn) { border-radius: var(--lui-list-row-radius); }
 @container (min-width: 48rem) {
-  .lui-list[data-flush][data-columns="2"] > .lui-list-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 0.5rem; }
-  .lui-list[data-flush][data-columns="2"] .lui-show-more { grid-column: 1 / -1; }
-  .lui-list[data-flush][data-columns="2"] .lui-show-more::details-content { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 0.5rem; }
+  .lui-list[data-flush][data-columns="2"] > .lui-list-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 0.5rem; align-items: start; }
+  .lui-list[data-flush][data-columns="2"] > .lui-list-rows > .lui-show-more { grid-column: 1 / -1; }
+  .lui-list[data-flush][data-columns="2"] > .lui-list-rows > .lui-show-more::details-content { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 0.5rem; align-items: start; }
 }
 /* On a phone the end of the row goes under the title when there is no room for both. The title asks
    for its text, at most this wide, and then grows: a percentage counts in the layout only. A row that
@@ -5149,7 +5151,7 @@ a.lui-tree-label::after { content: ""; position: absolute; inset: 0; }
 }
 
 /* Each card band spans the grid while its cards retain the same columns. */
-.lui-dt-card-band { grid-column: 1 / -1; display: grid; gap: inherit; }
+.lui-dt-card-band { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; gap: inherit; }
 .lui-dt-band { color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm); font-weight: 500; }
 .lui-dt-card-band > .lui-dt-band { grid-column: 1 / -1; padding-block: var(--lantern-space-sm); }
 .lui-dt-band > th { text-align: start; padding: var(--lantern-space-sm) var(--lantern-space-md); background: var(--lantern-surface-sunken); }

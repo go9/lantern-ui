@@ -282,6 +282,21 @@ defmodule LanternUI.QA.NavigationLive do
     """
   end
 
+  # A list with a frame in one without, and a wide logo.
+  def render(%{case: "nested"} = assigns) do
+    ~H"""
+    <.list_rows flush columns={2} label="Outer">
+      <.list_row title="Opens" id="opens">
+        <:content>
+          <.list_rows label="Inner"><.list_row title="A" /><.list_row title="B" /></.list_rows>
+        </:content>
+      </.list_row>
+      <.list_row title="Beside" id="beside" phx-click="open" />
+    </.list_rows>
+    <.avatar flush><img src="/qa-thumbnail.svg" alt="" /></.avatar>
+    """
+  end
+
   def render(%{case: "steps"} = assigns) do
     ~H"""
     <.page_section size="lg" title={String.duplicate("t", 80)} description={long()}>

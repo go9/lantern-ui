@@ -38,12 +38,14 @@ defmodule LanternUI.StepsTest do
         <:step title="Paste it" state="current"><input name="token" /></:step>
         <:step title="Check it" />
         <:step title="Use it" state="failed" />
+        <:step title="Approve it" state="waiting" />
+        <:step title="Share it" state="stopped" />
       </.steps>
       """)
 
     assert Floki.attribute(doc, "ol", "data-list") != []
     marks = doc |> Floki.find(".lui-steps-mark") |> Enum.map(&String.trim(Floki.text(&1)))
-    assert marks == ["", "2", "3", "!"]
+    assert marks == ["", "2", "3", "!", "5", "6"]
     assert [_] = Floki.find(doc, "li[data-state=done] > .lui-steps-mark .lui-icon")
 
     assert doc |> Floki.find("li:first-child .lui-steps-title") |> Floki.text() |> String.split() ==

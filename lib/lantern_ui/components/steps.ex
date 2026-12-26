@@ -86,8 +86,8 @@ defmodule LanternUI.Components.Steps do
   end
 
   defp mark("failed", _), do: "!"
-  defp mark(state, number) when state in [nil, "todo", "current"], do: number || nil
-  defp mark(_, _), do: nil
+  defp mark("done", _), do: nil
+  defp mark(_, number), do: number || nil
 
   defp word("done"), do: Shared.translate("done")
   defp word("waiting"), do: Shared.translate("waiting")

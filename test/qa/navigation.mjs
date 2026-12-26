@@ -199,6 +199,24 @@ for (const width of [1200, 390]) await check(`flush has no frame at ${width}`, "
   assert.ok(row[0] !== "rgba(0, 0, 0, 0)" && row[1] !== "0px", "no shape under the pointer")
 })
 
+await check("flush stays out of what is in it", "nested", 1200, async (page) => {
+  const high = () => page.$eval("#beside", (el) => el.getBoundingClientRect().height)
+  const before = await high()
+  await page.click("#opens > summary")
+  await sleep(300)
+  assert.ok(await page.$eval("#opens", (el) => el.open))
+  assert.equal(await high(), before, "an open row makes the one beside it higher")
+  const inner = await page.$$eval("#opens .lui-list .lui-list-row", (rows) => rows.map((el) => [getComputedStyle(el).borderRadius, getComputedStyle(el).boxShadow.startsWith("rgba(0, 0, 0, 0)")]))
+  assert.deepEqual(inner, [["0px", false], ["0px", false]], "a list with a frame has straight rows and lines")
+  assert.equal(await page.$eval(".lui-avatar[data-flush] > img", (el) => getComputedStyle(el).objectFit), "contain")
+})
+
+await check("cards of a pinned group stand in the columns of the others", "rows", 1440, async (page) => {
+  await page.goto(`${BASE}/table_bands?view=cards`)
+  const cards = await page.$$eval(".lui-dt-card-band > :not(.lui-dt-band)", (all) => all.map((el) => el.getBoundingClientRect().width))
+  assert.ok(cards.length === 3 && cards.every((width) => width < 300), `cards are ${cards} wide`)
+})
+
 for (const width of [1200, 390]) await check(`numbered steps and a title with a logo at ${width}`, "steps", width, async (page) => {
   const got = await page.evaluate(() => {
     const box = (el) => el.getBoundingClientRect()
