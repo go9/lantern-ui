@@ -18,6 +18,12 @@ defmodule LanternUI.Components.Meter do
 
       <.meter value={92} low={60} high={85} optimum={0} label="Disk space in use" />
 
+  With `quiet` the bar is grey while all is well, so that only what is nearly full has a color.
+  `target` marks the number to reach or to stay under:
+
+      <.meter value={62} high={90} max={100} optimum={0} quiet label="Disk of staging" />
+      <.meter value={81} target={85} quiet label="Runs that passed the first time" />
+
   The bar has no text, so show the number or the state next to it as well.
 
   With `shape="ring"` it is a small circle, for one more number in a quiet place: how much an
@@ -49,6 +55,12 @@ defmodule LanternUI.Components.Meter do
     doc: "The best number. Without it: halfway between `min` and `max`."
   )
 
+  attr(:quiet, :boolean,
+    default: false,
+    doc: "Grey instead of green while the value is good. Yellow and red stay."
+  )
+
+  attr(:target, :any, default: nil, doc: "A number to mark on the bar. Not on a ring.")
   attr(:label, :string, default: nil, doc: "Name for screen readers. Without it: `Meter`.")
 
   attr(:value_text, :string,
@@ -69,6 +81,7 @@ defmodule LanternUI.Components.Meter do
     assigns =
       assign(assigns,
         percent: percent(assigns.value, assigns.min, assigns.max),
+        goal: is_number(assigns.target) && percent(assigns.target, assigns.min, assigns.max),
         state: state(assigns)
       )
 
@@ -80,9 +93,13 @@ defmodule LanternUI.Components.Meter do
       aria-valuemin={@min}
       aria-valuemax={@max}
       aria-valuenow={@value}
-      aria-valuetext={@value_text}
+      aria-valuetext={
+        @value_text ||
+          (@goal && Shared.translate("%{value}, target %{target}", value: @value, target: @target))
+      }
       data-size={@size}
       data-state={@state}
+      data-quiet={@quiet}
       {@rest}
     >
       <div
@@ -91,6 +108,11 @@ defmodule LanternUI.Components.Meter do
         style={"width: #{@percent}%"}
       >
       </div>
+      <span
+        :if={@shape != "ring" && @goal}
+        class="lui-meter-target"
+        style={"inset-inline-start: #{@goal}%"}
+      ></span>
       <svg
         :if={@shape == "ring"}
         viewBox="0 0 16 16"

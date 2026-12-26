@@ -204,7 +204,18 @@ defmodule LanternUI.Components.Table do
       </.table_body>
 
   `:empty` shows while there are no rows, also in a stream.
+
+  Rows of different kinds with the same columns are one table. Give each kind a body with a
+  `title`:
+
+      <.table_body title="Delete these first">
+        <.table_row><:cell>Apps</:cell><:cell numeric>6</:cell></.table_row>
+      </.table_body>
+      <.table_body title="Goes with it">
+        <.table_row><:cell>Members</:cell><:cell numeric>5</:cell></.table_row>
+      </.table_body>
   """
+  attr(:title, :string, default: nil, doc: "A line above these rows that names them.")
   attr(:class, :any, default: nil, doc: "Extra classes.")
   attr(:rest, :global, doc: "HTML and `phx-*` attributes for the `tbody`.")
   slot(:inner_block, required: true, doc: "The rows.")
@@ -212,7 +223,10 @@ defmodule LanternUI.Components.Table do
 
   def table_body(assigns) do
     ~H"""
-    <tbody class={Class.merge(["lui-tbody", @class])} role="rowgroup" {@rest}>
+    <tbody class={Class.merge(["lui-tbody", @class])} role="rowgroup" aria-label={@title} {@rest}>
+      <tr :if={@title} id={@rest[:id] && "#{@rest.id}-title"} class="lui-tr-title" role="row">
+        <th scope="rowgroup" role="rowheader" colspan="100">{@title}</th>
+      </tr>
       <%!-- CSS hides it next to a row. A stream needs the id. --%>
       <tr
         :if={@empty != []}
@@ -264,6 +278,24 @@ defmodule LanternUI.Components.Table do
         <:cell numeric label="Load">18%</:cell>
         <:cell hide_below="sm">10.0.0.4</:cell>
       </.table_row>
+
+  `:detail` is the whole width under the row, for a small form or a question about it. Not in a
+  stream:
+
+      <.table_row>
+        <:cell>build-box</:cell>
+        <:cell><.button size="sm" phx-click="ask">Revoke</.button></:cell>
+        <:detail :if={@asking}>
+          <.inline_form
+            id="revoke"
+            title="Revoke build-box?"
+            submit_label="Revoke"
+            color="danger"
+            on_submit="revoke"
+            on_cancel="cancel"
+          />
+        </:detail>
+      </.table_row>
   """
   attr(:selected, :boolean, default: false, doc: "Tints the row.")
   attr(:depth, :integer, default: 0, doc: "Moves the first cell in, below the row it belongs to.")
@@ -304,6 +336,7 @@ defmodule LanternUI.Components.Table do
   end
 
   slot(:inner_block, doc: "`td` elements of your own, after the cells.")
+  slot(:detail, doc: "What stands under the row, as wide as the table.")
 
   def table_row(assigns) do
     assigns =
@@ -353,12 +386,13 @@ defmodule LanternUI.Components.Table do
           >
             {render_slot(cell)}
           </.link>
-          <%= if !@linked? || index > 0 do %>
-            <.press slot={cell}>{render_slot(cell)}</.press>
-          <% end %>
+          <.press :if={!@linked? || index > 0} slot={cell}>{render_slot(cell)}</.press>
         </.cell>
       </td>
       {render_slot(@inner_block)}
+    </tr>
+    <tr :if={@detail != []} class="lui-tr lui-tr-detail" role="row">
+      <td class="lui-td lui-td-detail" role="cell" colspan="100">{render_slot(@detail)}</td>
     </tr>
     """
   end

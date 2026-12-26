@@ -1,23 +1,36 @@
-// secret_dialog/1: shows what `LanternUI.show_secret` sends, and forgets it when the dialog closes.
-// Not a lazy hook: the event can come with the dialog, and it comes only once.
+// secret_dialog/1 and inline_secret/1: shows what `LanternUI.show_secret` sends, and forgets it when
+// it closes. Not a lazy hook: the event can come with the component, and it comes only once.
+import { focusBack, focusIn } from "./focus_back.js"
+
 export const LanternSecretDialog = {
   mounted() {
     const box = this.el.querySelector("[data-secret]")
     const dialog = this.el.closest('[phx-hook="LanternModal"]')
+    const root = dialog ?? this.el
     this.el.querySelector(".lui-copy").__lanternText = () => box.textContent
     // The dialog can come in the same answer as the secret, and its own code loads then.
     const open = () => {
       dialog.dispatchEvent(new CustomEvent("lantern:dialog:open"))
       this.timer = setTimeout(() => dialog.hidden && box.textContent && open(), 50)
     }
+    const show = () => {
+      if (root.hidden) this.back = focusBack(root)
+      root.hidden = false
+      focusIn(root.querySelector(".lui-copy button"))
+    }
     this.handleEvent("lantern:secret", ({ id, value }) => {
-      if (id !== dialog.id) return
+      if (id !== root.id) return
       clearTimeout(this.timer)
       box.textContent = value
-      open()
+      dialog ? open() : show()
     })
-    this.closing = new MutationObserver(() => dialog.hidden && (box.textContent = ""))
-    this.closing.observe(dialog, { attributeFilter: ["hidden"] })
+    if (!dialog)
+      root.addEventListener("lantern:dialog:close", () => {
+        root.hidden = true
+        this.back?.()
+      })
+    this.closing = new MutationObserver(() => root.hidden && (box.textContent = ""))
+    this.closing.observe(root, { attributeFilter: ["hidden"] })
   },
 
   destroyed() {

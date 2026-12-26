@@ -207,6 +207,13 @@ defmodule LanternUI.Components.DataTable do
     doc: "Function from a row to its level: 0, or 1 for a row below another. Not in a stream."
   )
 
+  attr(:row_indent, :any,
+    default: nil,
+    doc:
+      "Like `row_depth`, for rows that all stay in view: it moves them in, without an arrow that " <>
+        "folds them."
+  )
+
   attr(:row_open, :any,
     default: nil,
     doc: "Function from a row to whether the rows below it show at first. Default: they do not."
@@ -1249,7 +1256,13 @@ defmodule LanternUI.Components.DataTable do
     assigns =
       assigns
       |> derive(:page, [:rows, :group, :selectable | @mark_sources], &page_selected/1)
-      |> then(&if &1.row_depth, do: assign(&1, :tree, tree(&1)), else: Map.put(&1, :tree, nil))
+      |> then(
+        &cond do
+          &1.row_depth -> assign(&1, :tree, tree(&1))
+          &1.row_indent -> assign(&1, :tree, levels(&1))
+          true -> Map.put(&1, :tree, nil)
+        end
+      )
 
     ~H"""
     <div
@@ -1587,6 +1600,14 @@ defmodule LanternUI.Components.DataTable do
       <div id={@id} class="lui-tree-main">{render_slot(@inner_block)}</div>
     </div>
     """
+  end
+
+  # As `tree/1`, for rows that never fold.
+  defp levels(assigns) do
+    for {_label, rows} <- assigns.bands, {_at, row} <- rows, into: %{} do
+      node = %{depth: assigns.row_indent.(row), parent?: false, open?: false, hidden?: false}
+      {id(row, assigns.row_id), node}
+    end
   end
 
   # What the browser starts from: the level of each row, and whether a closed row hides it.

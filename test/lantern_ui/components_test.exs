@@ -242,6 +242,7 @@ defmodule LanternUI.ComponentsTest do
                :host_badge,
                :icon,
                :info_tip,
+               :inline_form,
                :kbd,
                :layout,
                :list_row,

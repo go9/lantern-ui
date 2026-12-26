@@ -56,6 +56,11 @@ defmodule LanternUI.Components.Select do
         </:option>
       </.select>
 
+  The list is as wide as the button. In a narrow place, such as a cell of a table, `wide_list` lets
+  it be as wide as its longest option:
+
+      <.select name="model" value={@model} options={@models} wide_list searchable aria-label="Model" />
+
   `variant="text"` looks like text until people point at it, for the values of a detail page.
   `LanternUI.open(id)` opens the list from somewhere else, such as a `shortcut`.
 
@@ -115,6 +120,11 @@ defmodule LanternUI.Components.Select do
   attr(:multiple, :boolean, default: false, doc: "Pick several. Not with `native`.")
   attr(:clearable, :boolean, default: false, doc: "Adds a clear button, and Delete clears it.")
   attr(:searchable, :boolean, default: false, doc: "Adds a search box to the list.")
+
+  attr(:wide_list, :boolean,
+    default: false,
+    doc: "The list may be wider than the button. Not with `native`."
+  )
 
   attr(:search_input_placeholder, :string,
     default: nil,
@@ -273,6 +283,7 @@ defmodule LanternUI.Components.Select do
       data-invalid={@errors != []}
       data-required={@control[:required]}
       data-multiple={@multiple}
+      data-wide-list={@wide_list}
       data-on-change={@on_change}
       data-on-change-client={@on_change_client}
     >
