@@ -39,7 +39,10 @@ try {
     await page.keyboard.press("Enter")
     await wait(() => !document.querySelector("#files").textContent.includes("stop.bin"))
     assert.equal(await page.evaluate(() => !!document.activeElement.closest("#drop")), true, "the focus stays at the files")
+    const height = (row) => page.$eval(`#files ${row}`, (el) => el.offsetHeight)
+    const sending = await height(".lui-tr-upload")
     await wait(() => document.querySelector("#files .lui-tr-arrived"))
+    if (!narrow) assert.ok(Math.abs(sending - await height(".lui-tr-arrived")) <= 1, "a row keeps its height when its file arrives")
     await wait(() => document.querySelectorAll("#files .lui-tr-upload").length === 1)
 
     // In a data_table the name stands below its title, beside the checkboxes.

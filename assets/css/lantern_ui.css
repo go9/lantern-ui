@@ -6014,7 +6014,9 @@ tr > .lui-td-truncate:is(:has(~ .lui-td-truncate:not([data-hidden])), .lui-td-tr
 .lui-file-upload:focus { outline: none; }
 
 /* A file on its way as a row of a table. */
-.lui-tr-upload > [data-main] > div { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem var(--lantern-space-sm); min-height: 1.75rem; }
+.lui-tr-upload > [data-main] > div { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem var(--lantern-space-sm); min-height: 1.75rem;
+  /* As high as the row it becomes: the buttons take no room of their own. */
+  margin-block: calc((1lh - 1.75rem) / 2); }
 .lui-tr-upload .lui-progress-ring[data-size] .lui-progress-ring-svg, .lui-tr-upload [data-main] > div > svg { flex: none; width: 1rem; height: 1rem; }
 .lui-tr-upload-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lui-tr-upload .lui-help { margin-inline-start: auto; font-variant-numeric: tabular-nums; }
