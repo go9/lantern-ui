@@ -897,7 +897,7 @@ span.lui-activity-icon > * { width: 100%; height: 100%; }
 /* Small: a bar for each step, and the name of the one where it stands. */
 .lui-steps-bars { display: inline-grid; gap: 0.25rem; max-width: 100%; font-size: var(--lantern-text-caption, 0.75rem); line-height: 1.35; color: var(--lantern-fg-muted); }
 .lui-steps-bars > ol { display: flex; gap: 3px; margin: 0; padding: 0; list-style: none; }
-.lui-steps-bars li { --lui-c: var(--lantern-border-strong, var(--lantern-border)); position: relative; flex: 0 1 1rem; height: 0.25rem; border-radius: 2px; background: var(--lui-c); }
+.lui-steps-bars li { --lui-c: var(--lantern-border-strong, var(--lantern-border)); position: relative; width: 1rem; height: 0.25rem; border-radius: 2px; background: var(--lui-c); }
 .lui-steps-bars [data-state="done"] { --lui-c: var(--lantern-success); }
 .lui-steps-bars [data-state="current"] { --lui-c: var(--lantern-primary); }
 .lui-steps-bars [data-state="waiting"] { --lui-c: var(--lantern-warning); }
@@ -5636,7 +5636,7 @@ tr > .lui-td-truncate:is(:has(~ .lui-td-truncate:not([data-hidden])), .lui-td-tr
   .lui-table-wrap.lui-settings-table > .lui-table > .lui-tbody > .lui-setting-row { justify-content: flex-end; min-height: 1.5rem; }
   .lui-table-wrap.lui-settings-table > .lui-table > .lui-tbody > .lui-setting-row::before { display: none; }
   .lui-settings-table .lui-setting-row > .lui-td.lui-td { order: 1; }
-  .lui-settings-table .lui-setting-row > .lui-td:first-child { flex: 1 1 0; min-width: min(7rem, 100%); }
+  .lui-settings-table .lui-setting-row > .lui-td:first-child { flex: 1 1 0; min-width: min(5.5rem, 100%); }
   .lui-settings-table .lui-setting-row > .lui-td:nth-child(2) { max-width: 60% !important; text-align: end; }
   .lui-settings-table .lui-setting-row > .lui-td:nth-child(2):has(input:not([type="hidden"], [type="number"], [type="checkbox"], [type="radio"]), textarea, .lui-select, .lui-copy-field, .lui-meter) { flex: 0 1 60%; text-align: start; }
   .lui-settings-table .lui-setting-row > .lui-td:nth-child(3):has(.lui-error) { flex-basis: 100%; }

@@ -151,7 +151,7 @@ defmodule LanternUI.QA.PagePartsLive do
             <:cell>
               <.steps size="sm" label="App">
                 <:step state="done">Built</:step>
-                <:step state="waiting">Your review</:step>
+                <:step state="waiting">Mail</:step>
                 <:step>Live</:step>
               </.steps>
             </:cell>

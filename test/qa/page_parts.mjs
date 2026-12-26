@@ -89,6 +89,10 @@ try {
   const steps = await page.$$eval("#steps li", (all) => all.map((el) => el.getBoundingClientRect().y))
   assert.equal(new Set(steps).size, 1)
 
+  // The bars of small steps are as wide as each other, whatever word is under them.
+  const bars = await page.$$eval(".lui-steps-bars li", (all) => all.map((el) => el.getBoundingClientRect().width))
+  assert.ok(bars.every((width) => width === 16), `bars of ${bars}`)
+
   // The bar is grey, and the target stands out of it.
   assert.equal(await style("#settings .lui-meter-fill", "backgroundColor"), await style("#settings th", "color"))
   assert.ok((await box("#settings .lui-meter-target")).height > (await box("#settings .lui-meter")).height)
@@ -101,7 +105,9 @@ try {
   assert.ok(list.width > (await box("#model")).width + 20, `the list is ${list.width} wide`)
   assert.ok(list.x >= 0 && list.right <= 1440, "the list is on the screen")
 
-  await page.setViewport({ width: 390, height: 900 })
+  await open(360)
+  const [label360, value360] = [await box("#settings tr:nth-child(1) > td:first-child"), await box("#settings tr:nth-child(1) > td:nth-child(2)")]
+  assert.ok(value360.y < label360.bottom, "a field is beside its name on a small phone")
   await open(390)
   assert.ok((await page.evaluate(() => document.documentElement.scrollWidth)) <= 390, "nothing is wider than a phone")
   // The name at the left and the value at the right, in one line.
