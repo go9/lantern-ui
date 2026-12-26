@@ -1,7 +1,8 @@
 defmodule LanternUI.Components.ListRow do
   @moduledoc """
-  `list_rows/1` is a framed box of rows with lines between them. `list_row/1` is one row: leading
-  glyph, muted id, title, meta, trailing column and buttons. `show_more/1` folds the rest.
+  `list_rows/1` is a framed box of rows with lines between them, or with `flush` only the rows.
+  `list_row/1` is one row: leading glyph, muted id, title, meta, trailing column and buttons.
+  `show_more/1` folds the rest.
 
   The whole row can be a link, a button, or open to what is below it. For rows that people
   sort, filter or page through, use `data_table`; for columns, `table`.
@@ -34,6 +35,15 @@ defmodule LanternUI.Components.ListRow do
           <:actions><.button color="danger">Delete</.button></:actions>
         </.list_row>
       </.list_rows>
+
+  With `flush` the rows stand on the page itself, without a border, a fill or lines. A row has a
+  shape only under the pointer. `columns={2}` puts two beside each other where there is room:
+
+      <.list_rows flush columns={2} label="Integrations">
+        <.list_row :for={app <- @apps} title={app.name} description={app.text} navigate={app.path}>
+          <:leading><.avatar flush size="sm"><img src={app.logo_url} alt="" /></.avatar></:leading>
+        </.list_row>
+      </.list_rows>
   """
   attr(:id, :string, default: nil, doc: "DOM id.")
   attr(:label, :string, default: nil, doc: "Name for screen readers, without a heading above it.")
@@ -55,6 +65,17 @@ defmodule LanternUI.Components.ListRow do
     doc: "`danger` for a box with what destroys things."
   )
 
+  attr(:flush, :boolean,
+    default: false,
+    doc: "No border, no fill and no lines. A row gets its fill under the pointer."
+  )
+
+  attr(:columns, :integer,
+    default: 1,
+    values: [1, 2],
+    doc: "With `flush`: rows beside each other, in a list of at least 48rem."
+  )
+
   attr(:class, :any, default: nil, doc: "Extra classes.")
 
   attr(:rest, :global,
@@ -73,6 +94,8 @@ defmodule LanternUI.Components.ListRow do
       data-size={@size || "md"}
       data-wrap={@wrap}
       data-color={@color || "neutral"}
+      data-flush={@flush}
+      data-columns={@columns}
     >
       <div id={@id} class="lui-list-rows" role={@label && "group"} aria-label={@label} {@rest}>
         {render_slot(@inner_block)}

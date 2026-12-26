@@ -169,6 +169,36 @@ await check("list rows in a narrow column", "rows", 390, async (page) => {
   assert.ok(lists.every(({ wide }) => !wide))
 })
 
+for (const width of [1200, 390]) await check(`flush has no frame at ${width}`, "flush", width, async (page) => {
+  await page.$$eval(".lui-show-more", (all) => all.forEach((el) => { el.open = true }))
+  const [framed, flush] = await page.evaluate(() => [false, true].map((on) => {
+    const all = (what) => [...document.querySelectorAll(`#flush-${on} ${what}`)]
+    // A border, a fill, a line or a shadow that shows.
+    const seen = (el) => {
+      const s = getComputedStyle(el)
+      return parseFloat(s.borderTopWidth) > 0 && s.borderTopColor !== "rgba(0, 0, 0, 0)" || s.backgroundColor !== "rgba(0, 0, 0, 0)" ||
+        s.boxShadow !== "none" && !s.boxShadow.startsWith("rgba(0, 0, 0, 0)")
+    }
+    const rows = all(".lui-list-row")
+    return {
+      seen: ["", "-rows > *", "-row", "-footer"].flatMap((part) => all(`.lui-list${part}`)).concat(all(".lui-table-wrap"), all(".lui-avatar")).filter(seen).length,
+      left: new Set(rows.map((row) => row.getBoundingClientRect().left)).size,
+      wide: rows.some((row) => row.scrollWidth > row.clientWidth),
+      stuck: getComputedStyle(all(".lui-table-sticky .lui-th")[0]).backgroundColor,
+    }
+  }))
+  assert.ok(framed.seen >= 8, "the frames and lines of the others stay")
+  assert.equal(framed.left, 1, "columns need flush")
+  assert.equal(flush.seen, 0, "a frame, a fill or a line")
+  assert.equal(flush.left, width === 1200 ? 2 : 1, "two columns where there is room, also behind show_more")
+  assert.equal(flush.wide, false)
+  assert.notEqual(flush.stuck, "rgba(0, 0, 0, 0)", "rows show through a header that sticks")
+  await page.hover("#flush-true .lui-list-row")
+  await sleep(300)
+  const row = await page.$eval("#flush-true .lui-list-row", (el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).borderRadius])
+  assert.ok(row[0] !== "rgba(0, 0, 0, 0)" && row[1] !== "0px", "no shape under the pointer")
+})
+
 await check("a hidden input takes over from a date field", "dates", 390, async (page) => {
   for (const type of ["hidden", "text", "hidden"]) {
     page.click("#none").catch(() => {}) // a page that hangs does not answer

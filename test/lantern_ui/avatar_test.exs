@@ -38,6 +38,11 @@ defmodule LanternUI.AvatarTest do
     assert render(fn assigns -> ~H'<Avatar.avatar initials="AL" />' end) =~ "AL"
   end
 
+  test "flush is on the avatar, and not there without it" do
+    assert render(fn assigns -> ~H'<Avatar.avatar flush initials="AL" />' end) =~ "data-flush"
+    refute render(fn assigns -> ~H'<Avatar.avatar flush={nil} />' end) =~ "data-flush"
+  end
+
   test "a photo fills the shape, and no size means md" do
     css = File.read!("assets/css/lantern_ui.css")
     assert css =~ ~r/\.lui-avatar > img \{[^}]*object-fit: cover;/

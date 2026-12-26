@@ -1886,6 +1886,9 @@ a.lui-settings-nav-item:hover { background: var(--lui-nav-fill, var(--lantern-su
 .lui-table-wrap { box-sizing: border-box; width: 100%; border: var(--lui-panel-border-width, 1px) solid var(--lantern-border); border-radius: var(--lui-table-radius, var(--lantern-radius));
   overflow-x: auto; overflow-y: clip; background: var(--lui-table-bg, var(--lantern-surface-raised));
   box-shadow: var(--lui-table-shadow, none); container-type: inline-size; position: relative; }
+.lui-table-wrap[data-flush] { --lui-table-head-bg: transparent; border: 0; border-radius: 0; background: none; box-shadow: none; }
+/* What sticks has the color of the page. */
+.lui-table-wrap[data-flush] :is(.lui-th, .lui-td:first-child) { --lui-td-base: var(--lantern-surface); }
 /* The edge that hides more columns or tabs fades out. What fits has no fade. */
 @property --lui-fade-start { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @property --lui-fade-end { syntax: "<length>"; inherits: false; initial-value: 0px; }
@@ -3328,6 +3331,7 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
 .lui-avatar[data-size="xs"] { width: var(--lantern-chat-avatar-xs); height: var(--lantern-chat-avatar-xs); font-size: 0.625rem; }
 .lui-avatar[data-size="sm"] { width: 2rem; height: 2rem; font-size: 0.75rem; }
 .lui-avatar[data-size="lg"] { width: 3rem; height: 3rem; font-size: 1rem; }
+.lui-avatar[data-flush] { overflow: visible; background: none; border: 0; }
 .lui-message { display: flex; gap: var(--lantern-space-md, 0.75rem); align-items: flex-end; }
 .lui-message[data-align="end"] { flex-direction: row-reverse; }
 .lui-message-body { min-width: 0; display: flex; flex-direction: column; gap: var(--lantern-space-xs, 0.25rem); max-width: var(--lantern-chat-message-max-width); align-items: flex-start; }
@@ -4176,7 +4180,7 @@ a.lui-waterfall-row:focus-visible {
    `el.hidden`) would still render its rows. */
 .lui-list-row[hidden] { display: none; }
 .lui-list-row + .lui-list-row {
-  box-shadow: inset 0 1px 0 var(--lantern-border);
+  box-shadow: inset 0 1px 0 var(--lui-list-line, var(--lantern-border));
 }
 .lui-list-row:hover {
   background: var(--lantern-surface-hover);
@@ -4272,7 +4276,7 @@ a.lui-list-row-name:not(.lui-list-row-cover):focus-visible { outline: 2px solid 
 /* A row that opens. */
 summary.lui-list-row { cursor: pointer; list-style: none; }
 summary.lui-list-row::-webkit-details-marker, .lui-show-more > summary::-webkit-details-marker { display: none; }
-.lui-list-fold + :is(.lui-list-row, .lui-list-fold), .lui-list-row + .lui-list-fold { box-shadow: inset 0 1px 0 var(--lantern-border); }
+.lui-list-fold + :is(.lui-list-row, .lui-list-fold), .lui-list-row + .lui-list-fold { box-shadow: inset 0 1px 0 var(--lui-list-line, var(--lantern-border)); }
 .lui-list-row-chevron { flex: none; width: 1rem; height: 1rem; color: var(--lantern-fg-subtle); transition: rotate var(--lantern-duration) var(--lantern-ease); }
 [open] > summary > .lui-list-row-chevron, .lui-list-fold:has(> [open]) > .lui-list-row > .lui-list-row-chevron { rotate: 180deg; }
 /* Open, the title has room for all of its words. */
@@ -4292,18 +4296,25 @@ div.lui-list-fold { position: relative; }
 .lui-list-row-body > .lui-list { max-height: 24rem; overflow-y: auto; border-width: 1px 0 0; border-radius: 0; background: var(--lantern-surface-sunken); }
 @media (prefers-reduced-motion: reduce) { .lui-list-row-chevron { transition: none; } }
 
-.lui-list { --lui-list-row-h: 2.5rem; min-width: 0; overflow: hidden; border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius);
+.lui-list { --lui-list-row-h: 2.5rem; --lui-list-line: var(--lantern-border); min-width: 0; overflow: hidden; border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius);
   background: var(--lantern-surface-raised); color: var(--lantern-fg); font-size: var(--lantern-text); container-type: inline-size; }
 .lui-list[data-size="sm"] { --lui-list-row-h: 2.25rem; }
 .lui-list[data-size="lg"] { --lui-list-row-h: 2.75rem; }
 .lui-list[data-color="danger"] { border-color: color-mix(in oklab, var(--lantern-danger) 35%, var(--lantern-border)); }
 .lui-list .lui-list-row { height: auto; min-height: var(--lui-list-row-h); padding-block: 0.25rem; }
 /* The lines, also between rows that are not a list_row. */
-.lui-list-rows > * + * { box-shadow: inset 0 1px 0 var(--lantern-border); }
-.lui-list > * + :is(.lui-list-footer) { border-top: 1px solid var(--lantern-border); }
+.lui-list-rows > * + * { box-shadow: inset 0 1px 0 var(--lui-list-line); }
+.lui-list > * + :is(.lui-list-footer) { border-top: 1px solid var(--lui-list-line); }
 .lui-list-empty { display: flex; align-items: center; gap: 0.5rem; min-height: var(--lui-list-row-h); box-sizing: border-box; padding: 0.25rem 0.75rem; color: var(--lantern-fg-muted); }
 .lui-list-rows:has(> *) + .lui-list-empty { display: none; }
 .lui-list-footer > .lui-btn { width: 100%; border-radius: 0; color: var(--lantern-fg-muted); }
+.lui-list[data-flush] { --lui-list-line: transparent; overflow: visible; border: 0; border-radius: 0; background: none; }
+.lui-list[data-flush] :is(.lui-list-row, .lui-list-fold, .lui-show-more > summary, .lui-list-footer > .lui-btn) { border-radius: var(--lantern-radius); }
+@container (min-width: 48rem) {
+  .lui-list[data-flush][data-columns="2"] > .lui-list-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 0.5rem; }
+  .lui-list[data-flush][data-columns="2"] .lui-show-more { grid-column: 1 / -1; }
+  .lui-list[data-flush][data-columns="2"] .lui-show-more::details-content { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 0.5rem; }
+}
 /* On a phone the end of the row goes under the title when there is no room for both. The title asks
    for its text, at most this wide, and then grows: a percentage counts in the layout only. A row that
    ends in icons, a menu, a switch or the chevron stays on one line down to 4rem of title. */
@@ -5123,7 +5134,7 @@ a.lui-tree-label::after { content: ""; position: absolute; inset: 0; }
 }
 
 /* Each card band spans the grid while its cards retain the same columns. */
-.lui-dt-card-band { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; gap: inherit; }
+.lui-dt-card-band { grid-column: 1 / -1; display: grid; gap: inherit; }
 .lui-dt-band { color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm); font-weight: 500; }
 .lui-dt-card-band > .lui-dt-band { grid-column: 1 / -1; padding-block: var(--lantern-space-sm); }
 .lui-dt-band > th { text-align: start; padding: var(--lantern-space-sm) var(--lantern-space-md); background: var(--lantern-surface-sunken); }

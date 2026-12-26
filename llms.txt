@@ -31,7 +31,7 @@ Every page is `<Layouts.app>` around one `<.page_shell>`, which has the title, t
 |---|---|---|
 | the title, the way back, page actions | `page_shell` | a heading in the body, `breadcrumb`, a "Back" button |
 | rows to sort, filter or page through | `data_table` | `table` with your own controls |
-| a few rows inside a page | `table`, or `list_rows` with `list_row` when a row is one line | `data_table` |
+| a few rows inside a page | `table`, or `list_rows` with `list_row` when a row is one line; `flush` takes the frame away | `data_table` |
 | the status filter of a list, up to five values beside "All" | `:tab` of `data_table` with `count`; on a phone the row scrolls sideways | `:filter` for the same field as well, or CSS that wraps the row |
 | the filters of a list that is not a `data_table` | `filter_bar` | your own chips and popover |
 | other filters | `:filter` of `data_table` | your own selects above the table |

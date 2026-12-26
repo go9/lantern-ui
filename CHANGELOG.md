@@ -9,6 +9,7 @@ All notable changes to this project are documented here. The format follows
 On Hex, 0.13.0 follows 0.10.0. The sections 0.10.1, 0.11.0 and 0.12.0 below were never published.
 
 ### Added
+- `list_rows`, `table` and `avatar`: `flush`, as `data_table` has it: no border and no fill. Rows of a list get their fill under the pointer, and `columns={2}` puts two beside each other where there is room. A logo in an `avatar` is not cut off.
 - `button`: `saved` lets a button that saves say so itself: a ring when it takes longer, then a check mark and "Saved" for two seconds. `settings_form` uses it.
 - `input`: `type="code"` has six boxes for a code from an app or a message. It is one field, so pasting and the phone's suggestion work, and the last digit sends the form.
 - `prose`: `<ol data-steps>` shows the numbers of instructions in circles on a line.

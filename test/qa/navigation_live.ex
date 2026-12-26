@@ -248,6 +248,40 @@ defmodule LanternUI.QA.NavigationLive do
     """
   end
 
+  # Each part with and without `flush`, on a page with a color of its own.
+  def render(%{case: "flush"} = assigns) do
+    ~H"""
+    <div :for={flush <- [false, true]} id={"flush-#{flush}"}>
+      <.list_rows flush={flush} columns={2} label="Apps">
+        <.list_row :for={title <- ["One", long()]} title={title} phx-click="open">
+          <:leading>
+            <.avatar flush={flush} size="sm"><svg width="100%" height="100%" /></.avatar>
+          </:leading>
+          <:trailing>23 files</:trailing>
+        </.list_row>
+        <.list_row title="Three">
+          <:content>Text</:content>
+        </.list_row>
+        <.show_more label="2 more">
+          <.list_row :for={title <- ["Four", "Five"]} title={title} />
+        </.show_more>
+        <:footer><.button variant="ghost">Load more</.button></:footer>
+      </.list_rows>
+      <.table :for={sticky <- [false, true]} flush={flush} sticky={sticky}>
+        <.table_head>
+          <:col>Name</:col><:col>Plan</:col>
+        </.table_head>
+        <.table_body>
+          <.table_row :for={name <- ["Ada", "Tom"]}>
+            <:cell>{name}</:cell>
+            <:cell>Pro</:cell>
+          </.table_row>
+        </.table_body>
+      </.table>
+    </div>
+    """
+  end
+
   def render(%{case: "forms"} = assigns) do
     ~H"""
     <.settings_form
