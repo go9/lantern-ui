@@ -43,6 +43,13 @@ defmodule LanternUI.Components.Pagination do
   attr(:id, :string, default: nil, doc: "Element id. The page size menu gets `<id>-size`.")
 
   attr(:page_size_options, :list, default: @sizes, doc: "Choices in the page size menu.")
+
+  attr(:count_label, :any,
+    default: nil,
+    doc:
+      "Text of the count, with `%{count}`, such as `{\"1 order\", \"%{count} orders\"}`. Without it: `%{count} results`."
+  )
+
   attr(:show_page_size, :boolean, default: true, doc: "Show the page size menu.")
   attr(:sibling_count, :integer, default: 1, doc: "Page numbers on each side of the current one.")
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
@@ -97,7 +104,7 @@ defmodule LanternUI.Components.Pagination do
       {@rest}
     >
       <span :if={@total_count} class="lui-pagination-count">
-        {Shared.translate({"1 result", "%{count} results"}, count: @total_count)}
+        {Shared.translate(@count_label || {"1 result", "%{count} results"}, count: @total_count)}
       </span>
 
       <Dropdown.dropdown

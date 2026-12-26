@@ -34,6 +34,10 @@ msgid_plural "%{count} held"
 msgstr[0] ""
 msgstr[1] ""
 
+#: components/pagination.ex
+msgid "%{count} results"
+msgstr ""
+
 #: components/data_table.ex components/selection_bar.ex
 msgid "%{count} selected"
 msgid_plural "%{count} selected"
@@ -154,9 +158,7 @@ msgstr[1] ""
 
 #: components/pagination.ex
 msgid "1 result"
-msgid_plural "%{count} results"
-msgstr[0] ""
-msgstr[1] ""
+msgstr ""
 
 #: agent/streaming_text.ex
 msgid "1 source"
@@ -386,6 +388,10 @@ msgstr ""
 
 #: components/data_table.ex components/datetime_field.ex components/selection_bar.ex
 msgid "Clear"
+msgstr ""
+
+#: components/data_table.ex
+msgid "Clear all"
 msgstr ""
 
 #: agent/search.ex

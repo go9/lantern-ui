@@ -68,4 +68,9 @@ defmodule LanternUI.StatusGlyphTest do
     log = capture_log(fn -> assert status(:cancelled) == status("cancelled") end)
     assert log =~ ~s(write status_glyph status="cancelled")
   end
+
+  test "muted keeps the shape and drops the color" do
+    assert status("done", muted: true) =~ "data-muted"
+    refute status("done", []) =~ "data-muted"
+  end
 end

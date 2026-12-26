@@ -20,18 +20,27 @@ defmodule LanternUI.Components.DataTable do
   alias LanternUI.Components.Checkbox
   alias LanternUI.Components.Dropdown
   alias LanternUI.Components.EmptyState
+  alias LanternUI.Components.FilterBar
   alias LanternUI.Components.Icon
   alias LanternUI.Components.Pagination
   alias LanternUI.Components.Popover
   alias LanternUI.Components.Select
+  alias LanternUI.Components.Skeleton
   alias LanternUI.Components.Stat
   alias LanternUI.Components.Table
   alias LanternUI.Components.Tabs
   alias LanternUI.Shared
-  alias Phoenix.LiveView.LiveStream
+  alias Phoenix.LiveView.{JS, LiveStream}
 
   # What decides how a row is marked.
-  @mark_sources [:row_id, :selected_ids, :all_matching?, :excluded_ids, :current_id]
+  @mark_sources [
+    :row_id,
+    :selected_ids,
+    :all_matching?,
+    :excluded_ids,
+    :current_id,
+    :row_selectable
+  ]
 
   @doc """
   Shows one page of rows, with the controls that the slots and attributes ask for.
@@ -110,6 +119,36 @@ defmodule LanternUI.Components.DataTable do
         <:stacked :let={task}>{task.status}</:stacked>
       </.data_table>
 
+  For a table that is the page: `filter_picker` applies a filter at one press and gives the active
+  ones a line of their own, `:second_line` says more about each row, `:board` is another view under
+  the same controls, and `loading` and `empty_rows` keep the shape of the table without its rows:
+
+      <.data_table
+        id="work"
+        rows={@tasks}
+        meta={@meta}
+        path={~p"/work"}
+        active_view={@view}
+        loading={@loading}
+        empty_rows
+        filter_picker
+        count_label={{"1 task", "%{count} tasks"}}
+        flush
+      >
+        <:filter field={:status} label="Status" options={~w(open done)} multiple />
+        <:filter_footer>
+          <.switch id="two" name="two" checked={@two} label="Two lines in each row" size="sm" phx-click="two" />
+        </:filter_footer>
+        <:col :let={task} label="Title" truncate>{task.title}</:col>
+        <:second_line :let={task} :if={@two}>{task.summary}</:second_line>
+        <:board>
+          <.board :let={b} id="work-board" label="Work" on_drop="move" flush>
+            <.board_column board={b} key="open" title="Open" />
+          </.board>
+        </:board>
+        <:empty><.empty_state title="Plan your first task" /></:empty>
+      </.data_table>
+
   `data-lantern-list-nav="page"` adds the keys: J and K go through the rows, Enter opens one, and
   the right and left arrows open and close the rows below it.
   """
@@ -125,6 +164,18 @@ defmodule LanternUI.Components.DataTable do
 
   attr(:meta, :map, required: true, doc: "The `Flop.Meta` of the rows, or a map like it.")
   attr(:path, :string, required: true, doc: "Path that sorting, filtering and paging patch.")
+
+  attr(:loading, :any,
+    default: nil,
+    doc:
+      "The rows are on their way: how many to hold a place for, or `true`. The titles and the toolbar stay."
+  )
+
+  attr(:empty_rows, :boolean,
+    default: false,
+    doc:
+      "Faded rows above `:empty` that show what will come. Not when a search or a filter finds nothing."
+  )
 
   attr(:row_id, :any, default: nil, doc: "Function from a row to its id. Default: `& &1.id`.")
 
@@ -169,6 +220,17 @@ defmodule LanternUI.Components.DataTable do
   attr(:show_checkboxes, :boolean,
     default: nil,
     doc: "Checkboxes to select rows, in every layout. Default: when there is a `:bulk_action`."
+  )
+
+  attr(:row_selectable, :any,
+    default: nil,
+    doc: "Function from a row to whether it has a checkbox. Default: every row has one."
+  )
+
+  attr(:selectable_count, :integer,
+    default: nil,
+    doc:
+      "How many results people can select. Without it, a table with `row_selectable` has no button for all."
   )
 
   attr(:selected_ids, :any, default: [], doc: "Ids of the selected rows, a `MapSet` or a list.")
@@ -231,6 +293,12 @@ defmodule LanternUI.Components.DataTable do
     doc: "Name of the row of applied filters for screen readers. Without it: `Active filters`."
   )
 
+  attr(:filter_picker, :boolean,
+    default: false,
+    doc:
+      "One press applies a filter, from a list with a search, as in `filter_bar`. What is on has its own line, with `Clear all`. Every `:filter` needs `options`."
+  )
+
   attr(:column_settings, :boolean,
     default: false,
     doc: "Adds a button to show and hide every column but the main one. The browser remembers it."
@@ -238,7 +306,8 @@ defmodule LanternUI.Components.DataTable do
 
   attr(:active_view, :string,
     default: nil,
-    doc: "Layout to show: `table`, `list` or `cards`. Default: the first one that has a slot."
+    doc:
+      "Layout to show: `table`, `list`, `cards` or `board`. Default: the first one that has a slot."
   )
 
   attr(:views, :list, default: nil, doc: "Layouts to offer. Default: every one that has a slot.")
@@ -261,11 +330,23 @@ defmodule LanternUI.Components.DataTable do
     doc: "The bar with the number of results, the page size and the pages."
   )
 
+  attr(:count_label, :any,
+    default: nil,
+    doc:
+      "Text of the number of results, such as `{\"1 order\", \"%{count} orders\"}`. Without it: `%{count} results`."
+  )
+
   attr(:page_size_options, :list, default: [10, 25, 50, 100], doc: "Page sizes to choose from.")
 
   attr(:flush, :boolean,
     default: false,
     doc: "No border and no side padding, for a table that is the page."
+  )
+
+  attr(:simple_phone, :boolean,
+    default: false,
+    doc:
+      "On a phone no checkboxes and no Columns button, and controls that are 44px high. The menu of a row stays."
   )
 
   attr(:fill, :boolean,
@@ -289,7 +370,7 @@ defmodule LanternUI.Components.DataTable do
     attr(:numeric, :boolean, doc: "Lines up numbers on the right.")
 
     attr(:truncate, :boolean,
-      doc: "One line, cut off at the end. The column takes the width left."
+      doc: "One line, cut off at the end. The column takes the width left, and several share it."
     )
 
     attr(:main, :boolean,
@@ -309,6 +390,11 @@ defmodule LanternUI.Components.DataTable do
 
   slot(:row_action, doc: "The end of each row, usually a `row_menu`. `:let` is the row.")
 
+  slot(:second_line,
+    doc:
+      "A quiet line under the main cell, at every width. With `:if` a switch can turn it off. `:let` is the row."
+  )
+
   slot(:stacked,
     doc: "A line under the main cell when the table is narrower than 40rem. `:let` is the row."
   )
@@ -316,6 +402,12 @@ defmodule LanternUI.Components.DataTable do
   slot(:row_detail, doc: "Full width under a row that `row_expanded` opens. Not in a stream.")
   slot(:card, doc: "A row as a card. `:let` is the row.")
   slot(:list_item, doc: "A row as a line of a plain list. `:let` is the row.")
+
+  slot(:board,
+    doc:
+      "Another view of the same results, such as a `board/1`. You load and draw it, so it has no pages and no selection."
+  )
+
   slot(:empty, doc: "Shown when there are no rows.")
 
   slot :bulk_action, doc: "A button for the selected rows." do
@@ -344,13 +436,19 @@ defmodule LanternUI.Components.DataTable do
     )
 
     attr(:op, :string, doc: "Flop operator. Default: `==`, or `ilike` for text.")
-    attr(:options, :list, doc: "Choices of a select: values or `{label, value}`.")
+
+    attr(:options, :list,
+      doc:
+        "Choices of a select: values or `{label, value}`. With `filter_picker` also `%{label: _, value: _, count: _}`."
+    )
+
     attr(:prompt, :string, doc: "Text of a select without a choice.")
     attr(:placeholder, :string, doc: "Placeholder of a text field.")
     attr(:multiple, :boolean, doc: "Several choices (operator `in`).")
     attr(:searchable, :boolean, doc: "A search box in the choices.")
   end
 
+  slot(:filter_footer, doc: "At the foot of the filter panel, for a switch such as two lines.")
   slot(:toolbar, doc: "More controls in the toolbar.")
   slot(:header_action, doc: "Buttons next to the title.")
   slot(:overview, doc: "Content above the table that people can fold away.")
@@ -378,18 +476,22 @@ defmodule LanternUI.Components.DataTable do
     assigns =
       assigns
       |> Shared.put_defaults(__MODULE__, :data_table)
-      |> derive(:layouts, [:views, :list_item, :card, :col], &layouts/1)
+      |> derive(:layouts, [:views, :list_item, :card, :col, :board], &layouts/1)
       |> derive(:view, [:active_view, :layouts], &view/1)
       |> derive(:main, [:col, :column_settings], &main/1)
       |> derive(:bands, [:rows, :group | @mark_sources], &bands/1)
       # Never marked as changed: only the rows of a stream read it, and each is rendered once.
       |> then(&Map.put(&1, :marks, stream?(&1) && Map.take(&1, @mark_sources)))
-      |> derive(:empty?, [:bands, :meta], &empty?/1)
+      |> derive(:waiting, [:loading], &waiting/1)
+      |> derive(:empty?, [:bands, :meta, :waiting, :view], &empty?/1)
       |> derive(:params, [:meta, :layouts, :view, :expandable, :expanded], &params/1)
+      |> derive(:faded?, [:empty?, :empty_rows, :params], &faded?/1)
+      |> derive(:places, [:faded?, :waiting], &places/1)
       |> derive(:active_tab, [:meta, :tab, :search_field, :search_op], &active_tab/1)
       |> derive(:chips, [:meta, :filter, :tab, :search_field, :search_op], &chips/1)
       |> derive(:checkboxes?, [:show_checkboxes, :bulk_action], &checkboxes?/1)
-      |> derive(:selected, [:meta | @mark_sources], &selected_count/1)
+      |> derive(:selectable, [:meta, :selectable_count], &(&1.selectable_count || total(&1.meta)))
+      |> derive(:selected, [:selectable | @mark_sources], &selected_count/1)
 
     ~H"""
     <div
@@ -405,6 +507,8 @@ defmodule LanternUI.Components.DataTable do
       }
       data-view={@view}
       data-density={@density}
+      data-simple-phone={@simple_phone}
+      aria-busy={@waiting > 0 && "true"}
       phx-hook={(@checkboxes? || (@row_click && !@row_navigate && !@row_patch)) && "LanternRowClick"}
       {@rest}
     >
@@ -422,9 +526,10 @@ defmodule LanternUI.Components.DataTable do
       {selection_bar(assigns)}
       <%!-- Also on a single page: the number of results says that nothing is missing. --%>
       <Pagination.pagination
-        :if={@pagination && !@empty?}
+        :if={@pagination && !@empty? && @view != "board" && (@waiting == 0 || total(@meta) > 0)}
         id={"#{@id}-pagination"}
         meta={@meta}
+        count_label={@count_label}
         patch_fn={&page_url(@path, @params, @meta, &1)}
         page_size_options={@page_size_options}
         class="lui-dt-pagination"
@@ -494,7 +599,8 @@ defmodule LanternUI.Components.DataTable do
     do: !!assigns.column_settings and assigns.view == "table" and length(assigns.col) > 1
 
   # Only the table has headers to sort by.
-  defp sort_select?(assigns), do: assigns.view != "table" and Enum.any?(assigns.col, &sortable?/1)
+  defp sort_select?(assigns),
+    do: assigns.view in ~w(list cards) and Enum.any?(assigns.col, &sortable?/1)
 
   # The hook builds the URL of a search or a filter from these data attributes. `form=""` keeps
   # the controls out of a form around the table: Enter would submit it.
@@ -535,22 +641,7 @@ defmodule LanternUI.Components.DataTable do
         </Tabs.tabs_list>
       </div>
 
-      <div
-        :if={@chips != []}
-        class="lui-dt-chips"
-        role="group"
-        aria-label={@active_filters_label || Shared.translate("Active filters")}
-      >
-        <.link
-          :for={chip <- @chips}
-          patch={chip_url(@path, @params, chip.index)}
-          class="lui-dt-chip"
-          aria-label={"Remove filter: #{chip.text}"}
-        >
-          <span>{chip.text}</span>
-          <Icon.icon name="x-mark" />
-        </.link>
-      </div>
+      {if @chips != [] && !@filter_picker, do: active_filters(assigns)}
 
       <div class="lui-dt-spacer"></div>
       {render_slot(@toolbar)}
@@ -570,7 +661,8 @@ defmodule LanternUI.Components.DataTable do
         />
       </div>
 
-      {if @filter != [], do: filters(assigns)}
+      {if @filter != [] && @filter_picker, do: picker(assigns)}
+      {if @filter != [] && !@filter_picker, do: filters(assigns)}
 
       <Tabs.tabs_list
         :if={length(@layouts) > 1}
@@ -601,8 +693,125 @@ defmodule LanternUI.Components.DataTable do
       >
         <Icon.icon name={if @expanded, do: "arrows-pointing-in", else: "arrows-pointing-out"} />
       </Button.button>
+      {if @chips != [] && @filter_picker, do: active_filters(assigns)}
     </div>
     """
+  end
+
+  defp active_filters(assigns) do
+    ~H"""
+    <div
+      class="lui-dt-chips"
+      data-own-line={@filter_picker}
+      role="group"
+      aria-label={@active_filters_label || Shared.translate("Active filters")}
+    >
+      <.link
+        :for={chip <- @chips}
+        patch={chip_url(@path, @params, [chip.index])}
+        class="lui-dt-chip"
+        aria-label={"Remove filter: #{chip.text}"}
+      >
+        <span>{chip.text}</span>
+        <Icon.icon name="x-mark" />
+      </.link>
+      <Button.button
+        :if={@filter_picker}
+        size="sm"
+        variant="ghost"
+        patch={chip_url(@path, @params, Enum.map(@chips, & &1.index))}
+        data-part="clear-filters"
+      >
+        {Shared.translate("Clear all")}
+      </Button.button>
+    </div>
+    """
+  end
+
+  # The filters of `filter_bar`, where every option is a patch.
+  defp picker(assigns) do
+    assigns =
+      assigns
+      |> derive(:choices, [:filter, :params, :search_field, :search_op], &choices/1)
+      |> derive(:pick, [:choices, :path], &pick/1)
+
+    ~H"""
+    <FilterBar.filter_bar
+      id={"#{@id}-filters"}
+      class="lui-dt-picker"
+      on_change={@pick}
+      label={@filters_label}
+      chips={false}
+    >
+      <:filter
+        :for={choice <- @choices}
+        key={choice.key}
+        label={choice.label}
+        options={choice.options}
+        value={choice.value}
+        multiple={choice.multiple}
+      />
+      <:footer :if={@filter_footer != []}>{render_slot(@filter_footer)}</:footer>
+    </FilterBar.filter_bar>
+    """
+  end
+
+  defp choices(%{filter: filters, params: params, search_field: field, search_op: search_op}) do
+    for filter <- filters do
+      if filter[:type] not in [nil, :select],
+        do:
+          raise(
+            ArgumentError,
+            "filter_picker: #{inspect(filter.field)} needs options, not a type"
+          )
+
+      op = if filter[:multiple], do: "in", else: to_string(filter[:op] || "==")
+      key = to_string(filter.field)
+      mine? = &(&1["field"] == key and !search?(&1, field, search_op))
+
+      %{
+        key: key,
+        label: name(filter),
+        options: filter[:options] || [],
+        multiple: filter[:multiple] || false,
+        op: op,
+        value:
+          for(
+            f <- filters_in(params),
+            mine?.(f),
+            op(f) == op,
+            v <- List.wrap(f["value"]),
+            do: to_string(v)
+          ),
+        others: Enum.reject(filters_in(params), mine?)
+      }
+    end
+  end
+
+  # What is on goes off, and with one choice the new one takes its place.
+  defp pick(%{choices: choices, path: path, params: params}) do
+    choices = Map.new(choices, &{&1.key, &1})
+
+    fn key, value ->
+      choice = choices[key]
+
+      left =
+        cond do
+          value in choice.value -> List.delete(choice.value, value)
+          choice.multiple -> choice.value ++ [value]
+          true -> [value]
+        end
+
+      filter = %{
+        "field" => key,
+        "op" => choice.op,
+        "value" => if(choice.multiple, do: left, else: List.first(left))
+      }
+
+      JS.patch(
+        url(path, put_filters(params, choice.others ++ if(left == [], do: [], else: [filter])))
+      )
+    end
   end
 
   defp sort_select(assigns) do
@@ -714,6 +923,9 @@ defmodule LanternUI.Components.DataTable do
           >
             {Shared.translate("Apply filter")}
           </Button.button>
+        </div>
+        <div :if={@filter_footer != []} class="lui-filter-bar-footer">
+          {render_slot(@filter_footer)}
         </div>
       </:content>
     </Popover.popover>
@@ -898,7 +1110,12 @@ defmodule LanternUI.Components.DataTable do
       end)
 
     ~H"""
-    <Popover.popover id={"#{@id}-columns"} class="lui-dt-filterpanel" placement="bottom-end">
+    <Popover.popover
+      id={"#{@id}-columns"}
+      class="lui-dt-filterpanel"
+      container_class="lui-dt-columns"
+      placement="bottom-end"
+    >
       <Button.button type="button">
         <Icon.icon name="view-columns" /> {Shared.translate("Columns")}
       </Button.button>
@@ -923,21 +1140,21 @@ defmodule LanternUI.Components.DataTable do
   # there to act on.
   defp selection_bar(assigns) do
     ~H"""
-    <div :if={@selected > 0 && !@empty?} class="lui-dt-bulkbar">
+    <div :if={@selected > 0 && !@empty? && @view != "board"} class="lui-dt-bulkbar">
       <span class="lui-dt-bulkcount" role="status">{count(
         @selection_label,
         "%{count} selected",
         @selected
       )}</span>
       <button
-        :if={!@all_matching? && @selected < total(@meta)}
+        :if={!@all_matching? && @selected < @selectable && (!@row_selectable || @selectable_count)}
         type="button"
         class="lui-dt-selectall"
         phx-click="select_all_matching"
         phx-value-table={@id}
         phx-target={@target}
       >
-        {count(@select_all_label, "Select all %{count}", total(@meta))}
+        {count(@select_all_label, "Select all %{count}", @selectable)}
       </button>
       <Button.button
         type="button"
@@ -971,11 +1188,19 @@ defmodule LanternUI.Components.DataTable do
   # LiveView compares each `{at, row}` with the last one, and sends a row when it changed or when
   # an assign in it did. So a row reads the caller's attributes and `at`, which holds its marks.
 
+  defp body(%{view: "board"} = assigns) do
+    ~H"""
+    <div class="lui-dt-board">{render_slot(@board)}</div>
+    """
+  end
+
   defp body(%{view: "cards"} = assigns) do
     ~H"""
-    <div class="lui-dt-cards" data-card-layout={@card_layout}>
+    <div class="lui-dt-cards" data-card-layout={@card_layout} data-faded={@faded?}>
+      <.place :for={i <- @places} class="lui-dt-card" i={i} />
       <div
         :for={{label, rows} <- @bands}
+        hidden={@waiting > 0}
         id={@marks && "#{@id}-rows"}
         phx-update={@marks && "stream"}
         class="lui-dt-card-band"
@@ -991,8 +1216,12 @@ defmodule LanternUI.Components.DataTable do
 
   defp body(%{view: "list"} = assigns) do
     ~H"""
+    <div :if={@places != []} class="lui-dt-list" data-faded={@faded?}>
+      <.place :for={i <- @places} class="lui-dt-list-row" i={i} />
+    </div>
     <div
       :for={{_label, rows} <- flat(@bands)}
+      hidden={@waiting > 0}
       id={@marks && "#{@id}-rows"}
       phx-update={@marks && "stream"}
       class="lui-dt-list"
@@ -1005,13 +1234,14 @@ defmodule LanternUI.Components.DataTable do
   defp body(assigns) do
     assigns =
       assigns
-      |> derive(:page, [:rows, :group, :meta | @mark_sources], &page_selected/1)
+      |> derive(:page, [:rows, :group, :selectable | @mark_sources], &page_selected/1)
       |> then(&if &1.row_depth, do: assign(&1, :tree, tree(&1)), else: Map.put(&1, :tree, nil))
 
     ~H"""
     <div
       class="lui-table-wrap"
       data-narrow={narrow(@col, @stacked)}
+      data-faded={@faded?}
       id={@row_depth && "#{@id}-tree"}
       phx-hook={@row_depth && "LanternRowTree"}
     >
@@ -1054,8 +1284,10 @@ defmodule LanternUI.Components.DataTable do
             </th>
           </tr>
         </thead>
+        {if @places != [], do: place_rows(assigns)}
         <tbody
           :for={{label, rows} <- @bands}
+          hidden={@waiting > 0}
           id={@marks && "#{@id}-rows"}
           phx-update={@marks && "stream"}
           class="lui-tbody"
@@ -1073,7 +1305,7 @@ defmodule LanternUI.Components.DataTable do
           </tr>
           {table_rows(assign(assigns, :entries, rows))}
         </tbody>
-        <tbody :if={@placeholder != []} class="lui-tbody" role="rowgroup">
+        <tbody :if={@placeholder != [] && @waiting == 0} class="lui-tbody" role="rowgroup">
           <Table.table_placeholder_row
             :for={row <- @placeholder}
             colspan={width(@col, @row_action, @row_toggle, @checkboxes?)}
@@ -1092,6 +1324,49 @@ defmodule LanternUI.Components.DataTable do
     </div>
     """
   end
+
+  # The shape of rows that are not there. Only `td`s: a screen reader hears `aria-busy`.
+  defp place_rows(assigns) do
+    ~H"""
+    <tbody class="lui-tbody lui-dt-places" aria-hidden="true">
+      <tr :for={i <- @places} class="lui-tr">
+        <td :if={@row_toggle} class="lui-td lui-td-toggle"></td>
+        <td :if={@checkboxes?} class="lui-td lui-td-check"></td>
+        <td
+          :for={{col, j} <- Enum.with_index(@col)}
+          class={["lui-td", col[:numeric] && "lui-td-num", col[:truncate] && "lui-td-truncate"]}
+          data-main={j == @main}
+          data-hide-below={col[:hide_below]}
+          data-hidden={col[:hidden]}
+        >
+          <div>
+            <Skeleton.skeleton variant="text" style={"width: #{bar(i, j)}"} />
+            <Skeleton.skeleton
+              :if={j == @main && @second_line != []}
+              variant="text"
+              style={"width: #{bar(i + 2, j)}"}
+            />
+          </div>
+        </td>
+        <td :if={@row_action != []} class="lui-td lui-td-actions"></td>
+      </tr>
+    </tbody>
+    """
+  end
+
+  attr(:class, :string, required: true)
+  attr(:i, :integer, required: true)
+
+  defp place(assigns) do
+    ~H"""
+    <div class={[@class, "lui-dt-places"]} aria-hidden="true">
+      <Skeleton.skeleton variant="text" style={"width: #{bar(@i, 0)}"} />
+    </div>
+    """
+  end
+
+  # Not all the same length, and the same at every render.
+  defp bar(i, j), do: "#{45 + rem(i * 17 + j * 11, 40)}%"
 
   defp table_rows(assigns) do
     ~H"""
@@ -1127,6 +1402,7 @@ defmodule LanternUI.Components.DataTable do
         </td>
         <td :if={@checkboxes?} class="lui-td lui-td-check" role="cell">
           <.row_check
+            :if={mark(at, row, @marks).selectable?}
             checked={mark(at, row, @marks).selected?}
             row={id(row, @row_id)}
             table={@id}
@@ -1159,9 +1435,9 @@ defmodule LanternUI.Components.DataTable do
             node={@tree[id(row, @row_id)]}
           >
             {render_slot(col, row)}
-            <.stacked stacked={@stacked} row={row} />
+            <.more_lines second={@second_line} stacked={@stacked} row={row} />
           </.tree_cell>
-          <.stacked :if={i == @main && !@tree} stacked={@stacked} row={row} /><.row_link
+          <.more_lines :if={i == @main && !@tree} second={@second_line} stacked={@stacked} row={row} /><.row_link
             :if={i == @main && link(row, @row_navigate, @row_patch)}
             navigate={call(@row_navigate, row)}
             patch={call(@row_patch, row)}
@@ -1175,7 +1451,7 @@ defmodule LanternUI.Components.DataTable do
       <tr
         :if={@row_toggle && @row_detail != [] && call(@row_expanded, row)}
         id={"#{@id}-row-#{id(row, @row_id)}-detail"}
-        class="lui-tr"
+        class="lui-tr lui-tr-detail"
         role="row"
       >
         <td
@@ -1207,7 +1483,7 @@ defmodule LanternUI.Components.DataTable do
       tabindex={tabindex(row, @row_navigate, @row_patch, @row_click)}
     >
       <.row_check
-        :if={@checkboxes?}
+        :if={@checkboxes? && mark(at, row, @marks).selectable?}
         checked={mark(at, row, @marks).selected?}
         row={id(row, @row_id)}
         table={@id}
@@ -1247,7 +1523,7 @@ defmodule LanternUI.Components.DataTable do
       tabindex={command(row, @row_navigate, @row_patch, @row_click) && "0"}
     >
       <.row_check
-        :if={@checkboxes?}
+        :if={@checkboxes? && mark(at, row, @marks).selectable?}
         checked={mark(at, row, @marks).selected?}
         row={id(row, @row_id)}
         table={@id}
@@ -1269,8 +1545,9 @@ defmodule LanternUI.Components.DataTable do
     """
   end
 
-  defp stacked(assigns) do
+  defp more_lines(assigns) do
     ~H"""
+    <div :if={@second != []} class="lui-dt-second">{render_slot(@second, @row)}</div>
     <div :if={@stacked != []} class="lui-dt-stacked">{render_slot(@stacked, @row)}</div>
     """
   end
@@ -1409,19 +1686,23 @@ defmodule LanternUI.Components.DataTable do
 
   # At most two, so that one click is enough to switch.
   defp layouts(assigns) do
-    slots =
-      case {assigns.list_item != [], assigns.card != [], assigns.col != []} do
-        {true, true, _} -> ["list", "cards"]
-        {true, false, true} -> ["list", "table"]
-        {false, true, true} -> ["table", "cards"]
-        {true, false, false} -> ["list"]
-        {false, true, false} -> ["cards"]
-        _ -> ["table"]
-      end
+    slots = slots(assigns)
+    slots = if assigns.board == [], do: slots, else: [hd(slots), "board"]
 
     case assigns.views && Enum.filter(slots, &(&1 in Enum.map(assigns.views, fn v -> "#{v}" end))) do
       [_ | _] = allowed -> allowed
       _ -> slots
+    end
+  end
+
+  defp slots(assigns) do
+    case {assigns.list_item != [], assigns.card != [], assigns.col != []} do
+      {true, true, _} -> ["list", "cards"]
+      {true, false, true} -> ["list", "table"]
+      {false, true, true} -> ["table", "cards"]
+      {true, false, false} -> ["list"]
+      {false, true, false} -> ["cards"]
+      _ -> ["table"]
     end
   end
 
@@ -1441,7 +1722,11 @@ defmodule LanternUI.Components.DataTable do
   defp entries(rows, assigns), do: Enum.map(rows, &{marks(&1, assigns), &1})
 
   defp marks(row, assigns),
-    do: %{selected?: selected?(row, assigns), current?: current?(row, assigns)}
+    do: %{
+      selected?: selected?(row, assigns),
+      current?: current?(row, assigns),
+      selectable?: selectable?(row, assigns)
+    }
 
   defp mark(%{} = marks, _row, _assigns), do: marks
   defp mark(_dom_id, row, assigns), do: marks(row, assigns)
@@ -1451,8 +1736,21 @@ defmodule LanternUI.Components.DataTable do
 
   defp stream?(%{group: group, rows: rows}), do: is_nil(group) and is_struct(rows, LiveStream)
 
+  # Rows that are on their way are not none, and a board says itself that it has none.
+  defp empty?(%{waiting: waiting}) when waiting > 0, do: false
+  defp empty?(%{view: "board"}), do: false
   defp empty?(%{bands: [{nil, %LiveStream{}}], meta: meta}), do: total(meta) == 0
   defp empty?(%{bands: bands}), do: bands == [{nil, []}]
+
+  defp waiting(%{loading: true}), do: 8
+  defp waiting(%{loading: count}), do: count || 0
+
+  defp faded?(%{empty?: empty?, empty_rows: rows?, params: params}),
+    do: empty? and rows? and filters_in(params) == []
+
+  # The numbers of the rows to hold a place for.
+  defp places(%{faded?: true}), do: Enum.to_list(1..5)
+  defp places(%{waiting: waiting}), do: Enum.to_list(1..waiting//1)
 
   defp checkboxes?(%{show_checkboxes: nil, bulk_action: actions}), do: actions != []
   defp checkboxes?(%{show_checkboxes: show?}), do: show?
@@ -1494,20 +1792,29 @@ defmodule LanternUI.Components.DataTable do
   defp current?(_row, %{current_id: nil}), do: false
   defp current?(row, a), do: to_string(id(row, a.row_id)) == to_string(a.current_id)
 
-  defp selected?(row, %{all_matching?: true} = a), do: id(row, a.row_id) not in a.excluded_ids
+  defp selectable?(_row, %{row_selectable: nil}), do: true
+  defp selectable?(row, %{row_selectable: fun}), do: !!fun.(row)
+
+  defp selected?(row, %{all_matching?: true} = a),
+    do: selectable?(row, a) and id(row, a.row_id) not in a.excluded_ids
+
   defp selected?(row, a), do: id(row, a.row_id) in a.selected_ids
 
   # `:all`, `:some` or `:none` of the rows on this page.
   defp page_selected(%{marks: %{}, selected: selected} = assigns) do
     cond do
       selected == 0 -> :none
-      selected == total(assigns.meta) -> :all
+      selected == assigns.selectable -> :all
       true -> :some
     end
   end
 
   defp page_selected(%{bands: bands}) do
-    marks = for {_label, rows} <- bands, {at, _row} <- rows, uniq: true, do: at.selected?
+    marks =
+      for {_label, rows} <- bands,
+          {%{selectable?: true} = at, _row} <- rows,
+          uniq: true,
+          do: at.selected?
 
     case marks do
       [true] -> :all
@@ -1517,7 +1824,7 @@ defmodule LanternUI.Components.DataTable do
   end
 
   defp selected_count(%{all_matching?: true} = a),
-    do: max(total(a.meta) - Enum.count(a.excluded_ids), 0)
+    do: max(a.selectable - Enum.count(a.excluded_ids), 0)
 
   defp selected_count(%{selected_ids: selected}), do: Enum.count(selected)
 
@@ -1691,13 +1998,21 @@ defmodule LanternUI.Components.DataTable do
 
   defp option_label(slot, value) do
     Enum.find_value(slot[:options] || [], to_string(value), fn option ->
-      {label, option} = if is_tuple(option), do: option, else: {option, option}
+      {label, option} =
+        case option do
+          %{label: label, value: value} -> {label, value}
+          {label, value} -> {label, value}
+          value -> {value, value}
+        end
+
       if to_string(option) == to_string(value), do: to_string(label)
     end)
   end
 
-  defp chip_url(path, params, index),
-    do: url(path, put_filters(params, List.delete_at(filters_in(params), index)))
+  defp chip_url(path, params, indexes) do
+    left = for {filter, i} <- Enum.with_index(filters_in(params)), i not in indexes, do: filter
+    url(path, put_filters(params, left))
+  end
 
   # The tabs own the fields that any of them filters on. The search and the other filters stay:
   # it is the same question, one tab over.

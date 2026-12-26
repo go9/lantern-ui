@@ -2,7 +2,8 @@ defmodule LanternUI.Components.FilterBar do
   @moduledoc """
   `filter_bar/1` shows a chip for every filter that is on, and one button that adds more.
 
-  For the filters of a `data_table/1` use its `:filter` slot, and for a few states with a count
+  For the filters of a `data_table/1` use its `:filter` slot, which with `filter_picker` looks like this
+  one, and for a few states with a count
   `tabs_list/1` or `funnel_line/1`.
   """
   use Phoenix.Component
@@ -42,15 +43,20 @@ defmodule LanternUI.Components.FilterBar do
         />
         <:icon :let={option} key="label"><.avatar initials={option.label} size="xs" /></:icon>
       </.filter_bar>
+
+  With `chips={false}` only the button is left, for a page that shows elsewhere what is on. The
+  `:footer` is below the list of filters, for a switch that belongs to the view.
   """
   attr(:id, :string, default: nil, doc: "DOM id. Generated when left out.")
 
   attr(:on_change, :any,
     required: true,
-    doc: "Event or `JS` command. It gets `key` and `value`."
+    doc:
+      "Event or `JS` command. It gets `key` and `value`. Or a function from both to a `JS` command."
   )
 
   attr(:label, :string, default: nil, doc: "The text of the button. \"Filter\" without it.")
+  attr(:chips, :boolean, default: true, doc: "A chip for every filter that is on.")
   attr(:class, :any, default: nil, doc: "Extra classes.")
   attr(:rest, :global, doc: "HTML attributes. `phx-target` is where `on_change` goes.")
 
@@ -74,9 +80,12 @@ defmodule LanternUI.Components.FilterBar do
     attr(:key, :string, required: true, doc: "The filter.")
   end
 
+  slot(:footer, doc: "Below the list of filters, such as a `switch` for how the rows look.")
+
   def filter_bar(assigns) do
     assigns =
       assigns
+      |> Shared.put_defaults(__MODULE__, :filter_bar)
       |> Shared.put_id(assigns.id, "filter-bar")
       |> assign(:filter, Enum.map(assigns.filter, &filter/1))
 
@@ -87,14 +96,14 @@ defmodule LanternUI.Components.FilterBar do
       phx-hook="LanternFilterBar"
       {@rest}
     >
-      <span :for={filter <- @filter} :if={filter.chosen != ""} class="lui-filter-bar-chip">
+      <span :for={filter <- @filter} :if={@chips && filter.chosen != ""} class="lui-filter-bar-chip">
         <span>{filter.label}</span>
         <b>{filter.chosen}</b>
         <button
           type="button"
           data-part="remove"
           aria-label={Shared.translate("Remove filter: %{label}", label: filter.label)}
-          phx-click={@on_change}
+          phx-click={change(@on_change, filter.key, "")}
           phx-target={@rest[:"phx-target"]}
           phx-value-key={filter.key}
           value=""
@@ -166,7 +175,7 @@ defmodule LanternUI.Components.FilterBar do
                 hidden
                 data-of={filter.key}
                 data-close={!filter[:multiple]}
-                phx-click={@on_change}
+                phx-click={change(@on_change, filter.key, option.value)}
                 phx-target={@rest[:"phx-target"]}
                 phx-value-key={filter.key}
                 value={option.value}
@@ -183,11 +192,15 @@ defmodule LanternUI.Components.FilterBar do
           <p class="lui-command-empty" data-part="empty" role="status" hidden>
             {Shared.translate("No results")}
           </p>
+          <div :if={@footer != []} class="lui-filter-bar-footer">{render_slot(@footer)}</div>
         </:content>
       </.popover>
     </div>
     """
   end
+
+  defp change(fun, key, value) when is_function(fun, 2), do: fun.(key, value)
+  defp change(event, _key, _value), do: event
 
   # A value that no option has still filters the page, so its chip shows the value.
   defp filter(%{options: options} = filter) do

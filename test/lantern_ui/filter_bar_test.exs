@@ -100,4 +100,23 @@ defmodule LanternUI.FilterBarTest do
     # Typing in it is no change of a form around the bar.
     assert Floki.attribute(doc, "input", "form") == [""]
   end
+
+  test "only the button, with a foot, and a function that makes the command of each option" do
+    import Phoenix.Component
+    import LanternUI.Components.FilterBar
+    assigns = %{pick: fn key, value -> Phoenix.LiveView.JS.patch("/#{key}/#{value}") end}
+
+    html =
+      rendered_to_string(~H"""
+      <.filter_bar id="f" on_change={@pick} chips={false}>
+        <:filter key="a" label="A" options={["x"]} value="x" />
+        <:footer>Foot</:footer>
+      </.filter_bar>
+      """)
+
+    doc = Floki.parse_document!(html)
+    assert Floki.find(doc, ".lui-filter-bar-chip") == []
+    assert doc |> Floki.find(".lui-filter-bar-footer") |> Floki.text() == "Foot"
+    assert Floki.attribute(doc, "#f-a-x", "phx-click") |> hd() =~ "/a/x"
+  end
 end

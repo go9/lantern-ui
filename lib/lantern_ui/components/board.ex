@@ -31,6 +31,9 @@ defmodule LanternUI.Components.Board do
   nothing. Check every move, because it comes from the browser.
 
   The board is as high as its place. In a place with a height of its own each column scrolls.
+
+  `flush` takes the frames of the columns away, for a board that is the page. As the `:board` of a
+  `data_table/1` it is another view of its rows.
   """
   attr(:id, :string, required: true, doc: "DOM id.")
   attr(:label, :string, required: true, doc: "Name for screen readers.")
@@ -42,6 +45,7 @@ defmodule LanternUI.Components.Board do
   )
 
   attr(:start, :string, default: nil, doc: "Key of the column that a phone shows first.")
+  attr(:flush, :boolean, default: false, doc: "No border and no fill around the columns.")
   attr(:class, :any, default: nil, doc: "Extra classes.")
 
   attr(:rest, :global,
@@ -62,6 +66,7 @@ defmodule LanternUI.Components.Board do
       role="region"
       aria-label={@label}
       phx-hook="LanternBoard"
+      data-flush={@flush}
       data-start={@start}
       {@rest}
     >

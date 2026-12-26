@@ -29,13 +29,21 @@ defmodule LanternUI.Components.Alert do
         The address is not complete.
         <:actions><.button size="sm">Change the address</.button></:actions>
       </.alert>
+
+  `variant="quiet"` is a light fill without a border, for the one line above a list that says what
+  waits and has the button for it:
+
+      <.alert variant="quiet" color="info">
+        <b>Two orders wait for you.</b> The oldest is from Monday.
+        <:actions><.button size="sm" variant="solid">Open the oldest</.button></:actions>
+      </.alert>
   """
   attr(:id, :string, default: nil, doc: "Element id. Generated when omitted.")
 
   attr(:variant, :string,
     default: "soft",
-    values: ~w(soft edge),
-    doc: "A tinted box, or a card with a colored edge."
+    values: ~w(soft quiet edge),
+    doc: "A tinted box, a lighter one without a border, or a card with a colored edge."
   )
 
   attr(:title, :string, default: nil, doc: "The message in a few words.")
@@ -111,7 +119,7 @@ defmodule LanternUI.Components.Alert do
       role={@role || if(@color == "danger", do: "alert", else: "status")}
       class={Class.merge(["lui-alert", @class])}
       data-color={@color}
-      data-variant={@variant == "edge" && "edge"}
+      data-variant={@variant in ~w(quiet edge) && @variant}
       data-tone-slots={@tone_slots || nil}
       {@rest}
     >

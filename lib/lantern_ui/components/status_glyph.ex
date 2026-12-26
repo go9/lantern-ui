@@ -19,6 +19,11 @@ defmodule LanternUI.Components.StatusGlyph do
 
       <.status_glyph status={@job.status} /> {@job.words}
 
+  In a long table a column of colors is loud. `muted` draws every status in grey, and the shape
+  says which it is:
+
+      <.status_glyph status="done" muted /> Done
+
   Without a `label` a screen reader skips it, so put the status in words next to it.
   """
   attr(:status, :string,
@@ -26,6 +31,8 @@ defmodule LanternUI.Components.StatusGlyph do
     values: ~w(backlog todo in_progress working waiting done failed cancelled),
     doc: "What to draw. Any other status is drawn as `todo`."
   )
+
+  attr(:muted, :boolean, default: false, doc: "Grey, whatever the status is.")
 
   attr(:size, :string, default: "md", values: ~w(sm md lg), doc: "12, 14 or 16px.")
   attr(:label, :string, default: nil, doc: "Name for screen readers, when no text says it.")
@@ -46,6 +53,7 @@ defmodule LanternUI.Components.StatusGlyph do
       stroke-linecap="round"
       stroke-linejoin="round"
       data-value={@status}
+      data-muted={@muted}
       data-size={@size}
       role={@label && "img"}
       aria-label={@label}

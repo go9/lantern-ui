@@ -134,4 +134,12 @@ defmodule LanternUI.BoardTest do
     assert [{"span", _, []}] = Floki.find(doc, "[data-part=count]")
     refute Floki.text(doc) =~ "Card"
   end
+
+  test "flush marks the board for the style sheet" do
+    assigns = %{}
+    flush = ~H|<.board id="o" label="Orders" on_drop="move" flush>Columns</.board>|
+    framed = ~H|<.board id="o" label="Orders" on_drop="move">Columns</.board>|
+    assert rendered_to_string(flush) =~ "data-flush"
+    refute rendered_to_string(framed) =~ "data-flush"
+  end
 end
