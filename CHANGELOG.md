@@ -9,6 +9,7 @@ All notable changes to this project are documented here. The format follows
 On Hex, 0.13.0 follows 0.10.0. The sections 0.10.1, 0.11.0 and 0.12.0 below were never published.
 
 ### Added
+- `settings_page`: `nav_headings="strong"` shows the group headings of `:nav` heavier and in the text color, so an app no longer restyles them.
 - `button`: `saved` lets a button that saves say so itself: a ring when it takes longer, then a check mark and "Saved" for two seconds. `settings_form` uses it.
 - `input`: `type="code"` has six boxes for a code from an app or a message. It is one field, so pasting and the phone's suggestion work, and the last digit sends the form.
 - `prose`: `<ol data-steps>` shows the numbers of instructions in circles on a line.

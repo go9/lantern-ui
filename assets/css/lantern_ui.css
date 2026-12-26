@@ -5372,6 +5372,7 @@ a.lui-tree-label::after { content: ""; position: absolute; inset: 0; }
 .lui-settings-nav-item > .lui-icon { flex: none; color: var(--lantern-fg-muted); }
 .lui-settings-nav-group { padding: var(--lantern-space-md) var(--lantern-space-md) 0.25rem; font-size: var(--lantern-text-xs); font-weight: var(--lui-weight-strong, 550); color: var(--lantern-fg-muted); }
 .lui-settings-nav-group:first-child { padding-top: 0; }
+.lui-settings-page[data-nav-headings="strong"] .lui-settings-nav-group { font-weight: 600; color: var(--lantern-fg); }
 .lui-settings-nav-select { display: none; }
 @media (max-width: 48rem) {
   .lui-settings-nav:has(+ .lui-settings-nav-select) { display: none; }
