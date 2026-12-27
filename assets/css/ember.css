@@ -212,9 +212,9 @@
   /* On a phone the search, the filter and the two marks share a line: the filter is its icon. */
   @media (max-width: 40rem) {
     .lui-datatable[data-simple-phone] > .lui-dt-chromerow {
-      > .lui-dt-search { flex: 1 0 8rem; }
+      .lui-dt-search { flex: 1 0 8rem; }
       .lui-tabs-list[data-variant="segmented"] { height: auto; }
-      .lui-filter-bar .lui-popover > .lui-btn, .lui-filter-bar .lui-btn:has(> svg:first-child) { gap: 0; padding-inline: 0; font-size: 0; }
+      .lui-filter-bar .lui-popover > .lui-btn, .lui-filter-bar .lui-btn:has(> svg:first-child) { gap: 0; min-width: var(--lui-control-md-h); padding-inline: 0; font-size: 0; }
     }
   }
 

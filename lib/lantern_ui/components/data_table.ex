@@ -163,6 +163,12 @@ defmodule LanternUI.Components.DataTable do
         "Empty bands are left out, and one band alone has no label."
   )
 
+  attr(:label_lone_group, :boolean,
+    default: false,
+    doc:
+      "One band alone has its label too: on this page all rows are in it, on the next they are not."
+  )
+
   attr(:meta, :map, required: true, doc: "The `Flop.Meta` of the rows, or a map like it.")
   attr(:path, :string, required: true, doc: "Path that sorting, filtering and paging patch.")
 
@@ -295,6 +301,13 @@ defmodule LanternUI.Components.DataTable do
   attr(:filters_label, :string,
     default: nil,
     doc: "Text of the filter button. Without it: `Filters`."
+  )
+
+  attr(:filters_variant, :string,
+    default: "ghost",
+    values: ~w(ghost outline),
+    doc:
+      "Look of the filter button of `filter_picker`. `outline` puts a line around it, as `Columns` has."
   )
 
   attr(:quick_filters_label, :string,
@@ -462,6 +475,11 @@ defmodule LanternUI.Components.DataTable do
     attr(:searchable, :boolean, doc: "A search box in the choices.")
   end
 
+  slot :filter_icon,
+    doc: "In front of the choices of one filter, with `filter_picker`. `:let` is the choice." do
+    attr(:field, :atom, required: true, doc: "The filter.")
+  end
+
   slot(:filter_footer, doc: "At the foot of the filter panel, for a switch such as two lines.")
   slot(:toolbar, doc: "More controls in the toolbar.")
   slot(:header_action, doc: "Buttons next to the title.")
@@ -499,7 +517,7 @@ defmodule LanternUI.Components.DataTable do
       |> derive(:layouts, [:views, :list_item, :card, :col, :board], &layouts/1)
       |> derive(:view, [:active_view, :layouts], &view/1)
       |> derive(:main, [:col, :column_settings], &main/1)
-      |> derive(:bands, [:rows, :group | @mark_sources], &bands/1)
+      |> derive(:bands, [:rows, :group, :label_lone_group | @mark_sources], &bands/1)
       # Never marked as changed: only the rows of a stream read it, and each is rendered once.
       |> then(&Map.put(&1, :marks, stream?(&1) && Map.take(&1, @mark_sources)))
       |> derive(:waiting, [:loading], &waiting/1)
@@ -674,60 +692,63 @@ defmodule LanternUI.Components.DataTable do
       />
 
       <div class="lui-dt-spacer"></div>
-      {render_slot(@toolbar)}
-      {if sort_select?(assigns), do: sort_select(assigns)}
+      <%!-- Beside many quick filters they go to the next line together. --%>
+      <div class="lui-dt-tools">
+        {render_slot(@toolbar)}
+        {if sort_select?(assigns), do: sort_select(assigns)}
 
-      <div :if={@search_field} class="lui-dt-search">
-        <Icon.icon name="magnifying-glass" />
-        <input
-          type="text"
-          placeholder={@search_placeholder || Shared.translate("Search…")}
-          value={search_value(@params, @search_field, @search_op)}
-          form=""
-          data-part="search"
-          data-field={@search_field}
-          data-op={@search_op}
-          aria-label={@search_placeholder || Shared.translate("Search…")}
-        />
-      </div>
-
-      {if @filter != [], do: if(@filter_picker, do: picker(assigns), else: filters(assigns))}
-
-      <Tabs.tabs_list
-        :if={length(@layouts) > 1}
-        id={"#{@id}-layout"}
-        active_tab={@view}
-        role="radiogroup"
-        aria-label={Shared.translate("Layout")}
-        class="lui-dt-layout"
-      >
-        <:tab
-          :for={layout <- @layouts}
-          name={layout}
-          patch={url(@path, Map.put(@params, "view", layout))}
-        >
-          <%!-- A theme may show the marks and keep the words for screen readers. --%>
-          <Icon.icon
-            :if={@layouts == ["table", "board"]}
-            name={if layout == "table", do: "list-bullet", else: "squares-2x2"}
+        <div :if={@search_field} class="lui-dt-search">
+          <Icon.icon name="magnifying-glass" />
+          <input
+            type="text"
+            placeholder={@search_placeholder || Shared.translate("Search…")}
+            value={search_value(@params, @search_field, @search_op)}
+            form=""
+            data-part="search"
+            data-field={@search_field}
+            data-op={@search_op}
+            aria-label={@search_placeholder || Shared.translate("Search…")}
           />
-          <span>{Shared.translate(if layout == "cards", do: "Grid", else: String.capitalize(layout))}</span>
-        </:tab>
-      </Tabs.tabs_list>
+        </div>
 
-      {if columns?(assigns), do: columns(assigns)}
+        {if @filter != [], do: if(@filter_picker, do: picker(assigns), else: filters(assigns))}
 
-      <Button.button
-        :if={@expandable}
-        size="icon"
-        variant="ghost"
-        label={Shared.translate(if @expanded, do: "Exit expand", else: "Expand table")}
-        kbd={if @expanded, do: "Esc", else: "⇧E"}
-        patch={expand_url(@path, @params, @expanded)}
-        data-part="expand"
-      >
-        <Icon.icon name={if @expanded, do: "arrows-pointing-in", else: "arrows-pointing-out"} />
-      </Button.button>
+        <Tabs.tabs_list
+          :if={length(@layouts) > 1}
+          id={"#{@id}-layout"}
+          active_tab={@view}
+          role="radiogroup"
+          aria-label={Shared.translate("Layout")}
+          class="lui-dt-layout"
+        >
+          <:tab
+            :for={layout <- @layouts}
+            name={layout}
+            patch={url(@path, Map.put(@params, "view", layout))}
+          >
+            <%!-- A theme may show the marks and keep the words for screen readers. --%>
+            <Icon.icon
+              :if={@layouts == ["table", "board"]}
+              name={if layout == "table", do: "list-bullet", else: "squares-2x2"}
+            />
+            <span>{Shared.translate(if layout == "cards", do: "Grid", else: String.capitalize(layout))}</span>
+          </:tab>
+        </Tabs.tabs_list>
+
+        {if columns?(assigns), do: columns(assigns)}
+
+        <Button.button
+          :if={@expandable}
+          size="icon"
+          variant="ghost"
+          label={Shared.translate(if @expanded, do: "Exit expand", else: "Expand table")}
+          kbd={if @expanded, do: "Esc", else: "⇧E"}
+          patch={expand_url(@path, @params, @expanded)}
+          data-part="expand"
+        >
+          <Icon.icon name={if @expanded, do: "arrows-pointing-in", else: "arrows-pointing-out"} />
+        </Button.button>
+      </div>
       <.active_filters
         :if={@chips != [] && @filter_picker}
         chips={@chips}
@@ -784,6 +805,7 @@ defmodule LanternUI.Components.DataTable do
       class="lui-dt-picker"
       on_change={@pick}
       label={@filters_label}
+      variant={@filters_variant}
       chips={false}
     >
       <:filter
@@ -794,6 +816,9 @@ defmodule LanternUI.Components.DataTable do
         value={choice.value}
         multiple={choice.multiple}
       />
+      <:icon :let={option} :for={icon <- @filter_icon} key={to_string(icon.field)}>
+        {render_slot(icon, option)}
+      </:icon>
       <:footer :if={@filter_footer != []}>{render_slot(@filter_footer)}</:footer>
     </FilterBar.filter_bar>
     """
@@ -1773,8 +1798,9 @@ defmodule LanternUI.Components.DataTable do
 
   defp bands(%{group: groups} = assigns) do
     case Enum.reject(groups, fn {_label, rows} -> rows == [] end) do
-      [_, _ | _] = many -> for {label, rows} <- many, do: {label, entries(rows, assigns)}
-      rest -> [{nil, rest |> Enum.flat_map(&elem(&1, 1)) |> entries(assigns)}]
+      [] -> [{nil, []}]
+      [{_label, rows}] when not assigns.label_lone_group -> [{nil, entries(rows, assigns)}]
+      bands -> for {label, rows} <- bands, do: {label, entries(rows, assigns)}
     end
   end
 
