@@ -102,7 +102,8 @@ defmodule LanternUI.Components.SecretDialog do
         You will not see it again.
       </.inline_secret>
 
-  It stays until people press its button, and then runs `on_close`.
+  It stays until people press its button, and then runs `on_close`. In a modal or a sheet it also
+  goes, for good, when that closes.
   """
   attr(:id, :string, required: true, doc: "DOM id. `LanternUI.show_secret` opens it by this id.")
   attr(:title, :string, required: true, doc: "What it is.")

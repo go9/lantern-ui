@@ -34,10 +34,18 @@ export const LanternSecretDialog = {
       })
     this.closing = new MutationObserver(() => root.hidden && (box.textContent = ""))
     this.closing.observe(root, { attributeFilter: ["hidden"] })
+    // A window around it that closes takes it away. One that was closed already may still open.
+    this.around = new MutationObserver((changes) => {
+      if (changes.some(({ target, oldValue }) => oldValue === null && target.hidden)) root.hidden = true
+    })
+    const windows = '[phx-hook="LanternModal"], [phx-hook="LanternSheet"]'
+    for (let el = inline && root.closest(windows); el; el = el.parentElement?.closest(windows))
+      this.around.observe(el, { attributeFilter: ["hidden"], attributeOldValue: true })
   },
 
   destroyed() {
     clearTimeout(this.timer)
     this.closing.disconnect()
+    this.around.disconnect()
   },
 }
