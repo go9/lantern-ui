@@ -35,7 +35,7 @@ for (const [i, name] of ["light", "dark"].entries()) {
 
   test(`ember ${name}: marks and the ring of the focus`, () => {
     for (const on of ["surface", "surface-raised"])
-      for (const mark of ["success-fill", "danger-fill", "info", "ring"]) reaches(3, mark, on)
+      for (const mark of ["success-fill", "warning-fill", "danger-fill", "info", "ring"]) reaches(3, mark, on)
   })
 }
 
@@ -43,7 +43,7 @@ test("every rule is for the theme only", () => {
   const rules = css.replace(/\/\*[\s\S]*?\*\//g, "")
   let depth = 0
   for (const line of rules.split("\n")) {
-    if (depth === 0 && line.trim() && !/^(@|\}|\[data-lantern-theme="ember"\]|\.dark\[data-lantern-theme="ember"\]|\.lui-app:is\(\[data-lantern-theme="ember"\])/.test(line)) assert.fail(line)
+    if (depth === 0 && line.trim() && !/^(@|\}|\[data-lantern-theme="ember"\]|\.lui-app:is\(\[data-lantern-theme="ember"\])/.test(line)) assert.fail(line)
     depth += line.split("{").length - line.split("}").length
     if (line.startsWith("@layer components {")) depth = 0
   }

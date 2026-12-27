@@ -42,7 +42,7 @@
   --lui-danger-line: light-dark(oklch(0.85 0.08 22), oklch(0.44 0.09 22));
   /* Bars and dots are brighter than words. */
   --lui-success-fill: light-dark(oklch(0.56 0.14 152), oklch(0.76 0.14 155));
-  --lui-warning-fill: light-dark(oklch(0.68 0.16 58), oklch(0.8 0.14 72));
+  --lui-warning-fill: light-dark(oklch(0.64 0.16 58), oklch(0.8 0.14 72));
   --lui-danger-fill: light-dark(oklch(0.58 0.21 25), oklch(0.7 0.18 22));
 
   --lantern-radius-sm: 0.5rem;
@@ -100,7 +100,7 @@
   --lui-agent-hover-strong: var(--lantern-accent-soft);
 }
 [data-lantern-theme="ember"] { --lui-glow: 40%; color: var(--lantern-fg); font-family: var(--lantern-font); }
-.dark[data-lantern-theme="ember"], [data-lantern-theme="ember"] .dark { --lui-glow: 22%; }
+[data-lantern-theme="ember"]:is(.dark, .dark *), [data-lantern-theme="ember"] .dark { --lui-glow: 22%; }
 @media (prefers-reduced-motion: reduce) { [data-lantern-theme="ember"] { --lui-press: none; } }
 
 @layer components {
@@ -183,8 +183,9 @@
   .lui-switch-track { background: var(--lantern-border-strong); }
   /* What is on is nearly white in the dark, so its check and its knob are dark. */
   .lui-switch-input:checked ~ .lui-switch-track .lui-switch-thumb { background: var(--lantern-accent-fg); }
-  &.dark .lui-checkbox:checked, .dark .lui-checkbox:checked {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M3.5 8.5l3 3 6-7' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  .lui-checkbox:checked:not(:indeterminate) {
+    background-image: none;
+    &::before { content: ""; display: block; height: 100%; background: var(--lantern-accent-fg); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M3.5 8.5l3 3 6-7' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 0.75rem no-repeat; }
   }
 
   @media (max-width: 40rem) { .lui-table { --lui-table-cell-px: 0.5rem; } }
