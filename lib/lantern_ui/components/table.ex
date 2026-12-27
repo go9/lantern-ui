@@ -73,7 +73,7 @@ defmodule LanternUI.Components.Table do
     default: nil,
     values: [nil, "stack", "scroll"],
     doc:
-      "In a frame below 34rem: `stack` puts the cells of a row below each other, `scroll` keeps the " <>
+      "In a frame below 32rem: `stack` puts the cells of a row below each other, `scroll` keeps the " <>
         "columns and scrolls sideways. Default: `stack`, and `scroll` with `sticky`."
   )
 

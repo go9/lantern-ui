@@ -240,7 +240,7 @@ What changed without a new attribute:
 
 Three defaults changed:
 
-- In a frame below 34rem the cells of a row stand below each other instead of scrolling sideways,
+- In a frame below 32rem the cells of a row stand below each other instead of scrolling sideways,
   `table` too. Give a number a `label`, mark the buttons with `actions`, and leave out what a phone
   does not need with `hide_below="sm"`. `narrow="scroll"` keeps the columns of a `table`; a
   `data_table` with `hide_below` or `:stacked` stays as it was.

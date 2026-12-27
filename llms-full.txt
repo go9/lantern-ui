@@ -1085,6 +1085,7 @@ Lines, areas, bars or points, for one series or several.
 - `glyphs` (:boolean, default false) — Put a dot on every point of a line.
 - `grid` (:boolean, default true) — Show the grid lines.
 - `height` (:integer, default 240) — Height of the plot in pixels, without the labels.
+- `highlight` (:any) — The `x` whose bar has the main color, such as today.
 - `id` (:string) — Generated when left out.
 - `on_hover` (:string) — Event when a reader rests on an `x`.
 - `on_select` (:string) — Event for a click, a tap or Enter on an `x`.
@@ -2479,7 +2480,7 @@ The name of a host, in a small `badge/1`.
 An icon as big as the text around it, in the text's color.
 
 - `class` (:any) — Extra classes.
-- `name` (:string, required, values: adjustments-horizontal, arrow-down, arrow-down-tray, arrow-path, arrow-right, arrow-trending-up, arrow-turn-down-right, arrow-up, arrow-up-right, arrow-up-tray, arrows-pointing-in, arrows-pointing-out, bars-3, bars-3-bottom-left, bookmark, calendar, calendar-days, chart-bar, check, check-circle, chevron-down, chevron-left, chevron-right, chevron-up, chevron-up-down, circle-stack, clock, cloud, code-bracket, command-line, cursor-arrow-rays, document, ellipsis-horizontal, ellipsis-vertical, exclamation-circle, exclamation-triangle, eye, eye-slash, face-smile, folder, folder-open, funnel, globe-alt, hand-thumb-down, hand-thumb-up, inbox, information-circle, lock-closed, magnifying-glass, map-pin, minus, pause, pencil-square, photo, play, plus, presentation-chart-line, printer, question-mark-circle, scissors, sparkles, square-2-stack, squares-2x2, trash, user, view-columns, window, x-mark) — One of the names above.
+- `name` (:string, required, values: adjustments-horizontal, arrow-down, arrow-down-tray, arrow-path, arrow-right, arrow-trending-up, arrow-turn-down-right, arrow-up, arrow-up-right, arrow-up-tray, arrows-pointing-in, arrows-pointing-out, bars-3, bars-3-bottom-left, bookmark, calendar, calendar-days, chart-bar, check, check-circle, chevron-down, chevron-left, chevron-right, chevron-up, chevron-up-down, circle-stack, clock, cloud, code-bracket, command-line, cursor-arrow-rays, document, ellipsis-horizontal, ellipsis-vertical, exclamation-circle, exclamation-triangle, eye, eye-slash, face-smile, folder, folder-open, funnel, globe-alt, hand-thumb-down, hand-thumb-up, inbox, information-circle, list-bullet, lock-closed, magnifying-glass, map-pin, minus, pause, pencil-square, photo, play, plus, presentation-chart-line, printer, question-mark-circle, scissors, sparkles, square-2-stack, squares-2x2, trash, user, view-columns, window, x-mark) — One of the names above.
 - `rest` (:global) — HTML and `phx-*` attributes.
 
 ### LanternUI.Components.InfoTip
@@ -3911,7 +3912,7 @@ The frame.
 
 - `class` (:any) — Extra classes for the frame.
 - `flush` (:boolean, default false) — No border and no fill.
-- `narrow` (:string, values: , stack, scroll) — In a frame below 34rem: `stack` puts the cells of a row below each other, `scroll` keeps the columns and scrolls sideways.
+- `narrow` (:string, values: , stack, scroll) — In a frame below 32rem: `stack` puts the cells of a row below each other, `scroll` keeps the columns and scrolls sideways.
 - `rest` (:global) — HTML and `phx-*` attributes for the frame.
 - `sticky` (:boolean, default false) — The first column and the header stay in place while the rest scrolls.
 Slots:
