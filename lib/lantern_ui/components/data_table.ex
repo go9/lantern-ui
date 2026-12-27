@@ -699,13 +699,19 @@ defmodule LanternUI.Components.DataTable do
         active_tab={@view}
         role="radiogroup"
         aria-label={Shared.translate("Layout")}
+        class="lui-dt-layout"
       >
         <:tab
           :for={layout <- @layouts}
           name={layout}
           patch={url(@path, Map.put(@params, "view", layout))}
         >
-          {Shared.translate(if layout == "cards", do: "Grid", else: String.capitalize(layout))}
+          <%!-- A theme may show the marks and keep the words for screen readers. --%>
+          <Icon.icon
+            :if={@layouts == ["table", "board"]}
+            name={if layout == "table", do: "list-bullet", else: "squares-2x2"}
+          />
+          <span>{Shared.translate(if layout == "cards", do: "Grid", else: String.capitalize(layout))}</span>
         </:tab>
       </Tabs.tabs_list>
 

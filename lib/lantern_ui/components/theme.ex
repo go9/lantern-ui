@@ -28,6 +28,8 @@ defmodule LanternUI.Components.Theme do
   app overlay on top (`data-lantern-preset="app"`, import `lantern_ui_preset_app.css`: Inter/Space Grotesk, warm
   accent, 13.5px table rows, 224px sidebar, 42px bar; see `docs/shadcn-preset.md`).
   `preset="beautiful"`: import `lantern_ui_preset_beautiful.css` after `lantern_ui_agent.css`.
+  `preset="ember"`: soft grey ground, round light panels and one orange pill for the next step. Import
+  `lantern_ui_preset_ember.css` after the other files, and put the Archivo font on the page.
   Or set the attributes by hand on `<html>` or any subtree — no hook needed.
   """
   use Phoenix.Component
@@ -50,7 +52,7 @@ defmodule LanternUI.Components.Theme do
 
   attr(:preset, :string,
     default: nil,
-    values: ["shadcn", "shadcn-app", "beautiful", nil],
+    values: ["shadcn", "shadcn-app", "beautiful", "ember", nil],
     doc: "Built-in theme preset. Sets data-lantern-theme on <html> via the hook."
   )
 

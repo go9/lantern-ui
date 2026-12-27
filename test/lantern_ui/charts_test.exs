@@ -101,6 +101,12 @@ defmodule LanternUI.ChartsTest do
       assert at(doc, "rect", "y") == ["50.0%", "33.33%", "33.33%", "0.0%"]
     end
 
+    test "one bar in the main color, by its x" do
+      doc = chart(series: category([10, 20]), type: "bar", highlight: "Name 1")
+      assert doc |> Floki.find("rect[data-highlight]") |> Floki.attribute("height") == ["100.0%"]
+      assert Floki.find(chart(series: category([1]), type: "bar"), "[data-highlight]") == []
+    end
+
     test "horizontal bars from the left, with the names beside them" do
       doc = chart(series: category([10, 20]), type: "bar", orientation: "horizontal")
       assert at(doc, "rect", "x") == ["0.0%", "0.0%"]

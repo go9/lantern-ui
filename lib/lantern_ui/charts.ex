@@ -108,6 +108,11 @@ defmodule LanternUI.Charts do
     doc: "Lines that mark a moment, such as a release: `%{label, x}`."
   )
 
+  attr(:highlight, :any,
+    default: nil,
+    doc: "The `x` whose bar has the main color, such as today."
+  )
+
   attr(:glyphs, :boolean, default: false, doc: "Put a dot on every point of a line.")
   attr(:grid, :boolean, default: true, doc: "Show the grid lines.")
   attr(:axes, :boolean, default: true, doc: "Show the labels of both axes.")
@@ -175,6 +180,7 @@ defmodule LanternUI.Charts do
             glyphs?: @glyphs,
             reference_lines: @reference_lines || [],
             annotations: @annotations || [],
+            highlight: @highlight,
             events?: !!(@on_select || @on_hover)
           })
         }

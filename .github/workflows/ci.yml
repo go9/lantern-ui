@@ -100,6 +100,7 @@ jobs:
       - run: node test/qa/table_parts.mjs
       - run: node test/qa/page_parts.mjs
       - run: node test/qa/file_parts.mjs
+      - run: node test/qa/ember.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

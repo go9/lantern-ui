@@ -2299,6 +2299,7 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
 .lui-dt-chip svg { width: 0.8rem; height: 0.8rem; flex: none; color: var(--lantern-fg-muted); }
 .lui-dt-chip:hover { border-color: var(--lantern-ring); background: var(--lantern-surface-hover); }
 .lui-dt-chip:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: 2px; }
+.lui-dt-layout .lui-icon { display: none; }
 .lui-dt-filterpanel { box-sizing: border-box; width: min(16rem, calc(100vw - 2rem)); max-height: min(38rem, 100dvh - 2rem, var(--available-height, 38rem));
   display: flex; flex-direction: column; gap: 0.55rem; padding: 0.5rem 0.6rem; overflow: auto; }
 .lui-dt-filterpanel-inner { display: flex; flex-direction: column; gap: 0.5rem; }
@@ -4675,6 +4676,7 @@ div.lui-list-fold { position: relative; }
 .lui-time-series-chart__area, .lui-time-series-chart__bar, .lui-time-series-chart__point { fill: var(--lui-series-color); }
 .lui-time-series-chart__bar { --thick: min(var(--lui-chart-band) * .76 / var(--lui-chart-bars), 3rem); --from: calc(var(--at) + (var(--lui-chart-bar, 0) + .04 - var(--lui-chart-bars) / 2) * var(--thick)); }
 .lui-time-series-chart__plot:not([aria-orientation]) .lui-time-series-chart__bar { x: var(--from); width: calc(var(--thick) * .92); }
+.lui-time-series-chart__bar[data-highlight] { fill: var(--lantern-primary); }
 [aria-orientation] .lui-time-series-chart__bar { y: var(--from); height: calc(var(--thick) * .92); }
 .lui-time-series-chart__point { stroke: var(--lantern-surface); stroke-width: 1.5; }
 .lui-time-series-chart__note { position: absolute; padding: 0 4px; background: var(--lantern-surface); }
@@ -5578,7 +5580,7 @@ tr > .lui-td-truncate:is(:has(~ .lui-td-truncate:not([data-hidden])), .lui-td-tr
 
 /* A narrow table that stacks: a row is a block, its main cell on top with the actions beside it, then the
    others on lines of their own. The titles go, but those that sort stay as a line of links. */
-@container (max-width: 34rem) {
+@container (max-width: 32rem) {
   .lui-table-wrap[data-narrow="stack"] { mask-image: none; }
   [data-narrow="stack"] > .lui-table, [data-narrow="stack"] > .lui-table > .lui-tbody { --lui-dt-cell-inset: 0; display: block; }
   [data-narrow="stack"] > .lui-table > * > tr:not([hidden], .lui-tr-empty) { display: flex; flex-wrap: wrap; align-items: center;
@@ -5637,7 +5639,7 @@ tr > .lui-td-truncate:is(:has(~ .lui-td-truncate:not([data-hidden])), .lui-td-tr
   .lui-settings-table .lui-th:nth-child(2) { width: 42%; }
 }
 /* On a phone the name is at the left, the value and its button at the right. */
-@container (max-width: 34rem) {
+@container (max-width: 32rem) {
   .lui-table-wrap.lui-settings-table > .lui-table > .lui-tbody > .lui-setting-row { justify-content: flex-end; min-height: 1.5rem; }
   .lui-table-wrap.lui-settings-table > .lui-table > .lui-tbody > .lui-setting-row::before { display: none; }
   .lui-settings-table .lui-setting-row > .lui-td.lui-td { order: 1; }
@@ -6032,7 +6034,7 @@ tr > .lui-td-truncate:is(:has(~ .lui-td-truncate:not([data-hidden])), .lui-td-tr
 @media (prefers-reduced-motion: no-preference) {
   .lui-tr-arrived > td { animation: lui-arrived 2.5s ease-out; }
   .lui-tr-arrived > [data-main]::before { animation: lui-arrived-check 0.3s 2.5s ease-in forwards; }
-  @container (max-width: 34rem) {
+  @container (max-width: 32rem) {
     [data-narrow="stack"] > .lui-table > .lui-tbody > .lui-tr-arrived { animation: lui-arrived 2.5s ease-out; }
     [data-narrow="stack"] > .lui-table > .lui-tbody > .lui-tr-arrived > td { animation: none; }
   }

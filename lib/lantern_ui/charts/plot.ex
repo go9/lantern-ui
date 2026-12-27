@@ -231,7 +231,15 @@ defmodule LanternUI.Charts.Plot do
 
     zero = 0 |> max(low) |> min(high) |> value.()
     parts = Enum.count(spans, &(not &1.comparison?))
-    marks = %{at: at, value: value, zero: zero, horizontal?: horizontal?}
+    highlight = opts.highlight && position(%{x: opts.highlight}, data, at, bands?)
+
+    marks = %{
+      at: at,
+      value: value,
+      zero: zero,
+      horizontal?: horizontal?,
+      highlight: highlight && elem(highlight, 1)
+    }
 
     %{
       horizontal?: horizontal?,
@@ -504,13 +512,18 @@ defmodule LanternUI.Charts.Plot do
   defp dots(spans, marks), do: spans |> split(marks) |> Enum.concat()
 
   # The middle of each bar, and its box along the values, in percent. The CSS gives it a thickness.
-  defp bars(spans, %{at: at, value: value, horizontal?: horizontal?}) do
+  defp bars(spans, %{at: at, value: value, horizontal?: horizontal?, highlight: highlight}) do
     {start, length} = if horizontal?, do: {:x, :width}, else: {:y, :height}
 
     for {at, {from, to}} when from != to <- Enum.zip(at, spans) do
       [low, high] = Enum.sort([value.(from), value.(to)])
       # At least a hairline, so that a small value is not mistaken for none.
-      {percent(at), [{start, percent(low)}, {length, percent(max(high - low, 20))}]}
+      {percent(at),
+       [
+         {start, percent(low)},
+         {length, percent(max(high - low, 20))},
+         {"data-highlight", at == highlight}
+       ]}
     end
   end
 

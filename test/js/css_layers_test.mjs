@@ -8,7 +8,7 @@ import { JSDOM } from "jsdom"
 const guide = readFileSync(new URL("../../docs/UPGRADING.md", import.meta.url), "utf8")
 const SAFELIST = new RegExp(guide.match(/safelist: \[\{ pattern: \/(.+)\/ \}\]/)[1])
 
-for (const file of ["lantern_ui.css", "lantern_ui_theme.css", "lantern_ui_agent.css", "lantern_ui_preset_beautiful.css", "lantern_ui_preset_app.css"]) {
+for (const file of ["lantern_ui.css", "lantern_ui_theme.css", "lantern_ui_agent.css", "lantern_ui_preset_beautiful.css", "lantern_ui_preset_ember.css", "lantern_ui_preset_app.css"]) {
   test(`${file}: every rule for a component is in the components layer, and the safelist for Tailwind 3 keeps it`, () => {
     const css = readFileSync(new URL(`../../priv/static/${file}`, import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "")
     const around = []

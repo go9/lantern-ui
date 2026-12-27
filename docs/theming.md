@@ -77,9 +77,25 @@ Leave the theme out and point Lantern's variables at yours:
 
 ## Presets
 
-`data-lantern-theme` on `<html>`, or on any element, picks a whole look: `shadcn`, or `beautiful`.
+`data-lantern-theme` on `<html>`, or on any element, picks a whole look: `shadcn`, `beautiful` or `ember`.
 For `beautiful`, import `lantern_ui_preset_beautiful.css` after `lantern_ui_agent.css`. It looks best
 with the Inter font on the page.
+
+`ember` has one warm button per page, the one for the next step. What is chosen or switched on is dark,
+and white in the dark. Panels are white on grey, with round corners. To use it:
+
+1. Import its file after Lantern's others:
+
+   ```css
+   @import "lantern_ui/priv/static/lantern_ui_theme.css";
+   @import "lantern_ui/priv/static/lantern_ui.css";
+   @import "lantern_ui/priv/static/lantern_ui_agent.css"; /* only with LanternUI.Agent */
+   @import "lantern_ui/priv/static/lantern_ui_preset_ember.css";
+   ```
+
+2. Put `data-lantern-theme="ember"` on `<html>`. The class `dark` there makes it dark, as in every preset.
+3. It asks for the font Archivo, which your app supplies with `@font-face`. Without it, the font of the
+   system shows.
 
 ## The look of the components
 
