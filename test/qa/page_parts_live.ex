@@ -36,6 +36,9 @@ defmodule LanternUI.QA.PagePartsLive do
   def handle_event("create", _params, socket),
     do: {:noreply, socket |> assign(open: nil) |> LanternUI.show_secret("key", "sk_live_51H8")}
 
+  def handle_event("reveal", _params, socket),
+    do: {:noreply, LanternUI.show_secret(socket, "inside-key", "sk_live_51H8")}
+
   def handle_event("save", %{"setting" => name} = params, socket),
     do: {:noreply, assign(socket, saved: name, name: params["name"] || socket.assigns.name)}
 
@@ -185,6 +188,8 @@ defmodule LanternUI.QA.PagePartsLive do
 
       <.modal id="around" title="Around">
         <.inline_form id="inside" title="Sure?" on_submit="tick" on_cancel="tick" />
+        <.button id="reveal" phx-click="reveal">New key</.button>
+        <.inline_secret id="inside-key" title="Copy your new key." />
       </.modal>
       <.button id="open-around" phx-click={LanternUI.open("around")}>Open</.button>
       <output id="n">{@n}</output>

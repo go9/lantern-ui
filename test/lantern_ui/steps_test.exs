@@ -56,6 +56,25 @@ defmodule LanternUI.StepsTest do
     assert [_] = Floki.find(doc, "li[aria-current=step] > .lui-steps-body > input")
   end
 
+  test "it stands at one step, also when others wait, failed or say the same" do
+    for size <- ~w(sm md lg) do
+      assigns = %{size: size}
+
+      doc =
+        parse(~H"""
+        <.steps label="Release" size={@size}>
+          <:step title="Tests" state="failed" />
+          <:step title="Build" state="current" />
+          <:step title="Build" state="current" />
+          <:step title="Approve" state="waiting" />
+        </.steps>
+        """)
+
+      assert Floki.attribute(doc, "li", "aria-current") == ["step"]
+      assert [_] = Floki.find(doc, "li:nth-child(2)[aria-current=step]")
+    end
+  end
+
   test "an alert with an edge has no icon of its own, and actions" do
     assigns = %{}
 

@@ -106,7 +106,7 @@ test("the button unlocks on the exact name, also over a patch and after a refusa
 test("inline_secret shows what comes, forgets it when it closes, and gives the focus back", async () => {
   ctx = mountHook(
     LanternSecretDialog,
-    `<main><button id="opener"></button><div id="key" hidden><code data-secret></code><span id="copy" class="lui-copy"><button id="press"></button></span></div></main>`,
+    `<main><button id="opener"></button><div id="key" class="lui-inline-secret" hidden><code data-secret></code><span id="copy" class="lui-copy"><button id="press"></button></span></div></main>`,
     { rootId: "key" },
   )
   $ = (id) => ctx.document.getElementById(id)
@@ -123,4 +123,23 @@ test("inline_secret shows what comes, forgets it when it closes, and gives the f
   assert.equal(focused(), "opener")
   await sleep(0)
   assert.equal($("copy").__lanternText(), "")
+})
+
+test("inline_secret in a window has its own id, and closes alone", async () => {
+  ctx = mountHook(
+    LanternSecretDialog,
+    `<div id="around" phx-hook="LanternModal"><div id="key" class="lui-inline-secret" hidden><code data-secret></code><span class="lui-copy"><button id="press"></button></span></div></div>`,
+    { rootId: "key" },
+  )
+  const around = ctx.document.getElementById("around")
+  let closed = 0
+  around.addEventListener("lantern:dialog:close", () => closed++)
+  ctx.serverPush("lantern:secret", { id: "around", value: "no" })
+  assert.ok(ctx.el.hidden)
+  ctx.serverPush("lantern:secret", { id: "key", value: "s3cret" })
+  assert.equal(ctx.el.hidden, false)
+  assert.equal(ctx.el.querySelector("[data-secret]").textContent, "s3cret")
+  ctx.el.dispatchEvent(new ctx.window.CustomEvent("lantern:dialog:close", { bubbles: true }))
+  assert.ok(ctx.el.hidden)
+  assert.equal(closed, 0)
 })

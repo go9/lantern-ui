@@ -1335,6 +1335,54 @@ defmodule LanternUI.ARIAConformanceTest do
       |> assert_conformant()
     end
 
+    test "upload_rows: rows and cells of a table, with a named ring and named buttons" do
+      doc =
+        render(fn assigns ->
+          entry = fn ref, opts ->
+            struct!(
+              Phoenix.LiveView.UploadEntry,
+              [ref: ref, upload_ref: "up", client_name: "#{ref}.pdf", client_size: 9] ++ opts
+            )
+          end
+
+          upload = %Phoenix.LiveView.UploadConfig{
+            name: :files,
+            ref: "up",
+            entries: [entry.("a", progress: 34), entry.("b", []), entry.("c", done?: true)],
+            errors: [{"b", :external_client_failure}]
+          }
+
+          assigns = assign(assigns, :upload, upload)
+
+          ~H"""
+          <Table.table>
+            <Table.table_head>
+              <:col>Pick</:col><:col>Name</:col>
+            </Table.table_head>
+            <Table.table_body>
+              <FileUpload.upload_rows upload={@upload} on_cancel="cancel" offset={1} />
+              <Table.table_row arrived>
+                <:cell>-</:cell><:cell>d.pdf</:cell>
+              </Table.table_row>
+            </Table.table_body>
+          </Table.table>
+          """
+        end)
+
+      assert_conformant(doc)
+      html = Floki.parse_fragment!(doc)
+
+      assert Floki.attribute(html, "[role=progressbar]", "aria-label") ==
+               ["Upload of a.pdf", "Upload of b.pdf"]
+
+      for tr <- Floki.find(html, "tbody[role=rowgroup] > tr"),
+          do:
+            assert(
+              {Floki.attribute(tr, "role"), Floki.find(tr, "td:not([role=cell])")} ==
+                {["row"], []}
+            )
+    end
+
     test "list_rows, list_row and show_more: a named group" do
       render(fn assigns ->
         ~H"""

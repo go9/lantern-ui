@@ -5,7 +5,9 @@ import { focusBack, focusIn } from "./focus_back.js"
 export const LanternSecretDialog = {
   mounted() {
     const box = this.el.querySelector("[data-secret]")
-    const dialog = this.el.closest('[phx-hook="LanternModal"]')
+    // An inline_secret has its own id, also when it stands in a window.
+    const inline = this.el.matches(".lui-inline-secret")
+    const dialog = inline ? null : this.el.closest('[phx-hook="LanternModal"]')
     const root = dialog ?? this.el
     this.el.querySelector(".lui-copy").__lanternText = () => box.textContent
     // The dialog can come in the same answer as the secret, and its own code loads then.
@@ -25,7 +27,8 @@ export const LanternSecretDialog = {
       dialog ? open() : show()
     })
     if (!dialog)
-      root.addEventListener("lantern:dialog:close", () => {
+      root.addEventListener("lantern:dialog:close", (event) => {
+        event.stopPropagation() // else a window around it closes too
         root.hidden = true
         this.back?.()
       })

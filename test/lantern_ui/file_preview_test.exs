@@ -32,9 +32,15 @@ defmodule LanternUI.FilePreviewTest do
     assert Floki.text(doc) =~ "No preview for PDF files"
   end
 
-  test "a PDF address never runs a script" do
-    doc = preview(%{name: "a.pdf", src: " javascript:alert(1)"})
-    refute Floki.raw_html(doc) =~ "javascript"
+  test "an address never runs a script, and a picture can be in its address" do
+    for name <- ~w(a.pdf a.png), src <- ["javascript:alert(1)", " javascript:alert(1)"] do
+      doc = preview(%{name: name, src: src})
+      refute Floki.raw_html(doc) =~ "javascript"
+      assert kind(doc) == "none"
+    end
+
+    doc = preview(%{name: "a.png", src: "data:image/png;base64,AA=="})
+    assert Floki.attribute(doc, "img", "src") == ["data:image/png;base64,AA=="]
   end
 
   test "Markdown shows the HTML of the app, or else its text" do
@@ -60,6 +66,11 @@ defmodule LanternUI.FilePreviewTest do
     assert cells("a\tb\n\"open") == [["a", "b"], ["open", ""]]
     assert cells("a,b\n,2") == [["a", "b"], ["", "2"]]
     assert [_] = cells("")
+
+    assert cells("Name,\"City; state; region\"\nOak,Paris") ==
+             [["Name", "City; state; region"], ["Oak", "Paris"]]
+
+    assert cells("\"a, \"\"b\"\",\nc\";d\n1;2") == [["a, \"b\",\nc", "d"], ["1", "2"]]
   end
 
   test "a long CSV file stops at 100 rows and says so" do
