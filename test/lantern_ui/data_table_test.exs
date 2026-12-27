@@ -832,6 +832,12 @@ defmodule LanternUI.DataTableTest do
       assert Floki.attribute(doc, "tbody", "aria-label") == []
       assert text(doc(group: []), ".lui-dt-empty") == ["Nothing here yet"]
     end
+
+    test "with label_lone_group one band alone keeps its name" do
+      doc = doc(group: [{"Pinned", @rows}, {"None", []}], label_lone_group: true)
+      assert text(doc, "tbody tr") == ["Pinned", "Ada 36", "Alan 41"]
+      assert text(doc(group: [], label_lone_group: true), ".lui-dt-empty") == ["Nothing here yet"]
+    end
   end
 
   describe "selecting" do
@@ -1561,6 +1567,14 @@ defmodule LanternUI.DataTableTest do
 
     defp filters(query),
       do: for({_, f} <- Enum.sort(query["filters"] || %{}), do: {f["field"], f["op"], f["value"]})
+
+    test "a mark in front of the choices of its own filter" do
+      icon = %{__slot__: :filter_icon, field: :role, inner_block: fn _, o -> "[#{o.value}]" end}
+      doc = picker([], filter_icon: [icon])
+      assert text(doc, "#t-filters-role-dev") == ["[dev] dev"]
+      assert text(doc, "#t-filters-team-1") == ["Red"]
+      assert Floki.attribute(doc, ".lui-filter-bar .lui-btn", "data-variant") == ["outline"]
+    end
 
     test "a press applies one, and takes it away when it is on" do
       doc = picker([filter("role", "dev"), filter("age", "3", ">")])

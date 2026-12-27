@@ -2284,6 +2284,7 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
   --lui-control-lg-h: var(--lui-control-h-lg, 2.25rem);
 }
 .lui-dt-spacer { flex: 1; }
+.lui-dt-tools { display: flex; align-items: center; justify-content: flex-end; gap: inherit; flex-wrap: wrap; min-width: 0; }
 .lui-dt-quickfilters { min-width: 0; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .lui-dt-quickfilters::-webkit-scrollbar { display: none; }
 .lui-dt-quickfilters .lui-tabs-list { flex-wrap: nowrap; width: max-content; }
@@ -2306,10 +2307,11 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
 .lui-dt-chromerow .lui-btn[data-variant="outline"] { box-shadow: none; }
 @media (max-width: 40rem) {
   .lui-dt-chromerow { justify-content: flex-start; }
-  .lui-dt-chromerow > * { order: 1; }
+  .lui-dt-tools { display: contents; }
+  :is(.lui-dt-chromerow, .lui-dt-tools) > * { order: 1; }
   .lui-dt-chromerow > :is(.lui-dt-quickfilters, .lui-dt-chips) { order: 0; flex: 1 0 100%; }
   /* The search shares its line with the button that expands the table. */
-  .lui-dt-chromerow > .lui-dt-search { order: 0; flex: 1 0 calc(100% - 3rem); min-width: 0; }
+  .lui-dt-tools > .lui-dt-search { order: 0; flex: 1 0 calc(100% - 3rem); min-width: 0; }
   .lui-dt-search ~ :has([data-part="expand"]) { order: 0; }
   .lui-dt-search input { width: 100%; min-width: 0; }
   .lui-dt-spacer { display: none; }

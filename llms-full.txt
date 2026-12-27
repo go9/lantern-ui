@@ -1767,6 +1767,7 @@ Shows one page of rows, with the controls that the slots and attributes ask for.
 - `flush` (:boolean, default false) — No border and no side padding, for a table that is the page.
 - `group` (:list) — Rows in labelled bands, instead of `rows`: `[{"Pinned", @pinned}, {"Others", @others}]`.
 - `id` (:string, required) — Id of the table.
+- `label_lone_group` (:boolean, default false) — One band alone has its label too: on this page all rows are in it, on the next they are not.
 - `loading` (:any) — The rows are on their way: how many to hold a place for, or `true`.
 - `meta` (:map, required) — The `Flop.Meta` of the rows, or a map like it.
 - `page_size_options` (:list, default [10, 25, 50, 100]) — Page sizes to choose from.
@@ -1829,6 +1830,8 @@ Slots:
   - `multiple` — Several choices (operator `in`).
   - `searchable` — A search box in the choices.
 - `:filter_footer` — At the foot of the filter panel, for a switch such as two lines.
+- `:filter_icon` — In front of the choices of one filter, with `filter_picker`.
+  - `field` — The filter.
 - `:first_rows` — `tr`s of your own above the rows of the table, such as `upload_rows`.
 - `:header_action` — Buttons next to the title.
 - `:list_item` — A row as a line of a plain list.
@@ -2249,6 +2252,7 @@ The button opens a searchable list of the filters, and then the values of the ch
 - `label` (:string) — The text of the button.
 - `on_change` (:any, required) — Event or `JS` command.
 - `rest` (:global) — HTML attributes.
+- `variant` (:string, values: ghost, outline, default "ghost") — Look of the button.
 Slots:
 - `:filter` (required) — Something to filter by.
   - `key` — What the event calls it.

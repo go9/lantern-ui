@@ -57,6 +57,13 @@ defmodule LanternUI.Components.FilterBar do
 
   attr(:label, :string, default: nil, doc: "The text of the button. \"Filter\" without it.")
   attr(:chips, :boolean, default: true, doc: "A chip for every filter that is on.")
+
+  attr(:variant, :string,
+    default: "ghost",
+    values: ~w(ghost outline),
+    doc: "Look of the button. `outline` beside other buttons with a line around them."
+  )
+
   attr(:class, :any, default: nil, doc: "Extra classes.")
   attr(:rest, :global, doc: "HTML attributes. `phx-target` is where `on_change` goes.")
 
@@ -116,7 +123,7 @@ defmodule LanternUI.Components.FilterBar do
         id={"#{@id}-add"}
         class="lui-filter-bar-panel"
       >
-        <.button size="sm" variant="ghost">
+        <.button size="sm" variant={@variant}>
           <.icon name="funnel" /> {@label || Shared.translate("Filter")}
         </.button>
         <:content>
