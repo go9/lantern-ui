@@ -57,7 +57,7 @@ try {
       return range.getClientRects()[0]
     }
     const middle = ({ top, height }) => top + height / 2
-    return ["[data-main]", ".lui-badge", ".lui-dt-row-toggle svg", ".lui-td-actions svg"].map((part) => {
+    return ["[data-main]", ".lui-badge", ".lui-status-dot > svg", ".lui-dt-row-toggle svg", ".lui-td-actions svg"].map((part) => {
       const el = row.querySelector(part)
       return middle(el.matches("svg") ? el.getBoundingClientRect() : top(el))
     })

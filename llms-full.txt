@@ -1748,7 +1748,7 @@ Shows one page of rows, with the controls that the slots and attributes ask for.
 
 - `active_filters_label` (:string) — Name of the row of applied filters for screen readers.
 - `active_view` (:string) — Layout to show: `table`, `list`, `cards` or `board`.
-- `align` (:string, values: center, top, default "center") — `top` puts the cells of a row on the first line of its longest one.
+- `align` (:string, values: center, top, default "center") — `top` puts every cell at the top of its row, on the first line of the longest one.
 - `all_matching?` (:boolean, default false) — Every result is selected, on all pages, except `excluded_ids`.
 - `card_layout` (:string, values: row, tile, default "row") — `tile` puts the checkbox and the row actions on top of the card, for cards with a picture.
 - `class` (:any) — Extra classes.
@@ -3921,7 +3921,7 @@ A table that you write row by row: `table/1` around `table_head/1` and `table_bo
 
 The frame.
 
-- `align` (:string, values: center, top, default "center") — `top` puts the cells of a row on the first line of its longest one.
+- `align` (:string, values: center, top, default "center") — `top` puts every cell at the top of its row, on the first line of the longest one.
 - `class` (:any) — Extra classes for the frame.
 - `flush` (:boolean, default false) — No border and no fill.
 - `narrow` (:string, values: , stack, scroll) — In a frame below 32rem: `stack` puts the cells of a row below each other, `scroll` keeps the columns and scrolls sideways.

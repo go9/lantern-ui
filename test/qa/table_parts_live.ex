@@ -78,6 +78,9 @@ defmodule LanternUI.QA.TablePartsLive do
         <:col label="State">
           <.badge>Open</.badge>
         </:col>
+        <:col label="Check">
+          <.status_dot icon="check">Passed</.status_dot>
+        </:col>
         <:second_line>A second line</:second_line>
         <:row_detail>Details</:row_detail>
         <:row_action :let={row}>
