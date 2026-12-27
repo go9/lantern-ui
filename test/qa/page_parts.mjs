@@ -81,6 +81,17 @@ try {
   assert.ok((await box("#inside")).width > 0, "the dialog stays open around a secret that closes")
   await page.keyboard.press("Tab")
 
+  // The window closes around a secret, and it is gone when the window opens again.
+  await page.click("#reveal")
+  await page.waitForSelector("#inside-key", { visible: true })
+  await page.focus("#inside-key-copy button")
+  await page.keyboard.press("Escape")
+  await gone("#around")
+  assert.equal(await page.$eval("#inside-key-value", (el) => el.textContent), "")
+  await page.click("#open-around")
+  await page.waitForSelector("#inside", { visible: true })
+  assert.equal((await box("#inside-key")).height, 0, "the secret does not come back")
+
   await open(1440)
   // Columns: the names line up, the button has a column of its own.
   const cells = await page.$$eval("#settings .lui-setting-row", (rows) => rows.map((row) => [...row.cells].map((cell) => Math.round(cell.getBoundingClientRect().x))))
