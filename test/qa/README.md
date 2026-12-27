@@ -28,6 +28,7 @@ BROWSER=firefox node rubric/phone_all.mjs http://localhost:4071
 `forms.mjs` takes the same steps on `/forms` and on `/forms?plain`, which has plain HTML fields in the same forms, and checks that both show, post and focus the same after every step: edits, patches, reset, a dropped socket, and rows without ids.
 `prompt_bar.mjs` writes in the prompt bar on `/prompt_bar` during slow answers, uploads and lost connections, and checks that no message is lost or sent twice.
 `table_parts.mjs` measures the rows, columns, picker and phone view of a `data_table` on `/table_parts`.
+`page_parts.mjs` opens the forms, the question and the secret in the page on `/page_parts`, checks where the focus goes, and measures the settings table, steps, meter and list of a select at 1440 and 390px.
 
 `focus.mjs` opens each dialog from a button and closes it on `/focus`, and checks where the focus is. The dialogs have a field with `autofocus`.
 `navigation.mjs` measures the app shell on a phone (every control in the bar can be tapped at its centre), split panes and settings pages on `/navigation`. Set `QA_NAV_SHOTS` to save screenshots.

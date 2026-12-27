@@ -211,7 +211,7 @@ const layoutProps = (el) => ({
   dir: getDir(el),
   positioning: floating({
     placement: "bottom-start",
-    sameWidth: true,
+    sameWidth: !("wideList" in el.dataset),
     onPositioned: (details) => markLayerPositioned(el.querySelector(part("positioner")), details),
   }),
 })

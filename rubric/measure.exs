@@ -158,6 +158,11 @@ defmodule Rubric.Measure do
       {"prose", 0, body: %{n: "two"}},
       {"info_tip", 0, body: %{n: "two"}},
       {"secret_dialog", 0, body: %{n: "two"}},
+      {"secret_dialog inline_secret", 0, body: %{n: "two"}},
+      {"inline_form", 0, title: %{n: "two"}, error: %{on: true}},
+      {"settings settings_table", 10,
+       [one_row: %{rows: rows |> Enum.take(10) |> List.update_at(4, &%{&1 | qty: 999})}],
+       %{rows: Enum.take(rows, 10)}},
       {"activity_feed", 20, one_item: %{n: "two"}},
       {"gantt", 40, one_item: %{n: "two"}, now: %{page: 2}},
       {"filter_bar", 21, value: %{n: "two"}},
@@ -988,6 +993,30 @@ defmodule Rubric.Measure do
 
   defp html("secret_dialog", assigns),
     do: ~H|<.secret_dialog id="sd" title="Key">{@n}</.secret_dialog>|
+
+  defp html("secret_dialog inline_secret", assigns),
+    do: ~H|<.inline_secret id="sd" title="Key">{@n}</.inline_secret>|
+
+  defp html("inline_form", assigns) do
+    ~H"""
+    <.inline_form
+      id="f"
+      title={@n}
+      confirm="Website"
+      error={@on && "It is in use."}
+      on_submit="delete"
+      on_cancel="cancel"
+    />
+    """
+  end
+
+  defp html("settings settings_table", assigns) do
+    ~H"""
+    <.settings_table id="t">
+      <.setting_row :for={row <- @rows} label={row.name}>{row.qty}</.setting_row>
+    </.settings_table>
+    """
+  end
 
   defp html("editable", assigns),
     do:

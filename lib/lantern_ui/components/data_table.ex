@@ -207,6 +207,13 @@ defmodule LanternUI.Components.DataTable do
     doc: "Function from a row to its level: 0, or 1 for a row below another. Not in a stream."
   )
 
+  attr(:row_indent, :any,
+    default: nil,
+    doc:
+      "Like `row_depth`, for rows that all stay in view: it moves them in, without an arrow that " <>
+        "folds them."
+  )
+
   attr(:row_open, :any,
     default: nil,
     doc: "Function from a row to whether the rows below it show at first. Default: they do not."
@@ -1249,7 +1256,13 @@ defmodule LanternUI.Components.DataTable do
     assigns =
       assigns
       |> derive(:page, [:rows, :group, :selectable | @mark_sources], &page_selected/1)
-      |> then(&if &1.row_depth, do: assign(&1, :tree, tree(&1)), else: Map.put(&1, :tree, nil))
+      |> then(
+        &cond do
+          &1.row_depth -> assign(&1, :tree, tree(&1))
+          &1.row_indent -> assign(&1, :tree, &1.row_indent)
+          true -> Map.put(&1, :tree, nil)
+        end
+      )
 
     ~H"""
     <div
@@ -1397,9 +1410,9 @@ defmodule LanternUI.Components.DataTable do
         aria-current={mark(at, row, @marks).current? && "true"}
         data-row-click={command(row, @row_navigate, @row_patch, @row_click)}
         data-lantern-list-item={linked?(row, @row_navigate, @row_patch, @row_click)}
-        data-depth={@tree && @tree[id(row, @row_id)].depth}
+        data-depth={@tree && node(row, @tree, @row_id).depth}
         data-row={@tree && id(row, @row_id)}
-        hidden={@tree && @tree[id(row, @row_id)].hidden?}
+        hidden={@tree && node(row, @tree, @row_id).hidden?}
         tabindex={tabindex(row, @row_navigate, @row_patch, @row_click)}
       >
         <td :if={@row_toggle} class="lui-td lui-td-toggle" role="cell">
@@ -1446,7 +1459,7 @@ defmodule LanternUI.Components.DataTable do
           <.tree_cell
             :if={i == @main && @tree}
             id={"#{@id}-row-#{id(row, @row_id)}-main"}
-            node={@tree[id(row, @row_id)]}
+            node={node(row, @tree, @row_id)}
           >
             {render_slot(col, row)}
             <.more_lines second={@second_line} stacked={@stacked} row={row} />
@@ -1588,6 +1601,12 @@ defmodule LanternUI.Components.DataTable do
     </div>
     """
   end
+
+  # A row that only moves in needs no others, so its rows can be a stream.
+  defp node(row, indent, _row_id) when is_function(indent),
+    do: %{depth: indent.(row), parent?: false, open?: false, hidden?: false}
+
+  defp node(row, tree, row_id), do: tree[id(row, row_id)]
 
   # What the browser starts from: the level of each row, and whether a closed row hides it.
   defp tree(%{bands: bands} = assigns) do

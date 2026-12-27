@@ -1,9 +1,10 @@
 defmodule LanternUI.Components.SecretDialog do
   @moduledoc """
   `secret_dialog/1` shows a new secret one time, such as an API key or recovery codes.
+  `inline_secret/1` does it in the page, without a window.
 
   The secret goes from the server to the browser and nowhere else: it is not in the assigns, not
-  in the markup, and the page forgets it when the dialog closes.
+  in the markup, and the page forgets it when people are done with it.
   """
   use Phoenix.Component
 
@@ -90,6 +91,69 @@ defmodule LanternUI.Components.SecretDialog do
         </Button.button>
       </:footer>
     </Modal.modal>
+    """
+  end
+
+  @doc """
+  The same in the page, such as above the table of keys. It takes no room until
+  `LanternUI.show_secret` sends the secret:
+
+      <.inline_secret id="new-key" title="Copy your new key">
+        You will not see it again.
+      </.inline_secret>
+
+  It stays until people press its button, and then runs `on_close`. In a modal or a sheet it also
+  goes, for good, when that closes.
+  """
+  attr(:id, :string, required: true, doc: "DOM id. `LanternUI.show_secret` opens it by this id.")
+  attr(:title, :string, required: true, doc: "What it is.")
+
+  attr(:done, :string,
+    default: nil,
+    doc: "Text of the button that closes it. Without it: `I have copied it`."
+  )
+
+  attr(:on_close, :any,
+    default: nil,
+    doc: "Event or `Phoenix.LiveView.JS` command for when it closes."
+  )
+
+  attr(:class, :any, default: nil, doc: "Extra classes.")
+  attr(:rest, :global, doc: "HTML attributes. `phx-target` is where `on_close` goes.")
+  slot(:inner_block, doc: "One sentence: it shows only once, keep it safe.")
+
+  def inline_secret(%{on_close: event} = assigns) when is_binary(event),
+    do: assigns |> assign(:on_close, JS.push(event)) |> inline_secret()
+
+  def inline_secret(assigns) do
+    ~H"""
+    <div
+      id={@id}
+      class={Class.merge(["lui-inline-secret", @class])}
+      role="group"
+      aria-labelledby={"#{@id}-title"}
+      phx-hook="LanternSecretDialog"
+      phx-mounted={JS.ignore_attributes("hidden")}
+      hidden
+      {@rest}
+    >
+      <p class="lui-inline-form-text">
+        <strong id={"#{@id}-title"}>{@title}</strong> {render_slot(@inner_block)}
+      </p>
+      <div class="lui-secret">
+        <code id={"#{@id}-value"} data-secret phx-update="ignore" tabindex="0"></code>
+        <CopyButton.copy_button id={"#{@id}-copy"} value="" variant="outline">
+          {Shared.translate("Copy")}
+        </CopyButton.copy_button>
+      </div>
+      <Button.button
+        type="button"
+        phx-click={LanternUI.close(@on_close || %JS{}, @id)}
+        phx-target={@rest[:"phx-target"]}
+      >
+        {@done || Shared.translate("I have copied it")}
+      </Button.button>
+    </div>
     """
   end
 end

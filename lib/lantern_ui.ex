@@ -87,6 +87,7 @@ defmodule LanternUI do
     tabs: LanternUI.Components.Tabs,
     prose: LanternUI.Components.Prose,
     secret_dialog: LanternUI.Components.SecretDialog,
+    inline_form: LanternUI.Components.InlineForm,
     select: LanternUI.Components.Select,
     page: LanternUI.Components.Page,
     pagination: LanternUI.Components.Pagination,
@@ -193,11 +194,11 @@ defmodule LanternUI do
   defdelegate close_dialog(socket_or_js, id), to: __MODULE__, as: :close
 
   @doc """
-  Shows a secret one time, in the `secret_dialog` with this id.
+  Shows a secret one time, in the `secret_dialog` or the `inline_secret` with this id.
 
       {:noreply, LanternUI.show_secret(socket, "new-key", secret)}
 
-  Keep the secret out of the assigns. The dialog has to be on the page, also when this event
+  Keep the secret out of the assigns. The component has to be on the page, also when this event
   puts it there.
   """
   def show_secret(%Phoenix.LiveView.Socket{} = socket, id, value) when is_binary(value),

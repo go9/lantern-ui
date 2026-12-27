@@ -203,9 +203,9 @@ defmodule LanternUI.Agent.AgentAsk do
 
   attr(:submit_label, :string, default: nil, doc: "Text of the main button.")
 
-  attr(:decline, :string,
+  attr(:decline, :any,
     default: nil,
-    doc: "Text of the other button of `approve` and `yes_no`."
+    doc: "Text of the other button of `approve` and `yes_no`. `false` leaves it out."
   )
 
   attr(:comment, :string,
@@ -267,8 +267,9 @@ defmodule LanternUI.Agent.AgentAsk do
 
     assigns =
       assigns
-      |> assign(type: type, state: assigns.state || "waiting", yes: yes, no: no)
+      |> assign(type: type, state: assigns.state || "waiting", yes: yes)
       |> assign(submit_label: assigns.submit_label || Shared.translate(submit))
+      |> assign(no: assigns.decline != false && no)
       |> assign(decline: assigns.decline || (decline && Shared.translate(decline)))
 
     assigns =
@@ -755,8 +756,36 @@ defmodule LanternUI.Agent.AgentAsk do
 
   The person can point at the top edge to see what waits, bring another question forward,
   and fold all of it into a small button, with the arrow or with Escape.
+
+  On the page about one thing, `variant="block"` puts the first three beside each other in a quiet
+  tint, under a `title`. The rest is behind a link in `:actions`. With nothing to ask it is not there:
+
+      <.agent_asks id="needs-you" variant="block" title={"\#{length(@asks)} things need you"}>
+        <:actions><.button size="sm" variant="ghost" navigate="/asks">Show all</.button></:actions>
+        <:ask :for={ask <- @asks} id={ask.id} title={ask.title}>
+          <.agent_ask
+            id={"ask-\#{ask.id}"}
+            variant="plain"
+            title={ask.title}
+            submit_label={ask.button}
+            decline={false}
+            on_submit={Phoenix.LiveView.JS.push("answer", value: %{id: ask.id})}
+          >
+            {ask.reason}
+            <:actions><.button size="sm" variant="ghost" navigate={ask.path}>Read more</.button></:actions>
+          </.agent_ask>
+        </:ask>
+      </.agent_asks>
   """
   attr(:id, :string, required: true, doc: "Element id.")
+
+  attr(:variant, :string,
+    default: "deck",
+    values: ~w(deck block),
+    doc: "`block` shows the first three beside each other."
+  )
+
+  attr(:title, :string, default: nil, doc: "Heading of the `block`. It needs one.")
 
   attr(:label, :string,
     default: nil,
@@ -783,7 +812,33 @@ defmodule LanternUI.Agent.AgentAsk do
     attr(:image, :string, doc: "URL of a picture instead of the icon.")
   end
 
+  slot(:actions, doc: "With `block`: a link or a button at the end of the title.")
   slot(:empty, doc: "What to show when nothing is asked.")
+
+  def agent_asks(%{variant: "block", title: nil}),
+    do: raise(ArgumentError, ~s(agent_asks: variant="block" needs a title))
+
+  def agent_asks(%{variant: "block", ask: [], empty: []} = assigns), do: ~H""
+
+  def agent_asks(%{variant: "block"} = assigns) do
+    ~H"""
+    <section
+      id={@id}
+      class={Class.merge(["lui-agent-asks-block", @class])}
+      aria-labelledby={"#{@id}-title"}
+      {@rest}
+    >
+      <div class="lui-agent-asks-head">
+        <h2 id={"#{@id}-title"}>{@title}</h2>
+        {render_slot(@actions)}
+      </div>
+      <div :if={@ask != []} class="lui-agent-asks-row">
+        <div :for={ask <- Enum.take(@ask, 3)} id={"#{@id}-ask-#{ask.id}"}>{render_slot(ask)}</div>
+      </div>
+      {if @ask == [], do: render_slot(@empty)}
+    </section>
+    """
+  end
 
   def agent_asks(assigns) do
     assigns =

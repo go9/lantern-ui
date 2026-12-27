@@ -671,6 +671,7 @@ const LanternSidePanel = lazyHook(() => import("./hooks/side_panel.js").then((m)
 const LanternRowTree = lazyHook(() => import("./hooks/row_tree.js").then((m) => m.LanternRowTree))
 const LanternEditable = lazyHook(() => import("./hooks/editable.js").then((m) => m.LanternEditable))
 const LanternConfirm = lazyHook(() => import("./hooks/confirm.js").then((m) => m.LanternConfirm))
+const LanternInlineForm = lazyHook(() => import("./hooks/inline_form.js").then((m) => m.LanternInlineForm))
 const LanternEnvInput = lazyHook(() => import("./hooks/env_input.js").then((m) => m.LanternEnvInput))
 const LanternTags = lazyHook(() => import("./hooks/tags_input.js").then((m) => m.LanternTags))
 const LanternBoard = lazyHook(() => import("./hooks/board.js").then((m) => m.LanternBoard))
@@ -2409,6 +2410,7 @@ export const Hooks = {
   LanternSecret,
   LanternSecretDialog,
   LanternConfirm,
+  LanternInlineForm,
   LanternShortcut,
   LanternBrowserStorage,
   LanternEnvInput,
@@ -2462,6 +2464,7 @@ export {
   LanternSecret,
   LanternSecretDialog,
   LanternConfirm,
+  LanternInlineForm,
   LanternShortcut,
   LanternBrowserStorage,
   LanternEnvInput,

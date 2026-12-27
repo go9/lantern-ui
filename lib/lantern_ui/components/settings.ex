@@ -2,7 +2,8 @@ defmodule LanternUI.Components.Settings do
   @moduledoc """
   The blocks of a settings page: `settings_page/1`, `settings_section/1` (a title and
   its fields), `settings_form/1` (a section that saves on its own), `setting/1` (one row that
-  saves at once) and `danger_zone/1` with `danger_zone_item/1`.
+  saves at once), `settings_table/1` with `setting_row/1` (names and values in columns) and
+  `danger_zone/1` with `danger_zone_item/1`.
 
   Render the page inside `page_shell/1`, which shows the title. Sections are divided by a line, not boxed. Give each form one Save,
   never a Save beside a single field.
@@ -14,6 +15,7 @@ defmodule LanternUI.Components.Settings do
   alias LanternUI.Components.Icon
   alias LanternUI.Components.InfoTip
   alias LanternUI.Components.Skeleton
+  alias LanternUI.Components.Table
   alias LanternUI.Shared
 
   @doc """
@@ -414,6 +416,158 @@ defmodule LanternUI.Components.Settings do
       <span :if={!@for} class="lui-setting-label">{@label}</span>
       <InfoTip.info_tip :if={@hint} label={about(@label)}>{@hint}</InfoTip.info_tip>
     </div>
+    """
+  end
+
+  @doc """
+  Settings as a table: a name, its value, and the button that changes it, each in its column. A
+  value is never far from its name. On a phone the name is at the left and the value at the right.
+
+      <.page_section title="Plan" description="What Acme pays.">
+        <:actions><.button size="sm" navigate={~p"/invoices"}>Invoices</.button></:actions>
+        <.settings_table>
+          <.setting_row label="Name" for="name" on_change="save" saved={@saved == "name"}>
+            <.input id="name" name="name" value={@org.name} phx-debounce="blur" />
+          </.setting_row>
+          <.setting_row label="Seats">
+            7 of 10
+            <:actions><.button size="sm" phx-click="seats">Change</.button></:actions>
+          </.setting_row>
+        </.settings_table>
+      </.page_section>
+
+  Settings of different kinds are one table with a title above each kind:
+
+      <.settings_table columns={["In Acme", "Number"]}>
+        <:group title="Delete these first">
+          <.setting_row label="Apps">6</.setting_row>
+        </:group>
+        <:group title="Goes with it">
+          <.setting_row label="Members">5</.setting_row>
+        </:group>
+      </.settings_table>
+  """
+  attr(:columns, :list,
+    default: nil,
+    doc: "Names of the two columns. Without it: `Setting` and `Value`."
+  )
+
+  attr(:class, :any, default: nil, doc: "Extra classes.")
+  attr(:rest, :global, doc: "HTML and `phx-*` attributes for the frame.")
+  slot(:inner_block, doc: "`setting_row/1` for each setting.")
+
+  slot :group, doc: "Rows of one kind, in place of the inner block." do
+    attr(:title, :string, required: true, doc: "What they are.")
+  end
+
+  def settings_table(assigns) do
+    ~H"""
+    <Table.table flush class={Class.merge(["lui-settings-table", @class])} {@rest}>
+      <Table.table_head>
+        <:col :for={name <- @columns || [Shared.translate("Setting"), Shared.translate("Value")]}>
+          {name}
+        </:col>
+        <:col><span class="lui-sr-only">{Shared.translate("Actions")}</span></:col>
+      </Table.table_head>
+      <Table.table_body :if={@inner_block != [] && @group == []}>
+        {render_slot(@inner_block)}
+      </Table.table_body>
+      <Table.table_body :for={group <- @group} title={group.title}>
+        {render_slot(group)}
+      </Table.table_body>
+    </Table.table>
+    """
+  end
+
+  @doc """
+  One row of a `settings_table/1`. It works like `setting/1`: with `on_change` the control is a form
+  of its own that saves at once, and "Saved" or the error stands in the row:
+
+      <.setting_row label="Everyone signs in with two steps" for="two" on_change="save" saved={@saved == "two"}>
+        <.switch id="two" name="two" checked={@org.two_steps} />
+      </.setting_row>
+
+  Without it the row shows a value, and `:actions` hold the button that changes it. `:detail` is a
+  small form or a question under the row:
+
+      <.setting_row label="Password">
+        Changed 3 months ago
+        <:actions><.button size="sm" phx-click="password">Change</.button></:actions>
+        <:detail :if={@changing}>
+          <.inline_form id="password" on_submit="change_password" on_cancel="cancel">
+            <.input name="password" type="password" value="" label="New password" />
+          </.inline_form>
+        </:detail>
+      </.setting_row>
+  """
+  attr(:label, :string, required: true, doc: "What the setting is.")
+  attr(:for, :string, default: nil, doc: "The `id` of the control inside. `on_change` needs it.")
+  attr(:hint, :string, default: nil, doc: "An explanation behind an \"i\" beside the label.")
+  attr(:description, :string, default: nil, doc: "One line under the label.")
+  attr(:on_change, :any, default: nil, doc: "Event for a change, with `for` in `\"setting\"`.")
+
+  attr(:saved, :any,
+    default: false,
+    doc: "True for the row that was just saved, or your own words."
+  )
+
+  attr(:error, :string, default: nil, doc: "Why it was not saved.")
+  attr(:disabled, :boolean, default: false, doc: "People can see the value but not change it.")
+  attr(:disabled_reason, :string, default: nil, doc: "Why they cannot. Shows while `disabled`.")
+  attr(:class, :any, default: nil, doc: "Extra classes.")
+  attr(:rest, :global, doc: "HTML attributes of the row. `phx-target` is where `on_change` goes.")
+  slot(:inner_block, required: true, doc: "One control with `for` as its `id`, or a value.")
+  slot(:actions, doc: "The button that changes it.")
+  slot(:detail, doc: "What stands under the row, such as an `inline_form/1`.")
+
+  def setting_row(assigns) do
+    {target, row} = Map.split(assigns.rest, [:"phx-target"])
+    assigns = assign(assigns, notes: notes(assigns), target: target, row: row)
+
+    ~H"""
+    <Table.table_row class={Class.merge(["lui-setting-row", @class])} {@row}>
+      <:cell>
+        <.setting_label for={@for} label={@label} hint={@hint} />
+        <div :if={@notes != []} id={@for && "#{@for}-setting-help"} class="lui-settings-section-desc">
+          <p :for={note <- @notes}>{note}</p>
+        </div>
+      </:cell>
+      <:cell>
+        <form
+          :if={@on_change}
+          id={"#{@for}-setting"}
+          phx-change={@on_change}
+          phx-submit={@on_change}
+          phx-auto-recover="ignore"
+          phx-value-setting={@for}
+          {@target}
+        >
+          {value(assigns)}
+        </form>
+        {if !@on_change, do: value(assigns)}
+      </:cell>
+      <:cell>
+        <div class="lui-setting-row-end">
+          <Form.form_status saved={@saved} error={@error} class="lui-setting-status" />
+          {render_slot(@actions)}
+        </div>
+      </:cell>
+      <:detail :if={@detail != []}>{render_slot(@detail)}</:detail>
+    </Table.table_row>
+    """
+  end
+
+  defp value(%{for: nil, disabled: false} = assigns), do: ~H"{render_slot(@inner_block)}"
+
+  defp value(assigns) do
+    ~H"""
+    <fieldset
+      disabled={@disabled}
+      aria-label={@label}
+      aria-describedby={if @for && @notes != [], do: "#{@for}-setting-help"}
+    >
+      {render_slot(@inner_block)}
+    </fieldset>
     """
   end
 

@@ -75,6 +75,7 @@ defmodule LanternUI.ARIAConformanceTest do
   alias LanternUI.Components.Form
   alias LanternUI.Components.Gallery
   alias LanternUI.Components.Gantt
+  alias LanternUI.Components.InlineForm
   alias LanternUI.Components.Layout
   alias LanternUI.Components.ListRow
   alias LanternUI.Components.Loading
@@ -103,14 +104,15 @@ defmodule LanternUI.ARIAConformanceTest do
   alias LanternUI.Components.SplitPane
   alias LanternUI.Components.Stat
   alias LanternUI.Components.StatusGlyph
+  alias LanternUI.Components.Steps
   alias LanternUI.Components.Switch
   alias LanternUI.Components.Table
   alias LanternUI.Components.Tabs
   alias LanternUI.Components.TagsInput
   alias LanternUI.Components.Textarea
   alias LanternUI.Components.Thumbnail
-  alias LanternUI.Components.ToggleGroup
   alias LanternUI.Components.Toc
+  alias LanternUI.Components.ToggleGroup
   alias LanternUI.Components.Tooltip
   alias LanternUI.Components.TopShell
   alias LanternUI.Components.Tree
@@ -183,6 +185,21 @@ defmodule LanternUI.ARIAConformanceTest do
         <AgentAsk.agent_asks id="asks">
           <:ask :for={type <- ~w(approve choice text secret file)} id={type} title="May I?">
             <AgentAsk.agent_ask id={"ask-#{type}"} type={type} title="May I?" error="No" options={["A"]} />
+          </:ask>
+        </AgentAsk.agent_asks>
+        """
+      end)
+      |> assert_conformant(hook_owned: @hook_owned)
+    end
+
+    test "agent_asks variant=block: named by its title" do
+      render(fn assigns ->
+        ~H"""
+        <AgentAsk.agent_asks id="asks" variant="block" title="2 things need you">
+          <:ask :for={n <- 1..2} id={"q#{n}"} title="May I?">
+            <AgentAsk.agent_ask id={"ask-#{n}"} title="May I?" decline={false} variant="plain">
+              Why
+            </AgentAsk.agent_ask>
           </:ask>
         </AgentAsk.agent_asks>
         """
@@ -1278,6 +1295,41 @@ defmodule LanternUI.ARIAConformanceTest do
           <button>Archive</button>
         </SelectionBar.selection_bar>
         <SecretDialog.secret_dialog id="key" title="Your key">Once.</SecretDialog.secret_dialog>
+        """
+      end)
+      |> assert_conformant()
+    end
+
+    test "inline_form, inline_secret, settings_table and small steps: named, with their error" do
+      render(fn assigns ->
+        ~H"""
+        <InlineForm.inline_form
+          id="delete"
+          title="Delete Website?"
+          description="Its tickets go too."
+          confirm="Website"
+          error="It is in use."
+          on_submit="delete"
+          on_cancel="cancel"
+        />
+        <SecretDialog.inline_secret id="key" title="Your key">Once.</SecretDialog.inline_secret>
+        <Settings.settings_table id="settings">
+          <:group title="Limits">
+            <Settings.setting_row
+              for="max"
+              label="Rows"
+              description="At most 100"
+              on_change="save"
+              error="Too many"
+            >
+              <input id="max" name="max" />
+            </Settings.setting_row>
+          </:group>
+        </Settings.settings_table>
+        <Steps.steps size="sm" label="Release">
+          <:step title="Built" state="done" />
+          <:step title="Your review" state="current" />
+        </Steps.steps>
         """
       end)
       |> assert_conformant()

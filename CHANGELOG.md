@@ -9,6 +9,16 @@ All notable changes to this project are documented here. The format follows
 On Hex, 0.13.0 follows 0.10.0. The sections 0.10.1, 0.11.0 and 0.12.0 below were never published.
 
 ### Added
+- `inline_form`: a short form, or a question, that opens where the button was. With `confirm` people type a name first. It takes the focus and gives it back, and Escape closes it.
+- `inline_secret`: a key that is shown once, in the page. `LanternUI.show_secret` fills it, as it fills `secret_dialog`.
+- `settings_table` and `setting_row`: settings as a table of name, value and button, with "Saved" or the error in the row that was changed and a form below it. On a phone the name is at the left and the value at the right.
+- `steps`: `size="sm"` shows a bar for each step and one word, for a cell of a table. `size="lg"` puts the names beside each other on a page.
+- `meter`: `quiet` is grey while all is well, and `target` puts a mark on the bar.
+- `table`: `title` of `table_body` names a group of rows, and `:detail` of `table_row` opens below the row.
+- `data_table`: `row_indent` sets rows in below the one they belong to, with nothing to fold.
+- `status_dot`: `icon` in place of the dot, and `description`, a line below the word.
+- `select`: with `wide_list` the list may be wider than its button.
+- `agent_asks`: `variant="block"` puts the first three questions beside each other at the top of a page. `agent_ask`: `decline={false}` leaves the second button out.
 - `data_table`: `loading` holds the place of the rows while they are read, below the titles. `empty_rows` shows faded rows above the words for the first one.
 - `data_table`: `:second_line`, a quiet line under the main cell. `:filter_footer` at the foot of the filter panel is the place for the switch that turns it off.
 - `data_table`: `filter_picker` applies a filter at one press, with the list of `filter_bar`, and puts what is on on a line of its own with "Clear all".
@@ -112,7 +122,7 @@ On Hex, 0.13.0 follows 0.10.0. The sections 0.10.1, 0.11.0 and 0.12.0 below were
 - `LanternUI.clear_field` empties a field, and `LanternUI.reset_field` puts back a choice that the server refused.
 - `table`: sort in the header, rows and cells that link, `:empty`, and a first column that stays in view.
 - `data_table`: rows below rows (`row_depth`), and `stacked` for a narrow table.
-- `table`: `hide_below` on a column and its cells, `label`, `main` and `actions` on a cell, and `narrow` say how a row looks on a phone.
+- `table`: `hide_below` on a column and its cells, `label`, `main` and `actions` on a cell, and `narrow` say how a row looks on a phone. The label of a cell stays whole beside a long text.
 - `tree`: checkboxes (`on_check`), rows that link, columns at the end, and `remember` for what was open.
 - `select`: groups, and an `:option` slot for content of your own. `select` and `tags_input`: `variant="text"`.
 - `input`: `suggestions`. `textarea`: `mono`, and `draft` keeps what was typed. `radio`: `variant="segmented"`. `file_upload`: `variant="button"`, or around a list, and files can go straight to storage.

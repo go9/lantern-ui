@@ -2,7 +2,7 @@ defmodule LanternUI.NamesTest do
   use ExUnit.Case, async: true
 
   # The names and what they mean are in AGENTS.md.
-  @hints ~w(setting settings_section stat_card stat_grid)a
+  @hints ~w(setting setting_row settings_section stat_card stat_grid)a
   @one_control_each ~w(nav_item prompt_bar selection_actions)a
 
   test "no component brings an old name back" do

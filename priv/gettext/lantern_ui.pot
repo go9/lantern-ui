@@ -120,6 +120,10 @@ msgstr ""
 msgid "%{types}, up to %{size}"
 msgstr ""
 
+#: components/meter.ex
+msgid "%{value}, target %{target}"
+msgstr ""
+
 #: agent/thinking.ex agent/tool_chips.ex
 msgid "+%{count} more"
 msgid_plural "+%{count} more"
@@ -194,7 +198,7 @@ msgstr ""
 msgid "Action"
 msgstr ""
 
-#: components/data_table.ex components/dropdown.ex
+#: components/data_table.ex components/dropdown.ex components/settings.ex
 msgid "Actions"
 msgstr ""
 
@@ -334,7 +338,7 @@ msgstr ""
 msgid "Calculating…"
 msgstr ""
 
-#: agent/agent_ask.ex agent/credential_setup.ex agent/streaming_text.ex
+#: agent/agent_ask.ex agent/credential_setup.ex agent/streaming_text.ex components/inline_form.ex
 msgid "Cancel"
 msgstr ""
 
@@ -1228,7 +1232,7 @@ msgstr ""
 msgid "Saturday"
 msgstr ""
 
-#: components/settings.ex
+#: components/inline_form.ex components/settings.ex
 msgid "Save"
 msgstr ""
 
@@ -1308,6 +1312,10 @@ msgstr ""
 
 #: dates.ex
 msgid "September"
+msgstr ""
+
+#: components/settings.ex
+msgid "Setting"
 msgstr ""
 
 #: components/settings.ex
@@ -1576,7 +1584,7 @@ msgstr ""
 msgid "Type to search sources & files"
 msgstr ""
 
-#: components/alert_dialog.ex
+#: components/alert_dialog.ex components/inline_form.ex
 msgid "Type “%{name}” to confirm"
 msgstr ""
 
@@ -1606,6 +1614,10 @@ msgstr ""
 
 #: agent/agent_ask.ex
 msgid "Use this answer"
+msgstr ""
+
+#: components/settings.ex
+msgid "Value"
 msgstr ""
 
 #: components/file_upload.ex
