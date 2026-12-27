@@ -1764,6 +1764,7 @@ Shows one page of rows, with the controls that the slots and attributes ask for.
 - `fill` (:boolean, default false) — Fills the height of a flex column, and only the rows scroll.
 - `filter_picker` (:boolean, default false) — One press applies a filter, from a list with a search, as in `filter_bar`.
 - `filters_label` (:string) — Text of the filter button.
+- `filters_variant` (:string, values: ghost, outline, default "ghost") — Look of the filter button of `filter_picker`.
 - `flush` (:boolean, default false) — No border and no side padding, for a table that is the page.
 - `group` (:list) — Rows in labelled bands, instead of `rows`: `[{"Pinned", @pinned}, {"Others", @others}]`.
 - `id` (:string, required) — Id of the table.

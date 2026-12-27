@@ -1573,7 +1573,12 @@ defmodule LanternUI.DataTableTest do
       doc = picker([], filter_icon: [icon])
       assert text(doc, "#t-filters-role-dev") == ["[dev] dev"]
       assert text(doc, "#t-filters-team-1") == ["Red"]
-      assert Floki.attribute(doc, ".lui-filter-bar .lui-btn", "data-variant") == ["outline"]
+    end
+
+    test "the button has a line around it only when asked" do
+      variant = &Floki.attribute(&1, ".lui-filter-bar .lui-btn", "data-variant")
+      assert variant.(picker([])) == ["ghost"]
+      assert variant.(picker([], filters_variant: "outline")) == ["outline"]
     end
 
     test "a press applies one, and takes it away when it is on" do

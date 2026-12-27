@@ -303,6 +303,13 @@ defmodule LanternUI.Components.DataTable do
     doc: "Text of the filter button. Without it: `Filters`."
   )
 
+  attr(:filters_variant, :string,
+    default: "ghost",
+    values: ~w(ghost outline),
+    doc:
+      "Look of the filter button of `filter_picker`. `outline` puts a line around it, as `Columns` has."
+  )
+
   attr(:quick_filters_label, :string,
     default: nil,
     doc: "Name of the `:tab` row for screen readers. Without it: `Quick filters`."
@@ -798,7 +805,7 @@ defmodule LanternUI.Components.DataTable do
       class="lui-dt-picker"
       on_change={@pick}
       label={@filters_label}
-      variant="outline"
+      variant={@filters_variant}
       chips={false}
     >
       <:filter

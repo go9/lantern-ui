@@ -15,7 +15,7 @@ On Hex, 0.13.0 follows 0.10.0. The sections 0.10.1, 0.11.0 and 0.12.0 below were
 - `flow_canvas`: `column` of a box puts it in the column of that name, with the name above it.
 - `radio`: `variant="pictures"`, a picture above each label.
 - `time_series_chart`: `highlight`, the `x` whose bar has the main color, such as today.
-- `data_table`: `label_lone_group` keeps the label of a band that has all rows of the page. `:filter_icon` puts a mark in front of the choices of a filter. The tools beside the quick filters go to the next line together, and the Filter button has a line around it as Columns has.
+- `data_table`: `label_lone_group` keeps the label of a band that has all rows of the page. `:filter_icon` puts a mark in front of the choices of a filter. The tools beside the quick filters go to the next line together. `filters_variant="outline"` puts a line around the button of `filter_picker`, as Columns has.
 - `filter_bar`: `variant="outline"` for its button.
 - `data_table`: with `ember`, Table and Board are two icons at the end of the row.
 - The preset `ember` for a whole app, light and dark: a warm main button, dark for what is chosen, round panels. `data-lantern-theme="ember"`, and import `lantern_ui_preset_ember.css` last. See `docs/theming.md`.
