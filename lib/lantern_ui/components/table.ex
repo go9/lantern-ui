@@ -77,6 +77,12 @@ defmodule LanternUI.Components.Table do
         "columns and scrolls sideways. Default: `stack`, and `scroll` with `sticky`."
   )
 
+  attr(:align, :string,
+    default: "center",
+    values: ~w(center top),
+    doc: "`top` puts the cells of a row on the first line of its longest one."
+  )
+
   attr(:flush, :boolean, default: false, doc: "No border and no fill.")
   attr(:class, :any, default: nil, doc: "Extra classes for the frame.")
   attr(:rest, :global, doc: "HTML and `phx-*` attributes for the frame.")
@@ -87,6 +93,7 @@ defmodule LanternUI.Components.Table do
     <div
       class={Class.merge(["lui-table-wrap", @sticky && "lui-table-sticky", @class])}
       data-narrow={@narrow || if(@sticky, do: "scroll", else: "stack")}
+      data-align={@align}
       data-flush={@flush}
       {@rest}
     >

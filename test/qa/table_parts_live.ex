@@ -61,6 +61,37 @@ defmodule LanternUI.QA.TablePartsLive do
         <:col label="Role">Owner</:col>
         <:col label="Seats" numeric>3</:col>
       </.data_table>
+      <.data_table
+        :for={{id, scroll?} <- [{"log", true}, {"log-wraps", false}]}
+        id={id}
+        rows={@rows}
+        meta={@meta}
+        path="/table_parts"
+        search_field={:title}
+        quick_filters_scroll={scroll?}
+        align="top"
+        row_toggle={&if(&1.id != 1, do: "open")}
+        row_expanded={&(&1.id == 2)}
+      >
+        <:tab :for={n <- 1..9} label={"Changed by #{n}"} count={n} />
+        <:col :let={row} label="Title">Row {row.id}</:col>
+        <:col label="State">
+          <.badge>Open</.badge>
+        </:col>
+        <:second_line>A second line</:second_line>
+        <:row_detail>Details</:row_detail>
+        <:row_action :let={row}>
+          <.row_menu id={"#{id}-menu-#{row.id}"}>
+            <.dropdown_button>Copy</.dropdown_button>
+          </.row_menu>
+        </:row_action>
+      </.data_table>
+      <.data_table id="sizes" rows={@rows} meta={@meta} path="/table_parts">
+        <:col :let={row} label="Name">Row {row.id}</:col>
+        <:col :let={row} label="Files" numeric>{row.id}</:col>
+        <:col label="Size" numeric></:col>
+        <:col :let={row} label="A name for a number that is itself long" numeric>{row.title}</:col>
+      </.data_table>
       <.alert id="quiet" variant="quiet" color="info">Quiet</.alert>
       <.alert id="soft" color="info">Soft</.alert>
       <.status_glyph id="grey" status="done" muted />

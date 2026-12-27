@@ -1097,6 +1097,37 @@ defmodule LanternUI.DataTableTest do
       assert text(doc, "tr#t-row-2-detail > td[colspan='3']") == ["about Alan"]
       assert Floki.find(doc, "#t-row-1-detail") == []
     end
+
+    test "a row without a command of row_toggle has no arrow, and keeps the place of it" do
+      doc =
+        doc(
+          row_toggle: &if(&1.id == 2, do: JS.push("toggle")),
+          row_detail: [entry(:row_detail, [], &"about #{&1.name}")]
+        )
+
+      assert length(Floki.find(doc, "td.lui-td-toggle")) == 2
+      assert length(Floki.find(doc, "td.lui-td-toggle > button")) == 1
+    end
+
+    test "without row_toggle there is no column of arrows, and row_expanded still opens a row" do
+      doc =
+        doc(
+          row_click: &JS.push("toggle", value: %{id: &1.id}),
+          row_expanded: &(&1.id == 2),
+          row_detail: [entry(:row_detail, [], &"about #{&1.name}")]
+        )
+
+      assert Floki.find(doc, ".lui-td-toggle, .lui-th-toggle") == []
+      assert text(doc, "tr#t-row-2-detail > td[colspan='2']") == ["about Alan"]
+    end
+
+    test "align and quick_filters_scroll are marks for the CSS" do
+      tabs = [tab: [entry(:tab, label: "All")]]
+      assert Floki.attribute(doc(align: "top"), ".lui-table-wrap", "data-align") == ["top"]
+      assert Floki.find(doc(tabs), "[data-scroll]") == []
+      doc = doc([quick_filters_scroll: true] ++ tabs)
+      assert length(Floki.find(doc, ".lui-dt-quickfilters[data-scroll]")) == 1
+    end
   end
 
   test "the overview folds, and shows numbers and content of your own" do

@@ -1748,6 +1748,7 @@ Shows one page of rows, with the controls that the slots and attributes ask for.
 
 - `active_filters_label` (:string) — Name of the row of applied filters for screen readers.
 - `active_view` (:string) — Layout to show: `table`, `list`, `cards` or `board`.
+- `align` (:string, values: center, top, default "center") — `top` puts the cells of a row on the first line of its longest one.
 - `all_matching?` (:boolean, default false) — Every result is selected, on all pages, except `excluded_ids`.
 - `card_layout` (:string, values: row, tile, default "row") — `tile` puts the checkbox and the row actions on top of the card, for cards with a picture.
 - `class` (:any) — Extra classes.
@@ -1775,6 +1776,7 @@ Shows one page of rows, with the controls that the slots and attributes ask for.
 - `pagination` (:boolean, default true) — The bar with the number of results, the page size and the pages.
 - `path` (:string, required) — Path that sorting, filtering and paging patch.
 - `quick_filters_label` (:string) — Name of the `:tab` row for screen readers.
+- `quick_filters_scroll` (:boolean, default false) — Quick filters that do not fit beside the search scroll sideways.
 - `rest` (:global) — HTML and `phx-*` attributes for the outer element.
 - `row_arrived` (:any) — Function from a row to whether it was just added: a short tint and a check in the table.
 - `row_click` (:any) — Function from a row to a `JS` command, run on click and Enter, for rows without a link.
@@ -3919,6 +3921,7 @@ A table that you write row by row: `table/1` around `table_head/1` and `table_bo
 
 The frame.
 
+- `align` (:string, values: center, top, default "center") — `top` puts the cells of a row on the first line of its longest one.
 - `class` (:any) — Extra classes for the frame.
 - `flush` (:boolean, default false) — No border and no fill.
 - `narrow` (:string, values: , stack, scroll) — In a frame below 32rem: `stack` puts the cells of a row below each other, `scroll` keeps the columns and scrolls sideways.

@@ -47,6 +47,14 @@ defmodule LanternUI.TableTest do
              ["Ada", "$42", "Own cell"]
   end
 
+  test "align is on the frame" do
+    assigns = %{}
+    doc = parse(~H|<.table id="top" align="top">
+  <.table_body></.table_body>
+</.table>|)
+    assert Floki.attribute(doc, "#top", "data-align") == ["top"]
+  end
+
   test "flush is on the frame, and not there without it" do
     assigns = %{}
 

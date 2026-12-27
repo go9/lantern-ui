@@ -13,6 +13,8 @@ On Hex, 0.13.0 follows 0.10.0. The sections 0.10.1, 0.11.0 and 0.12.0 below were
 - `log_line`: `bar` draws when a line ran, on one time for all lines.
 - `gantt`: `show_legend` keeps what the bars mean in view, below the rows.
 - `meter`: `color` and `variant`, for a bar that says what it measures and not how good it is.
+- `data_table`: a row for which `row_toggle` returns `nil` has no arrow. Without `row_toggle`, `row_expanded` opens rows that something else opened, and there is no column of arrows. `quick_filters_scroll` keeps the search beside quick filters that do not fit.
+- `data_table` and `table`: `align="top"` puts the cells of a row on its first line.
 - `file_preview`: what is in a file, on its own page: a picture, the first page of a PDF, a CSV file as a table, Markdown or text.
 - `file_upload`: `upload_rows` shows the files on their way as rows of your own table, with a button to stop and one to try again. `list={false}` leaves out the list below the area.
 - `table_row`: `arrived` marks a row that was just added with a short tint and a check. `data_table`: `row_arrived` does the same, and `:first_rows` holds rows of your own above the others.
@@ -269,6 +271,7 @@ On Hex, 0.13.0 follows 0.10.0. The sections 0.10.1, 0.11.0 and 0.12.0 below were
 - `data_table` with `flush`: selecting rows no longer adds an empty screen below the page.
 - `data_table` on a phone: when the sort links need two lines, those on the first line can be seen and tapped.
 - `data_table` with `flush` on a phone: the first line of a row starts where the others do.
+- `data_table` and `table` on a phone: the title beside a number no longer breaks in the middle of a word.
 - `data_table` on a phone: a selected row keeps its color right after the tap, and under the mouse in a narrow table.
 - `data_table` on a phone: the row of `current_id` has its tint, and its line at the edge of the row.
 - Date fields: the last digit of the day, month and year is whole in a page that has `box-sizing: border-box`, and so is `AM` in a wide font.
