@@ -130,4 +130,11 @@ defmodule LanternUI.AlertTest do
     html = ~H|<Alert.alert title="T" />| |> rendered_to_string() |> Floki.parse_fragment!()
     assert Floki.find(html, ".lui-alert-body > div") == []
   end
+
+  test "quiet is a variant for the style sheet, and soft needs none" do
+    assigns = %{}
+    quiet = ~H|<Alert.alert variant="quiet">Two wait.</Alert.alert>|
+    assert rendered_to_string(quiet) =~ ~s(data-variant="quiet")
+    refute rendered_to_string(~H|<Alert.alert>Two wait.</Alert.alert>|) =~ "data-variant"
+  end
 end

@@ -9,6 +9,14 @@ All notable changes to this project are documented here. The format follows
 On Hex, 0.13.0 follows 0.10.0. The sections 0.10.1, 0.11.0 and 0.12.0 below were never published.
 
 ### Added
+- `data_table`: `loading` holds the place of the rows while they are read, below the titles. `empty_rows` shows faded rows above the words for the first one.
+- `data_table`: `:second_line`, a quiet line under the main cell. `:filter_footer` at the foot of the filter panel is the place for the switch that turns it off.
+- `data_table`: `filter_picker` applies a filter at one press, with the list of `filter_bar`, and puts what is on on a line of its own with "Clear all".
+- `data_table`: `:board`, another view of the results under the same controls.
+- `data_table`: `row_selectable` leaves the checkbox away where nothing can be done, with `selectable_count` for the button that selects all. `count_label` says "12 orders" in place of "12 results", in `pagination` too.
+- `data_table`: `simple_phone` leaves out the checkboxes and the Columns button on a phone, and makes the controls there 44px high.
+- `filter_bar`: `chips={false}`, a `:footer`, and `on_change` can be a function that makes the command of each option.
+- `alert`: `variant="quiet"`, a light fill without a border. `board`: `flush`. `status_glyph`: `muted`, grey for every status.
 - `list_rows`, `table` and `avatar`: `flush`, as `data_table` has it: no border and no fill. Rows of a list line up with the heading above them and get a fill under the pointer, and `columns={2}` puts two beside each other where there is room. A logo in an `avatar` is not cut off, and an icon or a letter is as large as one.
 - `steps`: with a `title` the steps stand below each other, numbered, with their content under it.
 - `page_section`: a `:leading` slot for a logo, and `size="lg"` for the name of what the page is about.
@@ -131,6 +139,7 @@ On Hex, 0.13.0 follows 0.10.0. The sections 0.10.1, 0.11.0 and 0.12.0 below were
 - The class `lui-link` for a link in text.
 
 ### Changed
+- `data_table`: a `row_menu` or a checkbox no longer makes its row higher, and several `truncate` columns share the room, where the first one took it all. In a `flush` table an opened row and its `:row_detail` are one, without a line or a fill.
 - An app with Tailwind 3 needs one line in its config, or most of Lantern's styles are gone: see "With Tailwind 3" in the upgrade guide.
 - `table` and `data_table`: in a frame below 34rem a row is a short block instead of a line that scrolls sideways. `narrow="scroll"` keeps the columns.
 - `app_shell`: between 769 and 1023px the sidebar starts as the icon rail, until the person opens it. Below 769px `data-collapsed` is never set: the drawer always shows everything.
@@ -230,6 +239,7 @@ On Hex, 0.13.0 follows 0.10.0. The sections 0.10.1, 0.11.0 and 0.12.0 below were
 - Parts that no app we know of used: badges, glyphs and rails for one product, `icon_button`, `segmented`, `progress_ring`, `property_row`, `resource_list`, `matrix_table`, `topology_svg`, `date_range_popover`, `price_grid`, `inspector`, `scroll_area` and others. `docs/UPGRADING.md` says what to write for each.
 
 ### Fixed
+- `data_table`: on a phone the arrow of `row_depth` was cut off beside a `truncate` column. When the last chip goes, the focus goes to the filter button.
 - `app_shell`: an empty `:header` takes no room, so on a phone the name of the app is no longer cut for it.
 - `data_table` with `flush`: selecting rows no longer adds an empty screen below the page.
 - `data_table` on a phone: when the sort links need two lines, those on the first line can be seen and tapped.

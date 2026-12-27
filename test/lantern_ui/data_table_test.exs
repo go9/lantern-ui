@@ -1420,6 +1420,245 @@ defmodule LanternUI.DataTableTest do
     end
   end
 
+  describe "rows that are not there" do
+    test "loading keeps the titles and the toolbar, and holds the place of the rows" do
+      doc =
+        doc(
+          rows: [],
+          loading: 3,
+          search_field: :name,
+          meta: meta(%{}, %{total_count: 0}),
+          bulk_action: [entry(:bulk_action, label: "Delete", event: "delete")],
+          second_line: [entry(:second_line)]
+        )
+
+      assert [_, "Name" <> _, "Age" <> _] = text(doc, "th.lui-th")
+      assert Floki.find(doc, "[data-part=search]") != []
+      assert Floki.attribute(doc, "#t", "aria-busy") == ["true"]
+      assert length(Floki.find(doc, "tbody[aria-hidden=true] > tr")) == 3
+      # A box for the checkbox, one bar for a cell and two for the main one.
+      assert length(Floki.find(doc, "tbody[aria-hidden=true] > tr:first-child > td")) == 3
+      assert length(Floki.find(doc, "tbody > tr:first-child > [data-main] .lui-skeleton")) == 2
+      assert Floki.find(doc, ".lui-dt-empty, .lui-dt-pagination, tbody input") == []
+    end
+
+    test "what was there is hidden, not removed, so a stream keeps its rows" do
+      doc = doc(loading: true)
+      assert length(Floki.find(doc, "tbody[aria-hidden=true] > tr")) == 8
+      assert [_] = Floki.find(doc, "tbody[hidden]:not([aria-hidden])")
+      assert Floki.find(doc(), "tbody[hidden]") == []
+    end
+
+    test "cards and lines wait too" do
+      card = [col: [], card: [entry(:card, [], & &1.name)], loading: 2]
+      assert length(Floki.find(doc(card), ".lui-dt-card[aria-hidden]")) == 2
+      line = [col: [], list_item: [entry(:list_item, [], & &1.name)], loading: 2]
+      assert length(Floki.find(doc(line), ".lui-dt-list-row[aria-hidden]")) == 2
+      assert length(Floki.find(doc(line), ".lui-dt-list[hidden]")) == 1
+    end
+
+    test "faded rows stand above the first words, and not when a filter finds nothing" do
+      none = [rows: [], empty: [entry(:empty, [], fn _ -> "Invite someone" end)]]
+      first = doc([empty_rows: true] ++ none)
+      assert length(Floki.find(first, "[data-faded] tbody[aria-hidden] > tr")) == 5
+      assert text(first, ".lui-dt-empty") == ["Invite someone"]
+      assert Floki.attribute(first, "#t", "aria-busy") == []
+
+      filtered = doc([empty_rows: true, meta: meta(by([filter("name", "x")]))] ++ none)
+      assert Floki.find(filtered, "[data-faded], tbody[aria-hidden]") == []
+      assert Floki.find(doc(none), "[data-faded], tbody[aria-hidden]") == []
+      assert Floki.find(doc(empty_rows: true), "[data-faded], tbody[aria-hidden]") == []
+    end
+  end
+
+  test "the second line is under the main cell, in a tree too, and a phone keeps its own" do
+    second = [entry(:second_line, [], &"Knows #{&1.name}")]
+    stacked = [entry(:stacked, [], & &1.age)]
+
+    for more <- [[], [row_depth: fn _ -> 0 end]] do
+      doc = doc([second_line: second, stacked: stacked] ++ more)
+      assert text(doc, "[data-main] .lui-dt-second") == ["Knows Ada", "Knows Alan"]
+      assert text(doc, "[data-main] .lui-dt-stacked") == ["36", "41"]
+    end
+
+    assert Floki.find(doc(), ".lui-dt-second") == []
+  end
+
+  describe "rows that cannot be selected" do
+    @first [
+      row_selectable: &__MODULE__.ada?/1,
+      bulk_action: [%{__slot__: :bulk_action, inner_block: nil, label: "Delete", event: "delete"}]
+    ]
+
+    test "have no checkbox, and the box above does not wait for them" do
+      doc = doc(@first ++ [selected_ids: [1]])
+      assert Floki.attribute(doc, "tbody input", "phx-value-id") == ["1"]
+      # Its cell stays, so the columns do.
+      assert length(Floki.find(doc, "tbody .lui-td-check")) == 2
+      assert [_] = Floki.find(doc, ".lui-th-check input[checked]")
+
+      all = doc(@first ++ [all_matching?: true])
+      assert length(Floki.find(all, ".lui-tr-selected")) == 1
+    end
+
+    test "cards and lines have none either" do
+      for slot <- [:card, :list_item] do
+        doc = doc([{slot, [entry(slot, [], & &1.name)]}, col: []] ++ @first)
+        assert Floki.attribute(doc, "input", "phx-value-id") == ["1"]
+      end
+    end
+
+    test "all of them is only offered when the page says how many that are" do
+      refute html(@first ++ [selected_ids: [1]]) =~ "select_all_matching"
+      assert html(@first ++ [selected_ids: [1], selectable_count: 40]) =~ "Select all 40"
+
+      all = html(@first ++ [all_matching?: true, selectable_count: 40, excluded_ids: [2]])
+      assert all =~ "39 selected"
+    end
+  end
+
+  def ada?(row), do: row.id == 1
+
+  test "the count says what it counts" do
+    label = {"1 person", "%{count} people"}
+    assert text(doc(count_label: label), ".lui-pagination-count") == ["100 people"]
+    one = doc(count_label: label, meta: meta(%{}, %{total_count: 1}))
+    assert text(one, ".lui-pagination-count") == ["1 person"]
+    assert text(doc(), ".lui-pagination-count") == ["100 results"]
+  end
+
+  describe "filter_picker" do
+    @filters [
+      %{__slot__: :filter, inner_block: nil, field: :role, label: "Role", options: ~w(dev ops)},
+      %{
+        __slot__: :filter,
+        inner_block: nil,
+        field: :team,
+        label: "Team",
+        multiple: true,
+        options: [{"Red", 1}, %{label: "Blue", value: 2, count: 7}]
+      }
+    ]
+
+    defp picker(filters, more \\ []) do
+      doc([filter_picker: true, filter: @filters, meta: meta(by(filters))] ++ more)
+    end
+
+    # The filters in the address behind a press.
+    defp pressed(doc, id) do
+      [["patch", %{"href" => "/people" <> query}]] =
+        doc |> Floki.attribute("##{id}", "phx-click") |> hd() |> Jason.decode!()
+
+      query |> String.trim_leading("?") |> Plug.Conn.Query.decode() |> filters()
+    end
+
+    defp filters(query),
+      do: for({_, f} <- Enum.sort(query["filters"] || %{}), do: {f["field"], f["op"], f["value"]})
+
+    test "a press applies one, and takes it away when it is on" do
+      doc = picker([filter("role", "dev"), filter("age", "3", ">")])
+      other = {"age", ">", "3"}
+      assert pressed(doc, "t-filters-role-ops") == [other, {"role", "==", "ops"}]
+      assert pressed(doc, "t-filters-role-dev") == [other]
+      assert Floki.attribute(doc, "#t-filters-role-dev", "aria-selected") == ["true"]
+      assert Floki.find(doc, "[data-part=apply-filters]") == []
+    end
+
+    test "with several choices a press adds to them" do
+      doc = picker([filter("team", ["1"], "in")])
+      assert pressed(doc, "t-filters-team-2") == [{"team", "in", ["1", "2"]}]
+      assert pressed(doc, "t-filters-team-1") == []
+      assert text(doc, "#t-filters-team-2 .lui-filter-bar-count") == ["7"]
+    end
+
+    test "a filter with another operator is not the one in the list, and a press replaces it" do
+      doc = picker([filter("role", "dev", "!=")])
+      assert Floki.attribute(doc, "#t-filters-role-dev", "aria-selected") == ["false"]
+      assert pressed(doc, "t-filters-role-dev") == [{"role", "==", "dev"}]
+    end
+
+    test "the search on the same field stays" do
+      doc = picker([filter("role", "d", "ilike")], search_field: :role)
+      assert {"role", "ilike", "d"} in pressed(doc, "t-filters-role-ops")
+    end
+
+    test "what is on is after the controls, and Clear all leaves the search" do
+      on = [filter("role", "dev"), filter("name", "a", "ilike"), filter("team", ["2"], "in")]
+      doc = picker(on, search_field: :name)
+
+      assert text(doc, ".lui-dt-chromerow > :last-child .lui-dt-chip") == [
+               "Role: dev",
+               "Team: Blue"
+             ]
+
+      [href] = Floki.attribute(doc, "[data-part=clear-filters]", "href")
+
+      assert href |> URI.parse() |> Map.get(:query) |> Plug.Conn.Query.decode() |> filters() == [
+               {"name", "ilike", "a"}
+             ]
+
+      assert Floki.find(picker([]), "[data-part=clear-filters]") == []
+      # Without the picker it stays as it was.
+      assert Floki.find(doc(filter: @filters, meta: meta(by(on))), "[data-part=clear-filters]") ==
+               []
+    end
+
+    test "a filter without options is an error" do
+      age = %{__slot__: :filter, inner_block: nil, field: :age, type: :range}
+      assert_raise ArgumentError, ~r/:age needs options/, fn -> picker([], filter: [age]) end
+    end
+
+    test "the foot of the panel is there with both" do
+      foot = [entry(:filter_footer, [], fn _ -> "Two lines" end)]
+
+      for picker? <- [true, false] do
+        doc = doc(filter_picker: picker?, filter: @filters, filter_footer: foot)
+        assert text(doc, "#t-filters .lui-filter-bar-footer") == ["Two lines"]
+        # Not in the draft, where no update of the server arrives.
+        assert Floki.find(doc, "[phx-update=ignore] .lui-filter-bar-footer") == []
+      end
+
+      assert Floki.find(doc(filter: @filters), ".lui-filter-bar-footer") == []
+    end
+  end
+
+  describe "a board" do
+    @board [%{__slot__: :board, inner_block: &__MODULE__.board/2}]
+    def board(_changed, _arg), do: "The board"
+
+    test "is another view under the same controls, without what belongs to rows" do
+      on = [
+        board: @board,
+        active_view: "board",
+        search_field: :name,
+        column_settings: true,
+        selected_ids: [1],
+        rows: []
+      ]
+
+      doc = doc(on)
+      assert text(doc, ".lui-dt-board") == ["The board"]
+      assert text(doc, "#t-layout a") == ["Table", "Board"]
+      assert Floki.find(doc, "[data-part=search]") != []
+
+      assert Floki.find(
+               doc,
+               "table, #t-columns, .lui-dt-sort, .lui-dt-bulkbar, .lui-dt-empty, .lui-dt-pagination"
+             ) == []
+    end
+
+    test "is not what shows first, and takes the second place" do
+      assert Floki.find(doc(board: @board), "table") != []
+      doc = doc(board: @board, card: [entry(:card, [], & &1.name)])
+      assert text(doc, "#t-layout a") == ["Table", "Board"]
+    end
+  end
+
+  test "simple_phone marks the table for the style sheet" do
+    assert Floki.attribute(doc(simple_phone: true), "#t", "data-simple-phone") != []
+    assert Floki.attribute(doc(), "#t", "data-simple-phone") == []
+  end
+
   test "ignores what is not a filter in the address" do
     good = %{"field" => "name", "op" => "!=", "value" => "Ada"}
 

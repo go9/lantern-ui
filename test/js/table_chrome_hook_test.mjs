@@ -422,3 +422,17 @@ test("Enter in the panel of another table applies nothing here", () => {
   assert.deepEqual(m.patched, [])
   m.unmount()
 })
+
+test("when the last chip goes, the filter button gets its focus", () => {
+  const m = mountChrome(`<div class="lui-dt-picker"><button id="add"></button></div>
+    <div class="lui-dt-chips"><a href="#" tabindex="0">x</a></div>`)
+  const chip = m.el.querySelector(".lui-dt-chips a")
+  chip.focus()
+  chip.click()
+  m.hook.updated()
+  assert.equal(m.document.activeElement, chip)
+  m.el.querySelector(".lui-dt-chips").remove()
+  m.hook.updated()
+  assert.equal(m.document.activeElement.id, "add")
+  m.unmount()
+})

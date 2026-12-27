@@ -1021,6 +1021,7 @@ const LanternTableChrome = {
       if (target.matches('[data-part="column-toggle"]')) this.saveColumn(target)
     })
     this.el.addEventListener("click", ({ target }) => {
+      this.chip = target.closest(".lui-dt-chips a") ?? this.chip
       const field = target.closest('[data-part="add-filter"]')
       if (field) this.showFilter(field.dataset.field)
       // The panel opens with the list of fields.
@@ -1112,6 +1113,11 @@ const LanternTableChrome = {
   updated() {
     this.restoreColumns()
     this.setExpanded(this.el.dataset.expanded === "true")
+    // The chip that was pressed is gone, and its focus too.
+    if (this.chip && !this.chip.isConnected) {
+      if (document.activeElement === document.body) this.el.querySelector(".lui-dt-chips a, :is(.lui-dt-filters, .lui-dt-picker) button")?.focus()
+      this.chip = null
+    }
   },
 
   // A search keeps every other filter of the URL. `withPanel` is Apply: the panel then replaces

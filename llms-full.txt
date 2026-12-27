@@ -1212,7 +1212,7 @@ An icon, a title and a message.
 - `role` (:string) — `alert` interrupts a screen reader, `status` waits.
 - `title` (:string) — The message in a few words.
 - `tone_slots` (:boolean, default false) — Use your own `--lantern-tone-<color>-bg` as the background, where you defined it.
-- `variant` (:string, values: soft, edge, default "soft") — A tinted box, or a card with a colored edge.
+- `variant` (:string, values: soft, quiet, edge, default "soft") — A tinted box, a lighter one without a border, or a card with a colored edge.
 Slots:
 - `:actions` — Buttons under the message, or at the end of its line when there is no `title`.
 - `:icon` — Your own icon in place of the color's.
@@ -1329,6 +1329,7 @@ Columns of cards that people move from one to the next.
 Order {n}
 
 - `class` (:any) — Extra classes.
+- `flush` (:boolean, default false) — No border and no fill around the columns.
 - `id` (:string, required) — DOM id.
 - `label` (:string, required) — Name for screen readers.
 - `on_drop` (:string, required) — Event pushed on a move.
@@ -1742,23 +1743,27 @@ Shows a text with a button to copy it.
 Shows one page of rows, with the controls that the slots and attributes ask for.
 
 - `active_filters_label` (:string) — Name of the row of applied filters for screen readers.
-- `active_view` (:string) — Layout to show: `table`, `list` or `cards`.
+- `active_view` (:string) — Layout to show: `table`, `list`, `cards` or `board`.
 - `all_matching?` (:boolean, default false) — Every result is selected, on all pages, except `excluded_ids`.
 - `card_layout` (:string, values: row, tile, default "row") — `tile` puts the checkbox and the row actions on top of the card, for cards with a picture.
 - `class` (:any) — Extra classes.
 - `clear_label` (:string) — Text of the button that selects nothing.
 - `column_settings` (:boolean, default false) — Adds a button to show and hide every column but the main one.
+- `count_label` (:any) — Text of the number of results, such as `{"1 order", "%{count} orders"}`.
 - `current_id` (:any) — Id of the row that the page is about.
 - `density` (:string, values: compact, comfortable, default "comfortable") — Height of the rows.
 - `description` (:string) — One line under the title.
+- `empty_rows` (:boolean, default false) — Faded rows above `:empty` that show what will come.
 - `excluded_ids` (:any, default []) — Ids left out of `all_matching?`.
 - `expandable` (:boolean, default false) — Adds a button, and Shift+E, that give the table the whole window (`expand=1`).
 - `expanded` (:boolean, default false) — The query has `expand=1`.
 - `fill` (:boolean, default false) — Fills the height of a flex column, and only the rows scroll.
+- `filter_picker` (:boolean, default false) — One press applies a filter, from a list with a search, as in `filter_bar`.
 - `filters_label` (:string) — Text of the filter button.
 - `flush` (:boolean, default false) — No border and no side padding, for a table that is the page.
 - `group` (:list) — Rows in labelled bands, instead of `rows`: `[{"Pinned", @pinned}, {"Others", @others}]`.
 - `id` (:string, required) — Id of the table.
+- `loading` (:any) — The rows are on their way: how many to hold a place for, or `true`.
 - `meta` (:map, required) — The `Flop.Meta` of the rows, or a map like it.
 - `page_size_options` (:list, default [10, 25, 50, 100]) — Page sizes to choose from.
 - `pagination` (:boolean, default true) — The bar with the number of results, the page size and the pages.
@@ -1772,19 +1777,23 @@ Shows one page of rows, with the controls that the slots and attributes ask for.
 - `row_navigate` (:any) — Function from a row to a path.
 - `row_open` (:any) — Function from a row to whether the rows below it show at first.
 - `row_patch` (:any) — Like `row_navigate`, but patches this LiveView.
+- `row_selectable` (:any) — Function from a row to whether it has a checkbox.
 - `row_toggle` (:any) — Function from a row to a `JS` command that opens and closes its `:row_detail`.
 - `rows` (:any, default []) — The rows of this page: a list or a stream.
 - `search_field` (:atom) — Adds a search box that filters on this field.
 - `search_op` (:string, default "ilike") — Flop operator of the search.
 - `search_placeholder` (:string) — Placeholder and name of the box.
 - `select_all_label` (:string) — Text of the button that selects every result, with `%{count}`.
+- `selectable_count` (:integer) — How many results people can select.
 - `selected_ids` (:any, default []) — Ids of the selected rows, a `MapSet` or a list.
 - `selection_label` (:string) — Text of the selection bar, with `%{count}`.
 - `show_checkboxes` (:boolean) — Checkboxes to select rows, in every layout.
+- `simple_phone` (:boolean, default false) — On a phone no checkboxes and no Columns button, and controls that are 44px high.
 - `target` (:any) — `phx-target` of the selection, bulk and placeholder events.
 - `title` (:string) — Heading of the table, on a page with more than the table.
 - `views` (:list) — Layouts to offer.
 Slots:
+- `:board` — Another view of the same results, such as a `board/1`.
 - `:bulk_action` — A button for the selected rows.
   - `label` — Text.
   - `event` — `phx-click` event.
@@ -1813,6 +1822,7 @@ Slots:
   - `placeholder` — Placeholder of a text field.
   - `multiple` — Several choices (operator `in`).
   - `searchable` — A search box in the choices.
+- `:filter_footer` — At the foot of the filter panel, for a switch such as two lines.
 - `:header_action` — Buttons next to the title.
 - `:list_item` — A row as a line of a plain list.
 - `:overview` — Content above the table that people can fold away.
@@ -1826,6 +1836,7 @@ Slots:
   - `href` — Load a page, here or on another site.
 - `:row_action` — The end of each row, usually a `row_menu`.
 - `:row_detail` — Full width under a row that `row_expanded` opens.
+- `:second_line` — A quiet line under the main cell, at every width.
 - `:stacked` — A line under the main cell when the table is narrower than 40rem.
 - `:stat` — A number in the overview.
   - `label` — What it counts.
@@ -2197,6 +2208,7 @@ Slots:
 
 The button opens a searchable list of the filters, and then the values of the chosen one.
 
+- `chips` (:boolean, default true) — A chip for every filter that is on.
 - `class` (:any) — Extra classes.
 - `id` (:string) — DOM id.
 - `label` (:string) — The text of the button.
@@ -2210,6 +2222,7 @@ Slots:
   - `value` — The chosen value, or a list of them.
   - `multiple` — People can choose several.
   - `hidden` — Not in the list of filters.
+- `:footer` — Below the list of filters, such as a `switch` for how the rows look.
 - `:icon` — In front of the options of one filter.
   - `key` — The filter.
 
@@ -3064,6 +3077,7 @@ Slots:
 The count, page size menu and pager of a paged list.
 
 - `class` (:any) — Extra classes merged onto the root element.
+- `count_label` (:any) — Text of the count, with `%{count}`, such as `{"1 order", "%{count} orders"}`.
 - `id` (:string) — Element id.
 - `meta` (:map, required) — A `Flop.Meta`, or a map with `current_page`, `total_pages`, `page_size` and `total_count`.
 - `page_size_options` (:list, default [10, 25, 50, 100]) — Choices in the page size menu.
@@ -3714,6 +3728,7 @@ The status of a piece of work, as a circle that fills up.
 
 - `class` (:any) — Extra classes.
 - `label` (:string) — Name for screen readers, when no text says it.
+- `muted` (:boolean, default false) — Grey, whatever the status is.
 - `rest` (:global) — Any HTML or `phx-*` attribute.
 - `size` (:string, values: sm, md, lg, default "md") — 12, 14 or 16px.
 - `status` (:string, required, values: backlog, todo, in_progress, working, waiting, done, failed, cancelled) — What to draw.

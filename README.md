@@ -46,7 +46,7 @@ import LanternHooks from "../../deps/lantern_ui/priv/static/lantern_ui_hooks.js"
 ```
 
 With the last two steps the script of a component loads when a page shows it, and Lantern adds
-20 KB (compressed) to the first page. Without them everything still works, but it adds 113 KB.
+21 KB (compressed) to the first page. Without them everything still works, but it adds 113 KB.
 
 Components for apps with an AI agent (what it is doing, what it asks, what it changed) are a part of
 their own: see [`LanternUI.Agent`](https://hexdocs.pm/lantern_ui/LanternUI.Agent.html).
