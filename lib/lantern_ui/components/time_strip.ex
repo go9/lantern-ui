@@ -8,8 +8,6 @@ defmodule LanternUI.Components.TimeStrip do
   """
   use Phoenix.Component
 
-  import LanternUI.Components.Gantt, only: [gantt_key: 1]
-
   alias LanternUI.{Class, Shared}
   alias Phoenix.LiveView.JS
 
@@ -173,7 +171,7 @@ defmodule LanternUI.Components.TimeStrip do
         aria-hidden="true"
       >
       </div>
-      <.gantt_key :if={@legend != []} class="lui-gantt-key" legend={@legend} />
+      <Shared.legend :if={@legend != []} class="lui-gantt-key" legend={@legend} />
     </div>
     """
   end

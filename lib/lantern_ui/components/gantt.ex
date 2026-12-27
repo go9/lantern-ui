@@ -168,9 +168,9 @@ defmodule LanternUI.Components.Gantt do
               <.icon name="question-mark-circle" />
             </.button>
             <:content>
-              <.gantt_key class="lui-gantt-legend" legend={@legend}>
+              <Shared.legend class="lui-gantt-legend" legend={@legend}>
                 {Shared.translate("Pinch, or hold ⌘ or Ctrl and scroll, to zoom. Drag to move.")}
-              </.gantt_key>
+              </Shared.legend>
             </:content>
           </.popover>
         </div>
@@ -211,7 +211,7 @@ defmodule LanternUI.Components.Gantt do
         {if !@loading, do: render_slot(@inner_block)}
       </ul>
       <div :if={@empty != []} class="lui-gantt-empty">{render_slot(@empty)}</div>
-      <.gantt_key
+      <Shared.legend
         :if={@show_legend && Enum.any?(@legend, &(&1[:variant] != "pin"))}
         class="lui-gantt-key"
         legend={Enum.reject(@legend, &(&1[:variant] == "pin"))}
@@ -225,29 +225,6 @@ defmodule LanternUI.Components.Gantt do
       >
       </div>
     </div>
-    """
-  end
-
-  attr(:class, :string, required: true)
-  attr(:legend, :list, required: true)
-  slot(:inner_block)
-
-  # What the colors mean, here and in `time_strip/1`.
-  @doc false
-  def gantt_key(assigns) do
-    ~H"""
-    <ul class={@class}>
-      <li :for={legend <- @legend}>
-        <span
-          class={if legend[:variant] == "pin", do: "lui-gantt-pin", else: "lui-gantt-bar"}
-          data-color={legend[:color]}
-          data-variant={legend[:variant]}
-          aria-hidden="true"
-        ></span>
-        <span>{render_slot(legend)}</span>
-      </li>
-      <li :if={@inner_block != []}>{render_slot(@inner_block)}</li>
-    </ul>
     """
   end
 

@@ -58,6 +58,28 @@ defmodule LanternUI.Shared do
     if length(parts) <= 2 and Enum.all?(parts, positive?), do: ratio, else: default
   end
 
+  @doc "What the colors of the bars mean, in `gantt/1` and `time_strip/1`."
+  attr(:class, :string, required: true)
+  attr(:legend, :list, required: true)
+  slot(:inner_block)
+
+  def legend(assigns) do
+    ~H"""
+    <ul class={@class}>
+      <li :for={legend <- @legend}>
+        <span
+          class={if legend[:variant] == "pin", do: "lui-gantt-pin", else: "lui-gantt-bar"}
+          data-color={legend[:color]}
+          data-variant={legend[:variant]}
+          aria-hidden="true"
+        ></span>
+        <span>{render_slot(legend)}</span>
+      </li>
+      <li :if={@inner_block != []}>{render_slot(@inner_block)}</li>
+    </ul>
+    """
+  end
+
   @doc """
   The caller's `phx-target` as `target`. LiveView marks all of `rest` as changed at every patch,
   so each row that reads it there is sent again.
