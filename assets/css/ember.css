@@ -146,7 +146,7 @@
    * its title on the ground, and those are the panels; a flush one has none, so the section is it. */
   .lui-page-section-title { font-size: 1.125rem; line-height: 1.35; letter-spacing: -0.015em; }
   .lui-page-section:not([data-size]) > .lui-page-section-head > .lui-page-section-text { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5rem; }
-  .lui-page-section:not([data-size], .lui-page-section *, .lui-card *, [role="dialog"] *):is(:has(> [data-flush]:not(.lui-list[data-size="lg"])), :not(:has(.lui-table, .lui-card, .lui-list, .lui-datatable, .lui-alert))),
+  .lui-page-section:not([data-size], .lui-page-section *, .lui-card *, [role="dialog"] *):is(:has(> [data-flush]:not(.lui-list[data-size="lg"])), :not(:has(.lui-table, .lui-card, .lui-list:not([data-flush]), > .lui-list[data-size="lg"], .lui-datatable))),
   .lui-agent-asks-block { padding: 1.125rem 1.375rem 1.25rem; border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius-lg); background: var(--lantern-surface-raised); box-shadow: var(--lui-card-shadow); }
   /* A list of logos under its heading is a panel of its own; its lines start at the names. */
   .lui-page-section > .lui-list[data-flush][data-size="lg"] {
