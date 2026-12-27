@@ -1,6 +1,6 @@
 defmodule LanternUI.Components.Radio do
   @moduledoc """
-  One choice out of a few, as a list or as cards. Called as `<.radio>`.
+  One choice out of a few, as a list, as cards or as pictures. Called as `<.radio>`.
 
   When nothing is chosen the form sends `""`, so a required field shows its error on submit.
   A stored value that is not one of the options is sent as it is until the person picks one.
@@ -27,6 +27,14 @@ defmodule LanternUI.Components.Radio do
         <:radio value="photo" label="Photo" />
         <:radio value="video" label="Video" />
       </.radio>
+
+  With `pictures`, what is inside an option is its picture, above the label. The label says what the
+  picture shows, so an image has an empty `alt`:
+
+      <.radio field={@form[:layout]} variant="pictures" label="Layout">
+        <:radio value="list" label="List"><img src="/images/list.svg" alt="" /></:radio>
+        <:radio value="grid" label="Grid"><img src="/images/grid.svg" alt="" /></:radio>
+      </.radio>
   """
   attr(:id, :any, default: nil, doc: "Element id; derived from field when omitted.")
   attr(:name, :string, default: nil, doc: "Shared radio name; derived from field when omitted.")
@@ -38,8 +46,10 @@ defmodule LanternUI.Components.Radio do
 
   attr(:variant, :string,
     default: "list",
-    values: ~w(list cards segmented),
-    doc: "`cards` are panels. `segmented` joins two to four short words in one control."
+    values: ~w(list cards segmented pictures),
+    doc:
+      "`cards` are panels. `segmented` joins two to four short words in one control. `pictures` " <>
+        "are tiles, each with its label below."
   )
 
   attr(:class, :any, default: nil, doc: "Extra classes merged onto the root element.")
@@ -55,7 +65,7 @@ defmodule LanternUI.Components.Radio do
 
   slot :radio,
     required: true,
-    doc: "One option. What you put inside it shows after the label." do
+    doc: "One option. What you put inside it shows after the label, or is its picture." do
     attr(:value, :any, required: true, doc: "Option value submitted when selected.")
     attr(:label, :string, doc: "Primary label for this option.")
     attr(:sublabel, :string, doc: "Secondary label for this option.")

@@ -20,6 +20,7 @@ Code.require_file("index_primitives_live.ex", __DIR__)
 Code.require_file("table_bands_live.ex", __DIR__)
 Code.require_file("table_parts_live.ex", __DIR__)
 Code.require_file("page_parts_live.ex", __DIR__)
+Code.require_file("file_parts_live.ex", __DIR__)
 Code.require_file("split_pane_live.ex", __DIR__)
 Code.require_file("diff_viewer_live.ex", __DIR__)
 Code.require_file("shadcn_preset_live.ex", __DIR__)
@@ -100,6 +101,7 @@ defmodule LanternUI.QA.Router do
     live("/table_bands", LanternUI.QA.TableBandsLive)
     live("/table_parts", LanternUI.QA.TablePartsLive)
     live("/page_parts", LanternUI.QA.PagePartsLive)
+    live("/file_parts", LanternUI.QA.FilePartsLive)
     live("/split_pane", LanternUI.QA.SplitPaneLive)
     live("/shadcn_preset", LanternUI.QA.ShadcnPresetLive)
     live("/money", LanternUI.QA.MoneyLive)
@@ -121,6 +123,7 @@ defmodule LanternUI.QA.Endpoint do
   socket("/live", Phoenix.LiveView.Socket, websocket: [connect_info: [session: @session]])
 
   plug(Plug.Static, at: "/", from: Path.expand("../../priv/static", __DIR__), gzip: false)
+  plug(Plug.Static, at: "/", from: __DIR__, only: ~w(file_parts.pdf))
   plug(Plug.Static, at: "/js", from: {:phoenix, "priv/static"}, only: ~w(phoenix.mjs))
 
   plug(Plug.Static,

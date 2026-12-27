@@ -146,6 +146,7 @@ defmodule LanternUI do
     steps: LanternUI.Components.Steps,
     gantt: LanternUI.Components.Gantt,
     file_upload: LanternUI.Components.FileUpload,
+    file_preview: LanternUI.Components.FilePreview,
     filter_bar: LanternUI.Components.FilterBar,
     toggle_group: LanternUI.Components.ToggleGroup
   }

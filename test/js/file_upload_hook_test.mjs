@@ -149,3 +149,28 @@ test("LanternPut sends the file to the signed address, and says when it failed o
   delete globalThis.XMLHttpRequest
   delete globalThis.location
 })
+
+test("a file in a row of a table can be tried again, and the focus stays in the area", () => {
+  mount()
+  input.hidden = true
+  ctx.el.tabIndex = -1
+  ctx.el.querySelector("ul").outerHTML = `<table><tr class="lui-tr-upload"><td><button data-retry="a.txt:3:7">Try again</button></td></tr></table>`
+  send("drop", ctx.el.querySelector("label"), "dataTransfer", { files: [file("a.txt")] })
+  const button = ctx.el.querySelector("button")
+  button.focus()
+  button.click()
+  ctx.el.querySelector("tr").remove()
+  ctx.hook.updated()
+  assert.deepEqual(added, ["a.txt"])
+  assert.equal(document.activeElement, ctx.el)
+})
+
+test("the focus also stays when the file of the focused button is there", () => {
+  mount()
+  ctx.el.querySelector("button").focus()
+  ctx.hook.beforeUpdate()
+  ctx.el.querySelector("li").remove()
+  ctx.hook.updated()
+  assert.equal(document.activeElement, input)
+  assert.deepEqual(added, [])
+})

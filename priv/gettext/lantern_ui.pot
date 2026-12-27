@@ -100,6 +100,10 @@ msgstr ""
 msgid "%{page} of %{total}"
 msgstr ""
 
+#: components/file_upload.ex
+msgid "%{percent} of %{size}"
+msgstr ""
+
 #: components/tags_input.ex
 msgid "%{tags} added"
 msgstr ""
@@ -578,6 +582,10 @@ msgstr ""
 msgid "Download"
 msgstr ""
 
+#: components/file_preview.ex
+msgid "Download it to open it."
+msgstr ""
+
 #: components/file_upload.ex
 msgid "Drop a file here, or choose one"
 msgstr ""
@@ -958,6 +966,14 @@ msgstr ""
 msgid "No image"
 msgstr ""
 
+#: components/file_preview.ex
+msgid "No preview for %{type} files"
+msgstr ""
+
+#: components/file_preview.ex
+msgid "No preview for this file"
+msgstr ""
+
 #: agent/prompt_bar.ex agent/search.ex agent/sidebar_nav.ex components/autocomplete.ex components/filter_bar.ex components/select.ex
 msgid "No results"
 msgstr ""
@@ -1094,6 +1110,10 @@ msgstr ""
 
 #: agent/task_plan.ex
 msgid "Plan finished in %{time}"
+msgstr ""
+
+#: components/file_preview.ex
+msgid "Preview of %{file}"
 msgstr ""
 
 #: components/carousel.ex components/gallery.ex components/pagination.ex
@@ -1392,6 +1412,10 @@ msgstr ""
 msgid "Stop"
 msgstr ""
 
+#: components/file_upload.ex
+msgid "Stop %{file}"
+msgstr ""
+
 #: agent/task_plan.ex
 msgid "Stopped"
 msgstr ""
@@ -1463,6 +1487,12 @@ msgstr ""
 #: components/file_upload.ex
 msgid "The file is too large."
 msgstr ""
+
+#: components/file_preview.ex
+msgid "The first %{count} rows."
+msgid_plural "The first %{count} rows."
+msgstr[0] ""
+msgstr[1] ""
 
 #: agent/selection_actions.ex
 msgid "The new text is ready. Keep it or discard it."

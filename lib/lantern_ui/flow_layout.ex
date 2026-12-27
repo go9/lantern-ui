@@ -8,7 +8,8 @@ defmodule LanternUI.FlowLayout do
 
   @doc """
   Gives every box without a place an `x` and `y`: columns from left to right along the lines,
-  with boxes that have no lines in a grid below. Works for any graph, cycles included.
+  with boxes that have no lines in a grid below. Works for any graph, cycles included. Boxes with
+  a `column` stand in the column of that name instead, wherever their lines go.
   """
   def place(boxes, lines, column_gap \\ 96, direction \\ "right")
 
@@ -17,11 +18,14 @@ defmodule LanternUI.FlowLayout do
 
   def place(boxes, lines, column_gap, _right) do
     lines = for {source, target} <- Enum.uniq(lines), source != target, do: {source, target}
-    joined = lines |> Enum.flat_map(&Tuple.to_list/1) |> MapSet.new()
-    {graph, lone} = Enum.split_with(boxes, &(&1.id in joined))
+    named = boxes |> Enum.map(& &1[:column]) |> Enum.uniq()
 
-    blocks = for part <- parts(graph, lines), do: columns(part, lines, column_gap)
-    blocks = blocks ++ grid(lone, column_gap)
+    blocks =
+      if named in [[], [nil]],
+        do: blocks(boxes, lines, column_gap),
+        else: [
+          columns(boxes, lines, column_gap, &Enum.find_index(named, fn n -> n == &1[:column] end))
+        ]
 
     {places, _bottom} =
       Enum.reduce(blocks, {%{}, 0}, fn block, {places, top} ->
@@ -40,6 +44,14 @@ defmodule LanternUI.FlowLayout do
 
     by_id = Map.new(fixed ++ free, &{&1.id, &1})
     Enum.map(boxes, &by_id[&1.id])
+  end
+
+  defp blocks(boxes, lines, column_gap) do
+    joined = lines |> Enum.flat_map(&Tuple.to_list/1) |> MapSet.new()
+    {graph, lone} = Enum.split_with(boxes, &(&1.id in joined))
+
+    for(part <- parts(graph, lines), do: columns(part, lines, column_gap)) ++
+      grid(lone, column_gap)
   end
 
   # From left to right becomes from top to bottom, and back.
@@ -76,14 +88,17 @@ defmodule LanternUI.FlowLayout do
 
   defp group(lines), do: Enum.group_by(lines, &elem(&1, 0), &elem(&1, 1))
 
-  # One part of the graph as `[{box, x, y}]` with its top at 0.
-  defp columns(boxes, lines, column_gap) do
+  # One part of the graph as `[{box, x, y}]` with its top at 0. `named` gives the column of a box;
+  # without it the lines do.
+  defp columns(boxes, lines, column_gap, named \\ nil) do
     ids = MapSet.new(boxes, & &1.id)
     lines = for {source, target} <- lines, source in ids, do: {source, target}
     {order, lines} = without_cycles(boxes, lines)
     {next, previous} = {group(lines), group(for {s, t} <- lines, do: {t, s})}
-    ranks = ranks(order, next, previous)
-    columns = boxes |> Enum.group_by(&ranks[&1.id]) |> Enum.sort() |> Enum.map(&elem(&1, 1))
+    ranks = if !named, do: ranks(order, next, previous)
+
+    columns =
+      boxes |> Enum.group_by(named || (&ranks[&1.id])) |> Enum.sort() |> Enum.map(&elem(&1, 1))
 
     start =
       for column <- columns, {box, y} <- stack(column, fn _ -> 0 end), into: %{}, do: {box.id, y}

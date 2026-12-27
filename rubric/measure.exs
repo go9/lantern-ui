@@ -35,6 +35,7 @@ defmodule Rubric.Measure do
       {"autocomplete", 50, [value: %{v: "c2"}, disabled: %{on: true}],
        %{v: "c1", options: options}},
       {"checkbox", 0, checked: %{on: true}},
+      {"file_preview", 100, name: %{n: "two.csv"}},
       {"radio", 5, value: %{v: "r2"}, label: %{n: "two"}},
       {"switch", 0, checked: %{on: true}, label: %{n: "two"}},
       {"color_input", 0, value: %{v: "#ffffff"}},
@@ -377,6 +378,15 @@ defmodule Rubric.Measure do
         <.menu_item :for={i <- 1..10}>Item {i}</.menu_item>
       </.menubar_menu>
     </.menubar>
+    """
+  end
+
+  defp html("file_preview", assigns) do
+    ~H"""
+    <.file_preview
+      name={if @n == "one", do: "one.csv", else: @n}
+      text={Enum.map_join(0..100, "\n", &"Item #{&1},#{&1}")}
+    />
     """
   end
 

@@ -1,6 +1,8 @@
 // file_upload/1: takes pasted files, and keeps the files so that one can be tried again.
 import { isReachable } from "../layer.js"
 
+// In the list below the area, or in a row of `upload_rows/1`.
+const FILE_BUTTON = ":is(li, .lui-tr-upload) button"
 const keyOf = (file) => `${file.name}:${file.size}:${file.lastModified}`
 
 // The area that has the focus, else the one in the same form, else the first that takes files.
@@ -18,7 +20,7 @@ export const LanternFileUpload = {
       for (const file of files || []) this.files.set(keyOf(file), file)
     }
     this.el.addEventListener("input", (e) => keep(e.target.files))
-    this.el.addEventListener("click", (e) => (this.leaving = e.target.closest("li button")))
+    this.el.addEventListener("click", (e) => (this.leaving = e.target.closest(FILE_BUTTON)))
     this.onDrop = (e) => {
       if (e.target.closest?.("[phx-drop-target]")?.getAttribute("phx-drop-target") === this.input.id) keep(e.dataTransfer?.files)
     }
@@ -40,10 +42,16 @@ export const LanternFileUpload = {
     document.removeEventListener("paste", this.onPaste)
   },
 
-  // The row whose button was pressed went away, and its focus too. Only now is a second try a new file.
+  beforeUpdate() {
+    this.focused = document.activeElement.closest(FILE_BUTTON)
+  },
+
+  // A row went away, because its button was pressed or its file is there, and the focus with it.
   updated() {
+    const gone = [this.leaving, this.focused].some((button) => button && !button.isConnected)
+    if (gone && document.activeElement === document.body) (this.input.hidden ? this.el.querySelector(FILE_BUTTON) || this.el : this.input)?.focus()
+    // Only now is a second try a new file.
     if (!this.leaving || this.leaving.isConnected) return
-    if (document.activeElement === document.body) (this.input.hidden ? this.el.querySelector("li button") : this.input)?.focus()
     const file = this.files.get(this.leaving.dataset.retry)
     this.leaving = null
     // A copy, because LiveView remembers the file that failed.
