@@ -46,6 +46,7 @@ defmodule LanternUI.Components.FilePreview do
   slot(:inner_block, doc: "HTML of a Markdown file.")
 
   def file_preview(assigns) do
+    assigns = assign(assigns, :src, address(assigns.src))
     assigns = assign(assigns, :kind, kind(assigns))
 
     ~H"""
@@ -58,7 +59,7 @@ defmodule LanternUI.Components.FilePreview do
       <img :if={@kind == "picture"} src={@src} alt={@name} />
       <object
         :if={@kind == "pdf"}
-        data={"#{Shared.safe_href(@src)}#page=1&view=Fit&toolbar=0&navpanes=0"}
+        data={"#{@src}#page=1&view=Fit&toolbar=0&navpanes=0"}
         type="application/pdf"
         aria-label={@name}
       >
@@ -82,6 +83,10 @@ defmodule LanternUI.Components.FilePreview do
       _type -> "none"
     end
   end
+
+  # A picture may be in its address. Nothing else that is not a link gets through.
+  defp address("data:image/" <> _ = src), do: src
+  defp address(src), do: Shared.safe_href(src)
 
   defp ending(name),
     do: (name || "") |> Path.extname() |> String.trim_leading(".") |> String.downcase()
@@ -140,7 +145,12 @@ defmodule LanternUI.Components.FilePreview do
 
   # The titles and the first rows, and whether there are more.
   defp rows(text) do
-    [first | _] = String.split(text, ["\r", "\n"], parts: 2)
+    # What is in quotes says nothing about what is between the fields.
+    [first | _] =
+      ~r/(\A|[,;\t])"[^"]*+(?:""[^"]*+)*+/
+      |> Regex.replace(text, "\\1")
+      |> String.split(["\r", "\n"], parts: 2)
+
     mark = Enum.max_by([",", ";", "\t"], &length(String.split(first, &1)))
 
     text
