@@ -62,7 +62,8 @@ try {
       return middle(el.matches("svg") ? el.getBoundingClientRect() : top(el))
     })
   })
-  assert.ok(Math.max(...lines) - Math.min(...lines) <= 3, `the first lines are at ${lines}`)
+  if (process.env.SHOTS) console.log("first lines", lines)
+  assert.ok(Math.max(...lines) - Math.min(...lines) <= 2, `the first lines are at ${lines}`)
   // `quick_filters_scroll`: the search stays beside filters that do not fit.
   const beside = (id) => page.$eval(id, (el) => {
     const [tabs, search] = [".lui-dt-quickfilters", ".lui-dt-search"].map((part) => el.querySelector(part).getBoundingClientRect())

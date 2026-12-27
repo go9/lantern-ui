@@ -1978,6 +1978,8 @@ a.lui-settings-nav-item:hover { background: var(--lui-nav-fill, var(--lantern-su
 .lui-td { padding: var(--lui-table-cell-py, 0.35rem) var(--lui-table-cell-px, 0.7rem); border-bottom: 1px solid var(--lantern-border);
   color: var(--lantern-fg); }
 [data-align="top"] > .lui-table .lui-td { vertical-align: top; }
+/* Higher than a line of text: without this they push their own words below those of the row. */
+[data-align="top"] > .lui-table .lui-td > :is(.lui-badge, .lui-dt-row-toggle) { margin-block: -0.25rem; }
 .lui-tr:last-child .lui-td { border-bottom: none; }
 .lui-tr:hover { background: var(--lantern-surface-hover); }
 .lui-tr-selected, .lui-tr-selected:hover { background: var(--lantern-accent-soft); }
