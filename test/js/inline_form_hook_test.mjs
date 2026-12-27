@@ -143,3 +143,32 @@ test("inline_secret in a window has its own id, and closes alone", async () => {
   assert.ok(ctx.el.hidden)
   assert.equal(closed, 0)
 })
+
+for (const hook of ["LanternModal", "LanternSheet"])
+  test(`inline_secret forgets the secret when the ${hook} around it closes`, async () => {
+    ctx = mountHook(
+      LanternSecretDialog,
+      `<div id="outer" phx-hook="${hook}"><div id="around" phx-hook="LanternModal" hidden><div id="key" class="lui-inline-secret" hidden><code data-secret></code><span class="lui-copy"><button></button></span></div></div></div>`,
+      { rootId: "key" },
+    )
+    const [outer, around] = ["outer", "around"].map((id) => ctx.document.getElementById(id))
+    const secret = () => ctx.el.querySelector("[data-secret]").textContent
+    const send = () => ctx.serverPush("lantern:secret", { id: "key", value: "s3cret" })
+    // The secret can be there before the window opens, which says once more that it is closed.
+    send()
+    around.setAttribute("hidden", "")
+    await sleep(0)
+    assert.equal(secret(), "s3cret")
+    around.hidden = false
+    await sleep(0)
+    assert.equal(secret(), "s3cret")
+    for (const box of [around, outer]) {
+      send()
+      box.hidden = true
+      await sleep(0)
+      assert.equal(secret(), "")
+      box.hidden = false
+      await sleep(0)
+      assert.ok(ctx.el.hidden)
+    }
+  })
