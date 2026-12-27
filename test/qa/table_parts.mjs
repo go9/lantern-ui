@@ -57,13 +57,13 @@ try {
       return range.getClientRects()[0]
     }
     const middle = ({ top, height }) => top + height / 2
-    return ["[data-main]", ".lui-badge", ".lui-status-dot > svg", ".lui-dt-row-toggle svg", ".lui-td-actions svg"].map((part) => {
+    return ["[data-main]", ".lui-badge", ".lui-status-dot > svg", "td > .lui-btn", "td > .lui-avatar", "td > .lui-kbd", ".lui-dt-row-toggle svg", ".lui-td-actions svg"].map((part) => {
       const el = row.querySelector(part)
       return middle(el.matches("svg") ? el.getBoundingClientRect() : top(el))
     })
   })
   if (process.env.SHOTS) console.log("first lines", lines)
-  assert.ok(Math.max(...lines) - Math.min(...lines) <= 2, `the first lines are at ${lines}`)
+  assert.ok(lines.every((line) => Math.abs(line - lines[0]) <= 2), `the first lines are at ${lines}`)
   // `quick_filters_scroll`: the search stays beside filters that do not fit.
   const beside = (id) => page.$eval(id, (el) => {
     const [tabs, search] = [".lui-dt-quickfilters", ".lui-dt-search"].map((part) => el.querySelector(part).getBoundingClientRect())

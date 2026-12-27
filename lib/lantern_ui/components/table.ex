@@ -80,7 +80,8 @@ defmodule LanternUI.Components.Table do
   attr(:align, :string,
     default: "center",
     values: ~w(center top),
-    doc: "`top` puts every cell at the top of its row, on the first line of the longest one."
+    doc:
+      "`top` puts every cell at the top of its row, so that words, badges and small controls are on its first line."
   )
 
   attr(:flush, :boolean, default: false, doc: "No border and no fill.")

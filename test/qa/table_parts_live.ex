@@ -81,6 +81,9 @@ defmodule LanternUI.QA.TablePartsLive do
         <:col label="Check">
           <.status_dot icon="check">Passed</.status_dot>
         </:col>
+        <:col label="Small">
+          <.button size="xs">Go</.button><.avatar initials="A" size="xs" /><.kbd>K</.kbd>
+        </:col>
         <:second_line>A second line</:second_line>
         <:row_detail>Details</:row_detail>
         <:row_action :let={row}>

@@ -228,9 +228,15 @@ defmodule LanternUI.Components.LogView do
       class="lui-time-bar"
       data-color={@bar[:color]}
       data-variant={@bar[:variant]}
-      style={"left:#{@bar.left}%;width:#{@bar.width}%"}
+      style={place(@bar)}
     ></i></span>
     <span :if={@meta} class="lui-log-line-meta">{@meta}</span>
     """
+  end
+
+  # Kept inside its column, also when a line ran past the ends of the shared time.
+  defp place(%{left: left, width: width}) do
+    [from, to] = for at <- [left, left + width], do: at |> max(0) |> min(100)
+    "left:#{Float.round(from / 1, 3)}%;width:#{Float.round((to - from) / 1, 3)}%"
   end
 end

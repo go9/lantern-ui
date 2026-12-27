@@ -40,6 +40,7 @@ defmodule LanternUI.QA.TimePartsLive do
        range: nil,
        n: 0,
        dark: params["dark"],
+       long: params["long"],
        theme: params["theme"]
      )}
   end
@@ -95,6 +96,7 @@ defmodule LanternUI.QA.TimePartsLive do
           <:legend color="neutral" variant="soft">Thinking <b>13m 24s</b></:legend>
           <:legend color="info">Commands <b>10m 35s</b></:legend>
           <:legend color="danger">Failed <b>2</b></:legend>
+          <:legend :if={@long} color="info">{String.duplicate("x", 200)}</:legend>
         </.time_strip>
         <p id="part">{inspect(@range)}</p>
       </.card>
@@ -118,7 +120,7 @@ defmodule LanternUI.QA.TimePartsLive do
             id={"line-#{i}"}
             at={from}
             text={what}
-            meta={if s > 60, do: took(s)}
+            meta={if i == 4, do: "1,204 ms · 3 retries", else: if(s > 60, do: took(s))}
             bar={
               %{
                 left: share(from, @from, @to),
@@ -132,6 +134,13 @@ defmodule LanternUI.QA.TimePartsLive do
           </.log_line>
         </.log_view>
       </.card>
+      <div style="display: flex">
+        <.log_view id="words" label="Not cut">
+          <.log_line at={@from} text="Clone" meta="1m 30s" bar={%{left: 0, width: 9}} />
+          <.log_line text={String.duplicate("x", 200)} meta="1h 20m 30s" bar={%{left: 9, width: 91}} />
+          <.log_line>With <b>markup</b> {String.duplicate("and more ", 40)}</.log_line>
+        </.log_view>
+      </div>
       <.card>
         <div style="display: grid; gap: 0.75rem">
           <.meter value={17} max={17} color="info" variant="striped" label="Checks" />

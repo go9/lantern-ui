@@ -54,12 +54,12 @@ defmodule LanternUI.GanttTest do
   defp all(doc, selector, name), do: Floki.attribute(doc, selector, name)
 
   test "show_legend also keeps the bars, not the pins, below the rows" do
-    legend = fn more ->
-      assigns = %{now: @now, more: more, __changed__: nil}
+    legend = fn more, bars? ->
+      assigns = %{now: @now, more: more, bars?: bars?, __changed__: nil}
 
       ~H"""
       <.gantt id="g" label="Jobs" now={@now} from={@now} {@more}>
-        <:legend color="success">Done</:legend>
+        <:legend :if={@bars?} color="success">Done</:legend>
         <:legend color="danger" variant="pin">Stuck</:legend>
       </.gantt>
       """
@@ -67,8 +67,9 @@ defmodule LanternUI.GanttTest do
       |> Floki.parse_document!()
     end
 
-    assert [] = Floki.find(legend.([]), ".lui-gantt-key")
-    doc = legend.(show_legend: true)
+    assert [] = Floki.find(legend.([], true), ".lui-gantt-key")
+    assert [] = Floki.find(legend.([show_legend: true], false), ".lui-gantt-key")
+    doc = legend.([show_legend: true], true)
 
     assert doc |> Floki.find(".lui-gantt-key li") |> Enum.map(&String.trim(Floki.text(&1))) == [
              "Done"

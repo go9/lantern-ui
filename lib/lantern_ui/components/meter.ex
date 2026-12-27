@@ -96,6 +96,9 @@ defmodule LanternUI.Components.Meter do
   attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
 
   def meter(assigns) do
+    # A ring has only the colors of its state.
+    assigns = if assigns.shape == "ring", do: assign(assigns, color: nil), else: assigns
+
     assigns =
       assign(assigns,
         percent: percent(assigns.value, assigns.min, assigns.max),

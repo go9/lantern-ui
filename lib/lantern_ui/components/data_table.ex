@@ -209,8 +209,8 @@ defmodule LanternUI.Components.DataTable do
     default: nil,
     doc:
       "Function from a row to a `JS` command that opens and closes its `:row_detail`. A row gets no " <>
-        "arrow where it returns `nil`. Leave it out when only something in the row, or `row_click`, " <>
-        "opens it."
+        "arrow where it returns `nil`. Leave it out when a button of your own opens the row, and " <>
+        "give that button `aria-expanded`."
   )
 
   attr(:row_expanded, :any,
@@ -365,7 +365,8 @@ defmodule LanternUI.Components.DataTable do
   attr(:align, :string,
     default: "center",
     values: ~w(center top),
-    doc: "`top` puts every cell at the top of its row, on the first line of the longest one."
+    doc:
+      "`top` puts every cell at the top of its row, so that words, badges and small controls are on its first line."
   )
 
   attr(:pagination, :boolean,

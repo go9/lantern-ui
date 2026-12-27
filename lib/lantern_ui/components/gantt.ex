@@ -212,7 +212,7 @@ defmodule LanternUI.Components.Gantt do
       </ul>
       <div :if={@empty != []} class="lui-gantt-empty">{render_slot(@empty)}</div>
       <.gantt_key
-        :if={@show_legend && @legend != []}
+        :if={@show_legend && Enum.any?(@legend, &(&1[:variant] != "pin"))}
         class="lui-gantt-key"
         legend={Enum.reject(@legend, &(&1[:variant] == "pin"))}
       />

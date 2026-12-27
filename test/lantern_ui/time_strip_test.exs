@@ -5,8 +5,6 @@ defmodule LanternUI.TimeStripTest do
 
   import Phoenix.LiveViewTest, only: [rendered_to_string: 1]
 
-  alias LanternUI.ARIAConformance
-
   @from ~U[2026-12-01 12:00:00Z]
 
   defp at(seconds), do: DateTime.add(@from, seconds)
@@ -54,6 +52,10 @@ defmodule LanternUI.TimeStripTest do
              ["left:0.0%;width:10.0%", "left:90.0%;width:10.0%"]
   end
 
+  test "the strip has the name that it was given" do
+    assert all(strip(), "#s[role=group]", "aria-label") == ["The run"]
+  end
+
   test "a step says its words once, and a bar only to the eye" do
     doc = strip()
     assert all(doc, ".lui-time-strip-steps li", "title") == ["Write, 25s", "Checks, failed"]
@@ -98,10 +100,5 @@ defmodule LanternUI.TimeStripTest do
     doc = strip(steps: nil, bars: nil, to: @from, range: {@from, @from})
     assert Floki.find(doc, ".lui-time-strip-steps li, .lui-time-strip-bars") == []
     assert all(doc, ".lui-time-strip-range", "style") == ["left:0.0%;width:0.0%"]
-  end
-
-  test "ARIA" do
-    doc = strip(on_range: "range", range: {@from, at(25)})
-    assert doc |> Floki.raw_html() |> ARIAConformance.audit() == []
   end
 end

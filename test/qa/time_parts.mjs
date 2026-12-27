@@ -53,6 +53,16 @@ try {
   assert.ok(await page.$("#strip .lui-time-strip-range:not([data-part])"))
   assert.ok((await page.$$("#strip [data-part=axis] > span")).length > 1, "the clock is still there")
 
+  // A drag that ends below the strip, and then Enter on a step: the first press counts.
+  const strip = await box("#strip [data-part=run]")
+  await drag(0.2, 0.5)
+  await page.mouse.move(strip.x + strip.width / 2, strip.bottom + 300)
+  await page.mouse.up()
+  await until(() => document.querySelector("#strip [data-part=drag]").hidden)
+  await page.focus("#strip li:nth-child(2) button")
+  await page.keyboard.press("Enter")
+  await page.waitForSelector("#strip li:nth-child(2) [aria-pressed=true]")
+
   // Escape lets go of a drag.
   const before = await part()
   await drag(0.1, 0.2)
@@ -74,9 +84,13 @@ try {
   assert.notEqual(await style("#strip li:nth-child(3) small", "display"), "none")
 
   // The bars of the log start and end on one axis.
-  const bars = await page.$$eval("#log .lui-log-line-bar", (all) => all.map((el) => [el.getBoundingClientRect().x, el.getBoundingClientRect().width]))
-  assert.equal(new Set(bars.map(String)).size, 1, `one axis: ${JSON.stringify(bars)}`)
-  assert.ok(bars[0][1] > 100)
+  for (const log of ["#log", "#words"]) {
+    const bars = await page.$$eval(`${log} .lui-log-line-bar`, (all) => all.map((el) => [el.getBoundingClientRect().x, el.getBoundingClientRect().width]))
+    assert.ok(bars.length > 1)
+    assert.equal(new Set(bars.map(String)).size, 1, `one axis in ${log}: ${JSON.stringify(bars)}`)
+    assert.ok(bars[0][1] > 100)
+    assert.ok(await page.$eval(log, (el) => el.scrollWidth <= el.clientWidth), `${log} does not scroll sideways`)
+  }
 
   // Colors: striped and soft reach the meter, and the legend of the chart is in view.
   assert.match(await style(".lui-meter-fill[data-variant=striped]", "backgroundImage"), /gradient/)
@@ -89,6 +103,9 @@ try {
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390, "nothing is wider than a phone")
   assert.equal(await style("#log .lui-log-line-bar", "display"), "none")
   assert.equal(await style("#chart .lui-gantt-key", "display"), "none")
+
+  await open(390, "?long=1")
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390, "a long word in the legend breaks")
 
   for (const [name, query] of [["dark", "?dark=1"], ["ember", "?theme=ember"], ["ember-dark", "?theme=ember&dark=1"]]) {
     await open(1440, query)

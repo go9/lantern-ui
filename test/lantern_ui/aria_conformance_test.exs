@@ -111,6 +111,7 @@ defmodule LanternUI.ARIAConformanceTest do
   alias LanternUI.Components.TagsInput
   alias LanternUI.Components.Textarea
   alias LanternUI.Components.Thumbnail
+  alias LanternUI.Components.TimeStrip
   alias LanternUI.Components.Toc
   alias LanternUI.Components.ToggleGroup
   alias LanternUI.Components.Tooltip
@@ -1458,6 +1459,35 @@ defmodule LanternUI.ARIAConformanceTest do
         """
       end)
       |> assert_conformant()
+    end
+
+    test "time_strip: a named group, with steps that are pressed and bars that are only a drawing" do
+      html =
+        render(fn assigns ->
+          assigns = assign(assigns, from: ~U[2026-12-01 12:00:00Z], to: ~U[2026-12-01 12:10:00Z])
+
+          ~H"""
+          <TimeStrip.time_strip
+            id="run"
+            label="The run"
+            from={@from}
+            to={@to}
+            steps={[%{label: "Test", from: @from, to: @to, color: "danger", tip: "Test, failed"}]}
+            bars={[%{from: @from, to: @to, patch: "/events/1", tip: "mix test"}]}
+            range={{@from, @to}}
+            on_range="range"
+          >
+            <:trailing color="warning">Your review</:trailing>
+            <:legend color="info">Commands</:legend>
+          </TimeStrip.time_strip>
+          """
+        end)
+
+      assert_conformant(html)
+      doc = Floki.parse_fragment!(html)
+      assert [_] = Floki.find(doc, "#run[role=group][aria-label='The run']")
+      assert [_] = Floki.find(doc, "button[aria-pressed=true]")
+      assert [_] = Floki.find(doc, "[aria-hidden=true] > a[tabindex='-1']")
     end
 
     test "gantt: a named group with a map as a slider, and bars and pins with names" do

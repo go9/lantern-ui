@@ -88,6 +88,17 @@ defmodule LanternUI.MeterTest do
       end
     end
 
+    test "a ring keeps the color of its state" do
+      html =
+        render(fn assigns ->
+          ~H"""
+          <Meter.meter shape="ring" value={95} high={90} optimum={0} color="info" />
+          """
+        end)
+
+      assert html =~ ~s(data-state="suboptimal")
+    end
+
     test "the bar stays in the range, and is empty at the start of it" do
       for {value, fill} <- [{-10, nil}, {0, nil}, {150, "width: 100.0%"}] do
         html =

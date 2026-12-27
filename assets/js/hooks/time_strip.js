@@ -24,7 +24,10 @@ export const LanternTimeStrip = {
     }, { signal, capture: true })
     window.addEventListener("pointermove", (e) => this.move(e), { signal })
     window.addEventListener("pointerup", (e) => this.drop(e), { signal })
-    window.addEventListener("pointercancel", () => this.stop(), { signal })
+    window.addEventListener("pointercancel", () => {
+      this.dragged = false
+      this.stop()
+    }, { signal })
     window.addEventListener("keydown", (e) => {
       if (e.key !== "Escape" || !this.drag?.on) return
       e.stopPropagation()
@@ -72,9 +75,11 @@ export const LanternTimeStrip = {
 
   drop(e) {
     const { drag } = this
-    if (!drag || e.pointerId !== drag.id) return
+    if (drag && e.pointerId !== drag.id) return
+    // Its click comes at once, or not at all: then the next one is a press.
+    setTimeout(() => (this.dragged = false))
     this.drag = null
-    if (!drag.on) return
+    if (!drag?.on) return
     const { from, all } = this.times()
     const [start, end] = drag.part.map((share) => new Date(Math.round(from + share * all)).toISOString())
     // It stays until the server has drawn the same part.

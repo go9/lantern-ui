@@ -10,7 +10,7 @@ const html = `<div id="s" data-from="${FROM}" data-to="${FROM + 100_000}" data-o
   <div data-part="axis"></div>
 </div>`
 
-const strip = (fn) => {
+const strip = async (fn) => {
   const { ResizeObserver } = globalThis
   globalThis.ResizeObserver = class { observe() {} disconnect() {} }
   const h = mountHook(LanternTimeStrip, html)
@@ -24,7 +24,7 @@ const strip = (fn) => {
     return event
   }
   try {
-    fn({ ...h, run, fire, mark: h.document.querySelector('[data-part="drag"]') })
+    await fn({ ...h, run, fire, mark: h.document.querySelector('[data-part="drag"]') })
   } finally {
     h.unmount()
     globalThis.ResizeObserver = ResizeObserver
@@ -32,7 +32,7 @@ const strip = (fn) => {
 }
 
 test("a drag in either direction sends the part in order, kept inside the strip", () => {
-  strip(({ run, fire, window, pushEvent, mark, reply }) => {
+  return strip(({ run, fire, window, pushEvent, mark, reply }) => {
     fire(run, "pointerdown", 600)
     fire(window, "pointermove", 20)
     assert.equal(mark.hidden, false)
@@ -47,7 +47,7 @@ test("a drag in either direction sends the part in order, kept inside the strip"
 })
 
 test("a press is no drag, and the end of a drag no press", () => {
-  strip(({ document, run, fire, window, pushEvent }) => {
+  return strip(({ document, run, fire, window, pushEvent }) => {
     const button = document.querySelector("button")
     let pressed = 0
     button.addEventListener("click", () => pressed++)
@@ -68,8 +68,25 @@ test("a press is no drag, and the end of a drag no press", () => {
   })
 })
 
+test("after a drag that ends elsewhere, or that Escape stopped, the next press counts", async () => {
+  for (const key of [null, "Escape"]) {
+    await strip(async ({ document, run, fire, window }) => {
+      const button = document.querySelector("button")
+      let pressed = 0
+      button.addEventListener("click", () => pressed++)
+      fire(run, "pointerdown", 300)
+      fire(window, "pointermove", 400)
+      if (key) keydown(document.body, key)
+      fire(window, "pointerup", 400)
+      await new Promise((done) => setTimeout(done))
+      fire(button, "click", 0) // Enter: no pointerdown before it.
+      assert.equal(pressed, 1)
+    })
+  }
+})
+
 test("Escape, a second finger and a lost connection", () => {
-  strip(({ hook, run, fire, window, document, pushEvent, mark }) => {
+  return strip(({ hook, run, fire, window, document, pushEvent, mark }) => {
     fire(run, "pointerdown", 300)
     fire(run, "pointerdown", 900, 2)
     fire(window, "pointermove", 800, 2)
@@ -86,7 +103,7 @@ test("Escape, a second finger and a lost connection", () => {
 })
 
 test("seven clock times at the most, with seconds where the time is short", () => {
-  strip(({ hook, el, document }) => {
+  return strip(({ hook, el, document }) => {
     hook.updated()
     const labels = () => [...document.querySelectorAll('[data-part="axis"] span')].map((span) => span.textContent)
     assert.ok(labels().length > 2 && labels().length <= 7, String(labels()))

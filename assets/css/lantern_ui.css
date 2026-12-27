@@ -1979,7 +1979,7 @@ a.lui-settings-nav-item:hover { background: var(--lui-nav-fill, var(--lantern-su
   color: var(--lantern-fg); }
 [data-align="top"] > .lui-table .lui-td { vertical-align: top; }
 /* Higher than a line of text: without this they push their own words below those of the row. */
-[data-align="top"] > .lui-table .lui-td > :is(.lui-badge, .lui-dt-row-toggle) { margin-block: -0.25rem; }
+[data-align="top"] > .lui-table .lui-td > :is(.lui-badge, .lui-btn, .lui-avatar, .lui-kbd, .lui-dt-row-toggle) { margin-block: -0.25rem; }
 .lui-tr:last-child .lui-td { border-bottom: none; }
 .lui-tr:hover { background: var(--lantern-surface-hover); }
 .lui-tr-selected, .lui-tr-selected:hover { background: var(--lantern-accent-soft); }
@@ -3967,7 +3967,7 @@ a.lui-waterfall-row:focus-visible {
 @media (prefers-reduced-motion: reduce) { .lui-time-strip-steps > li > * { transition: none; } }
 
 /* What the bars mean, always in view. */
-.lui-gantt-key { display: flex; flex-wrap: wrap; flex: none; gap: 0.375rem 1rem; margin: 0; padding: 0; list-style: none; color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm); }
+.lui-gantt-key { display: flex; flex-wrap: wrap; flex: none; gap: 0.375rem 1rem; min-width: 0; overflow-wrap: anywhere; margin: 0; padding: 0; list-style: none; color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm); }
 .lui-gantt-key .lui-gantt-bar { width: 1.125rem; height: 0.625rem; border-radius: 0.1875rem; }
 .lui-gantt-key b { margin-inline-start: 0.25rem; color: var(--lantern-fg); font-weight: 500; font-variant-numeric: tabular-nums; }
 .lui-time-strip > .lui-gantt-key { margin-top: 0.375rem; }
@@ -4090,13 +4090,18 @@ a.lui-waterfall-row:focus-visible {
 
 /* When each line ran, all on one time. A narrow view keeps the words. */
 .lui-log-view:has(.lui-log-line-bar) { container-type: inline-size; }
+:where(.lui-log-view:has(.lui-log-line-bar)) { width: 100%; }
 .lui-log-line-bar { position: relative; display: none; grid-column: 4; align-self: center; height: 0.5rem; }
 .lui-log-line-bar > .lui-time-bar { min-width: 3px; max-width: 100%; border-radius: 0.125rem; }
 @container (min-width: 42rem) {
-  .lui-log-view:has(.lui-log-line-bar) .lui-log-line-row { grid-template-columns: var(--lui-log-view-gutter-w) var(--lui-log-view-channel-w) minmax(0, 1fr) var(--lui-log-view-bar-w, 9rem) minmax(4rem, auto) 0.4375rem; }
-  .lui-log-view:has(.lui-log-line-bar) .lui-log-line-meta { grid-column: 5; text-align: end; }
+  .lui-log-view:has(.lui-log-line-bar) .lui-log-line-row { grid-template-columns: var(--lui-log-view-gutter-w) var(--lui-log-view-channel-w) minmax(0, 1fr) var(--lui-log-view-bar-w, 9rem) 5rem 0.4375rem; }
+  .lui-log-view:has(.lui-log-line-bar) .lui-log-line-meta { grid-column: 5; text-align: end; white-space: normal; overflow-wrap: anywhere; }
   .lui-log-view:has(.lui-log-line-bar) .lui-log-line-details > summary::after { grid-column: 6; }
   .lui-log-line-bar { display: block; }
+  /* Every line is as wide as the view, or its bar would leave the time that they share. */
+  .lui-log-view:has(.lui-log-line-bar):not([data-truncate]) .lui-log-line { width: auto; min-width: 0; }
+  .lui-log-view:has(.lui-log-line-bar):not([data-truncate]) .lui-log-line-body { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .lui-log-view:has(.lui-log-line-bar):not([data-truncate]) .lui-log-line-body[data-markup] { white-space: normal; }
 }
 
 /* Markup comes from a template, where a new line is only layout. */

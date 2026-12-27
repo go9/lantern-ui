@@ -41,7 +41,8 @@ defmodule LanternUI.Components.TimeStrip do
 
   With `on_range` people drag over the strip or press a step. The event gets
   `%{"from" => iso8601, "to" => iso8601}`, both `nil` when they press the chosen step again. Keep
-  the part and give it back as `range`:
+  the part and give it back as `range`. While the last step still runs its end moves, so remember
+  which step it was and give its new times:
 
       <.time_strip
         id="build"
