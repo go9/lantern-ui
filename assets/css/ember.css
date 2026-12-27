@@ -161,9 +161,18 @@
     &[data-columns="2"] > .lui-list-rows, &[data-columns="2"] > .lui-list-rows > .lui-show-more::details-content { column-gap: 0; }
     @container (min-width: 48rem) { &[data-columns="2"] > .lui-list-rows > :nth-child(2) { background: none; } }
   }
-  .lui-settings-section:not(:has(.lui-table), .lui-settings-page[data-layout="stacked"] *, [role="dialog"] *) {
+  /* The title of a settings section stands beside what it names, so both are in the panel: a table, a list
+   * or a card in it has no box of its own. */
+  .lui-settings-section:not([role="dialog"] *) {
     margin-bottom: 0.75rem; padding: 1.125rem 1.375rem 1.25rem; border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius-lg); background: var(--lantern-surface-raised); box-shadow: var(--lui-card-shadow);
   }
+  .lui-settings-page[data-layout="stacked"] .lui-settings-section { margin-bottom: 0; padding-block: 1.125rem 1.25rem; }
+  .lui-settings-page[data-layout="stacked"] .lui-settings-panel { gap: 0.75rem; }
+  .lui-settings-section:not([role="dialog"] *) :is(.lui-table-wrap, .lui-list, .lui-card) { border-width: 0; border-radius: 0; background: none; box-shadow: none; }
+  .lui-settings-section:not([role="dialog"] *) .lui-card-body { padding: 0; }
+  .lui-settings-section:not([role="dialog"] *) .lui-list { --lui-list-row-px: 0rem; }
+  .lui-settings-section:not([role="dialog"] *) .lui-table > * > tr > :is(.lui-td, .lui-th):first-child { padding-inline-start: 0; }
+  .lui-settings-section:not([role="dialog"] *) .lui-table > * > tr > :is(.lui-td, .lui-th):last-child { padding-inline-end: 0; }
   .lui-agent-asks-head > h2 { font-size: 1.125rem; letter-spacing: -0.015em; }
   .lui-agent-asks-row > div + div { border-color: var(--lantern-border); }
   .lui-popover-panel, .lui-dropdown-menu, .lui-select-listbox { border-color: var(--lantern-border-strong); background: light-dark(var(--lantern-surface-raised), oklch(0.262 0.006 286)); }
