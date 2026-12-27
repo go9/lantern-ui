@@ -737,6 +737,8 @@ fieldset:disabled :is(.lui-btn, .lui-input-wrap, .lui-segmented-item, .lui-check
 :is(.lui-time-strip, .lui-log-line-bar, .lui-meter) [data-color="success"] { --lui-gantt-c: var(--lui-success-fill, var(--lantern-success)); }
 :is(.lui-time-strip, .lui-log-line-bar, .lui-meter) [data-color="warning"] { --lui-gantt-c: var(--lui-warning-fill, var(--lantern-warning)); }
 :is(.lui-time-strip, .lui-log-line-bar, .lui-meter) [data-color="danger"] { --lui-gantt-c: var(--lui-danger-fill, var(--lantern-danger)); }
+/* Neutral with a line around it is the quietest: time that is nobody's work. */
+:is(.lui-time-strip, .lui-log-line-bar, .lui-meter) [data-color="neutral"][data-variant="outline"] { --lui-gantt-c: color-mix(in oklab, var(--lantern-fg-subtle) 45%, transparent); }
 .lui-gantt-bar { --bf: var(--f); --bt: var(--t); position: absolute; top: 50%; left: calc((var(--f) - var(--a)) / var(--s) * 100%); display: block; height: 1rem; margin-top: -0.5rem;
   width: max(0.25rem, calc((var(--t) - var(--f)) / var(--s) * 100%)); overflow: hidden; border-radius: 0.25rem;
   background: var(--lui-gantt-c); color: var(--lantern-surface); }
@@ -3956,7 +3958,8 @@ a.lui-waterfall-row:focus-visible {
 @media (prefers-reduced-motion: reduce) { .lui-time-strip-steps > li > * { transition: none; } }
 
 /* What the bars mean, always in view. */
-.lui-gantt-key { display: flex; flex-wrap: wrap; flex: none; gap: 0.375rem 1.25rem; margin: 0; padding: 0; list-style: none; color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm); }
+.lui-gantt-key { display: flex; flex-wrap: wrap; flex: none; gap: 0.375rem 1rem; margin: 0; padding: 0; list-style: none; color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm); }
+.lui-gantt-key .lui-gantt-bar { width: 1.125rem; height: 0.625rem; border-radius: 0.1875rem; }
 .lui-gantt-key b { margin-inline-start: 0.25rem; color: var(--lantern-fg); font-weight: 500; font-variant-numeric: tabular-nums; }
 .lui-time-strip > .lui-gantt-key { margin-top: 0.375rem; }
 .lui-gantt > .lui-gantt-key { padding: 0.75rem; border-top: 1px solid var(--lantern-border); }

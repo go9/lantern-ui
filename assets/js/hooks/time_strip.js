@@ -105,7 +105,7 @@ export const LanternTimeStrip = {
         if (left < LABEL_WIDTH / 2 || left > width - LABEL_WIDTH / 2) return []
         const label = document.createElement("span")
         label.style.left = `${left}px`
-        label.textContent = clock(this.el, epoch + t, step)
+        label.textContent = clock(this.el, epoch + t, step, false)
         return label
       }),
     )

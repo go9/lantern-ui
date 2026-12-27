@@ -15,10 +15,10 @@ export const ticksOf = ({ a, s }, width, epoch, offset, steps = STEPS) => {
   return { step, at: Array.from({ length: Math.max(0, Math.floor((a + s - first) / step) + 1) }, (_, i) => first + i * step) }
 }
 
-// "14:00", or the day where one starts. `at` is a Unix time.
-export const clock = (el, at, step) => {
+// "14:00", or with `days` the day where one starts. `at` is a Unix time.
+export const clock = (el, at, step, days = true) => {
   const date = new Date(at * 1000)
-  const day = step >= DAY || (!date.getHours() && !date.getMinutes() && !date.getSeconds())
+  const day = step >= DAY || (days && !date.getHours() && !date.getMinutes() && !date.getSeconds())
   const format = day ? { month: "short", day: "numeric" } : { hour: "numeric", minute: "2-digit", second: step < 60 ? "2-digit" : undefined }
   return new Intl.DateTimeFormat(el.closest("[lang]")?.lang || "en", format).format(date)
 }

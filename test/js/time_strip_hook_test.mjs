@@ -95,5 +95,10 @@ test("seven clock times at the most, with seconds where the time is short", () =
     hook.updated()
     assert.ok(labels().length > 2 && labels().length <= 7, String(labels()))
     assert.match(labels()[0], /\d:\d\d(\s|$)/)
+    // Midnight is a time here, not a day: the strip is about one run.
+    const midnight = new Date(2026, 11, 2).getTime()
+    Object.assign(el.dataset, { from: midnight - 600_000, to: midnight + 600_000 })
+    hook.updated()
+    assert.ok(labels().every((text) => /:/.test(text)), String(labels()))
   })
 })
