@@ -177,6 +177,18 @@ defmodule LanternUI.LogViewTest do
       assert Floki.find(doc, ".lui-log-line-meta") |> Floki.text() == "412ms"
     end
 
+    test "a bar stays inside the time that the lines share" do
+      html =
+        render(fn assigns ->
+          ~H"""
+          <LogView.log_line :for={{l, w} <- [{40, 20.5}, {90, 50}, {-10, 30}]} bar={%{left: l, width: w}} />
+          """
+        end)
+
+      assert html |> Floki.parse_fragment!() |> Floki.attribute(".lui-time-bar", "style") ==
+               ["left:40.0%;width:20.5%", "left:90.0%;width:10.0%", "left:0.0%;width:20.0%"]
+    end
+
     test "a line missing at/channel keeps the body in the same column" do
       # Explicit grid-column placement, not flow order: otherwise one line
       # without a timestamp slides its body left and the log stops scanning.

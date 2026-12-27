@@ -45,6 +45,38 @@ try {
   await page.waitForFunction(() => !document.querySelector("#parts .lui-dt-chip"))
   await page.waitForFunction(() => document.activeElement.closest("#parts-filters"), { timeout: 2000 })
 
+  // A row that has nothing to open has no arrow, and its text starts where that of the others does.
+  assert.equal(await page.$("#log tbody > tr:first-child .lui-dt-row-toggle"), null)
+  const names = await box("#log .lui-tbody > tr:not(.lui-tr-detail) > [data-main]")
+  assert.equal(new Set(names.map(({ x }) => x)).size, 1, "names start at one place")
+  // `align="top"`: every cell is on the first line.
+  const lines = await page.$eval("#log .lui-tbody > tr:nth-child(2)", (row) => {
+    const top = (node) => {
+      const range = document.createRange()
+      range.selectNodeContents(node)
+      return range.getClientRects()[0]
+    }
+    const middle = ({ top, height }) => top + height / 2
+    return ["[data-main]", ".lui-badge", ".lui-status-dot > svg", "td > .lui-btn", "td > .lui-avatar", "td > .lui-kbd", ".lui-dt-row-toggle svg", ".lui-td-actions svg"].map((part) => {
+      const el = row.querySelector(part)
+      return middle(el.matches("svg") ? el.getBoundingClientRect() : top(el))
+    })
+  })
+  if (process.env.SHOTS) console.log("first lines", lines)
+  assert.ok(lines.every((line) => Math.abs(line - lines[0]) <= 2), `the first lines are at ${lines}`)
+  // `quick_filters_scroll`: the search stays beside filters that do not fit.
+  const beside = (id) => page.$eval(id, (el) => {
+    const [tabs, search] = [".lui-dt-quickfilters", ".lui-dt-search"].map((part) => el.querySelector(part).getBoundingClientRect())
+    return search.top < tabs.bottom && search.left >= tabs.right
+  })
+  await page.setViewport({ width: 900, height: 900 })
+  assert.equal(await beside("#log"), true)
+  assert.equal(await beside("#log-wraps"), false)
+  assert.ok(await page.$eval("#log-tabs", (el) => el.scrollWidth > el.clientWidth), "the filters scroll")
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/table-900.png`, fullPage: true })
+  await page.setViewport({ width: 1440, height: 900 })
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/table-1440.png`, fullPage: true })
+
   assert.equal(await style("#quiet", "borderTopColor"), clear)
   assert.notEqual(await style("#quiet", "backgroundColor"), await style("#soft", "backgroundColor"))
   assert.notEqual(await style("#grey", "color"), await style("#green", "color"))
@@ -54,6 +86,12 @@ try {
 
   await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true })
   await open()
+  const stacked = await box("#log .lui-tbody > tr:not(.lui-tr-detail) > [data-main]")
+  assert.equal(new Set(stacked.map(({ x }) => x)).size, 1, `stacked names start at ${stacked.map(({ x }) => x)}`)
+  // The title of a stacked value stays in one piece, also beside a short value or none.
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/table-390.png`, fullPage: true })
+  const cells = await box("#sizes .lui-tbody > tr:first-child > [data-label]")
+  assert.ok(cells[0].height < 25, `"Files 1" is ${cells[0].height} high`)
   assert.equal(await style("#parts .lui-td-check", "display"), "none")
   assert.equal(await style("#parts .lui-dt-columns", "display"), "none")
   assert.ok(await page.$eval("body", (el) => el.scrollWidth <= innerWidth), "nothing is wider than the phone")

@@ -24,6 +24,12 @@ defmodule LanternUI.Components.Meter do
       <.meter value={62} high={90} max={100} optimum={0} quiet label="Disk of staging" />
       <.meter value={81} target={85} quiet label="Runs that passed the first time" />
 
+  Where the color says what is measured and not how good it is, give it one, and maybe a
+  `variant`: such bars under each other, with the same `max`, compare parts of one thing.
+
+      <.meter value={17} max={17} color="info" variant="striped" label="Checks" value_text="17m" />
+      <.meter value={13} max={17} color="neutral" label="Thinking" value_text="13m" />
+
   The bar has no text, so show the number or the state next to it as well.
 
   With `shape="ring"` it is a small circle, for one more number in a quiet place: how much an
@@ -60,6 +66,18 @@ defmodule LanternUI.Components.Meter do
     doc: "Grey instead of green while the value is good. Yellow and red stay."
   )
 
+  attr(:color, :string,
+    default: nil,
+    values: [nil | ~w(neutral primary accent info success warning danger)],
+    doc: "A color of its own, instead of one for how good the value is. Not on a ring."
+  )
+
+  attr(:variant, :string,
+    default: nil,
+    values: [nil | ~w(solid soft striped outline)],
+    doc: "How the `color` is drawn."
+  )
+
   attr(:target, :any, default: nil, doc: "A number to mark on the bar. Not on a ring.")
   attr(:label, :string, default: nil, doc: "Name for screen readers. Without it: `Meter`.")
 
@@ -78,11 +96,14 @@ defmodule LanternUI.Components.Meter do
   attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
 
   def meter(assigns) do
+    # A ring has only the colors of its state.
+    assigns = if assigns.shape == "ring", do: assign(assigns, color: nil), else: assigns
+
     assigns =
       assign(assigns,
         percent: percent(assigns.value, assigns.min, assigns.max),
         goal: is_number(assigns.target) && percent(assigns.target, assigns.min, assigns.max),
-        state: state(assigns)
+        state: if(!assigns.color, do: state(assigns))
       )
 
     ~H"""
@@ -99,12 +120,14 @@ defmodule LanternUI.Components.Meter do
       }
       data-size={@size}
       data-state={@state}
-      data-quiet={@quiet}
+      data-quiet={@quiet && !@color}
       {@rest}
     >
       <div
         :if={@shape != "ring" && @percent > 0}
-        class="lui-meter-fill"
+        class={["lui-meter-fill", @color && "lui-time-bar"]}
+        data-color={@color}
+        data-variant={@color && @variant}
         style={"width: #{@percent}%"}
       >
       </div>

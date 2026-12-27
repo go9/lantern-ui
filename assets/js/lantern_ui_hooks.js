@@ -680,6 +680,7 @@ const LanternFileUpload = lazyHook(() => import("./hooks/file_upload.js").then((
 export const LanternPut = (entries, onViewError) => import("./hooks/file_upload.js").then((m) => m.put(entries, onViewError))
 const LanternFilterBar = lazyHook(() => import("./hooks/filter_bar.js").then((m) => m.LanternFilterBar))
 const LanternGantt = lazyHook(() => import("./hooks/gantt.js").then((m) => m.LanternGantt))
+const LanternTimeStrip = lazyHook(() => import("./hooks/time_strip.js").then((m) => m.LanternTimeStrip))
 // browser_storage/1: sends the kept value to the page, and keeps what the page says.
 const LanternBrowserStorage = {
   mounted() {
@@ -2420,6 +2421,7 @@ export const Hooks = {
   LanternFileUpload,
   LanternFilterBar,
   LanternGantt,
+  LanternTimeStrip,
 }
 export {
   ChartInteraction,
@@ -2474,6 +2476,7 @@ export {
   LanternFileUpload,
   LanternFilterBar,
   LanternGantt,
+  LanternTimeStrip,
 }
 export default Hooks
 

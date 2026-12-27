@@ -207,7 +207,10 @@ defmodule LanternUI.Components.DataTable do
 
   attr(:row_toggle, :any,
     default: nil,
-    doc: "Function from a row to a `JS` command that opens and closes its `:row_detail`."
+    doc:
+      "Function from a row to a `JS` command that opens and closes its `:row_detail`. A row gets no " <>
+        "arrow where it returns `nil`. Leave it out when a button of your own opens the row, and " <>
+        "give that button `aria-expanded`."
   )
 
   attr(:row_expanded, :any,
@@ -315,6 +318,13 @@ defmodule LanternUI.Components.DataTable do
     doc: "Name of the `:tab` row for screen readers. Without it: `Quick filters`."
   )
 
+  attr(:quick_filters_scroll, :boolean,
+    default: false,
+    doc:
+      "Quick filters that do not fit beside the search scroll sideways. Without it the search goes " <>
+        "to the next line."
+  )
+
   attr(:active_filters_label, :string,
     default: nil,
     doc: "Name of the row of applied filters for screen readers. Without it: `Active filters`."
@@ -350,6 +360,13 @@ defmodule LanternUI.Components.DataTable do
     default: "comfortable",
     values: ~w(compact comfortable),
     doc: "Height of the rows."
+  )
+
+  attr(:align, :string,
+    default: "center",
+    values: ~w(center top),
+    doc:
+      "`top` puts every cell at the top of its row, so that words, badges and small controls are on its first line."
   )
 
   attr(:pagination, :boolean,
@@ -658,7 +675,7 @@ defmodule LanternUI.Components.DataTable do
       data-params={Jason.encode!(Map.drop(@params, ["filters", "page"]))}
       data-keep-filters={Jason.encode!(kept_filters(@params, @search_field, @search_op, @filter))}
     >
-      <div :if={@tab != []} class="lui-dt-quickfilters">
+      <div :if={@tab != []} class="lui-dt-quickfilters" data-scroll={@quick_filters_scroll}>
         <Tabs.tabs_list
           id={"#{@id}-tabs"}
           active_tab={@active_tab}
@@ -1315,6 +1332,7 @@ defmodule LanternUI.Components.DataTable do
     <div
       class="lui-table-wrap"
       data-narrow={narrow(@col, @stacked)}
+      data-align={@align}
       data-faded={@faded?}
       id={@row_depth && "#{@id}-tree"}
       phx-hook={@row_depth && "LanternRowTree"}
@@ -1468,6 +1486,7 @@ defmodule LanternUI.Components.DataTable do
       >
         <td :if={@row_toggle} class="lui-td lui-td-toggle" role="cell">
           <button
+            :if={@row_toggle.(row)}
             type="button"
             class="lui-dt-row-toggle"
             phx-click={@row_toggle.(row)}
@@ -1527,7 +1546,7 @@ defmodule LanternUI.Components.DataTable do
         </td>
       </tr>
       <tr
-        :if={@row_toggle && @row_detail != [] && call(@row_expanded, row)}
+        :if={@row_detail != [] && call(@row_expanded, row)}
         id={"#{@id}-row-#{id(row, @row_id)}-detail"}
         class="lui-tr lui-tr-detail"
         role="row"

@@ -25,5 +25,5 @@ check 12000 $(first lantern_ui_agent.js)
 check 30000 lantern_ui_agent.css
 check 3000 lantern_ui_preset_beautiful.css
 # More than the other preset: ember also shapes panels, tables and the bar. Only an app that asks for it loads it.
-check 4000 lantern_ui_preset_ember.css
+check 4100 lantern_ui_preset_ember.css
 exit $status

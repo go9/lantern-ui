@@ -687,8 +687,8 @@ fieldset:disabled :is(.lui-btn, .lui-input-wrap, .lui-segmented-item, .lui-check
 .lui-gantt-zoom [aria-pressed="true"] { background: var(--lui-hover, var(--lantern-surface-hover)); color: var(--lantern-fg); }
 .lui-gantt-legend { display: grid; gap: 0.375rem; width: 17.5rem; max-width: 100%; box-sizing: border-box; margin: 0; padding: 0.875rem;
   list-style: none; color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm); }
-.lui-gantt-legend li { display: flex; align-items: center; gap: 0.5rem; }
-.lui-gantt-legend .lui-gantt-bar { position: static; flex: none; width: 1.625rem; height: 0.75rem; margin: 0; }
+:is(.lui-gantt-legend, .lui-gantt-key) li { display: flex; align-items: center; gap: 0.5rem; }
+:is(.lui-gantt-legend, .lui-gantt-key) .lui-gantt-bar { position: static; flex: none; width: 1.625rem; height: 0.75rem; margin: 0; }
 .lui-gantt-legend .lui-gantt-pin { position: static; flex: none; width: 1.625rem; transform: none; box-shadow: none; height: 0.75rem; }
 .lui-gantt-map { position: relative; flex: none; height: 1.875rem; margin-inline-start: var(--lui-gantt-head); overflow: hidden; cursor: pointer;
   touch-action: none; background: var(--lantern-surface-sunken); border-bottom: 1px solid var(--lantern-border); }
@@ -726,21 +726,27 @@ fieldset:disabled :is(.lui-btn, .lui-input-wrap, .lui-segmented-item, .lui-check
 .lui-gantt-track:active { cursor: grabbing; }
 .lui-gantt-track::after { content: ""; position: absolute; top: 0; bottom: 0; left: calc((var(--now) - var(--a)) / var(--s) * 100%); width: 2px;
   background: var(--lantern-accent); pointer-events: none; }
-.lui-gantt { --lui-gantt-c: var(--lantern-fg-subtle); }
-.lui-gantt [data-color="primary"] { --lui-gantt-c: var(--lantern-primary); }
-.lui-gantt [data-color="accent"] { --lui-gantt-c: var(--lantern-accent); }
-.lui-gantt [data-color="info"] { --lui-gantt-c: var(--lantern-info); }
-.lui-gantt [data-color="success"] { --lui-gantt-c: var(--lantern-success); }
-.lui-gantt [data-color="warning"] { --lui-gantt-c: var(--lantern-warning); }
-.lui-gantt [data-color="danger"] { --lui-gantt-c: var(--lantern-danger); }
+/* The colors of time, also for the parts that draw it without a chart. */
+:is(.lui-gantt, .lui-time-strip, .lui-log-line-bar, .lui-meter) { --lui-gantt-c: var(--lantern-fg-subtle); }
+:is(.lui-gantt, .lui-time-strip, .lui-log-line-bar, .lui-meter) [data-color="primary"] { --lui-gantt-c: var(--lantern-primary); }
+:is(.lui-gantt, .lui-time-strip, .lui-log-line-bar, .lui-meter) [data-color="accent"] { --lui-gantt-c: var(--lantern-accent); }
+:is(.lui-gantt, .lui-time-strip, .lui-log-line-bar, .lui-meter) [data-color="info"] { --lui-gantt-c: var(--lantern-info); }
+:is(.lui-gantt, .lui-time-strip, .lui-log-line-bar, .lui-meter) [data-color="success"] { --lui-gantt-c: var(--lantern-success); }
+:is(.lui-gantt, .lui-time-strip, .lui-log-line-bar, .lui-meter) [data-color="warning"] { --lui-gantt-c: var(--lantern-warning); }
+:is(.lui-gantt, .lui-time-strip, .lui-log-line-bar, .lui-meter) [data-color="danger"] { --lui-gantt-c: var(--lantern-danger); }
+:is(.lui-time-strip, .lui-log-line-bar, .lui-meter) [data-color="success"] { --lui-gantt-c: var(--lui-success-fill, var(--lantern-success)); }
+:is(.lui-time-strip, .lui-log-line-bar, .lui-meter) [data-color="warning"] { --lui-gantt-c: var(--lui-warning-fill, var(--lantern-warning)); }
+:is(.lui-time-strip, .lui-log-line-bar, .lui-meter) [data-color="danger"] { --lui-gantt-c: var(--lui-danger-fill, var(--lantern-danger)); }
+/* Neutral with a line around it is the quietest: time that is nobody's work. */
+:is(.lui-time-strip, .lui-log-line-bar, .lui-meter) [data-color="neutral"][data-variant="outline"] { --lui-gantt-c: color-mix(in oklab, var(--lantern-fg-subtle) 45%, transparent); }
 .lui-gantt-bar { --bf: var(--f); --bt: var(--t); position: absolute; top: 50%; left: calc((var(--f) - var(--a)) / var(--s) * 100%); display: block; height: 1rem; margin-top: -0.5rem;
   width: max(0.25rem, calc((var(--t) - var(--f)) / var(--s) * 100%)); overflow: hidden; border-radius: 0.25rem;
   background: var(--lui-gantt-c); color: var(--lantern-surface); }
 .lui-gantt-bar[data-size="sm"] { height: 0.375rem; margin-top: -0.1875rem; border-radius: 0.125rem; }
-.lui-gantt-bar[data-variant="soft"] { background: color-mix(in oklab, var(--lui-gantt-c) 40%, var(--lantern-surface)); color: var(--lantern-fg); }
-.lui-gantt-bar[data-variant="striped"] { color: var(--lantern-fg); background: repeating-linear-gradient(-45deg,
+:is(.lui-gantt-bar, .lui-time-bar)[data-variant="soft"] { background: color-mix(in oklab, var(--lui-gantt-c) 40%, var(--lantern-surface)); color: var(--lantern-fg); }
+:is(.lui-gantt-bar, .lui-time-bar)[data-variant="striped"] { color: var(--lantern-fg); background: repeating-linear-gradient(-45deg,
   color-mix(in oklab, var(--lui-gantt-c) 60%, var(--lantern-surface)) 0 5px, color-mix(in oklab, var(--lui-gantt-c) 28%, var(--lantern-surface)) 5px 10px); }
-.lui-gantt-bar[data-variant="outline"] { box-shadow: inset 0 0 0 1px var(--lui-gantt-c); color: var(--lantern-fg);
+:is(.lui-gantt-bar, .lui-time-bar)[data-variant="outline"] { box-shadow: inset 0 0 0 1px var(--lui-gantt-c); color: var(--lantern-fg);
   background: color-mix(in oklab, var(--lui-gantt-c) 14%, var(--lantern-surface)); }
 a.lui-gantt-bar:hover { filter: brightness(1.08); }
 :is(.lui-gantt-bar, .lui-gantt-pin):focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: 1px; }
@@ -1971,6 +1977,9 @@ a.lui-settings-nav-item:hover { background: var(--lui-nav-fill, var(--lantern-su
 .lui-td time { white-space: nowrap; }
 .lui-td { padding: var(--lui-table-cell-py, 0.35rem) var(--lui-table-cell-px, 0.7rem); border-bottom: 1px solid var(--lantern-border);
   color: var(--lantern-fg); }
+[data-align="top"] > .lui-table .lui-td { vertical-align: top; }
+/* Higher than a line of text: without this they push their own words below those of the row. */
+[data-align="top"] > .lui-table .lui-td > :is(.lui-badge, .lui-btn, .lui-avatar, .lui-kbd, .lui-dt-row-toggle) { margin-block: -0.25rem; }
 .lui-tr:last-child .lui-td { border-bottom: none; }
 .lui-tr:hover { background: var(--lantern-surface-hover); }
 .lui-tr-selected, .lui-tr-selected:hover { background: var(--lantern-accent-soft); }
@@ -2288,6 +2297,12 @@ a.lui-dt-stat:hover { box-shadow: inset 0 0 0 10rem color-mix(in oklab, var(--la
 .lui-dt-quickfilters { min-width: 0; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .lui-dt-quickfilters::-webkit-scrollbar { display: none; }
 .lui-dt-quickfilters .lui-tabs-list { flex-wrap: nowrap; width: max-content; }
+/* Takes the room beside the tools before the space between them does, and goes to a line of its own
+   only when less than this is left. */
+@media (min-width: 40.01rem) {
+  .lui-dt-quickfilters[data-scroll] { flex: 999 1 min(100%, 20rem); max-width: max-content; }
+  .lui-dt-quickfilters[data-scroll] .lui-tabs-list { width: auto; }
+}
 .lui-dt-chips { display: flex; align-items: center; gap: 0.35rem; min-width: 0;
   max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .lui-dt-chips::-webkit-scrollbar { display: none; }
@@ -3918,6 +3933,47 @@ a.lui-waterfall-row:focus-visible {
   }
 }
 
+/* ── Time strip ── */
+.lui-time-strip { display: grid; gap: 0.25rem; min-width: 0; color: var(--lantern-fg); font-family: var(--lantern-font); font-size: var(--lantern-text-sm); }
+.lui-time-strip-line { display: flex; gap: 0.375rem; min-width: 0; }
+.lui-time-strip-run { position: relative; display: grid; flex: 1; gap: 0.375rem; min-width: 0; }
+.lui-time-strip[data-on-range] .lui-time-strip-run { cursor: crosshair; touch-action: pan-y; user-select: none; }
+.lui-time-strip-steps { position: relative; height: 2.25rem; margin: 0; padding: 0; list-style: none; }
+.lui-time-strip-steps > li { position: absolute; top: 0; bottom: 0; min-width: 3px; container-type: size; }
+.lui-time-strip-steps > li > * { display: flex; align-items: center; gap: 0.5rem; box-sizing: border-box; width: 100%; height: 100%; overflow: hidden;
+  margin: 0; padding: 0; border: 0; border-inline-end: 2px solid transparent; border-radius: 0.375rem; background: color-mix(in oklab, var(--lui-gantt-c) 20%, transparent) padding-box;
+  color: inherit; font: inherit; text-align: start; white-space: nowrap; transition: background-color var(--lantern-duration) var(--lantern-ease); }
+.lui-time-strip-steps button { cursor: pointer; }
+.lui-time-strip-steps button:hover { background-color: color-mix(in oklab, var(--lui-gantt-c) 32%, transparent); }
+.lui-time-strip-steps button:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: -2px; }
+.lui-time-strip-steps .lui-sr-only + span { min-width: 0; padding-inline-start: 0.625rem; overflow: hidden; text-overflow: ellipsis; font-weight: var(--lui-weight-strong, 600); }
+.lui-time-strip-steps small { font-size: inherit; font-variant-numeric: tabular-nums; }
+@container (max-width: 4.25rem) { .lui-time-strip-steps .lui-sr-only + span { display: none; } }
+@container (max-width: 8.5rem) { .lui-time-strip-steps small { display: none; } }
+.lui-time-strip-bars { position: relative; height: 1.125rem; overflow: hidden; border-radius: 0.25rem; background: color-mix(in oklab, var(--lantern-fg) 5%, transparent); }
+/* After `.lui-meter-fill`, whose own color it replaces. */
+.lui-time-bar { background: var(--lui-gantt-c); }
+:is(.lui-time-strip-bars, .lui-log-line-bar) > .lui-time-bar { position: absolute; top: 0; bottom: 0; min-width: 2px; }
+.lui-time-strip-bars > .lui-time-bar[data-color="danger"] { z-index: 1; min-width: 4px; }
+.lui-time-strip-bars > a:hover { filter: brightness(1.12); }
+.lui-time-strip-range { position: absolute; inset-block: -0.25rem; box-sizing: border-box; min-width: 6px; border: 2px solid var(--lantern-fg); border-radius: 0.5rem;
+  background: color-mix(in oklab, var(--lantern-fg) 6%, transparent); pointer-events: none; }
+.lui-time-strip-range[hidden] { display: none; }
+.lui-time-strip-trailing { display: flex; flex: none; flex-direction: column; justify-content: center; box-sizing: border-box; max-width: 40%; min-width: 0; padding-inline: 0.625rem;
+  border: 1px solid var(--lui-gantt-c); border-radius: 0.375rem; background: color-mix(in oklab, var(--lui-gantt-c) 12%, transparent); font-weight: var(--lui-weight-strong, 600); overflow-wrap: anywhere; }
+.lui-time-strip-trailing small { font-size: inherit; font-weight: 400; }
+.lui-time-strip-axis { position: relative; height: 1.125rem; color: var(--lantern-fg-muted); font-size: var(--lantern-text-caption, 0.75rem); font-variant-numeric: tabular-nums; }
+.lui-time-strip-axis > span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .lui-time-strip-steps > li > * { transition: none; } }
+
+/* What the bars mean, always in view. */
+.lui-gantt-key { display: flex; flex-wrap: wrap; flex: none; gap: 0.375rem 1rem; min-width: 0; overflow-wrap: anywhere; margin: 0; padding: 0; list-style: none; color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm); }
+.lui-gantt-key .lui-gantt-bar { width: 1.125rem; height: 0.625rem; border-radius: 0.1875rem; }
+.lui-gantt-key b { margin-inline-start: 0.25rem; color: var(--lantern-fg); font-weight: 500; font-variant-numeric: tabular-nums; }
+.lui-time-strip > .lui-gantt-key { margin-top: 0.375rem; }
+.lui-gantt > .lui-gantt-key { padding: 0.75rem; border-top: 1px solid var(--lantern-border); }
+@container (max-width: 48rem) { .lui-gantt > .lui-gantt-key { display: none; } }
+
 /* ── Log view ──
  * The root scrolls, so a long line never widens the page and the header can stick. */
 .lui-log-view {
@@ -4030,6 +4086,22 @@ a.lui-waterfall-row:focus-visible {
   color: var(--lantern-fg-subtle);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+
+/* When each line ran, all on one time. A narrow view keeps the words. */
+.lui-log-view:has(.lui-log-line-bar) { container-type: inline-size; }
+:where(.lui-log-view:has(.lui-log-line-bar)) { width: 100%; }
+.lui-log-line-bar { position: relative; display: none; grid-column: 4; align-self: center; height: 0.5rem; }
+.lui-log-line-bar > .lui-time-bar { min-width: 3px; max-width: 100%; border-radius: 0.125rem; }
+@container (min-width: 42rem) {
+  .lui-log-view:has(.lui-log-line-bar) .lui-log-line-row { grid-template-columns: var(--lui-log-view-gutter-w) var(--lui-log-view-channel-w) minmax(0, 1fr) var(--lui-log-view-bar-w, 9rem) 5rem 0.4375rem; }
+  .lui-log-view:has(.lui-log-line-bar) .lui-log-line-meta { grid-column: 5; text-align: end; white-space: normal; overflow-wrap: anywhere; }
+  .lui-log-view:has(.lui-log-line-bar) .lui-log-line-details > summary::after { grid-column: 6; }
+  .lui-log-line-bar { display: block; }
+  /* Every line is as wide as the view, or its bar would leave the time that they share. */
+  .lui-log-view:has(.lui-log-line-bar):not([data-truncate]) .lui-log-line { width: auto; min-width: 0; }
+  .lui-log-view:has(.lui-log-line-bar):not([data-truncate]) .lui-log-line-body { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .lui-log-view:has(.lui-log-line-bar):not([data-truncate]) .lui-log-line-body[data-markup] { white-space: normal; }
 }
 
 /* Markup comes from a template, where a new line is only layout. */
@@ -5607,8 +5679,10 @@ tr > .lui-td-truncate:is(:has(~ .lui-td-truncate:not([data-hidden])), .lui-td-tr
   [data-narrow="stack"] > .lui-table > .lui-tbody > tr > .lui-td-truncate > div { contain: none; min-width: 0; overflow: visible; white-space: normal; }
   :where([data-narrow="stack"] > .lui-table > .lui-tbody > tr) > :is([colspan]:not([colspan="1"])) { flex: 1 1 100%; }
   :where([data-narrow="stack"] > .lui-table > .lui-tbody > tr) > [data-label]:not([data-hidden], [data-hide-below]) { display: flex; align-items: baseline; gap: 0.375rem; color: var(--lantern-fg); }
-  [data-narrow="stack"] > .lui-table > .lui-tbody > tr > [data-label]::before { content: attr(data-label); flex: none; max-width: 50%; color: var(--lantern-fg-muted); }
+  [data-narrow="stack"] > .lui-table > .lui-tbody > tr > [data-label]::before { content: attr(data-label); overflow-wrap: normal; color: var(--lantern-fg-muted); }
   :where([data-narrow="stack"] > .lui-table > .lui-tbody > tr) > .lui-td:empty { display: none; }
+  /* As wide as an arrow, also in a row without one. */
+  .lui-table-wrap[data-narrow="stack"] .lui-td-toggle { min-width: 1.5rem; }
   /* A bar is a part of its cell, and has no text that makes the cell wide. */
   :where([data-narrow="stack"] > .lui-table > .lui-dt-places > tr) > .lui-td:not([data-main]):has(> div) { flex: 0 1 30%; }
   [data-narrow="stack"] > .lui-table > .lui-thead:not(:has(.lui-th-sort, .lui-th-check)),

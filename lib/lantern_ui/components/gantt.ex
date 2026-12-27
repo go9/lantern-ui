@@ -43,7 +43,8 @@ defmodule LanternUI.Components.Gantt do
         <.gantt_row from={@oldest} id="import" title="Import" bars={@bars} />
       </.gantt>
 
-  `marks` draw the whole history in a small map above the rows, and `:legend` explains the bars:
+  `marks` draw the whole history in a small map above the rows, and `:legend` explains the bars
+  behind a question mark. With `show_legend` they are also explained below the rows:
 
       <.gantt id="jobs" label="Jobs" now={@now} from={@oldest} marks={[%{at: @oldest, color: "danger"}]}>
         <.gantt_row from={@oldest} id="import" title="Import" bars={@bars} />
@@ -89,6 +90,11 @@ defmodule LanternUI.Components.Gantt do
   )
 
   attr(:loading, :any, default: nil, doc: "How many rows to hold a place for, instead of rows.")
+
+  attr(:show_legend, :boolean,
+    default: false,
+    doc: "Also keeps what the bars mean in view, below the rows, where the chart is wide enough."
+  )
 
   attr(:class, :any, default: nil, doc: "Extra classes.")
   attr(:rest, :global, doc: "HTML attributes, and `phx-target` for `on_range`.")
@@ -162,20 +168,9 @@ defmodule LanternUI.Components.Gantt do
               <.icon name="question-mark-circle" />
             </.button>
             <:content>
-              <ul class="lui-gantt-legend">
-                <li :for={legend <- @legend}>
-                  <span
-                    class={if legend[:variant] == "pin", do: "lui-gantt-pin", else: "lui-gantt-bar"}
-                    data-color={legend[:color]}
-                    data-variant={legend[:variant]}
-                    aria-hidden="true"
-                  ></span>
-                  {render_slot(legend)}
-                </li>
-                <li>
-                  {Shared.translate("Pinch, or hold ⌘ or Ctrl and scroll, to zoom. Drag to move.")}
-                </li>
-              </ul>
+              <Shared.legend class="lui-gantt-legend" legend={@legend}>
+                {Shared.translate("Pinch, or hold ⌘ or Ctrl and scroll, to zoom. Drag to move.")}
+              </Shared.legend>
             </:content>
           </.popover>
         </div>
@@ -216,6 +211,11 @@ defmodule LanternUI.Components.Gantt do
         {if !@loading, do: render_slot(@inner_block)}
       </ul>
       <div :if={@empty != []} class="lui-gantt-empty">{render_slot(@empty)}</div>
+      <Shared.legend
+        :if={@show_legend && Enum.any?(@legend, &(&1[:variant] != "pin"))}
+        class="lui-gantt-key"
+        legend={Enum.reject(@legend, &(&1[:variant] == "pin"))}
+      />
       <div
         id={"#{@id}-tip"}
         class="lui-tooltip lui-gantt-tip"

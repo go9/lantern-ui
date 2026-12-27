@@ -144,7 +144,8 @@
   .lui-card .lui-list { border-radius: 0; box-shadow: none; }
   /* A section is one panel, and nothing in it has a box of its own. A section with a table or cards keeps
    * its title on the ground, and those are the panels; a flush one has none, so the section is it. */
-  .lui-page-section-title { font-size: 1.125rem; line-height: 1.35; letter-spacing: -0.015em; }
+  .lui-page-section-title { line-height: 1.35; }
+  .lui-page-section-title, .lui-agent-asks-head > h2 { font-size: 1.125rem; letter-spacing: -0.015em; }
   .lui-page-section:not([data-size]) > .lui-page-section-head > .lui-page-section-text { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5rem; }
   .lui-page-section:not([data-size], .lui-page-section *, .lui-card *, [role="dialog"] *):is(:has(> [data-flush]:not(.lui-list[data-size="lg"])), :not(:has(.lui-table, .lui-card, .lui-list:not([data-flush]), > .lui-list[data-size="lg"], .lui-datatable))),
   .lui-agent-asks-block, .lui-settings-section.lui-settings-section:not([role="dialog"] *) { padding: 1.125rem 1.375rem 1.25rem; border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius-lg); background: var(--lantern-surface-raised); box-shadow: var(--lui-card-shadow); }
@@ -188,7 +189,6 @@
     .lui-settings-section { margin-bottom: 0; }
     .lui-settings-panel { gap: 0.75rem; }
   }
-  .lui-agent-asks-head > h2 { font-size: 1.125rem; letter-spacing: -0.015em; }
   .lui-agent-asks-row > div + div { border-color: var(--lantern-border); }
   .lui-popover-panel, .lui-dropdown-menu, .lui-select-listbox { border-color: var(--lantern-border-strong); background: light-dark(var(--lantern-surface-raised), oklch(0.262 0.006 286)); }
 
@@ -206,8 +206,9 @@
   :is(.lui-card, .lui-page-section) .lui-table-wrap[data-flush] :is(.lui-th, .lui-td) { --lui-td-base: var(--lantern-surface-raised); }
   .lui-card-body-flush > .lui-table-wrap[data-flush] > .lui-table > * > tr > :first-child { padding-inline-start: 1rem; }
   .lui-card > .lui-card-body-flush:first-child > .lui-table-wrap:first-child { border-radius: calc(var(--lantern-radius-lg) - 1px) calc(var(--lantern-radius-lg) - 1px) 0 0; }
+  .lui-gantt-track::after { background: var(--lantern-primary); }
   .lui-tree-main { flex: 1; }
-  .lui-card .lui-flow { border-width: 0; border-radius: 0; }
+  .lui-card .lui-flow { border: 0; border-radius: 0; }
   /* A row that stacks has the room itself. */
   @container (max-width: 32rem) {
     [data-narrow="stack"]:not([data-flush], .lui-datatable-flush *) > .lui-table { --lui-table-cell-px: 1rem; }

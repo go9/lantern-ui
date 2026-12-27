@@ -3,15 +3,14 @@
 // length) on the chart, and CSS places the bars, so moving touches no bar.
 
 import { send } from "../lazy.js"
+import { LABEL_WIDTH, clamp, clock, ticksOf } from "../ticks.js"
+
+export { ticksOf }
 
 const MIN = 600
 const HOUR = 3600
 const DAY = 86400
-const STEPS = [300, 900, 1800, HOUR, 3 * HOUR, 6 * HOUR, 12 * HOUR, DAY, 2 * DAY, 7 * DAY, 14 * DAY, 30 * DAY, 90 * DAY, 365 * DAY]
-const LABEL_WIDTH = 64
 const PIN_WIDTH = 30
-
-const clamp = (n, low, high) => Math.max(low, Math.min(high, n))
 
 // Keeps the window inside the history, and no smaller than ten minutes.
 export const fitWindow = ({ a, s }, now) => {
@@ -22,14 +21,6 @@ export const fitWindow = ({ a, s }, now) => {
 
 // `share` is the place in the window that stays where it is.
 export const zoomWindow = ({ a, s }, factor, share = 0.5) => ({ a: a + s * share * (1 - factor), s: s * factor })
-
-// Ticks at round local times, far enough apart to read. `epoch` and `offset` are in seconds.
-export const ticksOf = ({ a, s }, width, epoch, offset) => {
-  const step = STEPS.find((step) => (step / s) * width >= LABEL_WIDTH) ?? STEPS.at(-1)
-  const local = epoch - offset
-  const first = Math.ceil((a + local) / step) * step - local
-  return { step, at: Array.from({ length: Math.max(0, Math.floor((a + s - first) / step) + 1) }, (_, i) => first + i * step) }
-}
 
 export const LanternGantt = {
   mounted() {
@@ -150,12 +141,8 @@ export const LanternGantt = {
     this.el.querySelectorAll('[data-part="track"]').forEach((track) => this.mergePins(track, x, width))
   },
 
-  // "14:00", or the day where one starts.
   time(at, step) {
-    const date = new Date((this.epoch + at) * 1000)
-    const day = step >= DAY || (!date.getHours() && !date.getMinutes())
-    const format = day ? { month: "short", day: "numeric" } : { hour: "numeric", minute: "2-digit" }
-    return new Intl.DateTimeFormat(this.el.closest("[lang]")?.lang || "en", format).format(date)
+    return clock(this.el, this.epoch + at, step)
   },
 
   drawMap() {

@@ -12,6 +12,20 @@ defmodule LanternUI.MeterTest do
   end
 
   describe "meter/1" do
+    test "a color of its own takes the place of the one for how good the value is" do
+      html =
+        render(fn assigns ->
+          ~H"""
+          <Meter.meter value={95} high={90} optimum={0} color="info" variant="striped" />
+          """
+        end)
+
+      assert html =~
+               ~s(class="lui-meter-fill lui-time-bar" data-color="info" data-variant="striped")
+
+      refute html =~ "data-state"
+    end
+
     test "renders role=meter with value, range, fill width, and defaults" do
       html =
         render(fn assigns ->
@@ -72,6 +86,17 @@ defmodule LanternUI.MeterTest do
         assert Floki.attribute(html, "[role=meter]", "aria-valuetext") == ["#{value}k tokens"]
         assert Floki.find(html, ".lui-meter, .lui-meter-fill") == []
       end
+    end
+
+    test "a ring keeps the color of its state" do
+      html =
+        render(fn assigns ->
+          ~H"""
+          <Meter.meter shape="ring" value={95} high={90} optimum={0} color="info" />
+          """
+        end)
+
+      assert html =~ ~s(data-state="suboptimal")
     end
 
     test "the bar stays in the range, and is empty at the start of it" do

@@ -166,6 +166,7 @@ defmodule Rubric.Measure do
        %{rows: Enum.take(rows, 10)}},
       {"activity_feed", 20, one_item: %{n: "two"}},
       {"gantt", 40, one_item: %{n: "two"}, now: %{page: 2}},
+      {"time_strip", 20, one_item: %{n: "two"}, now: %{page: 2}},
       {"filter_bar", 21, value: %{n: "two"}},
       {"board", 20, one_item: %{n: "two"}},
       {"browser_storage", 0, value: %{n: "two"}},
@@ -1082,6 +1083,24 @@ defmodule Rubric.Measure do
         bars={[%{from: ~U[2026-12-01 10:00:00Z], to: ~U[2026-12-01 11:00:00Z], label: "Done"}]}
       />
     </.gantt>
+    """
+  end
+
+  defp html("time_strip", assigns) do
+    ~H"""
+    <.time_strip
+      id="s"
+      label="Build"
+      from={~U[2026-12-01 10:00:00Z]}
+      to={DateTime.add(~U[2026-12-01 12:00:00Z], @page)}
+      steps={
+        for i <- 0..19 do
+          from = DateTime.add(~U[2026-12-01 10:00:00Z], i * 5, :minute)
+          label = if i == 5, do: @n, else: "Step #{i}"
+          %{label: label, from: from, to: DateTime.add(from, 5, :minute)}
+        end
+      }
+    />
     """
   end
 
