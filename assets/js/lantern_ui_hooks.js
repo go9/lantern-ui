@@ -738,7 +738,7 @@ const LanternAutocomplete = {
     // On the root, which outlives a patch of the parts.
     this.el.addEventListener("click", (e) => {
       const item = e.target.closest('[data-part="item"]')
-      if (item) this.choose(item.dataset.value)
+      if (item) this.enabled(item) && this.choose(item.dataset.value)
       else if (e.target.closest('[data-part="clear"]')) {
         this.choose("")
         this.input.focus()
@@ -819,6 +819,10 @@ const LanternAutocomplete = {
     return this.items().filter((item) => !item.hidden)
   },
 
+  enabled(item) {
+    return item.getAttribute("aria-disabled") !== "true"
+  },
+
   list() {
     return this.items().map(this.labelOf).join()
   },
@@ -842,11 +846,12 @@ const LanternAutocomplete = {
       item.setAttribute("aria-selected", String(item.dataset.value === this.hidden.value))
     }
     const visible = this.visible()
-    let active = visible.find((item) => item.dataset.value === this.active)
+    const enabled = visible.filter(this.enabled)
+    let active = enabled.find((item) => item.dataset.value === this.active)
     if (this.typed) {
       // These may still be the old options. Then only a match counts.
       const old = this.old === this.list()
-      active = this.search ? null : visible.find((item) => !old || matches(item))
+      active = this.search ? null : enabled.find((item) => !old || matches(item))
     }
     this.active = active?.dataset.value ?? null
     markActive(this.input, this.items(), active)
@@ -938,7 +943,7 @@ const LanternAutocomplete = {
     if (step) {
       e.preventDefault()
       this.show()
-      const items = this.visible()
+      const items = this.visible().filter(this.enabled)
       if (!items.length) return
       const at = items.findIndex((item) => item.dataset.value === this.active) + step
       this.active = (items[at] ?? items.at(step < 0 ? -1 : 0)).dataset.value

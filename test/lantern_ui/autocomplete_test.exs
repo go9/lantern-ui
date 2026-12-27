@@ -32,6 +32,12 @@ defmodule LanternUI.AutocompleteTest do
     assert Floki.find(doc, "[role=listbox] [role=status]") == []
   end
 
+  test "an option can be disabled" do
+    assigns = %{options: ["a", %{label: "B", value: "b", disabled: true}]}
+    doc = parse(~H|<.autocomplete name="s" options={@options} />|)
+    assert html_attr(doc, "[role=option][aria-disabled=true]", "data-value") == ["b"]
+  end
+
   test "two that share a name in different forms have their own ids" do
     assigns = %{options: @options}
     doc = parse(~H|<.autocomplete :for={_ <- 1..2} name="sku" options={@options} />|)

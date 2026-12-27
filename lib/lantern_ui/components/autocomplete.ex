@@ -59,7 +59,7 @@ defmodule LanternUI.Components.Autocomplete do
 
   attr(:options, :list,
     default: [],
-    doc: "Values, `{label, value}` tuples, or `%{label, value}` maps."
+    doc: "Values, `{label, value}` tuples, or `%{label, value, disabled}` maps."
   )
 
   attr(:value, :any, default: nil, doc: "The chosen value.")
@@ -235,6 +235,7 @@ defmodule LanternUI.Components.Autocomplete do
               data-value={option.value}
               data-label={@option != [] && option.label}
               aria-selected={to_string(option.selected)}
+              aria-disabled={option[:disabled] && "true"}
             >
               {if @option == [],
                 do: option.label,
