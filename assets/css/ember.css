@@ -147,7 +147,7 @@
   .lui-page-section-title { font-size: 1.125rem; line-height: 1.35; letter-spacing: -0.015em; }
   .lui-page-section:not([data-size]) > .lui-page-section-head > .lui-page-section-text { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5rem; }
   .lui-page-section:not([data-size], .lui-page-section *, .lui-card *, [role="dialog"] *):is(:has(> [data-flush]:not(.lui-list[data-size="lg"])), :not(:has(.lui-table, .lui-card, .lui-list:not([data-flush]), > .lui-list[data-size="lg"], .lui-datatable))),
-  .lui-agent-asks-block { padding: 1.125rem 1.375rem 1.25rem; border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius-lg); background: var(--lantern-surface-raised); box-shadow: var(--lui-card-shadow); }
+  .lui-agent-asks-block, .lui-settings-section.lui-settings-section:not([role="dialog"] *) { padding: 1.125rem 1.375rem 1.25rem; border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius-lg); background: var(--lantern-surface-raised); box-shadow: var(--lui-card-shadow); }
   /* A list of logos under its heading is a panel of its own; its lines start at the names. */
   .lui-page-section > .lui-list[data-flush][data-size="lg"] {
     --lui-list-row-h: 4.25rem; --lui-list-row-px: 1.3125rem; overflow: clip; padding-block: 0.25rem;
@@ -161,18 +161,33 @@
     &[data-columns="2"] > .lui-list-rows, &[data-columns="2"] > .lui-list-rows > .lui-show-more::details-content { column-gap: 0; }
     @container (min-width: 48rem) { &[data-columns="2"] > .lui-list-rows > :nth-child(2) { background: none; } }
   }
-  /* The title of a settings section stands beside what it names, so both are in the panel: a table, a list
-   * or a card in it has no box of its own. */
+  /* The title of a settings section stands beside what it names, so both are in the panel above (its class is
+   * there twice to win from the stacked layout): a table, a list or the one card right in it has no box of its
+   * own. Cards beside each other or deeper in keep theirs. */
   .lui-settings-section:not([role="dialog"] *) {
-    margin-bottom: 0.75rem; padding: 1.125rem 1.375rem 1.25rem; border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius-lg); background: var(--lantern-surface-raised); box-shadow: var(--lui-card-shadow);
+    margin-bottom: 0.75rem;
+    > .lui-settings-section-body {
+      &:not(:has(> .lui-card ~ .lui-card)) > .lui-card {
+        border: 0; background: none; box-shadow: none;
+        > * { padding-inline: 0; }
+        > :first-child { padding-top: 0; }
+        > :last-child { padding-bottom: 0; }
+      }
+      &, &:not(:has(> .lui-card ~ .lui-card)) > .lui-card > .lui-card-body {
+        > :is(.lui-table-wrap, .lui-list) {
+          --lui-list-row-px: 0rem; border: 0; border-radius: 0; background: none; box-shadow: none;
+          > .lui-table > * > tr {
+            > :first-child { padding-inline-start: 0; }
+            > :last-child { padding-inline-end: 0; }
+          }
+        }
+      }
+    }
   }
-  .lui-settings-page[data-layout="stacked"] .lui-settings-section { margin-bottom: 0; padding-block: 1.125rem 1.25rem; }
-  .lui-settings-page[data-layout="stacked"] .lui-settings-panel { gap: 0.75rem; }
-  .lui-settings-section:not([role="dialog"] *) :is(.lui-table-wrap, .lui-list, .lui-card) { border-width: 0; border-radius: 0; background: none; box-shadow: none; }
-  .lui-settings-section:not([role="dialog"] *) .lui-card-body { padding: 0; }
-  .lui-settings-section:not([role="dialog"] *) .lui-list { --lui-list-row-px: 0rem; }
-  .lui-settings-section:not([role="dialog"] *) .lui-table > * > tr > :is(.lui-td, .lui-th):first-child { padding-inline-start: 0; }
-  .lui-settings-section:not([role="dialog"] *) .lui-table > * > tr > :is(.lui-td, .lui-th):last-child { padding-inline-end: 0; }
+  .lui-settings-page[data-layout="stacked"] {
+    .lui-settings-section { margin-bottom: 0; }
+    .lui-settings-panel { gap: 0.75rem; }
+  }
   .lui-agent-asks-head > h2 { font-size: 1.125rem; letter-spacing: -0.015em; }
   .lui-agent-asks-row > div + div { border-color: var(--lantern-border); }
   .lui-popover-panel, .lui-dropdown-menu, .lui-select-listbox { border-color: var(--lantern-border-strong); background: light-dark(var(--lantern-surface-raised), oklch(0.262 0.006 286)); }
