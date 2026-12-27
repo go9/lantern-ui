@@ -175,6 +175,19 @@ defmodule LanternUI.SelectTest do
     refute Floki.text(doc) =~ "12 left"
   end
 
+  test "a disabled option says so, and a chosen one is still submitted" do
+    assigns = %{options: ["a", %{label: "B", value: "b", disabled: true}]}
+
+    doc = parse(~H|<.select name="s" options={@options} value="b" />|)
+    assert html_attr(doc, "[role=option][data-off]", "data-value") == ["b"]
+    # A browser leaves a disabled option out of the form.
+    assert chosen(doc, @control) == ["b"]
+    assert Floki.find(doc, "option[disabled]") == []
+
+    doc = parse(~H|<.select name="s" options={@options} native />|)
+    assert html_attr(doc, "option[disabled]", "value") == ["b"]
+  end
+
   test "without a label, a searchable select's popup takes the caller's aria-label" do
     assigns = %{}
     doc = parse(~H|<.select name="s" options={["a"]} searchable aria-label="Bin" />|)

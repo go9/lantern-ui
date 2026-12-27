@@ -15,13 +15,13 @@ afterEach(() => {
 
 const OPTIONS = [["Active", "active"], ["Archived", "archived"]]
 
-/** `options` are `[label, value, keywords]`. `root` holds extra attributes of the hook root. */
+/** `options` are `[label, value, keywords, disabled]`. `root` holds extra attributes of the hook root. */
 function fixture({ options = OPTIONS, value = ["active"], root = "", trigger = "", multiple = false, search = false, clearable = false } = {}) {
   const chosen = (v) => value.includes(v)
   const text = options.find(([, v]) => chosen(v))?.[0]
   const items = options
-    .map(([label, v, keywords]) => `<div id="select:status-select:option:${v}" class="lui-select-option" role="option"
-      data-scope="select" data-part="item" data-value="${v}" ${keywords ? `data-keywords="${keywords}"` : ""}
+    .map(([label, v, keywords, off]) => `<div id="select:status-select:option:${v}" class="lui-select-option" role="option"
+      data-scope="select" data-part="item" data-value="${v}" ${keywords ? `data-keywords="${keywords}"` : ""} ${off ? "data-off" : ""}
       aria-selected="${chosen(v)}">${label}</div>`)
     .join("")
   return `
@@ -484,6 +484,89 @@ describe("search", () => {
     assert.ok(isOpen(ctx.el))
     assert.equal(ctx.search.value, "bin")
     assert.deepEqual(visible(ctx.el), ["12"])
+  })
+})
+
+describe("a disabled option", () => {
+  const OFF = [["Ant", "1", "code-1", true], ["Bee", "2", "code-2"], ["Asp", "3", "code-3", true], ["Ape", "4", "code-4"], ["Auk", "5", "code-5", true]]
+  const off = (extra) => start({ options: OFF, value: [], ...extra }, inForm)
+  const search = async ({ el, window }, value) => {
+    part(el, "search-input").value = value
+    part(el, "search-input").dispatchEvent(new window.Event("input", { bubbles: true }))
+    await sleep()
+  }
+
+  test("is announced, and a press does nothing", async () => {
+    const ctx = await off()
+    const { changes } = record(ctx)
+    await pick(ctx.el, "1")
+    assert.deepEqual([...ctx.el.querySelectorAll('[aria-disabled="true"]')].map((o) => o.dataset.value), ["1", "3", "5"])
+    assert.deepEqual(chosen(ctx.el), [])
+    assert.deepEqual(changes, [])
+    assert.ok(isOpen(ctx.el))
+  })
+
+  test("the arrows, Home, End and letters pass over it, in the list and on the button", async () => {
+    const ctx = await off()
+    const content = part(ctx.el, "content")
+    part(ctx.el, "trigger").focus()
+    await press(ctx, part(ctx.el, "trigger"), "a")
+    assert.deepEqual(chosen(ctx.el), ["4"])
+    await press(ctx, part(ctx.el, "trigger"), "ArrowRight")
+    assert.deepEqual(chosen(ctx.el), ["4"])
+    await press(ctx, part(ctx.el, "trigger"), "ArrowLeft")
+    assert.deepEqual(chosen(ctx.el), ["2"])
+
+    await open(ctx.el)
+    for (const [key, value] of [["ArrowDown", "4"], ["ArrowDown", "4"], ["Home", "2"], ["ArrowUp", "2"], ["End", "4"]]) {
+      await press(ctx, content, key)
+      assert.deepEqual(marked(ctx.el), [value], key)
+    }
+  })
+
+  test("a search marks the first that can be picked", async () => {
+    const ctx = await off({ search: true })
+    await open(ctx.el)
+    await search(ctx, "a")
+    assert.deepEqual(marked(ctx.el), ["4"])
+    await press(ctx, part(ctx.el, "search-input"), "Enter")
+    assert.deepEqual(chosen(ctx.el), ["4"])
+  })
+
+  test("a scanned code of one picks nothing, and no other option either", async () => {
+    const ctx = await off({ search: true })
+    await open(ctx.el)
+    await search(ctx, "code-3")
+    assert.deepEqual(marked(ctx.el), ["3"])
+    assert.equal(await press(ctx, part(ctx.el, "search-input"), "Enter"), false, "the form is not sent")
+    assert.deepEqual(chosen(ctx.el), [])
+    assert.ok(isOpen(ctx.el))
+    await press(ctx, part(ctx.el, "search-input"), "Tab")
+    assert.deepEqual(chosen(ctx.el), [])
+  })
+
+  test("one that is chosen stays chosen, and is sent", async () => {
+    const ctx = await off({ multiple: true, value: ["3"] })
+    const { sent } = record(ctx, "status[]")
+    await open(ctx.el)
+    assert.deepEqual(marked(ctx.el), ["3"])
+    await press(ctx, part(ctx.el, "content"), "Enter", " ")
+    assert.deepEqual(sent(), ["3"])
+  })
+
+  test("a patch disables and enables, also the marked one", async () => {
+    const ctx = await start()
+    await open(ctx.el)
+    await press(ctx, part(ctx.el, "content"), "End")
+    ctx.patch((el) => option(el, "archived").setAttribute("data-off", ""))
+    await sleep()
+    await press(ctx, part(ctx.el, "content"), "Enter")
+    assert.deepEqual(chosen(ctx.el), ["active"])
+    ctx.patch((el) => option(el, "archived").removeAttribute("data-off"))
+    await sleep()
+    assert.equal(option(ctx.el, "archived").hasAttribute("aria-disabled"), false)
+    await pick(ctx.el, "archived")
+    assert.deepEqual(chosen(ctx.el), ["archived"])
   })
 })
 

@@ -37,6 +37,11 @@ defmodule LanternUI.Components.Select do
         clearable
       />
 
+  An option with `disabled: true` shows, but nobody can pick it. One that is already chosen stays
+  chosen and is submitted. With `native` the browser leaves its value out, as in HTML:
+
+      <.select name="plan" options={["Free", %{label: "Team", value: "team", disabled: true}]} />
+
   `multiple` keeps the list open and submits a list. As in HTML, it submits nothing when nothing
   is chosen:
 
@@ -79,7 +84,7 @@ defmodule LanternUI.Components.Select do
   attr(:options, :list,
     default: [],
     doc:
-      "Values, `{label, value}` tuples, `%{label, value, keywords, description}` maps, or `{group, options}`. " <>
+      "Values, `{label, value}` tuples, `%{label, value, keywords, description, disabled}` maps, or `{group, options}`. " <>
         "The `description` is a few words at the end of the row."
   )
 
@@ -244,7 +249,9 @@ defmodule LanternUI.Components.Select do
 
   defp native_option(assigns) do
     ~H"""
-    <option value={@option.value} selected={@option.selected}>{@option.label}</option>
+    <option value={@option.value} selected={@option.selected} disabled={@option[:disabled]}>
+      {@option.label}
+    </option>
     """
   end
 
@@ -405,6 +412,7 @@ defmodule LanternUI.Components.Select do
       data-label={@option != [] && @item.label}
       data-keywords={@item.keywords}
       data-description={@item[:description]}
+      data-off={@item[:disabled]}
       aria-selected={to_string(@item.selected)}
     >
       <%= if @option == [] do %>

@@ -1266,7 +1266,7 @@ Finds an option by typing, and submits its value.
 - `name` (:any) — Input name.
 - `no_results_text` (:string) — Shown when nothing matches.
 - `on_search` (:string) — Event that asks the server for options, with `%{"query" => text}`.
-- `options` (:list, default []) — Values, `{label, value}` tuples, or `%{label, value}` maps.
+- `options` (:list, default []) — Values, `{label, value}` tuples, or `%{label, value, disabled}` maps.
 - `placeholder` (:string) — Shown in the empty input.
 - `rest` (:global) — `form` and `phx-change` go to the form control, the rest to the text input.
 - `search_threshold` (:integer, default 0) — Characters to type before options show.
@@ -3404,7 +3404,7 @@ Picks from a list of options.
 - `no_results_text` (:string) — Shown when the search finds nothing.
 - `on_change` (:string) — Event sent on a pick with `%{"id" => id, "value" => values}`, always a list.
 - `on_change_client` (:string) — Name of a bubbling DOM event with the same content in `detail`.
-- `options` (:list, default []) — Values, `{label, value}` tuples, `%{label, value, keywords, description}` maps, or `{group, options}`.
+- `options` (:list, default []) — Values, `{label, value}` tuples, `%{label, value, keywords, description, disabled}` maps, or `{group, options}`.
 - `placeholder` (:string) — Shown while nothing is chosen.
 - `prompt` (:string) — First, empty option of a `native` select.
 - `rest` (:global) — `form`, `required` and `phx-change` go to the form control, the rest to the button.

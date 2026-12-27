@@ -9,8 +9,8 @@ const PEOPLE = [["Ada", "1"], ["Grace", "2"], ["Alan", "3"]]
 
 const optionsHTML = (options, value) =>
   options
-    .map(([label, v]) => `<div id="who-option-${v}" class="lui-select-option" role="option" data-part="item"
-      data-value="${v}" aria-selected="${v === value}">${label}</div>`)
+    .map(([label, v, off]) => `<div id="who-option-${v}" class="lui-select-option" role="option" data-part="item"
+      data-value="${v}" aria-selected="${v === value}" ${off ? 'aria-disabled="true"' : ""}>${label}</div>`)
     .join("")
 
 function partsHTML({ options, value, clearable, disabled }) {
@@ -119,6 +119,24 @@ describe("choosing", () => {
     assert.deepEqual(h.marked(), ["Alan"])
     keydown(input, "ArrowDown")
     assert.deepEqual(h.marked(), ["Ada"])
+  })
+
+  test("a disabled option cannot be chosen, and the mark passes over it", () => {
+    const h = mount({ options: [["Ada", "1", true], ["Grace", "2"], ["Alan", "3", true]] })
+    const input = h.part("input")
+    open(h)
+    h.document.getElementById("who-option-1").click()
+    assert.ok(h.isOpen())
+    for (const key of ["ArrowDown", "ArrowDown", "ArrowUp"]) {
+      keydown(input, key)
+      assert.deepEqual(h.marked(), ["Grace"])
+    }
+    h.patch({ options: [["Ada", "1", true], ["Grace", "2", true], ["Alan", "3", true]] })
+    assert.deepEqual(h.marked(), [])
+    type(h.part("input"), "al")
+    assert.deepEqual(h.visible(), ["Alan"])
+    keydown(h.part("input"), "Enter")
+    assert.deepEqual(h.events, [])
   })
 
   test("Enter that ends a composed word chooses nothing", () => {

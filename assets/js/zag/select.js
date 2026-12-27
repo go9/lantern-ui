@@ -39,6 +39,7 @@ function readItems(el) {
     value: dataset.value ?? "",
     label: dataset.label ?? textContent.trim(),
     keywords: dataset.keywords?.split("\n") ?? [],
+    disabled: "off" in dataset, // a patch leaves `aria-disabled` to Zag
   }))
 }
 
@@ -74,12 +75,17 @@ export class LanternSelect extends Component {
     return itemCollection(query ? options.filter(found) : options)
   }
 
+  /** The marked option is disabled: it is the chosen or the scanned one, or a patch disabled it. */
+  get markedOff() {
+    return this.options.find((item) => item.value === this.api.highlightedValue)?.disabled
+  }
+
   /** Applies the search and marks the best match: a whole keyword (a scanned code), or the first. */
   filter() {
     const { query } = this
     const items = this.getCollection()
     this.machine.updateProps({ collection: items })
-    const best = query && (items.items.find((item) => item.keywords.includes(query)) ?? items.items[0])
+    const best = query && (items.items.find((item) => item.keywords.includes(query)) ?? items.items.find((item) => !item.disabled))
     if (best) this.api.setHighlightValue(best.value)
     else this.api.clearHighlightValue()
     this.render()
@@ -96,7 +102,7 @@ export class LanternSelect extends Component {
   /** Tab goes on from the button, as with a native select, and takes the marked option along. */
   leave(event) {
     const { highlightedValue, multiple } = this.api
-    if (highlightedValue != null && !multiple) this.api.selectValue(highlightedValue)
+    if (highlightedValue != null && !multiple && !this.markedOff) this.api.selectValue(highlightedValue)
     event.stopPropagation() // the list keeps Tab inside
     // A dialog around it may have moved the focus already.
     if (!event.defaultPrevented) this.el.querySelector(part("trigger")).focus()
@@ -259,6 +265,11 @@ export const LanternZagSelect = createZagLiveHook({
       if (["Enter", " ", "ArrowDown"].includes(event.key)) prepareOpen(event)
       // In the search box these keys edit the text. Zag would choose or move with them.
       if (event.target === component.searchInput && [" ", "Home", "End"].includes(event.key)) event.stopPropagation()
+      // Zag would pick it.
+      else if (["Enter", " "].includes(event.key) && component.markedOff) {
+        event.preventDefault()
+        event.stopPropagation()
+      }
       if (["Delete", "Backspace"].includes(event.key) && event.target.matches(part("trigger")) && el.querySelector(part("clear-trigger")))
         component.api.clearValue()
     }, true)

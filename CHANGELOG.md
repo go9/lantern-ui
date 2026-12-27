@@ -34,6 +34,7 @@ On Hex, 0.13.0 follows 0.10.0. The sections 0.10.1, 0.11.0 and 0.12.0 below were
 - `table`: `title` of `table_body` names a group of rows, and `:detail` of `table_row` opens below the row.
 - `data_table`: `row_indent` sets rows in below the one they belong to, with nothing to fold.
 - `status_dot`: `icon` in place of the dot, and `description`, a line below the word.
+- `select` and `autocomplete`: an option with `disabled: true` shows, but cannot be picked.
 - `select`: with `wide_list` the list may be wider than its button.
 - `agent_asks`: `variant="block"` puts the first three questions beside each other at the top of a page. `agent_ask`: `decline={false}` leaves the second button out.
 - `data_table`: `loading` holds the place of the rows while they are read, below the titles. `empty_rows` shows faded rows above the words for the first one.
