@@ -171,6 +171,7 @@ defmodule LanternUI.InlineFormTest do
     doc = Floki.parse_document!(html)
     assert Floki.attribute(doc, "#key", "hidden") != []
     assert Floki.attribute(doc, "#key", "aria-labelledby") == ["key-title"]
+    assert doc |> Floki.find("#key-title") |> Floki.text() == "Copy your key"
     assert Floki.attribute(doc, "#key-value", "phx-update") == ["ignore"]
     assert doc |> Floki.attribute("#key > button", "phx-click") |> hd() =~ "saved"
 

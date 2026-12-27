@@ -73,6 +73,12 @@ try {
   await page.keyboard.press("Escape")
   await page.waitForFunction((was) => document.querySelector("#n").textContent !== was, {}, before)
   assert.ok((await box("#inside")).width > 0, "the dialog stays open")
+  await page.click("#reveal")
+  await page.waitForSelector("#inside-key", { visible: true })
+  assert.equal(await page.$eval("#inside-key-value", (el) => el.textContent), "sk_live_51H8")
+  await page.click("#inside-key > button")
+  await gone("#inside-key")
+  assert.ok((await box("#inside")).width > 0, "the dialog stays open around a secret that closes")
   await page.keyboard.press("Tab")
 
   await open(1440)

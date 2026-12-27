@@ -85,7 +85,7 @@ defmodule LanternUI.Components.Steps do
     assigns =
       assign(assigns,
         size: size,
-        here: @here,
+        at: at(assigns.step),
         list?: size != "sm" and Enum.any?(assigns.step, & &1[:title])
       )
 
@@ -104,7 +104,7 @@ defmodule LanternUI.Components.Steps do
       <li
         :for={{step, i} <- Enum.with_index(@step, 1)}
         data-state={step[:state] || "todo"}
-        aria-current={step[:state] in @here && "step"}
+        aria-current={i == @at && "step"}
       >
         <span class="lui-steps-mark" data-pulse={step[:pulse]} aria-hidden="true">
           <.icon :if={step[:state] == "done"} name="check" />{mark(
@@ -131,16 +131,16 @@ defmodule LanternUI.Components.Steps do
 
   # The words are in the list for screen readers. The one that shows is a copy.
   defp bars(assigns) do
-    assigns = assign(assigns, :now, now(assigns.step))
+    assigns = assign(assigns, :now, now(assigns))
 
     ~H"""
     <div class={Class.merge(["lui-steps-bars", @class])} {@rest}>
       <ol aria-label={@label}>
         <li
-          :for={step <- @step}
+          :for={{step, i} <- Enum.with_index(@step, 1)}
           data-state={step[:state] || "todo"}
           data-pulse={step[:pulse]}
-          aria-current={step[:state] in @here && "step"}
+          aria-current={i == @at && "step"}
         >
           <span class="lui-sr-only"><.name step={step} /> {word(step[:state]) &&
             "(#{word(step[:state])})"}</span>
@@ -155,9 +155,18 @@ defmodule LanternUI.Components.Steps do
     ~H"{@step[:title] || render_slot(@step)}"
   end
 
-  # Where it stands: the step at work, or the last one that is done, or the first.
-  defp now(steps) do
-    Enum.find(steps, &(&1[:state] in @here)) ||
+  # The number of the step where it stands. That is one step, also when others wait or failed.
+  defp at(steps) do
+    at =
+      Enum.find_index(steps, &(&1[:state] == "current")) ||
+        Enum.find_index(steps, &(&1[:state] in @here))
+
+    at && at + 1
+  end
+
+  # Without one: the last step that is done, or the first.
+  defp now(%{at: at, step: steps}) do
+    (at && Enum.at(steps, at - 1)) ||
       steps |> Enum.filter(&(&1[:state] == "done")) |> List.last() || List.first(steps)
   end
 

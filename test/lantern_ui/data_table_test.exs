@@ -1345,6 +1345,7 @@ defmodule LanternUI.DataTableTest do
         path="/"
         show_checkboxes
         row_navigate={&"/p/#{&1.id}"}
+        row_indent={&rem(&1.id + 1, 2)}
       >
         <:col :let={person} label="Name">{person.name}</:col>
         <:empty>Nobody</:empty>
@@ -1400,6 +1401,12 @@ defmodule LanternUI.DataTableTest do
       send(view.pid, {:delete, %{id: 2}})
 
       for rows <- @tables, do: assert(names(view, rows) == ["Grace", "Ada L."])
+    end
+
+    test "moves rows in, also one that comes later", %{view: view} do
+      send(view.pid, {:insert, %{id: 4, name: "Edith"}, []})
+      doc = view |> render() |> Floki.parse_document!()
+      assert Floki.attribute(doc, "#data-rows > tr", "data-depth") == ~w(0 1 1)
     end
 
     test "is empty when the count is, and full again after", %{view: view} do
