@@ -53,6 +53,30 @@ defmodule LanternUI.GanttTest do
 
   defp all(doc, selector, name), do: Floki.attribute(doc, selector, name)
 
+  test "show_legend also keeps the bars, not the pins, below the rows" do
+    legend = fn more ->
+      assigns = %{now: @now, more: more, __changed__: nil}
+
+      ~H"""
+      <.gantt id="g" label="Jobs" now={@now} from={@now} {@more}>
+        <:legend color="success">Done</:legend>
+        <:legend color="danger" variant="pin">Stuck</:legend>
+      </.gantt>
+      """
+      |> rendered_to_string()
+      |> Floki.parse_document!()
+    end
+
+    assert [] = Floki.find(legend.([]), ".lui-gantt-key")
+    doc = legend.(show_legend: true)
+
+    assert doc |> Floki.find(".lui-gantt-key li") |> Enum.map(&String.trim(Floki.text(&1))) == [
+             "Done"
+           ]
+
+    assert [_] = Floki.find(doc, ".lui-gantt-legend .lui-gantt-pin")
+  end
+
   test "times are seconds from the start of the history, and it opens on the last day" do
     doc = chart(%{})
     assert all(doc, "#g", "style") == ["--a:86400;--s:89856;--now:172800"]

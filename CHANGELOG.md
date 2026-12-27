@@ -9,6 +9,10 @@ All notable changes to this project are documented here. The format follows
 On Hex, 0.13.0 follows 0.10.0. The sections 0.10.1, 0.11.0 and 0.12.0 below were never published.
 
 ### Added
+- `time_strip`: one run in one line: its steps, what it was busy with, and the clock below. With `on_range` people drag over a part of the time or press a step.
+- `log_line`: `bar` draws when a line ran, on one time for all lines.
+- `gantt`: `show_legend` keeps what the bars mean in view, below the rows.
+- `meter`: `color` and `variant`, for a bar that says what it measures and not how good it is.
 - `file_preview`: what is in a file, on its own page: a picture, the first page of a PDF, a CSV file as a table, Markdown or text.
 - `file_upload`: `upload_rows` shows the files on their way as rows of your own table, with a button to stop and one to try again. `list={false}` leaves out the list below the area.
 - `table_row`: `arrived` marks a row that was just added with a short tint and a check. `data_table`: `row_arrived` does the same, and `:first_rows` holds rows of your own above the others.

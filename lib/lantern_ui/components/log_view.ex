@@ -109,6 +109,15 @@ defmodule LanternUI.Components.LogView do
 
   `text` keeps its spaces. For a line with markup, such as a link, write it inside instead.
 
+  `bar` draws when the line ran, and for how long. `left` and `width` are percentages of a time
+  that the lines share, and `color` and `variant` are those of `gantt/1`. In a narrow view the bars
+  hide, so say the time in `at` and `meta` too:
+
+      <.log_view label="Build">
+        <.log_line at="12:04:03" text="mix compile" meta="24s" bar={%{left: 0, width: 40, color: "info"}} />
+        <.log_line at="12:04:27" text="mix test" meta="36s" bar={%{left: 40, width: 60, color: "danger"}} />
+      </.log_view>
+
   `detail` is folded under the line. What people opened stays open while the server adds lines.
   For that, give lines with a `detail` an `id`, or the loop a `:key`. With large details, add a
   `phx-click` that says which line was opened, and render the detail's content only then.
@@ -130,6 +139,13 @@ defmodule LanternUI.Components.LogView do
   )
 
   attr(:meta, :string, default: nil, doc: "Short text at the end, usually a duration.")
+
+  attr(:bar, :map,
+    default: nil,
+    doc:
+      "When it ran, drawn before `meta`: `left` and `width`, and maybe a `color` and a `variant`."
+  )
+
   attr(:selected, :boolean, default: false, doc: "Marks the current line.")
   attr(:open, :boolean, default: false, doc: "Show the `detail` at first.")
   attr(:class, :any, default: nil, doc: "Extra classes.")
@@ -171,6 +187,7 @@ defmodule LanternUI.Components.LogView do
             text={@text}
             inner_block={@inner_block}
             meta={@meta}
+            bar={@bar}
           />
         </summary>
         <div class="lui-log-line-detail">{render_slot(@detail)}</div>
@@ -184,6 +201,7 @@ defmodule LanternUI.Components.LogView do
           text={@text}
           inner_block={@inner_block}
           meta={@meta}
+          bar={@bar}
         />
       </div>
     </li>
@@ -206,6 +224,12 @@ defmodule LanternUI.Components.LogView do
     <span :if={@leading != []} class="lui-log-line-icon">{render_slot(@leading)}</span>
     <span :if={@text} class="lui-log-line-body">{@text}</span>
     <span :if={!@text} class="lui-log-line-body" data-markup>{render_slot(@inner_block)}</span>
+    <span :if={@bar} class="lui-log-line-bar" aria-hidden="true"><i
+      class="lui-time-bar"
+      data-color={@bar[:color]}
+      data-variant={@bar[:variant]}
+      style={"left:#{@bar.left}%;width:#{@bar.width}%"}
+    ></i></span>
     <span :if={@meta} class="lui-log-line-meta">{@meta}</span>
     """
   end

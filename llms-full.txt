@@ -2423,6 +2423,7 @@ The chart, with a `gantt_row/1` for each line.
 - `now` (:any, required) — The time on the server.
 - `on_range` (:any) — Event with `from` and `to` when people look beyond `loaded`, which it needs.
 - `rest` (:global) — HTML attributes, and `phx-target` for `on_range`.
+- `show_legend` (:boolean, default false) — Also keeps what the bars mean in view, below the rows, where the chart is wide enough.
 - `start_at` (:any) — Start of the part that shows at first.
 Slots:
 - `:actions` — Before the zoom buttons, such as filters.
@@ -2786,6 +2787,7 @@ A spinner the color of the text around it.
 One line.
 
 - `at` (:any) — When.
+- `bar` (:map) — When it ran, drawn before `meta`: `left` and `width`, and maybe a `color` and a `variant`.
 - `channel` (:string) — Where it comes from: a tool, stream or service.
 - `class` (:any) — Extra classes.
 - `id` (:string) — DOM id.
@@ -2983,6 +2985,7 @@ Slots:
 A bar that is as full as the value.
 
 - `class` (:any) — Extra classes.
+- `color` (:string, values: , neutral, primary, accent, info, success, warning, danger) — A color of its own, instead of one for how good the value is.
 - `high` (:any) — Numbers over this are in the high part.
 - `label` (:string) — Name for screen readers.
 - `low` (:any) — Numbers under this are in the low part.
@@ -2996,6 +2999,7 @@ A bar that is as full as the value.
 - `target` (:any) — A number to mark on the bar.
 - `value` (:any, required) — The number to show.
 - `value_text` (:string) — The value in words for screen readers, when the bare number says too little.
+- `variant` (:string, values: , solid, soft, striped, outline) — How the `color` is drawn.
 
 ### LanternUI.Components.Modal
 
@@ -4137,6 +4141,32 @@ An image of one fixed size, so that every row lines up.
 - `rest` (:global) — HTML and `phx-*` attributes.
 Slots:
 - `:inner_block` (required) — One card.
+
+### LanternUI.Components.TimeStrip
+
+`time_strip/1` shows one run in one line: its steps, and under them what it was busy with.
+
+#### `time_strip/1`
+
+The strip.
+
+- `axis` (:boolean, default true) — Clock times below, in the reader's own zone.
+- `bars` (:list, default []) — The bars under the steps, see above.
+- `class` (:any) — Extra classes.
+- `from` (:any, required) — Where the strip starts.
+- `id` (:string, required) — DOM id.
+- `label` (:string, required) — Name of the strip for screen readers.
+- `on_range` (:string) — Event with `from` and `to` of a chosen part.
+- `range` (:any) — `{from, to}` of the chosen part.
+- `rest` (:global) — HTML attributes, and `phx-target` for `on_range`.
+- `steps` (:list, default []) — The steps, see above.
+- `to` (:any, required) — Where it ends: now, for what still runs.
+Slots:
+- `:legend` — What a kind of bar means.
+  - `color` — The color of the bar.
+  - `variant` — The variant of the bar.
+- `:trailing` — After the end and not to scale, such as a wait that is still going on.
+  - `color` — Its color.
 
 ### LanternUI.Components.Timeline
 

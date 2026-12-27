@@ -292,6 +292,7 @@ defmodule LanternUI.ComponentsTest do
                :theme,
                :thumbnail,
                :tilt,
+               :time_strip,
                :timeline,
                :toast,
                :toc,
