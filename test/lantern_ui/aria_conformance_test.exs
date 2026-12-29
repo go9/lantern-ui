@@ -57,6 +57,7 @@ defmodule LanternUI.ARIAConformanceTest do
   alias LanternUI.Components.Carousel
   alias LanternUI.Components.Checkbox
   alias LanternUI.Components.ColorInput
+  alias LanternUI.Components.ChatList
   alias LanternUI.Components.Command
   alias LanternUI.Components.CopyButton
   alias LanternUI.Components.DataTable
@@ -876,6 +877,27 @@ defmodule LanternUI.ARIAConformanceTest do
         """
       end)
       # The menu hook names its menu and wires the trigger at runtime.
+      |> assert_conformant(hook_owned: ["aria-label", "aria-expanded"])
+    end
+
+    test "app_shell with a second bar, chat_list, chat_item and chat_ring" do
+      render(fn assigns ->
+        ~H"""
+        <Layout.app_shell id="app">
+          <:brand></:brand>
+          <:sidebar><Layout.nav_item label="Home" navigate="/" /></:sidebar>
+          <:second_sidebar label="Chats">
+            <ChatList.chat_list on_search="find">
+              <:new label="New chat" navigate="/new" />
+              <ChatList.chat_item id="c1" label="Website" navigate="/1" status="waiting" active>
+                <:subnav><ChatList.chat_item label="Table" navigate="/2" /></:subnav>
+              </ChatList.chat_item>
+            </ChatList.chat_list>
+          </:second_sidebar>
+          <ChatList.chat_ring label="Website, needs you" status="waiting" done={1} total={3} />
+        </Layout.app_shell>
+        """
+      end)
       |> assert_conformant(hook_owned: ["aria-label", "aria-expanded"])
     end
 

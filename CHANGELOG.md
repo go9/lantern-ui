@@ -9,6 +9,9 @@ All notable changes to this project are documented here. The format follows
 On Hex, 0.13.0 follows 0.10.0. The sections 0.10.1, 0.11.0 and 0.12.0 below were never published.
 
 ### Added
+- `app_shell`: `:second_sidebar`, a second bar beside the menu. One is open and the other a narrow strip; the button on the strip and `toggle_key` swap them, and the page never moves. On a phone both are one menu. `:sidebar` can be written more than once there.
+- `chat_list` with `chat_item`: the chats of an app for that bar, with search, a slot for the settings and a button for a new chat. As a strip each chat is a ring with its letters.
+- `chat_ring`: how far a chat is, whether it works and whether it needs somebody, in 14 or 32 px.
 - `time_strip`: one run in one line: its steps, what it was busy with, and the clock below. With `on_range` people drag over a part of the time or press a step.
 - `log_line`: `bar` draws when a line ran, on one time for all lines.
 - `gantt`: `show_legend` keeps what the bars mean in view, below the rows.

@@ -216,6 +216,7 @@ defmodule LanternUI.ComponentsTest do
                :card,
                :carousel,
                :charts,
+               :chat_list,
                :checkbox,
                :collapsible,
                :color_input,

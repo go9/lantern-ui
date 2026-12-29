@@ -1531,6 +1531,75 @@ Slots:
 - `:heading` — A title above the row, on one line with the buttons.
 - `:item` — A card.
 
+### LanternUI.Components.ChatList
+
+The chats of an app, for the `:second_sidebar` of `app_shell/1`: `chat_list/1` with a `chat_item/1` for each, and `chat_ring/1`, the mark that says how far one is.
+
+#### `chat_item/1`
+
+One chat.
+
+- `active` (:boolean, default false) — This chat is open now.
+- `class` (:any) — Extra classes.
+- `description` (:string) — Who it is, for screen readers and beside the strip, such as `your ChatGPT`.
+- `done` (:integer) — How many tasks are done.
+- `href` (:string) — Load a page.
+- `id` (:string) — Element id.
+- `label` (:string, required) — The name of the chat.
+- `navigate` (:string) — Go to another LiveView.
+- `open` (:boolean, default false) — Shows the `:subnav`, until a person toggles it.
+- `patch` (:string) — Change the URL of this LiveView.
+- `rest` (:global) — HTML and `phx-*` attributes, for the link.
+- `status` (:string, values: idle, working, waiting, default "idle") — `working` turns the ring, `waiting` puts the mark in it: it needs a person.
+- `total` (:integer) — How many tasks there are.
+Slots:
+- `:action` — Icon button at the end of the row, shown on hover and focus.
+  - `label` — Name of the button.
+  - `icon` — Icon name.
+  - `phx-click` — Event or `JS` command.
+  - `phx-value-id` — Sent with the click.
+  - `phx-target` — LiveView target for the click.
+- `:leading` — Your own icon instead of the ring, for a chat without tasks.
+- `:subnav` — The `chat_item/1`s below this one.
+
+#### `chat_list/1`
+
+The list with its heading, and buttons to search and to start a chat.
+
+- `class` (:any) — Extra classes.
+- `count` (:integer) — How many chats there are, for the button on a phone that shows all.
+- `id` (:string) — Element id.
+- `label` (:string) — Heading, and name of the list.
+- `no_results_text` (:string) — What shows when a search finds nothing.
+- `on_search` (:any) — Event or `JS` command that gets the `query`.
+- `rest` (:global) — HTML and `phx-*` attributes.
+Slots:
+- `:actions` — Icon buttons between the search and `:new`, such as the settings.
+- `:footer` — `nav_link/1`s below the list.
+- `:inner_block` (required) — `chat_item/1`s, maybe in `nav_group/1`s.
+- `:new` — The button that starts a chat.
+  - `label` — Name of the button.
+  - `navigate` — Go to another LiveView.
+  - `patch` — Change the URL of this LiveView.
+  - `href` — Load a page.
+  - `on_click` — Event or `JS` command.
+  - `active` — People are writing a new chat now.
+- `:pinned` — A `nav_item/1` that stays above the chats, such as the start page.
+
+#### `chat_ring/1`
+
+The mark of a chat: a ring that fills with its tasks.
+
+- `class` (:any) — Extra classes.
+- `done` (:integer) — How many tasks are done.
+- `label` (:string) — Name for screen readers, when no text says it.
+- `rest` (:global) — HTML and `phx-*` attributes.
+- `size` (:string, values: md, lg, default "md") — 14 or 32px.
+- `status` (:string, values: idle, working, waiting, default "idle") — What the chat is doing.
+- `total` (:integer) — How many tasks there are.
+Slots:
+- `:inner_block` — One or two letters, shown in the large one.
+
 ### LanternUI.Components.Checkbox
 
 A checkbox with its label and errors.
@@ -2488,7 +2557,7 @@ The name of a host, in a small `badge/1`.
 An icon as big as the text around it, in the text's color.
 
 - `class` (:any) — Extra classes.
-- `name` (:string, required, values: adjustments-horizontal, arrow-down, arrow-down-tray, arrow-path, arrow-right, arrow-trending-up, arrow-turn-down-right, arrow-up, arrow-up-right, arrow-up-tray, arrows-pointing-in, arrows-pointing-out, bars-3, bars-3-bottom-left, bookmark, calendar, calendar-days, chart-bar, check, check-circle, chevron-down, chevron-left, chevron-right, chevron-up, chevron-up-down, circle-stack, clock, cloud, code-bracket, command-line, cursor-arrow-rays, document, ellipsis-horizontal, ellipsis-vertical, exclamation-circle, exclamation-triangle, eye, eye-slash, face-smile, folder, folder-open, funnel, globe-alt, hand-thumb-down, hand-thumb-up, inbox, information-circle, list-bullet, lock-closed, magnifying-glass, map-pin, minus, pause, pencil-square, photo, play, plus, presentation-chart-line, printer, question-mark-circle, scissors, sparkles, square-2-stack, squares-2x2, trash, user, view-columns, window, x-mark) — One of the names above.
+- `name` (:string, required, values: adjustments-horizontal, arrow-down, arrow-down-tray, arrow-path, arrow-right, arrow-trending-up, arrow-turn-down-right, arrow-up, arrow-up-right, arrow-up-tray, arrows-pointing-in, arrows-pointing-out, bars-3, bars-3-bottom-left, bookmark, calendar, calendar-days, chart-bar, chat-bubble-left, check, check-circle, chevron-down, chevron-left, chevron-right, chevron-up, chevron-up-down, circle-stack, clock, cloud, code-bracket, command-line, cursor-arrow-rays, document, ellipsis-horizontal, ellipsis-vertical, exclamation-circle, exclamation-triangle, eye, eye-slash, face-smile, folder, folder-open, funnel, globe-alt, hand-thumb-down, hand-thumb-up, inbox, information-circle, list-bullet, lock-closed, magnifying-glass, map-pin, minus, panel-left, pause, pencil-square, photo, play, plus, presentation-chart-line, printer, question-mark-circle, scissors, sparkles, square-2-stack, squares-2x2, trash, user, view-columns, window, x-mark) — One of the names above.
 - `rest` (:global) — HTML and `phx-*` attributes.
 
 ### LanternUI.Components.InfoTip
@@ -2578,7 +2647,9 @@ Slots:
   - `data-confirm` — Confirmation prompt for the folded menu item.
 - `:header` — inline context after the brand (switchers, etc.).
 - `:inner_block` (required) — Main content column.
-- `:sidebar` (required) — nav_group / nav_item
+- `:second_sidebar` — A second bar beside the first, such as `chat_list/1`: one is open and the other a strip.
+  - `label` — What is in it, such as `Chats`.
+- `:sidebar` (required) — nav_group / nav_item.
 - `:sidebar_footer` — Links pinned below the nav (support, docs, Sign out): `nav_link/1`s.
 - `:sidebar_header` — Top of the sidebar, above the nav groups: an org or workspace switcher, for example a dropdown.
 

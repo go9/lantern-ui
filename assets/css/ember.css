@@ -137,6 +137,12 @@
   .lui-nav-item-active { box-shadow: 0 0 0 1px var(--lantern-border), var(--lantern-shadow); }
   .lui-nav-item-icon { color: var(--lantern-fg-muted); }
   .lui-nav-item-badge { height: 1.125rem; }
+  /* Two bars are lists: where you are is a fill, not a chip. */
+  .lui-app-bars { --lui-strip-bg: light-dark(oklch(0.945 0.003 286), oklch(0.182 0.004 286)); --lui-nav-weight: 400; --lui-nav-fill: light-dark(oklch(0.9 0.004 286), oklch(0.31 0.006 286)); }
+  .lui-app-bars .lui-nav-item-active { font-weight: 400; box-shadow: none; }
+  .lui-app-bars .lui-nav-group-label { font-size: 0.75rem; font-weight: 400; }
+  .lui-app-bars .lui-app-sidebar-links { border-color: var(--lantern-border); }
+  .lui-app-bars .lui-nav-item:hover:not(.lui-nav-item-active) { background: light-dark(oklch(0.93 0.003 286), oklch(0.265 0.005 286)); }
 
   /* Panels */
   .lui-danger-zone-list { border-radius: var(--lantern-radius-lg); }

@@ -21,6 +21,12 @@ defmodule LanternUI.Components.Layout do
   there, the rest of the page is inert, and focus returns to the button on close. It
   closes on its close button, a tap outside, Escape (unless a menu or dialog opened
   from it is on top) and on choosing a nav item.
+
+  With a `:second_sidebar`, such as the chats of an app, two bars stand side by side at the full
+  height of the window. One is open and the other a narrow strip, and together they are always as
+  wide, so the page beside them never moves. The button on the strip and `toggle_key` swap them,
+  and the choice is kept as the folded one is: `collapsed` is the second one open. On a phone both
+  are in the one drawer, which then fills the screen.
   """
   use Phoenix.Component
 
@@ -51,6 +57,22 @@ defmodule LanternUI.Components.Layout do
           <.nav_link label="Documentation" icon="document" href="/docs" />
         </:sidebar_footer>
         <.page_shell id="home" title="Dashboard">Today's numbers.</.page_shell>
+      </.app_shell>
+
+  Two bars, the menu and a list of chats (see `chat_list/1`). A phone shows the first `:sidebar`
+  above the chats and the others below them:
+
+      <.app_shell id="app" toggle_key="b">
+        <:brand></:brand>
+        <:sidebar_header>Acme</:sidebar_header>
+        <:sidebar><.nav_item label="Home" icon="squares-2x2" navigate="/" /></:sidebar>
+        <:sidebar><.nav_item label="Settings" icon="adjustments-horizontal" navigate="/settings" /></:sidebar>
+        <:second_sidebar label="Chats">
+          <.chat_list id="chats">
+            <.chat_item label="Website" navigate="/chats/1" done={3} total={8} />
+          </.chat_list>
+        </:second_sidebar>
+        The page.
       </.app_shell>
   """
   attr(:id, :string, required: true, doc: "Stable id. The folded choice is kept per id.")
@@ -136,7 +158,18 @@ defmodule LanternUI.Components.Layout do
         "collapse to an avatar: style it with `.lui-app[data-collapsed] .your-class`."
   )
 
-  slot(:sidebar, required: true, doc: "nav_group / nav_item")
+  slot(:sidebar,
+    required: true,
+    doc:
+      "nav_group / nav_item. With a `:second_sidebar` you can write it more than once: " <>
+        "a phone shows the first above the second bar and the others below it."
+  )
+
+  slot :second_sidebar,
+    doc:
+      "A second bar beside the first, such as `chat_list/1`: one is open and the other a strip." do
+    attr(:label, :string, required: true, doc: "What is in it, such as `Chats`.")
+  end
 
   slot(:sidebar_footer,
     doc:
@@ -147,7 +180,8 @@ defmodule LanternUI.Components.Layout do
   slot(:inner_block, required: true, doc: "Main content column.")
 
   def app_shell(assigns) do
-    assigns = assign(assigns, :collapsible?, assigns.collapsible != false)
+    assigns =
+      assign(assigns, :collapsible?, assigns.collapsible != false or assigns.second_sidebar != [])
 
     ~H"""
     <div
@@ -159,6 +193,7 @@ defmodule LanternUI.Components.Layout do
       data-toggle-key={@collapsible? && @toggle_key}
       data-compact={@compact || nil}
       data-inset={@inset || nil}
+      data-bars={@second_sidebar != []}
       {@rest}
     >
       <script :if={@collapsible?} phx-no-format>{let a=document.currentScript.parentElement,w=innerWidth,b;try{b=localStorage.getItem("lui-sidebar:"+a.id)}catch(e){}(b||w<1024)&&a.toggleAttribute("data-collapsed",w>768&&b!=="false")}</script>
@@ -180,43 +215,42 @@ defmodule LanternUI.Components.Layout do
 
       <div class="lui-app-body">
         <div class="lui-app-scrim" data-part="sidebar-scrim" aria-hidden="true"></div>
-        <aside
+        <.sidebar
+          :if={@second_sidebar == []}
           id={"#{@id}-sidebar"}
-          class="lui-app-sidebar"
           data-part="sidebar"
           aria-label={@nav_label || Shared.translate("Navigation")}
+          header={@sidebar_header}
+          nav={@sidebar}
+          footer={@sidebar_footer}
+          collapsible?={@collapsible?}
+          collapsed={@collapsed}
+        />
+        <div
+          :if={@second_sidebar != []}
+          id={"#{@id}-sidebar"}
+          class="lui-app-bars"
+          data-part="sidebar"
+          role="group"
+          aria-label={@nav_label || Shared.translate("Navigation")}
         >
-          <button
-            type="button"
-            class="lui-app-sidebar-close"
-            data-part="sidebar-close"
-            aria-label={Shared.translate("Close navigation")}
+          <.sidebar
+            aria-label={@nav_label || Shared.translate("Navigation")}
+            header={@sidebar_header}
+            nav={@sidebar}
+            footer={@sidebar_footer}
+            two?
+          />
+          <aside
+            :for={second <- @second_sidebar}
+            class="lui-app-second"
+            data-part="second-sidebar"
+            aria-label={second.label}
           >
-            <Icon.icon name="x-mark" />
-          </button>
-          <div :if={@sidebar_header != []} class="lui-app-sidebar-header">
-            {render_slot(@sidebar_header)}
-          </div><div class="lui-app-nav">{render_slot(@sidebar)}</div>
-          <div :if={@sidebar_footer != []} class="lui-app-sidebar-links">
-            {render_slot(@sidebar_footer)}
-          </div>
-          <div :if={@collapsible?} class="lui-app-sidebar-foot">
-            <button
-              type="button"
-              class="lui-collapse-btn"
-              data-part="sidebar-collapse"
-              data-tooltip={Shared.translate("Expand sidebar")}
-              aria-label={Shared.translate("Collapse sidebar")}
-              aria-pressed={to_string(!!@collapsed)}
-            >
-              <Icon.icon name="chevron-left" class="lui-collapse-icon" />
-              <span class="lui-collapse-label">{Shared.translate("Collapse")}</span>
-            </button>
-          </div>
-          <%!-- What the hook does in restoreDisclosures and showActive, before the first paint.
-                Last, so that the list has its height. --%>
-          <script phx-no-format>{let n=document.currentScript.parentElement.querySelector(".lui-app-nav"),p,v=n.getBoundingClientRect(),x;try{p=JSON.parse(sessionStorage.getItem("lui-sidebar-page:"+n.closest(".lui-app").id))}catch(e){}n.querySelectorAll("[data-part=nav-disclosure]").forEach((b,i)=>{let d=b.dataset,a=c=>b.getAttribute("aria-"+c),s=d.defaultExpanded==="true",k=p?.open[d.storageKey||a("controls")||i+":"+(a("label")||b.querySelector(".lui-nav-item-label")?.textContent)],o=k&&(k[0]===s||!s)?k[1]:s;b.setAttribute("aria-expanded",o);b.toggleAttribute("data-expanded",o)});n.scrollTop=p?.top||0;n.onscroll=()=>n.top=n.scrollTop;for(let a of n.querySelectorAll(".lui-nav-item-active")){a=a.getBoundingClientRect();if(a.height)x=a}if(x&&(x.top<v.top||x.bottom>v.bottom))n.scrollTop+=x.top-v.top-(v.height-x.height)/2;n.top=n.scrollTop}</script>
-        </aside>
+            <.swap label={Shared.translate("Open %{name}", name: String.downcase(second.label))} />
+            {render_slot(second)}
+          </aside>
+        </div>
 
         <main class="lui-app-main">
           <.breadcrumb_bar :if={@breadcrumb != [] || @breadcrumb_actions != []}>
@@ -240,6 +274,76 @@ defmodule LanternUI.Components.Layout do
         </main>
       </div>
     </div>
+    """
+  end
+
+  attr(:header, :list, required: true)
+  attr(:nav, :list, required: true)
+  attr(:footer, :list, required: true)
+  attr(:collapsible?, :boolean, default: false)
+  attr(:collapsed, :boolean, default: false)
+  attr(:two?, :boolean, default: false, doc: "It stands beside a second one.")
+  attr(:rest, :global)
+
+  defp sidebar(assigns) do
+    ~H"""
+    <aside class="lui-app-sidebar" {@rest}>
+      <button
+        type="button"
+        class="lui-app-sidebar-close"
+        data-part="sidebar-close"
+        aria-label={Shared.translate("Close navigation")}
+      >
+        <Icon.icon name="x-mark" />
+      </button>
+      <div :if={@header != []} class="lui-app-sidebar-header">
+        {render_slot(@header)}
+      </div><.swap :if={@two?} label={Shared.translate("Open navigation")} /><div class="lui-app-nav">
+        {if !@two?, do: render_slot(@nav)}
+        <div
+          :for={part <- if(@two?, do: @nav, else: [])}
+          class="lui-app-nav-part"
+        >
+          {render_slot(part)}
+        </div>
+      </div>
+      <div :if={@footer != []} class="lui-app-sidebar-links">
+        {render_slot(@footer)}
+      </div>
+      <div :if={@collapsible?} class="lui-app-sidebar-foot">
+        <button
+          type="button"
+          class="lui-collapse-btn"
+          data-part="sidebar-collapse"
+          data-tooltip={Shared.translate("Expand sidebar")}
+          aria-label={Shared.translate("Collapse sidebar")}
+          aria-pressed={to_string(!!@collapsed)}
+        >
+          <Icon.icon name="chevron-left" class="lui-collapse-icon" />
+          <span class="lui-collapse-label">{Shared.translate("Collapse")}</span>
+        </button>
+      </div>
+      <%!-- What the hook does in restoreDisclosures and showActive, before the first paint.
+            Last, so that the list has its height. --%>
+      <script phx-no-format>{let n=document.currentScript.parentElement.querySelector(".lui-app-nav"),p,v=n.getBoundingClientRect(),x;try{p=JSON.parse(sessionStorage.getItem("lui-sidebar-page:"+n.closest(".lui-app").id))}catch(e){}n.querySelectorAll("[data-part=nav-disclosure]").forEach((b,i)=>{let d=b.dataset,a=c=>b.getAttribute("aria-"+c),s=d.defaultExpanded==="true",k=p?.open[d.storageKey||a("controls")||i+":"+(a("label")||b.querySelector(".lui-nav-item-label")?.textContent)],o=k&&(k[0]===s||!s)?k[1]:s;b.setAttribute("aria-expanded",o);b.toggleAttribute("data-expanded",o)});n.scrollTop=p?.top||0;n.onscroll=()=>n.top=n.scrollTop;for(let a of n.querySelectorAll(".lui-nav-item-active")){a=a.getBoundingClientRect();if(a.height)x=a}if(x&&(x.top<v.top||x.bottom>v.bottom))n.scrollTop+=x.top-v.top-(v.height-x.height)/2;n.top=n.scrollTop}</script>
+    </aside>
+    """
+  end
+
+  attr(:label, :string, required: true)
+
+  # Only on the strip. The other bar has none: the open one is where people are.
+  defp swap(assigns) do
+    ~H"""
+    <button
+      type="button"
+      class="lui-app-swap"
+      data-part="sidebar-collapse"
+      data-tooltip={@label}
+      aria-label={@label}
+    >
+      <Icon.icon name="panel-left" />
+    </button>
     """
   end
 

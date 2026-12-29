@@ -52,6 +52,10 @@ msgstr ""
 msgid "%{done} of %{total} steps"
 msgstr ""
 
+#: components/chat_list.ex
+msgid "%{done} of %{total} tasks done"
+msgstr ""
+
 #: components/flow_canvas.ex
 msgid "%{from} cannot connect to %{to}."
 msgstr ""
@@ -370,7 +374,7 @@ msgstr ""
 msgid "Chat"
 msgstr ""
 
-#: agent/sidebar_nav.ex
+#: agent/sidebar_nav.ex components/chat_list.ex
 msgid "Chats"
 msgstr ""
 
@@ -402,7 +406,7 @@ msgstr ""
 msgid "Clear all"
 msgstr ""
 
-#: agent/search.ex
+#: agent/search.ex components/chat_list.ex
 msgid "Clear search"
 msgstr ""
 
@@ -422,7 +426,7 @@ msgstr ""
 msgid "Close notification"
 msgstr ""
 
-#: agent/sidebar_nav.ex
+#: agent/sidebar_nav.ex components/chat_list.ex
 msgid "Close search"
 msgstr ""
 
@@ -974,7 +978,7 @@ msgstr ""
 msgid "No preview for this file"
 msgstr ""
 
-#: agent/prompt_bar.ex agent/search.ex agent/sidebar_nav.ex components/autocomplete.ex components/filter_bar.ex components/select.ex
+#: agent/prompt_bar.ex agent/search.ex agent/sidebar_nav.ex components/autocomplete.ex components/chat_list.ex components/filter_bar.ex components/select.ex
 msgid "No results"
 msgstr ""
 
@@ -1036,6 +1040,10 @@ msgstr ""
 
 #: agent/agent_screen.ex
 msgid "Open"
+msgstr ""
+
+#: components/layout.ex
+msgid "Open %{name}"
 msgstr ""
 
 #: agent/agent_screen.ex
@@ -1268,7 +1276,7 @@ msgstr ""
 msgid "Search"
 msgstr ""
 
-#: agent/sidebar_nav.ex
+#: agent/sidebar_nav.ex components/chat_list.ex
 msgid "Search %{list}"
 msgstr ""
 
@@ -1358,6 +1366,10 @@ msgstr ""
 
 #: agent/code_block.ex
 msgid "Show all"
+msgstr ""
+
+#: components/chat_list.ex
+msgid "Show all %{what}"
 msgstr ""
 
 #: agent/code_block.ex components/list_row.ex
@@ -1806,6 +1818,10 @@ msgstr ""
 msgid "month"
 msgstr ""
 
+#: components/chat_list.ex
+msgid "needs you"
+msgstr ""
+
 #: components/gantt.ex
 msgid "now"
 msgstr ""
@@ -1838,6 +1854,10 @@ msgstr ""
 
 #: components/steps.ex
 msgid "waiting"
+msgstr ""
+
+#: components/chat_list.ex
+msgid "working"
 msgstr ""
 
 #: components/calendar.ex components/datetime_field.ex dates.ex

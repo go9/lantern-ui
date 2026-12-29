@@ -196,6 +196,8 @@ const LanternPicker = lazyHook(() => floating() && import("./hooks/dates.js").th
 //     ([data-part="sidebar-collapse"]) — deliberately NOT the generic
 //     [data-part="toggle"], which other components (date picker, dropdown)
 //     use inside the shell.
+//     With data-bars there are two bars and one of them is always a strip: the
+//     first while data-collapsed is set, else the second. The button is on the strip.
 //   data-nav-open — the mobile off-canvas drawer, opened by the bar's
 //     hamburger. Ephemeral: closes on its close button, scrim click, Escape,
 //     widening past the drawer breakpoint, and on any nav item click that is a
@@ -219,6 +221,7 @@ const MOBILE_NAV_MQ = "(min-width: 769px)"
 const RAIL_MQ = "(min-width: 769px) and (max-width: 1023px)"
 const DRAWER_MQ = "(max-width: 768px)"
 const NAV_STATE_PREFIX = "lui-nav:"
+const TOPS = ["top", "secondTop"]
 
 // Read a key, write it, or (value null) remove it. Storage can be blocked.
 function stored(key, value, area = "localStorage") {
@@ -277,12 +280,11 @@ const LanternSidebar = {
     this.pageKey = `lui-sidebar-page:${this.el.id}`
     this.page = { top: 0, open: {}, ...storedJson(this.pageKey, "sessionStorage") }
     this.restoreDisclosures(true)
-    const nav = this.nav()
     // On a full page load the inline script was here first, and kept `nav.top` since.
-    if (nav) nav.scrollTop = nav.top ?? this.page.top
+    this.navs().forEach((nav, i) => (nav.scrollTop = nav.top ?? this.page[TOPS[i]] ?? 0))
     this.showActive()
     this.onLeave = () => {
-      this.page.top = this.nav()?.scrollTop
+      this.navs().forEach((nav, i) => (this.page[TOPS[i]] = nav.scrollTop))
       stored(this.pageKey, JSON.stringify(this.page), "sessionStorage")
     }
 
@@ -290,7 +292,8 @@ const LanternSidebar = {
       if (e.target.closest('[data-part="sidebar-collapse"]')) {
         // Only a person's own toggle animates; a page load never slides.
         this.el.setAttribute("data-animate", "")
-        return this.setCollapsed(!this.el.hasAttribute("data-collapsed"))
+        this.setCollapsed(!this.el.hasAttribute("data-collapsed"))
+        return this.swapped()
       }
       if (e.target.closest('[data-part="sidebar-toggle"]')) return this.setNav(!this.navOpen)
       if (e.target.closest('[data-part="sidebar-scrim"]')) return this.setNav(false)
@@ -309,7 +312,7 @@ const LanternSidebar = {
       if (disclosure) {
         // LiveView's own click listener (on window) runs after this one, so
         // the attribute still holds the state before its toggle.
-        if (!this.el.hasAttribute("data-collapsed")) {
+        if (!this.folded(disclosure)) {
           this.el.setAttribute("data-animate", "")
           return this.persistDisclosure(disclosure, disclosure.getAttribute("aria-expanded") !== "true")
         }
@@ -326,20 +329,23 @@ const LanternSidebar = {
       }
 
       // The button of a switcher opens its popup here; what people choose in it closes the drawer.
-      if (e.target.closest('[data-part="sidebar"] .lui-nav-item') && !e.target.closest('[data-part="trigger"]')) this.setNav(false)
+      const item = e.target.closest(".lui-nav-item, .lui-chat-list-new")
+      if (item?.closest('[data-part="sidebar"]') && !item.matches(".lui-chat-list-more") && !item.closest('[data-part="trigger"]')) this.setNav(false)
     }
 
     this.showSidebarTooltip = (target) => {
       if (!target || !this.el.contains(target)) return
       // The rail hides labels; an open sidebar only needs one for a cut-off label.
       const label = target.querySelector(".lui-nav-item-label")
-      const collapsed = this.el.hasAttribute("data-collapsed")
+      const collapsed = this.folded(target)
       if (!collapsed && !(label?.scrollWidth > label?.clientWidth)) return
       this.hideFocusTooltip()
       const tooltip = document.createElement("div")
       tooltip.className = "lui-sidebar-tooltip"
       tooltip.setAttribute("role", "tooltip")
       tooltip.textContent = (collapsed && target.dataset.tooltip) || label?.textContent
+      const more = collapsed && target.querySelector(".lui-nav-item-subtitle")
+      if (more) tooltip.append(Object.assign(document.createElement("small"), { textContent: more.textContent }))
       document.body.append(tooltip)
       const rect = target.getBoundingClientRect()
       tooltip.style.left = `${Math.round(rect.right + 8)}px`
@@ -448,14 +454,35 @@ const LanternSidebar = {
   // A person's click. While a table is expanded that choice is for this visit only.
   setCollapsed(collapsed) {
     this.choice = collapsed
-    if (!this.tables.size) stored(this.key(), String(collapsed))
+    if (!this.expanded) stored(this.key(), String(collapsed))
     this.syncCollapsed()
+  },
+
+  // Is the bar around `el` a strip now?
+  folded(el) {
+    return !this.drawer.matches && this.el.hasAttribute("data-collapsed") !== !!el.closest('[data-part="second-sidebar"]')
+  },
+
+  // Two bars: the button that was pressed is gone, and the rows have another height.
+  swapped() {
+    if (!this.el.hasAttribute("data-bars")) return
+    this.hideFocusTooltip()
+    // The strip has no field, and would show only what was found.
+    if (!this.el.hasAttribute("data-collapsed")) this.el.querySelector(".lui-chat-list[data-searching] [type=reset]")?.click()
+    const at = document.activeElement
+    if (this.el.contains(at) && !at.getClientRects().length) {
+      const button = [...this.el.querySelectorAll('[data-part="sidebar-collapse"]')].find((el) => el.getClientRects().length)
+      button?.focus()
+    }
+    for (const nav of this.navs()) nav.active = null
+    this.showActive()
   },
 
   // An expanded table folds the sidebar, until the person opens it again.
   syncCollapsed() {
     const button = this.el.querySelector('[data-part="sidebar-collapse"]')
-    const expanded = this.tables.size > 0
+    // Two bars are as wide either way, so there a table changes nothing.
+    const expanded = this.tables.size > 0 && !this.el.hasAttribute("data-bars")
     if (expanded && !this.expanded) this.choice = null
     this.expanded = expanded
     // No button (collapsible={false}): the server's `collapsed` decides.
@@ -464,7 +491,7 @@ const LanternSidebar = {
     this.el.toggleAttribute("data-collapsed", collapsed)
     this.el.toggleAttribute("data-table-expand", expanded)
     this.el.toggleAttribute("data-table-expand-sidebar-open", expanded && !collapsed)
-    if (button) this.stickyAttr(button, "aria-pressed", String(collapsed))
+    if (button?.hasAttribute("aria-pressed")) this.stickyAttr(button, "aria-pressed", String(collapsed))
   },
 
   syncTablesFromDOM() {
@@ -504,7 +531,7 @@ const LanternSidebar = {
     if (toggle) this.stickyAttr(toggle, "aria-expanded", String(open))
     const sidebar = this.el.querySelector('[data-part="sidebar"]')
     if (sidebar) {
-      this.stickyAttr(sidebar, "role", open ? "dialog" : null)
+      this.stickyAttr(sidebar, "role", open ? "dialog" : this.el.hasAttribute("data-bars") ? "group" : null)
       this.stickyAttr(sidebar, "aria-modal", open ? "true" : null)
     }
     if (open) {
@@ -525,23 +552,24 @@ const LanternSidebar = {
     }
   },
 
-  nav() {
-    return this.el.querySelector(".lui-app-nav")
+  navs() {
+    return this.el.querySelectorAll(".lui-app-nav, .lui-chat-list-body")
   },
 
-  // Scroll the nav to the current page's item, when that is another one and out of sight.
+  // Scroll each nav to the current page's item, when that is another one and out of sight.
   showActive() {
-    const nav = this.nav()
-    // On the rail the items of a group are not there; the group itself is.
-    const active = [...(nav?.querySelectorAll(".lui-nav-item-active") || [])]
-      .filter((el) => el.getBoundingClientRect().height).pop()
-    if (active === this.active) return
-    this.active = active
-    if (!active) return
-    const item = active.getBoundingClientRect()
-    const view = nav.getBoundingClientRect()
-    if (item.top < view.top || item.bottom > view.bottom) {
-      nav.scrollTop += item.top - view.top - (view.height - item.height) / 2
+    for (const nav of this.navs()) {
+      // On the rail the items of a group are not there; the group itself is.
+      const active = [...nav.querySelectorAll(".lui-nav-item-active")]
+        .filter((el) => el.getBoundingClientRect().height).pop()
+      if (active === nav.active) continue
+      nav.active = active
+      if (!active) continue
+      const item = active.getBoundingClientRect()
+      const view = nav.getBoundingClientRect()
+      if (item.top < view.top || item.bottom > view.bottom) {
+        nav.scrollTop += item.top - view.top - (view.height - item.height) / 2
+      }
     }
   },
 
