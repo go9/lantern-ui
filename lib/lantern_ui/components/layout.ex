@@ -220,9 +220,9 @@ defmodule LanternUI.Components.Layout do
           id={"#{@id}-sidebar"}
           data-part="sidebar"
           aria-label={@nav_label || Shared.translate("Navigation")}
-          header={@sidebar_header}
-          nav={@sidebar}
-          footer={@sidebar_footer}
+          sidebar_header={@sidebar_header}
+          sidebar={@sidebar}
+          sidebar_footer={@sidebar_footer}
           collapsible?={@collapsible?}
           collapsed={@collapsed}
         />
@@ -236,9 +236,9 @@ defmodule LanternUI.Components.Layout do
         >
           <.sidebar
             aria-label={@nav_label || Shared.translate("Navigation")}
-            header={@sidebar_header}
-            nav={@sidebar}
-            footer={@sidebar_footer}
+            sidebar_header={@sidebar_header}
+            sidebar={@sidebar}
+            sidebar_footer={@sidebar_footer}
             two?
           />
           <aside
@@ -277,9 +277,9 @@ defmodule LanternUI.Components.Layout do
     """
   end
 
-  attr(:header, :list, required: true)
-  attr(:nav, :list, required: true)
-  attr(:footer, :list, required: true)
+  attr(:sidebar_header, :list, required: true)
+  attr(:sidebar, :list, required: true)
+  attr(:sidebar_footer, :list, required: true)
   attr(:collapsible?, :boolean, default: false)
   attr(:collapsed, :boolean, default: false)
   attr(:two?, :boolean, default: false, doc: "It stands beside a second one.")
@@ -296,19 +296,19 @@ defmodule LanternUI.Components.Layout do
       >
         <Icon.icon name="x-mark" />
       </button>
-      <div :if={@header != []} class="lui-app-sidebar-header">
-        {render_slot(@header)}
+      <div :if={@sidebar_header != []} class="lui-app-sidebar-header">
+        {render_slot(@sidebar_header)}
       </div><.swap :if={@two?} label={Shared.translate("Open navigation")} /><div class="lui-app-nav">
-        {if !@two?, do: render_slot(@nav)}
+        {if !@two?, do: render_slot(@sidebar)}
         <div
-          :for={part <- if(@two?, do: @nav, else: [])}
+          :for={part <- if(@two?, do: @sidebar, else: [])}
           class="lui-app-nav-part"
         >
           {render_slot(part)}
         </div>
       </div>
-      <div :if={@footer != []} class="lui-app-sidebar-links">
-        {render_slot(@footer)}
+      <div :if={@sidebar_footer != []} class="lui-app-sidebar-links">
+        {render_slot(@sidebar_footer)}
       </div>
       <div :if={@collapsible?} class="lui-app-sidebar-foot">
         <button
