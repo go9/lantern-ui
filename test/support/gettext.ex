@@ -5,6 +5,8 @@ defmodule LanternUI.TestGettext do
   """
   use Gettext.Backend, otp_app: :lantern_ui, priv: "test/support/gettext"
 
+  # Without this, a build that is already there keeps the old list.
+  @external_resource LanternUI.Words.path()
   @ids Enum.map(LanternUI.Words.all(), fn {text, _files} -> LanternUI.Words.id(text) end)
 
   def use(locale \\ "en") do
