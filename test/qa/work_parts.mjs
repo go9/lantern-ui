@@ -98,6 +98,24 @@ try {
   const [low] = await boxes("#tree .lui-gantt-track")
   assert.ok(pin.y >= low.y && pin.bottom <= low.bottom, "a pin is seen whole")
 
+  // Before anything has run: names over the whole width. The time comes without a new page.
+  for (const width of [1440, 390]) {
+    await page.setViewport({ width, height: 900 })
+    await page.goto(`${base}/work_parts?first=1`)
+    await page.waitForSelector("#board[data-timeless]")
+    await page.waitForSelector(".phx-connected")
+    await shot(`first-${width}`)
+    await fits(`${width} first`)
+    const [list] = await boxes("#board .lui-gantt-rows")
+    for (const head of await boxes("#board .lui-gantt-row > .lui-gantt-head"))
+      assert.ok(Math.abs(head.width - list.width) < 1, `${width}: ${head.width} of ${list.width}`)
+    assert.equal(await page.$$eval("#board .lui-gantt-track", (all) => all.filter((el) => el.offsetWidth).length), 0)
+    await page.click("#board .lui-gantt-bar-top .lui-btn:nth-of-type(2)")
+    await until(() => document.querySelectorAll("#board .lui-gantt-axis [data-now]").length === 1)
+    const hours = await page.$eval("#board", (el) => parseFloat(el.style.getPropertyValue("--s")) / 3600)
+    assert.ok(Math.abs(hours - 24.96) < 0.1, `${width}: opens on ${hours} hours`)
+  }
+
   for (const query of ["", "?long=1", "?none=1", "?loading=1"]) {
     await open(390, query)
     if (!query) await shot("phone")

@@ -20,6 +20,7 @@ On Hex, 0.13.0 follows 0.10.0. The sections 0.10.1, 0.11.0 and 0.12.0 below were
 - `status_glyph`: `skipped`, and `claimed` for what nobody checked.
 - `time_strip`: one run in one line: its steps, what it was busy with, and the clock below. With `on_range` people drag over a part of the time or press a step.
 - `log_line`: `bar` draws when a line ran, on one time for all lines.
+- `gantt`: `timeless` leaves the time out while nothing has run: names over the whole width, and only your own controls.
 - `gantt`: `show_legend` keeps what the bars mean in view, below the rows.
 - `meter`: `color` and `variant`, for a bar that says what it measures and not how good it is.
 - `data_table`: a row for which `row_toggle` returns `nil` has no arrow. Without `row_toggle`, `row_expanded` opens rows that something else opened, and there is no column of arrows. `quick_filters_scroll` keeps the search beside quick filters that do not fit.

@@ -27,12 +27,11 @@ export const LanternGantt = {
   mounted() {
     const { signal } = (this.abort = new AbortController())
     const style = this.el.style
-    this.axis = this.el.querySelector(".lui-gantt-axis > div")
     this.tip = this.el.querySelector(".lui-gantt-tip")
     this.read()
     this.view = fitWindow({ a: +style.getPropertyValue("--a"), s: +style.getPropertyValue("--s") }, this.now)
     this.resize = new ResizeObserver(() => this.draw())
-    this.resize.observe(this.axis)
+    this.findAxis()
     this.clock = setInterval(() => document.hidden || this.tick(), 15000)
     this.listen((name, fn, options) => this.el.addEventListener(name, fn, { signal, ...options }))
     this.draw()
@@ -46,6 +45,7 @@ export const LanternGantt = {
 
   updated() {
     this.read()
+    this.findAxis()
     this.draw()
     const { left } = this
     const { activeElement, body } = this.el.ownerDocument
@@ -63,6 +63,19 @@ export const LanternGantt = {
     clearInterval(this.clock)
     clearTimeout(this.asking)
     cancelAnimationFrame(this.frame)
+  },
+
+  // A chart that is `timeless` has no axis. When it gets one, it starts as a new chart does.
+  findAxis() {
+    const axis = this.el.querySelector(".lui-gantt-axis > div")
+    if (axis === this.axis) return
+    this.resize.disconnect()
+    if (axis) this.resize.observe(axis)
+    if (axis && this.axis === null) {
+      const a = Math.max(0, this.el.dataset.start ?? this.now - DAY)
+      this.view = fitWindow({ a, s: (this.now - a) * 1.04 }, this.now)
+    }
+    this.axis = axis
   },
 
   // The clock of the server, which goes on here.
@@ -117,7 +130,7 @@ export const LanternGantt = {
   // Asks for bars once people look past those that are here, with a window more on each side.
   ask() {
     const { onRange, loadedFrom, loadedTo } = this.el.dataset
-    if (!onRange || loadedFrom === undefined) return
+    if (!this.axis || !onRange || loadedFrom === undefined) return
     const { a, s } = this.view
     const [from, to] = [Math.max(0, a), Math.min(+this.serverNow, a + s)]
     const has = ([start, end]) => from >= start && to <= end
@@ -131,6 +144,7 @@ export const LanternGantt = {
   },
 
   draw() {
+    if (!this.axis) return
     const { a, s } = this.view
     // What a scroll bar takes from the rows, the axis gives up too.
     const rows = this.el.querySelector(".lui-gantt-rows")
@@ -252,7 +266,7 @@ export const LanternGantt = {
         e.stopPropagation()
         return this.say()
       }
-      if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented || e.target.closest("input, textarea, select, [popover]")) return
+      if (!this.axis || e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented || e.target.closest("input, textarea, select, [popover]")) return
       const zoom = { "+": "in", "=": "in", "-": "out", 0: "fit" }[e.key]
       const move = e.target.closest(".lui-gantt-map") && { ArrowLeft: -0.25, ArrowDown: -0.25, ArrowRight: 0.25, ArrowUp: 0.25, Home: -Infinity, End: Infinity }[e.key]
       if (!zoom && !move) return

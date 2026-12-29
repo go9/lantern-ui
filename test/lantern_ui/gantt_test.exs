@@ -78,6 +78,47 @@ defmodule LanternUI.GanttTest do
     assert [_] = Floki.find(doc, ".lui-gantt-legend .lui-gantt-pin")
   end
 
+  test "timeless: the rows and your own controls, and nothing about time" do
+    draw = fn timeless, actions? ->
+      assigns = %{now: @now, timeless: timeless, actions?: actions?, __changed__: nil}
+
+      ~H"""
+      <.gantt
+        id="g"
+        label="Jobs"
+        now={@now}
+        from={@now}
+        start_at={@now}
+        marks={[%{at: @now}]}
+        timeless={@timeless}
+        show_legend
+      >
+        <.gantt_row from={@now} id="r" title="Connect a repository" />
+        <:actions :if={@actions?}>Only failed</:actions>
+        <:legend color="success">Done</:legend>
+      </.gantt>
+      """
+      |> rendered_to_string()
+      |> Floki.parse_document!()
+    end
+
+    time =
+      ~w(.lui-gantt-zoom .lui-gantt-range .lui-gantt-map .lui-gantt-axis .lui-gantt-legend .lui-gantt-key)
+
+    doc = draw.(true, true)
+    assert [_] = Floki.find(doc, "#g[data-timeless]")
+    for part <- time, do: assert({part, []} == {part, Floki.find(doc, part)})
+    assert Floki.find(doc, "button, select") == []
+    assert Floki.text(doc) =~ "Only failed"
+    assert Floki.text(doc) =~ "Connect a repository"
+    assert Floki.find(draw.(true, false), ".lui-gantt-bar-top") == []
+
+    doc = draw.(false, false)
+    assert Floki.find(doc, "[data-timeless]") == []
+    for part <- time, do: assert({part, [_]} = {part, Floki.find(doc, part)})
+    assert all(doc, "#g", "data-start") == ["0"]
+  end
+
   test "times are seconds from the start of the history, and it opens on the last day" do
     doc = chart(%{})
     assert all(doc, "#g", "style") == ["--a:86400;--s:89856;--now:172800"]

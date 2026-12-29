@@ -750,11 +750,12 @@ fieldset:disabled :is(.lui-btn, .lui-input-wrap, .lui-segmented-item, .lui-check
 .lui-gantt-row[data-open] .lui-gantt-name { display: grid; gap: 0.25rem; }
 .lui-gantt-content { color: var(--lantern-fg-muted); overflow-wrap: anywhere; }
 .lui-gantt-row[data-open] .lui-gantt-actions { flex-wrap: wrap; margin-top: 0.5rem; }
-.lui-gantt-row[data-wide] > .lui-gantt-head { flex: 1; width: auto; border: 0; }
+.lui-gantt[data-timeless] .lui-gantt-track { display: none; }
+:is(.lui-gantt[data-timeless], .lui-gantt-row[data-wide]) .lui-gantt-head { flex: 1; width: auto; border: 0; }
 @container (min-width: 60rem) {
-  .lui-gantt-row[data-wide] .lui-gantt-name { grid-template-columns: minmax(0, 1fr) auto; column-gap: 1.5rem; }
-  .lui-gantt-row[data-wide] .lui-gantt-name > * { grid-column: 1; }
-  .lui-gantt-row[data-wide] .lui-gantt-name > .lui-gantt-actions { grid-area: 1 / 2 / span 3; align-self: center; margin: 0; }
+  :is(.lui-gantt[data-timeless], .lui-gantt-row[data-wide]) .lui-gantt-name { grid-template-columns: minmax(0, 1fr) auto; column-gap: 1.5rem; }
+  :is(.lui-gantt[data-timeless], .lui-gantt-row[data-wide]) .lui-gantt-name > * { grid-column: 1; }
+  :is(.lui-gantt[data-timeless], .lui-gantt-row[data-wide]) .lui-gantt-name > .lui-gantt-actions { grid-area: 1 / 2 / span 3; align-self: center; margin: 0; }
 }
 .lui-gantt-ago { position: absolute; top: 50%; inset-inline-start: 0.25rem; display: flex; align-items: center; gap: 0.125rem; padding: 0.1875rem 0.375rem; transform: translateY(-50%); border: 0; border-radius: var(--lantern-radius-sm);
   background: none; color: var(--lantern-fg-muted); font: inherit; font-size: var(--lantern-text-sm); line-height: 1rem; cursor: pointer; }
@@ -824,7 +825,7 @@ a.lui-gantt-bar:hover { filter: brightness(1.08); }
   .lui-gantt-map i { top: 1.0625rem; }
   .lui-gantt-map b { top: 0.8125rem; }
   .lui-gantt-row { flex-direction: column; padding-bottom: 0.375rem; }
-  .lui-gantt-row[data-wide] { padding: 0; }
+  :is(.lui-gantt[data-timeless] .lui-gantt-row, .lui-gantt-row[data-wide]) { padding: 0; }
   .lui-gantt-row > .lui-gantt-head { width: 100%; min-height: 3rem; border: 0; }
   .lui-gantt-track { flex: none; min-height: 1rem; }
   .lui-gantt-track:not(:has(> :not([hidden]))) { display: none; }

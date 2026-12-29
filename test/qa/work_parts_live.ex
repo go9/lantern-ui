@@ -1,7 +1,8 @@
 defmodule LanternUI.QA.WorkPartsLive do
   @moduledoc false
   # Work that agents do and people decide on: readings that filter, a chart with a question in its
-  # rows, and a ticket with its steps and results. ?dark, ?loading, ?none (all zero), ?long, ?tree.
+  # rows, and a ticket with its steps and results. ?dark, ?loading, ?none (all zero), ?long, ?tree,
+  # ?first (nothing has run, until "Approvals" is pressed).
   use Phoenix.LiveView
   use LanternUI
 
@@ -59,8 +60,16 @@ defmodule LanternUI.QA.WorkPartsLive do
      [{150, 146, "success", nil}]}
   ]
 
+  @first [
+    {"n1", "Connect a repository", nil, :needs, nil, nil,
+     "Agents write their changes there. Nothing can start without one.", "Connect", []},
+    {"n2", "Choose a model for 3 agents", nil, :needs, nil,
+     "The auditor, builder and tester have none.", "The auditor, builder and tester have none.",
+     "Use for all 3", []}
+  ]
+
   def mount(params, _session, socket) do
-    rows = if params["none"], do: [], else: @rows
+    rows = if params["none"], do: [], else: if(params["first"], do: @first, else: @rows)
 
     rows =
       if params["long"],
@@ -78,6 +87,7 @@ defmodule LanternUI.QA.WorkPartsLive do
        dark: params["dark"],
        loading: params["loading"],
        tree: params["tree"],
+       first: params["first"],
        theme: params["theme"] || "ember",
        groups: @groups,
        readings: @readings,
@@ -208,11 +218,12 @@ defmodule LanternUI.QA.WorkPartsLive do
           now={@now}
           from={@from}
           loading={@loading && 8}
+          timeless={!!@first && @n == 0}
           marks={for row <- @rows, bar <- bars(row), do: %{at: bar.from, color: bar.color}}
         >
           <:actions>
             <.button size="xs" variant="ghost">By state <.icon name="chevron-down" /></.button>
-            <.button size="xs" variant="ghost">Approvals 3</.button>
+            <.button size="xs" variant="ghost" phx-click="tick">Approvals 3</.button>
             <.input
               name="q"
               value=""
@@ -274,7 +285,7 @@ defmodule LanternUI.QA.WorkPartsLive do
             pins={[%{at: ago(3), count: 1, label: "1 error", href: "#pin"}]}
           />
           <.gantt_row
-            :if={@rows != [] && !@filter}
+            :if={@rows != [] && !@filter && !@first}
             id="rest"
             from={@from}
             title="196 more"
