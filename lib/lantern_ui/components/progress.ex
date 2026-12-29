@@ -39,7 +39,24 @@ defmodule LanternUI.Components.Progress do
       </.progress>
 
   With `legend="below"` every part has its word under it, such as the steps of a job.
-  The word is quiet until something of it is done.
+  The word is quiet until something of it is done. A `hollow` part was passed over, which is not
+  done: it is only an outline. `value_text` says in words what the color says:
+
+      <.progress label="Release" legend="below" size="sm">
+        <:part label="Build" value={1} color="success" value_text="done" />
+        <:part label="No tests" value={1} hollow value_text="skipped" />
+        <:part label="Approve" value={1} color="primary" value_text="waits for you" />
+        <:part label="Ship" value={1} done={0} value_text="not started" />
+      </.progress>
+
+  The same parts with `size="xs"` are a small mark for each, in a line of text or a row of a table.
+  Screen readers hear only the `label`, so say there how far it is:
+
+      <.progress label="Step 2 of 3, Test" size="xs">
+        <:part label="Build" value={1} color="success" />
+        <:part label="Test" value={1} color="info" />
+        <:part label="Ship" value={1} done={0} />
+      </.progress>
   """
   attr(:shape, :string, default: "bar", values: ~w(bar ring), doc: "A track or a circle.")
   attr(:value, :any, default: nil, doc: "Amount done, a number from 0 to `max`.")
@@ -56,8 +73,9 @@ defmodule LanternUI.Components.Progress do
 
   attr(:size, :string,
     default: "md",
-    values: ~w(sm md lg),
-    doc: "Height of the bar, or width of the ring (28, 40 and 48 px)."
+    values: ~w(xs sm md lg),
+    doc:
+      "Height of the bar, or width of the ring (28, 40 and 48 px). `xs` is for a bar in a line of text."
   )
 
   attr(:color, :string,
@@ -94,6 +112,8 @@ defmodule LanternUI.Components.Progress do
     )
 
     attr(:failed, :integer, doc: "How many of `value` failed, in red after `done`.")
+    attr(:hollow, :boolean, doc: "Only an outline: it was passed over.")
+    attr(:value_text, :string, doc: "In words, instead of the numbers, such as `skipped`.")
     attr(:color, :string, doc: "As `color`. The label says the same: color alone is not enough.")
     attr(:navigate, :string, doc: "Go to another LiveView.")
     attr(:patch, :string, doc: "Change the URL of this LiveView.")
@@ -103,6 +123,7 @@ defmodule LanternUI.Components.Progress do
 
   slot(:inner_block, doc: "Ring only: text beside it.")
 
+  def progress(%{part: [_ | _], size: "xs"} = assigns), do: marks(assigns)
   def progress(%{part: [_ | _]} = assigns), do: parts(assigns)
 
   def progress(assigns) do
@@ -149,6 +170,24 @@ defmodule LanternUI.Components.Progress do
     """
   end
 
+  # One picture for screen readers: a table has hundreds of these.
+  defp marks(assigns) do
+    ~H"""
+    <span
+      class={Class.merge(["lui-progress-marks", @class])}
+      role="img"
+      aria-label={@label || Shared.translate("Progress")}
+      {@rest}
+    ><i
+      :for={part <- @part}
+      class="lui-progress-part"
+      data-color={part[:color] || "accent"}
+      data-started={started?(part)}
+      data-hollow={part[:hollow]}
+    ></i></span>
+    """
+  end
+
   defp parts(assigns) do
     sum = assigns.part |> Enum.map(&(&1.value || 0)) |> Enum.sum()
     assigns = assign(assigns, :total, Enum.max([sum, assigns.max || 0, 1]))
@@ -167,6 +206,7 @@ defmodule LanternUI.Components.Progress do
           :if={(part.value || 0) > 0}
           class="lui-progress-part"
           data-color={part[:color] || "accent"}
+          data-hollow={part[:hollow]}
           style={"width: #{part.value * 100 / @total}%"}
         >
           <.fill part={part} />
@@ -179,6 +219,7 @@ defmodule LanternUI.Components.Progress do
           class="lui-progress-part"
           data-color={part[:color] || "accent"}
           data-started={@legend == "below" && started?(part)}
+          data-hollow={part[:hollow]}
           title={@legend == "none" && words(part)}
           style={@legend != "list" && "width: #{part.value * 100 / @total}%"}
         >
@@ -187,7 +228,10 @@ defmodule LanternUI.Components.Progress do
               part
             } /></span>
             <span :if={@legend != "list"} class={@legend == "none" && "lui-sr-only"}>
-              {if @legend == "none", do: words(part), else: part.label}
+              {if @legend == "none", do: words(part), else: part.label}<span
+                :if={@legend == "below" && part[:value_text]}
+                class="lui-sr-only"
+              >, {part.value_text}</span>
             </span>
             <%= if @legend == "list" do %>
               {part.label} <b>{amount(part)}</b>
@@ -204,6 +248,8 @@ defmodule LanternUI.Components.Progress do
     <i :for={{failed?, width} <- fills(@part)} data-failed={failed?} style={"width: #{width}%"}></i>
     """
   end
+
+  defp fills(%{hollow: true}), do: []
 
   defp fills(%{value: value} = part) do
     if part[:done] || part[:failed],
@@ -234,6 +280,8 @@ defmodule LanternUI.Components.Progress do
     </span>
     """
   end
+
+  defp amount(%{value_text: text}) when is_binary(text), do: text
 
   defp amount(part),
     do: if(part[:done], do: "#{part.done} / #{part.value}", else: part.value || 0)

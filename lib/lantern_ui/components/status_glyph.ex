@@ -24,15 +24,26 @@ defmodule LanternUI.Components.StatusGlyph do
 
       <.status_glyph status="done" muted /> Done
 
+  `claimed` is for what somebody only says and nobody checked: an open, dashed mark, never green.
+  `skipped` is for what did not happen at all:
+
+      <.status_glyph status="done" claimed /> The agent says that it is done
+      <.status_glyph status="skipped" /> No tests ran
+
   Without a `label` a screen reader skips it, so put the status in words next to it.
   """
   attr(:status, :string,
     required: true,
-    values: ~w(backlog todo in_progress working waiting done failed cancelled),
+    values: ~w(backlog todo in_progress working waiting done failed cancelled skipped),
     doc: "What to draw. Any other status is drawn as `todo`."
   )
 
   attr(:muted, :boolean, default: false, doc: "Grey, whatever the status is.")
+
+  attr(:claimed, :boolean,
+    default: false,
+    doc: "`done` or `failed` is only somebody's word: open and dashed."
+  )
 
   attr(:size, :string, default: "md", values: ~w(sm md lg), doc: "12, 14 or 16px.")
   attr(:label, :string, default: nil, doc: "Name for screen readers, when no text says it.")
@@ -41,7 +52,11 @@ defmodule LanternUI.Components.StatusGlyph do
 
   def status_glyph(assigns) do
     status = Deprecated.string(assigns.status, "status_glyph status")
-    assigns = assign(%{assigns | status: status}, :over?, status in ~w(done failed))
+    over? = status in ~w(done failed)
+    claimed? = over? and !!assigns.claimed
+
+    assigns =
+      assign(%{assigns | status: status, claimed: claimed?}, :over?, over? and not claimed?)
 
     ~H"""
     <svg
@@ -54,6 +69,7 @@ defmodule LanternUI.Components.StatusGlyph do
       stroke-linejoin="round"
       data-value={@status}
       data-muted={@muted}
+      data-claimed={@claimed}
       data-size={@size}
       role={@label && "img"}
       aria-label={@label}
@@ -67,7 +83,7 @@ defmodule LanternUI.Components.StatusGlyph do
         r="5.5"
         fill="currentColor"
         fill-opacity={if @over?, do: "1", else: "0"}
-        stroke-dasharray={dashes(@status)}
+        stroke-dasharray={dashes(if @claimed, do: "claimed", else: @status)}
       />
       <circle :if={@status == "working"} cx="7" cy="7" r="5.5" stroke-opacity="0.25" />
       <circle :if={@status == "waiting"} cx="7" cy="7" r="2" fill="currentColor" stroke="none" />
@@ -80,8 +96,9 @@ defmodule LanternUI.Components.StatusGlyph do
       <path
         :if={@status == "done"}
         d="M4.4 7.2l1.8 1.8 3.5-3.7"
-        stroke="var(--lantern-surface, #fff)"
+        stroke={@over? && "var(--lantern-surface, #fff)"}
       />
+      <path :if={@status == "skipped"} d="M5 9l4-4" />
       <path
         :if={@status in ~w(failed cancelled)}
         d="M5 5l4 4M9 5l-4 4"
@@ -93,6 +110,7 @@ defmodule LanternUI.Components.StatusGlyph do
 
   # The circle is 34.6 around.
   defp dashes("backlog"), do: "1.6 2.2"
+  defp dashes("claimed"), do: "2.4 1.44"
   defp dashes("working"), do: "9.6 25"
   defp dashes(_), do: "34.6 0"
 

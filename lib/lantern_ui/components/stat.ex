@@ -7,9 +7,9 @@ defmodule LanternUI.Components.Stat do
   use Phoenix.Component
 
   alias LanternUI.{Class, Shared}
-  alias LanternUI.Components.InfoTip
+  alias LanternUI.Components.{InfoTip, Progress}
 
-  @colors ~w(neutral info success warning danger promo)
+  @colors ~w(neutral primary info success warning danger promo)
 
   @doc """
   One metric.
@@ -34,6 +34,10 @@ defmodule LanternUI.Components.Stat do
       <.stat_card label="On time" value="93%" hint="Parcels at the door before 6 pm." description="Target: 90%">
         <.badge size="sm" color="success">On target</.badge>
       </.stat_card>
+
+  With `on_click` the card is a button. `pressed` says that what it stands for is chosen:
+
+      <.stat_card label="Late" value={@late} on_click="filter" pressed={@filter == "Late"} />
   """
   attr(:id, :string, default: nil, doc: "Element id.")
   attr(:label, :string, required: true, doc: "What the number is.")
@@ -48,7 +52,7 @@ defmodule LanternUI.Components.Stat do
 
   attr(:hint, :string,
     default: nil,
-    doc: "An explanation behind an \"i\" beside the label. Not on a card that is a link."
+    doc: "An explanation behind an \"i\" beside the label. Not on a card that can be pressed."
   )
 
   attr(:color, :string,
@@ -62,6 +66,20 @@ defmodule LanternUI.Components.Stat do
   attr(:sparkline_label, :string,
     default: nil,
     doc: "Says what the trend shows. Without it the line is hidden from screen readers."
+  )
+
+  attr(:muted, :boolean, default: false, doc: "Quiet, without its color: nothing to see here.")
+
+  attr(:progress, :any,
+    default: nil,
+    doc: "How much of a limit it is, from 0 to 100: a short bar beside the `description`."
+  )
+
+  attr(:on_click, :any, default: nil, doc: "Event, sent with the `label`, or a `JS` command.")
+
+  attr(:pressed, :boolean,
+    default: nil,
+    doc: "Whether it is chosen, for a card with `on_click` or a link."
   )
 
   attr(:navigate, :string, default: nil, doc: "Go to another LiveView.")
@@ -80,13 +98,19 @@ defmodule LanternUI.Components.Stat do
   def stat_card(assigns) do
     assigns = Shared.legacy_href(assigns, "stat_card")
     # The plain card carries no color at all.
-    assigns = assign(assigns, :color, assigns.color != "neutral" && assigns.color)
+    color = !assigns.muted && assigns.color != "neutral" && assigns.color
+    press? = !!(assigns.on_click || assigns.navigate || assigns.patch || assigns.href)
+    assigns = assign(assigns, color: color, press?: press?)
 
     ~H"""
     <.frame
       id={@id}
       class={@class}
       color={@color}
+      label={@label}
+      muted={@muted}
+      on_click={@on_click}
+      pressed={@pressed}
       navigate={@navigate}
       patch={@patch}
       href={@href}
@@ -95,7 +119,7 @@ defmodule LanternUI.Components.Stat do
       <div class="lui-dt-stat-head">
         <span class="lui-dt-stat-label">{@label}</span>
         <InfoTip.info_tip
-          :if={@hint && !(@navigate || @patch || @href)}
+          :if={@hint && !@press?}
           id={@id && "#{@id}-hint"}
           label={Shared.translate("About %{name}", name: @label)}
         >
@@ -118,18 +142,44 @@ defmodule LanternUI.Components.Stat do
         <% end %>
       </div>
       <span :if={@description} class="lui-dt-stat-sub">{@description}</span>
+      <Progress.progress
+        :if={@progress}
+        size="xs"
+        value={@progress}
+        class="lui-dt-stat-bar"
+        aria-hidden="true"
+      />
       <div :if={@inner_block != []} class="lui-dt-stat-more">{render_slot(@inner_block)}</div>
     </.frame>
     """
   end
 
-  # The card's box: a `div`, or a link when it has somewhere to go.
+  # The card's box: a button, a `div`, or a link when it has somewhere to go.
+  defp frame(%{on_click: click} = assigns) when not is_nil(click) do
+    ~H"""
+    <button
+      type="button"
+      id={@id}
+      class={Class.merge(["lui-dt-stat", @class])}
+      data-color={@color}
+      data-muted={@muted}
+      phx-click={@on_click}
+      phx-value-label={@label}
+      aria-pressed={!is_nil(@pressed) && to_string(@pressed)}
+      {@rest}
+    >
+      {render_slot(@inner_block)}
+    </button>
+    """
+  end
+
   defp frame(%{navigate: nil, patch: nil, href: nil} = assigns) do
     ~H"""
     <div
       id={@id}
       class={Class.merge(["lui-dt-stat", "lui-dt-stat-static", @class])}
       data-color={@color}
+      data-muted={@muted}
       {@rest}
     >
       {render_slot(@inner_block)}
@@ -146,6 +196,8 @@ defmodule LanternUI.Components.Stat do
       href={@href}
       class={Class.merge(["lui-dt-stat", @class])}
       data-color={@color}
+      data-muted={@muted}
+      aria-current={@pressed && "true"}
       {@rest}
     >
       {render_slot(@inner_block)}
@@ -160,7 +212,30 @@ defmodule LanternUI.Components.Stat do
         <:stat label="Open" value={@open} navigate="/orders?status=open" />
         <:stat label="Shipped" value={@shipped} color="success" />
       </.stat_grid>
+
+  With `variant="strip"` they are one instrument above a list, equally wide, always all of them and
+  in the same order. The number has the color, a 0 is quiet by itself, and each can filter the list:
+
+      <.stat_grid variant="strip" aria-label="Readings">
+        <:stat
+          label="Late"
+          value={@late}
+          description="oldest 14 days"
+          color="danger"
+          on_click="filter"
+          pressed={@filter == "Late"}
+        />
+        <:stat label="Spent today" value="$12.40" description="alert at $25" progress={50} navigate="/spend" />
+      </.stat_grid>
+
+  On a phone they stand in rows of four, without the descriptions.
   """
+  attr(:variant, :string,
+    default: "cards",
+    values: ~w(cards strip),
+    doc: "`strip` is one line of equal parts, with the color on the number."
+  )
+
   attr(:class, :any, default: nil, doc: "Extra classes.")
   attr(:rest, :global, doc: "HTML and `phx-*` attributes.")
 
@@ -174,6 +249,10 @@ defmodule LanternUI.Components.Stat do
     attr(:color, :string, doc: "What the number means.")
     attr(:sparkline_series, :list, doc: "Numbers for a trend line.")
     attr(:sparkline_label, :string, doc: "Says what the trend shows.")
+    attr(:muted, :boolean, doc: "Quiet, without its color. In a strip a 0 is, without it.")
+    attr(:progress, :any, doc: "How much of a limit it is, from 0 to 100.")
+    attr(:on_click, :any, doc: "Event, sent with the `label`, or a `JS` command.")
+    attr(:pressed, :boolean, doc: "Whether it is chosen.")
     attr(:navigate, :string, doc: "Go to another LiveView.")
     attr(:patch, :string, doc: "Patch the current LiveView.")
     attr(:href, :string, doc: "Load a page.")
@@ -182,24 +261,52 @@ defmodule LanternUI.Components.Stat do
 
   def stat_grid(assigns) do
     ~H"""
-    <div :if={@stat != []} class={Class.merge(["lui-dt-stats", "lui-stat-grid", @class])} {@rest}>
-      <.stat_card
-        :for={stat <- @stat}
-        id={stat[:id]}
-        label={stat[:label]}
-        value={if stat[:inner_block], do: render_slot(stat), else: stat[:value]}
-        icon={stat[:icon]}
-        description={stat[:description]}
-        hint={stat[:hint]}
-        color={stat[:color]}
-        sparkline_series={stat[:sparkline_series]}
-        sparkline_label={stat[:sparkline_label]}
-        navigate={stat[:navigate]}
-        patch={stat[:patch]}
-        href={stat[:href]}
-        class={stat[:class]}
-      />
+    <div
+      :if={@stat != [] and @variant == "strip"}
+      class={Class.merge(["lui-stat-grid", "lui-stat-strip", @class])}
+      role="group"
+      {@rest}
+    >
+      <div class="lui-dt-stats"><.cards stat={@stat} strip /></div>
+    </div>
+    <div
+      :if={@stat != [] and @variant != "strip"}
+      class={Class.merge(["lui-dt-stats", "lui-stat-grid", @class])}
+      {@rest}
+    >
+      <.cards stat={@stat} strip={false} />
     </div>
     """
   end
+
+  attr(:stat, :list, required: true)
+  attr(:strip, :boolean, required: true)
+
+  defp cards(assigns) do
+    ~H"""
+    <.stat_card
+      :for={stat <- @stat}
+      id={stat[:id]}
+      label={stat[:label]}
+      value={if stat[:inner_block], do: render_slot(stat), else: stat[:value]}
+      icon={stat[:icon]}
+      description={stat[:description]}
+      hint={stat[:hint]}
+      color={stat[:color]}
+      sparkline_series={stat[:sparkline_series]}
+      sparkline_label={stat[:sparkline_label]}
+      muted={quiet?(stat, @strip)}
+      progress={stat[:progress]}
+      on_click={stat[:on_click]}
+      pressed={stat[:pressed]}
+      navigate={stat[:navigate]}
+      patch={stat[:patch]}
+      href={stat[:href]}
+      class={stat[:class]}
+    />
+    """
+  end
+
+  defp quiet?(%{muted: muted}, _strip) when is_boolean(muted), do: muted
+  defp quiet?(stat, strip), do: strip and stat[:value] in [0, "0"]
 end

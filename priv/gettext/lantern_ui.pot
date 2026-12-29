@@ -806,6 +806,10 @@ msgstr ""
 msgid "Left and right arrow select a word. With Shift they select more. Tab goes to the actions."
 msgstr ""
 
+#: components/gantt.ex
+msgid "Less time"
+msgstr ""
+
 #: agent/insight_cards.ex
 msgid "Lines of %{label}"
 msgstr ""
@@ -892,6 +896,10 @@ msgstr ""
 
 #: components/info_tip.ex
 msgid "More information"
+msgstr ""
+
+#: components/gantt.ex
+msgid "More time"
 msgstr ""
 
 #: agent/prompt_bar.ex
@@ -1774,7 +1782,7 @@ msgstr ""
 msgid "does not contain"
 msgstr ""
 
-#: components/steps.ex
+#: components/result_list.ex components/steps.ex
 msgid "done"
 msgstr ""
 
@@ -1786,7 +1794,7 @@ msgstr ""
 msgid "ends in"
 msgstr ""
 
-#: components/steps.ex
+#: components/result_list.ex components/steps.ex
 msgid "failed"
 msgstr ""
 
@@ -1822,6 +1830,10 @@ msgstr ""
 msgid "needs you"
 msgstr ""
 
+#: components/result_list.ex
+msgid "not started"
+msgstr ""
+
 #: components/gantt.ex
 msgid "now"
 msgstr ""
@@ -1840,8 +1852,16 @@ msgstr ""
 msgid "replaces"
 msgstr ""
 
+#: components/result_list.ex
+msgid "said: %{status}"
+msgstr ""
+
 #: components/datetime_field.ex
 msgid "second"
+msgstr ""
+
+#: components/result_list.ex
+msgid "skipped"
 msgstr ""
 
 #: components/steps.ex
@@ -1852,11 +1872,11 @@ msgstr ""
 msgid "to"
 msgstr ""
 
-#: components/steps.ex
+#: components/result_list.ex components/steps.ex
 msgid "waiting"
 msgstr ""
 
-#: components/chat_list.ex
+#: components/chat_list.ex components/result_list.ex
 msgid "working"
 msgstr ""
 

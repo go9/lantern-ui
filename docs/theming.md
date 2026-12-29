@@ -124,6 +124,9 @@ value in the second column. `assets/agent/beautiful.css` sets them all.
 | `--lui-weight-strong` | 550 to 700 | Titles, labels and other strong text |
 | `--lui-label-case`, `--lui-label-tracking` | `uppercase`, with wide letters | Small labels above groups and columns |
 
+`--lui-waiting` and `--lui-working` are the colors of `status_glyph` for what waits for a person and
+for what runs. Without them they are `--lantern-warning` and `--lantern-fg`.
+
 ## Small text and greys
 
 Dense chrome uses `text-meta` (11px), `text-caption` (12px) and `text-mono-meta` instead of

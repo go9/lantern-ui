@@ -2509,7 +2509,10 @@ Slots:
 A heading between rows.
 
 - `class` (:any) — Extra classes.
-- `rest` (:global) — HTML attributes.
+- `id` (:string) — DOM id.
+- `on_toggle` (:any) — Event or `JS` command of a press.
+- `open` (:boolean) — Whether the rows below it show.
+- `rest` (:global) — HTML attributes, and `phx-target` for `on_toggle`.
 Slots:
 - `:inner_block` (required) — The words.
 
@@ -2520,20 +2523,26 @@ One line: its name at the left, and its bars and pins on the time axis.
 - `bars` (:list, default []) — The bars, see above.
 - `class` (:any) — Extra classes.
 - `depth` (:integer, default 0) — How far its name is indented: 0 or 1.
+- `earlier_label` (:string) — Text of the button that goes back to bars from before the time on screen.
 - `from` (:any, required) — Where the history starts, the same as for `gantt/1`.
 - `href` (:string) — Or a page to load.
 - `id` (:string, required) — DOM id.
 - `muted` (:boolean, default false) — A quiet name, for a line that sums up others.
 - `navigate` (:string) — Where the name goes: another LiveView.
+- `on_open` (:any) — Event or `JS` command when somebody presses the name to see the `:content`.
 - `on_toggle` (:any) — Event or `JS` command of that button.
 - `open` (:boolean) — Whether the rows below it show.
 - `patch` (:string) — Or a change of the URL of this one.
 - `pins` (:list, default []) — The pins, see above.
-- `rest` (:global) — HTML attributes, and `phx-target` for `on_toggle`.
+- `rest` (:global) — HTML attributes, and `phx-target` for `on_toggle` and `on_open`.
 - `title` (:string, required) — Name of the row.
 Slots:
+- `:actions` — Buttons in the row.
+- `:content` — The row is open: what it says or asks, under its whole name.
+- `:leading` — Before the name, such as a `status_glyph`.
+- `:note` — Muted text after the name on the same line.
 - `:status` — A line under the name.
-- `:trailing` — At the end of the name, such as a link or a badge.
+- `:trailing` — At the end of the name, such as a link, a badge or a menu.
 
 ### LanternUI.Components.HostBadge
 
@@ -3332,7 +3341,7 @@ A bar.
 - `rest` (:global) — HTML and `phx-*` attributes.
 - `shape` (:string, values: bar, ring, default "bar") — A track or a circle.
 - `shimmer` (:boolean, default false) — Bar only: a moving sheen while work is going on.
-- `size` (:string, values: sm, md, lg, default "md") — Height of the bar, or width of the ring (28, 40 and 48 px).
+- `size` (:string, values: xs, sm, md, lg, default "md") — Height of the bar, or width of the ring (28, 40 and 48 px).
 - `value` (:any) — Amount done, a number from 0 to `max`.
 Slots:
 - `:inner_block` — Ring only: text beside it.
@@ -3341,6 +3350,8 @@ Slots:
   - `value` — How many.
   - `done` — How many of `value` are done: the part fills as far.
   - `failed` — How many of `value` failed, in red after `done`.
+  - `hollow` — Only an outline: it was passed over.
+  - `value_text` — In words, instead of the numbers, such as `skipped`.
   - `color` — As `color`.
   - `navigate` — Go to another LiveView.
   - `patch` — Change the URL of this LiveView.
@@ -3404,6 +3415,23 @@ Shows "3 min ago", "in 2 hr" or "now".
 - `id` (:string) — DOM id.
 - `rest` (:global) — HTML attributes.
 - `until` (:any) — For `elapsed`: when it ended, as `datetime`.
+
+### LanternUI.Components.ResultList
+
+`result_list/1` is what is known about one thing, one line each: how it went, what it is, and who says so.
+
+#### `result_list/1`
+
+The results.
+
+- `class` (:any) — Extra classes.
+- `label` (:string, required) — What the results are about, for screen readers.
+- `rest` (:global) — HTML and `phx-*` attributes.
+Slots:
+- `:result` (required) — One line.
+  - `title` — What was looked at.
+  - `status` — How it went.
+  - `claimed` — Nobody checked it: somebody only says so.
 
 ### LanternUI.Components.Rise
 
@@ -3841,15 +3869,19 @@ Slots:
 One metric.
 
 - `class` (:any) — Extra classes.
-- `color` (:string, values: neutral, info, success, warning, danger, promo, default "neutral") — What the number means.
+- `color` (:string, values: neutral, primary, info, success, warning, danger, promo, default "neutral") — What the number means.
 - `description` (:string) — A quiet line under the value.
 - `hint` (:string) — An explanation behind an "i" beside the label.
 - `href` (:string) — Load a page, here or on another site.
 - `icon` (:string) — A `hero-*` class from your app, shown beside the label.
 - `id` (:string) — Element id.
 - `label` (:string, required) — What the number is.
+- `muted` (:boolean, default false) — Quiet, without its color: nothing to see here.
 - `navigate` (:string) — Go to another LiveView.
+- `on_click` (:any) — Event, sent with the `label`, or a `JS` command.
 - `patch` (:string) — Patch the current LiveView.
+- `pressed` (:boolean) — Whether it is chosen, for a card with `on_click` or a link.
+- `progress` (:any) — How much of a limit it is, from 0 to 100: a short bar beside the `description`.
 - `rest` (:global) — HTML and `phx-*` attributes for the card or link.
 - `sparkline_label` (:string) — Says what the trend shows.
 - `sparkline_series` (:list) — Numbers for a trend line, oldest first.
@@ -3864,6 +3896,7 @@ Metrics in a row that wraps.
 
 - `class` (:any) — Extra classes.
 - `rest` (:global) — HTML and `phx-*` attributes.
+- `variant` (:string, values: cards, strip, default "cards") — `strip` is one line of equal parts, with the color on the number.
 Slots:
 - `:stat` — One metric, with `stat_card/1`'s attributes.
   - `id` — Element id.
@@ -3875,6 +3908,10 @@ Slots:
   - `color` — What the number means.
   - `sparkline_series` — Numbers for a trend line.
   - `sparkline_label` — Says what the trend shows.
+  - `muted` — Quiet, without its color.
+  - `progress` — How much of a limit it is, from 0 to 100.
+  - `on_click` — Event, sent with the `label`, or a `JS` command.
+  - `pressed` — Whether it is chosen.
   - `navigate` — Go to another LiveView.
   - `patch` — Patch the current LiveView.
   - `href` — Load a page.
@@ -3916,12 +3953,13 @@ The priority of a piece of work, as bars that fill up.
 
 The status of a piece of work, as a circle that fills up.
 
+- `claimed` (:boolean, default false) — `done` or `failed` is only somebody's word: open and dashed.
 - `class` (:any) — Extra classes.
 - `label` (:string) — Name for screen readers, when no text says it.
 - `muted` (:boolean, default false) — Grey, whatever the status is.
 - `rest` (:global) — Any HTML or `phx-*` attribute.
 - `size` (:string, values: sm, md, lg, default "md") — 12, 14 or 16px.
-- `status` (:string, required, values: backlog, todo, in_progress, working, waiting, done, failed, cancelled) — What to draw.
+- `status` (:string, required, values: backlog, todo, in_progress, working, waiting, done, failed, cancelled, skipped) — What to draw.
 
 ### LanternUI.Components.Steps
 

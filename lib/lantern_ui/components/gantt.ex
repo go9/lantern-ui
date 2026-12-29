@@ -148,14 +148,24 @@ defmodule LanternUI.Components.Gantt do
       <div class="lui-gantt-bar-top">
         <div class="lui-gantt-actions">{render_slot(@actions)}</div>
         <div role="group" aria-label={Shared.translate("Time range")} class="lui-gantt-zoom">
-          <.button
-            :for={{text, hours} <- @ranges}
-            size="xs"
-            variant="ghost"
-            pressed={false}
-            data-hours={hours}
-            phx-mounted={JS.ignore_attributes("aria-pressed")}
-          >{text}</.button>
+          <%!-- On a phone, instead of the buttons. --%>
+          <select class="lui-gantt-range" aria-label={Shared.translate("Time range")}>
+            <option hidden value="other"></option>
+            <option :for={{text, hours} <- @ranges} value={hours}>{text}</option>
+            <option value="out">{Shared.translate("More time")}</option>
+            <option value="in">{Shared.translate("Less time")}</option>
+            <option value="fit">{Shared.translate("Fit")}</option>
+          </select>
+          <span class="lui-gantt-ranges">
+            <.button
+              :for={{text, hours} <- @ranges}
+              size="xs"
+              variant="ghost"
+              pressed={false}
+              data-hours={hours}
+              phx-mounted={JS.ignore_attributes("aria-pressed")}
+            >{text}</.button>
+          </span>
           <.button size="icon-xs" variant="ghost" label={Shared.translate("Zoom out")} data-zoom="out">
             <.icon name="minus" />
           </.button>
@@ -271,6 +281,27 @@ defmodule LanternUI.Components.Gantt do
 
   A pin marks a point that needs somebody: `at`, `count`, `label`, maybe a `color`, and the same
   links. Pins that would overlap become one, which zooms in.
+
+  When all bars of a row ended before the time on screen, a button there says how long ago, and
+  goes back to them. `earlier_label` gives it other words.
+
+  A row can hold what somebody has to decide: a button in the row, and in the one that is open its
+  question. The server says which one that is. The name of a row with `on_open` is pressed to open
+  it. The open row has `:content`, its `:actions` go below that, and without bars it takes the
+  whole width:
+
+      <.gantt id="jobs" label="Jobs" now={@now} from={@oldest}>
+        <.gantt_heading id="yours" open on_toggle="fold">Needs you</.gantt_heading>
+        <.gantt_row :for={job <- @waiting} from={@oldest} id={job.id} title={job.name} on_open="open">
+          <:leading><.status_glyph status="waiting" /></:leading>
+          <:note>{job.project}</:note>
+          <:status>May it start?</:status>
+          <:content :if={job.id == @open_id}>May it start? It changes the prices of all orders.</:content>
+          <:actions><.button size="xs">Let it start</.button></:actions>
+        </.gantt_row>
+      </.gantt>
+
+  Where a press takes away what had the focus, the open row gets it.
   """
   attr(:from, :any, required: true, doc: "Where the history starts, the same as for `gantt/1`.")
   attr(:id, :string, required: true, doc: "DOM id.")
@@ -291,19 +322,41 @@ defmodule LanternUI.Components.Gantt do
     doc: "Event or `JS` command of that button. Gets the `id`."
   )
 
+  attr(:on_open, :any,
+    default: nil,
+    doc:
+      "Event or `JS` command when somebody presses the name to see the `:content`. Gets the `id`."
+  )
+
+  attr(:earlier_label, :string,
+    default: nil,
+    doc: "Text of the button that goes back to bars from before the time on screen."
+  )
+
   attr(:navigate, :string, default: nil, doc: "Where the name goes: another LiveView.")
   attr(:patch, :string, default: nil, doc: "Or a change of the URL of this one.")
   attr(:href, :string, default: nil, doc: "Or a page to load.")
   attr(:class, :any, default: nil, doc: "Extra classes.")
-  attr(:rest, :global, doc: "HTML attributes, and `phx-target` for `on_toggle`.")
+  attr(:rest, :global, doc: "HTML attributes, and `phx-target` for `on_toggle` and `on_open`.")
+  slot(:leading, doc: "Before the name, such as a `status_glyph`.")
+  slot(:note, doc: "Muted text after the name on the same line. A phone has no room for it.")
   slot(:status, doc: "A line under the name.")
-  slot(:trailing, doc: "At the end of the name, such as a link or a badge.")
+  slot(:content, doc: "The row is open: what it says or asks, under its whole name.")
+  slot(:actions, doc: "Buttons in the row. Below the `:content` when it is open.")
+  slot(:trailing, doc: "At the end of the name, such as a link, a badge or a menu.")
 
   def gantt_row(assigns) do
     assigns = assign(assigns, :to, Map.take(assigns, [:navigate, :patch, :href]))
 
     ~H"""
-    <li id={@id} class={Class.merge(["lui-gantt-row", @class])} data-depth={@depth} {@rest}>
+    <li
+      id={@id}
+      class={Class.merge(["lui-gantt-row", @class])}
+      data-depth={@depth}
+      data-open={@content != []}
+      data-wide={wide?(@content, @bars, @pins)}
+      {@rest}
+    >
       <div class="lui-gantt-head">
         <.button
           :if={!is_nil(@open)}
@@ -317,20 +370,63 @@ defmodule LanternUI.Components.Gantt do
         >
           <.icon name="chevron-right" />
         </.button>
+        <span :if={@leading != []} class="lui-gantt-leading">{render_slot(@leading)}</span>
         <div class="lui-gantt-name" data-muted={@muted} data-strong={!is_nil(@open)}>
-          <.link :if={linked?(@to)} title={@title} {@to}>{@title}</.link>
-          <span :if={!linked?(@to)} title={@title}>{@title}</span>
+          <div class="lui-gantt-title">
+            <button
+              :if={press?(@on_open, @content)}
+              type="button"
+              title={@title}
+              aria-expanded="false"
+              phx-click={@on_open}
+              phx-value-id={@id}
+              phx-target={@rest[:"phx-target"]}
+            >{@title}</button>
+            <.link :if={!press?(@on_open, @content) && linked?(@to)} title={@title} {@to}>{@title}</.link>
+            <span
+              :if={!press?(@on_open, @content) && !linked?(@to)}
+              title={@title}
+              tabindex={@content != [] && "-1"}
+            >{@title}</span>
+            <small :if={@note != []}>{render_slot(@note)}</small>
+          </div>
+          <div :if={@content != []} class="lui-gantt-content">{render_slot(@content)}</div>
           <div :if={@status != []} class="lui-gantt-status">{render_slot(@status)}</div>
+          <div :if={@content != [] && @actions != []} class="lui-gantt-actions">
+            {render_slot(@actions)}
+          </div>
+        </div>
+        <div :if={@content == [] && @actions != []} class="lui-gantt-actions">
+          {render_slot(@actions)}
         </div>
         <div :if={@trailing != []} class="lui-gantt-trailing">{render_slot(@trailing)}</div>
       </div>
-      <div class="lui-gantt-track" data-part="track">
+      <div :if={!wide?(@content, @bars, @pins)} class="lui-gantt-track" data-part="track">
         <.bar :for={bar <- @bars || []} bar={bar} from={@from} />
         <.pin :for={pin <- @pins || []} pin={pin} from={@from} />
+        <button
+          :if={last(@bars, @from)}
+          type="button"
+          class="lui-gantt-ago"
+          data-last={last(@bars, @from)}
+          hidden
+        >{@earlier_label}</button>
       </div>
     </li>
     """
   end
+
+  # These are worked out in the template: what is assigned here counts as changed in every row.
+  defp press?(on_open, content), do: on_open && content == []
+  defp wide?(content, bars, pins), do: content != [] and bars in [nil, []] and pins in [nil, []]
+
+  # The end of the last bar, when none goes on.
+  defp last(bars, from) when bars not in [nil, []] do
+    if Enum.all?(bars, & &1[:to]),
+      do: bars |> Enum.map(& &1.to) |> Enum.max(DateTime) |> seconds(from)
+  end
+
+  defp last(_bars, _from), do: nil
 
   @doc """
   A heading between rows.
@@ -339,14 +435,41 @@ defmodule LanternUI.Components.Gantt do
         <.gantt_heading>By hand</.gantt_heading>
         <.gantt_row from={@oldest} id="import" title="Import" bars={@bars} />
       </.gantt>
+
+  With `open` it folds what is below it. Leave the rows out while it is closed:
+
+      <.gantt id="jobs" label="Jobs" now={@now} from={@oldest}>
+        <.gantt_heading id="done" open={@open?} on_toggle="fold">Done</.gantt_heading>
+        <.gantt_row :if={@open?} from={@oldest} id="import" title="Import" bars={@bars} />
+      </.gantt>
   """
+  attr(:id, :string, default: nil, doc: "DOM id.")
+
+  attr(:open, :boolean,
+    default: nil,
+    doc: "Whether the rows below it show. `nil` is a heading that does not fold."
+  )
+
+  attr(:on_toggle, :any, default: nil, doc: "Event or `JS` command of a press. Gets the `id`.")
   attr(:class, :any, default: nil, doc: "Extra classes.")
-  attr(:rest, :global, doc: "HTML attributes.")
+  attr(:rest, :global, doc: "HTML attributes, and `phx-target` for `on_toggle`.")
   slot(:inner_block, required: true, doc: "The words.")
 
   def gantt_heading(assigns) do
     ~H"""
-    <li class={Class.merge(["lui-gantt-heading", @class])} {@rest}>{render_slot(@inner_block)}</li>
+    <li id={@id} class={Class.merge(["lui-gantt-heading", @class])} {@rest}>
+      <button
+        :if={!is_nil(@open)}
+        type="button"
+        aria-expanded={to_string(@open)}
+        phx-click={@on_toggle}
+        phx-value-id={@id}
+        phx-target={@rest[:"phx-target"]}
+      >
+        <.icon name="chevron-right" />{render_slot(@inner_block)}
+      </button>
+      {if is_nil(@open), do: render_slot(@inner_block)}
+    </li>
     """
   end
 

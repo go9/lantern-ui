@@ -34,6 +34,7 @@ Code.require_file("focus_live.ex", __DIR__)
 Code.require_file("flow_canvas_live.ex", __DIR__)
 Code.require_file("recipe_pages_live.ex", __DIR__)
 Code.require_file("prompt_bar_live.ex", __DIR__)
+Code.require_file("work_parts_live.ex", __DIR__)
 
 defmodule LanternUI.QA.Layouts do
   use Phoenix.Component
@@ -116,6 +117,7 @@ defmodule LanternUI.QA.Router do
     live("/flow_canvas", LanternUI.QA.FlowCanvasLive)
     live("/recipe_pages", LanternUI.QA.RecipePagesLive)
     live("/prompt_bar", LanternUI.QA.PromptBarLive)
+    live("/work_parts", LanternUI.QA.WorkPartsLive)
   end
 end
 

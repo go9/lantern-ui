@@ -168,6 +168,7 @@ defmodule Rubric.Measure do
        %{rows: Enum.take(rows, 10)}},
       {"activity_feed", 20, one_item: %{n: "two"}},
       {"gantt", 40, one_item: %{n: "two"}, now: %{page: 2}},
+      {"result_list", 5, one_item: %{n: "two"}},
       {"time_strip", 20, one_item: %{n: "two"}, now: %{page: 2}},
       {"filter_bar", 21, value: %{n: "two"}},
       {"board", 20, one_item: %{n: "two"}},
@@ -1081,6 +1082,16 @@ defmodule Rubric.Measure do
         {if i == 5, do: @n, else: "Packed box #{i}"}
       </.activity_item>
     </.activity_feed>
+    """
+  end
+
+  defp html("result_list", assigns) do
+    ~H"""
+    <.result_list label="Known">
+      <:result :for={i <- 1..5} title={"Check #{i}"} status="done">
+        {if i == 3, do: @n, else: "passed"}
+      </:result>
+    </.result_list>
     """
   end
 

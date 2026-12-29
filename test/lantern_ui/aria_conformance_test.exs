@@ -805,6 +805,9 @@ defmodule LanternUI.ARIAConformanceTest do
           ~H"""
           <Stat.stat_card label="A" value="1" sparkline_series={[1, 2]} sparkline_label="Trend" />
           <Stat.stat_grid><:stat label="B" value="2" href="#b" /></Stat.stat_grid>
+          <Stat.stat_grid variant="strip" aria-label="Readings">
+            <:stat label="C" value={0} on_click="filter" pressed={false} progress={3} />
+          </Stat.stat_grid>
           <Card.card title="T">body</Card.card>
           <DescriptionList.description_list>
             <:item label="L">V</:item>
@@ -996,6 +999,13 @@ defmodule LanternUI.ARIAConformanceTest do
     test "progress parts, tabs in the browser, choices in a menu, areas and a sheet beside the page" do
       render(fn assigns ->
         ~H"""
+        <Progress.progress label="Step 1 of 2" size="xs">
+          <:part label="Build" value={1} />
+          <:part label="Test" value={1} hollow />
+        </Progress.progress>
+        <LanternUI.Components.ResultList.result_list label="Known">
+          <:result title="Checks" status="done" claimed>says the author</:result>
+        </LanternUI.Components.ResultList.result_list>
         <Progress.progress label="Import">
           <:part label="Done" value={3} />
           <:part label="Failed" value={1} color="danger" href="/failed" />
@@ -1520,6 +1530,11 @@ defmodule LanternUI.ARIAConformanceTest do
         ~H"""
         <Gantt.gantt id="jobs" label="Jobs" now={@now} from={@from} marks={[%{at: @from}]}>
           <Gantt.gantt_heading>By hand</Gantt.gantt_heading>
+          <Gantt.gantt_heading id="yours" open on_toggle="fold">Needs you</Gantt.gantt_heading>
+          <Gantt.gantt_row id="ask" from={@from} title="Prices" on_open="open">
+            <:content>May it start?</:content>
+            <:actions><button type="button">Start</button></:actions>
+          </Gantt.gantt_row>
           <Gantt.gantt_row
             from={@from}
             id="import"

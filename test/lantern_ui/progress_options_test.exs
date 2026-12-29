@@ -104,4 +104,49 @@ defmodule LanternUI.ProgressOptionsTest do
     assert html =~ ~s(aria-label="Progress")
     assert ARIAConformance.audit(html, []) == []
   end
+
+  describe "parts" do
+    defp steps(size, legend) do
+      assigns = %{size: size, legend: legend}
+
+      rendered_to_string(~H"""
+      <.progress label="Step 2 of 4" size={@size} legend={@legend}>
+        <:part label="Build" value={1} color="success" value_text="done" />
+        <:part label="No tests" value={1} hollow value_text="skipped" />
+        <:part label="Approve" value={1} color="primary" value_text="waits" />
+        <:part label="Ship" value={1} done={0} />
+      </.progress>
+      """)
+      |> Floki.parse_fragment!()
+    end
+
+    test "a hollow part is an outline: it takes its place, and nothing in it is filled" do
+      doc = steps("sm", "below")
+      assert [_] = Floki.find(doc, "li[data-hollow]")
+      assert Floki.find(doc, "li[data-hollow] .lui-progress-bar i") == []
+      refute Floki.find(doc, "li[data-hollow][data-started]") != []
+      assert [_, _] = Floki.find(doc, ".lui-progress-bar i[style^='width: 100']")
+      assert Floki.attribute(doc, "li", "style") |> Enum.uniq() == ["width: 25.0%"]
+      assert [_] = steps("sm", "list") |> Floki.find(".lui-progress > [data-hollow]")
+    end
+
+    test "value_text takes the place of the numbers" do
+      text = fn legend -> steps("sm", legend) |> Floki.text() |> String.replace(~r/\s+/, " ") end
+      assert text.("below") =~ "No tests, skipped"
+      assert text.("none") =~ "skipped"
+      refute text.("none") =~ "Build 1"
+      assert text.("list") =~ "Build done"
+    end
+
+    test "xs is one picture with a mark for each part" do
+      doc = steps("xs", "none")
+      assert [{"span", _, marks}] = doc
+      assert Floki.attribute(doc, "role") == ["img"]
+      assert Floki.attribute(doc, "aria-label") == ["Step 2 of 4"]
+      assert length(marks) == 4
+      assert Floki.attribute(doc, "i[data-started]", "data-color") == ["success", "primary"]
+      assert [_] = Floki.find(doc, "i[data-hollow]")
+      assert Floki.text(doc) =~ ~r/^\s*$/
+    end
+  end
 end

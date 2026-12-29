@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import { keydown, mountHook, sleep } from "./helpers/dom.mjs"
 import { LanternGantt, fitWindow, ticksOf, zoomWindow } from "../../priv/static/hooks/gantt.js"
+import { clock } from "../../assets/js/ticks.js"
 
 const HOUR = 3600
 const EPOCH = Date.UTC(2026, 11, 1) / 1000
@@ -9,6 +10,8 @@ const NOW = 100 * HOUR
 
 const html = `<div id="g" data-epoch="${EPOCH}" data-now="${NOW}" data-now-text="now" data-zoom-text="zoom in"
     data-on-range="load" data-loaded-from="${50 * HOUR}" data-loaded-to="${NOW}" style="--a:${76 * HOUR};--s:${25 * HOUR};--now:${NOW}">
+  <select class="lui-gantt-range"><option value="other"></option><option value="6">6h</option><option value="24">1d</option>
+    <option value="168">7d</option><option value="out">More</option><option value="in">Less</option><option value="fit">Fit</option></select>
   <button data-hours="6">6h</button><button data-zoom="in">+</button><button data-zoom="fit">Fit</button>
   <div class="lui-gantt-map" role="slider" tabindex="0"><b></b></div>
   <div class="lui-gantt-axis"><div></div></div>
@@ -17,6 +20,11 @@ const html = `<div id="g" data-epoch="${EPOCH}" data-now="${NOW}" data-now-text=
     <a class="lui-gantt-pin" id="p1" href="#p1" style="--f:${90 * HOUR}" data-count="2" data-label="2 errors"><span>2</span></a>
     <a class="lui-gantt-pin" id="p2" href="#p2" style="--f:${90.1 * HOUR}" data-count="1" data-label="1 error"><span>1</span></a>
   </div>
+  <ul class="lui-gantt-rows">
+    <li class="lui-gantt-row" id="r1" data-open><div class="lui-gantt-title"><span tabindex="-1">One</span></div><button id="yes">Yes</button></li>
+    <li class="lui-gantt-row" id="r2"><div class="lui-gantt-title"><button>Two</button></div>
+      <button class="lui-gantt-ago" data-last="${20 * HOUR}" hidden></button></li>
+  </ul>
   <div id="tip" class="lui-gantt-tip"></div>
 </div>`
 
@@ -173,3 +181,57 @@ test("one tooltip speaks for the bar under the pointer", () =>
     fire($(".lui-gantt-map"), "pointerover")
     assert.equal($(".bar").hasAttribute("aria-describedby"), false)
   }))
+
+test("on a phone one select has the ranges and the zoom, and shows the range there is", () =>
+  gantt(({ $, hours, window }) => {
+    const select = $(".lui-gantt-range")
+    const pick = (value) => {
+      select.value = value
+      select.dispatchEvent(new window.Event("change", { bubbles: true }))
+      return hours()[1]
+    }
+    assert.equal(pick("6"), 6.24)
+    assert.equal(select.value, "6")
+    assert.ok(pick("out") > 6.24)
+    assert.equal(select.value, "other", "a range without a name of its own")
+    assert.match(select.options[0].textContent, /^\d+h$/)
+    assert.ok(pick("fit") > 100)
+  }))
+
+test("a row whose bars are earlier says how long ago, and goes back to them", () =>
+  gantt(({ $, hours }) => {
+    const button = $(".lui-gantt-ago")
+    assert.equal(button.hidden, false)
+    assert.match(button.textContent, /3d ago/)
+    button.click()
+    const [start, length] = hours()
+    assert.ok(start < 20 && start + length >= 100, `${start} ${length}`)
+    assert.equal(button.hidden, true, "its bars are on screen now")
+  }))
+
+test("when a patch takes away what had the focus, the open row gets it", () =>
+  gantt(({ $, hook, document }) => {
+    const patch = (change) => {
+      hook.beforeUpdate()
+      change()
+      hook.updated()
+    }
+    $("#yes").focus()
+    patch(() => {
+      $("#r1").remove()
+      $("#r2").toggleAttribute("data-open", true)
+    })
+    assert.equal(document.activeElement, $("#r2 .lui-gantt-title button"))
+
+    $("#g [data-hours]").focus()
+    patch(() => $("#r2").remove())
+    assert.equal(document.activeElement, $("#g [data-hours]"), "a focus elsewhere stays")
+  }))
+
+test("a whole hour is short on a clock of 12 hours, and has its minutes on one of 24", () => {
+  const at = new Date(2026, 11, 1, 16).getTime() / 1000
+  const el = (lang) => ({ closest: () => ({ lang }) })
+  assert.match(clock(el("en"), at, HOUR), /^4\sPM$/)
+  assert.match(clock(el("en"), at + 1800, HOUR), /^4:30\sPM$/)
+  assert.equal(clock(el("de"), at, HOUR), "16:00")
+})

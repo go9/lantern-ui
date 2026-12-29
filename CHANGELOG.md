@@ -12,6 +12,12 @@ On Hex, 0.13.0 follows 0.10.0. The sections 0.10.1, 0.11.0 and 0.12.0 below were
 - `app_shell`: `:second_sidebar`, a second bar beside the menu. One is open and the other a narrow strip; the button on the strip and `toggle_key` swap them, and the page never moves. On a phone both are one menu. `:sidebar` can be written more than once there.
 - `chat_list` with `chat_item`: the chats of an app for that bar, with search, a slot for the settings and a button for a new chat. As a strip each chat is a ring with its letters.
 - `chat_ring`: how far a chat is, whether it works and whether it needs somebody, in 14 or 32 px.
+- `result_list`: what is known about one thing, a line each: a filled mark for what somebody checked, an open dashed one with `claimed` for what is only said.
+- `gantt_row`: it can hold a decision. `:actions` is a button in the row, `:content` opens the row with its question, `on_open` makes the name open it, `:leading` and `:note` stand around the name. `gantt_heading`: `open` and `on_toggle` fold a group.
+- `gantt`: a row whose bars all ended before the time on screen says how long ago, and a press goes back to them. On a phone one select has the ranges and the zoom.
+- `stat_grid`: `variant="strip"`, one line of equal readings that can filter a list. `stat_card` and its slot: `on_click` and `pressed`, `progress`, `muted`, and `color="primary"`.
+- `progress`: `hollow` for a part that was passed over, `value_text` for words instead of numbers, and `size="xs"`, which draws parts as small marks in a line of text.
+- `status_glyph`: `skipped`, and `claimed` for what nobody checked.
 - `time_strip`: one run in one line: its steps, what it was busy with, and the clock below. With `on_range` people drag over a part of the time or press a step.
 - `log_line`: `bar` draws when a line ran, on one time for all lines.
 - `gantt`: `show_legend` keeps what the bars mean in view, below the rows.
@@ -170,6 +176,10 @@ On Hex, 0.13.0 follows 0.10.0. The sections 0.10.1, 0.11.0 and 0.12.0 below were
 - The class `lui-link` for a link in text.
 
 ### Changed
+- `gantt`: the line of now is grey and thin, the names have more room, rows are lower, and a bar without words is thinner. Its scroll bar takes room only when there is one.
+- `gantt` and `time_strip`: a whole hour is "4 PM", not "4:00 PM".
+- `progress`: with `legend="below"` the word of a part with `color="success"` is quiet.
+- `ember`: a part of `progress` with `color="primary"` has the main color, for what waits for the reader. It was blue; write `color="info"` for what goes on. The mark of `status_glyph` for `waiting` has the main color too, and for `working` it is blue.
 - `data_table`: a `row_menu` or a checkbox no longer makes its row higher, and several `truncate` columns share the room, where the first one took it all. In a `flush` table an opened row and its `:row_detail` are one, without a line or a fill.
 - An app with Tailwind 3 needs one line in its config, or most of Lantern's styles are gone: see "With Tailwind 3" in the upgrade guide.
 - `table` and `data_table`: in a frame below 34rem a row is a short block instead of a line that scrolls sideways. `narrow="scroll"` keeps the columns.
