@@ -57,6 +57,16 @@ defmodule LanternUI.Components.Gantt do
   above them, so that nothing moves when they come. `from` may still change then:
 
       <.gantt id="jobs" label="Jobs" now={@now} from={@oldest || @week_ago} loading={!@jobs && 12} />
+
+  Before anything has run there is no time to show. `timeless` leaves it out, with all that is there
+  for it: the rows take the whole width, and above them are only your `:actions`. Once there is a
+  bar, the same chart shows its time:
+
+      <.gantt id="jobs" label="Jobs" now={@now} from={@oldest || @now} timeless={!@oldest}>
+        <.gantt_row from={@oldest || @now} id="connect" title="Connect a repository">
+          <:actions><.button size="xs">Connect</.button></:actions>
+        </.gantt_row>
+      </.gantt>
   """
   attr(:id, :string, required: true, doc: "DOM id.")
 
@@ -90,6 +100,11 @@ defmodule LanternUI.Components.Gantt do
   )
 
   attr(:loading, :any, default: nil, doc: "How many rows to hold a place for, instead of rows.")
+
+  attr(:timeless, :boolean,
+    default: false,
+    doc: "Only the names, over the whole width: no bars, axis, map, legend or zoom."
+  )
 
   attr(:show_legend, :boolean,
     default: false,
@@ -135,6 +150,8 @@ defmodule LanternUI.Components.Gantt do
       aria-busy={@loading && "true"}
       phx-hook="LanternGantt"
       phx-mounted={JS.ignore_attributes("style")}
+      data-timeless={@timeless}
+      data-start={@start_at && seconds(@start_at, @from)}
       data-epoch={DateTime.to_unix(@from)}
       data-now={seconds(@now, @from)}
       data-loaded-from={@loaded && seconds(elem(@loaded, 0), @from)}
@@ -145,9 +162,14 @@ defmodule LanternUI.Components.Gantt do
       style={@style}
       {@rest}
     >
-      <div class="lui-gantt-bar-top">
+      <div :if={!@timeless || @actions != []} class="lui-gantt-bar-top">
         <div class="lui-gantt-actions">{render_slot(@actions)}</div>
-        <div role="group" aria-label={Shared.translate("Time range")} class="lui-gantt-zoom">
+        <div
+          :if={!@timeless}
+          role="group"
+          aria-label={Shared.translate("Time range")}
+          class="lui-gantt-zoom"
+        >
           <%!-- On a phone, instead of the buttons. --%>
           <select class="lui-gantt-range" aria-label={Shared.translate("Time range")}>
             <option hidden value="other"></option>
@@ -186,7 +208,7 @@ defmodule LanternUI.Components.Gantt do
         </div>
       </div>
       <div
-        :if={@marks != [] || @loading}
+        :if={!@timeless && (@marks != [] || @loading)}
         id={"#{@id}-map"}
         class="lui-gantt-map"
         role="slider"
@@ -204,7 +226,7 @@ defmodule LanternUI.Components.Gantt do
         ></i>
         <b :if={!@loading}></b>
       </div>
-      <div class="lui-gantt-axis">
+      <div :if={!@timeless} class="lui-gantt-axis">
         <span class="lui-gantt-head" aria-hidden="true">{@label}</span>
         <div id={"#{@id}-axis"} phx-update="ignore" aria-hidden="true"></div>
       </div>
@@ -222,7 +244,7 @@ defmodule LanternUI.Components.Gantt do
       </ul>
       <div :if={@empty != []} class="lui-gantt-empty">{render_slot(@empty)}</div>
       <Shared.legend
-        :if={@show_legend && Enum.any?(@legend, &(&1[:variant] != "pin"))}
+        :if={!@timeless && @show_legend && Enum.any?(@legend, &(&1[:variant] != "pin"))}
         class="lui-gantt-key"
         legend={Enum.reject(@legend, &(&1[:variant] == "pin"))}
       />

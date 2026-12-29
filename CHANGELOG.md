@@ -20,6 +20,7 @@ On Hex, 0.13.0 follows 0.10.0. The sections 0.10.1, 0.11.0 and 0.12.0 below were
 - `status_glyph`: `skipped`, and `claimed` for what nobody checked.
 - `time_strip`: one run in one line: its steps, what it was busy with, and the clock below. With `on_range` people drag over a part of the time or press a step.
 - `log_line`: `bar` draws when a line ran, on one time for all lines.
+- `gantt`: `timeless` leaves the time out while nothing has run: names over the whole width, and only your own controls.
 - `gantt`: `show_legend` keeps what the bars mean in view, below the rows.
 - `meter`: `color` and `variant`, for a bar that says what it measures and not how good it is.
 - `data_table`: a row for which `row_toggle` returns `nil` has no arrow. Without `row_toggle`, `row_expanded` opens rows that something else opened, and there is no column of arrows. `quick_filters_scroll` keeps the search beside quick filters that do not fit.
@@ -280,6 +281,7 @@ On Hex, 0.13.0 follows 0.10.0. The sections 0.10.1, 0.11.0 and 0.12.0 below were
 - Parts that no app we know of used: badges, glyphs and rails for one product, `icon_button`, `segmented`, `progress_ring`, `property_row`, `resource_list`, `matrix_table`, `topology_svg`, `date_range_popover`, `price_grid`, `inspector`, `scroll_area` and others. `docs/UPGRADING.md` says what to write for each.
 
 ### Fixed
+- `app_shell`: what is in `:sidebar`, `:sidebar_header` and `:sidebar_footer` changes with the page again. It stayed as it was first drawn, so a late badge did not show and the active item did not move.
 - `data_table`: on a phone the arrow of `row_depth` was cut off beside a `truncate` column. When the last chip goes, the focus goes to the filter button.
 - `app_shell`: an empty `:header` takes no room, so on a phone the name of the app is no longer cut for it.
 - `data_table` with `flush`: selecting rows no longer adds an empty screen below the page.

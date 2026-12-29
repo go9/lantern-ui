@@ -228,6 +228,49 @@ test("when a patch takes away what had the focus, the open row gets it", () =>
     assert.equal(document.activeElement, $("#g [data-hours]"), "a focus elsewhere stays")
   }))
 
+test("without an axis it asks and draws nothing, and starts at the last day once there is one", () => {
+  const { ResizeObserver, requestAnimationFrame, cancelAnimationFrame } = globalThis
+  const seen = []
+  Object.assign(globalThis, {
+    ResizeObserver: class { observe(el) { seen.push(el) } disconnect() { seen.length = 0 } },
+    requestAnimationFrame: () => 0,
+    cancelAnimationFrame() {},
+  })
+  const axis = '<div class="lui-gantt-axis"><div></div></div>'
+  const h = mountHook({ ...LanternGantt, glide(to) { this.go(to) } }, html.replace(axis, "").replace("--a:273600;--s:90000", "--a:0;--s:624"))
+  try {
+    const { hook, document } = h
+    hook.tick()
+    assert.equal(keydown(document.querySelector("#yes"), "-").defaultPrevented, false, "nothing to zoom")
+    assert.equal(hook.asking, undefined)
+    assert.deepEqual(seen, [])
+
+    const arrive = () => {
+      document.querySelector("#g").insertAdjacentHTML("afterbegin", axis)
+      Object.defineProperty(document.querySelector(".lui-gantt-axis > div"), "clientWidth", { value: 1000 })
+      hook.updated()
+    }
+    arrive()
+    assert.equal(seen.length, 1)
+    assert.ok(Math.abs(hook.view.a / HOUR - 76) < 0.01 && Math.abs(hook.view.s / HOUR - 24.96) < 0.01, JSON.stringify(hook.view))
+    assert.equal(document.querySelectorAll(".lui-gantt-axis [data-now]").length, 1)
+    hook.zoom("in")
+    const { a, s } = hook.view
+    hook.updated()
+    assert.deepEqual(hook.view, { a, s }, "a patch keeps the window")
+
+    document.querySelector(".lui-gantt-axis").remove()
+    hook.updated()
+    assert.deepEqual(seen, [])
+    document.querySelector("#g").dataset.start = 90 * HOUR
+    arrive()
+    assert.ok(Math.abs(hook.view.a / HOUR - 90) < 0.01, "`start_at` wins")
+  } finally {
+    h.unmount()
+    Object.assign(globalThis, { ResizeObserver, requestAnimationFrame, cancelAnimationFrame })
+  }
+})
+
 test("a whole hour is short on a clock of 12 hours, and has its minutes on one of 24", () => {
   const at = new Date(2026, 11, 1, 16).getTime() / 1000
   const el = (lang) => ({ closest: () => ({ lang }) })

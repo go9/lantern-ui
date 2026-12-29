@@ -2,10 +2,50 @@ defmodule LanternUI.AppShellTest do
   use ExUnit.Case, async: true
 
   import Phoenix.Component
-  import Phoenix.LiveViewTest, only: [rendered_to_string: 1]
+  import Phoenix.LiveViewTest, only: [rendered_to_string: 1, live_isolated: 3]
 
   alias LanternUI.ARIAConformance
   alias LanternUI.Components.Layout
+
+  @endpoint LanternUI.TestEndpoint
+
+  defmodule Late do
+    use Phoenix.LiveView
+
+    def mount(_params, %{"two" => two}, socket), do: {:ok, assign(socket, two: two, n: 0)}
+    def handle_info(:count, socket), do: {:noreply, assign(socket, n: 7)}
+
+    def render(assigns) do
+      ~H"""
+      <Layout.app_shell id="app">
+        <:brand>Acme</:brand>
+        <:sidebar_header><i class="n">{@n}</i></:sidebar_header>
+        <:sidebar><i class="n">{@n}</i></:sidebar>
+        <:sidebar_footer><i class="n">{@n}</i></:sidebar_footer>
+        <:second_sidebar :if={@two} label="Chats"><i class="n">{@n}</i></:second_sidebar>
+        Body
+      </Layout.app_shell>
+      """
+    end
+  end
+
+  # A slot that a component hands on under another name is not drawn again after a patch.
+  test "what the sidebar shows changes with the page, with one bar and with two" do
+    for {two, count} <- [{false, 3}, {true, 4}] do
+      {:ok, view, html} =
+        live_isolated(Phoenix.ConnTest.build_conn(), Late, session: %{"two" => two})
+
+      numbers =
+        &(&1
+          |> Floki.parse_fragment!()
+          |> Floki.find(".n")
+          |> Enum.map(fn n -> Floki.text(n) end))
+
+      assert numbers.(html) == List.duplicate("0", count)
+      send(view.pid, :count)
+      assert numbers.(Phoenix.LiveViewTest.render(view)) == List.duplicate("7", count)
+    end
+  end
 
   defp render(fun, assigns \\ %{}),
     do: fun.(Map.put(assigns, :__changed__, nil)) |> rendered_to_string()
