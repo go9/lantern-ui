@@ -79,6 +79,7 @@ defmodule LanternUI do
     thumbnail: LanternUI.Components.Thumbnail,
     description_list: LanternUI.Components.DescriptionList,
     layout: LanternUI.Components.Layout,
+    chat_list: LanternUI.Components.ChatList,
     top_shell: LanternUI.Components.TopShell,
     action_bar: LanternUI.Components.ActionBar,
     badge: LanternUI.Components.Badge,

@@ -116,6 +116,7 @@ value in the second column. `assets/agent/beautiful.css` sets them all.
 | `--lui-tooltip-bg`, `--lui-tooltip-fg` | the surface and text colors | Tooltips |
 | `--lui-hover` | `--lantern-surface-sunken` | Buttons, menu items and commands under the pointer |
 | `--lui-sidebar-bg` | `--lantern-surface` | The sidebar of `app_shell` |
+| `--lui-strip-bg` | `--lantern-surface-sunken` | Of two bars, the one that is a strip |
 | `--lui-nav-fg`, `--lui-nav-weight` | `--lantern-fg-muted`, `500` | The text of navigation items |
 | `--lui-nav-fill` | an accent tint, grey on hover | Behind the active and the hovered navigation item |
 | `--lui-nav-mark` | the accent | The bar at the active item, and behind counts |

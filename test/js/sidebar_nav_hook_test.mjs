@@ -785,3 +785,113 @@ test("a phone that unfolds keeps what was at the top, also when its column is hi
   assert.deepEqual(seen, ["cell", "row", "row"])
   m.unmount()
 })
+
+// Two bars: the menu, and the chats. The first is the strip while the shell is collapsed.
+const BARS = `
+<div id="shell" data-bars data-toggle-key="b">
+  <button data-part="sidebar-toggle" aria-expanded="false">menu</button>
+  <div class="lui-app-bars" data-part="sidebar" role="group">
+    <aside class="lui-app-sidebar">
+      <button data-part="sidebar-close">x</button>
+      <button data-part="sidebar-collapse" id="to-menu" data-tooltip="Open navigation">m</button>
+      <div class="lui-app-nav"><a class="lui-nav-item" id="home"><span class="lui-nav-item-label">Home</span></a></div>
+    </aside>
+    <aside class="lui-app-second" data-part="second-sidebar">
+      <button data-part="sidebar-collapse" id="to-chats" data-tooltip="Open chats">c</button>
+      <div class="lui-chat-list">
+        <form><button type="reset" id="close">x</button></form>
+        <button class="lui-chat-list-new" id="new">New</button>
+        <div class="lui-chat-list-body">
+          <a class="lui-nav-item" id="chat"><span class="lui-nav-item-label">Beta</span><span class="lui-nav-item-subtitle">needs you</span></a>
+          <button data-part="nav-disclosure" id="arrow" aria-expanded="false" data-storage-key="workers">v</button>
+          <button class="lui-nav-item lui-chat-list-more" id="more">Show all</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>`
+
+// jsdom has no layout, so say which elements the CSS shows: what is only on a strip, by the state.
+function bars(fn, storage = memoryStorage()) {
+  withStorage(storage, () => {
+    const m = mountHook(hooks.LanternSidebar, BARS, { rootId: "shell" })
+    $(m, "#to-menu").getClientRects = () => (folded(m) ? [1] : [])
+    $(m, "#to-chats").getClientRects = () => (folded(m) ? [] : [1])
+    fn(m, storage)
+    m.unmount()
+  })
+}
+
+test("two bars: the button swaps them, the focus goes to the other one, and the choice is kept", () => {
+  bars((m, storage) => {
+    $(m, "#to-chats").focus()
+    click($(m, "#to-chats"))
+    assert.equal(folded(m), true)
+    assert.equal(m.document.activeElement.id, "to-menu")
+    assert.equal(storage.getItem("lui-sidebar:shell"), "true")
+
+    click($(m, "#to-menu"))
+    assert.equal(folded(m), false)
+    assert.equal(m.document.activeElement.id, "to-chats")
+    assert.equal($(m, "#to-chats").hasAttribute("aria-pressed"), false)
+  })
+  bars((m) => assert.equal(folded(m), true, "on the next page"), memoryStorage({ "lui-sidebar:shell": "true" }))
+})
+
+test("two bars: the tooltips are on the bar that is a strip, with the state of a chat", () => {
+  bars((m) => {
+    const tip = (id) => {
+      m.document.querySelector(".lui-sidebar-tooltip")?.remove()
+      $(m, id).dispatchEvent(new m.window.MouseEvent("pointerover", { bubbles: true }))
+      return m.document.querySelector(".lui-sidebar-tooltip")
+    }
+    assert.equal(tip("#home"), null)
+    assert.equal(tip("#chat").innerHTML, "Beta<small>needs you</small>")
+    click($(m, "#to-chats"))
+    assert.equal(tip("#home").textContent, "Home")
+    assert.equal(tip("#chat"), null)
+  })
+})
+
+test("two bars: a search ends when the chats become a strip, and not before", () => {
+  bars((m) => {
+    let closed = 0
+    $(m, "#close").addEventListener("click", () => closed++)
+    $(m, ".lui-chat-list").setAttribute("data-searching", "")
+    click($(m, "#to-chats"))
+    assert.equal(closed, 0)
+    click($(m, "#to-menu"))
+    assert.equal(closed, 1)
+  })
+})
+
+test("two bars: an arrow in the open bar is kept, while the other is the strip", () => {
+  bars((m, storage) => {
+    click($(m, "#to-chats"))
+    click($(m, "#arrow"))
+    assert.equal(folded(m), true, "it does not swap the bars")
+    assert.equal(storage.getItem("lui-nav:workers"), "true")
+  })
+})
+
+test("two bars: both scroll positions are there on the next page", () => {
+  withStorage(memoryStorage(), () => {
+    navigate([
+      { html: BARS, act: (m) => { $(m, ".lui-app-nav").scrollTop = 40; $(m, ".lui-chat-list-body").scrollTop = 300 } },
+      { html: BARS, act: (m) => assert.deepEqual([$(m, ".lui-app-nav").scrollTop, $(m, ".lui-chat-list-body").scrollTop], [40, 300]) },
+    ])
+  })
+})
+
+test("two bars on a phone: a chat and the new one close the menu, Show all does not", () => {
+  bars((m) => {
+    const shown = () => m.el.hasAttribute("data-nav-open")
+    for (const [id, stays] of [["#more", true], ["#chat", false], ["#new", false]]) {
+      m.hook.setNav(true)
+      assert.equal($(m, ".lui-app-bars").getAttribute("role"), "dialog")
+      click($(m, id))
+      assert.equal(shown(), stays, id)
+    }
+    assert.equal($(m, ".lui-app-bars").getAttribute("role"), "group", "its name needs a role")
+  })
+})

@@ -188,6 +188,20 @@ markup is the 0.10 markup.
 </.app_shell>
 ```
 
+## Two bars: menu and chats
+
+With `:second_sidebar`, `app_shell/1` has two bars at the full height of the window. One is open and
+the other a strip of 48 px, together always 304 px, so the page beside them never moves.
+
+- `data-collapsed` on the shell is the second bar open. The choice is kept like that of the folded
+  sidebar, per `id` of the shell, and `collapsed` is the server's default.
+- The button is only on the strip. After a swap the focus is on the button of the other strip.
+- Below 769 px both are in the one drawer, which fills the screen: the first `:sidebar`, the second
+  bar, then the other `:sidebar`s and the footer. In the first part `style="order: -1"` on a
+  `nav_item/1` puts it first there and nowhere else.
+- An expanded table does not fold two bars: they are as wide either way.
+- A search in `chat_list/1` ends when the chats become a strip, which would show only what was found.
+
 ## Printing tables
 
 When printing, LanternUI hides app navigation, page actions, table filters,

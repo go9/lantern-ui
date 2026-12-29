@@ -1738,6 +1738,7 @@ a.lui-settings-nav-item:hover { background: var(--lui-nav-fill, var(--lantern-su
   box-shadow: var(--lantern-shadow-md); font-size: var(--lantern-text-sm);
   font-weight: 500; white-space: nowrap; pointer-events: none;
 }
+.lui-sidebar-tooltip small { display: block; font-size: inherit; font-weight: 400; color: var(--lantern-fg-muted); }
 /* A host heroicon (hero-*) renders as a CSS-mask span whose own hero-* class sets
    a larger default size, and in no layer: only `!important` gets past that.
    Lantern's SVG icons (sized by font-size) are untouched. */
@@ -1904,6 +1905,150 @@ a.lui-settings-nav-item:hover { background: var(--lui-nav-fill, var(--lantern-su
 @media (max-width: 768px) and (prefers-reduced-motion: reduce) {
   .lui-app-sidebar, .lui-app[data-collapsed] .lui-app-sidebar,
   .lui-app[data-nav-open] .lui-app-sidebar { transition: none; }
+}
+
+/* ── Two bars (`app_shell` with `:second_sidebar`) ── One is open and the other a strip, together always
+   as wide. The first is the strip while the shell is collapsed, with the rules of the rail above. */
+.lui-app[data-bars] { --lui-sidebar-w: 19rem; --lui-appbar-h: 3rem; }
+.lui-app-bars > .lui-app-sidebar { transition: none; }
+.lui-app-swap { display: none; }
+.lui-app .lui-app-bars .lui-nav-item { min-height: 1.75rem; padding: 0 0.5rem; font-size: 0.8125rem; }
+@media (min-width: 769px) {
+  .lui-app[data-bars] > .lui-appbar { left: var(--lui-sidebar-w); }
+  .lui-app-bars { position: fixed; inset: 0 auto 0 0; z-index: var(--lantern-z-sidebar, 20); display: flex; box-sizing: border-box;
+    width: var(--lui-sidebar-w); border-right: 1px solid var(--lantern-border); }
+  .lui-app-bars > .lui-app-sidebar { position: static; width: auto; border: 0; }
+  .lui-app-bars > * { flex: 1; min-width: 0; }
+  .lui-app-bars .lui-app-sidebar-header { height: 3rem; padding-inline: 0.25rem; border: 0; }
+  .lui-app-bars .lui-app-nav { padding: 0 0.5rem 0.75rem; }
+  .lui-app-second { display: flex; flex-direction: column; background: var(--lui-sidebar-bg, var(--lantern-surface)); border-left: 1px solid var(--lantern-border); }
+  .lui-app[data-bars][data-collapsed] .lui-app-sidebar, .lui-app[data-bars]:not([data-collapsed]) .lui-app-second {
+    --lui-sidebar-bg: var(--lui-strip-bg, var(--lantern-surface-sunken)); flex: 0 0 3rem; box-sizing: border-box; }
+  .lui-app[data-bars][data-collapsed] .lui-app-sidebar .lui-app-nav { scrollbar-width: none; }
+  .lui-app[data-bars][data-collapsed] .lui-app-sidebar .lui-nav-item .lui-nav-item-badge { right: 0.2rem; }
+  .lui-app[data-bars][data-collapsed] .lui-app-sidebar .lui-app-swap, .lui-app[data-bars]:not([data-collapsed]) .lui-app-second .lui-app-swap {
+    display: grid; place-items: center; flex: none; width: 1.75rem; height: 1.75rem; margin: 0.625rem auto; padding: 0;
+    border: 0; border-radius: var(--lantern-radius-sm); background: none; color: var(--lantern-fg-muted); font-size: 0.9375rem; cursor: pointer; }
+  /* On the menu's strip it stands below the logo, with a line under it. */
+  .lui-app-sidebar-header + .lui-app-swap { position: relative; margin-block: 0 0.8125rem !important; }
+  .lui-app-sidebar-header + .lui-app-swap::after { content: ""; position: absolute; inset: auto -0.125rem -0.4375rem; border-bottom: 1px solid var(--lantern-border); }
+  .lui-app-swap:hover { background: var(--lantern-surface-hover); color: var(--lantern-fg); }
+  .lui-app-swap:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--lantern-ring-soft); }
+}
+/* A phone: one menu that fills the screen. The first `:sidebar`, the second bar, then the rest. */
+@media (max-width: 768px) {
+  .lui-app-bars { position: fixed; inset: 0; z-index: calc(var(--lantern-z-appbar, 30) + 1); display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain;
+    reading-flow: flex-visual; background: var(--lui-sidebar-bg, var(--lantern-surface)); transform: translateX(-100%); visibility: hidden;
+    transition: transform var(--lantern-duration) var(--lantern-ease), visibility 0s linear var(--lantern-duration); }
+  .lui-app[data-nav-open] .lui-app-bars { transform: none; visibility: visible; transition: transform var(--lantern-duration) var(--lantern-ease); }
+  .lui-app-bars > .lui-app-sidebar, .lui-app-bars .lui-app-nav { display: contents; }
+  .lui-app-bars .lui-app-sidebar-close { position: sticky; top: 0.375rem; flex: none; align-self: flex-end; width: 2.75rem; height: 2.75rem; margin: 0.375rem 0.375rem -3.125rem; z-index: 2; }
+  .lui-app-bars .lui-app-sidebar-header { position: sticky; top: 0; z-index: 1; min-height: 3.5rem; background: inherit; border: 0; }
+  .lui-app-bars .lui-app-sidebar-links { position: sticky; bottom: 0; z-index: 1; order: 3; margin-top: auto; }
+  .lui-app-bars :is(.lui-app-sidebar-header, .lui-app-sidebar-links) { background: var(--lui-sidebar-bg, var(--lantern-surface)); }
+  .lui-app-nav-part { order: 2; padding: 0 0.6rem; }
+  .lui-app-nav-part:first-child { order: 0; }
+  .lui-app-nav-part:first-child .lui-nav-group { display: flex; flex-direction: column; margin: 0; reading-flow: flex-visual; }
+  .lui-app-second { order: 1; margin: 0.5rem; padding: 0.5rem 0; border-block: 1px solid var(--lantern-border); }
+}
+@media (max-width: 768px) and (prefers-reduced-motion: reduce) { .lui-app .lui-app-bars { transition: none; } }
+
+/* ── Chats ── The ring of `progress`. Large, by itself or on the strip, it has room for letters. */
+.lui-chat-ring { display: inline-grid; grid-template: 100% / 100%; place-items: center; flex: none; width: var(--lui-ring-size, 0.875rem); height: var(--lui-ring-size, 0.875rem);
+  border-radius: 50%; color: var(--lantern-fg-muted); font-size: 0.75rem; font-weight: 600; line-height: 1; }
+.lui-chat-ring > * { grid-area: 1 / 1; }
+.lui-chat-ring > .lui-progress-ring { display: contents; }
+.lui-chat-ring .lui-progress-ring[data-size] .lui-progress-ring-svg { grid-area: 1 / 1; width: var(--lui-ring-svg, 100%); height: var(--lui-ring-svg, 100%); }
+.lui-chat-ring circle { stroke-width: var(--lui-ring-line, 5); stroke-linecap: butt; transition: stroke-dasharray 250ms ease-out; }
+.lui-chat-ring > b { display: var(--lui-ring-letters, none); font-weight: inherit; }
+.lui-chat-ring[data-status="waiting"] { color: var(--lantern-accent-text, var(--lantern-accent)); }
+.lui-chat-ring[data-status="waiting"] .lui-progress-ring-value { stroke: currentColor; }
+.lui-chat-ring[data-status="waiting"]::after { content: ""; display: var(--lui-ring-dot, block); grid-area: 1 / 1; width: 0.25rem; height: 0.25rem; border-radius: 50%; background: currentColor; }
+.lui-chat-ring[data-status="working"] { animation: var(--lui-ring-turn, lui-spin) 1.8s linear infinite; }
+.lui-chat-ring[data-plain] { border-radius: var(--lantern-radius-md); background: var(--lui-ring-plain, none); }
+.lui-chat-ring[data-plain] > :not(b) { display: var(--lui-ring-dot, block); width: 100%; height: 100%; }
+.lui-chat-ring[data-size="lg"] { --lui-ring-size: 2rem; --lui-ring-svg: 116.5%; --lui-ring-line: 2.4; --lui-ring-letters: block; --lui-ring-dot: none; --lui-ring-turn: none; }
+@media (prefers-reduced-motion: reduce) { .lui-chat-ring, .lui-chat-ring circle { animation: none !important; transition: none; } }
+
+.lui-chat-list { flex: 1; min-height: 0; display: flex; flex-direction: column; font-size: var(--lantern-text); }
+.lui-chat-list-head { flex: none; display: flex; align-items: center; gap: 0.125rem; height: 3rem; padding: 0 0.5rem 0 0.75rem; }
+.lui-chat-list-head > h2 { flex: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.875rem; font-weight: 600; }
+.lui-chat-list .lui-chat-list-head .lui-btn { width: 1.75rem; height: 1.75rem; font-size: 1rem; }
+.lui-chat-list-new[aria-current] { background: var(--lantern-surface-hover); color: var(--lantern-fg); }
+.lui-chat-list-head > form { display: none; position: relative; flex: 1; align-items: center; gap: 0.125rem; }
+.lui-chat-list-head > form > .lui-icon { position: absolute; left: 0.5rem; color: var(--lantern-fg-muted); }
+.lui-chat-list-query { flex: 1; min-width: 0; box-sizing: border-box; height: 1.75rem; padding: 0 0.5rem 0 1.75rem; border: 1px solid var(--lantern-border-strong); border-radius: var(--lantern-radius-sm);
+  background: var(--lantern-surface-sunken); color: var(--lantern-fg); font: inherit; appearance: none; }
+.lui-chat-list-query::-webkit-search-cancel-button { display: none; }
+.lui-chat-list-query:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: -1px; }
+.lui-chat-list[data-searching] > .lui-chat-list-head > form { display: flex; }
+.lui-chat-list[data-searching] > .lui-chat-list-head > :not(form) { display: none; }
+.lui-chat-list-pinned { flex: none; padding: 0 0.5rem 0.375rem; }
+.lui-chat-list-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 0.5rem 0.75rem; scrollbar-width: thin; }
+.lui-chat-list-foot { flex: none; padding: 0.5rem; border-top: 1px solid var(--lantern-border); }
+.lui-chat-list-foot .lui-nav-item { gap: 0.5rem; }
+.lui-chat-list-foot .lui-nav-item-icon { width: 0.875rem; font-size: 0.875rem; }
+.lui-chat-list-foot .lui-nav-item:not(:hover) { color: var(--lantern-fg-muted); }
+.lui-chat-list :is(.lui-chat-list-more, .lui-chat-list-none), .lui-chat-list-body > .lui-chat-list-new { display: none; }
+.lui-chat-list[data-searching] > .lui-chat-list-body:not(:has(.lui-chat-item)) > .lui-chat-list-none { display: block; margin: 0; padding: 0.5rem; color: var(--lantern-fg-muted); overflow-wrap: anywhere; }
+.lui-chat-list-none > button { padding: 0; border: 0; background: none; color: var(--lantern-fg); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+.lui-chat-item.lui-nav-item { min-height: 1.75rem; padding-block: 0; gap: 0.5rem; font-weight: 400; }
+.lui-chat-item .lui-nav-item-text { flex: 1; }
+.lui-chat-item .lui-nav-item-subtitle { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+.lui-chat-item .lui-nav-item-trailing { font-size: 0.75rem; color: var(--lantern-fg-muted); font-variant-numeric: tabular-nums; }
+.lui-chat-list .lui-nav-row { position: relative; }
+/* The arrow stands before the ring, in the edge of the bar. */
+.lui-chat-list .lui-nav-disclosure { position: absolute; z-index: 1; left: -0.5rem; width: 1rem; height: 1.75rem; }
+.lui-chat-list .lui-nav-disclosure:hover { background: none; color: var(--lantern-fg); }
+.lui-chat-list .lui-nav-sub-inner { margin: 0; padding: 0; border: 0; }
+.lui-chat-list .lui-nav-sub-inner .lui-chat-item { padding-left: 1.75rem; }
+.lui-chat-list .lui-nav-sub-inner .lui-nav-item-active::before { left: 0; margin: 0; }
+/* The buttons of a row lie over its end. The focus on the row shows them, so Tab gets there. */
+.lui-chat-list .lui-nav-action { display: none; position: absolute; right: 0.125rem; width: 1.5rem; height: 1.5rem; opacity: 1; }
+.lui-chat-list .lui-nav-action:nth-last-child(2) { right: 1.625rem; }
+.lui-chat-list .lui-nav-row:is(:hover, :focus-within) > .lui-nav-action { display: inline-flex; }
+.lui-chat-list .lui-nav-row:has(> .lui-nav-action):is(:hover, :focus-within) > .lui-chat-item { padding-right: 3.375rem; }
+@media (hover: none) {
+  .lui-chat-list .lui-nav-item-active ~ .lui-nav-action { display: inline-flex; width: 2.75rem; height: 2.75rem; }
+  .lui-chat-list .lui-nav-item-active ~ .lui-nav-action:nth-last-child(2) { right: 2.875rem; }
+  .lui-chat-list .lui-nav-row > .lui-nav-item-active:has(~ .lui-nav-action).lui-chat-item { padding-right: 5.75rem; }
+}
+
+/* The strip: a ring for each chat, also for a worker that is busy or needs somebody. */
+@media (min-width: 769px) {
+  .lui-app[data-bars]:not([data-collapsed]) .lui-app-second {
+    & .lui-chat-ring { --lui-ring-size: 2rem; --lui-ring-svg: 116.5%; --lui-ring-line: 2.4; --lui-ring-letters: block; --lui-ring-dot: none; --lui-ring-turn: none; --lui-ring-plain: var(--lantern-surface-hover); }
+    & :is(.lui-chat-list-head, .lui-chat-list-pinned, .lui-chat-list-foot, .lui-chat-list-none, .lui-nav-group-label, .lui-nav-disclosure, .lui-nav-action, .lui-nav-item-trailing) { display: none; }
+    & .lui-chat-list-body { padding: 0.125rem 0 0.75rem; scrollbar-width: none; }
+    & .lui-chat-list-body > .lui-chat-list-new { display: flex; margin: 0 auto; }
+    & .lui-nav-group { margin: 0; }
+    & .lui-chat-item.lui-nav-item { width: 2rem; min-height: 2rem; margin: 0 auto 0.5rem; padding: 0; flex: none; border-radius: 50%; background: none; box-shadow: none; }
+    & .lui-chat-item.lui-nav-item:focus-visible { box-shadow: 0 0 0 3px var(--lantern-ring-soft); }
+    & .lui-chat-item::before { content: none; }
+    & .lui-chat-item .lui-nav-item-text, & .lui-chat-item > .lui-nav-item-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    & .lui-chat-item:hover .lui-chat-ring { background: var(--lantern-surface-hover); }
+    & .lui-chat-item.lui-nav-item-active .lui-chat-ring { background: var(--lui-nav-fill, var(--lantern-accent-soft)); }
+    & :is(.lui-chat-item:hover, .lui-nav-item-active) .lui-chat-ring:not([data-status="waiting"]) { color: var(--lantern-fg); }
+    & .lui-nav-sub-panel { display: block; visibility: inherit; }
+    & .lui-nav-sub-inner { overflow: visible; }
+    & .lui-nav-sub-inner :is(.lui-chat-item[data-status="idle"]:not(.lui-nav-item-active), .lui-nav-row:has(> .lui-chat-item[data-status="idle"]:not(.lui-nav-item-active))) { display: none; }
+  }
+}
+@media (max-width: 768px) {
+  .lui-app-second .lui-chat-list { display: block; }
+  .lui-app-second .lui-chat-list-head { height: 2.75rem; padding: 0 0 0 0.5rem; }
+  .lui-app-second .lui-chat-list-head .lui-btn { width: 2.75rem; height: 2.75rem; }
+  .lui-app-second .lui-chat-list-query { height: 2.75rem; }
+  .lui-app-second .lui-chat-list-pinned { display: none; }
+  .lui-app-second .lui-chat-list-body { overflow: visible; padding: 0; }
+  .lui-app-second .lui-chat-list-foot { padding: 0; border: 0; }
+  .lui-app-second .lui-nav-group { margin-bottom: 0.5rem; }
+  .lui-app-bars .lui-nav-item.lui-nav-item { min-height: 2.75rem; }
+  .lui-app-second .lui-nav-disclosure { width: 1.75rem; height: 2.75rem; left: -0.875rem; }
+  /* Eight of each kind, then a button for the rest. */
+  .lui-app-second .lui-chat-list:not([data-all], [data-searching]) :is(.lui-nav-group, .lui-chat-list-body) > :nth-child(n + 9 of .lui-chat-item, .lui-nav-row, .lui-nav-sub) { display: none; }
+  .lui-app-second .lui-chat-list:not([data-all], [data-searching]):has(:is(.lui-nav-group, .lui-chat-list-body) > :nth-child(9 of .lui-chat-item, .lui-nav-row, .lui-nav-sub)) .lui-chat-list-more { display: flex; }
 }
 
 /* ── Badge ── The defaults live in the first rule: neutral, md. */
@@ -4681,6 +4826,7 @@ div.lui-list-fold { position: relative; }
   .lui-app { min-height: 0; height: auto; overflow: visible; background: var(--lantern-surface); color: var(--lantern-fg); }
   .lui-appbar,
   .lui-app-sidebar,
+  .lui-app-bars,
   .lui-app-scrim,
   .lui-app-breadcrumb,
   .lui-page-shell-strip .lui-page-strip-actions,

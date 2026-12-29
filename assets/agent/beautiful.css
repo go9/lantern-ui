@@ -74,6 +74,7 @@
 
   --lui-hover: var(--lantern-surface-hover);
   --lui-sidebar-bg: var(--lantern-chrome);
+  --lui-strip-bg: var(--lantern-surface-sunken);
   --lui-nav-fg: var(--lantern-fg);
   --lui-nav-weight: 400;
   --lui-nav-fill: var(--lui-agent-hover-strong);

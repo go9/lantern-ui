@@ -56,6 +56,8 @@ defmodule Rubric.Measure do
        %{rows: rows}},
       {"sortable", 10, one_item: %{n: "two"}},
       {"list_row", 0, title: %{n: "two"}},
+      {"chat_list", 50, [one_chat: %{rows: List.update_at(rows, 10, &%{&1 | qty: 49})}],
+       %{rows: rows}},
       {"description_list", 5, one_item: %{n: "two"}},
       {"pagination", 7, page: %{page: 2}},
       {"charts", 270, [type: %{type: :area}, one_value: %{series: series(55)}],
@@ -346,6 +348,21 @@ defmodule Rubric.Measure do
     do: ~H|<.time_series_chart id="ch" type={@type} series={@series} />|
 
   defp html("list_row", assigns), do: ~H|<.list_row title={@n} identifier="#1" navigate="/1" />|
+
+  defp html("chat_list", assigns) do
+    ~H"""
+    <.chat_list id="chats" on_search="find" count={50}>
+      <.chat_item
+        :for={row <- @rows}
+        label={row.name}
+        navigate={"/#{row.id}"}
+        status="working"
+        done={row.qty}
+        total={50}
+      />
+    </.chat_list>
+    """
+  end
 
   defp html("select", assigns),
     do:

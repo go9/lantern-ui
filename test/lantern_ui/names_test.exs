@@ -3,7 +3,7 @@ defmodule LanternUI.NamesTest do
 
   # The names and what they mean are in AGENTS.md.
   @hints ~w(setting setting_row settings_section stat_card stat_grid)a
-  @one_control_each ~w(nav_item prompt_bar selection_actions)a
+  @one_control_each ~w(chat_item nav_item prompt_bar selection_actions)a
 
   test "no component brings an old name back" do
     {:ok, modules} = :application.get_key(:lantern_ui, :modules)
