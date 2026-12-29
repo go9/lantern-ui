@@ -30,6 +30,7 @@ BROWSER=firefox node rubric/phone_all.mjs http://localhost:4071
 `table_parts.mjs` measures the rows, columns, picker and phone view of a `data_table` on `/table_parts`.
 `page_parts.mjs` opens the forms, the question and the secret in the page on `/page_parts`, checks where the focus goes, and measures the settings table, steps, meter and list of a select at 1440 and 390px.
 `time_parts.mjs` drags over the `time_strip` on `/time_parts`, presses and tabs through its steps, and measures the bars of `log_line`, `meter` and the legend of `gantt` at 1440 and 390px.
+`work_parts.mjs` settles, opens and folds rows of `gantt` on `/work_parts`, checks where the focus goes, filters with a `stat_grid` strip, and measures both and the select for the range at 1440 and 390px.
 `file_parts.mjs` uploads files on `/file_parts`, stops one, and checks the row that arrives, the pictures of `radio`, the column names of `flow_canvas` and the size of `file_preview` at 1440 and 390px.
 `ember.mjs` puts the preset `ember` on a part of a page, in and around light and dark, and measures the contrast of the tick and of a waiting step. It also checks which boxes a settings section keeps.
 `focus.mjs` opens each dialog from a button and closes it on `/focus`, and checks where the focus is. The dialogs have a field with `autofocus`.

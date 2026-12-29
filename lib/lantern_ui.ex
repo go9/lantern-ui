@@ -145,6 +145,7 @@ defmodule LanternUI do
     tags_input: LanternUI.Components.TagsInput,
     activity_feed: LanternUI.Components.ActivityFeed,
     steps: LanternUI.Components.Steps,
+    result_list: LanternUI.Components.ResultList,
     gantt: LanternUI.Components.Gantt,
     time_strip: LanternUI.Components.TimeStrip,
     file_upload: LanternUI.Components.FileUpload,

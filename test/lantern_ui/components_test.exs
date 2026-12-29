@@ -268,6 +268,7 @@ defmodule LanternUI.ComponentsTest do
                :prose,
                :radio,
                :relative_time,
+               :result_list,
                :rise,
                :secret_dialog,
                :select,

@@ -44,6 +44,8 @@
   --lui-success-fill: light-dark(oklch(0.56 0.14 152), oklch(0.76 0.14 155));
   --lui-warning-fill: light-dark(oklch(0.64 0.16 58), oklch(0.8 0.14 72));
   --lui-danger-fill: light-dark(oklch(0.58 0.21 25), oklch(0.7 0.18 22));
+  --lui-waiting: var(--lantern-accent-text);
+  --lui-working: var(--lantern-info);
 
   --lantern-radius-sm: 0.5rem;
   --lantern-radius-md: 0.5rem;
@@ -212,7 +214,6 @@
   :is(.lui-card, .lui-page-section) .lui-table-wrap[data-flush] :is(.lui-th, .lui-td) { --lui-td-base: var(--lantern-surface-raised); }
   .lui-card-body-flush > .lui-table-wrap[data-flush] > .lui-table > * > tr > :first-child { padding-inline-start: 1rem; }
   .lui-card > .lui-card-body-flush:first-child > .lui-table-wrap:first-child { border-radius: calc(var(--lantern-radius-lg) - 1px) calc(var(--lantern-radius-lg) - 1px) 0 0; }
-  .lui-gantt-track::after { background: var(--lantern-primary); }
   .lui-tree-main { flex: 1; }
   .lui-card .lui-flow { border: 0; border-radius: 0; }
   /* A row that stacks has the room itself. */
@@ -268,7 +269,7 @@
   .lui-progress[data-color="neutral"] { --lui-c: color-mix(in oklab, var(--lantern-fg-muted) 70%, var(--lantern-surface-raised)); }
 
   /* Done is green, under way blue, waiting amber. */
-  :is(.lui-progress, .lui-progress-ring, .lui-progress-part)[data-color="primary"], :is(.lui-steps-bars [data-state="current"], .lui-steps > [data-state="current"] > .lui-steps-mark) { --lui-c: var(--lantern-info); }
+  :is(.lui-progress, .lui-progress-ring)[data-color="primary"], :is(.lui-steps-bars [data-state="current"], .lui-steps > [data-state="current"] > .lui-steps-mark) { --lui-c: var(--lantern-info); }
   .lui-progress-part[data-color="accent"], :is(.lui-steps-bars [data-state="done"], .lui-steps > [data-state="done"] > .lui-steps-mark) { --lui-c: var(--lui-success-fill); }
   :is(.lui-steps-bars [data-state="waiting"], .lui-steps > [data-state="waiting"] > .lui-steps-mark) { --lui-c: var(--lui-warning-fill); }
   :is(.lui-steps-bars [data-state="failed"], .lui-steps > [data-state="failed"] > .lui-steps-mark) { --lui-c: var(--lui-danger-fill); }

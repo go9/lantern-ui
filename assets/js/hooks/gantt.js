@@ -3,6 +3,7 @@
 // length) on the chart, and CSS places the bars, so moving touches no bar.
 
 import { send } from "../lazy.js"
+import { relativeTime } from "./relative_time.js"
 import { LABEL_WIDTH, clamp, clock, ticksOf } from "../ticks.js"
 
 export { ticksOf }
@@ -37,9 +38,23 @@ export const LanternGantt = {
     this.draw()
   },
 
+  // What had the focus may be gone after the patch, such as the button that settled a row.
+  beforeUpdate() {
+    const row = this.el.ownerDocument.activeElement?.closest(".lui-gantt-row")
+    this.left = this.el.contains(row) && { id: row.id, open: "open" in row.dataset }
+  },
+
   updated() {
     this.read()
     this.draw()
+    const { left } = this
+    const { activeElement, body } = this.el.ownerDocument
+    if (!left || (activeElement && activeElement !== body)) return
+    const name = ".lui-gantt-title > :first-child"
+    const same = [...this.el.querySelectorAll(".lui-gantt-row")].find((row) => row.id === left.id)
+    const open = this.el.querySelector(`.lui-gantt-row[data-open] ${name}`)
+    const next = (!left.open && same?.querySelector(name)) || open || same?.querySelector(name)
+    next?.focus({ preventScroll: true })
   },
 
   destroyed() {
@@ -90,6 +105,10 @@ export const LanternGantt = {
     this.frame = requestAnimationFrame(step)
   },
 
+  range(hours) {
+    this.glide({ a: this.now - hours * HOUR, s: hours * HOUR * 1.04 })
+  },
+
   zoom(way) {
     if (way === "fit") this.glide({ a: -Infinity, s: Infinity })
     else this.glide(zoomWindow(this.view, way === "in" ? 0.6 : 1 / 0.6))
@@ -113,6 +132,9 @@ export const LanternGantt = {
 
   draw() {
     const { a, s } = this.view
+    // What a scroll bar takes from the rows, the axis gives up too.
+    const rows = this.el.querySelector(".lui-gantt-rows")
+    this.el.style.setProperty("--bar", `${rows ? rows.offsetWidth - rows.clientWidth : 0}px`)
     const width = this.axis.clientWidth
     const x = (at) => ((at - a) / s) * width
     const zone = new Date((this.epoch + a) * 1000).getTimezoneOffset() * 60
@@ -136,6 +158,18 @@ export const LanternGantt = {
     for (const button of this.el.querySelectorAll("[data-hours]")) {
       const range = button.dataset.hours * HOUR
       button.setAttribute("aria-pressed", String(Math.abs(s - range * 1.04) < range * 0.01 && a + s >= this.now))
+    }
+    const select = this.el.querySelector(".lui-gantt-range")
+    if (select) {
+      const hours = s / 1.04 / HOUR
+      const known = [...select.options].find((option) => Math.abs(option.value - hours) < hours * 0.01)
+      select.options[0].textContent = hours < 48 ? `${Math.max(1, Math.round(hours))}h` : `${Math.round(hours / 24)}d`
+      select.value = known ? known.value : "other"
+    }
+    for (const button of this.el.querySelectorAll("[data-last]")) {
+      const last = +button.dataset.last
+      button.hidden = last >= a
+      if (!button.hidden && !button.textContent) button.textContent = relativeTime(last - this.now, this.el.closest("[lang]")?.lang || "en", "narrow")
     }
     this.drawMap()
     this.el.querySelectorAll('[data-part="track"]').forEach((track) => this.mergePins(track, x, width))
@@ -189,16 +223,29 @@ export const LanternGantt = {
         e.stopPropagation()
         return
       }
-      const button = e.target.closest("[data-hours], [data-zoom], [data-zoom-to]")
+      const button = e.target.closest("[data-hours], [data-zoom], [data-zoom-to], [data-last]")
       if (!button) return
-      const { hours, zoom, zoomTo } = button.dataset
-      if (zoomTo) {
+      const { hours, zoom, zoomTo, last } = button.dataset
+      if (last) {
+        // The shortest of the ranges that reaches it.
+        const range = [6, 24, 168, 720].find((h) => h * HOUR * 0.95 > this.now - last)
+        if (range) this.range(range)
+        else this.zoom("fit")
+      } else if (zoomTo) {
         e.preventDefault()
         e.stopPropagation()
         this.glide({ a: zoomTo - this.view.s * 0.1, s: this.view.s * 0.2 })
-      } else if (hours) this.glide({ a: this.now - hours * HOUR, s: hours * HOUR * 1.04 })
+      } else if (hours) this.range(hours)
       else this.zoom(zoom)
     }, { capture: true })
+
+    // The buttons above as one menu, on a phone.
+    on("change", (e) => {
+      if (!e.target.matches(".lui-gantt-range")) return
+      e.stopPropagation()
+      if (+e.target.value) this.range(e.target.value)
+      else this.zoom(e.target.value)
+    })
 
     on("keydown", (e) => {
       if (e.key === "Escape" && this.told) {

@@ -30,7 +30,9 @@ widths without caller breakpoints.
 requires `label`; provide its metric through either the `value` attribute or
 inner slot content, as shown above. `description`, host heroicon `icon`, `href`,
 and `class` are optional. Cards without `href` render as non-interactive
-`div`s; cards with `href` render as links. Calculations, formatting, trends,
+`div`s; cards with `href` render as links, and cards with `on_click` as buttons. Readings that
+filter the list below them are a `variant="strip"`: always the same ones in the same order, with a
+quiet 0 when there is nothing. Calculations, formatting, trends,
 charts, and navigation state remain caller-owned.
 
 ## Skeleton placeholders

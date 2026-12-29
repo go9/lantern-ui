@@ -73,4 +73,21 @@ defmodule LanternUI.StatusGlyphTest do
     assert status("done", muted: true) =~ "data-muted"
     refute status("done", []) =~ "data-muted"
   end
+
+  test "claimed is open and dashed, and only for done and failed" do
+    for status <- ~w(done failed) do
+      assert status(status, []) =~ ~s(fill="currentColor")
+      claimed = status(status, claimed: true)
+      assert claimed =~ "data-claimed"
+      assert claimed =~ "stroke-dasharray"
+      refute claimed =~ "--lantern-surface"
+    end
+
+    refute status("todo", claimed: true) =~ "data-claimed"
+  end
+
+  test "skipped has a mark of its own" do
+    refute status("skipped", []) == status("todo", [])
+    assert status("skipped", []) =~ "<path"
+  end
 end

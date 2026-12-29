@@ -358,4 +358,93 @@ defmodule LanternUI.StatTest do
     assert doc |> Floki.find("#plain > .lui-dt-stat-more") |> Floki.text() =~ "On target"
     assert Floki.find(doc, "#link button, #link .lui-dt-stat-more") == []
   end
+
+  describe "a card that is pressed" do
+    test "on_click makes it a button that sends its label and says if it is chosen" do
+      html = fn pressed ->
+        render(
+          fn assigns ->
+            ~H"""
+            <Stat.stat_card label="Late" value={3} on_click="filter" pressed={@pressed} hint="Why" />
+            """
+          end,
+          %{pressed: pressed}
+        )
+        |> Floki.parse_fragment!()
+      end
+
+      button = html.(true)
+      assert Floki.attribute(button, "button", "type") == ["button"]
+      assert Floki.attribute(button, "button", "phx-click") == ["filter"]
+      assert Floki.attribute(button, "button", "phx-value-label") == ["Late"]
+      assert Floki.attribute(button, "button", "aria-pressed") == ["true"]
+      assert length(Floki.find(button, "button")) == 1, "no button in a button"
+      assert Floki.attribute(html.(false), "button", "aria-pressed") == ["false"]
+      assert Floki.attribute(html.(nil), "button", "aria-pressed") == []
+    end
+
+    test "a chosen link is the current one" do
+      html =
+        render(fn assigns ->
+          ~H|<Stat.stat_card label="Late" value={3} patch="/late" pressed />|
+        end)
+
+      assert Floki.parse_fragment!(html) |> Floki.attribute("a", "aria-current") == ["true"]
+    end
+  end
+
+  describe "a strip" do
+    defp strip do
+      render(fn assigns ->
+        ~H"""
+        <Stat.stat_grid variant="strip" id="s" aria-label="Readings">
+          <:stat label="Late" value={2} color="danger" />
+          <:stat label="Stuck" value={0} color="danger" />
+          <:stat label="None" value={0} color="danger" muted={false} />
+          <:stat label="Spent" value="$0" muted progress={40} navigate="/spend" />
+        </Stat.stat_grid>
+        """
+      end)
+      |> Floki.parse_fragment!()
+    end
+
+    test "is a named group, in which a 0 is quiet by itself" do
+      doc = strip()
+      assert Floki.attribute(doc, "#s", "role") == ["group"]
+      assert Floki.attribute(doc, "#s", "aria-label") == ["Readings"]
+      cards = Floki.find(doc, ".lui-dt-stat")
+
+      assert Enum.map(cards, &Floki.attribute(&1, "data-color")) == [
+               ["danger"],
+               [],
+               ["danger"],
+               []
+             ]
+
+      assert Enum.map(cards, &(Floki.attribute(&1, "data-muted") != [])) == [
+               false,
+               true,
+               false,
+               true
+             ]
+    end
+
+    test "progress is a short bar that screen readers do not hear" do
+      assert [bar] = strip() |> Floki.find(".lui-dt-stat-bar")
+      assert Floki.attribute(bar, "aria-hidden") == ["true"]
+      assert Floki.raw_html(bar) =~ "40"
+    end
+
+    test "a 0 in ordinary cards keeps its color" do
+      html =
+        render(fn assigns ->
+          ~H"""
+          <Stat.stat_grid><:stat label="Late" value={0} color="danger" /></Stat.stat_grid>
+          """
+        end)
+
+      assert html =~ ~s(data-color="danger")
+      refute html =~ "data-muted"
+    end
+  end
 end

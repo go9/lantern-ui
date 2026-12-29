@@ -180,4 +180,100 @@ defmodule LanternUI.GanttTest do
     assert Floki.find(doc, ".lui-gantt-map b") == []
     assert length(Floki.find(doc, "li.lui-gantt-row[aria-hidden=true] .lui-gantt-track")) == 4
   end
+
+  describe "a row that holds a decision" do
+    defp decision(assigns) do
+      assigns =
+        Map.merge(
+          %{now: @now, from: DateTime.add(@now, -48, :hour), bars: [], __changed__: nil},
+          assigns
+        )
+
+      ~H"""
+      <.gantt_row
+        from={@from}
+        id="r"
+        title="Import"
+        href="/r"
+        on_open="open"
+        phx-target="#me"
+        earlier_label={assigns[:earlier]}
+        bars={@bars}
+      >
+        <:leading>mark</:leading>
+        <:note>Orders</:note>
+        <:status>May it start?</:status>
+        <:content :if={@open?}>It changes prices.</:content>
+        <:actions><.button>Start</.button></:actions>
+      </.gantt_row>
+      """
+      |> rendered_to_string()
+      |> Floki.parse_fragment!()
+    end
+
+    test "closed: the name is a button that opens it, and its button is beside the name" do
+      doc = decision(%{open?: false})
+      name = ".lui-gantt-title > button"
+      assert all(doc, name, "phx-click") == ["open"]
+      assert all(doc, name, "phx-value-id") == ["r"]
+      assert all(doc, name, "phx-target") == ["#me"]
+      assert all(doc, name, "aria-expanded") == ["false"]
+      assert all(doc, "li", "data-open") == []
+      assert Floki.text(doc) =~ "Orders"
+      assert [_] = Floki.find(doc, ".lui-gantt-head > .lui-gantt-actions .lui-btn")
+      assert [_] = Floki.find(doc, ".lui-gantt-track")
+    end
+
+    test "open: the name leads to its page, the button is below the question, and it is wide" do
+      doc = decision(%{open?: true})
+      assert all(doc, ".lui-gantt-title > a", "href") == ["/r"]
+      assert [_] = Floki.find(doc, "li[data-open][data-wide]")
+
+      assert [_] =
+               Floki.find(
+                 doc,
+                 ".lui-gantt-name > .lui-gantt-content ~ .lui-gantt-actions .lui-btn"
+               )
+
+      assert length(Floki.find(doc, ".lui-gantt-actions")) == 1
+      assert Floki.find(doc, ".lui-gantt-track") == []
+    end
+
+    test "an open row with bars keeps its time" do
+      doc = decision(%{open?: true, bars: [%{from: @now, to: nil}]})
+      assert [_] = Floki.find(doc, "li[data-open] .lui-gantt-track .lui-gantt-bar")
+      assert all(doc, "li", "data-wide") == []
+    end
+
+    test "a row whose bars all ended has a hidden way back to the last of them" do
+      at = &DateTime.add(@now, &1, :hour)
+      ended = [%{from: at.(-40), to: at.(-38)}, %{from: at.(-47), to: at.(-46)}]
+      doc = decision(%{open?: false, bars: ended, earlier: "Show run"})
+      assert all(doc, ".lui-gantt-ago", "data-last") == ["#{10 * 3600}"]
+      assert all(doc, ".lui-gantt-ago", "hidden") == ["hidden"]
+      assert Floki.text(doc) =~ "Show run"
+
+      goes_on = [%{from: at.(-1), to: nil} | ended]
+      assert decision(%{open?: false, bars: goes_on}) |> Floki.find(".lui-gantt-ago") == []
+    end
+  end
+
+  test "a heading with `open` is a button that folds; without it, words" do
+    assigns = %{}
+
+    doc =
+      ~H"""
+      <.gantt_heading id="done" open={false} on_toggle="fold" phx-target="#me">Done</.gantt_heading>
+      <.gantt_heading>Later</.gantt_heading>
+      """
+      |> rendered_to_string()
+      |> Floki.parse_fragment!()
+
+    assert all(doc, "#done > button", "aria-expanded") == ["false"]
+    assert all(doc, "#done > button", "phx-click") == ["fold"]
+    assert all(doc, "#done > button", "phx-value-id") == ["done"]
+    assert all(doc, "#done > button", "phx-target") == ["#me"]
+    assert length(Floki.find(doc, "button")) == 1
+    assert doc |> Floki.text() |> String.split() == ~w(Done Later)
+  end
 end
