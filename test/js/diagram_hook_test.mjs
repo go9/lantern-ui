@@ -54,6 +54,19 @@ test("draws the text as an image of its own size, never as markup in the page", 
   assert.match(svg, / height="120"/)
 })
 
+test("prose pies fit the column and use the theme's slice and label colours", async () => {
+  mount(async () => SVG(), 'pie\n"A" : 4')
+  ctx.el.parentElement.classList.add("lui-prose")
+  ctx.el.style.setProperty("--lantern-pie-1", "#abcdef")
+  ctx.el.style.setProperty("--lantern-pie-label", "#123456")
+  const { pie } = themeOf(ctx.el)
+  assert.equal(pie.pie1, "#abcdef")
+  assert.equal(pie.pieSectionTextColor, "#123456")
+  assert.equal(pie.pieStrokeColor, "#ffffff")
+  await settle()
+  assert.ok(ctx.el.querySelector("img").hasAttribute("data-fit"))
+})
+
 test("shows the code when there is no renderer, it fails, it gives no SVG, or it is too slow", async () => {
   for (const render of [null, async () => Promise.reject(new Error("Parse error")), async () => "<div>not svg</div>", async () => 42]) {
     mount(render)

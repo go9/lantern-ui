@@ -249,7 +249,11 @@ fieldset:disabled :is(.lui-btn, .lui-input-wrap, .lui-segmented-item, .lui-check
 /* diagram/1: a box of its aspect ratio, there before the picture. The hook adds the image when it
    can be seen; until then, and when it cannot draw, the text shows as code. */
 .lui-diagram { display: grid; aspect-ratio: var(--lui-diagram-aspect, 16 / 9); overflow: hidden; background: var(--lantern-surface);
-  border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius-md); }
+  border-radius: var(--lantern-radius-md); }
+.lui-prose .lui-diagram { aspect-ratio: auto; }
+.lui-prose .lui-diagram > [data-part="picture"] { max-height: 24rem; }
+.lui-prose .lui-diagram pre { position: static; max-height: 24rem; }
+.lui-prose .lui-diagram img[data-fit] { max-height: 14rem; }
 .lui-diagram > * { grid-area: 1 / 1; min-width: 0; min-height: 0; position: relative; }
 .lui-diagram > [data-part="picture"]:empty,
 .lui-diagram > [data-part="picture"]:not(:empty) + [data-part="source"] { display: none; }
@@ -5010,7 +5014,7 @@ div.lui-list-fold { position: relative; }
 .lui-time-series-chart__zero { stroke: var(--lantern-border-strong); }
 .lui-time-series-chart__reference, .lui-time-series-chart__annotation { stroke: var(--lantern-fg-muted); }
 .lui-time-series-chart__reference, .lui-time-series-chart__annotation, .lui-time-series-chart__comparison { stroke-dasharray: 5 4; }
-.lui-time-series-chart__line { fill: none; stroke: var(--lui-series-color); stroke-width: 2; stroke-linejoin: round; }
+.lui-time-series-chart__line { fill: none; stroke: var(--lui-series-color); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
 [data-type="area"] .lui-time-series-chart__series .lui-time-series-chart__line { fill: var(--lui-series-color); fill-opacity: .15; }
 .lui-time-series-chart__area, .lui-time-series-chart__bar, .lui-time-series-chart__point { fill: var(--lui-series-color); }
 .lui-time-series-chart__bar { --thick: min(var(--lui-chart-band) * .76 / var(--lui-chart-bars), 3rem); --from: calc(var(--at) + (var(--lui-chart-bar, 0) + .04 - var(--lui-chart-bars) / 2) * var(--thick)); }
@@ -5046,7 +5050,9 @@ div.lui-list-fold { position: relative; }
 .lui-chart-card { gap: var(--lantern-space-md); overflow-wrap: anywhere; padding: var(--lantern-space-lg); }
 .lui-chart-card__header, .lui-chart-card__actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--lantern-space-sm); }
 .lui-chart-card .lui-chart-card__title > * { margin: 0; font: inherit; }
-.lui-chart-card__title, .lui-chart-card__footer { color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm); }
+.lui-chart-card__title { color: var(--lantern-fg); font-size: var(--lantern-text); font-weight: var(--lui-weight-strong, 600); }
+.lui-chart-card__footer { color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm); }
+.lui-prose .lui-chart-card { box-shadow: none; border: 0; padding-inline: 0; background: transparent; }
 .lui-chart-card__value { font-size: 1.5rem; font-weight: var(--lui-weight-strong, 600); }
 
 /* Media tile */
@@ -6077,6 +6083,20 @@ tr > .lui-td-truncate:is(:has(~ .lui-td-truncate:not([data-hidden])), .lui-td-tr
 .lui-prose ol[data-steps] > li:not(:last-child)::after { content: ""; position: absolute; inset-block: 2.15em -1.15em; inset-inline-start: 1em; border-inline-start: 1px solid var(--lantern-border-strong, var(--lantern-border)); }
 .lui-prose > :first-child { margin-top: 0; }
 .lui-prose > :last-child { margin-bottom: 0; }
+.lui-prose-code, .lui-prose-table { box-sizing: border-box; min-width: 0; max-width: 100%; margin: 1em 0; border: 1px solid var(--lantern-border); border-radius: var(--lantern-radius); }
+.lui-prose-code { overflow: hidden; background: var(--lantern-surface-sunken); }
+.lui-prose-code > figcaption { display: flex; align-items: center; justify-content: space-between; gap: var(--lantern-space-md); padding: .25rem .5rem .25rem .75rem; color: var(--lantern-fg-muted); font-size: var(--lantern-text-sm); border-bottom: 1px solid var(--lantern-border); }
+.lui-prose-code > figcaption > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.lui-prose-code-body > pre { margin: 0; padding: .75rem; overflow-x: auto; border-radius: 0; font-family: var(--lantern-font-mono); }
+.lui-prose-code-body > .lui-diff { border: 0; border-radius: 0; }
+.lui-prose-table { width: fit-content; overflow-x: auto; }
+.lui-prose-table > table { display: table; max-width: none; margin: 0; border-collapse: collapse; }
+.lui-prose-table :is(th, td) { padding: .45rem .7rem; border: 0; border-bottom: 1px solid var(--lantern-border); text-align: start; overflow-wrap: normal; }
+.lui-prose-table th { background: var(--lantern-surface-sunken); white-space: nowrap; }
+.lui-prose-table tbody:last-child tr:last-child > * { border-bottom: 0; }
+.lui-prose-table [align="right"] { text-align: right; }
+.lui-prose-table [align="center"] { text-align: center; }
+.lui-prose-table:focus-visible, .lui-prose-code-body > pre:focus-visible { outline: 2px solid var(--lantern-ring); outline-offset: -2px; }
 
 /* ── Toc: the headings beside the text, or in one closed row above it ── */
 .lui-toc { container: lui-toc / inline-size; min-width: 0; }

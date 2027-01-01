@@ -4,6 +4,8 @@
 export const TIME_LIMIT = 10000
 
 const TOKENS = { surface: "surface", fg: "fg", fgMuted: "fg-muted", border: "border", accent: "accent", accentSoft: "accent-soft", accentFg: "accent-fg" }
+const PIE = { pieSectionTextColor: "pie-label" }
+for (let i = 1; i <= 12; i++) PIE[`pie${i}`] = `pie-${i}`
 
 let canvas
 
@@ -20,7 +22,9 @@ export function themeOf(el) {
   const probe = document.createElement("span")
   probe.hidden = true
   el.append(probe)
-  for (const [key, token] of Object.entries(TOKENS)) {
+  const pie = {}
+  for (const [key, token] of Object.entries({ ...TOKENS, ...PIE })) {
+    const target = key in PIE ? pie : colors
     probe.style.color = ""
     probe.style.color = `var(--lantern-${token})`
     const raw = style.getPropertyValue(`--lantern-${token}`).trim()
@@ -28,7 +32,7 @@ export function themeOf(el) {
     // A DOM without CSS colours (jsdom) leaves `var()` unresolved: then the token as written.
     const value = computed && !computed.includes("var(") ? computed : raw
     if (!ctx) {
-      colors[key] = value
+      target[key] = value
       continue
     }
     ctx.fillStyle = colors.surface ?? "#fff"
@@ -37,11 +41,16 @@ export function themeOf(el) {
     ctx.fillRect(0, 0, 1, 1)
     const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data
     if (key === "surface") rgb = [r, g, b]
-    colors[key] = `#${[r, g, b].map((n) => n.toString(16).padStart(2, "0")).join("")}`
+    target[key] = `#${[r, g, b].map((n) => n.toString(16).padStart(2, "0")).join("")}`
   }
   probe.remove()
   const dark = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255 < 0.5
-  return { colors, dark, font: style.fontFamily }
+  Object.assign(pie, {
+    pieTitleTextColor: colors.fg, pieLegendTextColor: colors.fg,
+    pieStrokeColor: colors.surface, pieOuterStrokeColor: colors.border,
+    pieOpacity: "1", pieSectionTextSize: "24px", pieLegendTextSize: "22px"
+  })
+  return { colors, pie, dark, font: style.fontFamily }
 }
 
 // The SVG with the size of its viewBox, as a `blob:` address, or null when it is not an SVG.
@@ -115,17 +124,19 @@ export const LanternDiagram = {
       clearTimeout(timer)
     }
     if (this.gone || run !== this.runs) return image && URL.revokeObjectURL(image.url)
-    this.show(image)
+    this.show(image, source)
   },
 
   // Puts in the new picture, or none, which shows the code.
-  show(image) {
+  show(image, source) {
     const old = this.img()
     if (old) URL.revokeObjectURL(old.src)
     if (!image) return old?.remove()
     const { img, width, height } = image
     img.alt = this.label()
-    if (width > 0 && height > 0) {
+    if (/^\s*pie\b/i.test(source) && this.el.closest(".lui-prose")) {
+      img.dataset.fit = ""
+    } else if (width > 0 && height > 0) {
       img.style.minWidth = `${width * MIN_SCALE}px`
       img.style.minHeight = `${height * MIN_SCALE}px`
     }

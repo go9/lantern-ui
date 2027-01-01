@@ -430,7 +430,7 @@ msgstr ""
 msgid "Close search"
 msgstr ""
 
-#: agent/code_block.ex
+#: agent/code_block.ex components/prose.ex
 msgid "Code"
 msgstr ""
 
@@ -514,7 +514,7 @@ msgstr ""
 msgid "Copied"
 msgstr ""
 
-#: agent/code_block.ex agent/streaming_text.ex components/copy_button.ex components/log_view.ex components/secret_dialog.ex
+#: agent/code_block.ex agent/streaming_text.ex components/copy_button.ex components/log_view.ex components/prose.ex components/secret_dialog.ex
 msgid "Copy"
 msgstr ""
 
@@ -1464,7 +1464,7 @@ msgstr ""
 msgid "Tab to complete"
 msgstr ""
 
-#: components/data_table.ex
+#: components/data_table.ex components/prose.ex
 msgid "Table"
 msgstr ""
 

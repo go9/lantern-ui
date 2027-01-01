@@ -91,6 +91,7 @@ defmodule LanternUI.ARIAConformanceTest do
   alias LanternUI.Components.Popover
   alias LanternUI.Components.PriceCell
   alias LanternUI.Components.Progress
+  alias LanternUI.Components.Prose
   alias LanternUI.Components.Radio
   alias LanternUI.Components.SecretDialog
   alias LanternUI.Components.Select
@@ -142,6 +143,24 @@ defmodule LanternUI.ARIAConformanceTest do
   @hook_owned ["aria-expanded"]
 
   describe "conformant today (regression guard)" do
+    test "prose code and scrolling table" do
+      render(fn assigns ->
+        ~H"""
+        <Prose.prose_code code="hello" />
+        <Prose.prose_table>
+          <table>
+            <tbody>
+              <tr>
+                <td>1</td>
+              </tr>
+            </tbody>
+          </table>
+        </Prose.prose_table>
+        """
+      end)
+      |> assert_conformant()
+    end
+
     test "loading_state: a status, and a clock that is hidden" do
       render(fn assigns ->
         ~H"""
