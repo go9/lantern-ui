@@ -241,6 +241,7 @@ defmodule LanternUI.Agent.PromptBar do
       <.uploads id={@id} upload={@upload} error={@error} on_remove={@on_remove} />
       <p id={"#{@id}-note"} class="lui-agent-prompt-note" data-part="note" hidden></p>
       <div
+        id={"#{@id}-row"}
         class="lui-agent-prompt-row"
         data-wide={@size == "lg"}
         style={"--rows: #{@max_rows || 5}"}
@@ -374,7 +375,7 @@ defmodule LanternUI.Agent.PromptBar do
     assigns = assign(assigns, :files, Enum.reject(entries, & &1.cancelled?))
 
     ~H"""
-    <div :if={@files != []} class="lui-agent-prompt-files">
+    <div :if={@files != []} id={"#{@id}-files"} class="lui-agent-prompt-files">
       <.prompt_file
         :for={entry <- @files}
         id={"#{@id}-file-#{entry.ref}"}
