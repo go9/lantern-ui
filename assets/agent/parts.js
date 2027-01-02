@@ -42,11 +42,14 @@ export const onEscape = (el, close) => {
 
 // Keeps the height of `content` in `--lui-agent-height` on `el`, so that CSS can animate to it.
 // Returns a function that stops it.
-export const trackHeight = (el, content) => {
-  const measure = () => el.style.setProperty("--lui-agent-height", `${content.offsetHeight}px`)
+export const trackHeight = (el, content, { immediate = true } = {}) => {
+  const measure = (entries) => {
+    const height = entries?.[0].borderBoxSize?.[0]?.blockSize ?? content.offsetHeight
+    el.style.setProperty("--lui-agent-height", `${height}px`)
+  }
   const observer = new ResizeObserver(measure)
-  observer.observe(content)
-  measure()
+  observer.observe(content, { box: "border-box" })
+  if (immediate) measure()
   return () => observer.disconnect()
 }
 
@@ -118,7 +121,7 @@ export const LanternAgentTimer = {
 
 export const LanternAgentHeight = {
   mounted() {
-    this.stop = trackHeight(this.el, this.el.firstElementChild)
+    this.stop = trackHeight(this.el, this.el.firstElementChild, { immediate: false })
   },
   destroyed() {
     this.stop?.()
