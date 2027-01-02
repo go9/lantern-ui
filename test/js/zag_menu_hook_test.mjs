@@ -251,6 +251,31 @@ test("dropdown: Home, End, the arrows, a letter and Enter", async () => {
   assert.equal(clicks, 1)
 })
 
+test("dropdown: checks every item's visibility before writing item attributes", async () => {
+  const ctx = mountDropdown(dropdownFixture())
+  await sleep()
+  const menu = ctx.component()
+  const items = menu.items()
+  const read = globalThis.getComputedStyle
+  const seen = new Set()
+  globalThis.getComputedStyle = (el, ...rest) => {
+    if (items.includes(el)) seen.add(el)
+    return read(el, ...rest)
+  }
+  const spread = menu.spreadProps
+  menu.spreadProps = function (item, props) {
+    assert.equal(seen.size, items.length)
+    return spread.call(this, item, props)
+  }
+  try {
+    menu.applyItemProps()
+    assert.equal(seen.size, 3)
+  } finally {
+    globalThis.getComputedStyle = read
+    menu.spreadProps = spread
+  }
+})
+
 test("dropdown: the arrows skip an item that is hidden", async () => {
   const html = dropdownFixture().replace('tabindex="-1">Download', 'tabindex="-1" style="display: none">Download')
   const ctx = mountDropdown(html)
