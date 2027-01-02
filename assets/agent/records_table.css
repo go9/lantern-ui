@@ -149,9 +149,9 @@ label + :is(.lui-agent-records-head, .lui-popover) .lui-agent-records-head, labe
 }
 .lui-agent-records th > div > label { display: grid; place-items: center; cursor: pointer; }
 .lui-agent-records thead th > div > label { position: relative; z-index: 1; margin-inline-start: 0.375rem; }
-.lui-agent-records tbody th > div > label { position: absolute; opacity: 0; }
-.lui-agent-records tbody tr:is(:hover, :focus-within, :has(th > div > label > input:checked)) th > div > label { opacity: 1; }
-.lui-agent-records tbody tr:is(:hover, :focus-within, :has(th > div > label > input:checked)) th > div:has(> label)::before { visibility: hidden; }
+.lui-agent-records tbody th > div > label { position: absolute; opacity: var(--lui-record-select, 0); }
+.lui-agent-records tbody tr:is(:hover, :focus-within, :has(th > div > label > input:checked)) { --lui-record-number: hidden; --lui-record-select: 1; }
+.lui-agent-records tbody th > div:has(> label)::before { visibility: var(--lui-record-number, inherit); }
 .lui-agent-records th > div > label > input {
   appearance: none;
   display: grid;

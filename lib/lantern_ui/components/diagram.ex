@@ -14,7 +14,7 @@ defmodule LanternUI.Components.Diagram do
       // assets/js/app.js
       import LanternHooks, { setDiagramRenderer } from "../../deps/lantern_ui/priv/static/lantern_ui_hooks.js"
 
-      setDiagramRenderer(async (source, { colors, dark, font, id }) => {
+      setDiagramRenderer(async (source, { colors, pie, dark, font, id }) => {
         const { default: mermaid } = await import("mermaid")
         mermaid.initialize({
           startOnLoad: false,
@@ -25,13 +25,14 @@ defmodule LanternUI.Components.Diagram do
           darkMode: dark,
           fontFamily: font,
           themeVariables: {
+            ...pie,
             background: colors.surface,
             primaryColor: colors.accentSoft,
             primaryBorderColor: colors.accent,
             primaryTextColor: colors.fg,
             secondaryColor: colors.surface,
             tertiaryColor: colors.surface,
-            lineColor: colors.fgMuted,
+            lineColor: colors.fg,
             textColor: colors.fg,
             actorBkg: colors.accentSoft,
             actorBorder: colors.accent,
@@ -59,6 +60,10 @@ defmodule LanternUI.Components.Diagram do
   Keep the `import("mermaid")` inside the function, so pages without a diagram do not load it.
   These variables cover flow, sequence, class, state and ER diagrams in light and dark; a
   variable left out takes a colour Mermaid works out, which can be light on a dark page.
+  `pie` gives Mermaid the slice colors (`--lantern-pie-1` through `--lantern-pie-12`),
+  percentage color (`--lantern-pie-label`), outlines and text colors. In `prose/1` a
+  diagram starting with `pie` fits the column rather than scrolling.
+
   `colors` has `surface`, `fg`, `fgMuted`, `border`, `accent`, `accentSoft` and `accentFg` as
   `#rrggbb`, and `dark` is true on a dark surface. When the theme changes, Lantern calls the
   function again.

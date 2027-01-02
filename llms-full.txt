@@ -3373,6 +3373,28 @@ Put the HTML inside:
 Slots:
 - `:inner_block` (required) — The HTML.
 
+#### `prose_code/1`
+
+A code example with a language and a button that copies the original text.
+
+- `class` (:any) — Extra classes.
+- `code` (:string, required) — Original text for display and copying.
+- `id` (:string) — Element id.
+- `language` (:string) — Name above the example.
+- `rest` (:global) — HTML attributes.
+Slots:
+- `:inner_block` — A highlighted pre or a diff in place of the plain code.
+
+#### `prose_table/1`
+
+A table in running text.
+
+- `class` (:any) — Extra classes.
+- `label` (:string) — Accessible name for the scroll region.
+- `rest` (:global) — HTML attributes.
+Slots:
+- `:inner_block` (required) — A complete HTML table.
+
 ### LanternUI.Components.Radio
 
 One choice out of a few, as a list, as cards or as pictures.

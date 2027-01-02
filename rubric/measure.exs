@@ -159,6 +159,8 @@ defmodule Rubric.Measure do
       {"selection_bar", 0, count: %{page: 2}},
       {"status_dot", 0, text: %{n: "two"}},
       {"prose", 0, body: %{n: "two"}},
+      {"prose code", 0, code: %{n: "two"}},
+      {"prose table", 0, body: %{n: "two"}},
       {"info_tip", 0, body: %{n: "two"}},
       {"secret_dialog", 0, body: %{n: "two"}},
       {"secret_dialog inline_secret", 0, body: %{n: "two"}},
@@ -1015,6 +1017,16 @@ defmodule Rubric.Measure do
   end
 
   defp html("status_dot", assigns), do: ~H|<.status_dot color="success">{@n}</.status_dot>|
+  defp html("prose code", assigns), do: ~H|<.prose_code id="pc" code={@n} />|
+  defp html("prose table", assigns), do: ~H|<.prose_table>
+  <table>
+    <tbody>
+      <tr>
+        <td>{@n}</td>
+      </tr>
+    </tbody>
+  </table>
+</.prose_table>|
   defp html("prose", assigns), do: ~H|<.prose>
   <p>{@n}</p>
 </.prose>|

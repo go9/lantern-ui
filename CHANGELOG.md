@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [0.13.0] - Unreleased
 
+`prose_code` copies the original text of plain, highlighted and diff examples.
+`prose_table` frames a scrollable HTML table. Charts have stronger lines and
+titles, and diagrams in prose fit the text, with pie colors from the theme.
+
 On Hex, 0.13.0 follows 0.10.0. The sections 0.10.1, 0.11.0 and 0.12.0 below were never published.
 
 ### Added

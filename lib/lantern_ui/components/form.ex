@@ -127,7 +127,7 @@ defmodule LanternUI.Components.Form do
     ~H"""
     <div class={Class.merge(["lui-form-status", @class])} role="status" {@rest}>
       <.error :if={@error} role="alert">{@error}</.error>
-      <span :if={@saved && !@error}>
+      <span :if={@saved && !@error} class="lui-form-saved">
         <LanternUI.Components.Icon.icon name="check" /> {if is_binary(@saved),
           do: @saved,
           else: Shared.translate("Saved")}

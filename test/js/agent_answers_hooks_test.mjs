@@ -179,6 +179,25 @@ test("types what arrives word by word, inside the server's elements", () => {
   h.unmount()
 })
 
+test("an answer types around chart and diagram hooks without touching their live contents", () => {
+  const h = answer("<p>Start</p>")
+  const visuals = `<div phx-hook="ChartInteraction"><svg><text>Orders per day</text></svg></div>` +
+    `<table><tr><td>First row</td></tr></table>` +
+    `<div phx-hook="LanternDiagram"><pre>flowchart LR\nA --> B</pre></div>`
+  h.patch(`<p>Start with this</p>${visuals}<pre>more code here</pre>`)
+  assert.ok(h.el.hasAttribute("data-typing"))
+  const [chart, diagram] = h.body.querySelectorAll("[phx-hook]")
+  assert.equal(diagram.textContent, "flowchart LR\nA --> B")
+  chart.append("tooltip")
+  diagram.append("picture")
+  pass(1000)
+  assert.equal(chart.textContent, "Orders per daytooltip")
+  assert.equal(diagram.textContent, "flowchart LR\nA --> Bpicture")
+  assert.equal(h.body.querySelector("[phx-hook] [data-ahead]"), null)
+  assert.ok(h.seen().endsWith("more code here"))
+  h.unmount()
+})
+
 test("the caret waits behind the last word while more may come", () => {
   const h = answer("<p>One</p>")
   h.patch("<p>One two</p>")

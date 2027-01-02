@@ -35,6 +35,19 @@
  */
 
 :root {
+  --lantern-pie-1: #f5a785;
+  --lantern-pie-2: #6fc9b4;
+  --lantern-pie-3: #aab6f9;
+  --lantern-pie-4: #ecc678;
+  --lantern-pie-5: #c6a0dd;
+  --lantern-pie-6: #8cd0f0;
+  --lantern-pie-7: #ed9fb4;
+  --lantern-pie-8: #aad18a;
+  --lantern-pie-9: #a2bbdb;
+  --lantern-pie-10: #d9b58c;
+  --lantern-pie-11: #d2b9ea;
+  --lantern-pie-12: #a6d8d7;
+  --lantern-pie-label: #20242c;
   color-scheme: light; /* scrollbars and native controls */
 
   /* ── Palette: the default values, once. The chains below pick a side; the

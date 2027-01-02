@@ -54,6 +54,19 @@ test("draws the text as an image of its own size, never as markup in the page", 
   assert.match(svg, / height="120"/)
 })
 
+test("prose pies fit the column and use the theme's slice and label colours", async () => {
+  mount(async () => SVG(), 'pie\n"A" : 4')
+  ctx.el.parentElement.classList.add("lui-prose")
+  ctx.el.style.setProperty("--lantern-pie-1", "#abcdef")
+  ctx.el.style.setProperty("--lantern-pie-label", "#123456")
+  const { pie } = themeOf(ctx.el)
+  assert.equal(pie.pie1, "#abcdef")
+  assert.equal(pie.pieSectionTextColor, "#123456")
+  assert.equal(pie.pieStrokeColor, "#ffffff")
+  await settle()
+  assert.ok(ctx.el.querySelector("img").hasAttribute("data-fit"))
+})
+
 test("shows the code when there is no renderer, it fails, it gives no SVG, or it is too slow", async () => {
   for (const render of [null, async () => Promise.reject(new Error("Parse error")), async () => "<div>not svg</div>", async () => 42]) {
     mount(render)
@@ -88,6 +101,27 @@ test("a patch with other text draws again; the same text keeps the picture and a
   const img = ctx.el.querySelector("img")
   assert.match(await (await fetch(img.src)).text(), /new/)
   assert.equal(img.alt, "Payment")
+})
+
+test("a stored answer replacing the live one keeps its decoded picture under a new id", async () => {
+  let draws = 0
+  const render = async () => { draws++; return SVG() }
+  const hook = { ...LanternDiagram, renderer: () => render }
+  ctx = mountHook(hook, fixture("pie"))
+  await settle()
+  const picture = ctx.el.querySelector("img")
+  ctx.hook.destroyed()
+  ctx.el.outerHTML = fixture("pie", "Stored answer").replace('id="d"', 'id="saved"')
+  const saved = { ...hook, el: ctx.document.querySelector("#saved") }
+  saved.mounted()
+  assert.equal(saved.img(), picture)
+  assert.equal(saved.img().alt, "Stored answer")
+  assert.equal(draws, 1)
+  await new Promise((resolve) => setTimeout(resolve, 10))
+  assert.ok((await fetch(picture.src)).ok)
+  saved.destroyed()
+  await new Promise((resolve) => setTimeout(resolve, 10))
+  await assert.rejects(fetch(picture.src))
 })
 
 test("draws again in the colours of a new theme, and not after it is gone", async () => {
@@ -169,6 +203,25 @@ test("does not shrink below three quarters, and can be scrolled by keyboard when
   picture.scrollLeft = 180
   picture.dispatchEvent(new ctx.window.Event("scroll"))
   assert.equal(img.dataset.more, "left")
+})
+
+test("matching diagrams share one colour probe until a theme input changes", () => {
+  mount(async () => SVG())
+  const second = ctx.el.cloneNode(true)
+  ctx.document.body.append(second)
+  const probe = mock.method(second, "append")
+  const first = themeOf(ctx.el)
+  assert.deepEqual(themeOf(second), first)
+  assert.equal(probe.mock.callCount(), 0)
+  second.style.colorScheme = "dark"
+  themeOf(second)
+  assert.equal(probe.mock.callCount(), 1)
+  second.style.setProperty("--lantern-pie-2", "#abcdef")
+  assert.equal(themeOf(second).pie.pie2, "#abcdef")
+  assert.equal(probe.mock.callCount(), 2)
+  second.style.fontFamily = "serif"
+  assert.equal(themeOf(second).font, "serif")
+  assert.equal(probe.mock.callCount(), 3)
 })
 
 test("a theme written with light-dark() reaches the renderer as the colour the browser computes", () => {

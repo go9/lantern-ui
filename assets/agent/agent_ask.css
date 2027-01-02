@@ -20,10 +20,10 @@
 @container (min-width: 25.01rem) {
   .lui-agent-ask[data-type="text"] > .lui-agent-ask-main:has(> .lui-agent-ask-answer:not([hidden]) > :only-child) {
     flex-flow: row wrap; align-items: center; column-gap: 0.5rem;
-    & > * { flex: 1 0 100%; }
+    & > :is(.lui-agent-ask-heading, .lui-error) { flex: 1 0 100%; }
     & > .lui-agent-ask-answer { flex: 1 1 12rem; }
     & > .lui-agent-ask-foot { flex: none; margin: 0; }
-    & > [role="alert"] { order: 1; }
+    & > .lui-error { order: 1; }
   }
 }
 

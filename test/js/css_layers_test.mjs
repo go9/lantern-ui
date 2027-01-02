@@ -13,6 +13,7 @@ for (const file of ["lantern_ui.css", "lantern_ui_theme.css", "lantern_ui_agent.
     const css = readFileSync(new URL(`../../priv/static/${file}`, import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "")
     const around = []
     const outside = []
+    const broad = []
     // Tailwind 3 drops what is in this layer when none of its classes is in use or in the safelist.
     const dropped = []
     let start = 0
@@ -24,6 +25,8 @@ for (const file of ["lantern_ui.css", "lantern_ui_theme.css", "lantern_ui_agent.
       }
       if (css[i] !== "{") continue
       const head = css.slice(start, i).trim()
+      const selector = [...around, head].join(" ")
+      if (/:has\(.*[ >](?:\*|:(?:first-child|last-child)|:not\([^()]*\))(?::not\([^()]*\))?$/.test(selector)) broad.push(head)
       if (/\.lui-/.test(head) && !around.includes("@layer components")) outside.push(head.slice(0, 80))
       const classes = [...head.matchAll(/\.([a-z][\w-]*)/gi)].map(([, name]) => name)
       if (around.includes("@layer components") && !head.startsWith("@") && classes.length && !classes.some((name) => SAFELIST.test(name))) dropped.push(head)
@@ -32,6 +35,7 @@ for (const file of ["lantern_ui.css", "lantern_ui_theme.css", "lantern_ui_agent.
     }
     assert.equal(around.length, 0)
     assert.deepEqual(outside, [])
+    assert.deepEqual(broad, [], "Give children under :has() a class to avoid page-wide restyles")
     // Those three are for the pages of an app, which use them by name.
     assert.deepEqual(dropped.filter((head) => !/^\.text-(meta|caption|mono-meta)$/.test(head)), [])
   })

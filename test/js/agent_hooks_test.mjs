@@ -165,6 +165,22 @@ test("LanternAgentHeight follows the height of its content until it is destroyed
   assert.equal(watching, null)
 })
 
+test("folded steps use the first observer size without forcing layout at mount", () => {
+  let measure
+  globalThis.ResizeObserver = class {
+    constructor(fn) { measure = fn }
+    observe(content) {
+      Object.defineProperty(content, "offsetHeight", { get: () => assert.fail("forced layout") })
+    }
+    disconnect() {}
+  }
+  const h = mountHook(LanternAgentHeight, `<div data-open="false"><div>Steps</div></div>`)
+  assert.equal(h.el.style.getPropertyValue("--lui-agent-height"), "")
+  measure([{ borderBoxSize: [{ blockSize: 48 }] }])
+  assert.equal(h.el.style.getPropertyValue("--lui-agent-height"), "48px")
+  h.unmount()
+})
+
 test("LanternAgentGlide follows pointer and focus, and goes back to the active row", () => {
   let resized
   let watching = false

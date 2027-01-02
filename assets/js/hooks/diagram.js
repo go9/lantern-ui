@@ -4,8 +4,13 @@
 export const TIME_LIMIT = 10000
 
 const TOKENS = { surface: "surface", fg: "fg", fgMuted: "fg-muted", border: "border", accent: "accent", accentSoft: "accent-soft", accentFg: "accent-fg" }
+const PIE = { pieSectionTextColor: "pie-label" }
+for (let i = 1; i <= 12; i++) PIE[`pie${i}`] = `pie-${i}`
+const tokens = Object.entries({ ...TOKENS, ...PIE })
+const themes = new Map()
 
 let canvas
+const retiring = new Set()
 
 // Each token as `#rrggbb` over the surface, as renderers such as Mermaid only read hex or rgb.
 // A token is read as the colour the browser computes for it, so `light-dark()` and `var()` in a
@@ -13,6 +18,12 @@ let canvas
 // (no browser) the values stay as CSS gives them.
 export function themeOf(el) {
   const style = getComputedStyle(el)
+  const values = tokens.map(([, token]) => style.getPropertyValue(`--lantern-${token}`).trim())
+  const key = JSON.stringify([
+    style.colorScheme, style.color, style.fontFamily,
+    el.ownerDocument.defaultView.matchMedia?.("(prefers-color-scheme: dark)")?.matches, values
+  ])
+  if (themes.has(key)) return themes.get(key)
   if (canvas === undefined) canvas = document.createElement("canvas").getContext?.("2d", { willReadFrequently: true }) ?? null
   const ctx = canvas
   const colors = {}
@@ -20,15 +31,17 @@ export function themeOf(el) {
   const probe = document.createElement("span")
   probe.hidden = true
   el.append(probe)
-  for (const [key, token] of Object.entries(TOKENS)) {
+  const pie = {}
+  for (const [i, [key, token]] of tokens.entries()) {
+    const target = key in PIE ? pie : colors
     probe.style.color = ""
     probe.style.color = `var(--lantern-${token})`
-    const raw = style.getPropertyValue(`--lantern-${token}`).trim()
+    const raw = values[i]
     const computed = raw && getComputedStyle(probe).color
     // A DOM without CSS colours (jsdom) leaves `var()` unresolved: then the token as written.
     const value = computed && !computed.includes("var(") ? computed : raw
     if (!ctx) {
-      colors[key] = value
+      target[key] = value
       continue
     }
     ctx.fillStyle = colors.surface ?? "#fff"
@@ -37,11 +50,19 @@ export function themeOf(el) {
     ctx.fillRect(0, 0, 1, 1)
     const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data
     if (key === "surface") rgb = [r, g, b]
-    colors[key] = `#${[r, g, b].map((n) => n.toString(16).padStart(2, "0")).join("")}`
+    target[key] = `#${[r, g, b].map((n) => n.toString(16).padStart(2, "0")).join("")}`
   }
   probe.remove()
   const dark = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255 < 0.5
-  return { colors, dark, font: style.fontFamily }
+  Object.assign(pie, {
+    pieTitleTextColor: colors.fg, pieLegendTextColor: colors.fg,
+    pieStrokeColor: colors.surface, pieOuterStrokeColor: colors.border,
+    pieOpacity: "1", pieSectionTextSize: "24px", pieLegendTextSize: "22px"
+  })
+  const theme = { colors, pie, dark, font: style.fontFamily }
+  if (themes.size >= 4) themes.delete(themes.keys().next().value)
+  themes.set(key, theme)
+  return theme
 }
 
 // The SVG with the size of its viewBox, as a `blob:` address, or null when it is not an SVG.
@@ -95,11 +116,20 @@ export const LanternDiagram = {
     // The server leaves out `phx-hook` for a text over its limit; a patch can make it that long.
     if (!render || !source.trim() || !this.el.getAttribute("phx-hook")) return this.show(null)
 
+    const prose = !!this.el.closest(".lui-prose")
+    for (const entry of retiring) {
+      if (entry.key === key && entry.render === render && entry.prose === prose) {
+        retiring.delete(entry)
+        this.drawn = entry
+        return this.show(entry.image, source)
+      }
+    }
+
     let image = null
     let timer
     try {
       const svg = await Promise.race([
-        render(source, { ...theme, id: `${this.el.id}-svg` }),
+        render(source, { ...theme, colors: { ...theme.colors }, pie: { ...theme.pie }, id: `${this.el.id}-svg` }),
         new Promise((_, reject) => (timer = setTimeout(reject, TIME_LIMIT))),
       ])
       image = svgImage(svg)
@@ -115,17 +145,20 @@ export const LanternDiagram = {
       clearTimeout(timer)
     }
     if (this.gone || run !== this.runs) return image && URL.revokeObjectURL(image.url)
-    this.show(image)
+    this.drawn = image && { image, key, render, prose }
+    this.show(image, source)
   },
 
   // Puts in the new picture, or none, which shows the code.
-  show(image) {
+  show(image, source) {
     const old = this.img()
     if (old) URL.revokeObjectURL(old.src)
     if (!image) return old?.remove()
     const { img, width, height } = image
     img.alt = this.label()
-    if (width > 0 && height > 0) {
+    if (/^\s*pie\b/i.test(source) && this.el.closest(".lui-prose")) {
+      img.dataset.fit = ""
+    } else if (width > 0 && height > 0) {
       img.style.minWidth = `${width * MIN_SCALE}px`
       img.style.minHeight = `${height * MIN_SCALE}px`
     }
@@ -163,7 +196,12 @@ export const LanternDiagram = {
     this.resized?.disconnect()
     this.media?.removeEventListener?.("change", this.onTheme)
     window.removeEventListener("lantern:theme", this.onTheme)
-    const src = this.img()?.src
-    if (src) URL.revokeObjectURL(src)
+    const entry = this.drawn
+    if (entry && this.img() === entry.image.img) {
+      retiring.add(entry)
+      setTimeout(() => {
+        if (retiring.delete(entry)) URL.revokeObjectURL(entry.image.url)
+      }, 0)
+    }
   },
 }
