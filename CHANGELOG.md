@@ -285,6 +285,7 @@ On Hex, 0.13.0 follows 0.10.0. The sections 0.10.1, 0.11.0 and 0.12.0 below were
 - Parts that no app we know of used: badges, glyphs and rails for one product, `icon_button`, `segmented`, `progress_ring`, `property_row`, `resource_list`, `matrix_table`, `topology_svg`, `date_range_popover`, `price_grid`, `inspector`, `scroll_area` and others. `docs/UPGRADING.md` says what to write for each.
 
 ### Fixed
+- `prompt_bar`: attaching a file and typing while the server still answered could remove the text field, until the page was loaded again.
 - `app_shell`: what is in `:sidebar`, `:sidebar_header` and `:sidebar_footer` changes with the page again. It stayed as it was first drawn, so a late badge did not show and the active item did not move.
 - `data_table`: on a phone the arrow of `row_depth` was cut off beside a `truncate` column. When the last chip goes, the focus goes to the filter button.
 - `app_shell`: an empty `:header` takes no room, so on a phone the name of the app is no longer cut for it.

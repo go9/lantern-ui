@@ -149,6 +149,20 @@ defmodule LanternUI.Agent.PromptBarTest do
     assert Floki.text(chip) =~ "Too large"
   end
 
+  # LiveView 1.1 takes a part without an id for the file list that comes before it. Then the field goes with it.
+  test "each part around the field has an id, or the field is lost when a file comes" do
+    bar = fn assigns ->
+      ~H|<PromptBar.prompt_bar id="p" on_send="s" on_change="c" upload={@upload} />|
+    end
+
+    entry = %Phoenix.LiveView.UploadEntry{ref: "0", client_name: "a.txt", valid?: true}
+    upload = %Phoenix.LiveView.UploadConfig{ref: "r", name: :files, entries: [entry], errors: []}
+    parts = bar |> draw(%{upload: upload}) |> Floki.find("#p > div")
+
+    assert Floki.attribute(parts, "id") == ["p-files", "p-row"]
+    assert length(parts) == 2
+  end
+
   test "too many files hold Send, and so does one on its way, which without auto_upload is none" do
     bar = fn assigns ->
       ~H|<PromptBar.prompt_bar id="p" on_send="s" on_change="c" upload={@upload} />|
