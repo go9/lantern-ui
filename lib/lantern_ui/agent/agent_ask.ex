@@ -302,7 +302,7 @@ defmodule LanternUI.Agent.AgentAsk do
       {@rest}
     >
       <div class="lui-agent-ask-main">
-        <div :if={@titled?}>
+        <div :if={@titled?} class="lui-agent-ask-heading">
           <div class="lui-agent-ask-head">
             <h3 id={"#{@id}-title"}><.title text={@title} /></h3>
             <.pill :if={@waiting_since && @state == "waiting"}>

@@ -736,7 +736,7 @@ defmodule LanternUI.Components.DataTable do
           active_tab={@view}
           role="radiogroup"
           aria-label={Shared.translate("Layout")}
-          class="lui-dt-layout"
+          class={["lui-dt-layout", @layouts == ["table", "board"] && "lui-dt-layout-icon"]}
         >
           <:tab
             :for={layout <- @layouts}
