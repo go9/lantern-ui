@@ -6,6 +6,8 @@ export const TIME_LIMIT = 10000
 const TOKENS = { surface: "surface", fg: "fg", fgMuted: "fg-muted", border: "border", accent: "accent", accentSoft: "accent-soft", accentFg: "accent-fg" }
 const PIE = { pieSectionTextColor: "pie-label" }
 for (let i = 1; i <= 12; i++) PIE[`pie${i}`] = `pie-${i}`
+const tokens = Object.entries({ ...TOKENS, ...PIE })
+const themes = new Map()
 
 let canvas
 const retiring = new Set()
@@ -16,6 +18,12 @@ const retiring = new Set()
 // (no browser) the values stay as CSS gives them.
 export function themeOf(el) {
   const style = getComputedStyle(el)
+  const values = tokens.map(([, token]) => style.getPropertyValue(`--lantern-${token}`).trim())
+  const key = JSON.stringify([
+    style.colorScheme, style.color, style.fontFamily,
+    el.ownerDocument.defaultView.matchMedia?.("(prefers-color-scheme: dark)")?.matches, values
+  ])
+  if (themes.has(key)) return themes.get(key)
   if (canvas === undefined) canvas = document.createElement("canvas").getContext?.("2d", { willReadFrequently: true }) ?? null
   const ctx = canvas
   const colors = {}
@@ -24,11 +32,11 @@ export function themeOf(el) {
   probe.hidden = true
   el.append(probe)
   const pie = {}
-  for (const [key, token] of Object.entries({ ...TOKENS, ...PIE })) {
+  for (const [i, [key, token]] of tokens.entries()) {
     const target = key in PIE ? pie : colors
     probe.style.color = ""
     probe.style.color = `var(--lantern-${token})`
-    const raw = style.getPropertyValue(`--lantern-${token}`).trim()
+    const raw = values[i]
     const computed = raw && getComputedStyle(probe).color
     // A DOM without CSS colours (jsdom) leaves `var()` unresolved: then the token as written.
     const value = computed && !computed.includes("var(") ? computed : raw
@@ -51,7 +59,10 @@ export function themeOf(el) {
     pieStrokeColor: colors.surface, pieOuterStrokeColor: colors.border,
     pieOpacity: "1", pieSectionTextSize: "24px", pieLegendTextSize: "22px"
   })
-  return { colors, pie, dark, font: style.fontFamily }
+  const theme = { colors, pie, dark, font: style.fontFamily }
+  if (themes.size >= 4) themes.delete(themes.keys().next().value)
+  themes.set(key, theme)
+  return theme
 }
 
 // The SVG with the size of its viewBox, as a `blob:` address, or null when it is not an SVG.
@@ -118,7 +129,7 @@ export const LanternDiagram = {
     let timer
     try {
       const svg = await Promise.race([
-        render(source, { ...theme, id: `${this.el.id}-svg` }),
+        render(source, { ...theme, colors: { ...theme.colors }, pie: { ...theme.pie }, id: `${this.el.id}-svg` }),
         new Promise((_, reject) => (timer = setTimeout(reject, TIME_LIMIT))),
       ])
       image = svgImage(svg)

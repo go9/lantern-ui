@@ -205,6 +205,25 @@ test("does not shrink below three quarters, and can be scrolled by keyboard when
   assert.equal(img.dataset.more, "left")
 })
 
+test("matching diagrams share one colour probe until a theme input changes", () => {
+  mount(async () => SVG())
+  const second = ctx.el.cloneNode(true)
+  ctx.document.body.append(second)
+  const probe = mock.method(second, "append")
+  const first = themeOf(ctx.el)
+  assert.deepEqual(themeOf(second), first)
+  assert.equal(probe.mock.callCount(), 0)
+  second.style.colorScheme = "dark"
+  themeOf(second)
+  assert.equal(probe.mock.callCount(), 1)
+  second.style.setProperty("--lantern-pie-2", "#abcdef")
+  assert.equal(themeOf(second).pie.pie2, "#abcdef")
+  assert.equal(probe.mock.callCount(), 2)
+  second.style.fontFamily = "serif"
+  assert.equal(themeOf(second).font, "serif")
+  assert.equal(probe.mock.callCount(), 3)
+})
+
 test("a theme written with light-dark() reaches the renderer as the colour the browser computes", () => {
   ctx = null
   const saved = { document: globalThis.document, getComputedStyle: globalThis.getComputedStyle }
