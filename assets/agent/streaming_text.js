@@ -2,6 +2,7 @@ import { calm, every, onEscape, write } from "./parts.js"
 
 const WORD_MS = 55
 const WORD = /\s*\S{1,24}/uy // a text without spaces comes in pieces
+const WHOLE = "[phx-hook]"
 
 // What the server says in a text node of which the page may show only the first part.
 const full = new WeakMap()
@@ -50,7 +51,8 @@ export const LanternAgentAnswer = {
   read() {
     this.text = ""
     this.kept = 0 // characters that a patch left on the page
-    const texts = document.createTreeWalker(this.body, 4)
+    const texts = document.createTreeWalker(this.body, 5, (node) =>
+      node.nodeType === 3 ? 1 : node.matches(WHOLE) ? 2 : 3)
     while (texts.nextNode()) {
       if (!full.has(texts.currentNode)) this.watch(texts.currentNode)
       this.text += full.get(texts.currentNode)
@@ -113,7 +115,7 @@ export const LanternAgentAnswer = {
       } else if (node.nodeType === 1) {
         if (left) this.seen.set(node, 1)
         node.toggleAttribute("data-ahead", !this.seen.has(node))
-        if (this.seen.has(node)) left = this.show(node, left)
+        if (this.seen.has(node) && !node.matches(WHOLE)) left = this.show(node, left)
       }
     }
     return left

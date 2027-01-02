@@ -8,6 +8,7 @@ const PIE = { pieSectionTextColor: "pie-label" }
 for (let i = 1; i <= 12; i++) PIE[`pie${i}`] = `pie-${i}`
 
 let canvas
+const retiring = new Set()
 
 // Each token as `#rrggbb` over the surface, as renderers such as Mermaid only read hex or rgb.
 // A token is read as the colour the browser computes for it, so `light-dark()` and `var()` in a
@@ -104,6 +105,15 @@ export const LanternDiagram = {
     // The server leaves out `phx-hook` for a text over its limit; a patch can make it that long.
     if (!render || !source.trim() || !this.el.getAttribute("phx-hook")) return this.show(null)
 
+    const prose = !!this.el.closest(".lui-prose")
+    for (const entry of retiring) {
+      if (entry.key === key && entry.render === render && entry.prose === prose) {
+        retiring.delete(entry)
+        this.drawn = entry
+        return this.show(entry.image, source)
+      }
+    }
+
     let image = null
     let timer
     try {
@@ -124,6 +134,7 @@ export const LanternDiagram = {
       clearTimeout(timer)
     }
     if (this.gone || run !== this.runs) return image && URL.revokeObjectURL(image.url)
+    this.drawn = image && { image, key, render, prose }
     this.show(image, source)
   },
 
@@ -174,7 +185,12 @@ export const LanternDiagram = {
     this.resized?.disconnect()
     this.media?.removeEventListener?.("change", this.onTheme)
     window.removeEventListener("lantern:theme", this.onTheme)
-    const src = this.img()?.src
-    if (src) URL.revokeObjectURL(src)
+    const entry = this.drawn
+    if (entry && this.img() === entry.image.img) {
+      retiring.add(entry)
+      setTimeout(() => {
+        if (retiring.delete(entry)) URL.revokeObjectURL(entry.image.url)
+      }, 0)
+    }
   },
 }

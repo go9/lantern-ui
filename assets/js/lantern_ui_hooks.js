@@ -692,7 +692,14 @@ let diagramRenderer = null
 export const setDiagramRenderer = (render) => {
   diagramRenderer = render
 }
-const LanternDiagram = lazyHook(() => import("./hooks/diagram.js").then((m) => ({ ...m.LanternDiagram, renderer: () => diagramRenderer })))
+let diagramHook
+const LanternDiagram = lazyHook(async () => {
+  if (!diagramHook) {
+    const { LanternDiagram } = await import("./hooks/diagram.js")
+    diagramHook = { ...LanternDiagram, renderer: () => diagramRenderer }
+  }
+  return diagramHook
+})
 const LanternCopy = lazyHook(() => import("./hooks/copy_button.js").then((m) => m.LanternCopy))
 const LanternSecret = lazyHook(() => import("./hooks/copy_button.js").then((m) => m.LanternSecret))
 const LanternSidePanel = lazyHook(() => import("./hooks/side_panel.js").then((m) => m.LanternSidePanel))

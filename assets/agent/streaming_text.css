@@ -14,7 +14,7 @@
 /* What Markdown makes. */
 .lui-agent-answer-text > :first-child { margin-top: 0; }
 .lui-agent-answer-text > :last-child { margin-bottom: 0; }
-.lui-agent-answer-text :is(p, ul, ol, pre, blockquote, table) { margin: 0.625rem 0; }
+.lui-agent-answer-text :is(p, ul, ol, blockquote, pre, table):not(:where(.lui-prose-code *, .lui-prose-table *, .lui-diagram *, .lui-sr-only *)) { margin: 0.625rem 0; }
 .lui-agent-answer-text :is(h1, h2, h3, h4) { margin: 1rem 0 0.375rem; font-size: 1.07em; font-weight: 600; line-height: 1.4; }
 .lui-agent-answer-text :is(ul, ol) { padding-left: 1.25rem; }
 .lui-agent-answer-text ul { list-style: disc; }
@@ -26,10 +26,12 @@
 .lui-agent-answer-text blockquote { padding-left: 0.75rem; border-left: 2px solid var(--lantern-border-strong); color: var(--lantern-fg-muted); }
 .lui-agent-answer-text code:not([class*="lui-"]) { font-family: var(--lantern-font-mono); font-size: 0.92em; }
 .lui-agent-answer-text :not(pre) > code { padding: 1px 0.25rem; border-radius: 0.25rem; background: var(--lantern-surface-sunken); box-shadow: var(--lui-agent-shadow-hairline); }
-.lui-agent-answer-text pre:not([class]) { overflow-x: auto; padding: 0.625rem 0.75rem; border-radius: var(--lantern-radius-md); background: var(--lui-agent-inset); box-shadow: var(--lui-agent-shadow-hairline); }
-.lui-agent-answer-text table:not([class]) { display: block; overflow-x: auto; border-collapse: collapse; }
-.lui-agent-answer-text table:not([class]) :is(th, td) { padding: 0.3125rem 0.625rem 0.3125rem 0; border-bottom: 1px solid var(--lantern-border); }
-.lui-agent-answer-text table:not([class]) th:not([align]) { text-align: start; }
+.lui-agent-answer-text pre:not([class], .lui-prose-code pre, .lui-diagram pre) { overflow-x: auto; padding: 0.625rem 0.75rem; border-radius: var(--lantern-radius-md); background: var(--lui-agent-inset); box-shadow: var(--lui-agent-shadow-hairline); }
+.lui-agent-answer-text table:not([class], .lui-prose-table table, .lui-sr-only table) {
+  display: block; overflow-x: auto; border-collapse: collapse;
+  & :is(th, td) { padding: 0.3125rem 0.625rem 0.3125rem 0; border-bottom: 1px solid var(--lantern-border); }
+  & th:not([align]) { text-align: start; }
+}
 
 .lui-agent-citation {
   display: inline-flex;

@@ -103,6 +103,27 @@ test("a patch with other text draws again; the same text keeps the picture and a
   assert.equal(img.alt, "Payment")
 })
 
+test("a stored answer replacing the live one keeps its decoded picture under a new id", async () => {
+  let draws = 0
+  const render = async () => { draws++; return SVG() }
+  const hook = { ...LanternDiagram, renderer: () => render }
+  ctx = mountHook(hook, fixture("pie"))
+  await settle()
+  const picture = ctx.el.querySelector("img")
+  ctx.hook.destroyed()
+  ctx.el.outerHTML = fixture("pie", "Stored answer").replace('id="d"', 'id="saved"')
+  const saved = { ...hook, el: ctx.document.querySelector("#saved") }
+  saved.mounted()
+  assert.equal(saved.img(), picture)
+  assert.equal(saved.img().alt, "Stored answer")
+  assert.equal(draws, 1)
+  await new Promise((resolve) => setTimeout(resolve, 10))
+  assert.ok((await fetch(picture.src)).ok)
+  saved.destroyed()
+  await new Promise((resolve) => setTimeout(resolve, 10))
+  await assert.rejects(fetch(picture.src))
+})
+
 test("draws again in the colours of a new theme, and not after it is gone", async () => {
   const calls = mount(async () => SVG())
   await settle()
